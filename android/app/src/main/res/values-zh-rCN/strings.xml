@@ -197,6 +197,9 @@
     <string name="background_text">Android为省电暂停了NectarLink，导致电脑无法连接。请允许它在后台运行。</string>
     <string name="background_on">已允许在后台保持连接</string>
     <string name="settings_background_title">后台与电池</string>
+    <string name="settings_run_in_background">在后台运行</string>
+    <string name="settings_run_in_background_hint">让此手机可以被电脑访问。关闭将停止通知和后台连接，NectarLink 仅在应用打开时连接。</string>
+
     <string name="battery_open_oem_settings">电池设置</string>
     <string name="battery_guide_samsung">三星：打开应用信息 › 电池 › 选择“不受限制”，并在设备维护 › 电池 › 后台使用限制中确保 NectarLink 永不休眠。</string>
     <string name="battery_guide_xiaomi">小米 / HyperOS / MIUI：为 NectarLink 开启自启动，并在应用信息 › 省电策略中选择“无限制”。</string>
@@ -233,6 +236,7 @@
     <string name="action_allow_camera">允许使用相机</string>
     <string name="action_ring_pc">让电脑响铃</string>
     <string name="action_stop_ringing">停止响铃</string>
+    <string name="action_stop_service">停止</string>
     <string name="action_ring_device">响铃</string>
     <string name="peer_kind_phone">手机</string>
     <string name="peer_kind_tablet">平板</string>

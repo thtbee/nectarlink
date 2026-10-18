@@ -203,6 +203,9 @@
     <string name="background_text">Android is pausing NectarLink to save battery, so your PC can\'t reach it. Let it run in the background.</string>
     <string name="background_on">Allowed to stay connected in the background</string>
     <string name="settings_background_title">Background &amp; battery</string>
+    <string name="settings_run_in_background">Run in the background</string>
+    <string name="settings_run_in_background_hint">Keeps this phone reachable from your PC. Turn off to stop the notification and background connection. NectarLink only connects while the app is open.</string>
+
     <string name="battery_open_oem_settings">Battery settings</string>
     <string name="battery_guide_samsung">On Samsung: open App info › Battery › select Unrestricted, and in Device care › Battery › Background usage limits make sure NectarLink is never put to sleep.</string>
     <string name="battery_guide_xiaomi">On Xiaomi / HyperOS / MIUI: turn on Autostart for NectarLink, and in App info › Battery saver select No restrictions.</string>
@@ -241,6 +244,7 @@
     <string name="action_allow_camera">Allow camera</string>
     <string name="action_ring_pc">Ring PC</string>
     <string name="action_stop_ringing">Stop ringing</string>
+    <string name="action_stop_service">Stop</string>
     <string name="action_ring_device">Ring</string>
     <string name="peer_kind_phone">Phone</string>
     <string name="peer_kind_tablet">Tablet</string>

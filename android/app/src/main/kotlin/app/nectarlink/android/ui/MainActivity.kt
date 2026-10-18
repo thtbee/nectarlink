@@ -782,6 +782,7 @@ private fun App(
                     val recorderSession by recorderFlow.collectAsStateWithLifecycle(recorderInitial)
                     val touchpadSensitivity by preferences.touchpadSensitivity.collectAsStateWithLifecycle()
                     val suggestClipboardActions by preferences.suggestClipboardActions.collectAsStateWithLifecycle()
+                    val backgroundServiceEnabled by preferences.backgroundServiceEnabled.collectAsStateWithLifecycle()
                     val hiveInviteShown by preferences.hiveInviteShown.collectAsStateWithLifecycle()
                     val saveableStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
 
@@ -931,6 +932,15 @@ private fun App(
                                     onClearClipboardHistory = core::clearClipboardHistory,
                                     suggestClipboardActions = suggestClipboardActions,
                                     onSetSuggestClipboardActions = preferences::updateSuggestClipboardActions,
+                                    backgroundServiceEnabled = backgroundServiceEnabled,
+                                    onToggleBackgroundService = { enabled ->
+                                        preferences.updateBackgroundServiceEnabled(enabled)
+                                        if (enabled) {
+                                            ConnectionService.start(context)
+                                        } else {
+                                            ConnectionService.stop(context)
+                                        }
+                                    },
                                     onSetTimelineRetentionDays = core::setTimelineRetentionDays,
                                     onClearTimeline = core::clearTimeline,
                                     onClearMessageCache = core::clearMessageCache,
