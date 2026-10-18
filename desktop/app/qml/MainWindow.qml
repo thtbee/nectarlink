@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import QtQuick.Window
 import QtQuick.Effects
 import app.nectarlink
 
@@ -108,26 +109,165 @@ NativeWindow {
     readonly property string currentDeviceName: DeviceList.count > 0
         ? DeviceList.deviceNameAt(currentDeviceIndex) : ""
 
-    width: 1120
-    height: 740
     minimumWidth: Theme.layout.minWindow[0]
     minimumHeight: Theme.layout.minWindow[1]
+    property int normalWidth: Math.max(minimumWidth, Preferences.windowWidth > 0 ? Preferences.windowWidth : 1120)
+    property int normalHeight: Math.max(minimumHeight, Preferences.windowHeight > 0 ? Preferences.windowHeight : 740)
+    property int normalX: Preferences.windowX
+    property int normalY: Preferences.windowY
+    property bool hasNormalPosition: Preferences.hasWindowPosition
+    property bool restoringGeometry: true
+
+    width: normalWidth
+    height: normalHeight
     title: "NectarLink"
+
+    Timer {
+        id: restoreCompleteTimer
+        interval: 180
+        onTriggered: {
+            if (!Preferences.windowMaximized && window.visibility === Window.Windowed) {
+                if (window.hasNormalPosition) {
+                    if (window.x !== window.normalX) window.x = window.normalX
+                    if (window.y !== window.normalY) window.y = window.normalY
+                } else if (window.visible) {
+                    window.normalX = window.x
+                    window.normalY = window.y
+                    window.hasNormalPosition = true
+                }
+            }
+            window.restoringGeometry = false
+        }
+    }
+
+    Timer {
+        id: geometrySaveTimer
+        interval: 250
+        onTriggered: window.saveWindowState()
+    }
+
+    function restoreAndBringToFront() {
+        restoringGeometry = true
+        const targetW = Math.max(minimumWidth, Preferences.windowWidth > 0 ? Preferences.windowWidth : 1120)
+        const targetH = Math.max(minimumHeight, Preferences.windowHeight > 0 ? Preferences.windowHeight : 740)
+        normalWidth = targetW
+        normalHeight = targetH
+        width = targetW
+        height = targetH
+        if (Preferences.hasWindowPosition) {
+            const wx = Preferences.windowX
+            const wy = Preferences.windowY
+            const screens = Qt.application.screens
+            let onAnyScreen = false
+            for (let i = 0; i < screens.length; ++i) {
+                const s = screens[i]
+                const sx = s.virtualX !== undefined ? s.virtualX : 0
+                const sy = s.virtualY !== undefined ? s.virtualY : 0
+                const sw = s.width > 0 ? s.width : 1920
+                const sh = s.height > 0 ? s.height : 1080
+                const overlapX = Math.min(wx + targetW, sx + sw) - Math.max(wx, sx)
+                const overlapY = Math.min(wy + targetH, sy + sh) - Math.max(wy, sy)
+                if (overlapX >= 120 && overlapY >= 80 && wy >= sy) {
+                    onAnyScreen = true
+                    break
+                }
+            }
+            if (onAnyScreen) {
+                normalX = wx
+                normalY = wy
+            } else {
+                const availW = Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : (Screen.width > 0 ? Screen.width : 3840)
+                const availH = Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight : (Screen.height > 0 ? Screen.height : 2160)
+                normalX = Math.max(-targetW + 120, Math.min(wx, Math.max(0, availW - 120)))
+                normalY = Math.max(0, Math.min(wy, Math.max(0, availH - 80)))
+            }
+            hasNormalPosition = true
+            x = normalX
+            y = normalY
+        }
+        if (Preferences.windowMaximized) {
+            showMaximized()
+            raise()
+            requestActivate()
+        } else {
+            bringToFront()
+            if (hasNormalPosition) {
+                x = normalX
+                y = normalY
+            }
+        }
+        restoreCompleteTimer.restart()
+    }
+
+    function saveWindowState() {
+        geometrySaveTimer.stop()
+        if (window.visibility === Window.Windowed && window.visible && !restoringGeometry
+            && window.width >= window.minimumWidth && window.height >= window.minimumHeight) {
+            normalX = window.x
+            normalY = window.y
+            hasNormalPosition = true
+            normalWidth = Math.max(window.minimumWidth, window.width)
+            normalHeight = Math.max(window.minimumHeight, window.height)
+        }
+        Preferences.saveWindowGeometry(
+            hasNormalPosition,
+            normalX,
+            normalY,
+            normalWidth,
+            normalHeight,
+            window.visibility === Window.Maximized
+        )
+    }
 
     property bool resizing: resizeSettleTimer.running
     Timer {
         id: resizeSettleTimer
         interval: 140
     }
-    onWidthChanged: if (visible) resizeSettleTimer.restart()
-    onHeightChanged: if (visible) resizeSettleTimer.restart()
+    onXChanged: {
+        if (visible && !restoringGeometry && window.visibility === Window.Windowed) {
+            normalX = window.x
+            hasNormalPosition = true
+            geometrySaveTimer.restart()
+        }
+    }
+    onYChanged: {
+        if (visible && !restoringGeometry && window.visibility === Window.Windowed) {
+            normalY = window.y
+            hasNormalPosition = true
+            geometrySaveTimer.restart()
+        }
+    }
+    onWidthChanged: {
+        if (visible) {
+            resizeSettleTimer.restart()
+            if (!restoringGeometry && window.visibility === Window.Windowed) {
+                normalWidth = Math.max(window.minimumWidth, window.width)
+                geometrySaveTimer.restart()
+            }
+        }
+    }
+    onHeightChanged: {
+        if (visible) {
+            resizeSettleTimer.restart()
+            if (!restoringGeometry && window.visibility === Window.Windowed) {
+                normalHeight = Math.max(window.minimumHeight, window.height)
+                geometrySaveTimer.restart()
+            }
+        }
+    }
+    onWindowVisibilityChanged: {
+        if (visible && !restoringGeometry && (window.visibility === Window.Windowed || window.visibility === Window.Maximized)) {
+            geometrySaveTimer.restart()
+        }
+    }
 
     // Mica/Acrylic is applied by Windows a moment after it's requested. Showing
     // through before it's there reveals the bare desktop (a flash), so the
     // window turns translucent only once the backdrop is in place, and opaque again
     // before it is removed.
     // Hive keeps its own fixed colors, so it never shows the wallpaper through.
-    readonly property bool wantBackdrop: (Preferences.backdrop || Theme.glass) && !Theme.amoled && !Theme.hive
+    readonly property bool wantBackdrop: Qt.platform.os === "windows" && (Preferences.backdrop || Theme.glass) && !Theme.amoled && !Theme.hive
     property bool micaApplied: false
     property bool micaVisible: false
     backdrop: micaApplied
@@ -520,7 +660,7 @@ NativeWindow {
                 visible: (shown || opacity > 0) && room > 120
                 opacity: shown ? 1 : 0
                 scale: shown ? 1 : 0.94
-                color: Theme.errorContainer
+                color: Theme.errorContainer || Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.2)
                 border.width: 1
                 border.color: Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, Theme.dark ? 0.45 : 0.30)
                 Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
@@ -568,7 +708,7 @@ NativeWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     text: sharingPill.fullText
                     role: "label"
-                    color: Theme.errorContainerContent
+                    color: Theme.errorContainerContent || Theme.error
                     elide: Text.ElideRight
                 }
                 Button {
@@ -646,7 +786,7 @@ NativeWindow {
             anchors.bottom: parent.bottom
             width: parent.width
             clip: true
-            topLeftRadius: 18
+            Component.onCompleted: if ("topLeftRadius" in this) topLeftRadius = 18
             // Hive: lets the comb show faintly through, under opaque cards.
             color: Theme.hive
                 ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.50 : 0.58)

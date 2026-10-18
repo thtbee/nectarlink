@@ -5937,3 +5937,70 @@ async fn a_phone_keeps_its_notifications_from_a_phone_that_doesnt_show_them() {
     other.node.shutdown().await;
     phone.node.shutdown().await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn usb_upgrade_reconnect_and_realtime_pcm_do_not_starve_control_rpcs() {
+    use nectarlink_core::ConnectionPath;
+
+    let mut phone = start_usb_device("Pixel", DeviceKind::Phone, Some(0), &["find.ring"]).await;
+    let mut pc = start_usb_device("Desktop", DeviceKind::Desktop, None, &["find.ring"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // Attach USB tunnel while already paired: both sides upgrade to ConnectionPath::Usb.
+    let usb_port = phone.node.usb_port().expect("phone USB TCP listener");
+    let tunnel_addr: SocketAddr = ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), usb_port).into();
+    pc.node.connect_usb_tunnel(tunnel_addr).await.expect("connect USB tunnel");
+
+    wait_for(&mut pc, "pc upgrades to usb", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path: ConnectionPath::Usb, .. } }
+            if *device == phone_id =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    wait_for(&mut phone, "phone upgrades to usb", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path: ConnectionPath::Usb, .. } }
+            if *device == pc_id =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+
+    // Enqueue a burst of >960-byte PCM frames (which go through try_send_realtime)
+    // and verify that control RPCs (ring) still complete promptly without starvation.
+    for _ in 0..128 {
+        pc.node
+            .send_pc_audio_pcm(&phone_id, 48_000, 2, vec![0u8; 1920])
+            .await
+            .expect("realtime PCM enqueue succeeds");
+    }
+    with_timeout("ring during realtime pcm burst", pc.node.ring(phone_id, true))
+        .await
+        .expect("control RPC succeeds during realtime burst");
+    assert_eq!(*phone.platform.rings.lock().unwrap(), [true]);
+
+    // Shut down the phone (which closes the USB TCP tunnel) and restart it over LAN.
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "phone offline before restart", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    let TestDevice { node: old_phone, dir, .. } = phone;
+    drop(old_phone);
+    let mut phone = start_in(dir, "Pixel", DeviceKind::Phone).await;
+    wait_online(&mut phone, pc_id).await;
+    wait_online(&mut pc, phone_id).await;
+    with_timeout("ring after restart", pc.node.ring(phone_id, false))
+        .await
+        .expect("ring works after restart");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
