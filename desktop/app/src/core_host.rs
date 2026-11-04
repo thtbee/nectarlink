@@ -597,6 +597,14 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     #[cfg(target_os = "linux")]
     crate::platform::video_probe::load_cached(&data_dir);
     let wake = crate::platform::wol::query_wake_status();
+    // Seal the device key with the desktop's Secret Service where there is one.
+    #[cfg(target_os = "linux")]
+    let protector = tokio::task::spawn_blocking(crate::platform::keyring::protector)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_else(nectarlink_core::default_protector);
+    #[cfg(not(target_os = "linux"))]
     let protector = nectarlink_core::default_protector();
     let config = || {
         let settings = crate::settings::saved(&data_dir);

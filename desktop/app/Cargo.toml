@@ -162,6 +162,7 @@ libc = "0.2"
 tokio = { workspace = true, features = ["net"] }
 # The Wayland portal code's errors (linux/screen_portal.rs).
 anyhow.workspace = true
+ring = "0.17"
 zbus.workspace = true
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
