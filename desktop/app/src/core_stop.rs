@@ -236,7 +236,10 @@ fn opened(status: Option<&CoreStatus>) -> Option<Opened> {
         CoreStatus::Ready { .. } => Some(Opened::Ready),
         CoreStatus::Failed(error) => Some(Opened::Failed(error.clone())),
         // Its page asks what to do about the key; the core goes on after that.
-        CoreStatus::Starting | CoreStatus::KeyLocked(_) | CoreStatus::Stopped { .. } => None,
+        CoreStatus::Starting
+        | CoreStatus::KeyLocked(_)
+        | CoreStatus::WaitingForKeyring(_)
+        | CoreStatus::Stopped { .. } => None,
     }
 }
 

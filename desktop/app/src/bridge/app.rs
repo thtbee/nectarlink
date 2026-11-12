@@ -796,6 +796,7 @@ impl qobject::AppController {
             }
             CoreStatus::Failed(message) => ("failed", message.clone()),
             CoreStatus::KeyLocked(message) => ("keyLocked", message.clone()),
+            CoreStatus::WaitingForKeyring(message) => ("keyring", message.clone()),
             CoreStatus::Stopped { resources, reopening } => (
                 if *reopening { "reopening" } else { "stopped" },
                 if *resources { "resources".to_owned() } else { String::new() },

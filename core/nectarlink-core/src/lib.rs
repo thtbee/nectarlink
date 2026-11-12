@@ -123,6 +123,7 @@ pub use handoff::{
 };
 pub use identity::{
     KeyProtector, PlainKeyProtector, default_protector, install_id_from, set_device_key_aside,
+    stored_key_method,
 };
 pub use link_test::{LinkTest, ThroughputSkipped};
 pub use localsend::{

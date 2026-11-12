@@ -3,7 +3,7 @@ import QtQuick
 import app.nectarlink
 
 // Shown until the core is ready, and in the rare case where it can't start or
-// stopped for good.
+// stopped for good, or waits for the keyring that seals the device key (Linux).
 // Pairing is the walkthrough's and Home's.
 Item {
     id: page
@@ -47,6 +47,8 @@ Item {
                 muted: true
                 text: page.status === "failed" || page.status === "keyLocked"
                       ? qsTr("NectarLink couldn't start.")
+                      : page.status === "keyring"
+                      ? qsTr("NectarLink is waiting for your keyring.")
                       : qsTr("Your phone and this PC, together. Pair once and they find each other from then on.")
             }
         }
@@ -73,6 +75,25 @@ Item {
             outOfResources: AppController.error === "resources"
             onReopenRequested: AppController.reopenApp()
             onLogsRequested: Qt.openUrlExternally(Diagnostics.logsUrl())
+        }
+
+        Column {
+            width: parent.width
+            spacing: 12
+            visible: page.status === "keyring"
+            Txt {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                role: "body"
+                text: AppController.error
+            }
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                variant: "tonal"
+                text: qsTr("Try again")
+                onClicked: Pairing.tryKeyAgain()
+            }
         }
 
         Column {
