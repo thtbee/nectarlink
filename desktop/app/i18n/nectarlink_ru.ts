@@ -5969,73 +5969,73 @@ What it needs
         <translation>Экран телефона · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="486"/>
+        <location filename="../qml/MirrorWindow.qml" line="697"/>
         <source>Copy screenshot (Ctrl+Shift+C)</source>
         <translation>Копировать снимок экрана (Ctrl+Shift+C)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="493"/>
+        <location filename="../qml/MirrorWindow.qml" line="704"/>
         <source>Save screenshot (Ctrl+S)</source>
         <translation>Сохранить снимок экрана (Ctrl+S)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="500"/>
+        <location filename="../qml/MirrorWindow.qml" line="711"/>
         <source>Stop recording (Ctrl+R)</source>
         <translation>Остановить запись (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="500"/>
+        <location filename="../qml/MirrorWindow.qml" line="711"/>
         <source>Record video (Ctrl+R)</source>
         <translation>Записать видео (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="518"/>
+        <location filename="../qml/MirrorWindow.qml" line="737"/>
         <source>Phone stays awake while mirroring (turn off)</source>
         <translation>Телефон не засыпает во время показа (выключить)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="519"/>
+        <location filename="../qml/MirrorWindow.qml" line="738"/>
         <source>Keep phone awake while mirroring</source>
         <translation>Не давать телефону засыпать во время показа</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="528"/>
+        <location filename="../qml/MirrorWindow.qml" line="747"/>
         <source>Turn phone screen back on</source>
         <translation>Снова включить экран телефона</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="529"/>
+        <location filename="../qml/MirrorWindow.qml" line="748"/>
         <source>Turn phone screen off while mirroring</source>
         <translation>Выключать экран телефона во время показа</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="553"/>
-        <location filename="../qml/MirrorWindow.qml" line="629"/>
+        <location filename="../qml/MirrorWindow.qml" line="772"/>
+        <location filename="../qml/MirrorWindow.qml" line="848"/>
         <source>Play the phone&apos;s sound here</source>
         <translation>Воспроизводить звук телефона здесь</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="537"/>
+        <location filename="../qml/MirrorWindow.qml" line="756"/>
         <source>Lock phone</source>
         <translation>Заблокировать телефон</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="588"/>
+        <location filename="../qml/MirrorWindow.qml" line="807"/>
         <source>Back (right-click)</source>
         <translation>Назад (правая кнопка)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="595"/>
+        <location filename="../qml/MirrorWindow.qml" line="814"/>
         <source>Home (middle-click)</source>
         <translation>Домой (средняя кнопка)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="602"/>
+        <location filename="../qml/MirrorWindow.qml" line="821"/>
         <source>Recent apps</source>
         <translation>Недавние приложения</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="553"/>
+        <location filename="../qml/MirrorWindow.qml" line="772"/>
         <source>Play the sound on the phone</source>
         <translation>Воспроизводить звук на телефоне</translation>
     </message>
@@ -6050,92 +6050,97 @@ What it needs
         <translation>Экран телефона выключен</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="544"/>
+        <location filename="../qml/MirrorWindow.qml" line="729"/>
+        <source>Flex mode</source>
+        <translation>Гибкий режим</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="763"/>
         <source>Don&apos;t keep on top</source>
         <translation>Не держать поверх других</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="544"/>
+        <location filename="../qml/MirrorWindow.qml" line="763"/>
         <source>Keep on top</source>
         <translation>Держать поверх других</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="588"/>
+        <location filename="../qml/MirrorWindow.qml" line="807"/>
         <source>Back (Esc)</source>
         <translation>Назад (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="638"/>
+        <location filename="../qml/MirrorWindow.qml" line="857"/>
         <source>Release to send files to %1</source>
         <translation>Отпустите, чтобы отправить файлы на %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="638"/>
+        <location filename="../qml/MirrorWindow.qml" line="857"/>
         <source>phone</source>
         <translation>телефон</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="706"/>
+        <location filename="../qml/MirrorWindow.qml" line="925"/>
         <source>To control the phone, turn on Control from your PC in NectarLink&apos;s settings on the phone.</source>
         <translation>Чтобы управлять телефоном, включите «Управление с ПК» в настройках NectarLink на телефоне.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="715"/>
+        <location filename="../qml/MirrorWindow.qml" line="934"/>
         <source>Notify phone</source>
         <translation>Сообщить телефону</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="726"/>
+        <location filename="../qml/MirrorWindow.qml" line="945"/>
         <source>Hide</source>
         <translation>Скрывать</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="764"/>
+        <location filename="../qml/MirrorWindow.qml" line="983"/>
         <source>Opening %1</source>
         <translation>Открывается %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="764"/>
+        <location filename="../qml/MirrorWindow.qml" line="983"/>
         <source>Allow it on your phone</source>
         <translation>Разрешите это на телефоне</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="765"/>
+        <location filename="../qml/MirrorWindow.qml" line="984"/>
         <source>%1 closed</source>
         <translation>%1 закрыто</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="765"/>
+        <location filename="../qml/MirrorWindow.qml" line="984"/>
         <source>Mirroring stopped</source>
         <translation>Показ экрана остановлен</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="766"/>
+        <location filename="../qml/MirrorWindow.qml" line="985"/>
         <source>Starting…</source>
         <translation>Запуск…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="775"/>
+        <location filename="../qml/MirrorWindow.qml" line="994"/>
         <source>Tap the notification on %1, then choose to share the entire screen.</source>
         <translation>Нажмите на уведомление на %1 и выберите показ всего экрана.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="777"/>
+        <location filename="../qml/MirrorWindow.qml" line="996"/>
         <source>The app closed on %1.</source>
         <translation>Приложение закрылось на %1.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="778"/>
+        <location filename="../qml/MirrorWindow.qml" line="997"/>
         <source>The phone stopped sharing its screen.</source>
         <translation>Телефон перестал показывать экран.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="785"/>
+        <location filename="../qml/MirrorWindow.qml" line="1004"/>
         <source>Open again</source>
         <translation>Открыть снова</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="785"/>
+        <location filename="../qml/MirrorWindow.qml" line="1004"/>
         <source>Try again</source>
         <translation>Повторить</translation>
     </message>
