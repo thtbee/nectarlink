@@ -10791,7 +10791,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3881"/>
         <source>It&apos;s the same for everyone who uses NectarLink on this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Es el mismo para todos los que usan NectarLink en este PC.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3898"/>
