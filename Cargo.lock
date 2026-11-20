@@ -2430,7 +2430,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-actions"
-version = "0.1.5"
+version = "0.1.6-nightly.16"
 dependencies = [
  "data-encoding",
  "nectarlink-core",
@@ -2449,7 +2449,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-adb"
-version = "0.1.5"
+version = "0.1.6-nightly.16"
 dependencies = [
  "thiserror 2.0.21",
  "tokio",
@@ -2459,7 +2459,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-cli"
-version = "0.1.5"
+version = "0.1.6-nightly.16"
 dependencies = [
  "anyhow",
  "clap",
@@ -2480,7 +2480,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-core"
-version = "0.1.5"
+version = "0.1.6-nightly.16"
 dependencies = [
  "blake3",
  "bytes",
@@ -2517,7 +2517,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-desktop"
-version = "0.1.5"
+version = "0.1.6-nightly.16"
 dependencies = [
  "anyhow",
  "blake3",
@@ -2559,7 +2559,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-ffi"
-version = "0.1.5"
+version = "0.1.6-nightly.16"
 dependencies = [
  "jni-sys 0.4.1",
  "nectarlink-core",
@@ -2573,7 +2573,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-mcp"
-version = "0.1.5"
+version = "0.1.6-nightly.16"
 dependencies = [
  "anyhow",
  "clap",
@@ -2585,7 +2585,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-protocol"
-version = "0.1.5"
+version = "0.1.6-nightly.16"
 dependencies = [
  "ciborium",
  "data-encoding",
@@ -2600,7 +2600,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-vcam"
-version = "0.1.5"
+version = "0.1.6-nightly.16"
 dependencies = [
  "ab_glyph",
  "embed-resource",
@@ -5422,7 +5422,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.1.5"
+version = "0.1.6-nightly.16"
 dependencies = [
  "anyhow",
  "serde_json",
