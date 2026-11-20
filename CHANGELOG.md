@@ -67,6 +67,21 @@ change things that need a step from you, and its notes say so.
   NectarLink. A PC can still reach the phone either way. Thanks to
   [@ThePharaohArt](https://github.com/ThePharaohArt)
   ([#397](https://github.com/thtbee/nectarlink/issues/397)).
+- **Report a problem.** **Settings › Connection & About › Report a problem** on the PC (and at
+  the bottom of the Connection Doctor) puts what you say went wrong together with what helps
+  find the cause: versions, the Doctor's checks, how features have been doing, recent crashes
+  and the recent log. You read the whole report first and can leave any part out. **Send**
+  files it as an issue for you, no GitHub account needed; **Open on GitHub** fills in a new
+  issue and copies the report to paste into it. The phone has its own **Report a problem** in
+  Settings, and each app asks the other for its details; the other device's log is added only
+  when you tap **Share** on it.
+- **After a crash**, both apps show a small card offering to send a crash report (where in
+  NectarLink it happened and the versions, never the log), once per crash. When a newer version
+  already fixes it, the card offers the update instead. **Don't ask about crashes** turns it
+  off. You also get a notification when someone replies to a report you sent, or closes it.
+- **An anonymous daily count.** Once a day each app sends its version, platform and device
+  model, and how features did, with no ID ([what's sent](docs/guide/privacy-and-security.md)). Crashes are recorded on
+  both apps now, and the phone keeps its own small log.
 - **AI agents can use NectarLink.** Claude Code, Claude Desktop, Codex, Cursor, Gemini CLI,
   VS Code and other AI assistants on the PC can read notifications and texts, send files and
   messages, control media, look at and copy photos, work with the phone's files, change its
@@ -356,6 +371,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The PC's log keeps your details out and stays small.** It no longer writes your Windows
+  user name inside folder paths, network addresses (only their kind, like "home network"),
+  or values it doesn't know are safe. It also keeps to about 2 MB while NectarLink runs,
+  where it used to grow until the next start. Logs from earlier versions are deleted once.
 - **NectarLink starts even when the network isn't up yet at sign-in.** Starting with
   Windows while the network was still coming up could stop it with "Service 'mdns'
   error" until it was started again. It now starts without finding phones on the network
