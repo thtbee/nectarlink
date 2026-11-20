@@ -12845,23 +12845,23 @@ What it needs
         <translation>и ещё %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/WhatsNewPanel.qml" line="98"/>
-        <location filename="../qml/components/WhatsNewPanel.qml" line="118"/>
+        <location filename="../qml/components/WhatsNewPanel.qml" line="102"/>
+        <location filename="../qml/components/WhatsNewPanel.qml" line="122"/>
         <source>What&apos;s new</source>
         <translation>Что нового</translation>
     </message>
     <message>
-        <location filename="../qml/components/WhatsNewPanel.qml" line="137"/>
+        <location filename="../qml/components/WhatsNewPanel.qml" line="141"/>
         <source>Close</source>
         <translation>Закрыть</translation>
     </message>
     <message>
-        <location filename="../qml/components/WhatsNewPanel.qml" line="206"/>
+        <location filename="../qml/components/WhatsNewPanel.qml" line="210"/>
         <source>Nothing to list for this build.</source>
         <translation>Для этой сборки нечего показать.</translation>
     </message>
     <message>
-        <location filename="../qml/components/WhatsNewPanel.qml" line="227"/>
+        <location filename="../qml/components/WhatsNewPanel.qml" line="231"/>
         <source>Release notes on GitHub</source>
         <translation>Заметки о выпуске на GitHub</translation>
     </message>

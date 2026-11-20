@@ -12841,23 +12841,23 @@ Qué necesitas
         <translation>y %1 más</translation>
     </message>
     <message>
-        <location filename="../qml/components/WhatsNewPanel.qml" line="98"/>
-        <location filename="../qml/components/WhatsNewPanel.qml" line="118"/>
+        <location filename="../qml/components/WhatsNewPanel.qml" line="102"/>
+        <location filename="../qml/components/WhatsNewPanel.qml" line="122"/>
         <source>What&apos;s new</source>
         <translation>Novedades</translation>
     </message>
     <message>
-        <location filename="../qml/components/WhatsNewPanel.qml" line="137"/>
+        <location filename="../qml/components/WhatsNewPanel.qml" line="141"/>
         <source>Close</source>
         <translation>Cerrar</translation>
     </message>
     <message>
-        <location filename="../qml/components/WhatsNewPanel.qml" line="206"/>
+        <location filename="../qml/components/WhatsNewPanel.qml" line="210"/>
         <source>Nothing to list for this build.</source>
         <translation>No hay nada que mostrar para esta compilación.</translation>
     </message>
     <message>
-        <location filename="../qml/components/WhatsNewPanel.qml" line="227"/>
+        <location filename="../qml/components/WhatsNewPanel.qml" line="231"/>
         <source>Release notes on GitHub</source>
         <translation>Notas de la versión en GitHub</translation>
     </message>

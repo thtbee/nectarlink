@@ -2430,7 +2430,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-actions"
-version = "0.1.6-nightly.17"
+version = "0.1.6-nightly.18"
 dependencies = [
  "data-encoding",
  "nectarlink-core",
@@ -2449,7 +2449,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-adb"
-version = "0.1.6-nightly.17"
+version = "0.1.6-nightly.18"
 dependencies = [
  "thiserror 2.0.21",
  "tokio",
@@ -2459,7 +2459,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-cli"
-version = "0.1.6-nightly.17"
+version = "0.1.6-nightly.18"
 dependencies = [
  "anyhow",
  "clap",
@@ -2480,7 +2480,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-core"
-version = "0.1.6-nightly.17"
+version = "0.1.6-nightly.18"
 dependencies = [
  "blake3",
  "bytes",
@@ -2517,7 +2517,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-credprov"
-version = "0.1.6-nightly.17"
+version = "0.1.6-nightly.18"
 dependencies = [
  "windows",
  "windows-core",
@@ -2525,7 +2525,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-desktop"
-version = "0.1.6-nightly.17"
+version = "0.1.6-nightly.18"
 dependencies = [
  "anyhow",
  "blake3",
@@ -2567,7 +2567,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-ffi"
-version = "0.1.6-nightly.17"
+version = "0.1.6-nightly.18"
 dependencies = [
  "jni-sys 0.4.1",
  "nectarlink-core",
@@ -2581,7 +2581,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-mcp"
-version = "0.1.6-nightly.17"
+version = "0.1.6-nightly.18"
 dependencies = [
  "anyhow",
  "clap",
@@ -2593,7 +2593,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-protocol"
-version = "0.1.6-nightly.17"
+version = "0.1.6-nightly.18"
 dependencies = [
  "ciborium",
  "data-encoding",
@@ -2608,7 +2608,7 @@ dependencies = [
 
 [[package]]
 name = "nectarlink-vcam"
-version = "0.1.6-nightly.17"
+version = "0.1.6-nightly.18"
 dependencies = [
  "ab_glyph",
  "embed-resource",
@@ -5430,7 +5430,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.1.6-nightly.17"
+version = "0.1.6-nightly.18"
 dependencies = [
  "anyhow",
  "serde_json",
