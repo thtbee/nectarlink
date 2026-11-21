@@ -106,7 +106,8 @@ internal fun customHomeCardColors(input: String?): HomeCardColors? {
     val tinted = ink.copy(alpha = 0.20f).compositeOver(background).luminance()
     val contrast = if (ink == Color.Black) (tinted + 0.05f) / 0.05f else 1.05f / (tinted + 0.05f)
     val fillInk = if (contrast >= 4.5f) ink else if (ink == Color.Black) Color.White else Color.Black
-    return HomeCardColors(background, ink, ink, ink.copy(alpha = 0.70f), fillInk, exact = true)
+    // Offline is clearly dimmer than online: the dot is the same colour either way.
+    return HomeCardColors(background, ink, ink, ink.copy(alpha = 0.38f), fillInk, exact = true)
 }
 
 internal fun homeCardColors(seed: String?, dark: Boolean): HomeCardColors? {
