@@ -707,6 +707,9 @@ pub struct Settings {
     /// Use phones' USB debugging (adb) for USB features; off, never ask (#439).
     #[serde(default = "default_true", alias = "usb_debugging")]
     pub usb_debugging: bool,
+    /// Reach paired phones over Bluetooth when nothing else does (#313).
+    #[serde(default)]
+    pub bluetooth_link: bool,
     /// How many days notification history is kept: 1, 3, 7 or 30 (#442).
     #[serde(default = "default_history_days", alias = "notification_history_days")]
     pub notification_history_days: u32,
@@ -888,6 +891,7 @@ impl Default for Settings {
             sync_wifi_only: false,
             sync_passwords: false,
             usb_debugging: true,
+            bluetooth_link: false,
             notification_history_days: 1,
             mirror_quality: String::new(),
             flow_follow_clipboard: true,
@@ -968,6 +972,7 @@ impl Settings {
         set_sync_wifi_only(self.sync_wifi_only);
         set_sync_passwords(self.sync_passwords);
         set_usb_debugging(self.usb_debugging);
+        crate::win::bluetooth_link::set_enabled(self.bluetooth_link);
         crate::state::set_history_days(self.notification_history_days);
         set_mirror_quality(&self.mirror_quality);
         set_flow_follow_clipboard(self.flow_follow_clipboard);
@@ -1208,6 +1213,7 @@ mod tests {
             sync_wifi_only: true,
             sync_passwords: true,
             usb_debugging: false,
+            bluetooth_link: true,
             notification_history_days: 7,
             mirror_quality: "sharper".into(),
             flow_follow_clipboard: false,
