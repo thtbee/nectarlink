@@ -254,8 +254,9 @@ private fun Scan(onLink: (String) -> Unit) {
         QrScanner(
             onLink = onLink,
             modifier = Modifier
+                // No fillMaxWidth: the square takes the width or the height left,
+                // whichever is smaller, so it isn't cut off in landscape (#529).
                 .weight(1f, fill = false)
-                .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(MaterialTheme.shapes.extraLarge)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
