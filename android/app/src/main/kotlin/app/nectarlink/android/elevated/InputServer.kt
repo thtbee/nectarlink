@@ -53,6 +53,8 @@ internal const val COMPILE_APP_COMMAND = "cmd package compile -m speed-profile $
 object InputServer {
     private const val POWER_MODE_OFF = 0
     private const val POWER_MODE_NORMAL = 2
+    private const val PANEL_POWER_SURFACE_CONTROL = "setDisplayPowerMode"
+    private const val PANEL_POWER_DISPLAY_MANAGER = "requestDisplayPower"
     private const val STREAM_MUSIC = 3
     private const val DEVICE_OUT_REMOTE_SUBMIX = 0x8000
     private const val SUBMIX_POLL_MS = 500L
@@ -80,6 +82,9 @@ object InputServer {
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var controlOut: java.io.Writer? = null
     @Volatile private var displayTurnedOff = false
+
+    /** How the panel was turned off, so it comes back on the same way; null while it's on. */
+    @Volatile private var panelOffThrough: String? = null
     /** The phone was asleep and was woken, dark, for app windows (#483): it sleeps again after them. */
     @Volatile private var wokenForWindows = false
     private var lastWokenForWindows = 0L
@@ -629,13 +634,28 @@ object InputServer {
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
     private fun setDisplayPower(on: Boolean) {
         displayTurnedOff = !on
-        // Android 15 has a call for this; before it, SurfaceControl. Either
-        // failing used to leave only the brightness at 0, a dim but lit panel (#122).
+        // The panel's own power mode first, as scrcpy does: the system still
+        // takes the screen as on, so apps keep drawing and taking touches, and
+        // a mirror of it keeps going. requestDisplayPower turns the screen off
+        // for the whole system, which froze a full screen mirror (#520), so it
+        // is only the fallback. On goes the way off went, or the panel stays dark.
+        // Both failing used to leave only the brightness at 0 (#122).
         val how = when {
-            requestDisplayPower(on) -> "requestDisplayPower"
-            setPanelPowerMode(on) -> "setDisplayPowerMode"
+            on && panelOffThrough == PANEL_POWER_SURFACE_CONTROL -> when {
+                setPanelPowerMode(true) -> PANEL_POWER_SURFACE_CONTROL
+                requestDisplayPower(true) -> PANEL_POWER_DISPLAY_MANAGER
+                else -> null
+            }
+            on -> when {
+                requestDisplayPower(true) -> PANEL_POWER_DISPLAY_MANAGER
+                setPanelPowerMode(true) -> PANEL_POWER_SURFACE_CONTROL
+                else -> null
+            }
+            setPanelPowerMode(false) -> PANEL_POWER_SURFACE_CONTROL
+            requestDisplayPower(false) -> PANEL_POWER_DISPLAY_MANAGER
             else -> null
         }
+        panelOffThrough = if (on) null else how
         System.err.println(
             if (how != null) "screen ${if (on) "on" else "off"} through $how"
             else "can't turn the phone's screen ${if (on) "on" else "off"}",
@@ -657,8 +677,8 @@ object InputServer {
 
     /**
      * Android 15+: `IDisplayManager.requestDisplayPower` for the built-in
-     * display, which turns the panel off while other displays (app windows)
-     * keep running. False when it isn't there or didn't work.
+     * display, which turns it off for the whole system while other displays
+     * (app windows) keep running. False when it isn't there or didn't work.
      */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
     private fun requestDisplayPower(on: Boolean): Boolean {
@@ -679,8 +699,8 @@ object InputServer {
     }
 
     /**
-     * Before Android 15: each built-in panel's power mode through
-     * SurfaceControl. Newer releases keep the panels' tokens in
+     * Each built-in panel's power mode through SurfaceControl, below what the
+     * rest of the system sees. Newer releases keep the panels' tokens in
      * `DisplayControl`, a class of `services.jar` whose native half lives in
      * `libandroid_servers`, which has to be loaded first.
      */
