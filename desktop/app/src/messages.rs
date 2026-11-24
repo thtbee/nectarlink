@@ -9,7 +9,10 @@ use crate::i18n::tr;
 use std::{
     collections::{HashMap, HashSet},
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use nectarlink_core::{
@@ -189,6 +192,92 @@ impl State {
     }
 }
 
+/// Whether reading a text conversation here marks it read on the phone too.
+static MARK_READ_ON_PHONE: AtomicBool = AtomicBool::new(false);
+
+/// Whether Messages is on screen: a conversation left open in a window that's
+/// closed to the tray or minimized isn't being read.
+static ON_SCREEN: AtomicBool = AtomicBool::new(false);
+
+/// Messages came on screen or went off it; on, the open conversation counts as read.
+pub fn set_on_screen(on: bool) {
+    ON_SCREEN.store(on, Ordering::Relaxed);
+    if on {
+        mark_open_read();
+    }
+}
+
+/// Conversations the phone was asked to mark read, as of their latest message:
+/// asked once until something newer arrives, unless the ask failed for a reason
+/// that may pass (the link was down).
+static MARKED: Mutex<Option<HashSet<(DeviceId, String, i64)>>> = Mutex::new(None);
+
+pub fn set_mark_read_on_phone(on: bool) {
+    MARK_READ_ON_PHONE.store(on, Ordering::Relaxed);
+    // Turned on: conversations open or unread now are worth asking about again.
+    MARKED.lock().unwrap_or_else(|e| e.into_inner()).take();
+    if on {
+        mark_open_read();
+    }
+}
+
+/// Asks the phone to mark the open text conversation read, if the setting is
+/// on and it has texts the phone calls unread. The phone says no unless it
+/// offers it (Elevated), which is fine: it's asked once per latest message.
+fn mark_open_read() {
+    if !MARK_READ_ON_PHONE.load(Ordering::Relaxed) || !ON_SCREEN.load(Ordering::Relaxed) {
+        return;
+    }
+    let Some((device, thread, date)) = state(|s| {
+        let thread = s.thread.clone().filter(|t| !t.starts_with("chat:"))?;
+        let t = s.threads.iter().find(|t| t.id == thread && t.unread > 0)?;
+        Some((s.device?, thread, t.date))
+    }) else {
+        return;
+    };
+    let asked = MARKED.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default().insert((
+        device,
+        thread.clone(),
+        date,
+    ));
+    let Some(node) = core_host::node().filter(|_| asked) else {
+        MARKED
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get_or_insert_default()
+            .remove(&(device, thread, date));
+        return;
+    };
+    tracing::info!(device = %device.short(), "asking the phone to mark a conversation read");
+    core_host::spawn(async move {
+        match node.sms_mark_read(device, thread.clone()).await {
+            Ok(()) => {
+                // Shown read here at once; the phone's own list follows.
+                state(|s| {
+                    if s.device == Some(device)
+                        && let Some(t) = s.threads.iter_mut().find(|t| t.id == thread)
+                    {
+                        t.unread = 0;
+                    }
+                });
+                changed();
+            }
+            Err(e) => {
+                tracing::info!(device = %device.short(), error = %e, "the phone didn't mark a conversation read");
+                // A phone that doesn't offer it won't later; any other failure (the link
+                // was down, a timeout) is worth asking again at the next chance.
+                if !matches!(e, nectarlink_core::Error::Unsupported) {
+                    MARKED
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .get_or_insert_default()
+                        .remove(&(device, thread, date));
+                }
+            }
+        }
+    });
+}
+
 /// How many conversations [`State::recent`] keeps.
 const RECENT_CONVERSATIONS: usize = 16;
 
@@ -267,6 +356,17 @@ fn seen_file(device: DeviceId) -> PathBuf {
 
 fn load_seen(device: DeviceId) -> HashMap<String, i64> {
     std::fs::read(seen_file(device)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+/// What was read here on `device`, by conversation, to the date of the latest message.
+pub(crate) fn seen_for(device: DeviceId) -> HashMap<String, i64> {
+    state(|s| if s.device == Some(device) { Some(s.seen.clone()) } else { None })
+        .unwrap_or_else(|| load_seen(device))
+}
+
+/// The conversation open on `device`, if it's the one shown.
+pub(crate) fn open_thread_of(device: DeviceId) -> Option<String> {
+    state(|s| if s.device == Some(device) { s.thread.clone() } else { None })
 }
 
 /// Remembers reading `thread`'s messages up to `date`.
@@ -772,6 +872,7 @@ pub fn load_threads() {
         });
         changed();
         open_pending();
+        mark_open_read();
     });
 }
 
@@ -883,7 +984,9 @@ pub fn open_thread(thread: String) {
     } else {
         changed();
         load_messages(None);
+        mark_open_read();
     }
+    crate::badges::publish();
 }
 
 /// Opens an existing 1-on-1 conversation with `number` on `device`, or starts
@@ -1658,6 +1761,15 @@ pub fn reload() {
 pub fn close_thread() {
     PENDING_OPEN.lock().unwrap_or_else(|e| e.into_inner()).take();
     NOTIFICATION.lock().unwrap_or_else(|e| e.into_inner()).take();
+    // What came in while it was open was read there.
+    let seen = state(|s| {
+        let thread = s.thread.clone()?;
+        let date = s.threads.iter().find(|t| t.id == thread)?.date;
+        note_seen(s, &thread, date)
+    });
+    if let Some((device, seen)) = seen {
+        std::thread::spawn(move || save_seen(device, &seen));
+    }
     state(|s| {
         s.thread = None;
         s.focus_message = None;
@@ -1669,6 +1781,7 @@ pub fn close_thread() {
         s.staged_attachment = None;
     });
     changed();
+    crate::badges::publish();
 }
 
 pub fn on_event(event: &NodeEvent) {
