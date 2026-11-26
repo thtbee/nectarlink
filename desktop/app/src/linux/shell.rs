@@ -429,7 +429,7 @@ fn screenshot_via_portal(save_path: &Path) -> bool {
     else {
         return false;
     };
-    let Ok(iter) = zbus::blocking::MessageIterator::for_match_rule(rule, &conn, None) else {
+    let Ok(iter) = super::RuleIterator::new(rule, &conn) else {
         return false;
     };
 

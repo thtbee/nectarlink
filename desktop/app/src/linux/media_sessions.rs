@@ -226,7 +226,7 @@ fn spawn_dbus_signal_watchers(wake_tx: mpsc::Sender<()>) {
             else {
                 return;
             };
-            let Ok(iter) = zbus::blocking::MessageIterator::for_match_rule(rule, &conn, None) else {
+            let Ok(iter) = super::RuleIterator::new(rule, &conn) else {
                 std::thread::sleep(Duration::from_secs(5));
                 continue;
             };
@@ -256,7 +256,7 @@ fn spawn_dbus_signal_watchers(wake_tx: mpsc::Sender<()>) {
             else {
                 return;
             };
-            let Ok(iter) = zbus::blocking::MessageIterator::for_match_rule(rule, &conn, None) else {
+            let Ok(iter) = super::RuleIterator::new(rule, &conn) else {
                 std::thread::sleep(Duration::from_secs(5));
                 continue;
             };

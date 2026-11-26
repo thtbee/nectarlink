@@ -845,7 +845,7 @@ fn monitor_loop() {
         else {
             return;
         };
-        let Ok(iter) = zbus::blocking::MessageIterator::for_match_rule(rule, &conn, None) else {
+        let Ok(iter) = super::RuleIterator::new(rule, &conn) else {
             let _ = reset_dbus_session();
             std::thread::sleep(Duration::from_secs(5));
             continue;

@@ -337,7 +337,7 @@ impl RemoteDesktopPortal {
             .and_then(|b| b.member("Response"))
             .map(|b| b.build())
             .ok()?;
-        let mut iter = zbus::blocking::MessageIterator::for_match_rule(rule, &conn, None).ok()?;
+        let mut iter = super::RuleIterator::new(rule, &conn).ok()?;
 
         let pid = std::process::id();
         let session_token = format!("nectarlink_rd_sess_{pid}");
@@ -404,7 +404,7 @@ impl RemoteDesktopPortal {
     }
 
     fn wait_portal_response(
-        iter: &mut zbus::blocking::MessageIterator,
+        iter: &mut super::RuleIterator,
         expected_path: Option<&str>,
     ) -> Option<HashMap<String, zbus::zvariant::OwnedValue>> {
         for msg in iter.take(32) {

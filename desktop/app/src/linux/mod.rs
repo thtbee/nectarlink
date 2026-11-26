@@ -303,6 +303,53 @@ pub(crate) fn non_tokio<T: Send>(f: impl FnOnce() -> T + Send) -> T {
     }
 }
 
+/// A blocking D-Bus message iterator for a match rule. When one goes, zbus
+/// removes its rule by spawning a task on the current Tokio runtime, and
+/// panics on a thread without one (#621): this one goes inside a runtime.
+pub(crate) struct RuleIterator(Option<zbus::blocking::MessageIterator>);
+
+impl RuleIterator {
+    pub(crate) fn new(rule: zbus::MatchRule<'_>, conn: &zbus::blocking::Connection) -> zbus::Result<Self> {
+        zbus::blocking::MessageIterator::for_match_rule(rule, conn, None).map(|iter| Self(Some(iter)))
+    }
+}
+
+impl Iterator for RuleIterator {
+    type Item = zbus::Result<zbus::Message>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.0.as_mut()?.next()
+    }
+}
+
+impl Drop for RuleIterator {
+    fn drop(&mut self) {
+        let Some(iter) = self.0.take() else { return };
+        if tokio::runtime::Handle::try_current().is_ok() {
+            drop(iter);
+            return;
+        }
+        // Where zbus's rule removal runs for threads without a runtime.
+        static RUNTIME: std::sync::OnceLock<Option<tokio::runtime::Runtime>> = std::sync::OnceLock::new();
+        let runtime = RUNTIME.get_or_init(|| {
+            tokio::runtime::Builder::new_multi_thread()
+                .worker_threads(1)
+                .thread_name("dbus-rules")
+                .enable_all()
+                .build()
+                .ok()
+        });
+        match runtime {
+            Some(runtime) => {
+                let _inside = runtime.enter();
+                drop(iter);
+            }
+            // Leaving the rule on the bus beats a crash.
+            None => std::mem::forget(iter),
+        }
+    }
+}
+
 /// Returns `true` if `bus_name` currently has an active owner on `conn` without
 /// triggering a 25-second D-Bus service activation timeout.
 pub(crate) fn dbus_name_has_owner(conn: &zbus::blocking::Connection, bus_name: &str) -> bool {
@@ -530,6 +577,50 @@ pub fn free_space(path: &std::path::Path) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A private session bus from `dbus-daemon`; `None` where there's none.
+    fn private_bus() -> Option<(std::process::Child, String)> {
+        use std::io::BufRead;
+        let mut daemon = std::process::Command::new("dbus-daemon")
+            .args(["--session", "--nofork", "--print-address"])
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .ok()?;
+        let mut address = String::new();
+        std::io::BufReader::new(daemon.stdout.take()?).read_line(&mut address).ok()?;
+        Some((daemon, address.trim().to_owned()))
+    }
+
+    fn signals_rule() -> zbus::MatchRule<'static> {
+        zbus::MatchRule::builder()
+            .msg_type(zbus::message::Type::Signal)
+            .interface("org.example.Nothing")
+            .unwrap()
+            .build()
+    }
+
+    /// zbus's own iterator panics going away on a thread without a Tokio
+    /// runtime (#621); RuleIterator doesn't.
+    #[test]
+    fn a_rule_iterator_goes_away_on_a_thread_without_a_runtime() {
+        let Some((mut daemon, address)) = private_bus() else {
+            eprintln!("no dbus-daemon here; skipped");
+            return;
+        };
+        let conn = zbus::blocking::connection::Builder::address(address.as_str()).unwrap().build().unwrap();
+
+        let raw = zbus::blocking::MessageIterator::for_match_rule(signals_rule(), &conn, None).unwrap();
+        assert!(std::thread::spawn(move || drop(raw)).join().is_err(), "zbus no longer panics here");
+
+        let wrapped = RuleIterator::new(signals_rule(), &conn).unwrap();
+        std::thread::spawn(move || drop(wrapped)).join().expect("dropping a RuleIterator panicked");
+        // And once more, with the runtime already made.
+        let wrapped = RuleIterator::new(signals_rule(), &conn).unwrap();
+        std::thread::spawn(move || drop(wrapped)).join().expect("dropping a RuleIterator panicked");
+
+        let _ = daemon.kill();
+        let _ = daemon.wait();
+    }
 
     #[test]
     fn reads_os_info_without_panicking() {
