@@ -948,6 +948,7 @@ Item {
                 visible: msgSel.active
                 spacing: 2
                 IconButton {
+                    objectName: "cancelMessageSelection"
                     anchors.verticalCenter: parent.verticalCenter
                     iconPath: Icons.close
                     label: qsTr("Cancel selection (Esc)")

@@ -270,6 +270,116 @@ Item {
             root.find(page, "contextMenu").close()
         }
 
+        // The entry of an open menu, by its key, to click it as a user does.
+        function menuEntry(key) {
+            const menu = root.find(page, "contextMenu")
+            const walk = (item) => {
+                if (item.modelData && item.modelData.key === key && item.width > 0)
+                    return item
+                for (let i = 0; i < item.children.length; i++) {
+                    const found = walk(item.children[i])
+                    if (found)
+                        return found
+                }
+                return null
+            }
+            return walk(menu)
+        }
+
+        // Oldest first: a picture message in the middle.
+        function pictureMessages() {
+            const rows = root.messageRows(3)
+            rows[1].images = ["file:///cache/sms-part-9.jpg"]
+            rows[1].body = ""
+            return rows
+        }
+
+        // Right-click on the picture of a message, then a click on a menu entry: the entry's
+        // action and nothing else, in particular not the picture opening.
+        function chooseOnPicture(key, rows) {
+            Messages.messages = JSON.stringify(rows || pictureMessages())
+            Messages.thread = "t1"
+            wait(100)
+            const sheet = root.find(page, "imageSheet")
+            const picture = bubbleOf("m1")
+            verify(picture !== null)
+            // On the picture: the first message of the day has no separator, so it is at the top.
+            mouseClick(picture, 90, 90, Qt.RightButton)
+            const menu = root.find(page, "contextMenu")
+            verify(menu.opened, "the menu opens on a right-click")
+            verify(!sheet.opened, "a right-click doesn't open the picture")
+            // Laid out: the entries are stacked by the next frame.
+            wait(50)
+            const entry = menuEntry(key)
+            verify(entry !== null, key)
+            click(entry)
+            tryVerify(() => !menu.opened, 1000, key + " closes the menu")
+            wait(50)
+            verify(!sheet.opened, key + " must not open the picture")
+        }
+
+        function test_select_on_a_picture_message_only_selects() {
+            chooseOnPicture("select")
+            compare(page.selectedMessages.join(), "m1")
+            click(root.find(page, "cancelMessageSelection"))
+            compare(page.selectedMessages.length, 0)
+        }
+
+        function test_mark_unread_on_a_picture_message_only_marks_unread() {
+            chooseOnPicture("unread")
+            verify(Messages.lastAsk("markOpenUnread") !== undefined)
+        }
+
+        function test_delete_on_a_picture_message_only_asks_to_delete() {
+            chooseOnPicture("delete")
+            verify(root.find(page, "deleteSheet").opened)
+            compare(page.pendingDelete.ids.join(), "m1")
+            root.find(page, "deleteSheet").close()
+        }
+
+        function test_copy_on_a_picture_message_with_text_only_copies() {
+            const rows = pictureMessages()
+            rows[1].body = "look"
+            chooseOnPicture("copy", rows)
+            compare(Messages.lastAsk("copy"), "look")
+        }
+
+        function test_a_click_outside_the_menu_only_closes_it() {
+            Messages.messages = JSON.stringify(pictureMessages())
+            Messages.thread = "t1"
+            wait(100)
+            const picture = bubbleOf("m1")
+            mouseClick(picture, 90, 90, Qt.RightButton)
+            const menu = root.find(page, "contextMenu")
+            verify(menu.opened)
+            wait(50)
+            // On the picture again, away from the menu.
+            const entry = menuEntry("select")
+            const away = picture.mapFromItem(entry, 0, 0).x > 150 ? 40 : 240
+            mouseClick(picture, away, 60)
+            tryVerify(() => !menu.opened)
+            wait(50)
+            verify(!root.find(page, "imageSheet").opened, "the click that closes the menu opens nothing")
+        }
+
+        // The photo of a conversation in the list: a menu entry over it doesn't open it.
+        function test_a_menu_entry_over_a_conversations_photo_does_not_open_it() {
+            const rows = root.threadRows(10)
+            rows[2].photo = "file:///cache/photo.jpg"
+            Messages.threads = JSON.stringify(rows)
+            wait(50)
+            const r = row(2)
+            mouseClick(r, 28, r.height / 2, Qt.RightButton)
+            const menu = root.find(page, "contextMenu")
+            verify(menu.opened)
+            wait(50)
+            click(menuEntry("select"))
+            tryVerify(() => !menu.opened)
+            wait(50)
+            compare(Messages.lastAsk("openThread"), undefined, "choosing doesn't open the conversation")
+            compare(page.selectedThreads.join(), "t2")
+        }
+
         function test_a_picture_can_be_copied_saved_and_shared() {
             const sheet = root.find(page, "imageSheet")
             sheet.openFor("file:///cache/sms-part-1.jpg")
