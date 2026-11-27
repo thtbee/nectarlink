@@ -57,7 +57,7 @@ QtObject {
     function markThreadsUnread(ids) { ask("markThreadsUnread", ids) }
     function deleteThreads(ids, onPhone) { ask("deleteThreads", ids); ask("deleteThreadsOnPhone", onPhone) }
     function deleteMessages(ids, onPhone) { ask("deleteMessages", ids); ask("deleteMessagesOnPhone", onPhone) }
-    function markOpenUnread() { ask("markOpenUnread") }
+    function markMessagesUnread(ids) { ask("markMessagesUnread", ids) }
     function attachFile(path) { return false }
     function pasteClipboardImage() { return false }
     function clearAttachment() {}

@@ -119,7 +119,7 @@ pub mod qobject {
         #[cxx_name = "filterByApp"]
         fn filter_by_app(self: &Messages, app: &QString);
         /// Marks conversations unread (a JSON array of IDs) until opened, and on the phone
-        /// when it offers it and the read state is synced (`unreadSyncs`).
+        /// when it offers it (`unreadSyncs`).
         #[qinvokable]
         #[cxx_name = "markThreadsUnread"]
         fn mark_threads_unread(self: &Messages, ids: &QString);
@@ -133,10 +133,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "deleteMessages"]
         fn delete_messages(self: &Messages, ids: &QString, on_phone: bool);
-        /// Marks the open conversation unread and leaves it. Only on this PC.
+        /// Marks messages of the open conversation (a JSON array of IDs) unread, on the phone
+        /// when it offers it (`unreadSyncs`), and leaves the conversation.
         #[qinvokable]
-        #[cxx_name = "markOpenUnread"]
-        fn mark_open_unread(self: &Messages);
+        #[cxx_name = "markMessagesUnread"]
+        fn mark_messages_unread(self: &Messages, ids: &QString);
         /// Puts a picture of the conversation (its file URL) on the clipboard.
         #[qinvokable]
         #[cxx_name = "copyImage"]
@@ -363,8 +364,8 @@ impl qobject::Messages {
         messages::delete_messages(ids_of(ids), on_phone);
     }
 
-    pub fn mark_open_unread(&self) {
-        messages::mark_open_unread();
+    pub fn mark_messages_unread(&self, ids: &QString) {
+        messages::mark_messages_unread(ids_of(ids));
     }
 
     pub fn copy_image(&self, url: &QString) {

@@ -185,8 +185,8 @@ A PC answers a failure in plain words and keeps what it did on its own side.
 
 `sms.mark_read`, `sms.mark_unread` and `sms.delete` are all the protocol has for
 changing the phone's messages. What a PC keeps itself, where the phone can't or the
-user didn't choose to (a delete on this PC only, or a conversation marked unread without
-the setting or on a phone that doesn't offer it), is by conversation (the phone's
+user didn't choose to (a delete on this PC only, or a conversation marked unread on a phone
+that doesn't offer it), is by conversation (the phone's
 `thread`) and message (`id`) and as of the date of the latest message at the time, so a
 newer message shows again. It sends nothing to the phone for it, and drops it when the
 phone is unpaired. There is no archive: Android has no API for it, so a PC doesn't offer one.

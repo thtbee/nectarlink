@@ -141,6 +141,20 @@ Item {
             compare(page.selectedThreads.length, 0)
         }
 
+        // Marking unread names the messages chosen, and asks for those.
+        function test_selected_messages_are_marked_unread_by_count() {
+            Messages.messages = JSON.stringify(root.messageRows(8))
+            Messages.thread = "t1"
+            wait(100)
+            click(bubbleOf("m2"), Qt.LeftButton, Qt.ControlModifier)
+            click(bubbleOf("m4"), Qt.LeftButton, Qt.ControlModifier)
+            const labels = page.messageEntries(page.selectedMessages, true).map(e => e.label)
+            verify(labels.some(l => l.indexOf("unread") >= 0 && l.indexOf("conversation") < 0), labels.join("|"))
+            click(root.find(page, "unreadSelectedMessages"))
+            compare(Messages.lastAsk("markMessagesUnread"), '["m2","m4"]')
+            compare(page.selectedMessages.length, 0)
+        }
+
         // A phone that deletes when asked: the user picks, each time, between deleting there too
         // and only on this PC; cancelling does neither.
         function test_a_phone_that_deletes_is_asked_each_time() {
@@ -288,7 +302,7 @@ Item {
             wait(100)
             click(bubbleOf("m1"), Qt.RightButton)
             page.menuChosen("unread")
-            verify(Messages.lastAsk("markOpenUnread") !== undefined)
+            compare(Messages.lastAsk("markMessagesUnread"), JSON.stringify(["m1"]))
             root.find(page, "contextMenu").close()
         }
 
@@ -349,7 +363,7 @@ Item {
 
         function test_mark_unread_on_a_picture_message_only_marks_unread() {
             chooseOnPicture("unread")
-            verify(Messages.lastAsk("markOpenUnread") !== undefined)
+            compare(Messages.lastAsk("markMessagesUnread"), JSON.stringify(["m1"]))
         }
 
         function test_delete_on_a_picture_message_only_asks_to_delete() {

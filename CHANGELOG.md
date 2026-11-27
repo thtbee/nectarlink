@@ -32,17 +32,18 @@ change things that need a step from you, and its notes say so.
   **Tray icon** in Settings › General turns the color tile back on.
 - **Delete, mark unread and select conversations and messages.** Right-click a conversation (or
   press and hold on a touch screen) in Messages for **Mark as unread** and **Delete**. A message
-  has **Copy text**, **Mark conversation as unread** and **Delete message** in its own menu, and
+  has **Copy text**, **Mark as unread** (**Mark 3 messages as unread** for a selection) and **Delete message** in its own menu, and
   the open conversation has **Mark as unread** and **Delete** in its **More** menu. **Select** (or
   Ctrl+click, Cmd+click on a Mac) picks several, Shift+click a range, **Esc** lets go, and a toolbar
   shows how many with what to do with them. Delete and mark unread can reach the phone too, see
   below. A deleted conversation shows again, with only what is newer, when a text arrives.
 - **Mark unread and delete on the phone, too.** With the `Elevated` helper running, a phone now
   offers to mark a conversation's latest text unread, and to delete texts and conversations, in its
-  own messages. **Sync read state with the phone** (the setting that was **Mark texts read on the
-  phone**; it stays off until you turn it on) now covers both ways: reading marks read, and
-  **Mark as unread** marks the latest text unread on the phone, which messaging apps such as Google
-  Messages may not show in their own badge. When the phone can delete, deleting asks every time:
+  own messages. **Mark as unread** marks the conversation's latest text, or the messages you chose,
+  unread on the phone, which messaging apps such as Google Messages may not show in their own
+  badge. **Sync read state with the phone** (the setting that was **Mark texts read on the
+  phone**; it stays off until you turn it on) still only decides whether reading on the PC marks
+  read on the phone. When the phone can delete, deleting asks every time:
   **Delete here and on the phone** (it can't be undone) or **Remove from this PC only**, and
   nothing is deleted on the phone without that choice. A phone whose messages refuse the change is
   reported as **Couldn't delete on the phone**, and the PC still removes its own copy. This comes
