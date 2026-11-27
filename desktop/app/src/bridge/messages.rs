@@ -118,10 +118,12 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "filterByApp"]
         fn filter_by_app(self: &Messages, app: &QString);
-        /// Lists the archive (`true`) or the inbox.
+        /// Lists the archive (`true`) or the inbox. Not named `setShowArchived`: that is the
+        /// setter of the `showArchived` property, which QML would call instead, changing the
+        /// property alone and not what is listed.
         #[qinvokable]
-        #[cxx_name = "setShowArchived"]
-        fn set_archive_shown(self: &Messages, on: bool);
+        #[cxx_name = "listArchived"]
+        fn list_archived(self: &Messages, on: bool);
         /// Archives (or brings back) conversations, by a JSON array of IDs. Only on this PC.
         #[qinvokable]
         #[cxx_name = "archiveThreads"]
@@ -356,8 +358,8 @@ impl qobject::Messages {
         messages::set_app_filter(String::from(app));
     }
 
-    pub fn set_archive_shown(&self, on: bool) {
-        messages::set_show_archived(on);
+    pub fn list_archived(&self, on: bool) {
+        messages::list_archived(on);
     }
 
     pub fn archive_threads(&self, ids: &QString, archive: bool) {

@@ -739,6 +739,7 @@ Item {
             height: visible ? 34 : 0
             visible: Messages.showArchived || Messages.archivedCount > 0
             Chip {
+                objectName: "archiveChip"
                 x: 16
                 anchors.verticalCenter: parent.verticalCenter
                 interactive: true
@@ -748,7 +749,7 @@ Item {
                 Accessible.name: text
                 onClicked: {
                     threadSel.clear()
-                    Messages.setShowArchived(!Messages.showArchived)
+                    Messages.listArchived(!Messages.showArchived)
                 }
             }
         }
@@ -771,6 +772,7 @@ Item {
                 thread: JSON.parse(json)
             }
             Txt {
+                objectName: "emptyThreads"
                 anchors.centerIn: parent
                 visible: (page.ready || Messages.hasChatThreads) && page.shownThreads.length === 0
                 role: "body"

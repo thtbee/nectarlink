@@ -179,6 +179,32 @@ Item {
             compare(Messages.lastAsk("unarchiveThreads"), '["t1"]', "from the archive it brings back")
         }
 
+        // What the Rust side does when asked for the archive: lists only the archived ones.
+        function test_the_archived_chip_lists_the_archive_and_a_chip_leads_back() {
+            Messages.archivedCount = 2
+            wait(20)
+            const chip = root.find(page, "archiveChip")
+            verify(chip.visible)
+            verify(chip.text.indexOf("2") >= 0, "says how many")
+            click(chip)
+            compare(Messages.lastAsk("listArchived"), true, "asks the app for the archive")
+            // The app lists the archived ones.
+            Messages.threads = JSON.stringify(root.threadRows(2))
+            wait(20)
+            compare(root.find(page, "threadList").count, 2)
+            compare(root.find(page, "archiveChip").text, "Back to conversations")
+            // Archived ones, and none left: it says so.
+            Messages.threads = "[]"
+            wait(20)
+            const empty = root.find(page, "emptyThreads")
+            verify(empty.visible)
+            compare(empty.text, "No archived conversations.")
+            click(chip)
+            compare(Messages.lastAsk("listArchived"), false, "leads back to the conversations")
+            Messages.showArchived = false
+            Messages.archivedCount = 0
+        }
+
         function test_the_open_conversation_has_its_own_menu() {
             Messages.messages = JSON.stringify(root.messageRows(5))
             Messages.thread = "t1"

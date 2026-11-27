@@ -809,7 +809,7 @@ pub fn set_app_filter(app: String) {
 }
 
 /// Lists the archive (`true`) or the inbox.
-pub fn set_show_archived(on: bool) {
+pub fn list_archived(on: bool) {
     let updated = state(|s| std::mem::replace(&mut s.show_archived, on) != on);
     if updated {
         // What was open belongs to the other list.
@@ -2620,6 +2620,47 @@ mod tests {
         let mut fresh = json!({ "unread": 1, "snippet": "new text" });
         mark_thread(&mut fresh, &local, "7", 200);
         assert_eq!((fresh["snippet"].as_str(), fresh["archived"].as_bool()), (Some("new text"), Some(false)));
+    }
+
+    /// The inbox lists what isn't archived and the archive what is, with how many there are;
+    /// the open conversation stays listed in either.
+    #[test]
+    fn the_archive_and_the_inbox_list_their_own_conversations() {
+        let device = DeviceId([9; 32]);
+        let threads = ["1", "2", "3"].map(|id| {
+            sms_thread(id, "Person", &format!("+1555{id}"), "hello", 100 + id.parse::<i64>().unwrap())
+        });
+        state(|s| {
+            *s = State { device: Some(device), threads: threads.to_vec(), ..State::default() };
+        });
+        messages_local::update(device, |l| l.archive("2", 102));
+        let ids = |v: &View| -> Vec<String> {
+            v.threads.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap().to_owned()).collect()
+        };
+
+        let inbox = view();
+        assert_eq!(ids(&inbox), ["3", "1"]);
+        assert_eq!((inbox.archived_count, inbox.show_archived), (1, false));
+        state(|s| s.show_archived = true);
+        let archive = view();
+        assert_eq!(ids(&archive), ["2"]);
+        assert_eq!((archive.archived_count, archive.show_archived), (1, true));
+        // Opened from elsewhere while in the archive, a conversation of the inbox stays listed.
+        state(|s| s.thread = Some("1".into()));
+        assert_eq!(ids(&view()), ["2", "1"]);
+        // Newer than what was archived, it is in the inbox again.
+        state(|s| {
+            s.thread = None;
+            s.threads[1].date = 500;
+        });
+        let again = view();
+        assert!(ids(&again).is_empty());
+        assert_eq!(again.archived_count, 0);
+        state(|s| s.show_archived = false);
+        assert_eq!(ids(&view()), ["2", "3", "1"]);
+
+        messages_local::forget(device);
+        state(|s| *s = State::default());
     }
 
     #[test]
