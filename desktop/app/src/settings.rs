@@ -1017,7 +1017,6 @@ impl Default for Settings {
             comb_motion: true,
             close_to_tray: default_close_to_tray(),
             tray_one_colour: default_tray_one_colour(),
-            tray_one_colour: false,
             local_contacts_system: false,
             local_contacts_file: String::new(),
             auto_clipboard: true,
