@@ -1629,8 +1629,6 @@
     <string name="whats_new_release_notes">GitHub’da sürüm notları</string>
     <!-- Calls through WhatsApp from the PC (#434) -->
     <string name="app_call_channel">Bilgisayardan aramalar</string>
-    <string name="unread_from_pc_channel">Bilgisayarda okunmadı olarak işaretlenen iletiler</string>
-    <string name="unread_from_pc_text">Bilgisayarda okunmadı olarak işaretlendi</string>
     <string name="app_call_title">%1$s kişisini %2$s ile ara</string>
     <string name="app_call_text">Aramayı başlatmak için dokun.</string>
     <!-- Which of the PC's screens to view (#442) -->

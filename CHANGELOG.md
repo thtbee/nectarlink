@@ -19,9 +19,7 @@ change things that need a step from you, and its notes say so.
   offers to mark a conversation's latest text unread, and to delete texts and conversations, in its
   own messages. **Mark as unread** marks the conversation's latest text, or the messages you chose,
   unread on the phone's messages. A messaging app that keeps its own state may not show it: the
-  system's AOSP Messaging reads a message's state only as it arrives and never follows this, so
-  the phone also shows a notification, **Marked unread on your PC**, for each conversation you mark
-  unread; tapping it opens the conversation. In the conversation list, the badge now counts the new texts the phone
+  system's AOSP Messaging reads a message's state only as it arrives and never follows this. In the conversation list, the badge now counts the new texts the phone
   has a notification for, and a conversation that is only unread, or marked unread, is bold with no
   badge. **Sync read state with the phone** (the setting that was **Mark texts read on the
   phone**; it stays off until you turn it on) still only decides whether reading on the PC marks

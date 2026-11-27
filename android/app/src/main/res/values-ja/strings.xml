@@ -1620,8 +1620,6 @@
     <string name="whats_new_release_notes">GitHub のリリースノート</string>
     <!-- Calls through WhatsApp from the PC (#434) -->
     <string name="app_call_channel">PC からの通話</string>
-    <string name="unread_from_pc_channel">PC で未読にしたメッセージ</string>
-    <string name="unread_from_pc_text">PC で未読にしました</string>
     <string name="app_call_title">%2$s で %1$s に発信</string>
     <string name="app_call_text">タップして通話を開始します。</string>
     <!-- Which of the PC's screens to view (#442) -->

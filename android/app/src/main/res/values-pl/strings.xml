@@ -1647,8 +1647,6 @@
     <string name="whats_new_release_notes">Informacje o wersji na GitHubie</string>
     <!-- Calls through WhatsApp from the PC (#434) -->
     <string name="app_call_channel">Połączenia z komputera</string>
-    <string name="unread_from_pc_channel">Wiadomości oznaczone na komputerze jako nieprzeczytane</string>
-    <string name="unread_from_pc_text">Oznaczono jako nieprzeczytane na komputerze</string>
     <string name="app_call_title">Zadzwoń do: %1$s przez %2$s</string>
     <string name="app_call_text">Dotknij, aby rozpocząć połączenie.</string>
     <!-- Which of the PC's screens to view (#442) -->
