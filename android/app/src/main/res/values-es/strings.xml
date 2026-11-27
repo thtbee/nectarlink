@@ -1640,8 +1640,6 @@
     <string name="whats_new_release_notes">Notas de la versión en GitHub</string>
     <!-- Calls through WhatsApp from the PC (#434) -->
     <string name="app_call_channel">Llamadas desde tu PC</string>
-    <string name="unread_from_pc_channel">Mensajes marcados como no leídos en tu PC</string>
-    <string name="unread_from_pc_text">Marcado como no leído en tu PC</string>
     <string name="app_call_title">Llamar a %1$s por %2$s</string>
     <string name="app_call_text">Toca para iniciar la llamada.</string>
     <!-- Which of the PC's screens to view (#442) -->

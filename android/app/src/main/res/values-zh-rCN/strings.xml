@@ -1488,8 +1488,6 @@
     <string name="whats_new_release_notes">GitHub 上的更新说明</string>
     <!-- Calls through WhatsApp from the PC (#434) -->
     <string name="app_call_channel">来自电脑的通话</string>
-    <string name="unread_from_pc_channel">在电脑上标为未读的短信</string>
-    <string name="unread_from_pc_text">已在电脑上标为未读</string>
     <string name="app_call_title">通过 %2$s 呼叫 %1$s</string>
     <string name="app_call_text">点按即可开始通话。</string>
     <!-- Which of the PC's screens to view (#442) -->

@@ -1642,8 +1642,6 @@
     <string name="whats_new_release_notes">Нотатки до релізу на GitHub</string>
     <!-- Calls through WhatsApp from the PC (#434) -->
     <string name="app_call_channel">Дзвінки з ПК</string>
-    <string name="unread_from_pc_channel">Повідомлення, позначені непрочитаними на ПК</string>
-    <string name="unread_from_pc_text">Позначено непрочитаним на ПК</string>
     <string name="app_call_title">Подзвонити %1$s у %2$s</string>
     <string name="app_call_text">Натисніть, щоб почати дзвінок.</string>
     <!-- Which of the PC's screens to view (#442) -->
