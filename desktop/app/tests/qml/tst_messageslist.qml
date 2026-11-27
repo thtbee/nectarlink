@@ -177,5 +177,20 @@ Item {
             const view = list.mapToItem(root, 0, list.height).y
             verify(Math.abs(bottom + 8 - view) < 4)
         }
+
+        // A clicked notification's text is brought into view.
+        function test_a_message_brought_into_view_by_a_notification_is_shown() {
+            Messages.messages = JSON.stringify(root.messageRows(100, 0))
+            Messages.thread = "t3"
+            wait(100)
+            const list = root.find(page, "messageList")
+            Messages.focusMessage = "m12"
+            wait(100)
+            const item = list.itemAtIndex(index_of(list, "m12"))
+            verify(item, "its bubble is built")
+            const top = list.contentItem.mapToItem(list, 0, item.y).y
+            verify(top >= -1 && top + item.height <= list.height + 1, "and inside the view")
+            Messages.focusMessage = ""
+        }
     }
 }

@@ -501,7 +501,10 @@ pub fn view() -> View {
             }
         }
         let archived_count = combined.iter().filter(|c| c.2).count() as u32;
-        combined.retain(|c| c.2 == s.show_archived);
+        // The open one stays listed, whichever list it is in: it can be opened from
+        // a notification or the command palette while archived.
+        let open = s.thread.as_deref();
+        combined.retain(|c| c.2 == s.show_archived || open == Some(c.1.as_str()));
         combined.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
         let threads = Value::Array(combined.into_iter().map(|(_, _, _, v)| v).collect());
 
@@ -809,7 +812,12 @@ pub fn set_app_filter(app: String) {
 pub fn set_show_archived(on: bool) {
     let updated = state(|s| std::mem::replace(&mut s.show_archived, on) != on);
     if updated {
-        changed();
+        // What was open belongs to the other list.
+        if state(|s| s.thread.is_some()) {
+            close_thread();
+        } else {
+            changed();
+        }
     }
 }
 
