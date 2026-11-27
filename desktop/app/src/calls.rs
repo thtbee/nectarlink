@@ -177,6 +177,8 @@ pub fn on_event(event: &NodeEvent) {
         }
         NodeEvent::ContactsChanged { device } if Some(*device) == page_device => {
             load_contacts();
+            // The call log's names come from the phone's contacts too.
+            load_call_log(None);
         }
         NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } if Some(*device) == page_device => {
             if page_state(|s| !matches!(s.log_status, Status::Ready | Status::Loading)) {

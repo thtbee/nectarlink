@@ -1850,6 +1850,10 @@ pub fn on_event(event: &NodeEvent) {
                 });
             }
         }
+        // A contact added or renamed on the phone: its conversations get the name now.
+        NodeEvent::ContactsChanged { device: d } if Some(*d) == device => {
+            reload();
+        }
         NodeEvent::NotificationPosted { device: d, .. }
         | NodeEvent::NotificationRemoved { device: d, .. }
         | NodeEvent::NotificationsReset { device: d, .. } => {
