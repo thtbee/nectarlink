@@ -1528,7 +1528,7 @@ Item {
                     width: Math.min(implicitWidth, parent.width - when.width - (appTag.visible ? appTag.width + 12 : 8))
                     text: row.thread.title
                     role: "body"
-                    weight: row.unread > 0 ? 650 : 500
+                    weight: row.unread > 0 ? 850 : 500
                     elide: Text.ElideRight
                 }
                 Rectangle {
@@ -1576,6 +1576,7 @@ Item {
                     }
                     role: "bodySmall"
                     muted: row.unread === 0
+                    weight: row.unread > 0 ? 650 : 400
                     maximumLineCount: 1
                     elide: Text.ElideRight
                 }
