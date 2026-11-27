@@ -18,7 +18,9 @@ change things that need a step from you, and its notes say so.
 - **Mark unread and delete on the phone, too.** With the `Elevated` helper running, a phone now
   offers to mark a conversation's latest text unread, and to delete texts and conversations, in its
   own messages. **Mark as unread** marks the conversation's latest text, or the messages you chose,
-  unread on the phone, which messaging apps such as Google Messages may not show in their own
+  unread on the phone, which a messaging app that keeps its own state may not show (the phone's
+  system Messages doesn't). In the conversation list, the badge now counts the new texts the phone
+  has a notification for, and a conversation that is only unread, or marked unread, is bold with no
   badge. **Sync read state with the phone** (the setting that was **Mark texts read on the
   phone**; it stays off until you turn it on) still only decides whether reading on the PC marks
   read on the phone. When the phone can delete, deleting asks every time:
