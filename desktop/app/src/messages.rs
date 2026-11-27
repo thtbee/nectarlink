@@ -112,8 +112,6 @@ struct State {
     compose_name: Option<String>,
     /// Active app filter (`""` = All, `"sms"` = SMS only, or package name).
     app_filter: String,
-    /// The archive is listed, rather than the inbox.
-    show_archived: bool,
     /// Staged MMS image attachment for the current SMS composer.
     staged_attachment: Option<StagedAttachment>,
     /// Conversations read lately, so opening one again is instant while the
@@ -441,10 +439,6 @@ pub struct View {
     pub compose_to: Option<String>,
     pub compose_name: Option<String>,
     pub app_filter: String,
-    /// The archive is listed, rather than the inbox.
-    pub show_archived: bool,
-    /// How many conversations are archived (and match the app filter).
-    pub archived_count: u32,
     /// The phone deletes texts when asked (it offers `sms.delete`): deleting here can delete there too.
     pub phone_can_delete: bool,
     /// Marking a conversation unread here marks it on the phone too: the phone offers
@@ -481,9 +475,9 @@ pub fn view() -> View {
     state(|s| {
         // A filter on an app that has since been hidden shows everything.
         let app_filter = if hidden.contains(&s.app_filter) { "" } else { s.app_filter.as_str() };
-        // What was archived, deleted or marked unread here (not on the phone).
+        // What was deleted or marked unread here (not on the phone).
         let local = s.device.map(messages_local::read).unwrap_or_default();
-        let mut combined: Vec<(i64, String, bool, Value)> = Vec::new();
+        let mut combined: Vec<(i64, String, Value)> = Vec::new();
         if app_filter.is_empty() || app_filter == "sms" {
             for t in &s.threads {
                 if local.thread_hidden(&t.id, t.date) {
@@ -494,7 +488,7 @@ pub fn view() -> View {
                     json["unread"] = json!(0);
                 }
                 mark_thread(&mut json, &local, &t.id, t.date);
-                combined.push((t.date, t.id.clone(), local.is_archived(&t.id, t.date), json));
+                combined.push((t.date, t.id.clone(), json));
             }
         }
         if app_filter != "sms" {
@@ -505,22 +499,12 @@ pub fn view() -> View {
                     let mut json =
                         chat_thread_json(ct, s.photos.get(&ct.thread_id), s.app_icons.get(&ct.app));
                     mark_thread(&mut json, &local, &ct.thread_id, ct.updated_ms);
-                    combined.push((
-                        ct.updated_ms,
-                        ct.thread_id.clone(),
-                        local.is_archived(&ct.thread_id, ct.updated_ms),
-                        json,
-                    ));
+                    combined.push((ct.updated_ms, ct.thread_id.clone(), json));
                 }
             }
         }
-        let archived_count = combined.iter().filter(|c| c.2).count() as u32;
-        // The open one stays listed, whichever list it is in: it can be opened from
-        // a notification or the command palette while archived.
-        let open = s.thread.as_deref();
-        combined.retain(|c| c.2 == s.show_archived || open == Some(c.1.as_str()));
         combined.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-        let threads = Value::Array(combined.into_iter().map(|(_, _, _, v)| v).collect());
+        let threads = Value::Array(combined.into_iter().map(|(_, _, v)| v).collect());
 
         let mut apps = vec![json!({ "key": "", "label": "All" }), json!({ "key": "sms", "label": "SMS" })];
         let mut seen = HashSet::new();
@@ -596,8 +580,6 @@ pub fn view() -> View {
             compose_to: s.compose_to.clone(),
             compose_name: s.compose_name.clone(),
             app_filter: app_filter.to_owned(),
-            show_archived: s.show_archived,
-            archived_count,
             phone_can_delete,
             unread_syncs,
             available_apps,
@@ -653,7 +635,7 @@ pub fn title_of(thread: &SmsThread) -> String {
 }
 
 /// Shows what was done to a conversation here: marked unread counts as one
-/// unread text, a deleted latest text leaves no snippet, and whether it's archived.
+/// unread text, a deleted latest text leaves no snippet.
 fn mark_thread(json: &mut Value, local: &messages_local::Local, id: &str, date: i64) {
     let marked = local.is_marked_unread(id);
     if marked {
@@ -664,7 +646,6 @@ fn mark_thread(json: &mut Value, local: &messages_local::Local, id: &str, date: 
         json["snippet"] = json!("");
     }
     json["markedUnread"] = json!(marked);
-    json["archived"] = json!(local.is_archived(id, date));
 }
 
 /// A chat message's key among those deleted here.
@@ -824,19 +805,6 @@ pub fn set_app_filter(app: String) {
     }
 }
 
-/// Lists the archive (`true`) or the inbox.
-pub fn list_archived(on: bool) {
-    let updated = state(|s| std::mem::replace(&mut s.show_archived, on) != on);
-    if updated {
-        // What was open belongs to the other list.
-        if state(|s| s.thread.is_some()) {
-            close_thread();
-        } else {
-            changed();
-        }
-    }
-}
-
 /// The date of `thread`'s latest message: as listed, or newer when the open
 /// conversation has one the list doesn't yet.
 fn thread_date(s: &State, thread: &str) -> Option<i64> {
@@ -848,7 +816,7 @@ fn thread_date(s: &State, thread: &str) -> Option<i64> {
     listed.into_iter().chain(newest).max()
 }
 
-/// Leaves `ids`' conversation if it's open: archived, deleted or marked unread, it's done with.
+/// Leaves `ids`' conversation if it's open: deleted or marked unread, it's done with.
 fn close_if_open(ids: &[String]) {
     if state(|s| s.thread.as_ref().is_some_and(|t| ids.contains(t))) {
         close_thread();
@@ -861,31 +829,6 @@ fn managed(device: DeviceId) {
     let threads = state(|s| s.threads.clone());
     crate::bridge::app::update_home_sms(device, &threads);
     crate::badges::publish();
-}
-
-/// Archives conversations, or brings them back to the inbox. Only on this PC:
-/// they stay as they are on the phone.
-pub fn archive_threads(ids: Vec<String>, archive: bool) {
-    let Some((device, dates)) = state(|s| {
-        let dates: Vec<(String, i64)> =
-            ids.iter().filter_map(|id| Some((id.clone(), thread_date(s, id)?))).collect();
-        Some((s.device?, dates))
-    }) else {
-        return;
-    };
-    messages_local::update(device, |l| {
-        for (id, date) in &dates {
-            if archive {
-                l.archive(id, *date);
-            } else {
-                l.unarchive(id);
-            }
-        }
-    });
-    if archive {
-        close_if_open(&ids);
-    }
-    managed(device);
 }
 
 /// Marks conversations unread, until they're opened. On the phone too when it offers it and
@@ -1155,7 +1098,7 @@ pub(crate) fn chat_threads_of(node: &nectarlink_core::Node, device: DeviceId) ->
             }
         }
     }
-    // One that came back from the archive stays out of it.
+    // A newer message ends what deleting the latest one blanked.
     messages_local::update(device, |l| {
         l.reconcile(threads.iter().map(|t| (t.thread_id.as_str(), t.updated_ms)))
     });
@@ -1245,7 +1188,7 @@ pub fn load_threads() {
             }
             match result {
                 Ok(threads) => {
-                    // One that came back from the archive stays out of it.
+                    // A newer message ends what deleting the latest one blanked.
                     messages_local::update(device, |l| {
                         l.reconcile(threads.iter().map(|t| (t.id.as_str(), t.date)));
                     });
@@ -2744,29 +2687,26 @@ mod tests {
         let mut row = json!({ "unread": 0, "snippet": "see you" });
         mark_thread(&mut row, &local, "7", 100);
         assert_eq!((row["unread"].as_u64(), row["markedUnread"].as_bool()), (Some(0), Some(false)));
-        assert_eq!(row["archived"], false);
 
         // Marked unread counts as one text, and more when the phone has more.
         local.mark_unread("7");
-        local.archive("7", 100);
         local.delete_messages("7", ["sms:1"], Some(100));
         mark_thread(&mut row, &local, "7", 100);
         assert_eq!((row["unread"].as_u64(), row["markedUnread"].as_bool()), (Some(1), Some(true)));
-        assert_eq!((row["snippet"].as_str(), row["archived"].as_bool()), (Some(""), Some(true)));
+        assert_eq!(row["snippet"].as_str(), Some(""));
         let mut busy = json!({ "unread": 4, "snippet": "x" });
         mark_thread(&mut busy, &local, "7", 100);
         assert_eq!(busy["unread"], 4);
 
-        // A newer message: back in the inbox, with its own text.
+        // A newer message: its own text.
         let mut fresh = json!({ "unread": 1, "snippet": "new text" });
         mark_thread(&mut fresh, &local, "7", 200);
-        assert_eq!((fresh["snippet"].as_str(), fresh["archived"].as_bool()), (Some("new text"), Some(false)));
+        assert_eq!(fresh["snippet"].as_str(), Some("new text"));
     }
 
-    /// The inbox lists what isn't archived and the archive what is, with how many there are;
-    /// the open conversation stays listed in either.
+    /// A deleted conversation leaves the list, and shows again with a newer message.
     #[test]
-    fn the_archive_and_the_inbox_list_their_own_conversations() {
+    fn a_deleted_conversation_leaves_the_list_until_a_newer_message() {
         let device = DeviceId([9; 32]);
         let threads = ["1", "2", "3"].map(|id| {
             sms_thread(id, "Person", &format!("+1555{id}"), "hello", 100 + id.parse::<i64>().unwrap())
@@ -2774,30 +2714,13 @@ mod tests {
         state(|s| {
             *s = State { device: Some(device), threads: threads.to_vec(), ..State::default() };
         });
-        messages_local::update(device, |l| l.archive("2", 102));
+        messages_local::update(device, |l| l.delete_thread("2", 102));
         let ids = |v: &View| -> Vec<String> {
             v.threads.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap().to_owned()).collect()
         };
 
-        let inbox = view();
-        assert_eq!(ids(&inbox), ["3", "1"]);
-        assert_eq!((inbox.archived_count, inbox.show_archived), (1, false));
-        state(|s| s.show_archived = true);
-        let archive = view();
-        assert_eq!(ids(&archive), ["2"]);
-        assert_eq!((archive.archived_count, archive.show_archived), (1, true));
-        // Opened from elsewhere while in the archive, a conversation of the inbox stays listed.
-        state(|s| s.thread = Some("1".into()));
-        assert_eq!(ids(&view()), ["2", "1"]);
-        // Newer than what was archived, it is in the inbox again.
-        state(|s| {
-            s.thread = None;
-            s.threads[1].date = 500;
-        });
-        let again = view();
-        assert!(ids(&again).is_empty());
-        assert_eq!(again.archived_count, 0);
-        state(|s| s.show_archived = false);
+        assert_eq!(ids(&view()), ["3", "1"]);
+        state(|s| s.threads[1].date = 500);
         assert_eq!(ids(&view()), ["2", "3", "1"]);
 
         messages_local::forget(device);

@@ -3,7 +3,7 @@ import QtQuick
 import QtTest
 import app.nectarlink
 
-// Selecting, archiving and deleting conversations and messages on the Messages
+// Selecting, marking unread and deleting conversations and messages on the Messages
 // page: Ctrl+click toggles, Shift+click selects a range, a toolbar acts on the
 // selection, Esc cancels, right-click opens a menu, and deleting asks first.
 Item {
@@ -78,8 +78,6 @@ Item {
             Messages.asked = []
             Messages.thread = ""
             Messages.messages = "[]"
-            Messages.showArchived = false
-            Messages.archivedCount = 0
             Messages.phoneCanDelete = false
             Messages.currentIsChat = false
             Messages.threads = JSON.stringify(root.threadRows(10))
@@ -124,16 +122,12 @@ Item {
             compare(Messages.lastAsk("openThread"), "t1")
         }
 
-        function test_the_toolbar_archives_marks_unread_and_deletes_the_selection() {
+        function test_the_toolbar_marks_unread_and_deletes_the_selection() {
             click(row(1), Qt.LeftButton, Qt.ControlModifier)
             click(row(2), Qt.LeftButton, Qt.ShiftModifier)
-            click(root.find(page, "archiveSelected"))
-            compare(Messages.lastAsk("archiveThreads"), '["t1","t2"]')
-            compare(page.selectedThreads.length, 0, "the selection is done with")
-
-            click(row(4), Qt.LeftButton, Qt.ControlModifier)
             click(root.find(page, "unreadSelected"))
-            compare(Messages.lastAsk("markThreadsUnread"), '["t4"]')
+            compare(Messages.lastAsk("markThreadsUnread"), '["t1","t2"]')
+            compare(page.selectedThreads.length, 0, "the selection is done with")
 
             click(row(5), Qt.LeftButton, Qt.ControlModifier)
             click(row(6), Qt.LeftButton, Qt.ControlModifier)
@@ -213,77 +207,24 @@ Item {
             tryVerify(() => !sheet.visible)
         }
 
-        function test_the_archive_says_it_is_on_this_pc_only() {
-            verify(!root.find(page, "archiveNote").visible)
-            Messages.archivedCount = 1
-            Messages.showArchived = true
-            wait(20)
-            const note = root.find(page, "archiveNote")
-            verify(note.visible)
-            compare(note.text, "Archived on this PC only")
-            Messages.showArchived = false
-            Messages.archivedCount = 0
-            compare(page.threadEntries(1, false).find(e => e.key === "archive").label, "Archive on this PC only")
-        }
-
         function test_right_click_opens_a_menu_for_that_conversation() {
             click(row(2), Qt.RightButton)
             const menu = root.find(page, "contextMenu")
             verify(menu.opened)
-            compare(menu.entries.map(e => e.key).join(), "select,archive,unread,delete")
-            page.menuChosen("archive")
-            compare(Messages.lastAsk("archiveThreads"), '["t2"]')
+            compare(menu.entries.map(e => e.key).join(), "select,unread,delete")
+            page.menuChosen("unread")
+            compare(Messages.lastAsk("markThreadsUnread"), '["t2"]')
             menu.close()
             // On one that is part of a selection it's for the whole selection.
             click(row(1), Qt.LeftButton, Qt.ControlModifier)
             click(row(3), Qt.LeftButton, Qt.ControlModifier)
             click(row(3), Qt.RightButton)
             verify(menu.opened)
-            compare(menu.entries.map(e => e.key).join(), "archive,unread,delete", "already selecting")
+            compare(menu.entries.map(e => e.key).join(), "unread,delete", "already selecting")
             page.menuChosen("delete")
             compare(page.pendingDelete.ids.join(), "t1,t3")
             root.find(page, "deleteSheet").close()
             menu.close()
-        }
-
-        function test_the_archive_is_listed_and_left() {
-            Messages.archivedCount = 3
-            wait(20)
-            Messages.threads = JSON.stringify(root.threadRows(3))
-            wait(20)
-            const entries = root.find(page, "contextMenu")
-            compare(entries.opened, false)
-            page.menuKind = "thread"
-            page.menuTargets = ["t1"]
-            Messages.showArchived = true
-            page.menuChosen("archive")
-            compare(Messages.lastAsk("unarchiveThreads"), '["t1"]', "from the archive it brings back")
-        }
-
-        // What the Rust side does when asked for the archive: lists only the archived ones.
-        function test_the_archived_chip_lists_the_archive_and_a_chip_leads_back() {
-            Messages.archivedCount = 2
-            wait(20)
-            const chip = root.find(page, "archiveChip")
-            verify(chip.visible)
-            verify(chip.text.indexOf("2") >= 0, "says how many")
-            click(chip)
-            compare(Messages.lastAsk("listArchived"), true, "asks the app for the archive")
-            // The app lists the archived ones.
-            Messages.threads = JSON.stringify(root.threadRows(2))
-            wait(20)
-            compare(root.find(page, "threadList").count, 2)
-            compare(root.find(page, "archiveChip").text, "Back to conversations")
-            // Archived ones, and none left: it says so.
-            Messages.threads = "[]"
-            wait(20)
-            const empty = root.find(page, "emptyThreads")
-            verify(empty.visible)
-            compare(empty.text, "No archived conversations.")
-            click(chip)
-            compare(Messages.lastAsk("listArchived"), false, "leads back to the conversations")
-            Messages.showArchived = false
-            Messages.archivedCount = 0
         }
 
         function test_the_open_conversation_has_its_own_menu() {
@@ -293,9 +234,9 @@ Item {
             click(root.find(page, "moreButton"))
             const menu = root.find(page, "contextMenu")
             verify(menu.opened)
-            compare(menu.entries.map(e => e.key).join(), "select,archive,unread,delete")
-            page.menuChosen("archive")
-            compare(Messages.lastAsk("archiveThreads"), '["t1"]')
+            compare(menu.entries.map(e => e.key).join(), "select,unread,delete")
+            page.menuChosen("unread")
+            compare(Messages.lastAsk("markThreadsUnread"), '["t1"]')
             menu.close()
         }
 

@@ -184,14 +184,9 @@ A PC answers a failure in plain words and keeps what it did on its own side.
 ### 2.7 What a PC keeps to itself
 
 `sms.mark_read`, `sms.mark_unread` and `sms.delete` are all the protocol has for
-changing the phone's messages. There is no archive: Android has no API for it,
-and an app such as Google Messages archives in its own database, so a PC that lets
-its user archive a conversation keeps it itself, as **archived on this PC only**,
-and never says it archived on the phone. What a PC keeps itself (an archive, a
-deletion the user did not choose to make on the phone, or a conversation marked
-unread without the setting) is by conversation (the phone's `thread`) and message
-(`id`) and as of the date of the latest message at the time, so a newer message
-shows again. It sends nothing to the phone for it, and drops it when the phone is
-unpaired. Android's own provider has an `archived` flag on its threads that only the
-AOSP Messaging app is known to use (Google Messages archives in its own
-database), and it isn't a public API, so a phone-side archive is not done.
+changing the phone's messages. What a PC keeps itself, where the phone can't or the
+user didn't choose to (a delete on this PC only, or a conversation marked unread without
+the setting or on a phone that doesn't offer it), is by conversation (the phone's
+`thread`) and message (`id`) and as of the date of the latest message at the time, so a
+newer message shows again. It sends nothing to the phone for it, and drops it when the
+phone is unpaired. There is no archive: Android has no API for it, so a PC doesn't offer one.

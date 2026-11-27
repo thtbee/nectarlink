@@ -207,8 +207,8 @@ mod tests {
     }
 
     /// A QML call named like a property's setter (`setFoo` for `foo`) runs the setter, which
-    /// only changes the property: an invokable with that name never runs (the page listed
-    /// the archive that way, and nothing was filtered). Every bridge file is checked.
+    /// only changes the property: an invokable with that name never runs. Every bridge file
+    /// is checked.
     #[test]
     fn no_invokable_is_named_like_a_property_setter() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/bridge");
