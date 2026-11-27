@@ -641,6 +641,18 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A phone on a cable comes back sooner after its connection stalls.** When the session over the
+  USB cable stopped answering, the cable's tunnel itself was left open, and the PC kept dialing
+  into it for a minute or more, or for good, while adb still showed the phone. The tunnel is now
+  closed with the dead session, and a new one opens within seconds.
+- **Pairing fits a phone held sideways.** In landscape or a short window, the QR scanner, the code
+  and the list of nearby PCs ran off the screen; wide windows now show two panes and short ones
+  scroll. Thanks to [@aihehye](https://github.com/aihehye) ([#529](https://github.com/thtbee/nectarlink/issues/529), [#690](https://github.com/thtbee/nectarlink/pull/690)).
+- **NectarLink leaves the Windows clipboard alone when it isn't sending it.** It read every copy,
+  whole screenshots included, even with clipboard sharing off, and could keep Snipping Tool from
+  saving a screenshot. Thanks to [@Snoopiam](https://github.com/Snoopiam) ([#688](https://github.com/thtbee/nectarlink/issues/688)).
+- **A text sent from the PC stays in the conversation** until the phone lists it. Some phones
+  store a sent text late or not at all, and it vanished from the PC though it had gone out.
 - **The PC's device menu and a few settings are translated again.** The device switcher on the left
   rail, Mark texts read on the phone, the Beside this PC hint and Bluetooth when there's no network
   showed in English in every language.
