@@ -323,7 +323,7 @@ Item {
             out.push({ key: "select", label: qsTr("Select"), icon: Icons.checkSquare })
         if (textOf(ids).length > 0)
             out.push({ key: "copy", label: n > 1 ? qsTr("Copy text of %n messages", "", n) : qsTr("Copy text"), icon: Icons.copy })
-        out.push({ key: "unread", icon: Icons.mail, label: qsTr("Mark conversation as unread") })
+        out.push({ key: "unread", icon: Icons.mail, label: n > 1 ? qsTr("Mark %n messages as unread", "", n) : qsTr("Mark as unread") })
         out.push({
             key: "delete", icon: Icons.trash, danger: true,
             label: n > 1 ? qsTr("Delete %n messages", "", n) : qsTr("Delete message")
