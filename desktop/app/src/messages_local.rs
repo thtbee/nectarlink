@@ -142,6 +142,12 @@ impl Local {
         }
     }
 
+    /// How many of `thread`'s new texts count towards a badge, given `count`: none when it's
+    /// deleted here. Marked unread doesn't add one: that's only shown bold, as on the phone.
+    pub fn counted_of(&self, thread: &str, date: i64, count: u32) -> u32 {
+        if self.thread_hidden(thread, date) { 0 } else { count }
+    }
+
     /// Forgets what newer messages made stale, given the conversations as
     /// listed now (`(id, latest message date)`), so a deleted latest message
     /// stays blanked only until a newer one arrives. `chats` says which kind
@@ -452,6 +458,17 @@ mod tests {
         local.delete_thread("7", 100);
         assert_eq!(local.unread_of("7", 100, 3), 0, "deleted: none");
         assert_eq!(local.unread_of("7", 101, 1), 1, "back with a newer text");
+    }
+
+    #[test]
+    fn marked_unread_adds_nothing_to_a_badge() {
+        let mut local = Local::default();
+        local.mark_unread("7");
+        assert_eq!(local.counted_of("7", 100, 0), 0, "only bold");
+        assert_eq!(local.counted_of("7", 100, 3), 3);
+        local.delete_thread("7", 100);
+        assert_eq!(local.counted_of("7", 100, 3), 0, "deleted: none");
+        assert_eq!(local.counted_of("7", 101, 1), 1, "back with a newer text");
     }
 
     #[test]
