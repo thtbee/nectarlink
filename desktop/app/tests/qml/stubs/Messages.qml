@@ -18,6 +18,8 @@ QtObject {
     property string appFilter: ""
     property bool showArchived: false
     property int archivedCount: 0
+    property bool phoneCanDelete: false
+    property bool unreadSyncs: false
     property string availableApps: "[]"
     property bool hasChatThreads: false
     property bool currentIsChat: false
@@ -54,11 +56,13 @@ QtObject {
     function refresh() { ask("refresh") }
     function copy(text) { ask("copy", text) }
     function filterByApp(app) { appFilter = app }
-    function setShowArchived(on) { ask("setShowArchived", on); showArchived = on }
+    // The real singleton has no `setShowArchived` to call: that name is the property's own
+    // setter there, which changes the property and nothing else.
+    function listArchived(on) { ask("listArchived", on); showArchived = on }
     function archiveThreads(ids, archive) { ask(archive ? "archiveThreads" : "unarchiveThreads", ids) }
     function markThreadsUnread(ids) { ask("markThreadsUnread", ids) }
-    function deleteThreads(ids) { ask("deleteThreads", ids) }
-    function deleteMessages(ids) { ask("deleteMessages", ids) }
+    function deleteThreads(ids, onPhone) { ask("deleteThreads", ids); ask("deleteThreadsOnPhone", onPhone) }
+    function deleteMessages(ids, onPhone) { ask("deleteMessages", ids); ask("deleteMessagesOnPhone", onPhone) }
     function markOpenUnread() { ask("markOpenUnread") }
     function attachFile(path) { return false }
     function pasteClipboardImage() { return false }

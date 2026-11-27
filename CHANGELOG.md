@@ -36,9 +36,21 @@ change things that need a step from you, and its notes say so.
   arrives. A message has **Copy text**, **Mark conversation as unread** and **Delete message**
   in its own menu, and the open conversation has the same in its **More** menu. **Select** (or
   Ctrl+click, Cmd+click on a Mac) picks several, Shift+click a range, **Esc** lets go, and a toolbar
-  shows how many with what to do with them. Everything here is on this PC only: the phone keeps its
-  conversations and messages, which is said where you delete them. A deleted conversation shows
-  again, with only what is newer, when a text arrives.
+  shows how many with what to do with them. **Archive** is on this PC only, said as **Archived on
+  this PC only** (Android has no archive another app can reach); delete and mark unread can reach
+  the phone too, see below. A deleted conversation shows again, with only what is newer, when a
+  text arrives.
+- **Mark unread and delete on the phone, too.** With the `Elevated` helper running, a phone now
+  offers to mark a conversation's latest text unread, and to delete texts and conversations, in its
+  own messages. **Sync read state with the phone** (the setting that was **Mark texts read on the
+  phone**; it stays off until you turn it on) now covers both ways: reading marks read, and
+  **Mark as unread** marks the latest text unread on the phone, which messaging apps such as Google
+  Messages may not show in their own badge. When the phone can delete, deleting asks every time:
+  **Delete here and on the phone** (it can't be undone) or **Remove from this PC only**, and
+  nothing is deleted on the phone without that choice. A phone whose messages refuse the change is
+  reported as **Couldn't delete on the phone**, and the PC still removes its own copy. This comes
+  from the shell's write access to the phone's messages, so it depends on the phone: it has not
+  been tried on every make.
 - **Copy, save and share a picture from a conversation.** The picture viewer in Messages has
   **Copy image**, **Save as…** and, on Windows and on a Mac, **Share** (the system's share sheet).
 - **The Mac's Contacts, next to the phone's.** A new **Also use the Mac's Contacts** setting

@@ -39,13 +39,20 @@ Item {
         onPressed: menu.close()
         onWheel: (wheel) => wheel.accepted = false
     }
+    // A press goes through a MouseArea to the pointer handlers of the items below, so a click
+    // on an entry was also a click on, say, the picture under it, whose own handler opened it.
+    // Taking the press for the menu cancels theirs.
+    TapHandler {
+        acceptedButtons: Qt.AllButtons
+        gesturePolicy: TapHandler.WithinBounds
+    }
 
     Rectangle {
         id: card
         // Below and right of the point, moved back inside the page where there's no room.
         x: Math.max(8, Math.min(menu.origin.x, menu.width - width - 8))
         y: Math.max(8, Math.min(menu.origin.y, menu.height - height - 8))
-        width: 230
+        width: 260
         height: column.height + 10
         radius: Theme.radiusMd
         color: Theme.graphite ? Theme.surface : Theme.surfaceContainerHighest
