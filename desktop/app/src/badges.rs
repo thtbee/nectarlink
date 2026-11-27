@@ -319,9 +319,9 @@ fn counts(device: DeviceId, watched: bool) -> (u32, u32) {
         return (0, 0);
     };
     let open = crate::messages::open_thread_of(device);
-    // Deleted here, or archived, they don't count; marked unread counts one each.
+    // Deleted here, they don't count; marked unread counts one each.
     let local = crate::messages_local::read(device);
-    let counted = |id: &str, date: i64| !local.thread_hidden(id, date) && !local.is_archived(id, date);
+    let counted = |id: &str, date: i64| !local.thread_hidden(id, date);
     let mut chat_ids: Vec<String> = Vec::new();
     let chats: u32 = match (&r.chats, core_host::node()) {
         (Some(base), Some(node)) => {

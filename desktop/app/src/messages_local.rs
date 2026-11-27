@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What was done with conversations on this PC: archived, deleted, marked
-//! unread. This is a layer over what the phone lists: the phone is asked to
-//! delete (only when the user chose it, each time) or to mark unread (only
-//! when read state is synced) as well, but archiving it is never asked (Android
-//! has no archive another app can reach), and a phone that can't or won't
-//! leaves its conversations and messages as they were. Kept by device in
+//! What was done with conversations on this PC: deleted, marked unread. This
+//! is a layer over what the phone lists: the phone is asked to delete (only
+//! when the user chose it, each time) or to mark unread (only when read state
+//! is synced) as well, and a phone that can't or won't leaves its
+//! conversations and messages as they were. Kept by device in
 //! `messages-local.json` in the data folder, and dropped with the phone.
 //!
 //! Dates are the phone's, from the conversation's latest message. A mark
 //! applies up to the date it was made at, so a message that arrives later
-//! shows again: an archived conversation comes back to the inbox, and a
-//! deleted one shows with only what is newer.
+//! shows again: a deleted conversation shows with only what is newer.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -32,8 +30,6 @@ const FILE: &str = "messages-local.json";
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Local {
-    /// Archived: the date of the latest message then.
-    archived: BTreeMap<String, i64>,
     /// Deleted: messages up to this date are hidden.
     cleared: BTreeMap<String, i64>,
     /// Messages deleted one by one: a text's ID, or a chat message's [`chat_message_key`].
@@ -49,26 +45,10 @@ impl Local {
         *self == Local::default()
     }
 
-    /// Archives `thread`, whose latest message is from `date`.
-    pub fn archive(&mut self, thread: &str, date: i64) {
-        self.archived.insert(thread.to_owned(), date);
-    }
-
-    pub fn unarchive(&mut self, thread: &str) {
-        self.archived.remove(thread);
-    }
-
-    /// Whether `thread` (latest message `date`) is in the archive: it leaves
-    /// it when something newer arrives.
-    pub fn is_archived(&self, thread: &str, date: i64) -> bool {
-        self.archived.get(thread).is_some_and(|at| date <= *at)
-    }
-
     /// Deletes `thread` (latest message `date`): what it has now is hidden.
     pub fn delete_thread(&mut self, thread: &str, date: i64) {
         let at = self.cleared.entry(thread.to_owned()).or_insert(date);
         *at = (*at).max(date);
-        self.archived.remove(thread);
         self.unread.remove(thread);
         self.blanked.remove(thread);
     }
@@ -127,15 +107,11 @@ impl Local {
     }
 
     /// Forgets what newer messages made stale, given the conversations as listed
-    /// now (`(id, latest message date)`), so a conversation that came back from
-    /// the archive stays out of it even if that message goes. Whether anything changed.
+    /// now (`(id, latest message date)`), so a deleted latest message stays
+    /// blanked only until a newer one arrives. Whether anything changed.
     pub fn reconcile<'a>(&mut self, listed: impl IntoIterator<Item = (&'a str, i64)>) -> bool {
         let mut changed = false;
         for (thread, date) in listed {
-            if self.archived.get(thread).is_some_and(|at| date > *at) {
-                self.archived.remove(thread);
-                changed = true;
-            }
             if self.blanked.get(thread).is_some_and(|at| date > *at) {
                 self.blanked.remove(thread);
                 changed = true;
@@ -250,22 +226,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_archived_conversation_comes_back_with_a_newer_message() {
-        let mut local = Local::default();
-        local.archive("7", 100);
-        assert!(local.is_archived("7", 100));
-        assert!(!local.is_archived("8", 100), "another conversation");
-        assert!(!local.is_archived("7", 101), "a newer message brings it back");
-        // Once it came back, the message going doesn't archive it again.
-        assert!(local.reconcile([("7", 101)]));
-        assert!(!local.is_archived("7", 100));
-        assert!(!local.reconcile([("7", 101)]), "nothing left to forget");
-        local.archive("7", 101);
-        local.unarchive("7");
-        assert!(!local.is_archived("7", 101));
-    }
-
-    #[test]
     fn a_deleted_conversation_shows_again_with_only_what_is_newer() {
         let mut local = Local::default();
         local.delete_thread("7", 100);
@@ -284,10 +244,8 @@ mod tests {
     #[test]
     fn deleting_a_conversation_drops_its_other_marks() {
         let mut local = Local::default();
-        local.archive("7", 100);
         local.mark_unread("7");
         local.delete_thread("7", 100);
-        assert!(!local.is_archived("7", 100));
         assert!(!local.is_marked_unread("7"));
     }
 
@@ -333,7 +291,6 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut kept = Kept::default();
         let mut local = Local::default();
-        local.archive("7", 100);
         local.delete_thread("8", 200);
         local.delete_messages("9", ["sms:1"], Some(50));
         local.mark_unread("10");
@@ -343,13 +300,26 @@ mod tests {
 
         let loaded = Kept::load(dir.path());
         assert_eq!(loaded.devices.get("aa"), Some(&local));
-        assert!(loaded.devices.get("aa").unwrap().is_archived("7", 100));
         assert!(loaded.devices.get("aa").unwrap().thread_hidden("8", 200));
 
         // The last phone gone: no file left.
         Kept::default().save(dir.path()).unwrap();
         assert!(!dir.path().join(FILE).exists());
         assert_eq!(Kept::load(dir.path()), Kept::default());
+    }
+
+    #[test]
+    fn a_file_with_an_archived_field_from_before_still_loads() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            dir.path().join(FILE),
+            br#"{"devices":{"aa":{"archived":{"7":100},"cleared":{"8":200},"unread":["10"]}}}"#,
+        )
+        .unwrap();
+        let loaded = Kept::load(dir.path());
+        let local = loaded.devices.get("aa").expect("the device is kept");
+        assert!(local.thread_hidden("8", 200));
+        assert!(local.is_marked_unread("10"));
     }
 
     #[test]

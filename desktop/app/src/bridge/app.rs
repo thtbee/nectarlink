@@ -3527,10 +3527,10 @@ fn watch_home(device: Option<DeviceId>) {
 }
 
 pub(crate) fn update_home_sms(device: DeviceId, threads: &[nectarlink_core::SmsThread]) {
-    // What was deleted or archived on this PC doesn't count; marked unread counts one.
+    // What was deleted on this PC doesn't count; marked unread counts one.
     let local = crate::messages_local::read(device);
     let unread_of = |t: &nectarlink_core::SmsThread| {
-        if local.thread_hidden(&t.id, t.date) || local.is_archived(&t.id, t.date) {
+        if local.thread_hidden(&t.id, t.date) {
             0
         } else {
             t.unread.max(u32::from(local.is_marked_unread(&t.id)))

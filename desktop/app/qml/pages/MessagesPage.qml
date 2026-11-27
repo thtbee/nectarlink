@@ -152,11 +152,7 @@ Item {
         toField.text = ""
     }
 
-    // ---- What can be done with conversations and messages (on this PC only) ----
-    function archiveThreads(ids, archive) {
-        Messages.archiveThreads(JSON.stringify(ids), archive)
-        threadSel.clear()
-    }
+    // ---- What can be done with conversations and messages ----
     function markThreadsUnread(ids) {
         Messages.markThreadsUnread(JSON.stringify(ids))
         threadSel.clear()
@@ -190,17 +186,9 @@ Item {
     property string menuKind: ""
     property var menuTargets: []
     function threadEntries(n, selecting) {
-        const archiving = !Messages.showArchived
         const out = []
         if (!selecting)
             out.push({ key: "select", label: qsTr("Select"), icon: Icons.checkSquare })
-        out.push({
-            key: "archive",
-            icon: archiving ? Icons.archive : Icons.inbox,
-            label: archiving
-                ? (n > 1 ? qsTr("Archive %n conversation(s) here", "", n) : qsTr("Archive on this PC only"))
-                : (n > 1 ? qsTr("Move %n conversation(s) to inbox", "", n) : qsTr("Move to inbox"))
-        })
         out.push({ key: "unread", icon: Icons.mail, label: n > 1 ? qsTr("Mark %n as unread", "", n) : qsTr("Mark as unread") })
         out.push({
             key: "delete", icon: Icons.trash, danger: true,
@@ -240,10 +228,8 @@ Item {
             return
         menuKind = "conversation"
         menuTargets = [page.openThread.id]
-        const archiving = !Messages.showArchived
         menu.openAt(source, 0, source.height + 4, [
             { key: "select", label: qsTr("Select messages"), icon: Icons.checkSquare },
-            { key: "archive", icon: archiving ? Icons.archive : Icons.inbox, label: archiving ? qsTr("Archive on this PC only") : qsTr("Move to inbox") },
             { key: "unread", label: qsTr("Mark as unread"), icon: Icons.mail },
             { key: "delete", label: qsTr("Delete"), icon: Icons.trash, danger: true }
         ])
@@ -252,7 +238,6 @@ Item {
         const ids = menuTargets
         if (menuKind === "thread") {
             if (key === "select") threadSel.toggle(ids[0])
-            else if (key === "archive") archiveThreads(ids, !Messages.showArchived)
             else if (key === "unread") markThreadsUnread(ids)
             else if (key === "delete") askDelete("threads", ids)
         } else if (menuKind === "message") {
@@ -262,7 +247,6 @@ Item {
             else if (key === "delete") askDelete("messages", ids)
         } else if (menuKind === "conversation") {
             if (key === "select") msgSel.start()
-            else if (key === "archive") archiveThreads(ids, !Messages.showArchived)
             else if (key === "unread") markThreadsUnread(ids)
             else if (key === "delete") askDelete("threads", ids)
         }
@@ -535,23 +519,13 @@ Item {
             id: listHeader
             width: parent.width
             height: 56
-            Column {
+            Txt {
                 anchors.left: parent.left
                 anchors.leftMargin: 20
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !threadSel.active
-                Txt {
-                    text: Messages.showArchived ? qsTr("Archived") : qsTr("Conversations")
-                    role: "title"
-                }
-                // The phone has no archive NectarLink can reach.
-                Txt {
-                    objectName: "archiveNote"
-                    visible: Messages.showArchived
-                    role: "caption"
-                    muted: true
-                    text: qsTr("Archived on this PC only")
-                }
+                text: qsTr("Conversations")
+                role: "title"
             }
             IconButton {
                 id: newButton
@@ -602,20 +576,12 @@ Item {
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(40, parent.width - 4 * 36 - 6)
+                    width: Math.max(40, parent.width - 3 * 36 - 6)
                     leftPadding: 6
                     elide: Text.ElideRight
                     role: "body"
                     weight: 500
                     text: qsTr("%n selected", "", threadSel.count)
-                }
-                IconButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    objectName: "archiveSelected"
-                    enabled: threadSel.count > 0
-                    iconPath: Messages.showArchived ? Icons.inbox : Icons.archive
-                    label: Messages.showArchived ? qsTr("Move to inbox") : qsTr("Archive on this PC only")
-                    onClicked: page.archiveThreads(threadSel.inOrder(page.threadOrder), !Messages.showArchived)
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
@@ -741,37 +707,12 @@ Item {
             }
         }
 
-        // The archive: a way in, with how many are there, and a way back.
-        Item {
-            id: archiveBar
-            anchors.top: appFilterBar.bottom
-            anchors.topMargin: visible ? 8 : 0
-            anchors.left: parent.left
-            anchors.right: parent.right
-            height: visible ? 34 : 0
-            visible: Messages.showArchived || Messages.archivedCount > 0
-            Chip {
-                objectName: "archiveChip"
-                x: 16
-                anchors.verticalCenter: parent.verticalCenter
-                interactive: true
-                iconPath: Messages.showArchived ? Icons.back : Icons.archive
-                text: Messages.showArchived ? qsTr("Back to conversations")
-                    : qsTr("Archived (%1)").arg(Messages.archivedCount)
-                Accessible.name: text
-                onClicked: {
-                    threadSel.clear()
-                    Messages.listArchived(!Messages.showArchived)
-                }
-            }
-        }
-
         ScrollRail { flick: threadList }
         WheelScroll { flick: threadList }
         ListView {
             id: threadList
             objectName: "threadList"
-            anchors.top: archiveBar.bottom
+            anchors.top: appFilterBar.bottom
             anchors.topMargin: 8
             anchors.bottom: parent.bottom
             width: parent.width
@@ -789,9 +730,7 @@ Item {
                 visible: (page.ready || Messages.hasChatThreads) && page.shownThreads.length === 0
                 role: "body"
                 muted: true
-                text: page.query.length > 0 ? qsTr("No conversations match.")
-                    : Messages.showArchived ? qsTr("No archived conversations.")
-                    : qsTr("No conversations yet.")
+                text: page.query.length > 0 ? qsTr("No conversations match.") : qsTr("No conversations yet.")
             }
         }
         Divider { anchors.right: parent.right; width: 1; height: parent.height }
@@ -1464,7 +1403,7 @@ Item {
         id: row
         property var thread
         readonly property bool selected: thread.id === Messages.thread
-        // Chosen among others to archive, delete...
+        // Chosen among others to delete, mark unread...
         readonly property bool picked: threadSel.has(thread.id)
         readonly property bool isChat: !!thread.isChat
         // Only the phone's own SMS app can mark texts read, so the one being
