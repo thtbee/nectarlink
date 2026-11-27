@@ -383,19 +383,6 @@ Item {
         onAccepted: folderSyncSheet.pcBase = Preferences.localFolder(selectedFolder.toString())
     }
 
-    FileDialog {
-        id: contactsFilePicker
-        title: qsTr("Contacts file")
-        nameFilters: [qsTr("vCard files (*.vcf *.vcard)"), qsTr("All files (*)")]
-        onAccepted: Preferences.localContactsFile = Preferences.localFolder(selectedFile.toString())
-    }
-
-    FolderDialog {
-        id: contactsFolderPicker
-        title: qsTr("Folder of contacts")
-        onAccepted: Preferences.localContactsFile = Preferences.localFolder(selectedFolder.toString())
-    }
-
     FolderDialog {
         id: recordingsFolderPicker
         title: qsTr("Save recordings in")
@@ -2793,58 +2780,23 @@ Item {
                         }
                     }
                 }
-                // This computer's own contacts, next to the phone's.
+                // The Mac's own contacts, next to the phone's (which are asked of the phone as needed).
                 Card {
+                    visible: Qt.platform.os === "osx"
                     width: parent.width
                     Column {
                         width: parent.width
                         spacing: 6
-                        Txt { text: qsTr("Contacts on this computer"); role: "label"; muted: true }
+                        Txt { text: qsTr("Contacts"); role: "label"; muted: true }
                         ListRow {
                             width: parent.width
-                            visible: Qt.platform.os === "osx"
                             iconPath: Icons.person
-                            title: qsTr("Use the Mac's Contacts")
-                            description: qsTr("Their names and pictures show on calls and messages, and they come up when you write a new message. macOS asks once.")
+                            title: qsTr("Also use the Mac's Contacts")
+                            description: qsTr("The phone's contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.")
                             Toggle {
-                                label: qsTr("Use the Mac's Contacts")
+                                label: qsTr("Also use the Mac's Contacts")
                                 checked: Preferences.localContactsSystem
                                 onToggled: (on) => Preferences.localContactsSystem = on
-                            }
-                        }
-                        Divider { width: parent.width; visible: Qt.platform.os === "osx" }
-                        ListRow {
-                            width: parent.width
-                            stackBelow: true
-                            iconPath: Icons.person
-                            title: qsTr("Contacts file or folder")
-                            description: Preferences.localContactsFile.length > 0
-                                ? Preferences.localContactsFile
-                                : qsTr("Pick a vCard (.vcf) file, or a folder of them, exported from your address book. Used like the phone's contacts.")
-                            Row {
-                                spacing: 8
-                                Button {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: Preferences.localContactsFile.length > 0
-                                    variant: "text"
-                                    size: "sm"
-                                    text: qsTr("Remove")
-                                    onClicked: Preferences.localContactsFile = ""
-                                }
-                                Button {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    variant: "tonal"
-                                    size: "sm"
-                                    text: qsTr("Folder")
-                                    onClicked: contactsFolderPicker.open()
-                                }
-                                Button {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    variant: "tonal"
-                                    size: "sm"
-                                    text: qsTr("File")
-                                    onClicked: contactsFilePicker.open()
-                                }
                             }
                         }
                     }

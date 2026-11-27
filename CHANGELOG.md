@@ -30,13 +30,14 @@ change things that need a step from you, and its notes say so.
   bar icon; opening it from there, or a ringing call, brings the Dock icon back. The menu bar
   icon is now one color, white or black to match the menu bar, as the Mac's own icons are;
   **Tray icon** in Settings › General turns the color tile back on.
-- **Contacts from this computer, next to the phone's.** A new **Contacts on this computer** card
-  in Settings reads the Mac's Contacts (macOS asks once), or a vCard (`.vcf`) file or a folder of
-  them on any system. A caller, a text or a call-log entry the phone has no name for now shows the
-  name and picture of the matching contact here, in the call notification, on Home and in Nectar
-  Island, which now shows the caller's picture; the dialer and the new-message box list both
-  contacts together, one person once. A new message's **To** field also finds a contact by digits
-  however they're typed (`06 12`, `+33 6 12`).
+- **The Mac's Contacts, next to the phone's.** A new **Also use the Mac's Contacts** setting
+  (macOS asks once) adds the people only the Mac knows. A caller, a text or a call-log entry the
+  phone has no name for shows the name and picture of the matching Mac contact, in the call
+  notification, on Home and in Nectar Island, which now shows the caller's picture; the dialer and
+  the new-message box list both together, one person once. The phone's own contacts stay asked of
+  the phone, and conversations and the call log now pick up a contact added on the phone as soon
+  as the phone says so. A new message's **To** field also finds a contact by digits however
+  they're typed (`06 12`, `+33 6 12`).
 - **A detailed log and a log viewer, to find out why something doesn't connect.** In **Settings ›
   Connection & About**, **Detailed log** also logs what the USB cable, the connection and a
   call's sound do, step by step, and **View the log** shows the end of the log as it goes, with a

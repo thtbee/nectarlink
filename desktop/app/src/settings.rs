@@ -643,10 +643,6 @@ pub struct Settings {
     /// pictures and new-message suggestions, next to the phone's contacts.
     #[serde(default, alias = "local_contacts_system")]
     pub local_contacts_system: bool,
-    /// A vCard file (`.vcf`), or a folder of them, whose contacts are used the
-    /// same way. Empty for none. Works on every system.
-    #[serde(default, alias = "local_contacts_file")]
-    pub local_contacts_file: String,
     /// Log more: the USB cable, the connection and the call's sound, for chasing a problem.
     #[serde(default, alias = "detailed_log")]
     pub detailed_log: bool,
@@ -1021,7 +1017,6 @@ impl Default for Settings {
             close_to_tray: default_close_to_tray(),
             tray_one_colour: default_tray_one_colour(),
             local_contacts_system: false,
-            local_contacts_file: String::new(),
             detailed_log: false,
             auto_clipboard: true,
             clipboard_history: true,
@@ -1164,9 +1159,8 @@ impl Settings {
     }
 
     pub fn apply_runtime(&self) {
+        crate::local_contacts::configure(self.local_contacts_system);
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-        crate::local_contacts::configure(self.local_contacts_system, &self.local_contacts_file);
-        #[cfg(any(windows, target_os = "linux"))]
         crate::win::tray::set_one_colour(self.tray_one_colour);
         set_clipboard_auto_copy_received_files(self.clipboard_auto_copy_received_files);
         set_open_shared_files(self.open_shared_files);
@@ -1394,7 +1388,6 @@ mod tests {
             close_to_tray: false,
             tray_one_colour: true,
             local_contacts_system: true,
-            local_contacts_file: "/home/me/contacts.vcf".into(),
             detailed_log: true,
             auto_clipboard: false,
             clipboard_history: false,
