@@ -22,6 +22,33 @@ Item {
     readonly property var availableApps: { try { return JSON.parse(Messages.availableApps) } catch (e) { return [] } }
     readonly property var openThread: threads.find(t => t.id === Messages.thread) || null
     readonly property bool ready: Messages.status === "ready"
+    // The lists follow the phone's by changing only what differs, so a list
+    // keeps its place (and the pictures its bubbles loaded) when one is read again.
+    SyncModel { id: threadModel }
+    SyncModel { id: messageModel }
+    // The open conversation, newest first: the list runs from the bottom up, so it
+    // opens at the newest and keeps its place when older messages come in above.
+    // Each row knows the message before it, for its day and sender.
+    readonly property var messageRows: {
+        const out = []
+        for (let i = messages.length - 1; i >= 0; i--) {
+            const before = i > 0 ? messages[i - 1] : null
+            out.push(Object.assign({}, messages[i], {
+                hasPrev: before !== null,
+                prevDate: before ? before.date : 0,
+                prevSender: before ? (before.sender || "") : ""
+            }))
+        }
+        return out
+    }
+    onShownThreadsChanged: threadModel.sync(shownThreads)
+    onMessageRowsChanged: messageModel.sync(messageRows)
+    // A conversation opens at its newest message, whatever was read before.
+    function resetMessages() {
+        messageModel.clear()
+        messageModel.sync(messageRows)
+        messageList.positionViewAtBeginning()
+    }
     // Conversations matching the search box.
     readonly property string query: search.text.trim().toLocaleLowerCase()
     readonly property var shownThreads: query.length === 0 ? threads
@@ -170,8 +197,7 @@ Item {
         function onComposeToChanged() { page.applyComposeTarget() }
         function onThreadChanged() {
             page.switchDraft()
-            // A conversation opens at its latest message, whatever was read before.
-            messageList.openedAtEnd()
+            page.resetMessages()
             if (Messages.thread.length > 0) {
                 page.composing = false
                 Qt.callLater(() => composer.focusText())
@@ -181,7 +207,7 @@ Item {
             page.focusId = Messages.focusMessage
             if (page.focusId.length > 0) {
                 focusTimer.restart()
-                messageList.keepPlace()
+                messageList.showFocused()
             }
         }
     }
@@ -199,7 +225,13 @@ Item {
     readonly property bool onScreen: active && Window.window !== null && Window.window.visible
         && Window.window.visibility !== Window.Minimized
     onOnScreenChanged: Messages.setOnScreen(onScreen)
-    Component.onCompleted: { load(); switchDraft(); Messages.setOnScreen(onScreen) }
+    Component.onCompleted: {
+        threadModel.sync(shownThreads)
+        messageModel.sync(messageRows)
+        load()
+        switchDraft()
+        Messages.setOnScreen(onScreen)
+    }
     // What's typed stays for when you come back, even from another page.
     Component.onDestruction: {
         Messages.setOnScreen(false)
@@ -465,16 +497,18 @@ Item {
         WheelScroll { flick: threadList }
         ListView {
             id: threadList
+            objectName: "threadList"
             anchors.top: appFilterBar.bottom
             anchors.topMargin: 8
             anchors.bottom: parent.bottom
             width: parent.width
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            model: page.shownThreads
+            model: threadModel
             delegate: ThreadRow {
+                required property string json
                 width: threadList.width
-                thread: modelData
+                thread: JSON.parse(json)
             }
             Txt {
                 anchors.centerIn: parent
@@ -777,14 +811,12 @@ Item {
 
         ScrollRail { flick: messageList }
         WheelScroll {
-            id: wheelScroll
             flick: messageList
-            // Same as a drag: the reader is somewhere else than the latest.
-            onMoved: { messageList.followLatest = false; page.focusId = "" }
-            onSettled: messageList.notePlace()
+            onMoved: page.focusId = ""
         }
         ListView {
             id: messageList
+            objectName: "messageList"
             anchors.top: chatHeader.bottom
             anchors.bottom: attachmentBar.visible ? attachmentBar.top : composer.top
             anchors.bottomMargin: 8
@@ -793,99 +825,48 @@ Item {
             clip: true
             spacing: 6
             cacheBuffer: 960
-            // A short conversation sits at the bottom, by the box.
-            topMargin: Math.max(16, height - contentHeight - bottomMargin)
-            bottomMargin: 8
+            // Newest at the bottom, listed first: a short conversation sits by the box,
+            // a new message shows when the newest is, and older ones loaded above don't
+            // move what's in view. Nothing has to scroll to the end, or keep a place.
+            verticalLayoutDirection: ListView.BottomToTop
             boundsBehavior: Flickable.StopAtBounds
-            model: page.messages
-            // The latest at the bottom; scrolling up loads older ones. Every refresh
-            // replaces the whole list, which puts a list view back at the top, and
-            // pictures grow a bubble once loaded: stay where the reader was. By the
-            // message at the top of the view, since a list of bubbles of different
-            // heights only estimates how tall it is. Only the reader's own scrolling
-            // lets go of the latest: a list being rebuilt moves by itself.
-            property bool followLatest: true
-            property string keptId: ""
-            property real keptOffset: 0
-            // Being rebuilt: nothing it does then is the reader's.
-            property bool settling: false
-            readonly property bool readerMoving: moving || dragging || flicking || wheelScroll.active
-            function openedAtEnd() {
-                followLatest = true
-                keptId = ""
-                Qt.callLater(keepPlace)
+            model: messageModel
+            function showFocused() {
+                const index = messageModel.indexOfId(page.focusId)
+                if (index >= 0)
+                    positionViewAtIndex(index, ListView.Contain)
             }
-            function keepPlace() {
-                if (page.focusId.length > 0) {
-                    const at = page.messages.findIndex(m => m.id === page.focusId)
-                    if (at >= 0) {
-                        // The latest is at the end, and goes on following.
-                        followLatest = at === page.messages.length - 1
-                        if (followLatest)
-                            positionViewAtEnd()
-                        else
-                            positionViewAtIndex(at, ListView.Contain)
-                        return
-                    }
-                }
-                if (followLatest) {
-                    positionViewAtEnd()
+            // Near the top, by scrolling or because the messages loaded don't fill the
+            // view (some of them were deleted here).
+            function loadOlderIfNeeded(short) {
+                if (!Messages.more || Messages.loadingOlder || count === 0)
                     return
-                }
-                const index = page.messages.findIndex(m => m.id === keptId)
-                if (index < 0)
+                if (!short && contentY - originY > 240)
                     return
-                positionViewAtIndex(index, ListView.Beginning)
-                const bubble = itemAtIndex(index)
-                if (bubble)
-                    contentY = bubble.y + keptOffset
-            }
-            function notePlace() {
-                // From originY, which moves as bubbles load. Closer than one wheel notch.
-                followLatest = originY + contentHeight + bottomMargin - contentY - height <= 8
-                // Bubbles have gaps between them: look a little lower if this hits one.
-                let index = indexAt(width / 2, contentY)
-                if (index < 0)
-                    index = indexAt(width / 2, contentY + spacing + 1)
-                const bubble = index >= 0 ? itemAtIndex(index) : null
-                if (bubble) {
-                    keptId = page.messages[index].id
-                    keptOffset = contentY - bubble.y
-                }
-            }
-            // Near the top, by the reader's own scrolling.
-            function loadOlderIfNeeded() {
-                if (settling || !readerMoving || !Messages.more || count === 0 || Messages.loadingOlder)
-                    return
-                if (contentY - (originY - topMargin) > 160)
-                    return
-                notePlace()
-                followLatest = false
                 Messages.loadOlder()
             }
-            onModelChanged: {
-                settling = true
-                forceLayout()
-                keepPlace()
-                settling = false
+            function fill() {
+                if (contentHeight < height)
+                    loadOlderIfNeeded(true)
             }
-            onContentHeightChanged: if (followLatest || page.focusId.length > 0) Qt.callLater(keepPlace)
-            onHeightChanged: if (followLatest || page.focusId.length > 0) Qt.callLater(keepPlace)
-            onContentYChanged: loadOlderIfNeeded()
-            // Before it ends, or the height changing as bubbles load pulls the reader
-            // back down mid-scroll.
-            onMovementStarted: { followLatest = false; page.focusId = "" }
-            onMovementEnded: notePlace()
-            onFlickEnded: notePlace()
-            header: Item {
+            onContentYChanged: loadOlderIfNeeded(false)
+            onCountChanged: Qt.callLater(fill)
+            onMovementStarted: page.focusId = ""
+            header: Item { width: messageList.width; height: 8 }
+            // At the top: older messages loading.
+            footer: Item {
                 width: messageList.width
-                height: Messages.loadingOlder ? 40 : 0
+                height: Messages.loadingOlder ? 56 : 16
                 Spinner { anchors.centerIn: parent; visible: Messages.loadingOlder }
             }
+            Connections {
+                target: Messages
+                function onLoadingOlderChanged() { Qt.callLater(messageList.fill) }
+            }
             delegate: Bubble {
+                required property string json
                 width: messageList.width
-                message: modelData
-                previous: index > 0 ? page.messages[index - 1] : null
+                message: JSON.parse(json)
             }
             Txt {
                 anchors.centerIn: parent
@@ -991,7 +972,7 @@ Item {
                 else
                     Messages.send(input.text)
                 // Your own message is where you look next, wherever you had scrolled to.
-                messageList.openedAtEnd()
+                messageList.positionViewAtBeginning()
                 input.text = ""
                 Messages.saveDraft(page.draftKey, "")
                 page.composing = false
@@ -1316,7 +1297,8 @@ Item {
     component Bubble: Item {
         id: bubble
         property var message
-        property var previous: null
+        // The message before it (the page adds what is needed of it to each row).
+        readonly property var previous: message.hasPrev ? ({ date: message.prevDate, sender: message.prevSender }) : null
         readonly property bool mine: message.outgoing
         readonly property real maxWidth: Math.min(width * 0.72, 520)
         readonly property bool hasUrl: message.body.indexOf("http://") >= 0 || message.body.indexOf("https://") >= 0
@@ -1374,15 +1356,19 @@ Item {
             Column {
                 id: pictures
                 width: bubble.message.images.length > 0 ? Math.min(260, bubble.maxWidth) : 0
+                // By count, so a picture arriving only changes its own source: a new list
+                // of the same pictures would build every one of them again.
                 Repeater {
-                    model: bubble.message.images
+                    model: bubble.message.images.length
                     delegate: Item {
                         id: picItem
-                        required property string modelData
+                        required property int index
+                        readonly property string modelData: bubble.message.images[index] || ""
                         width: pictures.width
-                        height: modelData.length > 0 && picture.status === Image.Ready
-                            ? Math.min(320, width * picture.implicitImageHeight / Math.max(1, picture.implicitImageWidth))
-                            : 140
+                        // A frame of one size, loaded or not: a bubble that changes height as its
+                        // picture arrives moves everything above it. The picture is cropped to it
+                        // and shown whole when opened.
+                        height: Math.round(width * 0.7)
                         activeFocusOnTab: modelData.length > 0
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Open image attachment")
@@ -1421,10 +1407,11 @@ Item {
                 width: content.audioList.length > 0 ? Math.min(240, bubble.maxWidth) : 0
                 spacing: 4
                 Repeater {
-                    model: content.audioList
+                    model: content.audioList.length
                     delegate: Rectangle {
                         id: audioPill
-                        required property var modelData
+                        required property int index
+                        readonly property var modelData: content.audioList[index]
                         width: audiosCol.width
                         height: 44
                         radius: 14

@@ -234,10 +234,12 @@ impl qobject::Messages {
         if differs(|v| &v.threads) {
             self.as_mut().set_threads(QString::from(&view.threads.to_string()));
         }
-        self.as_mut().set_thread(QString::from(view.thread.as_deref().unwrap_or_default()));
+        // The messages before the conversation they belong to: the page resets its list
+        // when the conversation changes, and must find the new conversation's messages.
         if differs(|v| &v.messages) {
             self.as_mut().set_messages(QString::from(&view.messages.to_string()));
         }
+        self.as_mut().set_thread(QString::from(view.thread.as_deref().unwrap_or_default()));
         self.as_mut().set_more(view.more);
         self.as_mut().set_loading_older(view.loading_older);
         self.as_mut().set_sending(view.sending);
