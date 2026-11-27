@@ -171,14 +171,16 @@ Item {
         pendingDelete = { kind: kind, ids: ids }
         deleteSheet.open()
     }
-    function confirmDelete() {
+    // `onPhone`: also delete on the phone, which the user chose for this once; never by default.
+    function confirmDelete(onPhone) {
         deleteSheet.close()
         const ids = JSON.stringify(pendingDelete.ids)
+        const phone = onPhone === true && deleteSheet.phoneToo
         if (pendingDelete.kind === "threads") {
-            Messages.deleteThreads(ids)
+            Messages.deleteThreads(ids, phone)
             threadSel.clear()
         } else {
-            Messages.deleteMessages(ids)
+            Messages.deleteMessages(ids, phone)
             msgSel.clear()
         }
     }
@@ -196,7 +198,7 @@ Item {
             key: "archive",
             icon: archiving ? Icons.archive : Icons.inbox,
             label: archiving
-                ? (n > 1 ? qsTr("Archive %n conversation(s)", "", n) : qsTr("Archive"))
+                ? (n > 1 ? qsTr("Archive %n conversation(s) here", "", n) : qsTr("Archive on this PC only"))
                 : (n > 1 ? qsTr("Move %n conversation(s) to inbox", "", n) : qsTr("Move to inbox"))
         })
         out.push({ key: "unread", icon: Icons.mail, label: n > 1 ? qsTr("Mark %n as unread", "", n) : qsTr("Mark as unread") })
@@ -241,7 +243,7 @@ Item {
         const archiving = !Messages.showArchived
         menu.openAt(source, 0, source.height + 4, [
             { key: "select", label: qsTr("Select messages"), icon: Icons.checkSquare },
-            { key: "archive", icon: archiving ? Icons.archive : Icons.inbox, label: archiving ? qsTr("Archive") : qsTr("Move to inbox") },
+            { key: "archive", icon: archiving ? Icons.archive : Icons.inbox, label: archiving ? qsTr("Archive on this PC only") : qsTr("Move to inbox") },
             { key: "unread", label: qsTr("Mark as unread"), icon: Icons.mail },
             { key: "delete", label: qsTr("Delete"), icon: Icons.trash, danger: true }
         ])
@@ -533,13 +535,23 @@ Item {
             id: listHeader
             width: parent.width
             height: 56
-            Txt {
+            Column {
                 anchors.left: parent.left
                 anchors.leftMargin: 20
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !threadSel.active
-                text: Messages.showArchived ? qsTr("Archived") : qsTr("Conversations")
-                role: "title"
+                Txt {
+                    text: Messages.showArchived ? qsTr("Archived") : qsTr("Conversations")
+                    role: "title"
+                }
+                // The phone has no archive NectarLink can reach.
+                Txt {
+                    objectName: "archiveNote"
+                    visible: Messages.showArchived
+                    role: "caption"
+                    muted: true
+                    text: qsTr("Archived on this PC only")
+                }
             }
             IconButton {
                 id: newButton
@@ -602,7 +614,7 @@ Item {
                     objectName: "archiveSelected"
                     enabled: threadSel.count > 0
                     iconPath: Messages.showArchived ? Icons.inbox : Icons.archive
-                    label: Messages.showArchived ? qsTr("Move to inbox") : qsTr("Archive")
+                    label: Messages.showArchived ? qsTr("Move to inbox") : qsTr("Archive on this PC only")
                     onClicked: page.archiveThreads(threadSel.inOrder(page.threadOrder), !Messages.showArchived)
                 }
                 IconButton {
@@ -2178,13 +2190,17 @@ Item {
         }
     }
 
-    // Deleting asks first, and says what it does: it is only on this PC.
+    // Deleting asks first, and says what it does: on this PC only, or (asked each time, when the
+    // phone can) on the phone too, which can't be undone.
     Sheet {
         id: deleteSheet
         objectName: "deleteSheet"
         cardWidth: 420
         readonly property int count: page.pendingDelete.ids.length
         readonly property bool threads: page.pendingDelete.kind === "threads"
+        // Chats read from notifications aren't on the phone's messages.
+        readonly property bool phoneToo: Messages.phoneCanDelete
+            && (threads ? page.pendingDelete.ids.some(id => id.indexOf("chat:") !== 0) : !Messages.currentIsChat)
         Column {
             width: parent.width
             spacing: 14
@@ -2200,22 +2216,61 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "body"
                 muted: true
-                text: deleteSheet.count > 1 ? qsTr("Removes them from this PC. They stay on your phone.")
+                text: deleteSheet.phoneToo ? qsTr("Choose where to delete. Deleting on the phone can't be undone.")
+                    : deleteSheet.count > 1 ? qsTr("Removes them from this PC. They stay on your phone.")
                     : qsTr("Removes it from this PC. It stays on your phone.")
+            }
+            // The phone can delete too: two clear choices.
+            Column {
+                visible: deleteSheet.phoneToo
+                width: parent.width
+                spacing: 6
+                Button {
+                    objectName: "confirmDeleteOnPhone"
+                    width: parent.width
+                    variant: "danger"
+                    text: qsTr("Delete here and on the phone")
+                    iconPath: Icons.trash
+                    onClicked: page.confirmDelete(true)
+                }
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    role: "bodySmall"
+                    muted: true
+                    text: qsTr("Also deletes it from your phone's messages. This can't be undone.")
+                }
+                Item { width: 1; height: 6 }
+                Button {
+                    objectName: "confirmDeleteHere"
+                    width: parent.width
+                    variant: "tonal"
+                    text: qsTr("Remove from this PC only")
+                    onClicked: page.confirmDelete(false)
+                }
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    role: "bodySmall"
+                    muted: true
+                    text: qsTr("It stays on your phone.")
+                }
             }
             Row {
                 anchors.right: parent.right
                 spacing: 8
                 Button {
+                    objectName: "cancelDelete"
                     variant: "text"
                     text: qsTr("Cancel")
                     onClicked: deleteSheet.close()
                 }
                 Button {
                     objectName: "confirmDelete"
+                    visible: !deleteSheet.phoneToo
                     text: qsTr("Delete")
                     iconPath: Icons.trash
-                    onClicked: page.confirmDelete()
+                    onClicked: page.confirmDelete(false)
                 }
             }
         }

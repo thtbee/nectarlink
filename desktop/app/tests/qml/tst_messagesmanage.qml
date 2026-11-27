@@ -80,6 +80,8 @@ Item {
             Messages.messages = "[]"
             Messages.showArchived = false
             Messages.archivedCount = 0
+            Messages.phoneCanDelete = false
+            Messages.currentIsChat = false
             Messages.threads = JSON.stringify(root.threadRows(10))
             wait(50)
             page.closeChat()
@@ -143,6 +145,85 @@ Item {
             compare(Messages.lastAsk("deleteThreads"), '["t5","t6"]')
             verify(!sheet.opened)
             compare(page.selectedThreads.length, 0)
+        }
+
+        // A phone that deletes when asked: the user picks, each time, between deleting there too
+        // and only on this PC; cancelling does neither.
+        function test_a_phone_that_deletes_is_asked_each_time() {
+            Messages.phoneCanDelete = true
+            click(row(1), Qt.LeftButton, Qt.ControlModifier)
+            click(root.find(page, "deleteSelected"))
+            const sheet = root.find(page, "deleteSheet")
+            verify(sheet.opened)
+            verify(root.find(page, "confirmDeleteOnPhone").visible)
+            verify(root.find(page, "confirmDeleteHere").visible)
+            verify(!root.find(page, "confirmDelete").visible, "no single button when there are two choices")
+            compare(root.find(page, "confirmDeleteOnPhone").text, "Delete here and on the phone")
+            compare(root.find(page, "confirmDeleteHere").text, "Remove from this PC only")
+            compare(Messages.lastAsk("deleteThreads"), undefined, "nothing is deleted until chosen")
+
+            click(root.find(page, "cancelDelete"))
+            tryVerify(() => !sheet.visible)
+            compare(Messages.lastAsk("deleteThreads"), undefined, "cancel deletes nothing")
+
+            page.askDelete("threads", ["t1", "t2"])
+            click(root.find(page, "confirmDeleteHere"))
+            compare(Messages.lastAsk("deleteThreads"), '["t1","t2"]')
+            compare(Messages.lastAsk("deleteThreadsOnPhone"), false, "the PC's own only")
+            tryVerify(() => !sheet.visible)
+
+            page.askDelete("threads", ["t3"])
+            click(root.find(page, "confirmDeleteOnPhone"))
+            compare(Messages.lastAsk("deleteThreads"), '["t3"]')
+            compare(Messages.lastAsk("deleteThreadsOnPhone"), true)
+            tryVerify(() => !sheet.visible)
+        }
+
+        function test_messages_can_be_deleted_on_the_phone_too_when_it_offers_it() {
+            Messages.phoneCanDelete = true
+            Messages.messages = JSON.stringify(root.messageRows(4))
+            Messages.thread = "t1"
+            wait(100)
+            page.askDelete("messages", ["m1"])
+            const sheet = root.find(page, "deleteSheet")
+            verify(root.find(page, "confirmDeleteOnPhone").visible)
+            click(root.find(page, "confirmDeleteOnPhone"))
+            compare(Messages.lastAsk("deleteMessages"), '["m1"]')
+            compare(Messages.lastAsk("deleteMessagesOnPhone"), true)
+            tryVerify(() => !sheet.visible)
+            // A chat read from notifications isn't in the phone's messages: only the PC's.
+            Messages.currentIsChat = true
+            page.askDelete("messages", ["m2"])
+            verify(!root.find(page, "confirmDeleteOnPhone").visible)
+            verify(root.find(page, "confirmDelete").visible)
+            wait(50)
+            click(root.find(page, "confirmDelete"))
+            compare(Messages.lastAsk("deleteMessages"), '["m2"]')
+            compare(Messages.lastAsk("deleteMessagesOnPhone"), false)
+            tryVerify(() => !sheet.visible)
+        }
+
+        function test_a_phone_that_cannot_delete_keeps_the_single_pc_only_choice() {
+            page.askDelete("threads", ["t1"])
+            const sheet = root.find(page, "deleteSheet")
+            verify(!root.find(page, "confirmDeleteOnPhone").visible)
+            verify(root.find(page, "confirmDelete").visible)
+            click(root.find(page, "confirmDelete"))
+            compare(Messages.lastAsk("deleteThreadsOnPhone"), false)
+            tryVerify(() => !sheet.visible)
+        }
+
+        function test_the_archive_says_it_is_on_this_pc_only() {
+            verify(!root.find(page, "archiveNote").visible)
+            Messages.archivedCount = 1
+            Messages.showArchived = true
+            wait(20)
+            const note = root.find(page, "archiveNote")
+            verify(note.visible)
+            compare(note.text, "Archived on this PC only")
+            Messages.showArchived = false
+            Messages.archivedCount = 0
+            compare(page.threadEntries(1, false).find(e => e.key === "archive").label, "Archive on this PC only")
         }
 
         function test_right_click_opens_a_menu_for_that_conversation() {

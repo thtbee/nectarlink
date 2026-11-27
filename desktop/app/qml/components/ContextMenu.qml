@@ -52,7 +52,7 @@ Item {
         // Below and right of the point, moved back inside the page where there's no room.
         x: Math.max(8, Math.min(menu.origin.x, menu.width - width - 8))
         y: Math.max(8, Math.min(menu.origin.y, menu.height - height - 8))
-        width: 230
+        width: 260
         height: column.height + 10
         radius: Theme.radiusMd
         color: Theme.graphite ? Theme.surface : Theme.surfaceContainerHighest
