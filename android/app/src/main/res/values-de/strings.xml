@@ -1630,6 +1630,8 @@
     <string name="whats_new_release_notes">Versionshinweise auf GitHub</string>
     <!-- Calls through WhatsApp from the PC (#434) -->
     <string name="app_call_channel">Anrufe vom PC</string>
+    <string name="unread_from_pc_channel">Auf dem PC als ungelesen markierte Nachrichten</string>
+    <string name="unread_from_pc_text">Am PC als ungelesen markiert</string>
     <string name="app_call_title">%1$s über %2$s anrufen</string>
     <string name="app_call_text">Tippe, um den Anruf zu starten.</string>
     <!-- Which of the PC's screens to view (#442) -->

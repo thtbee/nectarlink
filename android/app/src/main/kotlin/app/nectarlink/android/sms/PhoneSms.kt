@@ -144,6 +144,9 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
         }
     }
 
+    /** A conversation as listed, or null when it isn't among the latest. */
+    fun thread(id: Long): SmsThread? = threads(THREAD_LOOKUP).firstOrNull { it.id == id.toString() }
+
     /** The names and numbers of the people in a conversation, to find its notification. */
     fun peopleOf(thread: Long): List<String> {
         val found = threads(THREAD_LOOKUP).firstOrNull { it.id == thread.toString() } ?: return emptyList()

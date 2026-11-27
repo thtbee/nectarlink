@@ -30,6 +30,7 @@ import app.nectarlink.android.mirror.MirrorService
 import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.sms.SmsNotificationMatch
+import app.nectarlink.android.sms.UnreadReminder
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.toggles.PhoneToggles
 import app.nectarlink.android.webcam.WebcamRequest
@@ -429,6 +430,7 @@ internal class PhonePlatform(
         val id = thread.toLongOrNull() ?: return false
         val inApp = markReadInApp(id)
         val inMessages = Elevated.markSmsRead(id)
+        UnreadReminder.clear(context, thread)
         return inApp || inMessages
     }
 
@@ -444,7 +446,11 @@ internal class PhonePlatform(
         } else {
             sms().latestReceived(id) ?: return false
         }
-        return Elevated.markSmsUnread(mms, number)
+        val marked = Elevated.markSmsUnread(mms, number)
+        // The messaging app doesn't follow the phone's messages (AOSP Messaging only reads a
+        // message's state as it arrives), so the phone shows its own notification for it.
+        if (marked) sms().thread(id)?.let { UnreadReminder.show(context, it) }
+        return marked
     }
 
     /**
