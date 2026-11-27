@@ -484,8 +484,9 @@ pub fn view() -> View {
                     continue;
                 }
                 let mut json = thread_json(t, s.photos.get(&t.id));
+                // Read here: nothing new to badge. The phone still calls it unread (it is, until
+                // read there or the read state is synced), so it stays bold.
                 if s.seen.get(&t.id).is_some_and(|seen| *seen >= t.date) {
-                    json["unread"] = json!(0);
                     json["fresh"] = json!(0);
                 }
                 mark_thread(&mut json, &local, &t.id, t.date);
