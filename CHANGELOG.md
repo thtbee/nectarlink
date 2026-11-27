@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **A detailed log and a log viewer, to find out why something doesn't connect.** In **Settings ›
+  Connection & About**, **Detailed log** also logs what the USB cable, the connection and a
+  call's sound do, step by step, and **View the log** shows the end of the log as it goes, with a
+  filter box, **Copy** and **Open folder**. The log stays free of names, numbers, messages, files
+  and addresses. A phone on a cable that adb shows but NectarLink doesn't reconnect to can now be
+  followed from the plug to the tunnel's hello.
 - **Unlock KDE Plasma with the phone.** On Linux, NectarLink's PAM module can now run in the
   lock screen's `kde-fingerprint` service, so the phone asks for your fingerprint each time the
   PC locks and unlocks it when you approve. It's one line in `/etc/pam.d/kde-fingerprint`; see
