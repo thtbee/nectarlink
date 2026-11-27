@@ -632,6 +632,14 @@ pub struct Settings {
     /// (#479), instead of the coloured tile.
     #[serde(default, alias = "tray_one_colour")]
     pub tray_one_colour: bool,
+    /// Also use this computer's own address book (the Mac's Contacts) for names,
+    /// pictures and new-message suggestions, next to the phone's contacts.
+    #[serde(default, alias = "local_contacts_system")]
+    pub local_contacts_system: bool,
+    /// A vCard file (`.vcf`), or a folder of them, whose contacts are used the
+    /// same way. Empty for none. Works on every system.
+    #[serde(default, alias = "local_contacts_file")]
+    pub local_contacts_file: String,
     /// Send what's copied on this PC to connected phones.
     #[serde(alias = "auto_clipboard", alias = "clipboard_sync")]
     pub auto_clipboard: bool,
@@ -1002,6 +1010,8 @@ impl Default for Settings {
             comb_motion: true,
             close_to_tray: default_close_to_tray(),
             tray_one_colour: false,
+            local_contacts_system: false,
+            local_contacts_file: String::new(),
             auto_clipboard: true,
             clipboard_history: true,
             suggest_clipboard_actions: true,
@@ -1143,6 +1153,7 @@ impl Settings {
     }
 
     pub fn apply_runtime(&self) {
+        crate::local_contacts::configure(self.local_contacts_system, &self.local_contacts_file);
         #[cfg(any(windows, target_os = "linux"))]
         crate::win::tray::set_one_colour(self.tray_one_colour);
         set_clipboard_auto_copy_received_files(self.clipboard_auto_copy_received_files);
@@ -1370,6 +1381,8 @@ mod tests {
             comb_motion: false,
             close_to_tray: false,
             tray_one_colour: true,
+            local_contacts_system: true,
+            local_contacts_file: "/home/me/contacts.vcf".into(),
             auto_clipboard: false,
             clipboard_history: false,
             suggest_clipboard_actions: false,

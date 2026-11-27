@@ -8,6 +8,13 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Contacts from this computer, next to the phone's.** A new **Contacts on this computer** card
+  in Settings reads the Mac's Contacts (macOS asks once), or a vCard (`.vcf`) file or a folder of
+  them on any system. A caller, a text or a call-log entry the phone has no name for now shows the
+  name and picture of the matching contact here, in the call notification, on Home and in Nectar
+  Island, which now shows the caller's picture; the dialer and the new-message box list both
+  contacts together, one person once. A new message's **To** field also finds a contact by digits
+  however they're typed (`06 12`, `+33 6 12`).
 - **Unlock KDE Plasma with the phone.** On Linux, NectarLink's PAM module can now run in the
   lock screen's `kde-fingerprint` service, so the phone asks for your fingerprint each time the
   PC locks and unlocks it when you approve. It's one line in `/etc/pam.d/kde-fingerprint`; see
