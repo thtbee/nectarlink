@@ -15,7 +15,7 @@ QtObject {
     property bool photosMore: false
     property bool photosLoadingOlder: false
     property int thumbRevision: 0
-    signal picked()
+    property string picked: ""
     function open(device) {}
     function close() {}
     function loadPhotos() {}

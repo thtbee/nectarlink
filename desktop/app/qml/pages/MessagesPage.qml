@@ -26,6 +26,14 @@ Item {
     // keeps its place (and the pictures its bubbles loaded) when one is read again.
     SyncModel { id: threadModel }
     SyncModel { id: messageModel }
+    // What is selected: conversations in the list, or messages in the open one.
+    Selection { id: threadSel }
+    Selection { id: msgSel }
+    readonly property var threadOrder: shownThreads.map(t => t.id)
+    readonly property var selectedThreads: threadSel.inOrder(threadOrder)
+    readonly property var selectedMessages: msgSel.inOrder(messageOrder)
+    // Oldest first, as the messages are read.
+    readonly property var messageOrder: messages.map(m => m.id)
     // The open conversation, newest first: the list runs from the bottom up, so it
     // opens at the newest and keeps its place when older messages come in above.
     // Each row knows the message before it, for its day and sender.
@@ -41,8 +49,14 @@ Item {
         }
         return out
     }
-    onShownThreadsChanged: threadModel.sync(shownThreads)
-    onMessageRowsChanged: messageModel.sync(messageRows)
+    onShownThreadsChanged: {
+        threadModel.sync(shownThreads)
+        threadSel.prune(threadOrder)
+    }
+    onMessageRowsChanged: {
+        messageModel.sync(messageRows)
+        msgSel.prune(messageOrder)
+    }
     // A conversation opens at its newest message, whatever was read before.
     function resetMessages() {
         messageModel.clear()
@@ -126,6 +140,120 @@ Item {
         toField.text = ""
     }
 
+    // ---- What can be done with conversations and messages (on this PC only) ----
+    function archiveThreads(ids, archive) {
+        Messages.archiveThreads(JSON.stringify(ids), archive)
+        threadSel.clear()
+    }
+    function markThreadsUnread(ids) {
+        Messages.markThreadsUnread(JSON.stringify(ids))
+        threadSel.clear()
+    }
+    // The text of the selected messages, oldest first.
+    function textOf(ids) {
+        return messages.filter(m => ids.indexOf(m.id) >= 0 && m.body.length > 0).map(m => m.body).join("\n")
+    }
+    // Deleting asks first.
+    property var pendingDelete: ({ kind: "threads", ids: [] })
+    function askDelete(kind, ids) {
+        pendingDelete = { kind: kind, ids: ids }
+        deleteSheet.open()
+    }
+    function confirmDelete() {
+        deleteSheet.close()
+        const ids = JSON.stringify(pendingDelete.ids)
+        if (pendingDelete.kind === "threads") {
+            Messages.deleteThreads(ids)
+            threadSel.clear()
+        } else {
+            Messages.deleteMessages(ids)
+            msgSel.clear()
+        }
+    }
+
+    // The menus: what applies to the item under the pointer, or to the whole
+    // selection when it is part of it.
+    property string menuKind: ""
+    property var menuTargets: []
+    function threadEntries(n, selecting) {
+        const archiving = !Messages.showArchived
+        const out = []
+        if (!selecting)
+            out.push({ key: "select", label: qsTr("Select"), icon: Icons.checkSquare })
+        out.push({
+            key: "archive",
+            icon: archiving ? Icons.archive : Icons.inbox,
+            label: archiving
+                ? (n > 1 ? qsTr("Archive %n conversation(s)", "", n) : qsTr("Archive"))
+                : (n > 1 ? qsTr("Move %n conversation(s) to inbox", "", n) : qsTr("Move to inbox"))
+        })
+        out.push({ key: "unread", icon: Icons.mail, label: n > 1 ? qsTr("Mark %n as unread", "", n) : qsTr("Mark as unread") })
+        out.push({
+            key: "delete", icon: Icons.trash, danger: true,
+            label: n > 1 ? qsTr("Delete %n conversation(s)", "", n) : qsTr("Delete")
+        })
+        return out
+    }
+    function openThreadMenu(source, x, y, thread) {
+        const inSelection = threadSel.has(thread.id)
+        menuKind = "thread"
+        menuTargets = inSelection ? threadSel.inOrder(threadOrder) : [thread.id]
+        menu.openAt(source, x, y, threadEntries(menuTargets.length, inSelection))
+    }
+    function messageEntries(ids, selecting) {
+        const n = ids.length
+        const out = []
+        if (!selecting)
+            out.push({ key: "select", label: qsTr("Select"), icon: Icons.checkSquare })
+        if (textOf(ids).length > 0)
+            out.push({ key: "copy", label: n > 1 ? qsTr("Copy text of %n messages", "", n) : qsTr("Copy text"), icon: Icons.copy })
+        out.push({ key: "unread", label: qsTr("Mark conversation as unread"), icon: Icons.mail })
+        out.push({
+            key: "delete", icon: Icons.trash, danger: true,
+            label: n > 1 ? qsTr("Delete %n messages", "", n) : qsTr("Delete message")
+        })
+        return out
+    }
+    function openMessageMenu(source, x, y, message) {
+        const inSelection = msgSel.has(message.id)
+        menuKind = "message"
+        menuTargets = inSelection ? msgSel.inOrder(messageOrder) : [message.id]
+        menu.openAt(source, x, y, messageEntries(menuTargets, inSelection))
+    }
+    // The open conversation's own menu (its "more" button).
+    function openConversationMenu(source) {
+        if (!page.openThread)
+            return
+        menuKind = "conversation"
+        menuTargets = [page.openThread.id]
+        const archiving = !Messages.showArchived
+        menu.openAt(source, 0, source.height + 4, [
+            { key: "select", label: qsTr("Select messages"), icon: Icons.checkSquare },
+            { key: "archive", icon: archiving ? Icons.archive : Icons.inbox, label: archiving ? qsTr("Archive") : qsTr("Move to inbox") },
+            { key: "unread", label: qsTr("Mark as unread"), icon: Icons.mail },
+            { key: "delete", label: qsTr("Delete"), icon: Icons.trash, danger: true }
+        ])
+    }
+    function menuChosen(key) {
+        const ids = menuTargets
+        if (menuKind === "thread") {
+            if (key === "select") threadSel.toggle(ids[0])
+            else if (key === "archive") archiveThreads(ids, !Messages.showArchived)
+            else if (key === "unread") markThreadsUnread(ids)
+            else if (key === "delete") askDelete("threads", ids)
+        } else if (menuKind === "message") {
+            if (key === "select") msgSel.toggle(ids[0])
+            else if (key === "copy") Messages.copy(textOf(ids))
+            else if (key === "unread") { msgSel.clear(); Messages.markOpenUnread() }
+            else if (key === "delete") askDelete("messages", ids)
+        } else if (menuKind === "conversation") {
+            if (key === "select") msgSel.start()
+            else if (key === "archive") archiveThreads(ids, !Messages.showArchived)
+            else if (key === "unread") markThreadsUnread(ids)
+            else if (key === "delete") askDelete("threads", ids)
+        }
+    }
+
     // A stable color for a contact (in Bloom).
     function hueOf(name) {
         let h = 0
@@ -197,6 +325,7 @@ Item {
         function onComposeToChanged() { page.applyComposeTarget() }
         function onThreadChanged() {
             page.switchDraft()
+            msgSel.clear()
             page.resetMessages()
             if (Messages.thread.length > 0) {
                 page.composing = false
@@ -220,7 +349,14 @@ Item {
         }
     }
     // Leaving the page closes the open conversation.
-    onActiveChanged: active ? load() : closeChat()
+    onActiveChanged: {
+        if (active) {
+            load()
+        } else {
+            closeChat()
+            threadSel.clear()
+        }
+    }
     // Read only while it can be seen: not with the window closed to the tray or minimized.
     readonly property bool onScreen: active && Window.window !== null && Window.window.visible
         && Window.window.visibility !== Window.Minimized
@@ -240,10 +376,35 @@ Item {
         Messages.closeThread()
     }
 
+    // Escape lets go of what a menu, a sheet or a selection has, then leaves the conversation.
+    readonly property bool escapeFree: !menu.opened && !deleteSheet.opened && !msgImagePreviewSheet.opened
+        && !page.attachMenuOpen && !threadSel.active && !msgSel.active
     Shortcut {
         sequence: "Esc"
-        enabled: page.active && (!!page.openThread || page.composing)
+        enabled: page.active && page.escapeFree && (!!page.openThread || page.composing)
         onActivated: page.closeChat()
+    }
+    Shortcut {
+        sequence: "Esc"
+        enabled: page.active && !menu.opened && !deleteSheet.opened && !msgImagePreviewSheet.opened
+            && !page.attachMenuOpen && (threadSel.active || msgSel.active)
+        onActivated: {
+            if (msgSel.active)
+                msgSel.clear()
+            else
+                threadSel.clear()
+        }
+    }
+    Shortcut {
+        sequences: [StandardKey.SelectAll]
+        enabled: page.active && (threadSel.active || msgSel.active) && !input.activeFocus
+            && !search.activeFocus && !toField.activeFocus
+        onActivated: {
+            if (msgSel.active)
+                msgSel.selectAll(page.messageOrder)
+            else
+                threadSel.selectAll(page.threadOrder)
+        }
     }
     Shortcut {
         sequences: [StandardKey.Find]
@@ -270,7 +431,7 @@ Item {
         toField.text = ""
         toField.forceActiveFocus()
     }
-    onDeviceIdChanged: { composing = false; switchDraft(); load() }
+    onDeviceIdChanged: { composing = false; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
 
     // What was typed in each conversation, so text written for one is never
     // sent to another and comes back when you return to it. Kept by the app,
@@ -364,7 +525,8 @@ Item {
                 anchors.left: parent.left
                 anchors.leftMargin: 20
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Conversations")
+                visible: !threadSel.active
+                text: Messages.showArchived ? qsTr("Archived") : qsTr("Conversations")
                 role: "title"
             }
             IconButton {
@@ -372,6 +534,7 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !threadSel.active
                 iconPath: Icons.plus
                 label: qsTr("New message (Ctrl+N)")
                 tonal: page.composing
@@ -379,12 +542,73 @@ Item {
                 onClicked: page.startNew()
             }
             IconButton {
+                id: refreshButton
                 anchors.right: newButton.left
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !threadSel.active
                 iconPath: Icons.refresh
                 label: qsTr("Refresh")
                 enabled: Messages.status !== "loading"
                 onClicked: Messages.refresh()
+            }
+            IconButton {
+                anchors.right: refreshButton.left
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !threadSel.active
+                objectName: "selectThreads"
+                iconPath: Icons.checkSquare
+                label: qsTr("Select conversations (or Ctrl+click)")
+                enabled: page.shownThreads.length > 0
+                onClicked: threadSel.start()
+            }
+            // Selecting: how many, and what to do with them.
+            Row {
+                anchors.left: parent.left
+                anchors.leftMargin: 10
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                visible: threadSel.active
+                spacing: 2
+                IconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconPath: Icons.close
+                    label: qsTr("Cancel selection (Esc)")
+                    onClicked: threadSel.clear()
+                }
+                Txt {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(40, parent.width - 4 * 36 - 6)
+                    leftPadding: 6
+                    elide: Text.ElideRight
+                    role: "body"
+                    weight: 500
+                    text: qsTr("%n selected", "", threadSel.count)
+                }
+                IconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    objectName: "archiveSelected"
+                    enabled: threadSel.count > 0
+                    iconPath: Messages.showArchived ? Icons.inbox : Icons.archive
+                    label: Messages.showArchived ? qsTr("Move to inbox") : qsTr("Archive")
+                    onClicked: page.archiveThreads(threadSel.inOrder(page.threadOrder), !Messages.showArchived)
+                }
+                IconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    objectName: "unreadSelected"
+                    enabled: threadSel.count > 0
+                    iconPath: Icons.mail
+                    label: qsTr("Mark as unread")
+                    onClicked: page.markThreadsUnread(threadSel.inOrder(page.threadOrder))
+                }
+                IconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    objectName: "deleteSelected"
+                    enabled: threadSel.count > 0
+                    iconPath: Icons.trash
+                    label: qsTr("Delete")
+                    onClicked: page.askDelete("threads", threadSel.inOrder(page.threadOrder))
+                }
             }
         }
 
@@ -493,12 +717,36 @@ Item {
             }
         }
 
+        // The archive: a way in, with how many are there, and a way back.
+        Item {
+            id: archiveBar
+            anchors.top: appFilterBar.bottom
+            anchors.topMargin: visible ? 8 : 0
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: visible ? 34 : 0
+            visible: Messages.showArchived || Messages.archivedCount > 0
+            Chip {
+                x: 16
+                anchors.verticalCenter: parent.verticalCenter
+                interactive: true
+                iconPath: Messages.showArchived ? Icons.back : Icons.archive
+                text: Messages.showArchived ? qsTr("Back to conversations")
+                    : qsTr("Archived (%1)").arg(Messages.archivedCount)
+                Accessible.name: text
+                onClicked: {
+                    threadSel.clear()
+                    Messages.setShowArchived(!Messages.showArchived)
+                }
+            }
+        }
+
         ScrollRail { flick: threadList }
         WheelScroll { flick: threadList }
         ListView {
             id: threadList
             objectName: "threadList"
-            anchors.top: appFilterBar.bottom
+            anchors.top: archiveBar.bottom
             anchors.topMargin: 8
             anchors.bottom: parent.bottom
             width: parent.width
@@ -515,7 +763,9 @@ Item {
                 visible: (page.ready || Messages.hasChatThreads) && page.shownThreads.length === 0
                 role: "body"
                 muted: true
-                text: page.query.length > 0 ? qsTr("No conversations match.") : qsTr("No conversations yet.")
+                text: page.query.length > 0 ? qsTr("No conversations match.")
+                    : Messages.showArchived ? qsTr("No archived conversations.")
+                    : qsTr("No conversations yet.")
             }
         }
         Divider { anchors.right: parent.right; width: 1; height: parent.height }
@@ -595,6 +845,7 @@ Item {
                 anchors.left: parent.left
                 anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !msgSel.active
                 iconPath: Icons.back
                 label: qsTr("Back to conversations (Esc)")
                 onClicked: page.closeChat()
@@ -602,12 +853,11 @@ Item {
             Column {
                 anchors.left: backButton.right
                 anchors.leftMargin: 8
-                anchors.right: callThreadButton.visible ? callThreadButton.left
-                    : deleteChatButton.visible ? deleteChatButton.left : parent.right
-                anchors.rightMargin: (callThreadButton.visible || deleteChatButton.visible) ? 8 : 24
+                anchors.right: headerActions.visible ? headerActions.left : parent.right
+                anchors.rightMargin: headerActions.visible ? 8 : 24
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
-                visible: !page.composing
+                visible: !page.composing && !msgSel.active
                 Row {
                     width: parent.width
                     spacing: 8
@@ -645,27 +895,86 @@ Item {
                     elide: Text.ElideRight
                 }
             }
-            IconButton {
-                id: callThreadButton
+            Row {
+                id: headerActions
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
-                visible: !page.composing && !!page.openThread && !page.openThread.isChat && !page.openThread.group
-                    && page.openThread.addresses.length > 0 && PhoneCall.canDial
-                enabled: !PhoneCall.dialing
-                iconPath: Icons.call
-                label: page.openThread ? qsTr("Call %1").arg(page.openThread.title) : qsTr("Call")
-                onClicked: if (page.openThread) PhoneCall.dial(page.openThread.addresses)
+                spacing: 2
+                visible: !page.composing && !!page.openThread && !msgSel.active
+                IconButton {
+                    iconPath: Icons.checkSquare
+                    label: qsTr("Select messages")
+                    onClicked: msgSel.start()
+                }
+                IconButton {
+                    id: callThreadButton
+                    visible: !!page.openThread && !page.openThread.isChat && !page.openThread.group
+                        && page.openThread.addresses.length > 0 && PhoneCall.canDial
+                    enabled: !PhoneCall.dialing
+                    iconPath: Icons.call
+                    label: page.openThread ? qsTr("Call %1").arg(page.openThread.title) : qsTr("Call")
+                    onClicked: if (page.openThread) PhoneCall.dial(page.openThread.addresses)
+                }
+                IconButton {
+                    id: moreButton
+                    objectName: "moreButton"
+                    iconPath: Icons.more
+                    label: qsTr("More")
+                    onClicked: page.openConversationMenu(moreButton)
+                }
             }
-            IconButton {
-                id: deleteChatButton
+            // Selecting messages: how many, and what to do with them.
+            Row {
+                anchors.left: parent.left
+                anchors.leftMargin: 12
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
-                visible: !page.composing && !!page.openThread && !!page.openThread.isChat
-                iconPath: Icons.trash
-                label: qsTr("Remove conversation from PC")
-                onClicked: if (page.openThread) Messages.deleteThreads(JSON.stringify([page.openThread.id]))
+                visible: msgSel.active
+                spacing: 2
+                IconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconPath: Icons.close
+                    label: qsTr("Cancel selection (Esc)")
+                    onClicked: msgSel.clear()
+                }
+                Txt {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(60, parent.width - 4 * 36 - 8)
+                    leftPadding: 8
+                    elide: Text.ElideRight
+                    role: "title"
+                    text: qsTr("%n selected", "", msgSel.count)
+                }
+                IconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    objectName: "copySelectedMessages"
+                    enabled: msgSel.count > 0 && page.textOf(msgSel.inOrder(page.messageOrder)).length > 0
+                    iconPath: Icons.copy
+                    label: qsTr("Copy text")
+                    onClicked: {
+                        Messages.copy(page.textOf(msgSel.inOrder(page.messageOrder)))
+                        msgSel.clear()
+                    }
+                }
+                IconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconPath: Icons.mail
+                    label: qsTr("Mark conversation as unread")
+                    onClicked: {
+                        msgSel.clear()
+                        Messages.markOpenUnread()
+                    }
+                }
+                IconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    objectName: "deleteSelectedMessages"
+                    enabled: msgSel.count > 0
+                    iconPath: Icons.trash
+                    label: qsTr("Delete")
+                    onClicked: page.askDelete("messages", msgSel.inOrder(page.messageOrder))
+                }
             }
             // New message: who to.
             Row {
@@ -1128,6 +1437,8 @@ Item {
         id: row
         property var thread
         readonly property bool selected: thread.id === Messages.thread
+        // Chosen among others to archive, delete...
+        readonly property bool picked: threadSel.has(thread.id)
         readonly property bool isChat: !!thread.isChat
         // Only the phone's own SMS app can mark texts read, so the one being
         // read here would otherwise keep its unread look.
@@ -1141,9 +1452,17 @@ Item {
             page.composing = false
             Messages.openThread(thread.id)
         }
+        // A click: Ctrl (Cmd) toggles it, Shift selects up to it, and while
+        // selecting any click does; otherwise it opens.
+        function activate(modifiers) {
+            const ctrl = (modifiers & Qt.ControlModifier) !== 0
+            const shift = (modifiers & Qt.ShiftModifier) !== 0
+            if (!threadSel.click(thread.id, page.threadOrder, ctrl, shift))
+                open()
+        }
         Keys.onPressed: (event) => {
             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                open()
+                activate(event.modifiers)
                 event.accepted = true
             }
         }
@@ -1153,7 +1472,8 @@ Item {
             anchors.leftMargin: 8
             anchors.rightMargin: 8
             radius: Theme.radiusLg
-            color: row.selected ? Theme.secondaryContainer
+            color: row.picked ? Theme.primaryContainer
+                 : row.selected ? Theme.secondaryContainer
                  : rowHover.hovered ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.06)
                  : "transparent"
             border.width: Theme.focusVisible(row) ? 2 : 0
@@ -1200,6 +1520,24 @@ Item {
                     sourceSize: Qt.size(28, 28)
                     fillMode: Image.PreserveAspectCrop
                 }
+            }
+        }
+        // Chosen: a check over the picture; selecting: a ring to choose it by.
+        Rectangle {
+            x: face.x - 4
+            y: face.y - 4
+            width: 22; height: 22
+            radius: 11
+            visible: threadSel.active
+            color: row.picked ? Theme.primary : Theme.surface
+            border.width: 2
+            border.color: row.picked ? Theme.primary : Theme.outline
+            Icon {
+                anchors.centerIn: parent
+                width: 12; height: 12
+                visible: row.picked
+                path: Icons.check
+                color: Theme.primaryContent
             }
         }
         Column {
@@ -1290,7 +1628,21 @@ Item {
             }
         }
         HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
-        TapHandler { onTapped: row.open() }
+        // Click, or right-click (press and hold on a touch screen) for what can be done with it.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: (mouse) => {
+                if (mouse.button === Qt.RightButton)
+                    page.openThreadMenu(row, mouse.x, mouse.y, row.thread)
+                else
+                    row.activate(mouse.modifiers)
+            }
+            onPressAndHold: (mouse) => {
+                if (mouse.source !== Qt.MouseEventNotSynthesized)
+                    page.openThreadMenu(row, mouse.x, mouse.y, row.thread)
+            }
+        }
     }
 
     // A message: right-aligned when sent from the phone.
@@ -1300,6 +1652,8 @@ Item {
         // The message before it (the page adds what is needed of it to each row).
         readonly property var previous: message.hasPrev ? ({ date: message.prevDate, sender: message.prevSender }) : null
         readonly property bool mine: message.outgoing
+        // Chosen among others to copy, delete...
+        readonly property bool picked: msgSel.has(message.id)
         readonly property real maxWidth: Math.min(width * 0.72, 520)
         readonly property bool hasUrl: message.body.indexOf("http://") >= 0 || message.body.indexOf("https://") >= 0
         readonly property bool newDay: {
@@ -1314,6 +1668,14 @@ Item {
         height: day.height + sender.height + content.height + meta.height + codeRow.height + 4
 
         HoverHandler { id: bubbleHover }
+
+        // Chosen: tinted from edge to edge, with a check in the margin.
+        Rectangle {
+            anchors.fill: parent
+            anchors.topMargin: day.height
+            visible: bubble.picked
+            color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.14)
+        }
 
         // The day, above its first message.
         Txt {
@@ -1396,7 +1758,12 @@ Item {
                             visible: Theme.focusVisible(picItem)
                         }
                         Spinner { anchors.centerIn: parent; visible: parent.modelData.length === 0 }
-                        TapHandler { onTapped: if (parent.modelData.length > 0) msgImagePreviewSheet.openFor(parent.modelData) }
+                        // Not while selecting: a click then chooses the message.
+                        TapHandler {
+                            enabled: !msgSel.active
+                            acceptedModifiers: Qt.NoModifier
+                            onTapped: if (parent.modelData.length > 0) msgImagePreviewSheet.openFor(parent.modelData)
+                        }
                         HoverHandler { cursorShape: parent.modelData.length > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor }
                     }
                 }
@@ -1469,7 +1836,7 @@ Item {
                     ? (bubble.hasUrl ? page.linkified(bubble.message.body) : bubble.message.body)
                     : qsTr("Attachment (open it on the phone)")
                 readOnly: true
-                selectByMouse: true
+                selectByMouse: !msgSel.active
                 wrapMode: TextEdit.Wrap
                 textFormat: bubble.hasUrl ? TextEdit.RichText : TextEdit.PlainText
                 onLinkActivated: (link) => Qt.openUrlExternally(link)
@@ -1480,6 +1847,61 @@ Item {
                 color: bubble.mine ? Theme.primaryContainerContent : Theme.surfaceContent
                 selectionColor: Theme.primary
                 selectedTextColor: Theme.primaryContent
+            }
+        }
+        // A ring to choose it by while selecting, a check when chosen.
+        Rectangle {
+            x: 3
+            anchors.verticalCenter: content.verticalCenter
+            width: 18; height: 18
+            radius: 9
+            visible: msgSel.active
+            color: bubble.picked ? Theme.primary : "transparent"
+            border.width: 2
+            border.color: bubble.picked ? Theme.primary : Theme.outline
+            Icon {
+                anchors.centerIn: parent
+                width: 10; height: 10
+                visible: bubble.picked
+                path: Icons.check
+                color: Theme.primaryContent
+            }
+        }
+        // Clicks that select, above the text so that it still takes the rest: Ctrl
+        // (Cmd) toggles, Shift selects up to it, and any click does while selecting.
+        // Right-click, or press and hold on a touch screen, opens the menu.
+        Item {
+            id: pointer
+            anchors.fill: parent
+            anchors.topMargin: day.height
+            z: 5
+            function pick(modifiers) {
+                msgSel.click(bubble.message.id, page.messageOrder,
+                    (modifiers & Qt.ControlModifier) !== 0, (modifiers & Qt.ShiftModifier) !== 0)
+            }
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: (point) => page.openMessageMenu(pointer, point.position.x, point.position.y, bubble.message)
+            }
+            TapHandler {
+                acceptedDevices: PointerDevice.TouchScreen
+                onLongPressed: page.openMessageMenu(pointer, point.position.x, point.position.y, bubble.message)
+            }
+            TapHandler {
+                acceptedButtons: Qt.LeftButton
+                acceptedModifiers: Qt.ControlModifier
+                onTapped: pointer.pick(Qt.ControlModifier)
+            }
+            TapHandler {
+                acceptedButtons: Qt.LeftButton
+                acceptedModifiers: Qt.ShiftModifier
+                onTapped: pointer.pick(Qt.ShiftModifier)
+            }
+            TapHandler {
+                enabled: msgSel.active
+                acceptedButtons: Qt.LeftButton
+                acceptedModifiers: Qt.NoModifier
+                onTapped: pointer.pick(Qt.NoModifier)
             }
         }
         // Ringed for a moment when a clicked notification brought it here.
@@ -1710,6 +2132,55 @@ Item {
                 }
             }
         }
+    }
+
+    // Deleting asks first, and says what it does: it is only on this PC.
+    Sheet {
+        id: deleteSheet
+        objectName: "deleteSheet"
+        cardWidth: 420
+        readonly property int count: page.pendingDelete.ids.length
+        readonly property bool threads: page.pendingDelete.kind === "threads"
+        Column {
+            width: parent.width
+            spacing: 14
+            Txt {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                role: "headline"
+                text: deleteSheet.threads ? qsTr("Delete %n conversation(s)?", "", deleteSheet.count)
+                    : qsTr("Delete %n message(s)?", "", deleteSheet.count)
+            }
+            Txt {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                role: "body"
+                muted: true
+                text: deleteSheet.count > 1 ? qsTr("Removes them from this PC. They stay on your phone.")
+                    : qsTr("Removes it from this PC. It stays on your phone.")
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 8
+                Button {
+                    variant: "text"
+                    text: qsTr("Cancel")
+                    onClicked: deleteSheet.close()
+                }
+                Button {
+                    objectName: "confirmDelete"
+                    text: qsTr("Delete")
+                    iconPath: Icons.trash
+                    onClicked: page.confirmDelete()
+                }
+            }
+        }
+    }
+
+    ContextMenu {
+        id: menu
+        objectName: "contextMenu"
+        onChosen: (key) => page.menuChosen(key)
     }
 
     Rectangle {

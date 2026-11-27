@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// Selecting, archiving and deleting conversations and messages on the Messages
+// page: Ctrl+click toggles, Shift+click selects a range, a toolbar acts on the
+// selection, Esc cancels, right-click opens a menu, and deleting asks first.
+Item {
+    id: root
+    width: 900
+    height: 600
+
+    MessagesPage {
+        id: page
+        anchors.fill: parent
+        deviceId: "phone"
+        deviceName: "Pixel"
+    }
+
+    function find(item, name) {
+        if (item.objectName === name)
+            return item
+        const kids = item.children
+        for (let i = 0; i < kids.length; i++) {
+            const found = find(kids[i], name)
+            if (found)
+                return found
+        }
+        return null
+    }
+
+    function threadRows(count) {
+        const out = []
+        for (let i = 0; i < count; i++) {
+            out.push({
+                id: "t" + i, title: "Person " + i, addresses: "+1555" + i, snippet: "hello " + i,
+                date: 1000000 - i, unread: 0, group: false, photo: "", isChat: false, app: "",
+                appName: "SMS", appIcon: "", canReply: true, lastSender: "", active: true
+            })
+        }
+        return out
+    }
+
+    // Oldest first, as the page gets them.
+    function messageRows(count) {
+        const out = []
+        for (let i = 0; i < count; i++) {
+            out.push({
+                id: "m" + i, body: "text " + i, date: 5000000 + i * 60000, outgoing: i % 2 === 0,
+                status: "", images: [], audios: [], attachments: 0, sender: null, code: null
+            })
+        }
+        return out
+    }
+
+    TestCase {
+        name: "MessagesManage"
+        when: windowShown
+
+        function row(index) {
+            return root.find(page, "threadList").itemAtIndex(index)
+        }
+        function bubbleOf(id) {
+            const list = root.find(page, "messageList")
+            for (let i = 0; i < list.count; i++) {
+                const item = list.itemAtIndex(i)
+                if (item && item.message.id === id)
+                    return item
+            }
+            return null
+        }
+        function click(item, button, modifiers) {
+            mouseClick(item, item.width / 2, item.height / 2, button || Qt.LeftButton, modifiers || Qt.NoModifier)
+        }
+
+        function init() {
+            Messages.asked = []
+            Messages.thread = ""
+            Messages.messages = "[]"
+            Messages.showArchived = false
+            Messages.archivedCount = 0
+            Messages.threads = JSON.stringify(root.threadRows(10))
+            wait(50)
+            page.closeChat()
+            keyClick(Qt.Key_Escape)
+            keyClick(Qt.Key_Escape)
+            // A sheet closed by the last test fades out first, and holds the clicks until it has.
+            tryVerify(() => !root.find(page, "deleteSheet").visible)
+        }
+
+        function test_a_plain_click_opens_and_ctrl_click_selects() {
+            click(row(2))
+            compare(Messages.lastAsk("openThread"), "t2")
+            Messages.closeThread()
+            compare(page.selectedThreads.length, 0)
+            click(row(3), Qt.LeftButton, Qt.ControlModifier)
+            compare(page.selectedThreads.join(), "t3")
+            compare(Messages.lastAsk("openThread"), "t2", "selecting doesn't open")
+            // Now any click toggles.
+            click(row(5))
+            compare(page.selectedThreads.join(), "t3,t5")
+            click(row(3), Qt.LeftButton, Qt.ControlModifier)
+            compare(page.selectedThreads.join(), "t5")
+        }
+
+        function test_shift_click_selects_a_range() {
+            click(row(2), Qt.LeftButton, Qt.ControlModifier)
+            click(row(6), Qt.LeftButton, Qt.ShiftModifier)
+            compare(page.selectedThreads.join(), "t2,t3,t4,t5,t6")
+        }
+
+        function test_escape_cancels_the_selection_and_the_button_starts_one() {
+            click(root.find(page, "selectThreads"))
+            click(row(1))
+            click(row(4))
+            compare(page.selectedThreads.join(), "t1,t4")
+            keyClick(Qt.Key_Escape)
+            compare(page.selectedThreads.length, 0)
+            // Not selecting any more: a click opens.
+            click(row(1))
+            compare(Messages.lastAsk("openThread"), "t1")
+        }
+
+        function test_the_toolbar_archives_marks_unread_and_deletes_the_selection() {
+            click(row(1), Qt.LeftButton, Qt.ControlModifier)
+            click(row(2), Qt.LeftButton, Qt.ShiftModifier)
+            click(root.find(page, "archiveSelected"))
+            compare(Messages.lastAsk("archiveThreads"), '["t1","t2"]')
+            compare(page.selectedThreads.length, 0, "the selection is done with")
+
+            click(row(4), Qt.LeftButton, Qt.ControlModifier)
+            click(root.find(page, "unreadSelected"))
+            compare(Messages.lastAsk("markThreadsUnread"), '["t4"]')
+
+            click(row(5), Qt.LeftButton, Qt.ControlModifier)
+            click(row(6), Qt.LeftButton, Qt.ControlModifier)
+            click(root.find(page, "deleteSelected"))
+            const sheet = root.find(page, "deleteSheet")
+            verify(sheet.opened, "asks first")
+            compare(Messages.lastAsk("deleteThreads"), undefined)
+            click(root.find(page, "confirmDelete"))
+            compare(Messages.lastAsk("deleteThreads"), '["t5","t6"]')
+            verify(!sheet.opened)
+            compare(page.selectedThreads.length, 0)
+        }
+
+        function test_right_click_opens_a_menu_for_that_conversation() {
+            click(row(2), Qt.RightButton)
+            const menu = root.find(page, "contextMenu")
+            verify(menu.opened)
+            compare(menu.entries.map(e => e.key).join(), "select,archive,unread,delete")
+            page.menuChosen("archive")
+            compare(Messages.lastAsk("archiveThreads"), '["t2"]')
+            menu.close()
+            // On one that is part of a selection it's for the whole selection.
+            click(row(1), Qt.LeftButton, Qt.ControlModifier)
+            click(row(3), Qt.LeftButton, Qt.ControlModifier)
+            click(row(3), Qt.RightButton)
+            verify(menu.opened)
+            compare(menu.entries.map(e => e.key).join(), "archive,unread,delete", "already selecting")
+            page.menuChosen("delete")
+            compare(page.pendingDelete.ids.join(), "t1,t3")
+            root.find(page, "deleteSheet").close()
+            menu.close()
+        }
+
+        function test_the_archive_is_listed_and_left() {
+            Messages.archivedCount = 3
+            wait(20)
+            Messages.threads = JSON.stringify(root.threadRows(3))
+            wait(20)
+            const entries = root.find(page, "contextMenu")
+            compare(entries.opened, false)
+            page.menuKind = "thread"
+            page.menuTargets = ["t1"]
+            Messages.showArchived = true
+            page.menuChosen("archive")
+            compare(Messages.lastAsk("unarchiveThreads"), '["t1"]', "from the archive it brings back")
+        }
+
+        function test_the_open_conversation_has_its_own_menu() {
+            Messages.messages = JSON.stringify(root.messageRows(5))
+            Messages.thread = "t1"
+            wait(80)
+            click(root.find(page, "moreButton"))
+            const menu = root.find(page, "contextMenu")
+            verify(menu.opened)
+            compare(menu.entries.map(e => e.key).join(), "select,archive,unread,delete")
+            page.menuChosen("archive")
+            compare(Messages.lastAsk("archiveThreads"), '["t1"]')
+            menu.close()
+        }
+
+        function test_messages_are_selected_copied_and_deleted() {
+            Messages.messages = JSON.stringify(root.messageRows(8))
+            Messages.thread = "t1"
+            wait(100)
+            click(bubbleOf("m2"), Qt.LeftButton, Qt.ControlModifier)
+            compare(page.selectedMessages.join(), "m2")
+            click(bubbleOf("m5"), Qt.LeftButton, Qt.ShiftModifier)
+            compare(page.selectedMessages.join(), "m2,m3,m4,m5")
+            // While selecting, a plain click toggles.
+            click(bubbleOf("m3"))
+            compare(page.selectedMessages.join(), "m2,m4,m5")
+
+            click(root.find(page, "copySelectedMessages"))
+            compare(Messages.lastAsk("copy"), "text 2\ntext 4\ntext 5")
+            compare(page.selectedMessages.length, 0)
+
+            click(bubbleOf("m6"), Qt.LeftButton, Qt.ControlModifier)
+            keyClick(Qt.Key_Escape)
+            compare(page.selectedMessages.length, 0)
+            compare(Messages.thread, "t1", "Escape cancels the selection first")
+
+            click(bubbleOf("m1"), Qt.LeftButton, Qt.ControlModifier)
+            click(bubbleOf("m7"), Qt.LeftButton, Qt.ControlModifier)
+            click(root.find(page, "deleteSelectedMessages"))
+            verify(root.find(page, "deleteSheet").opened)
+            click(root.find(page, "confirmDelete"))
+            compare(Messages.lastAsk("deleteMessages"), '["m1","m7"]')
+        }
+
+        function test_right_click_on_a_message_opens_its_menu() {
+            Messages.messages = JSON.stringify(root.messageRows(4))
+            Messages.thread = "t1"
+            wait(100)
+            click(bubbleOf("m1"), Qt.RightButton)
+            const menu = root.find(page, "contextMenu")
+            verify(menu.opened)
+            compare(menu.entries.map(e => e.key).join(), "select,copy,unread,delete")
+            page.menuChosen("copy")
+            compare(Messages.lastAsk("copy"), "text 1")
+            menu.close()
+        }
+
+        function test_a_conversation_marked_unread_is_left_for_the_list() {
+            Messages.messages = JSON.stringify(root.messageRows(4))
+            Messages.thread = "t1"
+            wait(100)
+            click(bubbleOf("m1"), Qt.RightButton)
+            page.menuChosen("unread")
+            verify(Messages.lastAsk("markOpenUnread") !== undefined)
+            root.find(page, "contextMenu").close()
+        }
+    }
+}
