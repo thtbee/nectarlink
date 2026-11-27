@@ -127,7 +127,18 @@ itself the SMS write app-op for the one change, then restores the mode it read f
 doesn't answers `UNSUPPORTED`. The PC sends it only if the user turned on
 **Mark texts read on the phone**, which is off by default.
 
-### 2.5 Changes
+### 2.5 What a PC keeps to itself
+
+Nothing here archives, deletes or marks unread: Android lets only the default
+SMS app change the messages store, and `sms.mark_read` is all the protocol
+offers for read state. A PC that lets its user archive or delete a
+conversation, delete a message, or mark a conversation unread keeps that
+itself, by conversation (the phone's `thread`) and message (`id`) and as of
+the date of the latest message at the time, so a newer message shows again.
+It sends nothing to the phone for it, and drops it when the phone is
+unpaired.
+
+### 2.6 Changes
 
 The phone sends `sms.changed` to PCs that offer `sms.show` when its
 messages change (a text arrived or was sent), with the conversation when

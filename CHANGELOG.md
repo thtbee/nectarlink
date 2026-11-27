@@ -8,6 +8,17 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Archive, delete and select conversations and messages.** Right-click a conversation (or
+  press and hold on a touch screen) in Messages for **Archive**, **Mark as unread** and **Delete**;
+  archived conversations are under **Archived** and come back to the inbox when a newer message
+  arrives. A message has **Copy text**, **Mark conversation as unread** and **Delete message**
+  in its own menu, and the open conversation has the same in its **More** menu. **Select** (or
+  Ctrl+click, Cmd+click on a Mac) picks several, Shift+click a range, **Esc** lets go, and a toolbar
+  shows how many with what to do with them. Everything here is on this PC only: the phone keeps its
+  conversations and messages, which is said where you delete them. A deleted conversation shows
+  again, with only what is newer, when a text arrives.
+- **Copy, save and share a picture from a conversation.** The picture viewer in Messages has
+  **Copy image**, **Save as…** and, on Windows and on a Mac, **Share** (the system's share sheet).
 - **The Mac's Contacts, next to the phone's.** A new **Also use the Mac's Contacts** setting
   (macOS asks once) adds the people only the Mac knows. A caller, a text or a call-log entry the
   phone has no name for shows the name and picture of the matching Mac contact, in the call
@@ -636,6 +647,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Messages stays where you were.** Choosing an unread conversation low in the list no longer
+  sends the list back to the top, and opening a conversation no longer makes its messages blink
+  and jump while it loads: a conversation opens at its newest message once, and older messages
+  loaded above, a picture arriving or a new text don't move what you are reading. A picture in a
+  conversation now shows in a frame of one size (cropped to it; **click it** to see it whole).
 - **Pairing fits a phone held sideways.** In landscape or a short window, the QR scanner, the code
   and the list of nearby PCs ran off the screen; wide windows now show two panes and short ones
   scroll. Thanks to [@aihehye](https://github.com/aihehye) ([#529](https://github.com/thtbee/nectarlink/issues/529), [#690](https://github.com/thtbee/nectarlink/pull/690)).
