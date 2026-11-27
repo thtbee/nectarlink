@@ -647,6 +647,9 @@ pub struct Settings {
     /// same way. Empty for none. Works on every system.
     #[serde(default, alias = "local_contacts_file")]
     pub local_contacts_file: String,
+    /// Log more: the USB cable, the connection and the call's sound, for chasing a problem.
+    #[serde(default, alias = "detailed_log")]
+    pub detailed_log: bool,
     /// Send what's copied on this PC to connected phones.
     #[serde(alias = "auto_clipboard", alias = "clipboard_sync")]
     pub auto_clipboard: bool,
@@ -1019,6 +1022,7 @@ impl Default for Settings {
             tray_one_colour: default_tray_one_colour(),
             local_contacts_system: false,
             local_contacts_file: String::new(),
+            detailed_log: false,
             auto_clipboard: true,
             clipboard_history: true,
             suggest_clipboard_actions: true,
@@ -1391,6 +1395,7 @@ mod tests {
             tray_one_colour: true,
             local_contacts_system: true,
             local_contacts_file: "/home/me/contacts.vcf".into(),
+            detailed_log: true,
             auto_clipboard: false,
             clipboard_history: false,
             suggest_clipboard_actions: false,

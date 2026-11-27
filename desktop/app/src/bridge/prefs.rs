@@ -55,6 +55,8 @@ pub mod qobject {
         #[qproperty(bool, local_contacts_system, cxx_name = "localContactsSystem")]
         /// A vCard file or a folder of them to read contacts from (empty for none).
         #[qproperty(QString, local_contacts_file, cxx_name = "localContactsFile")]
+        /// Log more (the USB cable, the connection, the call's sound).
+        #[qproperty(bool, detailed_log, cxx_name = "detailedLog")]
         /// Send what's copied on this PC to connected phones.
         #[qproperty(bool, auto_clipboard)]
         /// Keep the last 50 synced clips in encrypted local history.
@@ -430,6 +432,7 @@ pub struct PreferencesRust {
     tray_one_colour: bool,
     local_contacts_system: bool,
     local_contacts_file: QString,
+    detailed_log: bool,
     auto_clipboard: bool,
     clipboard_history: bool,
     suggest_clipboard_actions: bool,
@@ -549,6 +552,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_tray_one_colour(settings.tray_one_colour);
         self.as_mut().set_local_contacts_system(settings.local_contacts_system);
         self.as_mut().set_local_contacts_file(QString::from(&settings.local_contacts_file));
+        self.as_mut().set_detailed_log(settings.detailed_log);
         self.as_mut().set_auto_clipboard(settings.auto_clipboard);
         crate::clipboard::set_auto_send(settings.auto_clipboard);
         self.as_mut().set_clipboard_history(settings.clipboard_history);
@@ -701,6 +705,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_local_contacts_file_changed(|p| {
                 crate::local_contacts::configure(p.local_contacts_system, &p.local_contacts_file.to_string());
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_detailed_log_changed(|p| {
+                crate::logging::set_detailed(p.detailed_log);
                 p.save();
             })
             .release();
@@ -1506,6 +1516,7 @@ impl qobject::Preferences {
             tray_one_colour: p.tray_one_colour,
             local_contacts_system: p.local_contacts_system,
             local_contacts_file: p.local_contacts_file.to_string(),
+            detailed_log: p.detailed_log,
             auto_clipboard: p.auto_clipboard,
             clipboard_history: p.clipboard_history,
             suggest_clipboard_actions: p.suggest_clipboard_actions,
