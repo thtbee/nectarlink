@@ -33,6 +33,7 @@ const QML: &[&str] = &[
     "qml/components/CaptionButtons.qml",
     "qml/components/Card.qml",
     "qml/components/Chip.qml",
+    "qml/components/ContextMenu.qml",
     "qml/components/CodeDigits.qml",
     "qml/components/CommandPalette.qml",
     "qml/components/Divider.qml",
@@ -59,8 +60,10 @@ const QML: &[&str] = &[
     "qml/components/RoundedImage.qml",
     "qml/components/Segmented.qml",
     "qml/components/ScrollRail.qml",
+    "qml/components/Selection.qml",
     "qml/components/Sheet.qml",
     "qml/components/Spinner.qml",
+    "qml/components/SyncModel.qml",
     "qml/components/StarPrompt.qml",
     "qml/components/DiscordPrompt.qml",
     "qml/components/StatusDot.qml",
@@ -460,6 +463,7 @@ fn main() {
         build_macos_sysext();
         build_macos_window();
         build_macos_contacts();
+        build_macos_share();
         println!("cargo:rustc-link-lib=framework=AppKit");
         println!("cargo:rustc-link-lib=framework=Security");
         println!("cargo:rustc-link-lib=framework=SystemExtensions");
@@ -539,6 +543,15 @@ fn build_macos_audio_loopback() {
         .flag("-fobjc-arc")
         .flag("-std=c++17")
         .compile("nectarlink_mac_audio_loopback");
+}
+
+fn build_macos_share() {
+    println!("cargo::rerun-if-changed=cpp/mac_share.mm");
+    cc::Build::new()
+        .file("cpp/mac_share.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_share");
 }
 
 fn build_macos_contacts() {
