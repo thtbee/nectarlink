@@ -209,7 +209,7 @@ Item {
             out.push({ key: "select", label: qsTr("Select"), icon: Icons.checkSquare })
         if (textOf(ids).length > 0)
             out.push({ key: "copy", label: n > 1 ? qsTr("Copy text of %n messages", "", n) : qsTr("Copy text"), icon: Icons.copy })
-        out.push({ key: "unread", label: qsTr("Mark conversation as unread"), icon: Icons.mail })
+        out.push({ key: "unread", icon: Icons.mail, label: n > 1 ? qsTr("Mark %n messages as unread", "", n) : qsTr("Mark as unread") })
         out.push({
             key: "delete", icon: Icons.trash, danger: true,
             label: n > 1 ? qsTr("Delete %n messages", "", n) : qsTr("Delete message")
@@ -243,7 +243,7 @@ Item {
         } else if (menuKind === "message") {
             if (key === "select") msgSel.toggle(ids[0])
             else if (key === "copy") Messages.copy(textOf(ids))
-            else if (key === "unread") { msgSel.clear(); Messages.markOpenUnread() }
+            else if (key === "unread") { msgSel.clear(); Messages.markMessagesUnread(JSON.stringify(ids)) }
             else if (key === "delete") askDelete("messages", ids)
         } else if (menuKind === "conversation") {
             if (key === "select") msgSel.start()
@@ -926,11 +926,14 @@ Item {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
+                    objectName: "unreadSelectedMessages"
+                    enabled: msgSel.count > 0
                     iconPath: Icons.mail
-                    label: qsTr("Mark conversation as unread")
+                    label: msgSel.count > 1 ? qsTr("Mark %n messages as unread", "", msgSel.count) : qsTr("Mark as unread")
                     onClicked: {
+                        const ids = msgSel.inOrder(page.messageOrder)
                         msgSel.clear()
-                        Messages.markOpenUnread()
+                        Messages.markMessagesUnread(JSON.stringify(ids))
                     }
                 }
                 IconButton {

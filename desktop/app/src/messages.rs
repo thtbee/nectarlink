@@ -471,7 +471,7 @@ pub fn view() -> View {
     let node = core_host::node();
     let offers = |cap: &str| device.zip(node.as_ref()).is_some_and(|(d, n)| n.peer_offers(d, cap));
     let phone_can_delete = offers(nectarlink_core::SMS_DELETE);
-    let unread_syncs = MARK_READ_ON_PHONE.load(Ordering::Relaxed) && offers(nectarlink_core::SMS_MARK_UNREAD);
+    let unread_syncs = offers(nectarlink_core::SMS_MARK_UNREAD);
     state(|s| {
         // A filter on an app that has since been hidden shows everything.
         let app_filter = if hidden.contains(&s.app_filter) { "" } else { s.app_filter.as_str() };
@@ -831,8 +831,9 @@ fn managed(device: DeviceId) {
     crate::badges::publish();
 }
 
-/// Marks conversations unread, until they're opened. On the phone too when it offers it and
-/// the user syncs the read state; otherwise only on this PC.
+/// Marks conversations unread, until they're opened, and on the phone too when it offers it.
+/// Choosing it is the ask, so it doesn't wait for "Sync read state with the phone" (which is
+/// only about marking read on its own).
 pub fn mark_threads_unread(ids: Vec<String>) {
     let Some(device) = state(|s| s.device) else { return };
     messages_local::update(device, |l| {
@@ -842,22 +843,40 @@ pub fn mark_threads_unread(ids: Vec<String>) {
     });
     close_if_open(&ids);
     managed(device);
-    mark_unread_on_phone(device, &ids);
+    mark_unread_on_phone(device, ids.into_iter().map(|thread| (thread, None)).collect());
 }
 
-/// Asks the phone to mark the texts of `ids` (not the chats read from notifications, which
-/// the phone has no messages for) unread, if the user syncs the read state and the phone
-/// offers it. The conversations stay marked unread here either way; a phone that can't is only logged.
-fn mark_unread_on_phone(device: DeviceId, ids: &[String]) {
-    if !MARK_READ_ON_PHONE.load(Ordering::Relaxed) {
-        return;
-    }
-    let Some(node) = core_host::node().filter(|n| n.peer_offers(device, nectarlink_core::SMS_MARK_UNREAD))
-    else {
+/// Marks messages of the open conversation unread (what's chosen of them that was received),
+/// and leaves it: on the phone each of them, so its count follows; here the conversation is
+/// marked unread until it's opened.
+pub fn mark_messages_unread(ids: Vec<String>) {
+    let Some((device, thread, received)) = state(|s| {
+        let thread = s.thread.clone()?;
+        let received: Vec<String> =
+            s.messages.iter().filter(|m| !m.outgoing && ids.contains(&m.id)).map(|m| m.id.clone()).collect();
+        Some((s.device?, thread, received))
+    }) else {
         return;
     };
-    let threads: Vec<String> = ids.iter().filter(|t| !t.starts_with("chat:")).cloned().collect();
-    if threads.is_empty() {
+    messages_local::update(device, |l| l.mark_unread(&thread));
+    close_if_open(std::slice::from_ref(&thread));
+    managed(device);
+    mark_unread_on_phone(device, received.into_iter().map(|id| (thread.clone(), Some(id))).collect());
+}
+
+/// Asks the phone to mark unread what `targets` name: a text conversation's latest received
+/// text (no message) or one message of it. Not the chats read from notifications, which the
+/// phone has no messages for. Done only when the phone offers it; they stay marked unread here
+/// either way, and a phone that can't is only logged.
+fn mark_unread_on_phone(device: DeviceId, targets: Vec<(String, Option<String>)>) {
+    let Some(node) = core_host::node().filter(|n| n.peer_offers(device, nectarlink_core::SMS_MARK_UNREAD))
+    else {
+        tracing::info!(device = %device.short(), "the phone can't mark texts unread: only marked here");
+        return;
+    };
+    let targets: Vec<(String, Option<String>)> =
+        targets.into_iter().filter(|(t, _)| !t.starts_with("chat:")).collect();
+    if targets.is_empty() {
         return;
     }
     // Opened again later, they're worth marking read on the phone again.
@@ -865,23 +884,24 @@ fn mark_unread_on_phone(device: DeviceId, ids: &[String]) {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .get_or_insert_default()
-        .retain(|(d, t, _)| *d != device || !threads.contains(t));
+        .retain(|(d, t, _)| *d != device || !targets.iter().any(|(thread, _)| thread == t));
     core_host::spawn(async move {
-        for thread in threads {
-            match node.sms_mark_unread(device, thread.clone(), None).await {
+        for (thread, message) in targets {
+            match node.sms_mark_unread(device, thread.clone(), message.clone()).await {
                 Ok(()) => {
-                    tracing::info!(device = %device.short(), "the phone marked a conversation unread");
+                    tracing::info!(device = %device.short(), "the phone marked a text unread");
                     state(|s| {
                         if s.device == Some(device)
                             && let Some(t) = s.threads.iter_mut().find(|t| t.id == thread)
                         {
-                            t.unread = t.unread.max(1);
+                            // A message each, or the conversation's latest.
+                            t.unread = if message.is_some() { t.unread + 1 } else { t.unread.max(1) };
                         }
                     });
                     changed();
                 }
                 Err(e) => {
-                    tracing::info!(device = %device.short(), error = %e, "the phone didn't mark a conversation unread");
+                    tracing::info!(device = %device.short(), error = %e, "the phone didn't mark a text unread");
                 }
             }
         }
@@ -1049,14 +1069,6 @@ pub fn delete_messages(ids: Vec<String>, on_phone: bool) {
         let phone_ids: Vec<String> =
             keys.into_iter().filter(|id| id.starts_with("sms:") || id.starts_with("mms:")).collect();
         delete_on_phone(device, vec![(thread, Some(phone_ids))]);
-    }
-}
-
-/// Marks the open conversation unread from here (all of it, as one unread
-/// text), and leaves it. Only on this PC.
-pub fn mark_open_unread() {
-    if let Some(thread) = state(|s| s.thread.clone()) {
-        mark_threads_unread(vec![thread]);
     }
 }
 
