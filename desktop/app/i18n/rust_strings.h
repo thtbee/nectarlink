@@ -557,6 +557,10 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Media", "That player can't do that."), // desktop/app/src/media.rs
     QT_TRANSLATE_NOOP("Media", "That player isn't playing anymore."), // desktop/app/src/media.rs
     QT_TRANSLATE_NOOP("Messages", "Attachment is %1 (MMS supports up to 900 KB)"), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: it doesn't delete texts for this PC. It was removed from this PC only."), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: it isn't connected. It was removed from this PC only."), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: its messages refused the change (some phones don't allow it). It was removed from this PC only."), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: messages are turned off for this PC there. It was removed from this PC only."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Couldn't send that reply. The notification may have been dismissed on your phone."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Messages are turned off for this phone."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Notifications are turned off for this phone."), // desktop/app/src/messages.rs
