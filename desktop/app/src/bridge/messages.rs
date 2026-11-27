@@ -39,6 +39,10 @@ pub mod qobject {
         #[qproperty(QString, compose_name, cxx_name = "composeName")]
         /// Active app filter ("" = All, "sms" = SMS only, or package name).
         #[qproperty(QString, app_filter, cxx_name = "appFilter")]
+        /// The archive is listed rather than the inbox.
+        #[qproperty(bool, show_archived, cxx_name = "showArchived")]
+        /// How many conversations are archived.
+        #[qproperty(i32, archived_count, cxx_name = "archivedCount")]
         /// Filter chips JSON array (`[{ key, label }, ...]`).
         #[qproperty(QString, available_apps, cxx_name = "availableApps")]
         /// True when at least one MessagingStyle chat thread exists for this phone.
@@ -114,10 +118,30 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "filterByApp"]
         fn filter_by_app(self: &Messages, app: &QString);
-        /// Deletes a persisted MessagingStyle chat conversation locally.
+        /// Lists the archive (`true`) or the inbox.
         #[qinvokable]
-        #[cxx_name = "deleteChatThread"]
-        fn delete_chat_thread(self: &Messages, thread: &QString);
+        #[cxx_name = "setShowArchived"]
+        fn set_archive_shown(self: &Messages, on: bool);
+        /// Archives (or brings back) conversations, by a JSON array of IDs. Only on this PC.
+        #[qinvokable]
+        #[cxx_name = "archiveThreads"]
+        fn archive_threads(self: &Messages, ids: &QString, archive: bool);
+        /// Marks conversations unread (a JSON array of IDs) until opened. Only on this PC.
+        #[qinvokable]
+        #[cxx_name = "markThreadsUnread"]
+        fn mark_threads_unread(self: &Messages, ids: &QString);
+        /// Deletes conversations (a JSON array of IDs) from this PC; the phone keeps its own.
+        #[qinvokable]
+        #[cxx_name = "deleteThreads"]
+        fn delete_threads(self: &Messages, ids: &QString);
+        /// Deletes messages of the open conversation (a JSON array of IDs) from this PC.
+        #[qinvokable]
+        #[cxx_name = "deleteMessages"]
+        fn delete_messages(self: &Messages, ids: &QString);
+        /// Marks the open conversation unread and leaves it. Only on this PC.
+        #[qinvokable]
+        #[cxx_name = "markOpenUnread"]
+        fn mark_open_unread(self: &Messages);
         /// Stages an image file (from drag-and-drop or file picker) as an MMS attachment.
         #[qinvokable]
         #[cxx_name = "attachFile"]
@@ -158,6 +182,8 @@ pub struct MessagesRust {
     compose_to: QString,
     compose_name: QString,
     app_filter: QString,
+    show_archived: bool,
+    archived_count: i32,
     available_apps: QString,
     has_chat_threads: bool,
     current_is_chat: bool,
@@ -188,6 +214,11 @@ impl cxx_qt::Initialize for qobject::Messages {
     }
 }
 
+/// The IDs of a JSON array of strings the page sends.
+fn ids_of(json: &QString) -> Vec<String> {
+    serde_json::from_str(&String::from(json)).unwrap_or_default()
+}
+
 impl qobject::Messages {
     fn update_view(mut self: Pin<&mut Self>) {
         let view = messages::view();
@@ -213,6 +244,8 @@ impl qobject::Messages {
         self.as_mut().set_compose_to(QString::from(view.compose_to.as_deref().unwrap_or_default()));
         self.as_mut().set_compose_name(QString::from(view.compose_name.as_deref().unwrap_or_default()));
         self.as_mut().set_app_filter(QString::from(&view.app_filter));
+        self.as_mut().set_show_archived(view.show_archived);
+        self.as_mut().set_archived_count(i32::try_from(view.archived_count).unwrap_or(i32::MAX));
         if differs(|v| &v.available_apps) {
             self.as_mut().set_available_apps(QString::from(&view.available_apps.to_string()));
         }
@@ -305,8 +338,28 @@ impl qobject::Messages {
         messages::set_app_filter(String::from(app));
     }
 
-    pub fn delete_chat_thread(&self, thread: &QString) {
-        messages::delete_chat_thread(String::from(thread));
+    pub fn set_archive_shown(&self, on: bool) {
+        messages::set_show_archived(on);
+    }
+
+    pub fn archive_threads(&self, ids: &QString, archive: bool) {
+        messages::archive_threads(ids_of(ids), archive);
+    }
+
+    pub fn mark_threads_unread(&self, ids: &QString) {
+        messages::mark_threads_unread(ids_of(ids));
+    }
+
+    pub fn delete_threads(&self, ids: &QString) {
+        messages::delete_threads(ids_of(ids));
+    }
+
+    pub fn delete_messages(&self, ids: &QString) {
+        messages::delete_messages(ids_of(ids));
+    }
+
+    pub fn mark_open_unread(&self) {
+        messages::mark_open_unread();
     }
 
     pub fn attach_file(&self, path_or_url: &QString) -> bool {

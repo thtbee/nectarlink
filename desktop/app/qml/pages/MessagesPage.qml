@@ -631,7 +631,7 @@ Item {
                 visible: !page.composing && !!page.openThread && !!page.openThread.isChat
                 iconPath: Icons.trash
                 label: qsTr("Remove conversation from PC")
-                onClicked: if (page.openThread) Messages.deleteChatThread(page.openThread.id)
+                onClicked: if (page.openThread) Messages.deleteThreads(JSON.stringify([page.openThread.id]))
             }
             // New message: who to.
             Row {
