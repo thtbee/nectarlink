@@ -1502,6 +1502,8 @@
     <string name="whats_new_release_notes">Заметки о выпуске на GitHub</string>
     <!-- Calls through WhatsApp from the PC (#434) -->
     <string name="app_call_channel">Звонки с компьютера</string>
+    <string name="unread_from_pc_channel">Сообщения, помеченные непрочитанными на компьютере</string>
+    <string name="unread_from_pc_text">Помечено непрочитанным на компьютере</string>
     <string name="app_call_title">Позвонить: %1$s через %2$s</string>
     <string name="app_call_text">Нажмите, чтобы начать звонок.</string>
     <!-- Which of the PC's screens to view (#442) -->
