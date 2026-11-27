@@ -86,7 +86,7 @@ Item {
             keyClick(Qt.Key_Escape)
             keyClick(Qt.Key_Escape)
             // A sheet closed by the last test fades out first, and holds the clicks until it has.
-            tryVerify(() => !root.find(page, "deleteSheet").visible)
+            tryVerify(() => !root.find(page, "deleteSheet").visible && !root.find(page, "imageSheet").visible)
         }
 
         function test_a_plain_click_opens_and_ctrl_click_selects() {
@@ -242,6 +242,23 @@ Item {
             page.menuChosen("unread")
             verify(Messages.lastAsk("markOpenUnread") !== undefined)
             root.find(page, "contextMenu").close()
+        }
+
+        function test_a_picture_can_be_copied_saved_and_shared() {
+            const sheet = root.find(page, "imageSheet")
+            sheet.openFor("file:///cache/sms-part-1.jpg")
+            verify(sheet.opened)
+            click(root.find(page, "copyImage"))
+            compare(Messages.lastAsk("copyImage"), "file:///cache/sms-part-1.jpg")
+            verify(root.find(page, "saveImage").visible)
+            // Where there's a share sheet: Windows and macOS only.
+            const share = root.find(page, "shareImage")
+            compare(share.visible, Qt.platform.os === "windows" || Qt.platform.os === "osx")
+            if (share.visible) {
+                click(share)
+                compare(Messages.lastAsk("shareImage"), "file:///cache/sms-part-1.jpg")
+            }
+            sheet.close()
         }
     }
 }

@@ -116,6 +116,18 @@ Item {
         }
     }
 
+    // Where to save the picture being looked at.
+    FileDialog {
+        id: saveImageDialog
+        title: qsTr("Save picture")
+        fileMode: FileDialog.SaveFile
+        nameFilters: [qsTr("Pictures (*.jpg *.jpeg *.png *.gif *.webp)"), qsTr("All files (*)")]
+        onAccepted: {
+            if (selectedFile.toString().length > 0)
+                Messages.saveImage(msgImagePreviewSheet.imageUrl, selectedFile.toString())
+        }
+    }
+
     // Attach from this computer (the file dialog) or from the phone (its
     // photos and files, in a picker).
     property bool attachMenuOpen: false
@@ -1974,6 +1986,7 @@ Item {
     // Inline lightbox preview for MMS image attachments.
     Sheet {
         id: msgImagePreviewSheet
+        objectName: "imageSheet"
         property string imageUrl: ""
         cardWidth: 680
         function openFor(url) {
@@ -2021,18 +2034,46 @@ Item {
                     mipmap: true
                 }
             }
-            Row {
-                anchors.right: parent.right
+            // Right to left: Done is the last, at the right.
+            Flow {
+                width: parent.width
+                layoutDirection: Qt.RightToLeft
                 spacing: 8
+                Button {
+                    text: qsTr("Done")
+                    onClicked: msgImagePreviewSheet.close()
+                }
                 Button {
                     variant: "tonal"
                     iconPath: Icons.photo
                     text: qsTr("Open externally")
                     onClicked: Qt.openUrlExternally(msgImagePreviewSheet.imageUrl)
                 }
+                // The system's share sheet: on Windows and on a Mac.
                 Button {
-                    text: qsTr("Done")
-                    onClicked: msgImagePreviewSheet.close()
+                    objectName: "shareImage"
+                    visible: Qt.platform.os === "windows" || Qt.platform.os === "osx"
+                    variant: "tonal"
+                    iconPath: Icons.share
+                    text: qsTr("Share")
+                    onClicked: Messages.shareImage(msgImagePreviewSheet.imageUrl)
+                }
+                Button {
+                    objectName: "saveImage"
+                    variant: "tonal"
+                    iconPath: Icons.download
+                    text: qsTr("Save as…")
+                    onClicked: {
+                        saveImageDialog.currentFile = Messages.imageSaveSuggestion(msgImagePreviewSheet.imageUrl)
+                        saveImageDialog.open()
+                    }
+                }
+                Button {
+                    objectName: "copyImage"
+                    variant: "tonal"
+                    iconPath: Icons.copy
+                    text: qsTr("Copy image")
+                    onClicked: Messages.copyImage(msgImagePreviewSheet.imageUrl)
                 }
             }
         }
