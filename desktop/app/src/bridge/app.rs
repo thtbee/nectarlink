@@ -4159,9 +4159,12 @@ fn watch_home(device: Option<DeviceId>) {
 }
 
 pub(crate) fn update_home_sms(device: DeviceId, threads: &[nectarlink_core::SmsThread]) {
-    // What was deleted on this PC doesn't count; marked unread counts one.
+    // What was deleted on this PC doesn't count, nor does what is only unread (bold in the list):
+    // the new texts, which the phone has a notification for, do.
     let local = crate::messages_local::read(device);
-    let unread_of = |t: &nectarlink_core::SmsThread| local.unread_of(&t.id, t.date, t.unread);
+    let unread_of = |t: &nectarlink_core::SmsThread| {
+        local.counted_of(&t.id, t.date, t.fresh.map_or(t.unread, |f| f.min(t.unread)))
+    };
     let changed = home_store(|s| {
         let entry = s.devices.entry(device).or_default();
         let unread_messages: u32 = threads.iter().map(unread_of).sum();
