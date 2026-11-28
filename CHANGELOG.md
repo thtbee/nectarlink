@@ -668,6 +668,9 @@ change things that need a step from you, and its notes say so.
   [@BraveMomo](https://github.com/BraveMomo) ([#740](https://github.com/thtbee/nectarlink/issues/740)).
 - **The Chat button on a PC's card on the phone no longer covers the Send buttons.** It was drawn
   on top of **Send files** and **Send folder** ([#752](https://github.com/thtbee/nectarlink/issues/752)).
+- **A maximized or full-screen mirror window stays that way when the phone turns.** Only the
+  picture turns inside it now; before, the window jumped to a new size and lost its maximized state.
+  Thanks to [@UmarAlMukhtar](https://github.com/UmarAlMukhtar) ([#736](https://github.com/thtbee/nectarlink/issues/736), [#753](https://github.com/thtbee/nectarlink/pull/753)).
 - **Sharing a Linux PC's screen with the phone takes much less CPU on Wayland.** The picture is
   scaled down on the graphics card before it's read back, and on a PC whose displays are all on
   NVIDIA, it's encoded there too, without coming through the CPU at all. If that can't start, the
