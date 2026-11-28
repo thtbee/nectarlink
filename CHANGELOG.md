@@ -663,6 +663,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The shared update folder can't be turned against the PC.** On an install for all users, a
+  standard user could swap `C:\ProgramData\Nectarlink` for a link to another folder, and the next
+  update would give every user write access there. The folder can no longer be replaced, and setup
+  and uninstall never follow a link in its place.
 - **A link in a text or a chat note only opens web pages.** A crafted message could make its link
   point somewhere else, such as a file on the PC, and open it with one click.
 - **A clipboard picture that couldn't be previewed no longer keeps a CPU core busy.** The PC
