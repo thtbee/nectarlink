@@ -663,6 +663,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **One approval lets an AI agent do one thing.** An agent that sent the same request several times
+  at once could have an action you allowed once carried out several times.
 - **A link in a text or a chat note only opens web pages.** A crafted message could make its link
   point somewhere else, such as a file on the PC, and open it with one click.
 - **A clipboard picture that couldn't be previewed no longer keeps a CPU core busy.** The PC
