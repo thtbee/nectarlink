@@ -681,6 +681,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The mirror keeps moving with the phone's screen off on Android 15 and newer.** With Elevated,
+  Turn phone screen off turned the built-in display itself off, so the mirror stopped on its last
+  picture. Now only the panel goes dark and the display keeps running behind it, as scrcpy does
+  ([#683](https://github.com/thtbee/nectarlink/issues/683), [#520](https://github.com/thtbee/nectarlink/issues/520)).
 - **The invitation to try Hive comes back less often.** It returned after every update, so every
   few days on Nightly; now only when a new release line arrives, such as 0.2.
 - **Received files open on the Mac.** Opening a received file or a recording tried Windows'
