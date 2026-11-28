@@ -236,7 +236,7 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="22"/>
         <source>Files and Timeline</source>
-        <translation>Tệp và Dòng thời gian</translation>
+        <translation>Tệp và Timeline</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="23"/>
@@ -4260,7 +4260,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="373"/>
         <source>Drop shelf</source>
-        <translation>Kệ thả</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="380"/>
@@ -4295,7 +4295,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="403"/>
         <source>Timeline</source>
-        <translation>Dòng thời gian</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="410"/>
@@ -4305,7 +4305,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="411"/>
         <source>Top bar › Timeline</source>
-        <translation>Thanh trên cùng › Dòng thời gian</translation>
+        <translation>Thanh trên cùng › Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="418"/>
@@ -4524,12 +4524,12 @@
     <message>
         <location filename="rust_strings.h" line="301"/>
         <source>Drop shelf</source>
-        <translation>Kệ thả tệp</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="302"/>
         <source>Elevated and Assist modes</source>
-        <translation>Chế độ Nâng cao và Hỗ trợ</translation>
+        <translation>Chế độ Elevated và Assist</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="303"/>
@@ -4614,12 +4614,12 @@ Assist mode (Android Accessibility Service)
 - NectarLink never reads screen text or logs keystrokes through the Accessibility service.</source>
         <translation>Hầu hết các tính năng của NectarLink hoạt động ở chế độ Tiêu chuẩn với các quyền Android thông thường. Hai chế độ tùy chọn mở khóa tích hợp sâu hơn với hệ thống:
 
-Chế độ Nâng cao (Gỡ lỗi không dây hoặc root)
+Chế độ Elevated (Gỡ lỗi không dây hoặc root)
 - Chụp màn hình điện thoại mà không hiện hộp thoại xác nhận chiếu màn hình Android mỗi lần.
 - Stream từng ứng dụng của điện thoại trong các cửa sổ riêng trên máy tính để bàn (màn hình ảo).
 - Điều khiển thêm các công tắc nhanh của hệ thống.
 
-Chế độ Hỗ trợ (Android Accessibility Service)
+Chế độ Assist (Android Accessibility Service)
 - Bơm các cú nhấp chuột, thao tác cuộn và cử chỉ chạm khi bạn điều khiển điện thoại từ PC.
 - NectarLink không bao giờ đọc văn bản màn hình hay ghi lại phím gõ qua Accessibility service.</translation>
     </message>
@@ -4650,8 +4650,8 @@ Cách thức hoạt động
 
 Các mức khả năng trên Android
 - Chế độ Tiêu chuẩn: Hoạt động ngay sau khi cài đặt với các quyền Android tiêu chuẩn.
-- Chế độ Nâng cao (tùy chọn): Dùng Gỡ lỗi không dây (thiết lập một lần trong ứng dụng trên điện thoại) hoặc root để chạy ứng dụng điện thoại trong cửa sổ riêng, phản chiếu màn hình không cần hộp thoại chụp màn hình và thêm nhiều điều khiển khác.
-- Chế độ Hỗ trợ (tùy chọn): Chỉ dùng Android Accessibility service khi bạn bật Điều khiển từ xa để chuột và bàn phím PC có thể điều khiển điện thoại.</translation>
+- Chế độ Elevated (tùy chọn): Dùng Gỡ lỗi không dây (thiết lập một lần trong ứng dụng trên điện thoại) hoặc root để chạy ứng dụng điện thoại trong cửa sổ riêng, phản chiếu màn hình không cần hộp thoại chụp màn hình và thêm nhiều điều khiển khác.
+- Chế độ Assist (tùy chọn): Chỉ dùng Android Accessibility service khi bạn bật Điều khiển từ xa để chuột và bàn phím PC có thể điều khiển điện thoại.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="315"/>
@@ -4667,7 +4667,7 @@ Các mức khả năng trên Android
 - Quyền truy cập Thông báo: Chỉ cần khi bạn muốn xem thông báo điện thoại, trả lời trực tiếp và các cuộc trò chuyện dựa trên thông báo trên PC.
 - SMS và Danh bạ: Chỉ cần khi bạn muốn đọc và gửi tin nhắn SMS/MMS hoặc tra cứu tên liên hệ trên PC.
 - Điện thoại và Nhật ký cuộc gọi: Chỉ cần khi bạn muốn nhận thông báo cuộc gọi đến, xem lịch sử cuộc gọi hoặc quay số từ PC.
-- Media và Ảnh: Chỉ cần khi bạn muốn dùng thư viện Ảnh, Ảnh mới nhất trên Kệ hoặc đồng bộ thư mục.
+- Media và Ảnh: Chỉ cần khi bạn muốn dùng thư viện Ảnh, Ảnh mới nhất trên Shelf hoặc đồng bộ thư mục.
 - Máy ảnh và Micrô: Chỉ cần khi đang stream điện thoại làm webcam, chụp ảnh bằng Máy ảnh liên tục hoặc ghi âm ghi chú thoại.</translation>
     </message>
     <message>
@@ -4738,7 +4738,7 @@ Các mức khả năng trên Android
     <message>
         <location filename="rust_strings.h" line="329"/>
         <source>Timeline</source>
-        <translation>Dòng thời gian</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="330"/>
@@ -4776,7 +4776,7 @@ Duyệt các ảnh gần đây, ảnh chụp từ máy ảnh và ảnh chụp m�
 
 Tìm nó ở đâu
 - Thanh điều hướng bên trái › Ảnh.
-- Panel cạnh Kệ (Ctrl+Alt+S) › Ảnh và ảnh chụp màn hình mới nhất.
+- Panel cạnh Shelf (Ctrl+Alt+S) › Ảnh và ảnh chụp màn hình mới nhất.
 
 Nó cần gì
 - Quyền Ảnh và Media được cấp trên điện thoại Android của bạn.</translation>
@@ -4800,7 +4800,7 @@ Tìm nó ở đâu
 - Bảng lệnh.
 
 Nó cần gì
-- Âm lượng, đèn pin và Tìm điện thoại hoạt động ở chế độ Tiêu chuẩn; Không làm phiền yêu cầu quyền Truy cập chính sách thông báo; các công tắc Wi-Fi và Bluetooth dùng chế độ Nâng cao trên các phiên bản Android mới hơn.</translation>
+- Âm lượng, đèn pin và Tìm điện thoại hoạt động ở chế độ Tiêu chuẩn; Không làm phiền yêu cầu quyền Truy cập chính sách thông báo; các công tắc Wi-Fi và Bluetooth dùng chế độ Elevated trên các phiên bản Android mới hơn.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="336"/>
@@ -4880,7 +4880,7 @@ Tìm nó ở đâu
 - Bảng lệnh › Gõ trên điện thoại bằng bàn phím PC.
 
 Nó cần gì
-- Chế độ Hỗ trợ (Accessibility service), phương thức nhập NectarLink, hoặc chế độ Nâng cao trên điện thoại của bạn.</translation>
+- Chế độ Assist (Accessibility service), phương thức nhập NectarLink, hoặc chế độ Elevated trên điện thoại của bạn.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="340"/>
@@ -5048,12 +5048,12 @@ Where to find it
 What it needs
 - Paired phone; Photos permission on your phone for the latest photo and screenshot tiles.</source>
         <translation>Nó làm gì
-Mở một panel trượt nhẹ ở cạnh màn hình hiển thị ảnh mới nhất, ảnh chụp màn hình mới nhất, các mục bảng nhớ tạm gần đây và các tệp nhận gần đây của điện thoại. Kéo các mục ra bất kỳ ứng dụng nào, hoặc thả tệp lên Kệ để gửi chúng đến điện thoại.
+Mở một panel trượt nhẹ ở cạnh màn hình hiển thị ảnh mới nhất, ảnh chụp màn hình mới nhất, các mục bảng nhớ tạm gần đây và các tệp nhận gần đây của điện thoại. Kéo các mục ra bất kỳ ứng dụng nào, hoặc thả tệp lên Shelf để gửi chúng đến điện thoại.
 
 Tìm nó ở đâu
 - Phím tắt toàn cục Ctrl+Alt+S.
-- Bảng lệnh › Mở Kệ.
-- Cài đặt › Phím tắt &amp; Quy tắc › Kệ tệp, để đổi phím tắt.
+- Bảng lệnh › Mở Shelf.
+- Cài đặt › Phím tắt &amp; Quy tắc › Shelf, để đổi phím tắt.
 
 Nó cần gì
 - Điện thoại đã ghép nối; quyền Ảnh trên điện thoại của bạn cho các ô ảnh mới nhất và ảnh chụp màn hình.</translation>
@@ -5073,8 +5073,8 @@ What it needs
 Cung cấp một bảng tin thời gian thống nhất, có thể tìm kiếm gồm tệp, ảnh, mục bảng nhớ tạm, cuộc gọi, tin nhắn và ghi âm được chia sẻ giữa điện thoại và PC của bạn.
 
 Tìm nó ở đâu
-- Thanh trên cùng › Dòng thời gian.
-- Trang chủ › Dòng thời gian.
+- Thanh trên cùng › Timeline.
+- Trang chủ › Timeline.
 
 Nó cần gì
 - Hoạt động tự động cho tất cả thiết bị đã ghép nối; thời gian lưu trữ có thể điều chỉnh trong Cài đặt › Lưu trữ &amp; Quyền riêng tư.</translation>
@@ -5180,7 +5180,7 @@ Tìm nó ở đâu
 
 Nó cần gì
 - Gửi bảng nhớ tạm tự động từ PC sang điện thoại hoạt động bất cứ khi nào điện thoại kết nối.
-- Đồng bộ bảng nhớ tạm nền từ điện thoại sang PC trên Android 10+ dùng thông báo, ô nhanh NectarLink hoặc chế độ Nâng cao.</translation>
+- Đồng bộ bảng nhớ tạm nền từ điện thoại sang PC trên Android 10+ dùng thông báo, ô nhanh NectarLink hoặc chế độ Elevated.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="354"/>
@@ -5203,7 +5203,7 @@ Tìm nó ở đâu
 
 Nó cần gì
 - Quyền Điện thoại, Nhật ký cuộc gọi và Danh bạ trên điện thoại Android của bạn.
-- Âm thanh cuộc gọi ở lại trên điện thoại của bạn (hoặc tai nghe ghép nối với điện thoại); chế độ Nâng cao trên Android 12+ mở khóa điều khiển tắt tiếng, loa ngoài, giữ máy và bàn phím số.</translation>
+- Âm thanh cuộc gọi ở lại trên điện thoại của bạn (hoặc tai nghe ghép nối với điện thoại); chế độ Elevated trên Android 12+ mở khóa điều khiển tắt tiếng, loa ngoài, giữ máy và bàn phím số.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="355"/>
@@ -5292,8 +5292,8 @@ Tìm nó ở đâu
 
 Nó cần gì
 - Chế độ Tiêu chuẩn phản chiếu toàn bộ màn hình điện thoại sau khi bạn chạm Bắt đầu ngay trên hộp thoại chụp màn hình của Android.
-- Chế độ Nâng cao (Gỡ lỗi không dây hoặc root) bỏ qua hộp thoại và mở khóa cửa sổ ứng dụng riêng.
-- Chế độ Hỗ trợ hoặc chế độ Nâng cao cho phép bạn nhấp, cuộn và gõ bên trong cửa sổ được phản chiếu.</translation>
+- Chế độ Elevated (Gỡ lỗi không dây hoặc root) bỏ qua hộp thoại và mở khóa cửa sổ ứng dụng riêng.
+- Chế độ Assist hoặc chế độ Elevated cho phép bạn nhấp, cuộn và gõ bên trong cửa sổ được phản chiếu.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="359"/>
@@ -5754,7 +5754,7 @@ Nó cần gì
         <location filename="../qml/pages/HomePage.qml" line="2576"/>
         <location filename="../qml/pages/HomePage.qml" line="3399"/>
         <source>Timeline</source>
-        <translation>Dòng thời gian</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1607"/>
@@ -6806,7 +6806,7 @@ Nó cần gì
         <location filename="../qml/MainWindow.qml" line="745"/>
         <location filename="../qml/MainWindow.qml" line="864"/>
         <source>Timeline</source>
-        <translation>Dòng thời gian</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="751"/>
@@ -11183,17 +11183,17 @@ Nó cần gì
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3216"/>
         <source>File shelf</source>
-        <translation>Kệ tệp</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3217"/>
         <source>Toggle screen-edge shelf.</source>
-        <translation>Bật/tắt kệ ở cạnh màn hình.</translation>
+        <translation>Bật/tắt Shelf ở cạnh màn hình.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3262"/>
         <source>Shelf shortcut</source>
-        <translation>Phím tắt kệ</translation>
+        <translation>Phím tắt Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3287"/>

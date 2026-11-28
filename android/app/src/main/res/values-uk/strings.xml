@@ -614,10 +614,10 @@
     <string name="webcam_offline_hint">Під\'єднайте %1$s у тій самій мережі, щоб почати трансляцію камери.</string>
 
     <!-- Timeline -->
-    <string name="timeline_title">Хронологія</string>
+    <string name="timeline_title">Timeline</string>
     <string name="timeline_subtitle">Файли, фрагменти, посилання, фото й сеанси, якими ви обмінювалися з ПК.</string>
-    <string name="timeline_search">Пошук у хронології</string>
-    <string name="timeline_empty">У хронології ще нічого немає.</string>
+    <string name="timeline_search">Пошук у Timeline</string>
+    <string name="timeline_empty">У Timeline ще нічого немає.</string>
     <string name="timeline_no_match">Нічого не знайдено за запитом «%1$s».</string>
     <string name="timeline_filter_all">Усе</string>
     <string name="timeline_filter_files">Файли</string>
@@ -653,18 +653,18 @@
         <item quantity="many">Збережено %1$d фрагментів</item>
         <item quantity="other">Збережено %1$d фрагмента</item>
     </plurals>
-    <string name="data_timeline_title">Хронологія</string>
+    <string name="data_timeline_title">Timeline</string>
     <string name="data_timeline_subtitle">Файли, фрагменти, посилання, фото, записи й сеанси · до 5 000 елементів</string>
     <string name="data_messages_title">Кеш повідомлень</string>
     <string name="data_messages_subtitle">SMS і сповіщення чатів читаються з Android наживо; тимчасові файли MMS зберігаються до 5 хвилин (ПК кешують чати на 90 днів)</string>
     <string name="data_photos_title">Мініатюри фото й кеш камери</string>
     <string name="data_photos_subtitle">Фото читаються з MediaStore на вимогу; тимчасові знімки камери телефона зберігаються до 24 годин</string>
     <string name="data_received_files_title">Історія отриманих файлів</string>
-    <string name="data_received_files_subtitle">Журнал передач зберігається разом із Хронологією (збережені файли в Downloads ніколи не видаляються)</string>
-    <string name="data_clear_everything_hint">Видаляє історію буфера обміну, Хронологію, записи передач і кеш. Спарені ПК і налаштування лишаються.</string>
+    <string name="data_received_files_subtitle">Журнал передач зберігається разом із Timeline (збережені файли в Downloads ніколи не видаляються)</string>
+    <string name="data_clear_everything_hint">Видаляє історію буфера обміну, Timeline, записи передач і кеш. Спарені ПК і налаштування лишаються.</string>
     <string name="data_clear_everything_button">Очистити все…</string>
     <string name="data_clear_everything_dialog_title">Очистити всі локальні дані?</string>
-    <string name="data_clear_everything_dialog_body">Видаляє на цьому телефоні історію буфера обміну, Хронологію, записи отриманих файлів і кеш. Спарені ПК і налаштування лишаються.</string>
+    <string name="data_clear_everything_dialog_body">Видаляє на цьому телефоні історію буфера обміну, Timeline, записи отриманих файлів і кеш. Спарені ПК і налаштування лишаються.</string>
     <string name="data_clear_everything_confirm">Очистити все</string>
     <string name="data_cleared_everything_toast">Усі локальні дані на цьому телефоні очищено.</string>
 
@@ -1169,7 +1169,7 @@
     <string name="guide_files_need_1">Спарений ПК (поки він не в мережі, файли чекають у черзі надсилання до 7 днів).</string>
     <string name="guide_files_phone_1">На головній натисніть «Надіслати файли» або «Надіслати папку» в картці спареного ПК.</string>
     <string name="guide_files_phone_2">Ставте на паузу, продовжуйте чи скасовуйте передачі в картці «Передачі» на головній.</string>
-    <string name="guide_files_pc_1">Перетягніть файли у вікно NectarLink або на острівець біля верхнього краю на ПК.</string>
+    <string name="guide_files_pc_1">Перетягніть файли у вікно NectarLink або на Nectar Island біля верхнього краю на ПК.</string>
     <string name="guide_files_opt_1">Надіслати файли / Надіслати папку: передає окремі файли чи цілі дерева папок.</string>
     <string name="guide_files_opt_2">Пауза / Продовжити: продовжує перервані передачі без повторного надсилання вже переданих байтів.</string>
     <string name="guide_files_privacy">Файли передаються через QUIC TLS 1.3 з перевіркою цілісності BLAKE3 у Download/Nectarlink.</string>
@@ -1241,14 +1241,14 @@
     <string name="guide_photos_limits">Частковий доступ до фото на Android 14+ показує лише вибрані вами фото.</string>
 
     <!-- 13. Timeline -->
-    <string name="guide_timeline_title">Хронологія</string>
+    <string name="guide_timeline_title">Timeline</string>
     <string name="guide_timeline_summary">Шукайте в локальній історії файлів, фрагментів, посилань, фото, записів і сеансів, якими ви обмінювалися з ПК.</string>
-    <string name="guide_timeline_where">Головна › Хронологія (і Налаштування › Функції й дані › Дані й сховище)</string>
+    <string name="guide_timeline_where">Головна › Timeline (і Налаштування › Функції й дані › Дані й сховище)</string>
     <string name="guide_timeline_needs">Без додаткових дозволів</string>
-    <string name="guide_timeline_need_1">Принаймні один спільний елемент, щоб картка «Хронологія» з\'явилася на головній.</string>
-    <string name="guide_timeline_phone_1">Натисніть «Хронологія» на головній, щоб шукати, фільтрувати за типом або натиснути «Надіслати знову» для минулих елементів.</string>
-    <string name="guide_timeline_pc_1">Відкрийте «Хронологію» на ПК, щоб шукати в історії активності з комп\'ютера.</string>
-    <string name="guide_timeline_opt_1">Зберігати елементи хронології (30 дн, 90 дн, 1 рік, усе): термін задається в Налаштування › Функції й дані › Дані й сховище.</string>
+    <string name="guide_timeline_need_1">Принаймні один спільний елемент, щоб картка «Timeline» з\'явилася на головній.</string>
+    <string name="guide_timeline_phone_1">Натисніть «Timeline» на головній, щоб шукати, фільтрувати за типом або натиснути «Надіслати знову» для минулих елементів.</string>
+    <string name="guide_timeline_pc_1">Відкрийте «Timeline» на ПК, щоб шукати в історії активності з комп\'ютера.</string>
+    <string name="guide_timeline_opt_1">Зберігати елементи Timeline (30 дн, 90 дн, 1 рік, усе): термін задається в Налаштування › Функції й дані › Дані й сховище.</string>
     <string name="guide_timeline_privacy">Зберігається лише в локальній базі даних SQLite на пристрої.</string>
     <string name="guide_timeline_limits">Локально зберігається до 5 000 записів.</string>
 
@@ -1323,7 +1323,7 @@
     <string name="guide_recorder_need_1">Дозвіл на мікрофон в Android і спарений ПК.</string>
     <string name="guide_recorder_phone_1">На головній натисніть «Запис» у картці спареного ПК і натисніть «Почати запис».</string>
     <string name="guide_recorder_phone_2">Натискайте «Додати позначку», щоб позначати моменти; записи надсилаються чи стають у чергу після завершення.</string>
-    <string name="guide_recorder_pc_1">Готові записи потрапляють у папку «Завантаження» на ПК і в Хронологію.</string>
+    <string name="guide_recorder_pc_1">Готові записи потрапляють у папку «Завантаження» на ПК і в Timeline.</string>
     <string name="guide_recorder_opt_1">Додати позначку / Надіслати знову / Видалити: керуйте позначками й збереженими записами.</string>
     <string name="guide_recorder_privacy">Використовує мікрофон лише під час запису; зберігає в приватному сховищі до доставки.</string>
     <string name="guide_recorder_limits">Записи, поки ПК не в мережі, стають у чергу й надсилаються після його перепідключення.</string>

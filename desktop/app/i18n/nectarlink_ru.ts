@@ -236,7 +236,7 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="22"/>
         <source>Files and Timeline</source>
-        <translation>Файлы и хронология</translation>
+        <translation>Файлы и Timeline</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="23"/>
@@ -4295,7 +4295,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="403"/>
         <source>Timeline</source>
-        <translation>Хронология</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="410"/>
@@ -4305,7 +4305,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="411"/>
         <source>Top bar › Timeline</source>
-        <translation>Верхняя панель › Хронология</translation>
+        <translation>Верхняя панель › Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="418"/>
@@ -4738,7 +4738,7 @@ Capability tiers on Android
     <message>
         <location filename="rust_strings.h" line="329"/>
         <source>Timeline</source>
-        <translation>Хронология</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="330"/>
@@ -5073,8 +5073,8 @@ What it needs
 Собирает в одну ленту с поиском по времени файлы, фото, элементы буфера обмена, вызовы, сообщения и голосовые записи, которыми обменивались телефон и ПК.
 
 Где найти
-- Верхняя панель › Хронология.
-- Главная › Хронология.
+- Верхняя панель › Timeline.
+- Главная › Timeline.
 
 Что нужно
 - Работает автоматически для всех связанных устройств; срок хранения можно изменить в Настройки › Хранилище и конфиденциальность.</translation>
@@ -5758,7 +5758,7 @@ What it needs
         <location filename="../qml/pages/HomePage.qml" line="2576"/>
         <location filename="../qml/pages/HomePage.qml" line="3399"/>
         <source>Timeline</source>
-        <translation>Хронология</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1607"/>
@@ -6812,7 +6812,7 @@ What it needs
         <location filename="../qml/MainWindow.qml" line="745"/>
         <location filename="../qml/MainWindow.qml" line="864"/>
         <source>Timeline</source>
-        <translation>Хронология</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="751"/>
@@ -11200,7 +11200,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3217"/>
         <source>Toggle screen-edge shelf.</source>
-        <translation>Показать или скрыть панель у края экрана.</translation>
+        <translation>Показать или скрыть Shelf у края экрана.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3262"/>
@@ -11384,7 +11384,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3764"/>
         <source>Cross-device timeline</source>
-        <translation>Общая хронология устройств</translation>
+        <translation>Timeline для всех устройств</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3768"/>
@@ -11399,12 +11399,12 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3780"/>
         <source>Clear the Timeline?</source>
-        <translation>Очистить хронологию?</translation>
+        <translation>Очистить Timeline?</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3781"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
-        <translation>Удаляет записи хронологии на этом ПК. Файлы остаются там, где были сохранены.</translation>
+        <translation>Удаляет записи Timeline на этом ПК. Файлы остаются там, где были сохранены.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3797"/>
@@ -11474,7 +11474,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3900"/>
         <source>%1 records · kept with timeline</source>
-        <translation>Записей: %1 · хранятся вместе с хронологией</translation>
+        <translation>Записей: %1 · хранятся вместе с Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3908"/>
@@ -12082,7 +12082,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4975"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
-        <translation>Удаляет историю буфера обмена, хронологию, историю уведомлений, кэш сообщений, миниатюры фото и историю передач на этом ПК. Связанные устройства, настройки и загруженные файлы сохраняются.</translation>
+        <translation>Удаляет историю буфера обмена, Timeline, историю уведомлений, кэш сообщений, миниатюры фото и историю передач на этом ПК. Связанные устройства, настройки и загруженные файлы сохраняются.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4983"/>
@@ -12832,7 +12832,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="550"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
-        <translation>Не удалось очистить хронологию. Попробуйте ещё раз.</translation>
+        <translation>Не удалось очистить Timeline. Попробуйте ещё раз.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="551"/>
@@ -12922,12 +12922,12 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="171"/>
         <source>Search timeline</source>
-        <translation>Поиск в хронологии</translation>
+        <translation>Поиск в Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="184"/>
         <source>Search timeline…</source>
-        <translation>Поиск в хронологии…</translation>
+        <translation>Поиск в Timeline…</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="194"/>
@@ -12947,7 +12947,7 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="345"/>
         <source>Clear timeline history? Saved files on disk are kept.</source>
-        <translation>Очистить историю хронологии? Сохранённые на диске файлы останутся.</translation>
+        <translation>Очистить историю Timeline? Сохранённые на диске файлы останутся.</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="355"/>
@@ -12957,7 +12957,7 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="362"/>
         <source>Clear timeline</source>
-        <translation>Очистить хронологию</translation>
+        <translation>Очистить Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="400"/>
@@ -13012,7 +13012,7 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="618"/>
         <source>Remove from timeline</source>
-        <translation>Удалить из хронологии</translation>
+        <translation>Удалить из Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="655"/>

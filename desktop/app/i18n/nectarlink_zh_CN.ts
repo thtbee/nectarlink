@@ -121,7 +121,7 @@
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="42"/>
         <source>Press a Deck tile</source>
-        <translation>按下面板上的按钮</translation>
+        <translation>按下 Deck 磁贴</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="43"/>
@@ -236,7 +236,7 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="22"/>
         <source>Files and Timeline</source>
-        <translation>文件和时间线</translation>
+        <translation>文件和 Timeline</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="23"/>
@@ -266,7 +266,7 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="28"/>
         <source>Deck</source>
-        <translation>面板</translation>
+        <translation>Deck</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="29"/>
@@ -765,7 +765,7 @@
     <message>
         <location filename="rust_strings.h" line="41"/>
         <source>Toggle Shelf</source>
-        <translation>显示或隐藏侧边栏</translation>
+        <translation>显示或隐藏 Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="42"/>
@@ -1124,7 +1124,7 @@
     <message>
         <location filename="../qml/components/CallCard.qml" line="219"/>
         <source>Mute, speaker and keypad need Elevated on the phone (Android 12 or later).</source>
-        <translation>静音、扬声器和拨号盘需要在手机上开启高级权限（Android 12 或更高版本）。</translation>
+        <translation>静音、扬声器和拨号盘需要在手机上开启 Elevated（Android 12 或更高版本）。</translation>
     </message>
     <message>
         <location filename="../qml/components/CallCard.qml" line="242"/>
@@ -1909,7 +1909,7 @@
     <message>
         <location filename="rust_strings.h" line="100"/>
         <source>Hide Shelf</source>
-        <translation>隐藏侧边栏</translation>
+        <translation>隐藏 Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="101"/>
@@ -1964,7 +1964,7 @@
     <message>
         <location filename="rust_strings.h" line="111"/>
         <source>Open Shelf</source>
-        <translation>打开侧边栏</translation>
+        <translation>打开 Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="112"/>
@@ -2857,7 +2857,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="196"/>
         <source>Control Deck</source>
-        <translation>控制面板</translation>
+        <translation>控制 Deck</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="202"/>
@@ -3022,7 +3022,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="829"/>
         <source>Requires &quot;Allow running Deck commands&quot; to be turned on for the phone in Settings → Devices.</source>
-        <translation>需要在设置 → 设备中为手机开启“允许运行面板命令”。</translation>
+        <translation>需要在设置 → 设备中为手机开启“允许运行 Deck 命令”。</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="837"/>
@@ -3075,12 +3075,12 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="1062"/>
         <source>Reset Deck to defaults?</source>
-        <translation>将面板恢复为默认设置？</translation>
+        <translation>将 Deck 恢复为默认设置？</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="1068"/>
         <source>This replaces your custom pages and tiles with the default 11-tile Deck.</source>
-        <translation>这会将你的自定义页面和磁贴替换为默认的 11 磁贴面板。</translation>
+        <translation>这会将你的自定义页面和磁贴替换为默认的 11 磁贴 Deck。</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="1076"/>
@@ -3794,12 +3794,12 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="561"/>
         <source>Needs Elevated</source>
-        <translation>需要高级权限</translation>
+        <translation>需要 Elevated</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="563"/>
         <source>Needs Assist</source>
-        <translation>需要辅助权限</translation>
+        <translation>需要 Assist</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="569"/>
@@ -4179,7 +4179,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="308"/>
         <source>Deck</source>
-        <translation>面板</translation>
+        <translation>Deck</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="313"/>
@@ -4275,7 +4275,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="373"/>
         <source>Drop shelf</source>
-        <translation>收纳架</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="380"/>
@@ -4290,7 +4290,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="388"/>
         <source>Nectar Island</source>
-        <translation>Nectar 岛</translation>
+        <translation>Nectar Island</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="395"/>
@@ -4310,7 +4310,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="403"/>
         <source>Timeline</source>
-        <translation>时间线</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="410"/>
@@ -4320,7 +4320,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="411"/>
         <source>Top bar › Timeline</source>
-        <translation>顶栏 › 时间线</translation>
+        <translation>顶栏 › Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="418"/>
@@ -4534,17 +4534,17 @@
     <message>
         <location filename="rust_strings.h" line="300"/>
         <source>Deck</source>
-        <translation>面板</translation>
+        <translation>Deck</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="301"/>
         <source>Drop shelf</source>
-        <translation>收纳架</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="302"/>
         <source>Elevated and Assist modes</source>
-        <translation>提升模式与辅助模式</translation>
+        <translation>Elevated 模式与 Assist 模式</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="303"/>
@@ -4629,19 +4629,19 @@ Assist mode (Android Accessibility Service)
 - NectarLink never reads screen text or logs keystrokes through the Accessibility service.</source>
         <translation>NectarLink 的大多数功能在标准模式下使用常规 Android 权限即可运行。两个可选模式可解锁更深的系统集成：
 
-提升模式（无线调试或 root）
+Elevated 模式（无线调试或 root）
 - 捕获手机屏幕时无需每次显示 Android 的投屏确认提示。
 - 将单个手机应用分别显示在独立的桌面窗口中（虚拟显示器）。
 - 控制更多系统快捷开关。
 
-辅助模式（Android 无障碍服务）
+Assist 模式（Android 无障碍服务）
 - 在你用电脑控制手机时注入鼠标点击、滚动和触摸手势。
 - NectarLink 绝不会通过无障碍服务读取屏幕文字或记录按键。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="313"/>
         <source>Nectar Island</source>
-        <translation>Nectar 岛</translation>
+        <translation>Nectar Island</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="314"/>
@@ -4665,8 +4665,8 @@ Capability tiers on Android
 
 Android 上的功能层级
 - 标准模式：安装后即可使用标准 Android 权限运行。
-- 提升模式（可选）：使用无线调试（在手机应用中设置一次）或 root，让手机应用拥有自己的窗口、镜像时无需屏幕捕获提示，并提供更多手机控制。
-- 辅助模式（可选）：仅在你开启“远程输入”时使用 Android 无障碍服务，让电脑的鼠标和键盘能够控制手机。</translation>
+- Elevated 模式（可选）：使用无线调试（在手机应用中设置一次）或 root，让手机应用拥有自己的窗口、镜像时无需屏幕捕获提示，并提供更多手机控制。
+- Assist 模式（可选）：仅在你开启“远程输入”时使用 Android 无障碍服务，让电脑的鼠标和键盘能够控制手机。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="315"/>
@@ -4682,7 +4682,7 @@ Android 上的功能层级
 - 通知使用权：仅当你想在电脑上看到手机通知、直接回复以及基于通知的聊天对话时才需要。
 - 短信和通讯录：仅当你想在电脑上读取和发送短信/彩信或查找联系人姓名时才需要。
 - 电话和通话记录：仅当你想在电脑上收到来电提醒、查看通话记录或拨号时才需要。
-- 媒体和照片：仅当你想使用照片图库、收纳架中的最新照片或文件夹同步时才需要。
+- 媒体和照片：仅当你想使用照片图库、Shelf 中的最新照片或文件夹同步时才需要。
 - 相机和麦克风：仅在将手机用作摄像头、拍摄接续相机照片或录制语音备忘时才需要。</translation>
     </message>
     <message>
@@ -4753,7 +4753,7 @@ Android 上的功能层级
     <message>
         <location filename="rust_strings.h" line="329"/>
         <source>Timeline</source>
-        <translation>时间线</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="330"/>
@@ -4791,7 +4791,7 @@ What it needs
 
 位置
 - 左侧导航栏 › 照片。
-- 收纳架边缘面板（Ctrl+Alt+S）› 最新照片和截图。
+- Shelf 边缘面板（Ctrl+Alt+S）› 最新照片和截图。
 
 需要
 - 在 Android 手机上授予照片和媒体权限。</translation>
@@ -4815,7 +4815,7 @@ What it needs
 - 命令面板。
 
 需要
-- 音量、手电筒和查找手机在标准模式下即可使用；勿扰模式需要“勿扰权限”；在较新的 Android 版本上，Wi‑Fi 和蓝牙开关需要提升模式。</translation>
+- 音量、手电筒和查找手机在标准模式下即可使用；勿扰模式需要“勿扰权限”；在较新的 Android 版本上，Wi‑Fi 和蓝牙开关需要 Elevated 模式。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="336"/>
@@ -4852,10 +4852,10 @@ What it needs
 在主显示器顶部中央显示一个小巧的胶囊，用于来电、实时文件传输进度、媒体播放以及可选的通知预览。
 
 位置
-- 设置 › 通用 › Nectar 岛。
+- 设置 › 通用 › Nectar Island。
 
 需要
-- 在 设置 › 通用 中开启 Nectar 岛，并选择要显示哪些事件。</translation>
+- 在 设置 › 通用 中开启 Nectar Island，并选择要显示哪些事件。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="338"/>
@@ -4895,7 +4895,7 @@ What it needs
 - 命令面板 › 用电脑键盘在手机上输入。
 
 需要
-- 手机上的辅助模式（无障碍服务）、NectarLink 输入法或提升模式。</translation>
+- 手机上的 Assist 模式（无障碍服务）、NectarLink 输入法或 Elevated 模式。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="340"/>
@@ -4999,10 +4999,10 @@ What it needs
 
 位置
 - 手机上：首页 › 控制电脑。
-- 设置 › 设备 › 远程鼠标、键盘与面板。
+- 设置 › 设备 › 远程鼠标、键盘与 Deck。
 
 需要
-- 在电脑上为该设备开启“远程鼠标、键盘与面板”开关（或在手机请求控制时通过一次性提示批准）。</translation>
+- 在电脑上为该设备开启“远程鼠标、键盘与 Deck”开关（或在手机请求控制时通过一次性提示批准）。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="345"/>
@@ -5063,12 +5063,12 @@ Where to find it
 What it needs
 - Paired phone; Photos permission on your phone for the latest photo and screenshot tiles.</source>
         <translation>功能
-在显示器边缘打开一个轻量的滑出面板，显示手机的最新照片、最新截图、最近的剪贴板内容和最近收到的文件。可以把其中的项目拖到任意应用，或把文件拖到收纳架上发送到手机。
+在显示器边缘打开一个轻量的滑出面板，显示手机的最新照片、最新截图、最近的剪贴板内容和最近收到的文件。可以把其中的项目拖到任意应用，或把文件拖到 Shelf 上发送到手机。
 
 位置
 - 全局快捷键 Ctrl+Alt+S。
-- 命令面板 › 打开侧边栏。
-- 设置 › 快捷键与规则 › 文件收纳架（更改快捷键）。
+- 命令面板 › 打开 Shelf。
+- 设置 › 快捷键与规则 › Shelf（更改快捷键）。
 
 需要
 - 已配对的手机；最新照片和截图卡片需要手机上的照片权限。</translation>
@@ -5088,8 +5088,8 @@ What it needs
 提供一个统一、可搜索、按时间排列的动态，包含在手机和电脑之间共享的文件、照片、剪贴板内容、通话、消息和录音。
 
 位置
-- 顶栏 › 时间线。
-- 首页 › 时间线。
+- 顶栏 › Timeline。
+- 首页 › Timeline。
 
 需要
 - 对所有已配对设备自动生效；保留时长可在 设置 › 存储与隐私 中调整。</translation>
@@ -5195,7 +5195,7 @@ What it needs
 
 需要
 - 只要手机已连接，电脑到手机的剪贴板就会自动发送。
-- 在 Android 10 及以上版本上，手机到电脑的后台剪贴板同步通过通知、NectarLink 快捷设置图块或提升模式实现。</translation>
+- 在 Android 10 及以上版本上，手机到电脑的后台剪贴板同步通过通知、NectarLink 快捷设置图块或 Elevated 模式实现。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="354"/>
@@ -5214,11 +5214,11 @@ What it needs
 
 位置
 - 左侧导航栏 › 通话。
-- 首页和 Nectar 岛上的来电横幅。
+- 首页和 Nectar Island 上的来电横幅。
 
 需要
 - Android 手机上的电话、通话记录和通讯录权限。
-- 通话音频仍在手机上（或与手机配对的耳机上）；在 Android 12 及以上版本，提升模式可解锁静音、免提、保持和拨号键盘控制。</translation>
+- 通话音频仍在手机上（或与手机配对的耳机上）；在 Android 12 及以上版本，Elevated 模式可解锁静音、免提、保持和拨号键盘控制。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="355"/>
@@ -5307,8 +5307,8 @@ What it needs
 
 需要
 - 标准模式下，在 Android 的屏幕捕获提示中点按“立即开始”后即可镜像整个手机屏幕。
-- 提升模式（无线调试或 root）可跳过该提示，并解锁单个应用窗口。
-- 辅助模式或提升模式让你可以在镜像窗口中点击、滚动和输入。</translation>
+- Elevated 模式（无线调试或 root）可跳过该提示，并解锁单个应用窗口。
+- Assist 模式或 Elevated 模式让你可以在镜像窗口中点击、滚动和输入。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="359"/>
@@ -5324,7 +5324,7 @@ What it needs
 同步手机和电脑之间的媒体播放，切换 Windows 的音频输出和麦克风设备，并把手机变成可自定义的快捷磁贴、宏和音量滑块网格。
 
 位置
-- 左侧导航栏 › 面板。
+- 左侧导航栏 › Deck。
 
 需要
 - 通过任意活动连接相连的已配对手机。</translation>
@@ -5820,7 +5820,7 @@ What it needs
         <location filename="../qml/pages/HomePage.qml" line="2576"/>
         <location filename="../qml/pages/HomePage.qml" line="3399"/>
         <source>Timeline</source>
-        <translation>时间线</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1607"/>
@@ -6444,7 +6444,7 @@ What it needs
         <location filename="../qml/IslandWindow.qml" line="18"/>
         <location filename="../qml/IslandWindow.qml" line="18"/>
         <source>Nectar Island</source>
-        <translation>Nectar 岛</translation>
+        <translation>Nectar Island</translation>
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="382"/>
@@ -6486,12 +6486,12 @@ What it needs
     <message>
         <location filename="../qml/IslandWindow.qml" line="401"/>
         <source>Nectar Island · %1</source>
-        <translation>Nectar 岛 · %1</translation>
+        <translation>Nectar Island · %1</translation>
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="402"/>
         <source>Nectar Island · Ready</source>
-        <translation>Nectar 岛 · 就绪</translation>
+        <translation>Nectar Island · 就绪</translation>
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="425"/>
@@ -6644,12 +6644,12 @@ What it needs
     <message>
         <location filename="../qml/components/LockChip.qml" line="15"/>
         <source>Elevated</source>
-        <translation>高级权限</translation>
+        <translation>Elevated</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="15"/>
         <source>Assist</source>
-        <translation>辅助</translation>
+        <translation>Assist</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="17"/>
@@ -6810,7 +6810,7 @@ What it needs
         <location filename="../qml/MainWindow.qml" line="659"/>
         <location filename="../qml/MainWindow.qml" line="750"/>
         <source>Deck</source>
-        <translation>面板</translation>
+        <translation>Deck</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="670"/>
@@ -6837,7 +6837,7 @@ What it needs
         <location filename="../qml/MainWindow.qml" line="745"/>
         <location filename="../qml/MainWindow.qml" line="864"/>
         <source>Timeline</source>
-        <translation>时间线</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="751"/>
@@ -6939,7 +6939,7 @@ What it needs
     <message>
         <location filename="../qml/MainWindow.qml" line="1194"/>
         <source>%1 wants to view this PC&apos;s screen. Control needs Remote mouse, keyboard &amp; Deck in Settings.</source>
-        <translation>%1 想要查看本机屏幕。如需控制，请在设置中开启远程鼠标、键盘和面板。</translation>
+        <translation>%1 想要查看本机屏幕。如需控制，请在设置中开启远程鼠标、键盘与 Deck。</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1213"/>
@@ -9945,12 +9945,12 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="266"/>
         <source>Remote mouse, keyboard &amp; Deck</source>
-        <translation>远程鼠标、键盘与面板</translation>
+        <translation>远程鼠标、键盘与 Deck</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="267"/>
         <source>Run Deck shell commands</source>
-        <translation>运行面板 shell 命令</translation>
+        <translation>运行 Deck shell 命令</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="268"/>
@@ -10210,7 +10210,7 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="1298"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1301"/>
         <source>Nectar Island</source>
-        <translation>Nectar 岛</translation>
+        <translation>Nectar Island</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1299"/>
@@ -10231,7 +10231,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1352"/>
         <source>Island triggers</source>
-        <translation>岛触发条件</translation>
+        <translation>Nectar Island 触发条件</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1353"/>
@@ -10670,7 +10670,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1438"/>
         <source>Island position</source>
-        <translation>岛的位置</translation>
+        <translation>Nectar Island 的位置</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1439"/>
@@ -10685,7 +10685,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1456"/>
         <source>Island look</source>
-        <translation>岛的外观</translation>
+        <translation>Nectar Island 的外观</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1457"/>
@@ -11212,17 +11212,17 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3216"/>
         <source>File shelf</source>
-        <translation>文件收纳架</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3217"/>
         <source>Toggle screen-edge shelf.</source>
-        <translation>切换屏幕边缘收纳架。</translation>
+        <translation>切换屏幕边缘的 Shelf。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3262"/>
         <source>Shelf shortcut</source>
-        <translation>收纳架快捷键</translation>
+        <translation>Shelf 快捷键</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3287"/>
@@ -11282,7 +11282,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3493"/>
         <source>For Deck tiles that run obs: commands. Turn on OBS&apos;s WebSocket server in Tools › WebSocket Server Settings.</source>
-        <translation>用于运行 obs: 命令的面板磁贴。请在 OBS 的“工具 › WebSocket 服务器设置”中开启 WebSocket 服务器。</translation>
+        <translation>用于运行 obs: 命令的 Deck 磁贴。请在 OBS 的“工具 › WebSocket 服务器设置”中开启 WebSocket 服务器。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3501"/>
@@ -11435,7 +11435,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3764"/>
         <source>Cross-device timeline</source>
-        <translation>跨设备时间线</translation>
+        <translation>跨设备 Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3768"/>
@@ -11450,12 +11450,12 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3780"/>
         <source>Clear the Timeline?</source>
-        <translation>清除时间线？</translation>
+        <translation>清除 Timeline？</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3781"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
-        <translation>删除此电脑上的时间线条目。文件仍保存在原位置。</translation>
+        <translation>删除此电脑上的 Timeline 条目。文件仍保存在原位置。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3797"/>
@@ -11525,7 +11525,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3900"/>
         <source>%1 records · kept with timeline</source>
-        <translation>%1 条记录 · 随时间线保留</translation>
+        <translation>%1 条记录 · 随 Timeline 保留</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3908"/>
@@ -12054,7 +12054,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4232"/>
         <source>The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.</source>
-        <translation>每隔几小时发布的最新版本，包含最新的修复和功能，有时也会带来新问题。切回稳定版后，这台电脑会保留当前版本，直到下一个正式版更新。</translation>
+        <translation>每隔几小时发布的最新版本，包含最新的修复和功能，有时也会带来新问题。切回 Stable 后，这台电脑会保留当前版本，直到下一个正式版更新。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4233"/>
@@ -12069,7 +12069,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4239"/>
         <source>Stable</source>
-        <translation>稳定版</translation>
+        <translation>Stable</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4240"/>
@@ -12117,7 +12117,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4975"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
-        <translation>删除本机的剪贴板历史记录、时间线、通知历史记录、缓存的消息、照片缩略图和传输历史记录。已配对设备、设置和已下载的文件会保留。</translation>
+        <translation>删除本机的剪贴板历史记录、Timeline、通知历史记录、缓存的消息、照片缩略图和传输历史记录。已配对设备、设置和已下载的文件会保留。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4983"/>
@@ -12157,7 +12157,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard &amp; Deck for this PC there.</source>
-        <translation>将鼠标移过屏幕的那一侧边缘，即可在那台电脑上使用鼠标，并用这里的键盘在那边输入。移回鼠标或按 Ctrl+Alt+Esc 即可返回。那台电脑首次会询问，也可以在那边为这台电脑打开远程鼠标、键盘与面板。</translation>
+        <translation>将鼠标移过屏幕的那一侧边缘，即可在那台电脑上使用鼠标，并用这里的键盘在那边输入。移回鼠标或按 Ctrl+Alt+Esc 即可返回。那台电脑首次会询问，也可以在那边为这台电脑打开远程鼠标、键盘与 Deck。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
@@ -12522,7 +12522,7 @@ What it needs
     <message>
         <location filename="../qml/ShelfWindow.qml" line="16"/>
         <source>NectarLink Shelf</source>
-        <translation>NectarLink 收纳架</translation>
+        <translation>NectarLink Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="53"/>
@@ -12552,7 +12552,7 @@ What it needs
     <message>
         <location filename="../qml/ShelfWindow.qml" line="316"/>
         <source>Shelf</source>
-        <translation>收纳架</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="325"/>
@@ -12562,12 +12562,12 @@ What it needs
     <message>
         <location filename="../qml/ShelfWindow.qml" line="337"/>
         <source>Refresh Shelf</source>
-        <translation>刷新收纳架</translation>
+        <translation>刷新 Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="343"/>
         <source>Close Shelf</source>
-        <translation>关闭收纳架</translation>
+        <translation>关闭 Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="397"/>
@@ -12883,7 +12883,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="550"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
-        <translation>无法清除时间线，请重试。</translation>
+        <translation>无法清除 Timeline，请重试。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="551"/>
@@ -12973,12 +12973,12 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="171"/>
         <source>Search timeline</source>
-        <translation>搜索时间线</translation>
+        <translation>搜索 Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="184"/>
         <source>Search timeline…</source>
-        <translation>搜索时间线…</translation>
+        <translation>搜索 Timeline…</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="194"/>
@@ -12998,7 +12998,7 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="345"/>
         <source>Clear timeline history? Saved files on disk are kept.</source>
-        <translation>清除时间线历史记录？已保存到磁盘的文件会保留。</translation>
+        <translation>清除 Timeline 历史记录？已保存到磁盘的文件会保留。</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="355"/>
@@ -13008,7 +13008,7 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="362"/>
         <source>Clear timeline</source>
-        <translation>清除时间线</translation>
+        <translation>清除 Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="400"/>
@@ -13063,7 +13063,7 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="618"/>
         <source>Remove from timeline</source>
-        <translation>从时间线移除</translation>
+        <translation>从 Timeline 移除</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="655"/>

@@ -96,7 +96,7 @@
     <string name="local_network_title">Bu ağda bilgisayarınıza ulaşın</string>
     <string name="local_network_text">Android, bir uygulama ağınızdaki cihazlarla iletişim kurmadan önce izin ister. NectarLink\'in bilgisayarınıza ulaşmak için bu izne ihtiyacı var.</string>
     <string name="channel_elevated">Kablosuz hata ayıklama kurulumu</string>
-    <string name="elevated_title">Yükseltilmiş</string>
+    <string name="elevated_title">Elevated</string>
     <string name="elevated_not_set_up">Bilgisayarınızdan gerçek zamanlı dokunma, tüm tuşlar ve aramalarda sessize alma, bekletme ve tuş takımı.</string>
     <string name="elevated_turn_on_wireless">Kablosuz hata ayıklamayı kendisi açsın</string>
     <string name="elevated_turn_on_wireless_hint">Elevated buna ihtiyaç duyar, bu yüzden kapalı bulduğunda her Wi-Fi ağında yeniden açar. Geliştirici seçenekleri\'nden kendin açmak için bunu kapat.</string>
@@ -108,15 +108,15 @@
     <string name="elevated_start_with">Şununla başlat</string>
     <string name="elevated_method_wireless">Kablosuz</string>
     <string name="elevated_set_up">Kur</string>
-    <string name="elevated_root_hint">Bu telefon root\'lu, bu yüzden Yükseltilmiş mod bunun yerine root üzerinden başlayabilir: eşleştirme gerekmez ve yeniden başlatmadan sonra veya Wi-Fi dışındayken kendiliğinden geri gelir. Kablosuz hata ayıklamadakiyle aynı izinleri alır.</string>
+    <string name="elevated_root_hint">Bu telefon root\'lu, bu yüzden Elevated bunun yerine root üzerinden başlayabilir: eşleştirme gerekmez ve yeniden başlatmadan sonra veya Wi-Fi dışındayken kendiliğinden geri gelir. Kablosuz hata ayıklamadakiyle aynı izinleri alır.</string>
     <string name="elevated_running_root">Açık, root üzerinden: bilgisayarınızın faresi ve klavyesi gerçek bir dokunmatik ekran ve klavye gibi çalışır.</string>
     <string name="elevated_root_failed">Root izni verilmedi veya root yöneticiniz NectarLink\'in yardımcısını shell kullanıcısı olarak başlatamıyor. KernelSU veya APatch kullanıyorsanız önce NectarLink\'i Süper kullanıcı listesine ekleyin, sonra tekrar deneyin. Ya da Kablosuz hata ayıklama ile kurun.</string>
-    <string name="elevated_shizuku_hint">Shizuku yüklü, bu yüzden Yükseltilmiş mod onun üzerinden başlayabilir: ayrıca eşleştirme gerekmez ve Shizuku çalıştığı sürece Wi-Fi dışındayken de çalışır. Kablosuz hata ayıklamadakiyle aynı izinleri alır.</string>
+    <string name="elevated_shizuku_hint">Shizuku yüklü, bu yüzden Elevated onun üzerinden başlayabilir: ayrıca eşleştirme gerekmez ve Shizuku çalıştığı sürece Wi-Fi dışındayken de çalışır. Kablosuz hata ayıklamadakiyle aynı izinleri alır.</string>
     <string name="elevated_running_shizuku">Açık, Shizuku üzerinden: bilgisayarınızın faresi ve klavyesi gerçek bir dokunmatik ekran ve klavye gibi çalışır.</string>
     <string name="elevated_shizuku_waiting">Shizuku bekleniyor. Shizuku uygulamasından başlatın, sonra NectarLink\'i açın.</string>
     <string name="elevated_shizuku_not_running">Shizuku çalışmıyor. Shizuku uygulamasından başlatın, sonra tekrar deneyin.</string>
     <string name="elevated_shizuku_denied">Shizuku, NectarLink\'e izin vermedi. Shizuku\'da izin verin (Shizuku eskiyse güncelleyin), sonra tekrar deneyin.</string>
-    <string name="elevated_shizuku_root">Shizuku root ile çalışıyor ve Yükseltilmiş mod yardımcısını yalnızca shell kullanıcısı olarak başlatır. Shizuku\'yu bunun yerine Kablosuz hata ayıklama ile başlatın ya da root kullanın.</string>
+    <string name="elevated_shizuku_root">Shizuku root ile çalışıyor ve Elevated yardımcısını yalnızca shell kullanıcısı olarak başlatır. Shizuku\'yu bunun yerine Kablosuz hata ayıklama ile başlatın ya da root kullanın.</string>
     <string name="elevated_open_shizuku">Shizuku\'yu aç</string>
     <string name="elevated_turn_off">Kapat</string>
     <string name="elevated_try_again">Tekrar dene</string>
@@ -399,8 +399,8 @@
     <string name="settings_quiet_while_using_pc_hint">Bildirimleri gösteren eşleştirilmiş bir bilgisayarı kullanırken telefonunuz bildirimler için ses çıkarmaz ve titremez.</string>
     <string name="settings_hide_from_recents">Son uygulamalardan gizle</string>
     <string name="settings_hide_from_recents_hint">NectarLink son uygulamalar ekranında görünmez, böylece listeyi temizlemek onu yanlışlıkla kapatmaz.</string>
-    <string name="settings_assist_on_demand">Yardımcı yalnızca bir bilgisayar telefonu kullanırken</string>
-    <string name="settings_assist_on_demand_hint">Yükseltilmiş modda Yardımcı, bir bilgisayar bu telefonu gösterirken veya ona yazarken açılır ve kısa süre sonra kapanır. Bir erişilebilirlik hizmeti açıkken açılmayan uygulamalar için.</string>
+    <string name="settings_assist_on_demand">Assist yalnızca bir bilgisayar telefonu kullanırken</string>
+    <string name="settings_assist_on_demand_hint">Elevated ile Assist, bir bilgisayar bu telefonu gösterirken veya ona yazarken açılır ve kısa süre sonra kapanır. Bir erişilebilirlik hizmeti açıkken açılmayan uygulamalar için.</string>
     <string name="settings_touchpad_sensitivity">Dokunmatik yüzey hızı</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">Dokunmatik yüzey</string>
@@ -602,10 +602,10 @@
     <string name="webcam_offline_hint">Kameranızı aktarmaya başlamak için %1$s ile aynı ağa bağlanın.</string>
 
     <!-- Timeline -->
-    <string name="timeline_title">Zaman Çizelgesi</string>
+    <string name="timeline_title">Timeline</string>
     <string name="timeline_subtitle">Bilgisayarlarınızla paylaşılan dosyalar, pano öğeleri, bağlantılar, fotoğraflar ve oturumlar.</string>
-    <string name="timeline_search">Zaman çizelgesinde ara</string>
-    <string name="timeline_empty">Zaman çizelgenizde henüz bir şey yok.</string>
+    <string name="timeline_search">Timeline\'da ara</string>
+    <string name="timeline_empty">Timeline\'da henüz bir şey yok.</string>
     <string name="timeline_no_match">“%1$s” ile eşleşen bir şey yok.</string>
     <string name="timeline_filter_all">Tümü</string>
     <string name="timeline_filter_files">Dosyalar</string>
@@ -639,18 +639,18 @@
         <item quantity="one">%1$d pano öğesi kayıtlı</item>
         <item quantity="other">%1$d pano öğesi kayıtlı</item>
     </plurals>
-    <string name="data_timeline_title">Zaman Çizelgesi</string>
+    <string name="data_timeline_title">Timeline</string>
     <string name="data_timeline_subtitle">Dosyalar, pano öğeleri, bağlantılar, fotoğraflar, kayıtlar ve oturumlar · en fazla 5.000 öğe</string>
     <string name="data_messages_title">Mesaj önbelleği</string>
     <string name="data_messages_subtitle">SMS ve sohbet bildirimleri Android\'den canlı okunur; geçici MMS hazırlık dosyaları en fazla 5 dakika saklanır (bilgisayarlar sohbetleri 90 gün önbellekte tutar)</string>
     <string name="data_photos_title">Fotoğraf küçük resimleri ve kamera önbelleği</string>
     <string name="data_photos_subtitle">Fotoğraflar gerektiğinde doğrudan MediaStore\'dan okunur; geçici Continuity Camera çekimleri en fazla 24 saat saklanır</string>
     <string name="data_received_files_title">Alınan dosya geçmişi</string>
-    <string name="data_received_files_subtitle">Aktarım günlüğü Zaman Çizelgesi ile birlikte saklanır (İndirilenler\'e kaydedilen dosyalar asla silinmez)</string>
-    <string name="data_clear_everything_hint">Pano geçmişini, Zaman Çizelgesi\'ni, aktarım kayıtlarını ve önbellekleri siler. Eşleştirilmiş bilgisayarlar ve ayarlar korunur.</string>
+    <string name="data_received_files_subtitle">Aktarım günlüğü Timeline ile birlikte saklanır (İndirilenler\'e kaydedilen dosyalar asla silinmez)</string>
+    <string name="data_clear_everything_hint">Pano geçmişini, Timeline\'ı, aktarım kayıtlarını ve önbellekleri siler. Eşleştirilmiş bilgisayarlar ve ayarlar korunur.</string>
     <string name="data_clear_everything_button">Her şeyi temizle…</string>
     <string name="data_clear_everything_dialog_title">Tüm yerel veriler temizlensin mi?</string>
-    <string name="data_clear_everything_dialog_body">Bu telefondaki pano geçmişini, Zaman Çizelgesi\'ni, alınan dosya kayıtlarını ve önbellekleri siler. Eşleştirilmiş bilgisayarlar ve ayarlar korunur.</string>
+    <string name="data_clear_everything_dialog_body">Bu telefondaki pano geçmişini, Timeline\'ı, alınan dosya kayıtlarını ve önbellekleri siler. Eşleştirilmiş bilgisayarlar ve ayarlar korunur.</string>
     <string name="data_clear_everything_confirm">Her şeyi temizle</string>
     <string name="data_cleared_everything_toast">Bu telefondaki tüm yerel veriler temizlendi.</string>
 
@@ -941,9 +941,9 @@
     <string name="walkthrough_perm_storage_does">Telefon klasörlerinize bilgisayarınızdan Dosya Gezgini\'nde göz atın.</string>
     <string name="walkthrough_perm_storage_requires">Android, Tüm dosyalara erişim veya seçili klasörler gerektirir.</string>
 
-    <string name="walkthrough_perm_access_title">Yardımcı</string>
+    <string name="walkthrough_perm_access_title">Assist</string>
     <string name="walkthrough_perm_access_does">Yansıtılan telefon ekranınızı bilgisayarınızdan fare ve klavyeyle kontrol edin.</string>
-    <string name="walkthrough_perm_access_requires">Android, NectarLink Erişilebilirlik hizmetini veya Yükseltilmiş modu gerektirir.</string>
+    <string name="walkthrough_perm_access_requires">Android, NectarLink Erişilebilirlik hizmetini veya Elevated modunu gerektirir.</string>
 
     <string name="walkthrough_pair_title">Bilgisayarınızla eşleştirin</string>
     <string name="walkthrough_pair_subtitle">Bilgisayarınızda NectarLink\'i açın. QR kodunu tarayın veya aşağıdan bilgisayarınızı seçin.</string>
@@ -967,12 +967,12 @@
     <string name="walkthrough_power_standard_title">Standart</string>
     <string name="walkthrough_power_standard_sub">Varsayılan kurulum</string>
     <string name="walkthrough_power_standard_desc">Bildirimler, aramalar, mesajlar, fotoğraflar, dosyalar, Panoyu gönder kutucuğu ve yalnızca görüntüleme amaçlı yansıtma.</string>
-    <string name="walkthrough_power_assist_title">Yardımcı</string>
+    <string name="walkthrough_power_assist_title">Assist</string>
     <string name="walkthrough_power_assist_sub">Erişilebilirlik hizmeti</string>
     <string name="walkthrough_power_assist_desc">Ekran yansıtma sırasında bilgisayarınızdan fare ve klavye kontrolü ekler.</string>
     <string name="walkthrough_power_assist_manage">Yönet</string>
     <string name="walkthrough_power_assist_open">Aç</string>
-    <string name="walkthrough_power_elevated_title">Yükseltilmiş</string>
+    <string name="walkthrough_power_elevated_title">Elevated</string>
     <string name="walkthrough_power_elevated_sub">Kablosuz hata ayıklama</string>
     <string name="walkthrough_power_elevated_desc">Arka planda pano eşitleme, kendi bilgisayar pencerelerinde açılan uygulamalar ve düşük gecikmeli giriş.</string>
     <string name="walkthrough_power_elevated_reconnect">Yeniden bağlan</string>
@@ -990,8 +990,8 @@
     <string name="walkthrough_done_paired_label">Eşleştirilmiş bilgisayar</string>
     <string name="walkthrough_done_no_pc">Henüz yok · istediğiniz zaman Ana Sayfa\'dan eşleştirin</string>
     <string name="walkthrough_done_power_label">Yetki düzeyi</string>
-    <string name="walkthrough_done_power_elevated">Yükseltilmiş (Kablosuz hata ayıklama)</string>
-    <string name="walkthrough_done_power_assist">Yardımcı (Erişilebilirlik hizmeti)</string>
+    <string name="walkthrough_done_power_elevated">Elevated (Kablosuz hata ayıklama)</string>
+    <string name="walkthrough_done_power_assist">Assist (Erişilebilirlik hizmeti)</string>
     <string name="walkthrough_done_power_standard">Standart</string>
     <string name="walkthrough_done_permissions_label">İzinler</string>
     <string name="walkthrough_done_no_permissions">Henüz izin verilmedi</string>
@@ -1045,8 +1045,8 @@
     <string name="guide_req_storage">Tüm dosyalara erişim</string>
     <string name="guide_req_dnd">Rahatsız Etmeyin erişimi</string>
     <string name="guide_req_write_settings">Sistem ayarlarını değiştirme</string>
-    <string name="guide_req_elevated">Yükseltilmiş</string>
-    <string name="guide_req_assist_or_elevated">Yardımcı veya Yükseltilmiş</string>
+    <string name="guide_req_elevated">Elevated</string>
+    <string name="guide_req_assist_or_elevated">Assist veya Elevated</string>
 
     <string name="guide_fix_grant">İzin ver</string>
     <string name="guide_fix_allow">İzin ver</string>
@@ -1085,7 +1085,7 @@
     <string name="guide_calls_opt_1">Yanıtla / Reddet: Telefonunuzdaki gelen aramayı kabul eder veya reddeder.</string>
     <string name="guide_calls_opt_2">Sessize al / Hoparlör: Arama sırasında telefon mikrofonunu sessize alır veya hoparlörü açıp kapatır.</string>
     <string name="guide_calls_privacy">Arama geçmişi bilgisayarınız bağlandığında Android\'den okunur ve eşleştirilmiş cihazlarınızın dışına asla çıkmaz.</string>
-    <string name="guide_calls_limits">Arama sesi telefonunuzda veya kulaklığınızda kalır. Android 12 ve üzerinde bilgisayardan arama içi sessize alma ve bekletme için Yükseltilmiş mod gerekir.</string>
+    <string name="guide_calls_limits">Arama sesi telefonunuzda veya kulaklığınızda kalır. Android 12 ve üzerinde bilgisayardan arama içi sessize alma ve bekletme için Elevated gerekir.</string>
 
     <!-- 3. Now playing -->
     <string name="guide_media_title">Şimdi çalıyor</string>
@@ -1120,9 +1120,9 @@
     <string name="guide_clip_title">Pano</string>
     <string name="guide_clip_summary">Kopyalanan metin ve görüntüleri telefon ile bilgisayar arasında paylaşın ve son 50 öğeye Pano geçmişi\'nden göz atın.</string>
     <string name="guide_clip_where">Ana Sayfa › Pano geçmişi (veya Ayarlar › Özellikler ve Veriler › Pano)</string>
-    <string name="guide_clip_needs">Eşleştirilmiş bilgisayar; telefondan bilgisayara otomatik arka plan eşitlemesi için Yükseltilmiş mod</string>
+    <string name="guide_clip_needs">Eşleştirilmiş bilgisayar; telefondan bilgisayara otomatik arka plan eşitlemesi için Elevated</string>
     <string name="guide_clip_need_1">Bilgisayardan telefona pano eşitleme ve Panoyu gönder kutucuğu ek kurulum olmadan çalışır.</string>
-    <string name="guide_clip_need_2">Yükseltilmiş mod, telefondan bilgisayara otomatik pano eşitlemeyi ekler.</string>
+    <string name="guide_clip_need_2">Elevated, telefondan bilgisayara otomatik pano eşitlemeyi ekler.</string>
     <string name="guide_clip_phone_1">Telefonunuzda metin veya görüntü kopyalayın, ardından NectarLink\'i açın veya Panoyu gönder kutucuğuna dokunun.</string>
     <string name="guide_clip_phone_2">Son öğeleri görüntülemek, sabitlemek, kopyalamak veya silmek için Ana Sayfa\'da Pano geçmişi\'ne dokunun.</string>
     <string name="guide_clip_pc_1">Telefonunuzun panosuna göndermek için bilgisayarınızda metin veya görüntü kopyalayın.</string>
@@ -1130,7 +1130,7 @@
     <string name="guide_clip_opt_2">Sabitle: Bir öğeyi 50 öğelik geçmişin en üstünde tutar.</string>
     <string name="guide_clip_opt_3">Kopyalanan metin için eylem öner: Bilgisayarınızdan gelen bağlantıları, haritaları veya numaraları açmayı önerir.</string>
     <string name="guide_clip_privacy">Pano geçmişi diskte şifrelenir ve parola yöneticilerinin hassas olarak işaretlediği öğeleri içermez.</string>
-    <string name="guide_clip_limits">Android 10 ve üzeri, Yükseltilmiş mod olmadan veya Panoyu gönder\'e dokunulmadan arka planda pano okumayı engeller.</string>
+    <string name="guide_clip_limits">Android 10 ve üzeri, Elevated olmadan veya Panoyu gönder\'e dokunulmadan arka planda pano okumayı engeller.</string>
 
     <!-- 6. Send clipboard -->
     <string name="guide_tile_title">Panoyu gönder</string>
@@ -1145,7 +1145,7 @@
     <string name="guide_tile_pc_1">Bilgisayarınızda Ctrl+V ile yapıştırın.</string>
     <string name="guide_tile_opt_1">Panoyu gönder kutucuğu: Dokunduğunuzda geçerli telefon panosunu bir kez okur ve gönderir ya da sıraya alır.</string>
     <string name="guide_tile_privacy">Panoyu yalnızca dokunulduğunda okur. Çevrimdışıyken öğeler en fazla 24 saat sırada bekler.</string>
-    <string name="guide_tile_limits">Yükseltilmiş moddaki arka plan pano eşitlemesi etkin değilken kullanılır.</string>
+    <string name="guide_tile_limits">Elevated ile arka plan pano eşitlemesi etkin değilken kullanılır.</string>
 
     <!-- 7. Send files -->
     <string name="guide_files_title">Dosya gönder</string>
@@ -1227,14 +1227,14 @@
     <string name="guide_photos_limits">Android 14 ve üzerinde kısmi fotoğraf erişimi yalnızca seçtiğiniz fotoğrafları gösterir.</string>
 
     <!-- 13. Timeline -->
-    <string name="guide_timeline_title">Zaman Çizelgesi</string>
+    <string name="guide_timeline_title">Timeline</string>
     <string name="guide_timeline_summary">Bilgisayarlarınızla paylaşılan dosyaların, pano öğelerinin, bağlantıların, fotoğrafların, kayıtların ve oturumların yerel geçmişinde arama yapın.</string>
-    <string name="guide_timeline_where">Ana Sayfa › Zaman Çizelgesi (ve Ayarlar › Özellikler ve Veriler › Veri ve depolama)</string>
+    <string name="guide_timeline_where">Ana Sayfa › Timeline (ve Ayarlar › Özellikler ve Veriler › Veri ve depolama)</string>
     <string name="guide_timeline_needs">Ek izin gerekmez</string>
-    <string name="guide_timeline_need_1">Zaman Çizelgesi kartının Ana Sayfa\'da görünmesi için en az bir paylaşılan öğe.</string>
-    <string name="guide_timeline_phone_1">Arama yapmak, türe göre filtrelemek veya geçmiş öğelerde Yeniden gönder\'e dokunmak için Ana Sayfa\'da Zaman Çizelgesi\'ne dokunun.</string>
-    <string name="guide_timeline_pc_1">Etkinlik geçmişinde masaüstünüzden arama yapmak için bilgisayarınızda Zaman Çizelgesi\'ni açın.</string>
-    <string name="guide_timeline_opt_1">Zaman çizelgesi öğelerini sakla (30 gün, 90 gün, 1 yıl, Tümü): Saklama süresini Ayarlar › Özellikler ve Veriler › Veri ve depolama bölümünden ayarlayın.</string>
+    <string name="guide_timeline_need_1">Timeline kartının Ana Sayfa\'da görünmesi için en az bir paylaşılan öğe.</string>
+    <string name="guide_timeline_phone_1">Arama yapmak, türe göre filtrelemek veya geçmiş öğelerde Yeniden gönder\'e dokunmak için Ana Sayfa\'da Timeline\'a dokunun.</string>
+    <string name="guide_timeline_pc_1">Etkinlik geçmişinde masaüstünüzden arama yapmak için bilgisayarınızda Timeline\'ı açın.</string>
+    <string name="guide_timeline_opt_1">Timeline öğelerini sakla (30 gün, 90 gün, 1 yıl, Tümü): Saklama süresini Ayarlar › Özellikler ve Veriler › Veri ve depolama bölümünden ayarlayın.</string>
     <string name="guide_timeline_privacy">Yalnızca cihazınızdaki yerel bir SQLite veritabanında saklanır.</string>
     <string name="guide_timeline_limits">Yerel olarak en fazla 5.000 kayıt tutar.</string>
 
@@ -1254,28 +1254,28 @@
     <string name="guide_mirror_title">Ekran yansıtma</string>
     <string name="guide_mirror_summary">Telefon ekranınızı ve dahili sesini bilgisayarınızdaki bir pencereye aktarın veya bilgisayar ekranınızı telefonunuzda görüntüleyin.</string>
     <string name="guide_mirror_where">Ayarlar › İzinler › Bilgisayarınızdan kontrol (veya Ana Sayfa › Bilgisayarı kontrol et)</string>
-    <string name="guide_mirror_needs">Çevrimiçi eşleştirilmiş bilgisayar; fare ve klavye kontrolü için Yardımcı veya Yükseltilmiş</string>
+    <string name="guide_mirror_needs">Çevrimiçi eşleştirilmiş bilgisayar; fare ve klavye kontrolü için Assist veya Elevated</string>
     <string name="guide_mirror_need_1">Çevrimiçi eşleştirilmiş bilgisayar.</string>
-    <string name="guide_mirror_need_2">İsteğe bağlı: Bilgisayardan fare ve klavye girişi için Yardımcı (Erişilebilirlik) veya Yükseltilmiş.</string>
+    <string name="guide_mirror_need_2">İsteğe bağlı: Bilgisayardan fare ve klavye girişi için Assist (Erişilebilirlik) veya Elevated.</string>
     <string name="guide_mirror_phone_1">Yansıtma bilgisayarınızdan başlatıldığında Android\'in yakalama isteminde Şimdi başlat\'a dokunun.</string>
     <string name="guide_mirror_phone_2">Ekran paylaşımını istediğiniz zaman bitirmek için Ana Sayfa\'daki şeritte Durdur\'a dokunun.</string>
     <string name="guide_mirror_pc_1">Telefonunuzun canlı penceresini açmak için bilgisayarınızda Ekran yansıtma\'yı başlatın.</string>
     <string name="guide_mirror_opt_1">Durdur: Ekran yakalamayı Ana Sayfa\'dan veya bildirimden hemen sonlandırır.</string>
-    <string name="guide_mirror_privacy">Yükseltilmiş sanal ekran üzerinden başlatılmadıkça telefonunuzda onay gerektirir.</string>
+    <string name="guide_mirror_privacy">Elevated sanal ekranı üzerinden başlatılmadıkça telefonunuzda onay gerektirir.</string>
     <string name="guide_mirror_limits">FLAG_SECURE kullanan uygulamalar standart MediaProjection akışlarında siyah görünür.</string>
 
     <!-- 16. App streams -->
     <string name="guide_apps_title">Uygulama akışları</string>
     <string name="guide_apps_summary">Telefon ekranınız bağımsız kalırken tek tek Android uygulamalarını bilgisayarınızda kendi pencerelerinde açın.</string>
-    <string name="guide_apps_where">Ayarlar › İzinler › Bilgisayarınızdan kontrol › Gerçek dokunma ve tuşlar (Kablosuz hata ayıklama)</string>
-    <string name="guide_apps_needs">Yükseltilmiş (Kablosuz hata ayıklama)</string>
-    <string name="guide_apps_need_1">Kablosuz hata ayıklama ile kurulmuş Yükseltilmiş mod.</string>
+    <string name="guide_apps_where">Ayarlar › İzinler › Bilgisayarınızdan kontrol › Elevated</string>
+    <string name="guide_apps_needs">Elevated (Kablosuz hata ayıklama)</string>
+    <string name="guide_apps_need_1">Kablosuz hata ayıklama ile kurulmuş Elevated.</string>
     <string name="guide_apps_need_2">Çevrimiçi eşleştirilmiş bilgisayar.</string>
     <string name="guide_apps_phone_1">Ayarlar › İzinler › Bilgisayarınızdan kontrol bölümünde Kablosuz hata ayıklamayı kurun.</string>
     <string name="guide_apps_pc_1">Bilgisayarınızda Uygulama akışları\'nı açın ve kendi penceresinde başlatmak için herhangi bir telefon uygulamasına tıklayın.</string>
     <string name="guide_apps_opt_1">Tümünü kapat: Etkin tüm sanal ekran uygulama pencerelerini Ana Sayfa\'daki şeritten kapatır.</string>
     <string name="guide_apps_privacy">Uygulama pencereleri bu telefondaki yerel bir sanal ekrandan TLS 1.3 üzerinden aktarılır.</string>
-    <string name="guide_apps_limits">Android\'de sanal ekran oluşturmak için Yükseltilmiş mod gerekir.</string>
+    <string name="guide_apps_limits">Android\'de sanal ekran oluşturmak için Elevated gerekir.</string>
 
     <!-- 17. Phone as webcam -->
     <string name="guide_webcam_title">Telefon web kamerası</string>
@@ -1309,7 +1309,7 @@
     <string name="guide_recorder_need_1">Android\'de Mikrofon izni ve eşleştirilmiş bilgisayar.</string>
     <string name="guide_recorder_phone_1">Ana Sayfa\'da eşleştirilmiş bilgisayar kartınızdaki Kaydet\'e, ardından Kaydı başlat\'a dokunun.</string>
     <string name="guide_recorder_phone_2">Anları işaretlemek için İşaretçi ekle\'ye dokunun; kayıtlar bittiğinde gönderilir veya sıraya alınır.</string>
-    <string name="guide_recorder_pc_1">Tamamlanan kayıtlar bilgisayarınızın İndirilenler klasörüne ve Zaman Çizelgesi\'ne gelir.</string>
+    <string name="guide_recorder_pc_1">Tamamlanan kayıtlar bilgisayarınızın İndirilenler klasörüne ve Timeline\'a gelir.</string>
     <string name="guide_recorder_opt_1">İşaretçi ekle / Yeniden gönder / Sil: İşaretçileri ve kaydedilmiş ses kayıtlarını yönetin.</string>
     <string name="guide_recorder_privacy">Mikrofonu yalnızca kayıt sırasında kullanır; kayıtlar teslim edilene kadar özel depolamada saklanır.</string>
     <string name="guide_recorder_limits">Çevrimdışı kayıtlar otomatik olarak sıraya alınır ve bilgisayarınız yeniden bağlandığında gönderilir.</string>
@@ -1328,7 +1328,7 @@
     <string name="guide_remote_limits">Air mouse, telefonunuzda donanım jiroskopu gerektirir.</string>
 
     <!-- 21. Assist -->
-    <string name="guide_assist_title">Yardımcı</string>
+    <string name="guide_assist_title">Assist</string>
     <string name="guide_assist_summary">Bilgisayarınızın fare ve klavyesinin, Erişilebilirlik hizmetini kullanarak bu telefonda dokunmasına, kaydırmasına ve yazmasına izin verin.</string>
     <string name="guide_assist_where">Ayarlar › İzinler › Bilgisayarınızdan kontrol › Bilgisayarınızın fare ve klavyesini kullanın</string>
     <string name="guide_assist_needs">Erişilebilirlik hizmeti etkin</string>
@@ -1340,12 +1340,12 @@
     <string name="guide_assist_limits">Android 13 ve üzerinde dosyadan kurulan APK\'lar önce Uygulama bilgileri\'nde Kısıtlanmış ayarlara izin ver\'i etkinleştirmelidir.</string>
 
     <!-- 22. Elevated -->
-    <string name="guide_elevated_title">Yükseltilmiş</string>
+    <string name="guide_elevated_title">Elevated</string>
     <string name="guide_elevated_summary">Kablosuz hata ayıklama aracılığıyla gerçek dokunma ve tuşlar, Uygulama akışları, arka planda pano eşitleme ve arama içi kontroller.</string>
-    <string name="guide_elevated_where">Ayarlar › İzinler › Bilgisayarınızdan kontrol › Gerçek dokunma ve tuşlar (Kablosuz hata ayıklama)</string>
+    <string name="guide_elevated_where">Ayarlar › İzinler › Bilgisayarınızdan kontrol › Elevated</string>
     <string name="guide_elevated_needs">Kablosuz hata ayıklama</string>
     <string name="guide_elevated_need_1">Geliştirici seçenekleri ve Kablosuz hata ayıklama açık.</string>
-    <string name="guide_elevated_phone_1">Ayarlar › İzinler › Bilgisayarınızdan kontrol\'ü açın ve Gerçek dokunma ve tuşlar altında Kur\'a dokunun.</string>
+    <string name="guide_elevated_phone_1">Ayarlar › İzinler › Bilgisayarınızdan kontrol\'ü açın ve Elevated altında Kur\'a dokunun.</string>
     <string name="guide_elevated_phone_2">Kablosuz hata ayıklama\'da Eşleme kodu ile cihazı eşle\'ye dokunun ve 6 haneli kodu bildirime girin.</string>
     <string name="guide_elevated_pc_1">Bilgisayarınızdan Uygulama akışları\'nı, arka planda pano eşitlemeyi ve düşük gecikmeli girişi kullanın.</string>
     <string name="guide_elevated_opt_1">Kur / Kapat: Yerel Kablosuz hata ayıklama yardımcısını eşleştirir veya durdurur.</string>
@@ -1396,7 +1396,7 @@
     <string name="guide_quick_needs">Bilgisayardan telefona geçişler için Rahatsız Etmeyin erişimi ve Ekran parlaklığı izni</string>
     <string name="guide_quick_need_1">Bilgisayarı çaldır, Bilgisayarı kilitle, Uyut ve telefon el feneri ek izin olmadan çalışır.</string>
     <string name="guide_quick_need_2">Rahatsız Etmeyin ve sessiz mod, Rahatsız Etmeyin erişimi gerektirir.</string>
-    <string name="guide_quick_need_3">Telefon parlaklığı kontrolü, Ekran parlaklığı izni veya Yükseltilmiş mod gerektirir.</string>
+    <string name="guide_quick_need_3">Telefon parlaklığı kontrolü, Ekran parlaklığı izni veya Elevated gerektirir.</string>
     <string name="guide_quick_phone_1">Ana Sayfa\'daki eşleştirilmiş bilgisayar kartınızda Bilgisayarı çaldır, Bilgisayarı kilitle ve Uyut\'u kullanın veya bilgisayar hızlı eylemler widget\'ını ekleyin.</string>
     <string name="guide_quick_pc_1">Telefonun Rahatsız Etmeyin, zil, el feneri, ses düzeyi ve parlaklık ayarlarını bilgisayarınızdaki NectarLink\'ten açıp kapatın.</string>
     <string name="guide_quick_opt_1">Rahatsız Etmeyin / Ekran parlaklığı: Ayarlar › İzinler › Bilgisayarınızdan kontrol bölümünden izin verin.</string>
@@ -1445,10 +1445,10 @@
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Güncelleme kanalı</string>
-    <string name="update_channel_stable">Kararlı</string>
+    <string name="update_channel_stable">Stable</string>
     <string name="update_channel_nightly">Nightly</string>
     <string name="update_channel_stable_text">Yayınlanan sürümler: test edilmiş ve daha seyrek.</string>
-    <string name="update_channel_nightly_text">Birkaç saatte bir çıkan en yeni derleme: en son düzeltmeler ve özellikler, bazen de yeni hatalar. Kararlı\'ya dönünce bu telefon, bir sonraki sürüm daha yeni olana kadar derlemesini korur.</string>
+    <string name="update_channel_nightly_text">Birkaç saatte bir çıkan en yeni derleme: en son düzeltmeler ve özellikler, bazen de yeni hatalar. Stable\'a dönünce bu telefon, bir sonraki sürüm daha yeni olana kadar derlemesini korur.</string>
 
     <string name="home_guide_title">Rehber</string>
     <string name="home_whats_new_guide">Yenilikler: Özellik rehberi</string>
@@ -1513,7 +1513,7 @@
         <item quantity="one">%1$d uygulama seçildi</item>
         <item quantity="other">%1$d uygulama seçildi</item>
     </plurals>
-    <string name="banking_needs_elevated">NectarLink\'in bu ayarları değiştirebilmesi için Yükseltilmiş modun bir kez kurulması gerekir.</string>
+    <string name="banking_needs_elevated">NectarLink\'in bu ayarları değiştirebilmesi için Elevated bir kez kurulmalı.</string>
     <string name="banking_needs_usage">NectarLink\'in bir bankacılık uygulamasının ne zaman açık olduğunu görebilmesi için kullanım erişimine izin verin.</string>
     <string name="banking_paused_now">Şu anda bir bankacılık uygulaması için duraklatıldı.</string>
     <string name="banking_choose">Uygulamaları seç</string>

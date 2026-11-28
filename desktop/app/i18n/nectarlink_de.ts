@@ -236,7 +236,7 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="22"/>
         <source>Files and Timeline</source>
-        <translation>Dateien und Zeitverlauf</translation>
+        <translation>Dateien und Timeline</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="23"/>
@@ -1124,7 +1124,7 @@
     <message>
         <location filename="../qml/components/CallCard.qml" line="219"/>
         <source>Mute, speaker and keypad need Elevated on the phone (Android 12 or later).</source>
-        <translation>Stummschalten, Lautsprecher und Tastenfeld erfordern den erweiterten Modus auf dem Gerät (ab Android 12).</translation>
+        <translation>Stummschalten, Lautsprecher und Tastenfeld brauchen Elevated auf dem Gerät (ab Android 12).</translation>
     </message>
     <message>
         <location filename="../qml/components/CallCard.qml" line="242"/>
@@ -3794,12 +3794,12 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="561"/>
         <source>Needs Elevated</source>
-        <translation>Benötigt Erweitert</translation>
+        <translation>Benötigt Elevated</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="563"/>
         <source>Needs Assist</source>
-        <translation>Benötigt Assistenz</translation>
+        <translation>Benötigt Assist</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="569"/>
@@ -4310,7 +4310,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="403"/>
         <source>Timeline</source>
-        <translation>Zeitverlauf</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="410"/>
@@ -4320,7 +4320,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="411"/>
         <source>Top bar › Timeline</source>
-        <translation>Obere Leiste › Zeitachse</translation>
+        <translation>Obere Leiste › Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="418"/>
@@ -4544,7 +4544,7 @@
     <message>
         <location filename="rust_strings.h" line="302"/>
         <source>Elevated and Assist modes</source>
-        <translation>Erweiterter und Assistenz-Modus</translation>
+        <translation>Elevated- und Assist-Modus</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="303"/>
@@ -4629,12 +4629,12 @@ Assist mode (Android Accessibility Service)
 - NectarLink never reads screen text or logs keystrokes through the Accessibility service.</source>
         <translation>Die meisten Funktionen von NectarLink arbeiten im Standardmodus mit normalen Android-Berechtigungen. Zwei optionale Modi schalten eine tiefere Systemintegration frei:
 
-Erweiterter Modus / Elevated (Kabelloses Debugging oder Root)
+Elevated-Modus (Kabelloses Debugging oder Root)
 - Überträgt den Gerätebildschirm, ohne jedes Mal den Android-Bestätigungsdialog anzuzeigen.
 - Überträgt einzelne Geräte-Apps in eigene Desktop-Fenster (virtuelle Displays).
 - Steuert zusätzliche System-Schnelleinstellungen.
 
-Assistenz-Modus (Android-Bedienungshilfen)
+Assist-Modus (Android-Bedienungshilfen)
 - Führt Mausklicks, Scrollbewegungen und Touch-Gesten aus, wenn du dein Gerät vom PC aus steuerst.
 - NectarLink liest über die Bedienungshilfen niemals Bildschirmtexte aus und zeichnet keine Tastenanschläge auf.</translation>
     </message>
@@ -4665,8 +4665,8 @@ So funktioniert es
 
 Funktionsstufen unter Android
 - Standardmodus: Funktioniert direkt nach der Installation mit normalen Android-Berechtigungen.
-- Erweiterter Modus / Elevated (optional): Nutzt Kabelloses Debugging (einmalig in der Geräte-App eingerichtet) oder Root für Geräte-Apps in eigenen Fenstern, Bildschirmspiegelung ohne Bestätigungsdialog und zusätzliche Gerätesteuerungen.
-- Assistenz-Modus (optional): Nutzt die Android-Bedienungshilfen nur dann, wenn du die Ferneingabe aktivierst, damit Maus und Tastatur deines PCs das Gerät steuern können.</translation>
+- Elevated-Modus (optional): Nutzt Kabelloses Debugging (einmalig in der Geräte-App eingerichtet) oder Root für Geräte-Apps in eigenen Fenstern, Bildschirmspiegelung ohne Bestätigungsdialog und zusätzliche Gerätesteuerungen.
+- Assist-Modus (optional): Nutzt die Android-Bedienungshilfen nur dann, wenn du die Ferneingabe aktivierst, damit Maus und Tastatur deines PCs das Gerät steuern können.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="315"/>
@@ -4753,7 +4753,7 @@ Funktionsstufen unter Android
     <message>
         <location filename="rust_strings.h" line="329"/>
         <source>Timeline</source>
-        <translation>Zeitverlauf</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="330"/>
@@ -4815,7 +4815,7 @@ Wo zu finden
 - Befehlspalette.
 
 Voraussetzungen
-- Lautstärke, Taschenlampe und „Mein Gerät finden“ funktionieren im Standardmodus; „Nicht stören“ erfordert Zugriff auf die „Nicht stören“-Einstellungen; WLAN- und Bluetooth-Schalter nutzen unter neueren Android-Versionen den erweiterten Modus.</translation>
+- Lautstärke, Taschenlampe und „Mein Gerät finden“ funktionieren im Standardmodus; „Nicht stören“ erfordert Zugriff auf die „Nicht stören“-Einstellungen; WLAN- und Bluetooth-Schalter nutzen unter neueren Android-Versionen den Elevated-Modus.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="336"/>
@@ -4895,7 +4895,7 @@ Wo zu finden
 - Befehlspalette › Mit der PC-Tastatur auf dem Gerät tippen.
 
 Voraussetzungen
-- Assistenz-Modus (Bedienungshilfen), die NectarLink-Eingabemethode oder den erweiterten Modus auf deinem Gerät.</translation>
+- Assist-Modus (Bedienungshilfen), die NectarLink-Eingabemethode oder den Elevated-Modus auf deinem Gerät.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="340"/>
@@ -5068,7 +5068,7 @@ What it needs
 Wo zu finden
 - Globales Tastenkürzel Strg+Alt+S.
 - Befehlspalette › Shelf öffnen.
-- Einstellungen › Tastenkürzel &amp; Regeln › Datei-Shelf (zum Ändern des Tastenkürzels).
+- Einstellungen › Tastenkürzel &amp; Regeln › Shelf (zum Ändern des Tastenkürzels).
 
 Voraussetzungen
 - Gekoppeltes Gerät; Foto-Berechtigung auf deinem Gerät für die Kacheln „Neuestes Foto“ und „Neuester Screenshot“.</translation>
@@ -5088,8 +5088,8 @@ What it needs
 Bietet einen einheitlichen, durchsuchbaren chronologischen Verlauf aller Dateien, Fotos, Zwischenablage-Einträge, Anrufe, Nachrichten und Sprachaufnahmen, die zwischen deinem Gerät und deinem PC geteilt wurden.
 
 Wo zu finden
-- Obere Leiste › Zeitverlauf.
-- Startseite › Zeitverlauf.
+- Obere Leiste › Timeline.
+- Startseite › Timeline.
 
 Voraussetzungen
 - Funktioniert automatisch für alle gekoppelten Geräte; die Aufbewahrungsdauer kann unter Einstellungen › Speicher &amp; Datenschutz angepasst werden.</translation>
@@ -5195,7 +5195,7 @@ Wo zu finden
 
 Voraussetzungen
 - Das automatische Senden der Zwischenablage vom PC zum Gerät funktioniert immer, sobald dein Gerät verbunden ist.
-- Die Hintergrundsynchronisierung vom Gerät zum PC nutzt ab Android 10 Benachrichtigungen, die NectarLink-Schnelleinstellungskachel oder den erweiterten Modus.</translation>
+- Die Hintergrundsynchronisierung vom Gerät zum PC nutzt ab Android 10 Benachrichtigungen, die NectarLink-Schnelleinstellungskachel oder den Elevated-Modus.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="354"/>
@@ -5218,7 +5218,7 @@ Wo zu finden
 
 Voraussetzungen
 - Berechtigungen für Telefon, Anrufliste und Kontakte auf deinem Android-Gerät.
-- Das Gesprächsaudio bleibt auf deinem Gerät (oder einem gekoppelten Headset); der erweiterte Modus (Elevated) schaltet ab Android 12 Stummschalten, Freisprechen, Halten und das Tastenfeld frei.</translation>
+- Das Gesprächsaudio bleibt auf deinem Gerät (oder einem gekoppelten Headset); der Elevated-Modus schaltet ab Android 12 Stummschalten, Freisprechen, Halten und das Tastenfeld frei.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="355"/>
@@ -5307,8 +5307,8 @@ Wo zu finden
 
 Voraussetzungen
 - Der Standardmodus spiegelt den gesamten Gerätebildschirm, nachdem du im Android-Dialog auf „Jetzt starten“ getippt hast.
-- Der erweiterte Modus (Kabelloses Debugging oder Root) überspringt den Dialog und schaltet einzelne App-Fenster frei.
-- Mit dem Assistenz-Modus oder dem erweiterten Modus kannst du im gespiegelten Fenster klicken, scrollen und tippen.</translation>
+- Der Elevated-Modus (Kabelloses Debugging oder Root) überspringt den Dialog und schaltet einzelne App-Fenster frei.
+- Mit dem Assist-Modus oder dem Elevated-Modus kannst du im gespiegelten Fenster klicken, scrollen und tippen.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="359"/>
@@ -5822,7 +5822,7 @@ Voraussetzungen
         <location filename="../qml/pages/HomePage.qml" line="2576"/>
         <location filename="../qml/pages/HomePage.qml" line="3399"/>
         <source>Timeline</source>
-        <translation>Zeitverlauf</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1607"/>
@@ -6647,12 +6647,12 @@ Voraussetzungen
     <message>
         <location filename="../qml/components/LockChip.qml" line="15"/>
         <source>Elevated</source>
-        <translation>Erweitert</translation>
+        <translation>Elevated</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="15"/>
         <source>Assist</source>
-        <translation>Assistenz</translation>
+        <translation>Assist</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="17"/>
@@ -6840,7 +6840,7 @@ Voraussetzungen
         <location filename="../qml/MainWindow.qml" line="745"/>
         <location filename="../qml/MainWindow.qml" line="864"/>
         <source>Timeline</source>
-        <translation>Zeitverlauf</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="751"/>
@@ -11223,7 +11223,7 @@ Voraussetzungen
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3216"/>
         <source>File shelf</source>
-        <translation>Datei-Shelf</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3217"/>
@@ -11446,7 +11446,7 @@ Voraussetzungen
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3764"/>
         <source>Cross-device timeline</source>
-        <translation>Geräteübergreifender Zeitverlauf</translation>
+        <translation>Geräteübergreifende Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3768"/>
@@ -11536,7 +11536,7 @@ Voraussetzungen
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3900"/>
         <source>%1 records · kept with timeline</source>
-        <translation>%1 Einträge · mit Zeitverlauf aufbewahrt</translation>
+        <translation>%1 Einträge · mit der Timeline aufbewahrt</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3908"/>
@@ -12037,7 +12037,7 @@ Voraussetzungen
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4232"/>
         <source>The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.</source>
-        <translation>Der neueste Build, alle paar Stunden, mit den neuesten Korrekturen und Funktionen, manchmal auch mit neuen Fehlern. Zurück auf Stabil behält dieser PC seinen Build, bis die nächste Version neuer ist.</translation>
+        <translation>Der neueste Build, alle paar Stunden, mit den neuesten Korrekturen und Funktionen, manchmal auch mit neuen Fehlern. Zurück auf Stable behält dieser PC seinen Build, bis die nächste Version neuer ist.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4233"/>
@@ -12052,7 +12052,7 @@ Voraussetzungen
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4239"/>
         <source>Stable</source>
-        <translation>Stabil</translation>
+        <translation>Stable</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4240"/>
@@ -12123,7 +12123,7 @@ Voraussetzungen
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4975"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
-        <translation>Löscht Zwischenablageverlauf, Zeitverlauf, Benachrichtigungsverlauf, zwischengespeicherte Nachrichten, Foto-Vorschaubilder und Übertragungsverlauf auf diesem PC. Gekoppelte Geräte, Einstellungen und heruntergeladene Dateien bleiben erhalten.</translation>
+        <translation>Löscht Zwischenablageverlauf, Timeline, Benachrichtigungsverlauf, zwischengespeicherte Nachrichten, Foto-Vorschaubilder und Übertragungsverlauf auf diesem PC. Gekoppelte Geräte, Einstellungen und heruntergeladene Dateien bleiben erhalten.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4983"/>
@@ -12889,7 +12889,7 @@ Voraussetzungen
     <message>
         <location filename="rust_strings.h" line="550"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
-        <translation>Der Zeitverlauf konnte nicht geleert werden. Versuche es erneut.</translation>
+        <translation>Die Timeline konnte nicht geleert werden. Versuche es erneut.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="551"/>
@@ -12979,12 +12979,12 @@ Voraussetzungen
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="171"/>
         <source>Search timeline</source>
-        <translation>Zeitverlauf durchsuchen</translation>
+        <translation>Timeline durchsuchen</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="184"/>
         <source>Search timeline…</source>
-        <translation>Zeitverlauf durchsuchen…</translation>
+        <translation>Timeline durchsuchen…</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="194"/>
@@ -13004,7 +13004,7 @@ Voraussetzungen
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="345"/>
         <source>Clear timeline history? Saved files on disk are kept.</source>
-        <translation>Zeitverlauf löschen? Auf der Festplatte gespeicherte Dateien bleiben erhalten.</translation>
+        <translation>Timeline löschen? Auf der Festplatte gespeicherte Dateien bleiben erhalten.</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="355"/>
@@ -13014,7 +13014,7 @@ Voraussetzungen
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="362"/>
         <source>Clear timeline</source>
-        <translation>Zeitverlauf löschen</translation>
+        <translation>Timeline löschen</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="400"/>
@@ -13069,7 +13069,7 @@ Voraussetzungen
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="618"/>
         <source>Remove from timeline</source>
-        <translation>Aus Zeitverlauf entfernen</translation>
+        <translation>Aus der Timeline entfernen</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="655"/>

@@ -610,10 +610,10 @@
     <string name="webcam_offline_hint">Conéctate a %1$s en la misma red para empezar a transmitir la cámara.</string>
 
     <!-- Timeline -->
-    <string name="timeline_title">Cronología</string>
+    <string name="timeline_title">Timeline</string>
     <string name="timeline_subtitle">Archivos, contenido del portapapeles, enlaces, fotos y sesiones compartidos con tus PC.</string>
-    <string name="timeline_search">Buscar en la cronología</string>
-    <string name="timeline_empty">Todavía no hay nada en tu cronología.</string>
+    <string name="timeline_search">Buscar en Timeline</string>
+    <string name="timeline_empty">Todavía no hay nada en Timeline.</string>
     <string name="timeline_no_match">Nada coincide con “%1$s”.</string>
     <string name="timeline_filter_all">Todos</string>
     <string name="timeline_filter_files">Archivos</string>
@@ -648,18 +648,18 @@
         <item quantity="many">%1$d elementos guardados</item>
         <item quantity="other">%1$d elementos guardados</item>
     </plurals>
-    <string name="data_timeline_title">Cronología</string>
+    <string name="data_timeline_title">Timeline</string>
     <string name="data_timeline_subtitle">Archivos, portapapeles, enlaces, fotos, grabaciones y sesiones · hasta 5000 elementos</string>
     <string name="data_messages_title">Caché de mensajes</string>
     <string name="data_messages_subtitle">Los SMS y las notificaciones de chat se leen en tiempo real de Android; los archivos MMS temporales se conservan hasta 5 minutos (los PC almacenan las conversaciones en caché durante 90 días)</string>
     <string name="data_photos_title">Miniaturas de fotos y caché de la cámara</string>
     <string name="data_photos_subtitle">Las fotos se leen directamente de MediaStore cuando se necesitan; las capturas temporales de la cámara de continuidad se conservan hasta 24 horas</string>
     <string name="data_received_files_title">Historial de archivos recibidos</string>
-    <string name="data_received_files_subtitle">Registro de transferencias conservado con la cronología (los archivos guardados en Descargas nunca se eliminan)</string>
-    <string name="data_clear_everything_hint">Elimina el historial del portapapeles, la cronología, los registros de transferencias y las cachés. Se conservan los PC emparejados y los ajustes.</string>
+    <string name="data_received_files_subtitle">Registro de transferencias conservado con Timeline (los archivos guardados en Descargas nunca se eliminan)</string>
+    <string name="data_clear_everything_hint">Elimina el historial del portapapeles, Timeline, los registros de transferencias y las cachés. Se conservan los PC emparejados y los ajustes.</string>
     <string name="data_clear_everything_button">Borrar todo…</string>
     <string name="data_clear_everything_dialog_title">¿Borrar todos los datos locales?</string>
-    <string name="data_clear_everything_dialog_body">Elimina el historial del portapapeles, la cronología, los registros de archivos recibidos y las cachés de este teléfono. Se conservan los PC emparejados y los ajustes.</string>
+    <string name="data_clear_everything_dialog_body">Elimina el historial del portapapeles, Timeline, los registros de archivos recibidos y las cachés de este teléfono. Se conservan los PC emparejados y los ajustes.</string>
     <string name="data_clear_everything_confirm">Borrar todo</string>
     <string name="data_cleared_everything_toast">Se borraron todos los datos locales de este teléfono.</string>
 
@@ -1237,14 +1237,14 @@
     <string name="guide_photos_limits">El acceso parcial a las fotos en Android 14 o posterior muestra solo las fotos que seleccionaste.</string>
 
     <!-- 13. Timeline -->
-    <string name="guide_timeline_title">Cronología</string>
+    <string name="guide_timeline_title">Timeline</string>
     <string name="guide_timeline_summary">Busca en un historial local de archivos, elementos del portapapeles, enlaces, fotos, grabaciones y sesiones compartidos con tus PC.</string>
-    <string name="guide_timeline_where">Inicio › Cronología (y Ajustes › Funciones y datos › Datos y almacenamiento)</string>
+    <string name="guide_timeline_where">Inicio › Timeline (y Ajustes › Funciones y datos › Datos y almacenamiento)</string>
     <string name="guide_timeline_needs">Sin permisos adicionales</string>
-    <string name="guide_timeline_need_1">Al menos un elemento compartido para que aparezca la tarjeta Cronología en Inicio.</string>
-    <string name="guide_timeline_phone_1">Toca Cronología en Inicio para buscar, filtrar por tipo o volver a enviar elementos anteriores.</string>
-    <string name="guide_timeline_pc_1">Abre la cronología en tu PC para buscar en el historial de actividad desde el escritorio.</string>
-    <string name="guide_timeline_opt_1">Conservar elementos de la cronología (30 días, 90 días, 1 año, Todos): configura el plazo en Ajustes › Funciones y datos › Datos y almacenamiento.</string>
+    <string name="guide_timeline_need_1">Al menos un elemento compartido para que aparezca la tarjeta Timeline en Inicio.</string>
+    <string name="guide_timeline_phone_1">Toca Timeline en Inicio para buscar, filtrar por tipo o volver a enviar elementos anteriores.</string>
+    <string name="guide_timeline_pc_1">Abre Timeline en tu PC para buscar en el historial de actividad desde el escritorio.</string>
+    <string name="guide_timeline_opt_1">Conservar elementos de Timeline (30 días, 90 días, 1 año, Todos): configura el plazo en Ajustes › Funciones y datos › Datos y almacenamiento.</string>
     <string name="guide_timeline_privacy">Almacenado únicamente en una base de datos SQLite local en tu dispositivo.</string>
     <string name="guide_timeline_limits">Conserva hasta 5000 entradas localmente.</string>
 
@@ -1319,7 +1319,7 @@
     <string name="guide_recorder_need_1">Permiso de micrófono en Android y un PC emparejado.</string>
     <string name="guide_recorder_phone_1">En Inicio, toca Grabar en la tarjeta de tu PC emparejado y toca Empezar a grabar.</string>
     <string name="guide_recorder_phone_2">Toca Añadir marcador para señalar momentos; al terminar, las grabaciones se envían o se ponen en cola.</string>
-    <string name="guide_recorder_pc_1">Las grabaciones terminadas llegan a la carpeta Descargas y a la cronología de tu PC.</string>
+    <string name="guide_recorder_pc_1">Las grabaciones terminadas llegan a la carpeta Descargas de tu PC y a Timeline.</string>
     <string name="guide_recorder_opt_1">Añadir marcador / Enviar de nuevo / Eliminar: gestiona los marcadores y las grabaciones guardadas.</string>
     <string name="guide_recorder_privacy">Usa el micrófono solo mientras grabas; las grabaciones se guardan en almacenamiento privado hasta su entrega.</string>
     <string name="guide_recorder_limits">Las grabaciones sin conexión se ponen en cola automáticamente y se envían cuando tu PC se vuelve a conectar.</string>
@@ -1455,10 +1455,10 @@
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Canal de actualización</string>
-    <string name="update_channel_stable">Estable</string>
+    <string name="update_channel_stable">Stable</string>
     <string name="update_channel_nightly">Nightly</string>
     <string name="update_channel_stable_text">Versiones estables: probadas y menos frecuentes.</string>
-    <string name="update_channel_nightly_text">La compilación más reciente cada pocas horas, con las últimas correcciones y funciones y, a veces, nuevos errores. Si vuelves a Estable, este teléfono conserva su compilación hasta que haya una versión estable más reciente.</string>
+    <string name="update_channel_nightly_text">La compilación más reciente cada pocas horas, con las últimas correcciones y funciones y, a veces, nuevos errores. Si vuelves a Stable, este teléfono conserva su compilación hasta que haya una versión estable más reciente.</string>
 
     <string name="home_guide_title">Guía</string>
     <string name="home_whats_new_guide">Novedades: guía de funciones</string>

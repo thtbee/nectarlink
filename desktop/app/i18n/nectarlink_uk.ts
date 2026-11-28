@@ -212,7 +212,7 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="22"/>
         <source>Files and Timeline</source>
-        <translation>Файли та Хронологія</translation>
+        <translation>Файли та Timeline</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="23"/>
@@ -4219,7 +4219,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="373"/>
         <source>Drop shelf</source>
-        <translation>Полиця Shelf</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="380"/>
@@ -4254,7 +4254,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="403"/>
         <source>Timeline</source>
-        <translation>Хронологія</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="410"/>
@@ -4264,7 +4264,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="411"/>
         <source>Top bar › Timeline</source>
-        <translation>Верхня панель › Хронологія</translation>
+        <translation>Верхня панель › Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="418"/>
@@ -4483,7 +4483,7 @@
     <message>
         <location filename="rust_strings.h" line="301"/>
         <source>Drop shelf</source>
-        <translation>Полиця Shelf</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="302"/>
@@ -4697,7 +4697,7 @@ Capability tiers on Android
     <message>
         <location filename="rust_strings.h" line="329"/>
         <source>Timeline</source>
-        <translation>Хронологія</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="330"/>
@@ -5012,7 +5012,7 @@ What it needs
 Де знайти
 - Глобальна комбінація Ctrl+Alt+S.
 - Палітра команд › Відкрити Shelf.
-- Налаштування › Ярлики й правила › Полиця файлів, щоб змінити комбінацію.
+- Налаштування › Ярлики й правила › Shelf, щоб змінити комбінацію.
 
 Що потрібно
 - Спарений телефон; дозвіл на фото на телефоні для плиток останнього фото й знімка екрана.</translation>
@@ -5032,8 +5032,8 @@ What it needs
 Показує єдину хронологічну стрічку з пошуком: файли, фото, записи буфера обміну, дзвінки, повідомлення й голосові записи, якими обмінювалися телефон і ПК.
 
 Де знайти
-- Верхня панель › Хронологія.
-- Головна › Хронологія.
+- Верхня панель › Timeline.
+- Головна › Timeline.
 
 Що потрібно
 - Працює автоматично для всіх спарених пристроїв; термін зберігання можна змінити в Налаштування › Сховище й конфіденційність.</translation>
@@ -5717,7 +5717,7 @@ What it needs
         <location filename="../qml/pages/HomePage.qml" line="2576"/>
         <location filename="../qml/pages/HomePage.qml" line="3399"/>
         <source>Timeline</source>
-        <translation>Хронологія</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1607"/>
@@ -6781,7 +6781,7 @@ What it needs
         <location filename="../qml/MainWindow.qml" line="845"/>
         <location filename="../qml/MainWindow.qml" line="964"/>
         <source>Timeline</source>
-        <translation>Хронологія</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="851"/>
@@ -11149,12 +11149,12 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3231"/>
         <source>File shelf</source>
-        <translation>Полиця файлів</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3232"/>
         <source>Toggle screen-edge shelf.</source>
-        <translation>Показати чи сховати полицю біля краю екрана.</translation>
+        <translation>Показати чи сховати Shelf біля краю екрана.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3277"/>
@@ -11334,7 +11334,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3779"/>
         <source>Cross-device timeline</source>
-        <translation>Хронологія між пристроями</translation>
+        <translation>Timeline для всіх пристроїв</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3783"/>
@@ -11349,12 +11349,12 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3795"/>
         <source>Clear the Timeline?</source>
-        <translation>Очистити Хронологію?</translation>
+        <translation>Очистити Timeline?</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3796"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
-        <translation>Видаляє записи Хронології на цьому ПК. Файли лишаються там, де їх збережено.</translation>
+        <translation>Видаляє записи Timeline на цьому ПК. Файли лишаються там, де їх збережено.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3812"/>
@@ -11424,7 +11424,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3915"/>
         <source>%1 records · kept with timeline</source>
-        <translation>Записів: %1 · зберігаються разом із хронологією</translation>
+        <translation>Записів: %1 · зберігаються разом із Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3923"/>
@@ -12028,7 +12028,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4990"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
-        <translation>Видаляє на цьому ПК історію буфера обміну, Хронологію, історію сповіщень, кешовані повідомлення, мініатюри фото й історію передач. Спарені пристрої, налаштування й завантажені файли лишаються.</translation>
+        <translation>Видаляє на цьому ПК історію буфера обміну, Timeline, історію сповіщень, кешовані повідомлення, мініатюри фото й історію передач. Спарені пристрої, налаштування й завантажені файли лишаються.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4998"/>
@@ -12768,7 +12768,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="550"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
-        <translation>Не вдалося очистити Хронологію. Спробуйте ще раз.</translation>
+        <translation>Не вдалося очистити Timeline. Спробуйте ще раз.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="551"/>
@@ -12858,12 +12858,12 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="171"/>
         <source>Search timeline</source>
-        <translation>Пошук у хронології</translation>
+        <translation>Пошук у Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="184"/>
         <source>Search timeline…</source>
-        <translation>Пошук у хронології…</translation>
+        <translation>Пошук у Timeline…</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="194"/>
@@ -12883,7 +12883,7 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="345"/>
         <source>Clear timeline history? Saved files on disk are kept.</source>
-        <translation>Очистити історію хронології? Збережені на диску файли лишаться.</translation>
+        <translation>Очистити історію Timeline? Збережені на диску файли лишаться.</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="355"/>
@@ -12893,7 +12893,7 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="362"/>
         <source>Clear timeline</source>
-        <translation>Очистити хронологію</translation>
+        <translation>Очистити Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="400"/>
@@ -12948,7 +12948,7 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="618"/>
         <source>Remove from timeline</source>
-        <translation>Вилучити з хронології</translation>
+        <translation>Вилучити з Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="655"/>
