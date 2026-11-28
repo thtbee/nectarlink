@@ -663,6 +663,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A link in a text or a chat note only opens web pages.** A crafted message could make its link
+  point somewhere else, such as a file on the PC, and open it with one click.
 - **A clipboard picture that couldn't be previewed no longer keeps a CPU core busy.** The PC
   tried to make its preview again and again, hundreds of times a second, for as long as it ran.
   Thanks to [@leeefun](https://github.com/leeefun) ([#730](https://github.com/thtbee/nectarlink/issues/730)).

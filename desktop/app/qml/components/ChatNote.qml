@@ -29,10 +29,18 @@ Item {
     implicitHeight: day.height + bubble.height + meta.height + 7
     height: implicitHeight
 
-    // Text as HTML with its web links clickable.
+    // Text as HTML with its web links clickable. Quotes are escaped and end a
+    // link, so a text can't add attributes to the link it makes.
     function linkified(text) {
-        const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")
-        return escaped.replace(/\b(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g, '<a href="$1">$1</a>')
+        const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/\n/g, "<br>")
+        return escaped.replace(/\b(https?:\/\/(?:(?!&quot;|&#39;)[^\s<])+?)(?=[.,;:!?)\]]*(?:\s|<|&quot;|&#39;|$))/g, '<a href="$1">$1</a>')
+    }
+
+    // Only web links open: a text is from anyone.
+    function openWebLink(link) {
+        if (/^https?:\/\//i.test(link))
+            Qt.openUrlExternally(link)
     }
 
     HoverHandler { id: hover }
@@ -78,7 +86,7 @@ Item {
             selectByMouse: true
             wrapMode: TextEdit.Wrap
             textFormat: note.hasUrl ? TextEdit.RichText : TextEdit.PlainText
-            onLinkActivated: (link) => Qt.openUrlExternally(link)
+            onLinkActivated: (link) => note.openWebLink(link)
             HoverHandler { cursorShape: body.hoveredLink.length > 0 ? Qt.PointingHandCursor : Qt.IBeamCursor }
             font.family: Theme.fontUi
             font.pixelSize: 14

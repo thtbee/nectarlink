@@ -74,5 +74,17 @@ Item {
             note.dayLabel = "Today"
             verify(note.height > plain)
         }
+
+        function test_web_links_become_links_and_stop_at_punctuation() {
+            compare(note.linkified("see https://example.com/a?b=1&c=2."),
+                    'see <a href="https://example.com/a?b=1&amp;c=2">https://example.com/a?b=1&amp;c=2</a>.')
+            compare(note.linkified("no link here"), "no link here")
+        }
+
+        function test_a_text_cant_add_attributes_to_its_link() {
+            const html = note.linkified('https://a"href="file:///C:/Windows/System32/calc.exe"x')
+            compare(html, '<a href="https://a">https://a</a>&quot;href=&quot;file:///C:/Windows/System32/calc.exe&quot;x')
+            verify(note.linkified("https://a'onclick='x").indexOf("onclick='") < 0)
+        }
     }
 }
