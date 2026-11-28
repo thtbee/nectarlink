@@ -7594,6 +7594,16 @@ What it needs
         <translation>将手机转为横屏</translation>
     </message>
     <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Enter fullscreen (F11)</source>
+        <translation>进入全屏 (F11)</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Exit fullscreen (F11)</source>
+        <translation>退出全屏 (F11)</translation>
+    </message>
+    <message>
         <location filename="../qml/MirrorWindow.qml" line="884"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>隐藏工具栏 (Ctrl+Shift+T)</translation>
@@ -7642,6 +7652,11 @@ What it needs
         <location filename="../qml/MirrorWindow.qml" line="877"/>
         <source>Play the sound on the phone</source>
         <translation>在手机上播放声音</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1080"/>
+        <source>Back</source>
+        <translation>返回</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="922"/>
