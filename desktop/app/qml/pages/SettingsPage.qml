@@ -3782,6 +3782,22 @@ Item {
                             width: parent.width
                             visible: Qt.platform.os !== "osx"
                         }
+                        ListRow {
+                            width: parent.width
+                            visible: Preferences.hideFromScreenCaptureSupported
+                            iconPath: Icons.eyeOff
+                            title: qsTr("Hide from screen sharing")
+                            description: qsTr("Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.")
+                            Toggle {
+                                label: qsTr("Hide from screen sharing")
+                                checked: Preferences.hideFromScreenCapture
+                                onToggled: (on) => Preferences.hideFromScreenCapture = on
+                            }
+                        }
+                        Divider {
+                            width: parent.width
+                            visible: Preferences.hideFromScreenCaptureSupported
+                        }
                         // The one call home that isn't asked for each time (#534).
                         ListRow {
                             width: parent.width

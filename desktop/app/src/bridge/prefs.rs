@@ -231,6 +231,10 @@ pub mod qobject {
         #[qproperty(i32, window_height)]
         /// Whether the main window was maximized when last open.
         #[qproperty(bool, window_maximized)]
+        /// Whether this OS build supports hiding NectarLink windows from screen capture.
+        #[qproperty(bool, hide_from_screen_capture_supported)]
+        /// Exclude NectarLink windows, mirrored screens, and popups from screen sharing and screenshots.
+        #[qproperty(bool, hide_from_screen_capture)]
         type Preferences = super::PreferencesRust;
 
         /// Resets the setup walkthrough to step 0 and opens it again.
@@ -529,6 +533,8 @@ pub struct PreferencesRust {
     window_width: i32,
     window_height: i32,
     window_maximized: bool,
+    hide_from_screen_capture_supported: bool,
+    hide_from_screen_capture: bool,
     /// What the user chose (`start_with_windows` shows the default until then).
     start_choice: Option<bool>,
     /// Custom recordings folder if chosen (`None` means default).
@@ -669,6 +675,10 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_window_width(settings.window_width as i32);
         self.as_mut().set_window_height(settings.window_height as i32);
         self.as_mut().set_window_maximized(settings.window_maximized);
+        self.as_mut().set_hide_from_screen_capture_supported(
+            crate::bridge::native::ffi::hide_from_screen_capture_supported(),
+        );
+        self.as_mut().set_hide_from_screen_capture(settings.hide_from_screen_capture);
         crate::win::tray::update_hotkeys(
             &settings.continuity_photo_hotkey,
             &settings.continuity_scan_hotkey,
@@ -1094,6 +1104,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_community_prompt_done_changed(|p| p.save()).release();
         self.as_mut().on_community_prompt_due_changed(|p| p.save()).release();
         self.as_mut().on_community_prompt_count_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_hide_from_screen_capture_changed(|p| {
+                crate::bridge::native::ffi::set_hide_from_screen_capture(p.hide_from_screen_capture);
+                p.save();
+            })
+            .release();
 
         super::subscribe(self.qt_thread(), crate::state::Changes::PREFS, Self::refresh_runtime_flags);
         // Asking Windows takes a moment: not on this thread.
@@ -1607,6 +1623,7 @@ impl qobject::Preferences {
             window_width: win_w,
             window_height: win_h,
             window_maximized: win_max,
+            hide_from_screen_capture: p.hide_from_screen_capture,
         }
     }
 
