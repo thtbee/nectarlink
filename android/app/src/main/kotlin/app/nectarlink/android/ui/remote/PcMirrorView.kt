@@ -123,14 +123,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.compose.currentStateAsState
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.core.MirrorInputEvent
+import app.nectarlink.core.PcDisplay
 import app.nectarlink.core.TouchPhase
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -554,7 +553,8 @@ fun PcMirrorView(
     onStatus: (Core.RemoteAccess) -> Unit = {},
 ) {
     val context = LocalContext.current
-    val gestures = core.state.collectAsState().value.devices.firstOrNull { it.id == pcId }?.has("input.gestures") == true
+    val pc = core.state.collectAsState().value.devices.firstOrNull { it.id == pcId }
+    val gestures = pc?.has("input.gestures") == true
     val view = LocalView.current
     val configuration = LocalConfiguration.current
     val reducedMotion = LocalReducedMotion.current
@@ -578,27 +578,58 @@ fun PcMirrorView(
     // so it shows the whole screen.
     var zoom by remember(pcId) { mutableStateOf(PcZoom()) }
     LaunchedEffect(touchpadActive) { if (touchpadActive) zoom = PcZoom() }
+
+    var viewingSession by remember(core, pcId, watch) { mutableStateOf<Any?>(null) }
+    var asked by remember(core, pcId, watch) { mutableStateOf(false) }
+    fun stopViewing() {
+        viewingSession = null
+        if (asked) {
+            asked = false
+            android.util.Log.i("PcMirrorView", "stopPcMirror")
+            core.stopPcMirror(pcId)
+        }
+    }
+    if (watch == null) {
+        // Stop on the lifecycle event, even when the view cannot recompose in the background.
+        LifecycleStartEffect(core, pcId) {
+            viewingSession = Any()
+            onStopOrDispose { stopViewing() }
+        }
+    } else {
+        // Play on phone keeps its sound when the activity goes into the background.
+        DisposableEffect(core, pcId, watch) {
+            viewingSession = Any()
+            onDispose { stopViewing() }
+        }
+    }
+    val session = viewingSession
+    val canView = session != null && (watch != null || pc?.online == true)
+    var requestTick by remember(pcId) { mutableIntStateOf(0) }
+    // A return from the background, a reconnect, or Try again starts without a selection.
+    val attempt = remember(core, pcId, watch, session, canView, requestTick) { Any() }
     var surface by remember { mutableStateOf<Surface?>(null) }
-    var hasRenderedFrame by remember(pcId) { mutableStateOf(false) }
+    var hasRenderedFrame by remember(attempt) { mutableStateOf(false) }
+    var startFinished by remember(attempt) { mutableStateOf(false) }
     var reconnectTick by remember { mutableIntStateOf(0) }
-    // Which of the PC's screens (#442); its main one until another is picked.
-    var displays by remember(pcId) { mutableStateOf<List<app.nectarlink.core.PcDisplay>>(emptyList()) }
-    var display by rememberSaveable(pcId) { mutableStateOf<Int?>(null) }
-    // Asked again once the picture arrives: before the PC allows this phone
-    // (or while the link is down) it lists none.
-    LaunchedEffect(pcId, watch, hasRenderedFrame) {
-        if (watch == null && displays.isEmpty()) displays = core.pcDisplays(pcId)
+    // Portal IDs are scoped to the current grant, not to the Activity or the PC.
+    var displays by remember(attempt) { mutableStateOf<List<PcDisplay>>(emptyList()) }
+    var display by remember(attempt) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(attempt, hasRenderedFrame, captureFailed) {
+        if (canView && watch == null && hasRenderedFrame && !captureFailed && displays.isEmpty()) {
+            val available = core.pcDisplays(pcId)
+            ensureActive()
+            if (viewingSession === session) displays = available
+        }
     }
     val screenIndex = displays.indexOfFirst { it.id.toInt() == display }.coerceAtLeast(0)
-    val showScreens = watch == null && displays.size > 1
+    val showScreens = canView && watch == null && !captureFailed && displays.size > 1
     val nextScreen = {
-        if (displays.size > 1) {
+        if (showScreens && viewingSession === session) {
             display = displays[(screenIndex + 1) % displays.size].id.toInt()
             // Another screen can have another size: a fresh decoder, as for the quality.
             reconnectTick++
         }
     }
-    var requestTick by remember(pcId) { mutableIntStateOf(0) }
 
     // Full-screen overlay & auto-rotate state
     var overlayVisible by remember { mutableStateOf(true) }
@@ -793,34 +824,29 @@ fun PcMirrorView(
     val maxSize = if (highQuality) 1920 else 1280
     val bitrate = if (highQuality) 8_000_000 else 4_000_000
 
-    // Nobody's watching once the phone is on something else or its screen is off, and video
-    // costs the PC its CPU and the phone its data. Play on phone keeps going: its sound does.
-    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val showing = watch != null || lifecycleState.isAtLeast(Lifecycle.State.STARTED)
-    var asked by remember(pcId) { mutableStateOf(false) }
-
-    LaunchedEffect(pcId, maxSize, bitrate, showing, requestTick, display) {
+    LaunchedEffect(attempt, maxSize, bitrate, display) {
+        if (!canView || viewingSession !== session) return@LaunchedEffect
+        val freshSession = !startFinished
+        if (!freshSession && captureFailed) return@LaunchedEffect
         hasRenderedFrame = false
-        if (!showing) {
-            if (asked) {
-                android.util.Log.i("PcMirrorView", "stopPcMirror, not on screen")
-                core.stopPcMirror(pcId)
-                asked = false
-            }
-            return@LaunchedEffect
-        }
         asked = true
         android.util.Log.i(
             "PcMirrorView",
             "startPcMirror maxSize=$maxSize fps=30 bitrate=$bitrate",
         )
-        core.startPcMirror(pcId, maxSize = maxSize, fps = 30, bitrate = bitrate, watch = watch, display = display)
-    }
-
-    DisposableEffect(pcId) {
-        onDispose {
-            android.util.Log.i("PcMirrorView", "stopPcMirror")
-            core.stopPcMirror(pcId)
+        val request = core.startPcMirror(
+            pcId,
+            maxSize = maxSize,
+            fps = 30,
+            bitrate = bitrate,
+            watch = watch,
+            display = display,
+            freshSession = freshSession,
+        )
+        if (freshSession) {
+            // Wait for the earlier stop and this start before decoding this attempt's first frame.
+            request.join()
+            startFinished = true
         }
     }
 
@@ -830,14 +856,15 @@ fun PcMirrorView(
     // Hardware MediaCodec decode loop bound to the current Surface and normalized codec.
     // Resolution and orientation changes keep the same Surface and MediaCodec instance.
     LaunchedEffect(
-        pcId,
+        attempt,
         surface,
         effectiveCodec,
         useSoftwareDecoder,
         reconnectTick,
         captureFailed,
+        startFinished,
     ) {
-        if (captureFailed) return@LaunchedEffect
+        if (!canView || !startFinished || captureFailed) return@LaunchedEffect
         val targetSurface = surface?.takeIf { it.isValid } ?: return@LaunchedEffect
         hasRenderedFrame = false
         val width = (activeConfig?.width ?: 1280).coerceAtLeast(64)

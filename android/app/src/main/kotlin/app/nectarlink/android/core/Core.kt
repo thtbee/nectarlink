@@ -1326,7 +1326,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         return runCatching { node?.webcamCodecs(pcId) }.getOrNull() ?: listOf("h264")
     }
 
-    /** A PC's screens, the main one first; empty when it only shares its main one (#442). */
+    /** A PC's available screens, default first. A portal can list them only while sharing. */
     suspend fun pcDisplays(pcId: String): List<app.nectarlink.core.PcDisplay> {
         startJob?.join()
         return runCatching { node?.pcDisplays(pcId) }.getOrNull().orEmpty()
@@ -3127,6 +3127,23 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         reliable,
     )
 
+    private var lastPcMirrorRequest: Job? = null
+
+    // Order just the screen requests, so a resumed view cannot overtake its stop
+    // and a slow mirror reply does not hold up remote input.
+    private fun enqueuePcMirrorRequest(op: suspend (NectarlinkNode) -> Unit): Job =
+        synchronized(opsLock) {
+            val previous = lastPcMirrorRequest
+            val queuedRun = runJob
+            scope.launch {
+                previous?.join()
+                startJob?.join()
+                val activeNode = node ?: return@launch
+                // Don't replay a request from a stopped core run on its replacement.
+                if (queuedRun == null || (queuedRun === runJob && queuedRun.isActive)) op(activeNode)
+            }.also { lastPcMirrorRequest = it }
+        }
+
     /**
      * Asks a paired PC to start streaming its desktop screen to this phone (`mirror.start`,
      * session 0), or with [watch], what that PC player plays, with its sound (Play on phone).
@@ -3138,31 +3155,39 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         bitrate: Int = 4_000_000,
         watch: String? = null,
         display: Int? = null,
-    ) {
+        freshSession: Boolean = false,
+    ): Job = enqueuePcMirrorRequest { node ->
         _pcMirrorCaptureFailed.compareAndSet(id, null)
-        command {
-            it.startPcMirror(
+        if (freshSession) clearPcMirrorVideo(id)
+        try {
+            node.startPcMirror(
                 id,
                 maxSize.coerceIn(320, 1920).toUInt(),
                 fps.coerceIn(10, 60).toUInt(),
                 bitrate.coerceIn(500_000, 20_000_000).toUInt(),
                 watch,
-                display?.takeIf { it >= 0 }?.toUInt(),
+                if (freshSession) null else display?.takeIf { it >= 0 }?.toUInt(),
             )
+        } catch (e: NectarlinkException) {
+            _messages.tryEmit(describe(e))
         }
     }
 
     /** Stops an active PC-to-phone screen mirror session (`mirror.stop`, session 0). */
     fun stopPcMirror(id: String) {
         _pcMirrorCaptureFailed.compareAndSet(id, null)
+        clearPcMirrorVideo(id)
+        enqueuePcMirrorRequest { node ->
+            runCatching { node.mirrorStop(id, 0u) }
+        }
+    }
+
+    private fun clearPcMirrorVideo(id: String) {
         if (_pcMirrorConfig.value?.pcId == id) {
             _pcMirrorConfig.value = null
         }
         if (lastPcMirrorKeyframe?.pcId == id) {
             lastPcMirrorKeyframe = null
-        }
-        scope.launch(Dispatchers.IO) {
-            runCatching { node?.mirrorStop(id, 0u) }
         }
     }
 
