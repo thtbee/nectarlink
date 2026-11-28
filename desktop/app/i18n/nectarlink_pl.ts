@@ -1201,6 +1201,11 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="1"/>
+        <source>macOS keeps NectarLink off the microphone. Turn on System Settings › Privacy &amp; Security › Microphone › NectarLink, then try again.</source>
+        <translation>macOS nie daje NectarLink dostępu do mikrofonu. Włącz Ustawienia systemowe › Prywatność i ochrona › Mikrofon › NectarLink i spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
         <source>The PC&apos;s microphone couldn&apos;t be started. Pick another one in Settings › Camera &amp; Audio › Microphone for calls, or try again.</source>
         <translation>Nie udało się uruchomić mikrofonu komputera. Wybierz inny w Ustawienia › Kamera i dźwięk › Mikrofon telefonu do rozmów albo spróbuj ponownie.</translation>
     </message>
