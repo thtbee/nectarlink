@@ -9,8 +9,8 @@ use std::{
 };
 
 use nectarlink_core::{
-    Battery, DeviceInfo, DeviceKind, Direction, Error, FeatureState, FileSource, LinkState, MediaAction,
-    MediaError, MediaPlayer, Node, NodeConfig, NodeEvent, Notification, NotificationAction,
+    Battery, DeviceId, DeviceInfo, DeviceKind, Direction, Error, FeatureState, FileSource, LinkState,
+    MediaAction, MediaError, MediaPlayer, Node, NodeConfig, NodeEvent, Notification, NotificationAction,
     NotificationError, OutgoingFile, PairingEvent, PairingFailure, PairingUri, PlainKeyProtector, Platform,
     PowerAction, PowerLevel, Transfer, TransferFailure, TransferState,
     features::{Effort, Upgrade, UpgradeAction},
@@ -63,6 +63,7 @@ struct RecordingPlatform {
     mms_sent: Mutex<Vec<MmsRecord>>,
     marked_read: Mutex<Vec<String>>,
     mirror_asks: Mutex<Vec<String>>,
+    display_asks: Mutex<Vec<DeviceId>>,
     mirror_reject: std::sync::atomic::AtomicBool,
     /// Says no computer can be reaching it through adb.
     adb_off: std::sync::atomic::AtomicBool,
@@ -209,7 +210,8 @@ impl Platform for RecordingPlatform {
             .push(format!("start {}{sound}{only}{app}{watch}{on}", options.max_size));
         Ok(())
     }
-    fn mirror_displays(&self) -> Vec<nectarlink_core::MirrorDisplay> {
+    fn mirror_displays(&self, peer: &DeviceId) -> Vec<nectarlink_core::MirrorDisplay> {
+        self.display_asks.lock().unwrap().push(*peer);
         [(0, 1920, 1080, true), (1, 2560, 1440, false)]
             .map(|(id, width, height, primary)| nectarlink_core::MirrorDisplay { id, width, height, primary })
             .to_vec()
@@ -7958,9 +7960,11 @@ async fn a_phone_picks_which_of_the_pcs_screens_it_views() {
     // Not while the PC doesn't share its screen with this phone.
     let refused = with_timeout("displays before sharing", phone.node.mirror_displays(pc_id)).await;
     assert!(matches!(refused, Err(Error::Denied)), "{refused:?}");
+    assert!(pc.platform.display_asks.lock().unwrap().is_empty());
 
     pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, true).unwrap();
     let displays = with_timeout("displays", phone.node.mirror_displays(pc_id)).await.unwrap();
+    assert_eq!(*pc.platform.display_asks.lock().unwrap(), [phone_id]);
     assert_eq!(
         displays.iter().map(|d| (d.id, d.width, d.primary)).collect::<Vec<_>>(),
         [(0, 1920, true), (1, 2560, false)]

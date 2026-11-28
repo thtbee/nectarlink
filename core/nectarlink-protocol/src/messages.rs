@@ -1602,7 +1602,7 @@ pub struct MirrorStart {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sound_only: bool,
     /// Which of the PC's screens to share (an id from `mirror.displays`), sent
-    /// to a PC that offers [`mirror::DISPLAYS`]; its main one when `None`.
+    /// to a PC that offers [`mirror::DISPLAYS`]; its default source when `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display: Option<u32>,
 }
@@ -1703,18 +1703,19 @@ impl MirrorNotice {
 /// One of a PC's screens (`mirror.displays`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MirrorDisplay {
-    /// What `MirrorStart::display` names it by; stable while the PC's screens stay as they are.
+    /// What `MirrorStart::display` names it by; may expire when the sharing session ends.
     pub id: u32,
-    /// Its size in pixels.
+    /// Source width in pixels, or in logical units when reported by a screen-sharing portal.
     pub width: u32,
+    /// Source height in the same units. The encoded frame size comes from `MirrorConfig`.
     pub height: u32,
-    /// The PC's main screen.
+    /// The PC's main screen, when known.
     #[serde(default)]
     pub primary: bool,
 }
 
-/// Answer to `mirror.displays` (an empty body asks): the PC's screens, the
-/// main one first.
+/// Answer to `mirror.displays` (an empty body asks): available screens, the
+/// default one first. May be empty until the user allows sharing.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MirrorDisplays {
     #[serde(default)]

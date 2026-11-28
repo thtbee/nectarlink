@@ -699,7 +699,10 @@ async fn reader(session: &Arc<Session>, mut recv: RecvStream, shared: &Weak<Shar
             }
             continue;
         }
-        if is_background_rpc(&env.t) {
+        // A PC's start just schedules capture. Keep it in order with stops
+        // and screen input; a phone's platform request can take longer.
+        let desktop_start = env.t == types::MIRROR_START && crate::mirror::is_local_desktop(&shared);
+        if is_background_rpc(&env.t) && !desktop_start {
             // Waiting for a slot would hold up heartbeats behind slow
             // requests, so past the limit a request is turned away instead.
             // An opt-out must reach the phone even when unrelated background requests are full.
