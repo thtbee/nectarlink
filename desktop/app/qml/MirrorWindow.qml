@@ -38,8 +38,8 @@ Window {
     property rect boundsBeforeFullscreen: Qt.rect(0, 0, 0, 0)
 
     onVisibilityChanged: {
-        if (visibility === Window.Windowed || visibility === Window.Maximized)
-            lastWindowedVisibility = visibility
+        if (win.visibility === Window.Windowed || win.visibility === Window.Maximized)
+            lastWindowedVisibility = win.visibility
     }
 
     function toggleFullscreen() {
@@ -61,7 +61,7 @@ Window {
             }
             return
         }
-        if (!wayland && visibility === Window.Windowed)
+        if (!wayland && Qt.platform.os !== "osx" && visibility === Window.Windowed)
             boundsBeforeFullscreen = Qt.rect(x, y, width, height)
         if (info.app && sized)
             Mirror.saveGeometry(mirrorKey, x, y, width, height)
