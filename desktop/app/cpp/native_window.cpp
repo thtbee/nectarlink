@@ -392,8 +392,12 @@ private:
             if (hitInteractiveControl(children[i], scenePos))
                 return true;
         }
+        // A Flickable that doesn't flick (the room around the rail and pages,
+        // #607) still takes the left button. It isn't a control: counting it
+        // left nothing in the title bar to drag or resize by (#757).
         if (item != window_->contentItem()
-            && item->acceptedMouseButtons() != Qt::NoButton) {
+            && item->acceptedMouseButtons() != Qt::NoButton
+            && !(item->inherits("QQuickFlickable") && !item->property("interactive").toBool())) {
             return true;
         }
         return false;
