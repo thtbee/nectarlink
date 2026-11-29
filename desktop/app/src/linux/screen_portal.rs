@@ -133,16 +133,20 @@ impl ScreenPortal {
         close(&self.conn, SESSION, &self.path).await;
     }
 
-    pub(crate) fn single_screen_input(&self) -> Option<super::input::RemoteDesktopPortal> {
-        let [source] = self.sources.as_slice() else { return None };
+    pub(crate) fn input_portal(&self) -> Option<super::input::RemoteDesktopPortal> {
         if !self.input {
             return None;
         }
+        // Keyboard input uses the granted session, not a particular stream.
+        // The viewer suppresses absolute input when more than one screen is shared.
+        let stream = match self.sources.as_slice() {
+            [source] => Some((source.node_id, source.size.unwrap_or((1920, 1080)))),
+            _ => None,
+        };
         Some(super::input::RemoteDesktopPortal::for_screencast(
             self.conn.clone().into(),
             self.path.clone(),
-            source.node_id,
-            source.size.unwrap_or((1920, 1080)),
+            stream,
         ))
     }
 }

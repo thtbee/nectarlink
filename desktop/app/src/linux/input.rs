@@ -319,11 +319,11 @@ impl RemoteDesktopPortal {
     pub(crate) fn for_screencast(
         conn: zbus::blocking::Connection,
         session_path: zbus::zvariant::OwnedObjectPath,
-        node_id: u32,
-        (width, height): (u32, u32),
+        stream: Option<(u32, (u32, u32))>,
     ) -> Self {
         // ScreenCast dimensions come from positive i32 values.
-        Self { conn, session_path, stream: Some((node_id, width as i32, height as i32)) }
+        let stream = stream.map(|(node_id, (width, height))| (node_id, width as i32, height as i32));
+        Self { conn, session_path, stream }
     }
 
     fn connect() -> Option<Self> {
@@ -1768,6 +1768,88 @@ pub fn close_switcher() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    type KeyboardCall = (&'static str, i32, u32);
+    type KeyboardCalls = Arc<Mutex<Vec<KeyboardCall>>>;
+
+    #[derive(Clone)]
+    struct MockRemoteDesktop(KeyboardCalls);
+
+    #[zbus::interface(name = "org.freedesktop.portal.RemoteDesktop")]
+    impl MockRemoteDesktop {
+        fn notify_keyboard_keycode(
+            &self,
+            _session_handle: zbus::zvariant::OwnedObjectPath,
+            _options: HashMap<String, zbus::zvariant::OwnedValue>,
+            keycode: i32,
+            state: u32,
+        ) {
+            self.0.lock().unwrap().push(("keycode", keycode, state));
+        }
+
+        fn notify_keyboard_keysym(
+            &self,
+            _session_handle: zbus::zvariant::OwnedObjectPath,
+            _options: HashMap<String, zbus::zvariant::OwnedValue>,
+            keysym: i32,
+            state: u32,
+        ) {
+            self.0.lock().unwrap().push(("keysym", keysym, state));
+        }
+    }
+
+    #[tokio::test]
+    async fn keyboard_events_use_the_screencast_portal_without_a_stream() {
+        use std::io::BufRead;
+
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let mut daemon = Command::new("dbus-daemon")
+            .args(["--session", "--nofork", "--print-address=1"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let mut address = String::new();
+        std::io::BufReader::new(daemon.stdout.take().unwrap()).read_line(&mut address).unwrap();
+        let address = address.trim().to_owned();
+        struct PrivateBus(std::process::Child);
+        impl Drop for PrivateBus {
+            fn drop(&mut self) {
+                let _ = self.0.kill();
+                let _ = self.0.wait();
+            }
+        }
+        let _private_bus = PrivateBus(daemon);
+
+        let _server = zbus::connection::Builder::address(address.as_str())
+            .unwrap()
+            .name("org.freedesktop.portal.Desktop")
+            .unwrap()
+            .serve_at("/org/freedesktop/portal/desktop", MockRemoteDesktop(calls.clone()))
+            .unwrap()
+            .build()
+            .await
+            .unwrap();
+
+        let calls_from_client = calls.clone();
+        let client_address = address;
+        tokio::task::spawn_blocking(move || {
+            let conn = zbus::blocking::connection::Builder::address(client_address.as_str())
+                .unwrap()
+                .build()
+                .unwrap();
+            let session_path =
+                zbus::zvariant::OwnedObjectPath::try_from("/org/freedesktop/portal/session/test").unwrap();
+            let portal = RemoteDesktopPortal::for_screencast(conn, session_path, None);
+
+            assert_eq!(portal.stream, None);
+            assert!(portal.keycode(28, true));
+            assert!(portal.keysym(0xff0d, true));
+            assert_eq!(*calls_from_client.lock().unwrap(), [("keycode", 28, 1), ("keysym", 0xff0d, 1)]);
+        })
+        .await
+        .unwrap();
+    }
 
     #[test]
     fn resolves_named_keys_and_shortcuts() {

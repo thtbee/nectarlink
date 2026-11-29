@@ -2926,7 +2926,7 @@ mod imp {
             {
                 let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
                 if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)) {
-                    active.input_portal = portal.single_screen_input().map(Arc::new);
+                    active.input_portal = portal.input_portal().map(Arc::new);
                 }
             }
             let target = pipewire_target(source);
