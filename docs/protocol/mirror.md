@@ -16,6 +16,7 @@ windows of their own (§6).
 |---|---|---|
 | `mirror.capture` | phone | Shares its screen when its user agrees |
 | `mirror.view` | PC | Shows a phone's screen |
+| `mirror.pc` | PC or phone | Second screen: the PC captures and serves its own screen, the phone views it |
 | `mirror.decode.hevc` | PC or phone | Decodes H.265 screen-mirroring streams |
 | `mirror.pace` | PC or phone | Reports video packets as they arrive, and paces what it sends by those reports (§3) |
 | `mirror.input` | phone | Takes the PC's mouse and keyboard while mirrored (Assist: an accessibility service the user turns on; Elevated: injected input) |

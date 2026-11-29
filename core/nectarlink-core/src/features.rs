@@ -998,6 +998,26 @@ pub const FEATURES: &[FeatureDef] = &[
         ],
         partial: None,
     },
+    // PC screen on phone: Second screen (A1), the reverse of mirroring.view.
+    FeatureDef {
+        id: "mirroring.pc_screen",
+        group: FeatureGroup::Mirroring,
+        requires: &[phone("mirror.pc", UPDATE), desktop("mirror.pc", UPDATE), DeviceToggle("pc_mirror")],
+        partial: None,
+    },
+    // The phone drives the PC's screen over Second screen (A1).
+    FeatureDef {
+        id: "mirroring.pc_screen.control",
+        group: FeatureGroup::Mirroring,
+        requires: &[
+            phone("mirror.pc", UPDATE),
+            desktop("mirror.pc", UPDATE),
+            desktop("input.inject", UPDATE),
+            DeviceToggle("pc_mirror"),
+            DeviceToggle("remote_input"),
+        ],
+        partial: None,
+    },
     FeatureDef {
         id: "mirroring.control",
         group: FeatureGroup::Mirroring,
@@ -1358,6 +1378,51 @@ mod tests {
             m_off.state("toggles.volume"),
             Some(locked(UpgradeAction::EnableDeviceToggle("toggles"), Effort::Instant))
         );
+    }
+
+    #[test]
+    fn second_screen_gates_on_capability_toggle_and_input() {
+        // Second screen (A1): the PC serving its own screen and the phone
+        // viewing it, behind the per-device `pc_mirror` switch, plus the
+        // per-device `remote_input` switch for control.
+        let pc_second: &[&str] = &["mirror.pc"];
+        let pc_desktop =
+            facts(DeviceKind::Desktop, "windows", "10.0.26200", PowerLevel::NotApplicable, pc_second);
+        let mut phone_caps = BASIC_PHONE.to_vec();
+        phone_caps.push("mirror.pc");
+        let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, &phone_caps);
+        let pc_mirror_on = HashMap::from([("pc_mirror".to_owned(), true)]);
+
+        let locked_by_toggle = locked(UpgradeAction::EnableDeviceToggle("pc_mirror"), Effort::Instant);
+        let m = matrix_with(&phone, &pc_desktop, &HashMap::new());
+        assert_eq!(m.state("mirroring.pc_screen"), Some(locked_by_toggle));
+
+        let m_on = matrix_with(&phone, &pc_desktop, &pc_mirror_on);
+        assert_eq!(m_on.state("mirroring.pc_screen"), Some(FeatureState::Available));
+        assert_eq!(
+            m_on.state("mirroring.pc_screen.control"),
+            Some(FeatureState::Locked {
+                upgrade: Upgrade {
+                    action: UpgradeAction::EnableDeviceToggle("remote_input"),
+                    effort: Effort::Instant
+                },
+            })
+        );
+
+        let input_caps: &[&str] = &["mirror.pc", "input.inject"];
+        let pc_input =
+            facts(DeviceKind::Desktop, "windows", "10.0.26200", PowerLevel::NotApplicable, input_caps);
+        let m_control = matrix_with(
+            &phone,
+            &pc_input,
+            &HashMap::from([("pc_mirror".to_owned(), true), ("remote_input".to_owned(), true)]),
+        );
+        assert_eq!(m_control.state("mirroring.pc_screen.control"), Some(FeatureState::Available));
+
+        // An older phone that doesn't offer `mirror.pc` yet: an app update unlocks it.
+        let old_phone = facts(DeviceKind::Phone, "android", "14", PowerLevel::Elevated, BASIC_PHONE);
+        let m_old = matrix_with(&old_phone, &pc(), &HashMap::new());
+        assert!(matches!(m_old.state("mirroring.pc_screen"), Some(FeatureState::Locked { .. })));
     }
 
     #[test]

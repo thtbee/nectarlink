@@ -217,6 +217,8 @@ pub fn compute_capabilities(
     #[cfg(any(windows, target_os = "linux"))]
     if pc_mirror_enabled && crate::pc_mirror::is_capture_available() {
         caps.push(nectarlink_core::MIRROR_CAPTURE.into());
+        // Second screen: this PC serving its own screen to a paired phone.
+        caps.push(nectarlink_core::MIRROR_PC.into());
         // A phone viewing this PC picks which screen (#442).
         #[cfg(windows)]
         caps.push(nectarlink_core::MIRROR_DISPLAYS.into());

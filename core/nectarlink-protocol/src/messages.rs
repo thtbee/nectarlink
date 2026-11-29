@@ -1551,6 +1551,10 @@ pub mod mirror {
     /// Offered by PCs that list their screens (`mirror.displays`) and share
     /// the one a phone picks (`MirrorStart::display`).
     pub const DISPLAYS: &str = "mirror.displays";
+    /// Offered by PCs that show a phone's screen and phones that show a PC's
+    /// screen: Second screen, the reverse of a `mirror.start` from a phone.
+    /// The PC captures and serves its own screen, the phone views it.
+    pub const PC: &str = "mirror.pc";
     /// Screens in a `mirror.displays` answer, at most.
     pub const MAX_DISPLAYS: usize = 16;
 }
