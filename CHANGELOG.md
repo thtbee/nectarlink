@@ -663,6 +663,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The phone app shows what went wrong when its core can't start,** instead of closing at every
+  launch.
 - **The shared update folder can't be turned against the PC.** On an install for all users, a
   standard user could swap `C:\ProgramData\Nectarlink` for a link to another folder, and the next
   update would give every user write access there. The folder can no longer be replaced, and setup

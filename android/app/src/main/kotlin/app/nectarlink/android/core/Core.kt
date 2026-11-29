@@ -440,6 +440,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
      * app calls it twice as it opens, and two calls at once used to start
      * two nodes with one identity, which kept taking the PC from each other.
      */
+    private fun startFailed(e: Throwable) {
+        Log.e(TAG, "core failed to start", e)
+        _state.update { it.copy(status = CoreStatus.Failed(e.message ?: e.javaClass.simpleName)) }
+    }
+
     fun start() {
         val token = startGuard.beginStart()
         scope.launch(Dispatchers.IO) {
@@ -451,12 +456,18 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 val currentRunScope = CoroutineScope(scope.coroutineContext + currentRun)
                 runScope = currentRunScope
                 val job = currentRunScope.launch(Dispatchers.IO) {
-            initLogging(
-                if (BuildConfig.DEBUG) "debug,iroh=info,swarm_discovery=error" else "info,iroh=warn,swarm_discovery=error",
-                app.nectarlink.android.diag.Crashes.dir(context).absolutePath,
-                context.dataDir.absolutePath,
-                BuildConfig.VERSION_NAME,
-            )
+            try {
+                initLogging(
+                    if (BuildConfig.DEBUG) "debug,iroh=info,swarm_discovery=error" else "info,iroh=warn,swarm_discovery=error",
+                    app.nectarlink.android.diag.Crashes.dir(context).absolutePath,
+                    context.dataDir.absolutePath,
+                    BuildConfig.VERSION_NAME,
+                )
+            } catch (e: LinkageError) {
+                // The core's library is missing or won't load on this phone.
+                startFailed(e)
+                return@launch
+            }
             app.nectarlink.android.diag.Crashes.noteExits(context)
             // Today's count, and a report that couldn't be sent before; off the start path.
             currentRunScope.launch(Dispatchers.IO) { runCatching { app.nectarlink.android.diag.Reports.followUp(context) } }
@@ -484,9 +495,15 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             )
             val started = try {
                 NectarlinkNode.start(options, GuardedPlatform(context, platform), KeystoreKeyProtector(), this@Core)
-            } catch (e: NectarlinkException) {
-                Log.e(TAG, "core failed to start", e)
-                _state.update { it.copy(status = CoreStatus.Failed(e.message ?: e.javaClass.simpleName)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // NectarlinkException, or a panic in the core, which comes as
+                // another exception: the Failed screen, not a crash at every start.
+                startFailed(e)
+                return@launch
+            } catch (e: LinkageError) {
+                startFailed(e)
                 return@launch
             }
             if (!currentRun.isActive || startGuard.isCancelled(token)) {
