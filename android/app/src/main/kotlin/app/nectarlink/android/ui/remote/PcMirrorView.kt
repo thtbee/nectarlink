@@ -609,7 +609,7 @@ fun PcMirrorView(
     val attempt = remember(core, pcId, watch, session, canView, requestTick) { Any() }
     var surface by remember { mutableStateOf<Surface?>(null) }
     var hasRenderedFrame by remember(attempt) { mutableStateOf(false) }
-    var startFinished by remember(attempt) { mutableStateOf(false) }
+    var initialRequestFinished by remember(attempt) { mutableStateOf(false) }
     var reconnectTick by remember { mutableIntStateOf(0) }
     // Portal IDs are scoped to the current grant, not to the Activity or the PC.
     var displays by remember(attempt) { mutableStateOf<List<PcDisplay>>(emptyList()) }
@@ -826,10 +826,9 @@ fun PcMirrorView(
 
     LaunchedEffect(attempt, maxSize, bitrate, display) {
         if (!canView || viewingSession !== session) return@LaunchedEffect
-        val freshSession = !startFinished
-        if (!freshSession && captureFailed) return@LaunchedEffect
+        val initialRequest = !initialRequestFinished
+        if (!initialRequest && captureFailed) return@LaunchedEffect
         hasRenderedFrame = false
-        asked = true
         android.util.Log.i(
             "PcMirrorView",
             "startPcMirror maxSize=$maxSize fps=30 bitrate=$bitrate",
@@ -841,12 +840,13 @@ fun PcMirrorView(
             bitrate = bitrate,
             watch = watch,
             display = display,
-            freshSession = freshSession,
-        )
-        if (freshSession) {
-            // Wait for the earlier stop and this start before decoding this attempt's first frame.
+            clearCachedVideo = initialRequest,
+        ) ?: return@LaunchedEffect
+        asked = true
+        if (initialRequest) {
+            // Let the queued request clear the old video cache before starting the decoder.
             request.join()
-            startFinished = true
+            initialRequestFinished = true
         }
     }
 
@@ -862,9 +862,9 @@ fun PcMirrorView(
         useSoftwareDecoder,
         reconnectTick,
         captureFailed,
-        startFinished,
+        initialRequestFinished,
     ) {
-        if (!canView || !startFinished || captureFailed) return@LaunchedEffect
+        if (!canView || !initialRequestFinished || captureFailed) return@LaunchedEffect
         val targetSurface = surface?.takeIf { it.isValid } ?: return@LaunchedEffect
         hasRenderedFrame = false
         val width = (activeConfig?.width ?: 1280).coerceAtLeast(64)

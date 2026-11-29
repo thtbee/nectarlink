@@ -77,6 +77,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -257,6 +258,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private val remoteOps = Channel<suspend (NectarlinkNode) -> Unit>(Channel.UNLIMITED)
 
     private val opsLock = Any()
+    // Guarded by opsLock and cleared when the current core run stops.
+    private var lastPcMirrorRequest: Job? = null
     @Volatile private var isRunning = false
 
     private fun enqueueNotificationOp(op: suspend (NectarlinkNode) -> Unit) {
@@ -732,13 +735,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 synchronized(opsLock) {
                     isRunning = false
                     node = null
+                    runScope = null
+                    lastPcMirrorRequest = null
                     // Drain any pending operations so they don't replay on the next run.
                     while (notificationOps.tryReceive().isSuccess) {}
                     while (remoteOps.tryReceive().isSuccess) {}
                 }
                 startJob = null
                 runJob = null
-                runScope = null
 
                 bluetoothLink.stop()
                 activeNode?.let { shutdownAndCloseNode(it) }
@@ -3127,20 +3131,24 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         reliable,
     )
 
-    private var lastPcMirrorRequest: Job? = null
-
     // Order just the screen requests, so a resumed view cannot overtake its stop
     // and a slow mirror reply does not hold up remote input.
-    private fun enqueuePcMirrorRequest(op: suspend (NectarlinkNode) -> Unit): Job =
+    private fun enqueuePcMirrorRequest(op: suspend (NectarlinkNode) -> Unit): Job? =
         synchronized(opsLock) {
+            val currentRun = runScope ?: return@synchronized null
             val previous = lastPcMirrorRequest
-            val queuedRun = runJob
-            scope.launch {
+            currentRun.launch {
                 previous?.join()
                 startJob?.join()
+                ensureActive()
                 val activeNode = node ?: return@launch
-                // Don't replay a request from a stopped core run on its replacement.
-                if (queuedRun == null || (queuedRun === runJob && queuedRun.isActive)) op(activeNode)
+                try {
+                    op(activeNode)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "PC mirror request failed", e)
+                }
             }.also { lastPcMirrorRequest = it }
         }
 
@@ -3155,10 +3163,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         bitrate: Int = 4_000_000,
         watch: String? = null,
         display: Int? = null,
-        freshSession: Boolean = false,
-    ): Job = enqueuePcMirrorRequest { node ->
+        clearCachedVideo: Boolean = false,
+    ): Job? = enqueuePcMirrorRequest { node ->
         _pcMirrorCaptureFailed.compareAndSet(id, null)
-        if (freshSession) clearPcMirrorVideo(id)
+        if (clearCachedVideo) clearPcMirrorVideo(id)
         try {
             node.startPcMirror(
                 id,
@@ -3166,7 +3174,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 fps.coerceIn(10, 60).toUInt(),
                 bitrate.coerceIn(500_000, 20_000_000).toUInt(),
                 watch,
-                if (freshSession) null else display?.takeIf { it >= 0 }?.toUInt(),
+                display?.takeIf { it >= 0 }?.toUInt(),
             )
         } catch (e: NectarlinkException) {
             _messages.tryEmit(describe(e))
@@ -3178,7 +3186,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         _pcMirrorCaptureFailed.compareAndSet(id, null)
         clearPcMirrorVideo(id)
         enqueuePcMirrorRequest { node ->
-            runCatching { node.mirrorStop(id, 0u) }
+            node.mirrorStop(id, 0u)
         }
     }
 
