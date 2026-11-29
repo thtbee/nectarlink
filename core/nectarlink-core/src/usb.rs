@@ -118,6 +118,16 @@ impl Wake {
 /// The wake broadcast, carrying a nonce the PC's next hello repeats. Only the shell
 /// may send it, so a hello with that nonce came from whoever holds adb. Older apps
 /// ignore the extra.
+/// How a phone's adb serial appears in the log: never the serial itself, which
+/// is the phone's network address for wireless debugging and a device
+/// identifier on a cable. A short hash still tells one phone's lines apart.
+fn shown_serial(serial: &str) -> String {
+    if serial.contains(':') {
+        return "wireless".to_owned();
+    }
+    format!("usb-{}", &blake3::hash(serial.as_bytes()).to_hex()[..6])
+}
+
 fn nonce_command(nonce: &str) -> String {
     format!("{} --es {NONCE_EXTRA} {nonce}", Wake::Process.command())
 }
@@ -193,11 +203,11 @@ async fn send_nonce(adb_addr: SocketAddr, serial: &str, nonce: &str) -> bool {
     match nectarlink_adb::shell_output(adb_addr, serial, &nonce_command(nonce), 1024).await {
         Ok(output) => {
             let ok = wake_went_through(&output);
-            tracing::debug!(%serial, ok, "gave a USB phone a tunnel nonce");
+            tracing::debug!(serial = %shown_serial(serial), ok, "gave a USB phone a tunnel nonce");
             ok
         }
         Err(e) => {
-            tracing::debug!(%serial, error = %e, "couldn't give a USB phone a tunnel nonce");
+            tracing::debug!(serial = %shown_serial(serial), error = %e, "couldn't give a USB phone a tunnel nonce");
             false
         }
     }
@@ -241,11 +251,11 @@ async fn wake_phone(adb_addr: SocketAddr, serial: &str, wake: Wake) -> bool {
     match nectarlink_adb::shell_output(adb_addr, serial, &wake.command(), 1024).await {
         Ok(output) => {
             let ok = wake_went_through(&output);
-            tracing::debug!(%serial, ?wake, ok, output = output.trim(), "woke a USB phone's app");
+            tracing::debug!(serial = %shown_serial(serial), ?wake, ok, output = output.trim(), "woke a USB phone's app");
             ok
         }
         Err(e) => {
-            tracing::debug!(%serial, ?wake, error = %e, "couldn't wake a USB phone's app");
+            tracing::debug!(serial = %shown_serial(serial), ?wake, error = %e, "couldn't wake a USB phone's app");
             false
         }
     }
@@ -554,7 +564,7 @@ fn reconcile_adb_devices(
             .iter()
             .any(|d| d.serial == *serial && d.is_online() && nectarlink_adb::is_serial_allowed(&d.serial));
         if !still_online {
-            tracing::info!(%serial, "a USB phone is gone from adb");
+            tracing::info!(serial = %shown_serial(serial), "a USB phone is gone from adb");
             token.cancel();
         }
         still_online
@@ -563,7 +573,7 @@ fn reconcile_adb_devices(
     for dev in devices {
         if !dev.is_online() || !nectarlink_adb::is_serial_allowed(&dev.serial) {
             if !active.contains_key(&dev.serial) {
-                tracing::debug!(serial = %dev.serial, online = dev.is_online(), "adb lists a device that isn't used");
+                tracing::debug!(serial = %shown_serial(&dev.serial), online = dev.is_online(), "adb lists a device that isn't used");
             }
             continue;
         }
@@ -575,7 +585,7 @@ fn reconcile_adb_devices(
         if active.contains_key(&dev.serial) {
             continue;
         }
-        tracing::info!(serial = %dev.serial, "a USB phone showed up in adb");
+        tracing::info!(serial = %shown_serial(&dev.serial), "a USB phone showed up in adb");
         let token = shared.cancel.child_token();
         active.insert(dev.serial.clone(), token.clone());
         let node = shared.clone();
@@ -642,7 +652,7 @@ async fn run_port_worker(
         let mut answered = false;
         let forward = nectarlink_adb::forward_tcp(adb_addr, &serial, 0, phone_port).await;
         if let Err(e) = &forward {
-            tracing::debug!(%serial, phone_port, error = %e, "adb wouldn't forward the tunnel port");
+            tracing::debug!(serial = %shown_serial(&serial), phone_port, error = %e, "adb wouldn't forward the tunnel port");
         }
         if let Ok(host_port) = forward {
             let forwarded = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), host_port);
@@ -656,7 +666,7 @@ async fn run_port_worker(
             let started = Instant::now();
             let outcome = run_forwarded_session(&shared, forwarded, &cancel, target, nonce.take()).await;
             if outcome == Tunnel::Ended {
-                tracing::info!(%serial, phone_port, secs = started.elapsed().as_secs(), "a USB tunnel ended");
+                tracing::info!(serial = %shown_serial(&serial), phone_port, secs = started.elapsed().as_secs(), "a USB tunnel ended");
             }
             let _ = nectarlink_adb::kill_forward_tcp(adb_addr, &serial, host_port).await;
             answered = outcome != Tunnel::NoAnswer;
@@ -930,6 +940,17 @@ async fn relay_until_silent(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_log_never_shows_a_phones_serial() {
+        assert_eq!(shown_serial("192.168.1.20:37099"), "wireless");
+        assert_eq!(
+            shown_serial("adb-R5CT12345-abc._adb-tls-connect._tcp"),
+            shown_serial("adb-R5CT12345-abc._adb-tls-connect._tcp")
+        );
+        let usb = shown_serial("R5CT12345");
+        assert!(usb.starts_with("usb-") && !usb.contains("R5CT12345"));
+    }
 
     #[test]
     fn a_phone_is_woken_once_in_a_while_and_rarely_after_it_failed() {
