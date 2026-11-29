@@ -103,6 +103,10 @@ pub mod types {
     pub const MIRROR_STOP: &str = "mirror.stop";
     pub const MIRROR_POWER: &str = "mirror.power";
     pub const MIRROR_ROTATE: &str = "mirror.rotate";
+    /// PC → phone: open the Second screen with these options (A2).
+    pub const MIRROR_PC_OPEN: &str = "mirror.pc.open";
+    /// PC → phone: rotate the Second screen (A2).
+    pub const MIRROR_PC_ORIENT: &str = "mirror.pc.orient";
     pub const MIRROR_SOUND: &str = "mirror.sound";
     pub const MIRROR_VOLUME: &str = "mirror.volume";
     /// Phone → PC: play my sound (#398). The PC starts its phone sound as
@@ -1658,6 +1662,62 @@ pub struct MirrorPower {
 pub struct MirrorRotate {
     #[serde(default)]
     pub landscape: bool,
+}
+
+/// Body of `mirror.pc.open`: the PC asks a phone to view its screen, with the
+/// options the user chose on the Second screen page (A2). The PC serves its own
+/// screen; the phone opens the view and answers `ok`. Phones from before this
+/// don't know the message and answer `UNSUPPORTED`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MirrorPcOpen {
+    /// Which of the PC's screens to view (an id from `mirror.displays`), if known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display: Option<u32>,
+    /// Frames per second to show.
+    pub fps: u32,
+    /// The longer side, in pixels, at most.
+    pub max_size: u32,
+    /// Bits per second to aim for.
+    pub bitrate: u32,
+    /// `auto`, `portrait` or `landscape`.
+    pub orientation: String,
+    /// Touch becomes a mouse; drag too.
+    #[serde(default)]
+    pub touch: bool,
+    /// The pen sends pressure and tilt.
+    #[serde(default)]
+    pub pen: bool,
+    /// The PC's cursor is drawn on the phone.
+    #[serde(default)]
+    pub cursor: bool,
+}
+
+impl MirrorPcOpen {
+    /// Which orientations a Second screen can have.
+    pub const ORIENTATIONS: &[&str] = &["auto", "portrait", "landscape"];
+
+    pub fn is_valid(&self) -> bool {
+        Self::ORIENTATIONS.contains(&self.orientation.as_str())
+            && self.fps > 0
+            && self.max_size > 0
+            && self.bitrate > 0
+            && self.display.is_none_or(|id| id > 0)
+    }
+}
+
+/// Body of `mirror.pc.orient`: rotate the Second screen, to `auto`, `portrait`
+/// or `landscape` (A2). Not answered; the phone holds it while the view is open
+/// and lets its own rotation take over again when the view ends.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MirrorPcOrient {
+    /// `auto`, `portrait` or `landscape`.
+    pub orientation: String,
+}
+
+impl MirrorPcOrient {
+    pub fn is_valid(&self) -> bool {
+        MirrorPcOpen::ORIENTATIONS.contains(&self.orientation.as_str())
+    }
 }
 
 /// Body of `mirror.sound`: send the phone's sound to the PC, or leave it on the
@@ -7097,6 +7157,48 @@ name"
         ciborium::into_writer(&plain, &mut bytes).unwrap();
         let back: MirrorStart = ciborium::from_reader(bytes.as_slice()).unwrap();
         assert_eq!(back, plain);
+    }
+
+    #[test]
+    fn second_screen_messages_validate_and_round_trip() {
+        let open = MirrorPcOpen {
+            display: Some(1),
+            fps: 60,
+            max_size: 1920,
+            bitrate: 8_000_000,
+            orientation: "landscape".into(),
+            touch: true,
+            pen: true,
+            cursor: true,
+        };
+        assert!(open.is_valid());
+        // The orientations a Second screen can have.
+        for orientation in MirrorPcOpen::ORIENTATIONS {
+            assert!(MirrorPcOpen { orientation: (*orientation).into(), ..open.clone() }.is_valid());
+        }
+        for bad in [
+            MirrorPcOpen { orientation: "upside-down".into(), ..open.clone() },
+            MirrorPcOpen { fps: 0, ..open.clone() },
+            MirrorPcOpen { max_size: 0, ..open.clone() },
+            MirrorPcOpen { bitrate: 0, ..open.clone() },
+            MirrorPcOpen { display: Some(0), ..open.clone() },
+        ] {
+            assert!(!bad.is_valid(), "{bad:?}");
+        }
+        let env = Envelope::new(types::MIRROR_PC_OPEN, &open).unwrap();
+        let back: MirrorPcOpen = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back, open);
+        let mut bytes = Vec::new();
+        ciborium::into_writer(&open, &mut bytes).unwrap();
+        let decoded: MirrorPcOpen = ciborium::from_reader(bytes.as_slice()).unwrap();
+        assert_eq!(decoded, open);
+
+        let orient = MirrorPcOrient { orientation: "portrait".into() };
+        assert!(orient.is_valid());
+        assert!(!MirrorPcOrient { orientation: String::new() }.is_valid());
+        let env = Envelope::new(types::MIRROR_PC_ORIENT, &orient).unwrap();
+        let back: MirrorPcOrient = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back, orient);
     }
 
     #[test]

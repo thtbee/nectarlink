@@ -26,9 +26,9 @@ use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, PacketKind,
     messages::{
         MirrorAudioConfig, MirrorConfig, MirrorDisplay, MirrorDisplays, MirrorInput, MirrorNotice,
-        MirrorPower, MirrorResize, MirrorRotate, MirrorSession, MirrorSound, MirrorStart, MirrorVolume,
-        PhoneApp, PhoneApps, PointerAt, PointerEdge, PointerEnter, PointerMove, PointerScreen, StreamHeader,
-        mirror, types,
+        MirrorPcOpen, MirrorPcOrient, MirrorPower, MirrorResize, MirrorRotate, MirrorSession, MirrorSound,
+        MirrorStart, MirrorVolume, PhoneApp, PhoneApps, PointerAt, PointerEdge, PointerEnter, PointerMove,
+        PointerScreen, StreamHeader, mirror, types,
     },
     read_video_packet, video_packet_header, write_frame,
 };
@@ -195,6 +195,54 @@ pub(crate) async fn rotate(shared: &Shared, session: &Session, landscape: bool) 
         return Err(Error::Denied);
     }
     session.send(Envelope::new(types::MIRROR_ROTATE, &MirrorRotate { landscape })?).await
+}
+
+/// Second screen (A2): the PC asks a phone to view its screen, with the
+/// options the user chose; the reply decides (denied, unsupported or ok).
+pub(crate) async fn pc_open(shared: &Shared, session: &Session, open: MirrorPcOpen) -> Result<()> {
+    if !open.is_valid() {
+        return Err(Error::Protocol("invalid second screen options".into()));
+    }
+    if !pc_mirror_allowed(shared, &session.peer) {
+        return Err(Error::Denied);
+    }
+    if !shared.we_offer(mirror::PC) {
+        return Err(Error::Unsupported);
+    }
+    let start_opts = MirrorStart {
+        max_size: open.max_size,
+        fps: open.fps,
+        bitrate: open.bitrate,
+        audio: false,
+        session: mirror::SCREEN,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: open.display,
+    };
+    start(shared, session, start_opts).await
+}
+
+/// Second screen rotation (A2): `auto`, `portrait` or `landscape`; not
+/// answered, the phone holds it while the view is open.
+pub(crate) async fn pc_orient(shared: &Shared, session: &Session, orientation: &str) -> Result<()> {
+    if !MirrorPcOpen::ORIENTATIONS.contains(&orientation) {
+        return Err(Error::Protocol("invalid second screen orientation".into()));
+    }
+    if !pc_mirror_allowed(shared, &session.peer) {
+        return Err(Error::Denied);
+    }
+    if !shared.we_offer(mirror::PC) {
+        return Err(Error::Unsupported);
+    }
+    if orientation == "auto" {
+        return Ok(());
+    }
+    session
+        .send(Envelope::new(types::MIRROR_ROTATE, &MirrorRotate { landscape: orientation == "landscape" })?)
+        .await
 }
 
 /// Update `stay_awake` and `screen_off` on a phone while mirroring its screen (`session == 0`).
@@ -650,6 +698,55 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             if shared.toggle_on(&peer, TOGGLE) && shared.we_offer(mirror::CAPTURE) {
                 tokio::task::spawn_blocking(move || platform.mirror_rotate_requested(&peer, landscape));
             }
+        }
+        types::MIRROR_PC_OPEN => {
+            // Second screen (A2): the PC opens a phone view of its screen, or a
+            // phone that offers the flow answers such an open.
+            let open: MirrorPcOpen = env.body()?;
+            let reply = if is_local_desktop(shared) {
+                pc_open(shared, session, open).await
+            } else if !shared.we_offer(mirror::PC) {
+                Err(Error::Unsupported)
+            } else if !pc_mirror_allowed(shared, &peer) {
+                Err(Error::Denied)
+            } else {
+                Ok(())
+            };
+            let reply = match reply {
+                Ok(()) => Envelope::empty(types::OK),
+                Err(Error::Denied) => {
+                    Envelope::error(ErrorCode::Denied, "this PC doesn't share its screen with this device")
+                }
+                Err(Error::Unsupported) => {
+                    Envelope::error(ErrorCode::Unsupported, "this device doesn't show a PC's screen")
+                }
+                Err(Error::Protocol(reason)) => Envelope::error(ErrorCode::BadMessage, reason),
+                Err(e) => Envelope::error(ErrorCode::Internal, e.to_string()),
+            };
+            session.send(reply.reply_to(env.id)).await?;
+        }
+        types::MIRROR_PC_ORIENT => {
+            // Second screen rotation (A2).
+            let orient: MirrorPcOrient = env.body()?;
+            let reply = if is_local_desktop(shared) {
+                pc_orient(shared, session, &orient.orientation).await
+            } else if !MirrorPcOrient::is_valid(&orient) {
+                Err(Error::Protocol("invalid second screen orientation".into()))
+            } else {
+                Ok(())
+            };
+            let reply = match reply {
+                Ok(()) => Envelope::empty(types::OK),
+                Err(Error::Denied) => {
+                    Envelope::error(ErrorCode::Denied, "this PC doesn't share its screen with this device")
+                }
+                Err(Error::Unsupported) => {
+                    Envelope::error(ErrorCode::Unsupported, "this device doesn't show a PC's screen")
+                }
+                Err(Error::Protocol(reason)) => Envelope::error(ErrorCode::BadMessage, reason),
+                Err(e) => Envelope::error(ErrorCode::Internal, e.to_string()),
+            };
+            session.send(reply.reply_to(env.id)).await?;
         }
         types::MIRROR_POWER => {
             let power: MirrorPower = env.body()?;
