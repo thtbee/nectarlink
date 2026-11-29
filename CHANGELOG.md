@@ -8,6 +8,10 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Nectar Island on the Mac.** The pill for calls, transfers and new notifications sits just
+  below the menu bar, on every Space, and stays when another app is in front or NectarLink has no
+  window open. It doesn't show over full-screen apps. Thanks to
+  [@farfromrefug](https://github.com/farfromrefug) ([#687](https://github.com/thtbee/nectarlink/pull/687)).
 - **Keep NectarLink out of screen shares.** On Windows, **Hide from screen sharing** in Settings ›
   Storage & Privacy keeps its windows, mirrored phone screens and pop-ups out of screen shares and
   screenshots, while you still see them. Thanks to [@aihehye](https://github.com/aihehye) ([#768](https://github.com/thtbee/nectarlink/pull/768)).
