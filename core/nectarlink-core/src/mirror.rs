@@ -41,7 +41,7 @@ pub(crate) const TOGGLE: &str = "mirroring";
 /// The per-device toggle that allows PC-to-phone reverse mirroring (off by default).
 pub const PC_MIRROR_TOGGLE: &str = "pc_mirror";
 
-pub(crate) fn is_local_desktop(shared: &Shared) -> bool {
+fn is_local_desktop(shared: &Shared) -> bool {
     let local = shared.local.read().unwrap_or_else(|e| e.into_inner());
     matches!(crate::features::role_of(&local.device), Some(crate::features::Role::Desktop))
 }
@@ -602,8 +602,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 crate::media::renew_watch(shared, &peer);
             }
             shared.emit(NodeEvent::Mirroring { device: peer, session: mirroring, on: false });
+            let ordered = mirroring == mirror::SCREEN && platform.ordered_pc_mirror_control();
             let stop = tokio::task::spawn_blocking(move || platform.mirror_stop_requested(&peer, mirroring));
-            if is_local_desktop(shared) {
+            if ordered {
                 // The next start must not be overtaken by this stop.
                 let _ = stop.await;
             }

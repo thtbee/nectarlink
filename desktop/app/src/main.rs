@@ -180,6 +180,10 @@ impl Platform for DesktopPlatform {
     ) -> Result<(), MediaError> {
         win::media_sessions::command(player, action, position)
     }
+    #[cfg(target_os = "linux")]
+    fn ordered_pc_mirror_control(&self) -> bool {
+        pc_mirror::wayland_session()
+    }
     fn mirror_requested(
         &self,
         peer: &nectarlink_core::DeviceId,

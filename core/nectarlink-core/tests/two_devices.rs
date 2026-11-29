@@ -23,6 +23,7 @@ const WAIT: Duration = Duration::from_secs(20);
 type MmsRecord = (Vec<String>, String, Vec<nectarlink_core::SmsAttachment>);
 type RichClipboardRecord = (String, Option<String>, Option<String>);
 type LinuxUnlockPause = (tokio::sync::oneshot::Sender<()>, std::sync::mpsc::Receiver<()>);
+type MirrorStopPause = (tokio::sync::oneshot::Sender<()>, std::sync::mpsc::Receiver<()>);
 
 fn wait_for_linux_biometric(
     pause: &Mutex<Option<LinuxUnlockPause>>,
@@ -65,6 +66,8 @@ struct RecordingPlatform {
     mirror_asks: Mutex<Vec<String>>,
     display_asks: Mutex<Vec<DeviceId>>,
     mirror_reject: std::sync::atomic::AtomicBool,
+    ordered_pc_mirror_control: std::sync::atomic::AtomicBool,
+    mirror_stop_pause: Mutex<Option<MirrorStopPause>>,
     /// Says no computer can be reaching it through adb.
     adb_off: std::sync::atomic::AtomicBool,
     watch_offers: Mutex<Vec<String>>,
@@ -191,6 +194,9 @@ impl Platform for RecordingPlatform {
         self.mirror_asks.lock().unwrap().push(format!("sink {session}"));
         Some(self.screen.clone())
     }
+    fn ordered_pc_mirror_control(&self) -> bool {
+        self.ordered_pc_mirror_control.load(std::sync::atomic::Ordering::Relaxed)
+    }
     fn mirror_requested(
         &self,
         _peer: &nectarlink_core::DeviceId,
@@ -228,6 +234,11 @@ impl Platform for RecordingPlatform {
         Ok(())
     }
     fn mirror_stop_requested(&self, _peer: &nectarlink_core::DeviceId, session: u32) {
+        let pause = self.mirror_stop_pause.lock().unwrap().take();
+        if let Some((started, resume)) = pause {
+            started.send(()).unwrap();
+            resume.recv_timeout(WAIT).expect("test did not resume the mirror stop");
+        }
         self.mirror_asks.lock().unwrap().push(format!("stop {session}"));
     }
     fn mirror_keyframe_requested(&self, _peer: &nectarlink_core::DeviceId, session: u32) {
@@ -7991,6 +8002,79 @@ async fn a_phone_picks_which_of_the_pcs_screens_it_views() {
     pair_qr(&mut other, &mut phone).await;
     let none = with_timeout("no displays", phone.node.mirror_displays(other.node.device_id())).await.unwrap();
     assert!(none.is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn ordered_pc_mirror_control_waits_for_stop_before_restarting() {
+    pc_mirror_stop_with_concurrent_requests(true).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn default_pc_mirror_control_still_acknowledges_a_stop_without_waiting() {
+    pc_mirror_stop_with_concurrent_requests(false).await;
+}
+
+async fn pc_mirror_stop_with_concurrent_requests(ordered: bool) {
+    use nectarlink_core::{
+        MIRROR_CAPTURE, MIRROR_DISPLAYS, MIRROR_SCREEN, MIRROR_VIEW, MirrorStart, PC_MIRROR_TOGGLE,
+    };
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_DISPLAYS]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[MIRROR_VIEW]).await;
+    pc.platform.ordered_pc_mirror_control.store(ordered, std::sync::atomic::Ordering::Relaxed);
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, true).unwrap();
+
+    let options = MirrorStart {
+        max_size: 1280,
+        fps: 30,
+        bitrate: 4_000_000,
+        audio: false,
+        session: MIRROR_SCREEN,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+    };
+    with_timeout("first screen start", phone.node.mirror_start(pc_id, options.clone())).await.unwrap();
+    let (entered, waiting) = tokio::sync::oneshot::channel();
+    let (release, resume) = std::sync::mpsc::channel();
+    *pc.platform.mirror_stop_pause.lock().unwrap() = Some((entered, resume));
+    let stop = tokio::spawn({
+        let node = phone.node.clone();
+        async move { node.mirror_stop(pc_id, MIRROR_SCREEN).await }
+    });
+    with_timeout("stop enters the platform callback", waiting).await.unwrap();
+
+    let mut restart = std::pin::pin!(phone.node.mirror_start(pc_id, options));
+    if ordered {
+        assert!(
+            tokio::time::timeout(Duration::from_millis(100), &mut restart).await.is_err(),
+            "restart must not overtake stop"
+        );
+        assert!(!stop.is_finished(), "OK must wait for the platform to stop");
+        assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280"]);
+        release.send(()).unwrap();
+        with_timeout("restart after stop", &mut restart).await.unwrap();
+        with_timeout("stop reply", stop).await.unwrap();
+        assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280", "stop 0", "start 1280"]);
+    } else {
+        // The old path answers while the callback is still waiting. Offering
+        // mirror.displays (as Windows does) must not select the new path.
+        tokio::time::timeout(Duration::from_secs(5), stop)
+            .await
+            .expect("the default path answers before the stop callback finishes")
+            .unwrap();
+        with_timeout("background restart", &mut restart).await.unwrap();
+        assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280", "start 1280"]);
+        release.send(()).unwrap();
+    }
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -307,7 +307,10 @@ mod imp {
             // Not a session that claims to share with nothing behind it.
             tracing::warn!(error = %e, "can't start sharing this PC's screen");
             cleanup_session(&stop_on_failure);
-            return Err(e.to_string());
+            #[cfg(target_os = "linux")]
+            if use_portal {
+                return Err(e.to_string());
+            }
         }
         Ok(())
     }
@@ -320,12 +323,12 @@ mod imp {
                 && let Some(s) = guard.take()
             {
                 s.stop.store(true, Ordering::SeqCst);
-                Some(s)
+                true
             } else {
-                None
+                false
             }
         };
-        if stopped.is_some() {
+        if stopped {
             win::input::release_held_buttons();
             crate::input_share::leave_remote();
             core_host::host().hub.changed(crate::state::Changes::REMOTE);
@@ -339,15 +342,15 @@ mod imp {
             let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
             if let Some(s) = guard.take() {
                 s.stop.store(true, Ordering::SeqCst);
-                Some(s)
+                Some(s.peer)
             } else {
                 None
             }
         };
-        if let Some(stopped) = stopped {
+        if let Some(peer) = stopped {
             win::input::release_held_buttons();
             crate::input_share::leave_remote();
-            notify_stopped(stopped.peer);
+            notify_stopped(peer);
             core_host::host().hub.changed(crate::state::Changes::REMOTE);
             core_host::refresh_capabilities();
         }
@@ -2925,7 +2928,10 @@ mod imp {
                 }
             }
             let target = pipewire_target(source);
-            let caster = (|| -> anyhow::Result<_> {
+            let caster = {
+                let raw_target = Some(target);
+                #[cfg(linux_gst_nvenc)]
+                let mut raw_target = raw_target;
                 #[cfg(linux_gst_nvenc)]
                 if codec == "h265" && win::gst_nvenc::enabled() {
                     let worker = runtime.block_on(portal.open_remote()).and_then(|remote| {
@@ -2934,16 +2940,17 @@ mod imp {
                     match worker {
                         Ok(worker) => {
                             nvenc = Some(ScreenEncoder::Nvenc(worker));
-                            nvenc_target = Some(target);
-                            return Ok(None);
+                            nvenc_target = raw_target.take();
                         }
                         Err(error) => {
                             tracing::info!(%error, "NVENC worker unavailable; using raw Wayland capture")
                         }
                     }
                 }
-                WaylandScreenCaster::start(runtime, portal, target, dims).map(Some)
-            })()?;
+                raw_target
+                    .map(|target| WaylandScreenCaster::start(runtime, portal, target, dims))
+                    .transpose()?
+            };
             (caster, Some(dims))
         } else {
             (None, None)
@@ -3666,19 +3673,21 @@ mod imp {
     fn cleanup_session(stop: &Arc<AtomicBool>) -> bool {
         let removed = {
             let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-            if guard.as_ref().is_some_and(|s| Arc::ptr_eq(&s.stop, stop)) { guard.take() } else { None }
+            if guard.as_ref().is_some_and(|s| Arc::ptr_eq(&s.stop, stop)) {
+                guard.take().is_some()
+            } else {
+                false
+            }
         };
-        if removed.is_some() {
+        if removed {
             #[cfg(windows)]
             win::input::set_absolute_area(None);
             win::input::release_held_buttons();
             crate::input_share::leave_remote();
             core_host::host().hub.changed(crate::state::Changes::REMOTE);
             core_host::refresh_capabilities();
-            true
-        } else {
-            false
         }
+        removed
     }
 
     #[cfg(test)]

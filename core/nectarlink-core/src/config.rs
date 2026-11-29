@@ -320,6 +320,12 @@ pub trait Platform: Send + Sync + 'static {
         None
     }
 
+    /// Keep PC screen starts and stops in control-stream order. Opt in only
+    /// when the callbacks schedule capture without waiting for user consent.
+    fn ordered_pc_mirror_control(&self) -> bool {
+        false
+    }
+
     /// A PC asked for this phone's screen: ask the user, then (if they
     /// agree) stream it with [`Node::mirror_open`](crate::Node::mirror_open).
     /// Or, with `options.app`, for an app in a window of its own: run it on
