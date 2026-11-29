@@ -225,6 +225,13 @@ pub enum NodeEvent {
         device: DeviceId,
         options: crate::MirrorStart,
     },
+    /// A paired PC asked this phone to view its screen (Second screen, A2):
+    /// the phone opens the view with these options, or shows a notification
+    /// asking to open it when it is in the background.
+    PcScreenRequested {
+        device: DeviceId,
+        open: crate::MirrorPcOpen,
+    },
     /// A paired phone's quick settings state (on connect and on change).
     PhoneToggles {
         device: DeviceId,

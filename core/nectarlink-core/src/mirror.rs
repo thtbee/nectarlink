@@ -710,6 +710,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else if !pc_mirror_allowed(shared, &peer) {
                 Err(Error::Denied)
             } else {
+                // Tell the phone's app to open the Second screen (or show a
+                // notification when it's in the background).
+                shared.emit(NodeEvent::PcScreenRequested { device: peer, open: open.clone() });
                 Ok(())
             };
             let reply = match reply {

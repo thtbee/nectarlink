@@ -377,7 +377,12 @@ mod imp {
     /// The longer side asked of a Second screen, from its mode (B3): `fit`
     /// (the phone's longer side), `native` (the monitor's) or `scaled`
     /// (a percentage of native). Clamped to a sane range.
-    pub(crate) fn second_screen_max_size(mode: &str, phone_long: u32, monitor_long: u32, scale_pct: u32) -> u32 {
+    pub(crate) fn second_screen_max_size(
+        mode: &str,
+        phone_long: u32,
+        monitor_long: u32,
+        scale_pct: u32,
+    ) -> u32 {
         let base = match mode {
             "native" => monitor_long.max(320),
             "scaled" => {

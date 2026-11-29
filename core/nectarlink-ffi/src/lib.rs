@@ -1103,6 +1103,17 @@ pub enum MirrorInputEvent {
         lt: u8,
         rt: u8,
     },
+    /// The pen (Second screen): pressure and tilt.
+    Pen {
+        action: TouchPhase,
+        x: f32,
+        y: f32,
+        pressure: f32,
+        tilt_x: f32,
+        tilt_y: f32,
+        orientation: f32,
+        buttons: u16,
+    },
 }
 
 pub type MirrorInput = MirrorInputEvent;
@@ -1116,6 +1127,7 @@ impl std::fmt::Debug for MirrorInputEvent {
             MirrorInputEvent::Scroll { .. } => f.write_str("Scroll"),
             MirrorInputEvent::Key { key } => write!(f, "Key({key})"),
             MirrorInputEvent::Gamepad { buttons, .. } => write!(f, "Gamepad({buttons:#06x})"),
+            MirrorInputEvent::Pen { action, .. } => write!(f, "Pen({action:?})"),
         }
     }
 }
@@ -1216,6 +1228,22 @@ impl From<core::MirrorInput> for MirrorInputEvent {
             core::MirrorInput::Gamepad { buttons, lx, ly, rx, ry, lt, rt } => {
                 MirrorInputEvent::Gamepad { buttons, lx, ly, rx, ry, lt, rt }
             }
+            core::MirrorInput::Pen { action, x, y, pressure, tilt_x, tilt_y, orientation, buttons } => {
+                MirrorInputEvent::Pen {
+                    action: match action {
+                        core::TouchAction::Down => TouchPhase::Down,
+                        core::TouchAction::Move => TouchPhase::Move,
+                        core::TouchAction::Up => TouchPhase::Up,
+                    },
+                    x,
+                    y,
+                    pressure,
+                    tilt_x,
+                    tilt_y,
+                    orientation,
+                    buttons,
+                }
+            }
         }
     }
 }
@@ -1237,6 +1265,22 @@ impl From<MirrorInputEvent> for core::MirrorInput {
             MirrorInputEvent::Text { text } => core::MirrorInput::Text { text },
             MirrorInputEvent::Gamepad { buttons, lx, ly, rx, ry, lt, rt } => {
                 core::MirrorInput::Gamepad { buttons, lx, ly, rx, ry, lt, rt }
+            }
+            MirrorInputEvent::Pen { action, x, y, pressure, tilt_x, tilt_y, orientation, buttons } => {
+                core::MirrorInput::Pen {
+                    action: match action {
+                        TouchPhase::Down => core::TouchAction::Down,
+                        TouchPhase::Move => core::TouchAction::Move,
+                        TouchPhase::Up => core::TouchAction::Up,
+                    },
+                    x,
+                    y,
+                    pressure,
+                    tilt_x,
+                    tilt_y,
+                    orientation,
+                    buttons,
+                }
             }
         }
     }
@@ -2678,6 +2722,7 @@ impl Event {
             | NodeEvent::CameraCaptureReceived { .. }
             | NodeEvent::CameraCaptureCancelled { .. }
             | NodeEvent::PcMirrorRequested { .. }
+            | NodeEvent::PcScreenRequested { .. }
             // Shown on PCs only.
             | NodeEvent::MirrorNotice { .. }
             // A phone's microphone arrives on PCs only.
