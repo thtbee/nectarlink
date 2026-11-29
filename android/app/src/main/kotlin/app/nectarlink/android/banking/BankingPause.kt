@@ -23,6 +23,8 @@ import androidx.core.content.edit
 import app.nectarlink.android.R
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.mirror.InputService
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -88,6 +90,57 @@ object BankingPause {
         } finally {
             prefs.unregisterOnSharedPreferenceChangeListener(listener)
         }
+    }
+
+    /**
+     * Waits until usage access or settings permission might have changed (AppOps
+     * usage-stats mode change, Elevated state change, banking-apps list change,
+     * or screen return) instead of polling every 15 s while a permission is missing.
+     */
+    internal suspend fun awaitReadyChange(
+        context: Context,
+        screenWake: Channel<Unit>,
+        elevatedChanges: Flow<Unit> = Elevated.changes,
+        elevatedState: Flow<*> = Elevated.state,
+        timeoutMs: Long? = null,
+    ) {
+        val ops = context.getSystemService(AppOpsManager::class.java)
+        val sharedPrefs = prefs(context)
+        var opListener: AppOpsManager.OnOpChangedListener? = null
+        var prefListener: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
+        awaitWakeEvent(
+            ready = { isReady(context) || apps(context).isEmpty() },
+            register = { wake ->
+                if (ops != null) {
+                    val listener = AppOpsManager.OnOpChangedListener { _, _ -> wake() }
+                    if (runCatching {
+                            ops.startWatchingMode(AppOpsManager.OPSTR_GET_USAGE_STATS, context.packageName, listener)
+                        }.onFailure { Log.w(TAG, "usage stats mode watcher failed", it) }.isSuccess
+                    ) {
+                        opListener = listener
+                    }
+                }
+                val watcher = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                    if (key == null || key == APPS) wake()
+                }
+                sharedPrefs.registerOnSharedPreferenceChangeListener(watcher)
+                prefListener = watcher
+            },
+            unregister = {
+                opListener?.let { listener ->
+                    opListener = null
+                    runCatching { ops?.stopWatchingMode(listener) }
+                }
+                prefListener?.let { listener ->
+                    prefListener = null
+                    runCatching { sharedPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+                }
+            },
+            screenWake = screenWake,
+            elevatedChanges = elevatedChanges,
+            elevatedState = elevatedState,
+            timeoutMs = timeoutMs,
+        )
     }
 
     /** The banking apps the user chose, by package. */

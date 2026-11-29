@@ -28,6 +28,7 @@ import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.banking.PauseDecider
 import app.nectarlink.android.banking.awaitScreenWake
 import app.nectarlink.android.banking.bankingPollWaitMs
+import app.nectarlink.android.banking.bankingReadyTimeoutMs
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.ui.MainActivity
@@ -128,11 +129,17 @@ class ConnectionService : LifecycleService() {
                     continue
                 }
                 if (!BankingPause.isReady(context)) {
-                    // Chosen, but a permission is missing: Android doesn't say when it's
-                    // granted, so look again now and then.
+                    // Chosen, but a permission is missing: wait for Usage Access,
+                    // Elevated, a choice change, or a screen return instead of polling,
+                    // with a long screen-on fallback for PC `adb shell pm grant`.
                     foreground = null
                     decider = PauseDecider()
-                    delay(BANKING_IDLE_MS)
+                    val timeoutMs = bankingReadyTimeoutMs(
+                        power?.isInteractive != false,
+                        screenWakeRegistered,
+                        BANKING_READY_FALLBACK_MS,
+                    )
+                    BankingPause.awaitReadyChange(context, screenWake, timeoutMs = timeoutMs)
                     continue
                 }
                 val follow = foreground ?: BankingPause.Foreground(context).also { foreground = it }
@@ -383,8 +390,10 @@ class ConnectionService : LifecycleService() {
         private const val UPDATE_WAKE_MS = 6L * 3600 * 1000
         /** How often to look at the app in front while the screen is on and Pause for banking apps is set up. */
         private const val BANKING_POLL_MS = 800L
-        /** Screen off, or Pause for banking apps is not set up. */
+        /** Screen off while Pause for banking apps is active. */
         private const val BANKING_IDLE_MS = 15_000L
+        /** Screen-on fallback while waiting for a missing banking-pause permission (e.g. `adb shell pm grant`). */
+        private const val BANKING_READY_FALLBACK_MS = 180_000L
         private const val ONGOING_ID = 1
         private const val RINGING_ID = 2
         private const val CHANNEL_CONNECTION = "connection"

@@ -667,6 +667,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Two fewer things wake the phone for nothing.** Pause for banking apps, while it waits for its
+  permissions, and the phone's volume slider on Home no longer check every few seconds; Android tells
+  them when something changes. Thanks to [@aihehye](https://github.com/aihehye) ([#769](https://github.com/thtbee/nectarlink/pull/769)).
 - **On Linux, the main window moves and resizes by its title bar again.** Since Nightly 13, dragging
   the top bar or its top edge did nothing. Thanks to the reporter of
   [#757](https://github.com/thtbee/nectarlink/issues/757).
