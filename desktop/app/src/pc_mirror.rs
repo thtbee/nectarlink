@@ -19,7 +19,7 @@ mod imp {
 
     use nectarlink_core::{DeviceId, KeyMod, MirrorInput, MirrorStart, mirror_keys};
     #[cfg(any(windows, target_os = "linux"))]
-    use nectarlink_core::{MirrorConfig, MirrorSend, PacketKind};
+    use nectarlink_core::{MirrorConfig, MirrorSend, Node, PacketKind};
     #[cfg(windows)]
     use windows::Win32::{
         Foundation::{E_FAIL, E_INVALIDARG, E_NOTIMPL, ERROR_TIMEOUT, POINT, RECT},
@@ -242,11 +242,9 @@ mod imp {
 
     /// Starts or replaces the active PC-to-phone screen mirror stream for `peer`.
     pub fn start(peer: DeviceId, options: MirrorStart) -> Result<(), String> {
-        let stop = Arc::new(AtomicBool::new(false));
-        let force_keyframe = Arc::new(AtomicBool::new(false));
         #[cfg(target_os = "linux")]
         let use_portal = options.watch.is_none() && wayland_session();
-        let previous = {
+        let (previous, stop, force_keyframe) = {
             let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
             #[cfg(target_os = "linux")]
             if use_portal {
@@ -269,7 +267,9 @@ mod imp {
                     node.set_pc_mirror_session_allowed(previous.peer, false);
                 }
             }
-            guard.replace(ActiveSession {
+            let stop = Arc::new(AtomicBool::new(false));
+            let force_keyframe = Arc::new(AtomicBool::new(false));
+            let previous = guard.replace(ActiveSession {
                 peer,
                 stop: Arc::clone(&stop),
                 force_keyframe: Arc::clone(&force_keyframe),
@@ -281,7 +281,8 @@ mod imp {
                 input_portal: None,
                 #[cfg(target_os = "linux")]
                 wayland: use_portal.then(WaylandSelection::default),
-            })
+            });
+            (previous, stop, force_keyframe)
         };
         if let Some(previous) = previous {
             win::input::release_held_buttons();
@@ -2770,10 +2771,10 @@ mod imp {
         stop: Arc<AtomicBool>,
         force_keyframe: Arc<AtomicBool>,
     ) {
-        if core_host::node().is_none() {
+        let Some(node) = core_host::node() else {
             cleanup_session(&stop);
             return;
-        }
+        };
         #[cfg(target_os = "linux")]
         let runtime = &core_host::host().runtime;
         // Dropping the portal's zbus signal stream schedules a Tokio task.
@@ -2781,7 +2782,7 @@ mod imp {
         let _runtime_guard = runtime.enter();
         #[cfg(target_os = "linux")]
         if options.watch.is_none() && wayland_session() {
-            if let Err(error) = run_wayland_session(runtime, peer, options, &stop, &force_keyframe) {
+            if let Err(error) = run_wayland_session(runtime, &node, peer, options, &stop, &force_keyframe) {
                 finish_failed_capture(peer, &stop, &error);
             } else {
                 cleanup_session(&stop);
@@ -2789,6 +2790,7 @@ mod imp {
             return;
         }
         let _ = capture_once(
+            &node,
             peer,
             &options,
             &stop,
@@ -2802,6 +2804,7 @@ mod imp {
     #[cfg(target_os = "linux")]
     fn run_wayland_session(
         runtime: &tokio::runtime::Runtime,
+        node: &Node,
         peer: DeviceId,
         options: MirrorStart,
         stop: &Arc<AtomicBool>,
@@ -2823,13 +2826,14 @@ mod imp {
             &core_host::host().data_dir,
             || stop.load(Ordering::Acquire),
         ))?;
-        let result = share_wayland(peer, options, stop, force_keyframe, &mut portal);
+        let result = share_wayland(node, peer, options, stop, force_keyframe, &mut portal);
         runtime.block_on(portal.close());
         result
     }
 
     #[cfg(target_os = "linux")]
     fn share_wayland(
+        node: &Node,
         peer: DeviceId,
         mut options: MirrorStart,
         stop: &Arc<AtomicBool>,
@@ -2850,7 +2854,7 @@ mod imp {
             }
         }
         while !stop.load(Ordering::Acquire) {
-            let result = capture_once(peer, &options, stop, force_keyframe, Some(portal));
+            let result = capture_once(node, peer, &options, stop, force_keyframe, Some(portal));
             let next = {
                 let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
                 let Some(active) = guard.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)) else {
@@ -2888,15 +2892,13 @@ mod imp {
     type CaptureResult = Result<(), std::convert::Infallible>;
 
     fn capture_once(
+        node: &Node,
         peer: DeviceId,
         options: &MirrorStart,
         stop: &Arc<AtomicBool>,
         force_keyframe: &AtomicBool,
         #[cfg(target_os = "linux")] mut portal: Option<&mut ScreenPortal>,
     ) -> CaptureResult {
-        let Some(node) = core_host::node() else {
-            return Ok(());
-        };
         let runtime = &core_host::host().runtime;
         let fps = options.fps.clamp(10, 60);
         let max_bitrate = options.bitrate.clamp(500_000, 20_000_000);
