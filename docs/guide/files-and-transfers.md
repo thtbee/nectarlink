@@ -106,7 +106,8 @@ To keep a phone folder (such as `DCIM/Camera` or a notes directory) synchronized
 2. Click **Add folder**, pick the folder on the phone (DCIM/Camera, Screenshots, Download and others are one tap away, or type any path such as `WhatsApp/Media`), choose where it goes on the PC, and choose between:
    - **One-way (phone to PC)**: Mirrors new and updated files from the phone folder (and subfolders up to 3 levels deep) into the PC folder without pushing PC changes back to the phone.
    - **Two-way sync**: Synchronizes additions and updates in both directions. If the same file is modified on both devices between syncs, NectarLink preserves both versions by saving a conflict copy rather than overwriting your work.
-3. Every synced file streams to a temporary `.nectarlink.part` file and verifies its byte length and **BLAKE3** hash before replacing the destination file. Click **Sync now** to run all enabled rules immediately, or toggle individual rules on and off.
+3. Deleting a file doesn't carry across unless you turn on **Also remove deleted files** (two-way) or **Also remove from the PC** (phone to PC) for the folder. Then a synced file deleted on one side leaves the other too: the PC's goes to the Recycle Bin, the phone's to its trash where Android has one.
+4. Every synced file streams to a temporary `.nectarlink.part` file and verifies its byte length and **BLAKE3** hash before replacing the destination file. Rules run once a minute. Click **Sync now** to run all enabled rules immediately, or toggle individual rules on and off.
 
 ### LocalSend Compatibility
 
