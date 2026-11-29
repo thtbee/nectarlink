@@ -15,10 +15,8 @@ on:
         type: boolean
         default: false
 
-permissions:
-  contents: write
-  # Which CI runs passed, and what they built.
-  actions: read
+# Each job asks for what it needs; nothing by default.
+permissions: {}
 
 # One nightly at a time, in order; a running one is never cancelled.
 concurrency:
@@ -28,6 +26,9 @@ concurrency:
 jobs:
   plan:
     name: Is a nightly due?
+    permissions:
+      contents: read
+      actions: read  # which CI runs passed, and what they built
     runs-on: ubuntu-latest
     outputs:
       due: ${{ steps.plan.outputs.due }}
@@ -37,10 +38,15 @@ jobs:
       commit: ${{ steps.plan.outputs.commit }}
       previous: ${{ steps.plan.outputs.previous }}
       changes: ${{ steps.plan.outputs.changes }}
+    # Only main makes nightlies.
+    if: github.ref == 'refs/heads/main'
     steps:
-      - uses: actions/checkout@v7
+      # The commit this run started from, which is what the build job checks
+      # out too: the tag and the binaries can't come from different commits
+      # when main moves while it runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
       - id: plan
         env:
@@ -122,6 +128,8 @@ jobs:
 
   build:
     name: Build
+    permissions:
+      contents: read
     needs: plan
     if: needs.plan.outputs.due == 'true'
     uses: ./.github/workflows/build.yml
@@ -133,6 +141,8 @@ jobs:
 
   publish:
     name: Publish the nightly
+    permissions:
+      contents: write  # the release and the feed
     needs: [plan, build]
     runs-on: ubuntu-latest
     env:
@@ -144,11 +154,11 @@ jobs:
       PREVIOUS: ${{ needs.plan.outputs.previous }}
       CHANGES: ${{ needs.plan.outputs.changes }}
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: files
           merge-multiple: true
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: source
           sparse-checkout: .github/scripts

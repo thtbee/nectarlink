@@ -11,8 +11,8 @@ on:
     # Releases only: nightly tags (v1.2.3-nightly.N) are made by nightly.yml.
     tags: ["v*", "!v*-nightly.*"]
 
-permissions:
-  contents: write
+# Each job asks for what it needs; nothing by default.
+permissions: {}
 
 env:
   CARGO_TERM_COLOR: always
@@ -21,11 +21,13 @@ env:
 jobs:
   version:
     name: The tag matches the version
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.check.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - id: check
         run: |
           version=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
@@ -37,6 +39,8 @@ jobs:
 
   build:
     name: Build
+    permissions:
+      contents: read
     needs: version
     uses: ./.github/workflows/build.yml
     with:
@@ -47,14 +51,16 @@ jobs:
 
   publish:
     name: Draft the release
+    permissions:
+      contents: write  # the release and the feed
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: files
           merge-multiple: true
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: source
           sparse-checkout: |
