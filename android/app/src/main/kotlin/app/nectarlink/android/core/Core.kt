@@ -77,6 +77,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -257,6 +258,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private val remoteOps = Channel<suspend (NectarlinkNode) -> Unit>(Channel.UNLIMITED)
 
     private val opsLock = Any()
+    // Guarded by opsLock and cleared when the current core run stops.
+    private var lastPcMirrorRequest: Job? = null
     @Volatile private var isRunning = false
 
     private fun enqueueNotificationOp(op: suspend (NectarlinkNode) -> Unit) {
@@ -732,13 +735,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 synchronized(opsLock) {
                     isRunning = false
                     node = null
+                    runScope = null
+                    lastPcMirrorRequest = null
                     // Drain any pending operations so they don't replay on the next run.
                     while (notificationOps.tryReceive().isSuccess) {}
                     while (remoteOps.tryReceive().isSuccess) {}
                 }
                 startJob = null
                 runJob = null
-                runScope = null
 
                 bluetoothLink.stop()
                 activeNode?.let { shutdownAndCloseNode(it) }
@@ -1326,7 +1330,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         return runCatching { node?.webcamCodecs(pcId) }.getOrNull() ?: listOf("h264")
     }
 
-    /** A PC's screens, the main one first; empty when it only shares its main one (#442). */
+    /** A PC's available screens, default first. A portal can list them only while sharing. */
     suspend fun pcDisplays(pcId: String): List<app.nectarlink.core.PcDisplay> {
         startJob?.join()
         return runCatching { node?.pcDisplays(pcId) }.getOrNull().orEmpty()
@@ -3127,6 +3131,27 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         reliable,
     )
 
+    // Order just the screen requests, so a resumed view cannot overtake its stop
+    // and a slow mirror reply does not hold up remote input.
+    private fun enqueuePcMirrorRequest(op: suspend (NectarlinkNode) -> Unit): Job? =
+        synchronized(opsLock) {
+            val currentRun = runScope ?: return@synchronized null
+            val previous = lastPcMirrorRequest
+            currentRun.launch {
+                previous?.join()
+                startJob?.join()
+                ensureActive()
+                val activeNode = node ?: return@launch
+                try {
+                    op(activeNode)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "PC mirror request failed", e)
+                }
+            }.also { lastPcMirrorRequest = it }
+        }
+
     /**
      * Asks a paired PC to start streaming its desktop screen to this phone (`mirror.start`,
      * session 0), or with [watch], what that PC player plays, with its sound (Play on phone).
@@ -3138,10 +3163,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         bitrate: Int = 4_000_000,
         watch: String? = null,
         display: Int? = null,
-    ) {
+        clearCachedVideo: Boolean = false,
+    ): Job? = enqueuePcMirrorRequest { node ->
         _pcMirrorCaptureFailed.compareAndSet(id, null)
-        command {
-            it.startPcMirror(
+        if (clearCachedVideo) clearPcMirrorVideo(id)
+        try {
+            node.startPcMirror(
                 id,
                 maxSize.coerceIn(320, 1920).toUInt(),
                 fps.coerceIn(10, 60).toUInt(),
@@ -3149,20 +3176,26 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 watch,
                 display?.takeIf { it >= 0 }?.toUInt(),
             )
+        } catch (e: NectarlinkException) {
+            _messages.tryEmit(describe(e))
         }
     }
 
     /** Stops an active PC-to-phone screen mirror session (`mirror.stop`, session 0). */
     fun stopPcMirror(id: String) {
         _pcMirrorCaptureFailed.compareAndSet(id, null)
+        clearPcMirrorVideo(id)
+        enqueuePcMirrorRequest { node ->
+            node.mirrorStop(id, 0u)
+        }
+    }
+
+    private fun clearPcMirrorVideo(id: String) {
         if (_pcMirrorConfig.value?.pcId == id) {
             _pcMirrorConfig.value = null
         }
         if (lastPcMirrorKeyframe?.pcId == id) {
             lastPcMirrorKeyframe = null
-        }
-        scope.launch(Dispatchers.IO) {
-            runCatching { node?.mirrorStop(id, 0u) }
         }
     }
 
