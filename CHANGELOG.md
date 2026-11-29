@@ -667,6 +667,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The dial pad's Call with options stay inside the card.** With two SIMs and WhatsApp, the last
+  option ran past the card's edge; they now wrap onto another line when they don't fit.
 - **Two fewer things wake the phone for nothing.** Pause for banking apps, while it waits for its
   permissions, and the phone's volume slider on Home no longer check every few seconds; Android tells
   them when something changes. Thanks to [@aihehye](https://github.com/aihehye) ([#769](https://github.com/thtbee/nectarlink/pull/769)).
