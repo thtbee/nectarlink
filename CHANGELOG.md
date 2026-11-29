@@ -667,6 +667,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **On Linux, the main window moves and resizes by its title bar again.** Since Nightly 13, dragging
+  the top bar or its top edge did nothing. Thanks to the reporter of
+  [#757](https://github.com/thtbee/nectarlink/issues/757).
 - **The phone uses less battery while its screen is off.** It announces itself on the network every
   5 minutes instead of every 30 seconds then, and still answers the PC at once; overnight, the app
   used about half as much CPU time. Thanks to [@aihehye](https://github.com/aihehye) ([#697](https://github.com/thtbee/nectarlink/pull/697)).
