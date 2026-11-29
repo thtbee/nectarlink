@@ -8,6 +8,10 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Fullscreen for mirror windows.** Press F11, use the toolbar's fullscreen button, or double-click
+  the bars around the picture; Esc leaves it and puts the window back as it was. In fullscreen the
+  toolbar shows when the pointer reaches the top edge. Thanks to
+  [@UmarAlMukhtar](https://github.com/UmarAlMukhtar) ([#724](https://github.com/thtbee/nectarlink/issues/724), [#765](https://github.com/thtbee/nectarlink/pull/765)).
 - **Talk on a phone call through the Mac.** The **On PC** button on a call now works on macOS as
   on Windows: the other party plays on the Mac's sound output, headphones included, and the Mac's
   microphone goes into the call. macOS asks once to let NectarLink use the microphone. Pick the

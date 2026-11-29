@@ -32,6 +32,80 @@ Window {
     minimumHeight: 240
     flags: Qt.Window
 
+    readonly property bool fullscreen: visibility === Window.FullScreen
+    readonly property bool fullscreenGeometry: fullscreen || fullscreenRestoreTimer.running
+    property int lastWindowedVisibility: Window.Windowed
+    property rect boundsBeforeFullscreen: Qt.rect(0, 0, 0, 0)
+
+    onVisibilityChanged: {
+        if (win.visibility === Window.Windowed || win.visibility === Window.Maximized)
+            lastWindowedVisibility = win.visibility
+    }
+
+    function toggleFullscreen() {
+        const wayland = Qt.platform.pluginName.startsWith("wayland")
+        if (fullscreen) {
+            const bounds = boundsBeforeFullscreen
+            fullscreenRestoreTimer.restart()
+            if (wayland) {
+                video.setWindowFullscreen(false)
+            } else if (lastWindowedVisibility === Window.Maximized) {
+                showMaximized()
+            } else {
+                showNormal()
+                if (bounds.width > 0) {
+                    width = bounds.width
+                    height = bounds.height
+                    placeOnScreen(bounds.x, bounds.y, bounds.width, bounds.height)
+                }
+            }
+            return
+        }
+        if (!wayland && Qt.platform.os !== "osx" && visibility === Window.Windowed)
+            boundsBeforeFullscreen = Qt.rect(x, y, width, height)
+        if (info.app && sized)
+            Mirror.saveGeometry(mirrorKey, x, y, width, height)
+        if (wayland)
+            video.setWindowFullscreen(true)
+        else
+            showFullScreen()
+    }
+
+    // The compositor restores geometry asynchronously. Keep that configure
+    // out of the phone's normal window resize and geometry saving paths.
+    Timer {
+        id: fullscreenRestoreTimer
+        interval: resizeTimer.interval
+    }
+    Shortcut {
+        sequence: "F11"
+        enabled: win.fullscreen || win.phase === "showing" && win.sized
+        autoRepeat: false
+        onActivated: win.toggleFullscreen()
+    }
+    Shortcut {
+        sequence: "Escape"
+        enabled: win.fullscreen
+        autoRepeat: false
+        onActivated: win.toggleFullscreen()
+    }
+
+    onFullscreenChanged: {
+        fullscreenToolbarTimer.stop()
+        if (fullscreen) {
+            resizeTimer.stop()
+            screenResizeTimer.stop()
+            moveTimer.stop()
+            settleTimer.stop()
+            resizing = false
+        } else {
+            boundsBeforeFullscreen = Qt.rect(0, 0, 0, 0)
+            fullscreenRestoreTimer.restart()
+        }
+        if (phase === "showing")
+            video.forceActiveFocus()
+    }
+
     // A phone-shaped window the first time a picture arrives (portrait or
     // landscape), within the screen, or restored to where the user left it.
     readonly property size frame: video.frameSize
@@ -56,7 +130,7 @@ Window {
     // The window has the size it's staying at: remember it, and tell the phone.
     function sizeSettled() {
         resizeTimer.stop()
-        if (!info.app || !sized)
+        if (!info.app || !sized || fullscreenGeometry)
             return
         Mirror.saveGeometry(mirrorKey, x, y, width, height)
         if (phase === "showing")
@@ -70,7 +144,7 @@ Window {
     }
 
     function windowResized() {
-        if (!info.app || !sized || !readyForResize)
+        if (!info.app || !sized || !readyForResize || fullscreenGeometry)
             return
         if (flexible) {
             resizing = true
@@ -137,7 +211,7 @@ Window {
     // The app's zoom reaches the phone with a resize; a window that isn't
     // flexible sends one of the size its display already has.
     function applyZoom() {
-        if (flexible)
+        if (flexible && !fullscreenGeometry)
             Mirror.resize(mirrorKey, width, height - strip)
         else if (frame.width > 0)
             Mirror.zoomDisplay(mirrorKey, frame.width, frame.height)
@@ -173,7 +247,7 @@ Window {
         interval: 300
         repeat: false
         onTriggered: {
-            if (win.sized)
+            if (win.sized && !win.fullscreenGeometry)
                 Mirror.saveGeometry(win.mirrorKey, win.x, win.y, win.width, win.height)
         }
     }
@@ -190,7 +264,7 @@ Window {
         onTriggered: {
             if (win.info.app || !win.sized || win.frame.width <= 0)
                 return
-            if (win.visibility === Window.Maximized || win.visibility === Window.FullScreen)
+            if (win.visibility === Window.Maximized || win.fullscreenGeometry)
                 return
             const aspect = win.frame.width / win.frame.height
             const picH = win.height - win.strip
@@ -218,7 +292,7 @@ Window {
     }
 
     onWidthChanged: {
-        if (!sized || !readyForResize)
+        if (!sized || !readyForResize || fullscreenGeometry)
             return
         if (info.app)
             windowResized()
@@ -226,17 +300,17 @@ Window {
             screenResizeTimer.restart()
     }
     onHeightChanged: {
-        if (!sized || !readyForResize)
+        if (!sized || !readyForResize || fullscreenGeometry)
             return
         if (info.app)
             windowResized()
         else
             screenResizeTimer.restart()
     }
-    onXChanged: if (sized && readyForResize) moveTimer.restart()
-    onYChanged: if (sized && readyForResize) moveTimer.restart()
+    onXChanged: if (sized && readyForResize && !fullscreenGeometry) moveTimer.restart()
+    onYChanged: if (sized && readyForResize && !fullscreenGeometry) moveTimer.restart()
     onPhaseChanged: {
-        if (phase === "showing" && info.app && sized)
+        if (phase === "showing" && info.app && sized && !fullscreenGeometry)
             resizeTimer.restart()
         // Typing goes to the picture again, not to the hidden Try again button.
         if (phase === "showing")
@@ -288,7 +362,7 @@ Window {
             return
         }
         // Keep the outer window fixed when the picture rotates in these states.
-        if (sized && (visibility === Window.Maximized || visibility === Window.FullScreen))
+        if (sized && (visibility === Window.Maximized || fullscreenGeometry))
             return
         // An app that only runs one way up turned the phone's display (#126):
         // the window takes the app's shape, and its usual resize tells the
@@ -350,14 +424,14 @@ Window {
     // The toolbar's own strip above or below the picture, when it has one
     // (#549): room for it, and for the navigation keys under it when the
     // window is too narrow for them beside it. The window is that much taller.
-    readonly property real strip: Preferences.mirrorToolbarOutside && !Preferences.hideMirrorToolbar
+    readonly property real strip: !fullscreen && Preferences.mirrorToolbarOutside && !Preferences.hideMirrorToolbar
         ? (!info.app && !navPill.besideToolbar ? 96 : 52) : 0
     property real lastStrip: 0
     Component.onCompleted: lastStrip = strip
     onStripChanged: {
         const grew = strip - lastStrip
         lastStrip = strip
-        if (sized && visibility !== Window.Maximized && visibility !== Window.FullScreen)
+        if (sized && visibility !== Window.Maximized && !fullscreenGeometry)
             height = Math.max(minimumHeight, height + grew)
     }
 
@@ -370,7 +444,7 @@ Window {
     }
 
     onClosing: {
-        if (info.app && sized)
+        if (info.app && sized && !fullscreenGeometry)
             Mirror.saveGeometry(mirrorKey, x, y, width, height)
         Mirror.stop(mirrorKey)
     }
@@ -477,6 +551,9 @@ Window {
             }
             onPressed: (mouse) => {
                 video.forceActiveFocus()
+                const p = video.at(mouse.x, mouse.y)
+                if (mouse.button === Qt.LeftButton && !p.inside)
+                    return
                 if (win.zooming)
                     return
                 if (!win.canControl) {
@@ -485,7 +562,6 @@ Window {
                     Mirror.requestControl(win.mirrorKey)
                     return
                 }
-                const p = video.at(mouse.x, mouse.y)
                 if (mouse.button === Qt.RightButton && !Preferences.rightClickLongPress) {
                     Mirror.press(win.mirrorKey, "back")
                     return
@@ -498,6 +574,13 @@ Window {
                 if (!p.inside) return
                 down = true
                 Mirror.touch(win.mirrorKey, "down", p.x, p.y)
+            }
+            onDoubleClicked: (mouse) => {
+                // Preserve the second phone tap when this is a double-click on the picture.
+                mouse.accepted = mouse.button === Qt.LeftButton && win.sized
+                    && win.frame.width > 0 && !video.at(mouse.x, mouse.y).inside
+                if (mouse.accepted)
+                    win.toggleFullscreen()
             }
             onPositionChanged: (mouse) => {
                 if (!down || !win.canControl) return
@@ -556,7 +639,8 @@ Window {
                 event.accepted = true
                 return
             }
-            if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_T) {
+            if (!win.fullscreen && (event.modifiers & Qt.ControlModifier)
+                    && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_T) {
                 win.setToolbarHidden(!Preferences.hideMirrorToolbar)
                 event.accepted = true
                 return
@@ -719,16 +803,28 @@ Window {
         interval: 1800
         repeat: false
     }
+    Timer {
+        id: fullscreenToolbarTimer
+        interval: 600
+    }
+    readonly property bool fullscreenToolbarHovered: fullscreen
+        && (topZoneHover.hovered || toolbarHover.hovered || navHover.hovered)
+    onFullscreenToolbarHoveredChanged: {
+        if (fullscreenToolbarHovered)
+            fullscreenToolbarTimer.stop()
+        else if (fullscreen)
+            fullscreenToolbarTimer.restart()
+    }
     // The toolbar sits in a corner of the window, top right unless it was
     // dragged by its grip to another one: off the app's own buttons (#340).
-    readonly property bool toolbarBottom: Preferences.mirrorToolbarBottom
+    readonly property bool toolbarBottom: !fullscreen && Preferences.mirrorToolbarBottom
     readonly property bool toolbarLeft: Preferences.mirrorToolbarLeft
     // Hovering this strip along the toolbar's edge shows it.
     Item {
         anchors.left: parent.left
         anchors.right: parent.right
         y: win.toolbarBottom ? parent.height - height : 0
-        height: navPill.visible && !navPill.besideToolbar ? 104 : 56
+        height: win.fullscreen ? 8 : navPill.visible && !navPill.besideToolbar ? 104 : 56
         HoverHandler { id: topZoneHover }
     }
     // The strip the toolbar has to itself (#549).
@@ -754,13 +850,16 @@ Window {
         height: toolbarRow.height + 6
         radius: 20
         color: Qt.rgba(0, 0, 0, 0.68)
-        visible: win.phase === "showing" && video.frameSize.width > 0 && !Preferences.hideMirrorToolbar
+        visible: win.phase === "showing" && video.frameSize.width > 0
+            && (win.fullscreen ? win.fullscreenToolbarHovered || fullscreenToolbarTimer.running
+                              : !Preferences.hideMirrorToolbar)
         readonly property bool toolbarHasFocus: flexibleBtn.activeFocus || lockBtn.activeFocus || copyShotBtn.activeFocus || saveShotBtn.activeFocus
             || recordBtn.activeFocus || stayAwakeBtn.activeFocus || screenOffBtn.activeFocus || rotateBtn.activeFocus || soundBtn.activeFocus
             || backBtn.activeFocus || homeBtn.activeFocus || recentsBtn.activeFocus || hideToolbarBtn.activeFocus
+            || fullscreenBtn.activeFocus
         // Only while it's wanted: it sits over the app's own top bar (#340).
         // Recording and a dark phone screen show in the window's title instead.
-        opacity: win.strip > 0 || topZoneHover.hovered || toolbarHover.hovered || navHover.hovered || toolbarWakeTimer.running
+        opacity: win.fullscreen || win.strip > 0 || topZoneHover.hovered || toolbarHover.hovered || navHover.hovered || toolbarWakeTimer.running
             || toolbarHasFocus || gripDrag.active ? 1 : 0
         Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
 
@@ -798,6 +897,7 @@ Window {
 
             Item {
                 id: gripHandle
+                visible: !win.fullscreen
                 width: 20
                 height: 34
                 Accessible.role: Accessible.Grip
@@ -911,10 +1011,18 @@ Window {
             }
             IconButton {
                 id: pinBtn
+                visible: !win.fullscreen
                 iconPath: Icons.pin
                 iconColor: win.staysOnTop ? Theme.primary : "white"
                 label: win.staysOnTop ? qsTr("Don't keep on top") : qsTr("Keep on top")
                 onClicked: toggleStayOnTop()
+            }
+            IconButton {
+                id: fullscreenBtn
+                iconPath: Icons.resize
+                iconColor: "white"
+                label: win.fullscreen ? qsTr("Exit fullscreen (F11)") : qsTr("Enter fullscreen (F11)")
+                onClicked: win.toggleFullscreen()
             }
             IconButton {
                 id: soundBtn
@@ -927,6 +1035,7 @@ Window {
             }
             IconButton {
                 id: hideToolbarBtn
+                visible: !win.fullscreen
                 iconPath: Icons.eyeOff
                 iconColor: "white"
                 label: qsTr("Hide the toolbar (Ctrl+Shift+T)")
@@ -967,7 +1076,8 @@ Window {
                 id: backBtn
                 iconPath: Icons.back
                 iconColor: "white"
-                label: Preferences.rightClickLongPress ? qsTr("Back (Esc)") : qsTr("Back (right-click)")
+                label: !Preferences.rightClickLongPress ? qsTr("Back (right-click)")
+                    : win.fullscreen ? qsTr("Back") : qsTr("Back (Esc)")
                 onClicked: Mirror.press(win.mirrorKey, "back")
             }
             IconButton {

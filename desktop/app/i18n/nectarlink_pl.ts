@@ -7604,6 +7604,16 @@ Wymagania
         <translation>Obróć telefon do poziomu</translation>
     </message>
     <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Enter fullscreen (F11)</source>
+        <translation>Włącz tryb pełnoekranowy (F11)</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Exit fullscreen (F11)</source>
+        <translation>Wyłącz tryb pełnoekranowy (F11)</translation>
+    </message>
+    <message>
         <location filename="../qml/MirrorWindow.qml" line="884"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>Ukryj pasek narzędzi (Ctrl+Shift+T)</translation>
@@ -7652,6 +7662,11 @@ Wymagania
         <location filename="../qml/MirrorWindow.qml" line="877"/>
         <source>Play the sound on the phone</source>
         <translation>Odtwarzaj dźwięk na telefonie</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1080"/>
+        <source>Back</source>
+        <translation>Wstecz</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="922"/>

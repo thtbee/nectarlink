@@ -546,6 +546,15 @@ void VideoView::setKeepShape(bool on)
     emit keepShapeChanged();
 }
 
+void VideoView::setWindowFullscreen(bool enabled)
+{
+    if (auto *win = window()) {
+        auto states = win->windowStates();
+        states.setFlag(Qt::WindowFullScreen, enabled);
+        win->setWindowStates(states);
+    }
+}
+
 bool VideoView::nativeEventFilter(const QByteArray &eventType, void *message, qintptr *result)
 {
 #ifdef _WIN32
