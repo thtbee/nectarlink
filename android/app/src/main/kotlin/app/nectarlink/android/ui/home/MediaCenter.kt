@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.home
 
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.AudioManager
@@ -32,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -51,6 +54,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.media.PcMedia
 import app.nectarlink.android.media.PhoneMedia
@@ -346,14 +350,30 @@ private fun PcVolume(
 @Composable
 private fun PhoneVolume() {
     val context = LocalContext.current
-    val audio = remember { context.getSystemService(AudioManager::class.java) }
-    val max = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
-    var volume by remember { mutableFloatStateOf(audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()) }
-    // Picks up the volume keys and other apps between recompositions.
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1_000)
-            volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()
+    val audio = remember(context) { context.getSystemService(AudioManager::class.java) }
+    val max = remember(audio) { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
+    var volume by remember(audio) { mutableFloatStateOf(audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()) }
+    // Picks up the volume keys and other apps without polling.
+    DisposableEffect(context, audio) {
+        volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context, intent: Intent) {
+                val stream = intent.getIntExtra(EXTRA_VOLUME_STREAM_TYPE, -1)
+                if (isMusicVolumeChange(intent.action, stream)) {
+                    volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()
+                }
+            }
+        }
+        val registered = runCatching {
+            ContextCompat.registerReceiver(
+                context,
+                receiver,
+                IntentFilter(VOLUME_CHANGED_ACTION),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }.isSuccess
+        onDispose {
+            if (registered) runCatching { context.unregisterReceiver(receiver) }
         }
     }
     val label = stringResource(R.string.media_center_phone_volume)
@@ -387,3 +407,9 @@ private fun pickOutput(context: Context) {
         }
     }
 }
+
+internal fun isMusicVolumeChange(action: String?, streamType: Int): Boolean =
+    action == VOLUME_CHANGED_ACTION && (streamType == -1 || streamType == AudioManager.STREAM_MUSIC)
+
+internal const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
+private const val EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"

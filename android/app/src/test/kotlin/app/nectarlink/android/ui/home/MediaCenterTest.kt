@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.home
 
+import android.media.AudioManager
 import app.nectarlink.android.media.PcMedia
 import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.core.MediaAction
 import app.nectarlink.core.MediaPlayer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MediaCenterTest {
@@ -41,5 +44,14 @@ class MediaCenterTest {
     @Test
     fun nothingPlayingIsNothingToShow() {
         assertEquals(emptyList<MediaEntry>(), mediaEntries(emptyList(), PhoneMedia.Players(emptyList(), 0), emptyMap()))
+    }
+
+    @Test
+    fun volumeBroadcastFilterMatchesOnlyMusicStreamOrMissingStream() {
+        assertTrue(isMusicVolumeChange(VOLUME_CHANGED_ACTION, AudioManager.STREAM_MUSIC))
+        assertTrue(isMusicVolumeChange(VOLUME_CHANGED_ACTION, -1))
+        assertFalse(isMusicVolumeChange(VOLUME_CHANGED_ACTION, AudioManager.STREAM_RING))
+        assertFalse(isMusicVolumeChange("android.intent.action.OTHER", AudioManager.STREAM_MUSIC))
+        assertFalse(isMusicVolumeChange(null, AudioManager.STREAM_MUSIC))
     }
 }
