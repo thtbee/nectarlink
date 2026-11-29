@@ -9627,6 +9627,16 @@ Qué necesitas
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3789"/>
+        <source>Hide from screen sharing</source>
+        <translation>Ocultar al compartir pantalla</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3790"/>
+        <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
+        <translation>Las ventanas de NectarLink, las pantallas reflejadas y las ventanas emergentes no aparecen al compartir pantalla ni en capturas.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="96"/>
         <source>Appearance</source>
         <translation>Apariencia</translation>

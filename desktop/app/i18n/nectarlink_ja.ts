@@ -9612,6 +9612,16 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3789"/>
+        <source>Hide from screen sharing</source>
+        <translation>画面共有で非表示にする</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3790"/>
+        <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
+        <translation>NectarLink のウィンドウ、ミラーリング画面、ポップアップを画面共有やスクリーンショットに映さないようにします。</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="96"/>
         <source>Appearance</source>
         <translation>外観</translation>

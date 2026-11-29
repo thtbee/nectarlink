@@ -8,6 +8,9 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Keep NectarLink out of screen shares.** On Windows, **Hide from screen sharing** in Settings ›
+  Storage & Privacy keeps its windows, mirrored phone screens and pop-ups out of screen shares and
+  screenshots, while you still see them. Thanks to [@aihehye](https://github.com/aihehye) ([#768](https://github.com/thtbee/nectarlink/pull/768)).
 - **Fullscreen for mirror windows.** Press F11, use the toolbar's fullscreen button, or double-click
   the bars around the picture; Esc leaves it and puts the window back as it was. In fullscreen the
   toolbar shows when the pointer reaches the top edge. Thanks to

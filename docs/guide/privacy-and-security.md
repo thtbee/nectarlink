@@ -124,3 +124,7 @@ All cached data stays inside your local profile directory (`%LOCALAPPDATA%\Necta
 | **Media Artwork Lookup** | Extracted from the local media session (Windows GSMTC, Linux MPRIS or Android `MediaSession`) and cached locally on disk. | Local session cache |
 
 You can clear any individual store or click **Clear everything...** at any time in **Settings › Storage & Privacy** on the PC or **Settings › Features & Data › Data & storage** on Android.
+
+## 8. Keeping NectarLink Out of Screen Shares
+
+On Windows 10 version 2004 and newer, **Settings › Storage & Privacy › Hide from screen sharing** (off by default) keeps NectarLink's windows, mirrored phone screens, app windows and pop-ups out of screen shares, recordings and screenshots, while you still see them on your monitor. Zoom, Teams, Meet, Discord and OBS then show nothing where those windows are. It covers sharing the PC's screen with your phone too: NectarLink's own windows stay dark there.
