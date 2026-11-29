@@ -667,6 +667,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The phone uses less battery while its screen is off.** It announces itself on the network every
+  5 minutes instead of every 30 seconds then, and still answers the PC at once; overnight, the app
+  used about half as much CPU time. Thanks to [@aihehye](https://github.com/aihehye) ([#697](https://github.com/thtbee/nectarlink/pull/697)).
 - **The phone app shows what went wrong when its core can't start,** instead of closing at every
   launch.
 - **The shared update folder can't be turned against the PC.** On an install for all users, a
