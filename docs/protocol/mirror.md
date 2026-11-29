@@ -158,6 +158,7 @@ t = "mirror.input"   b = { type: "touch", action: "down" | "move" | "up", x: flo
                    | { type: "key", key: text }
                    | { type: "text", text: text }
                    | { type: "gamepad", buttons: uint, lx: int, ly: int, rx: int, ry: int, lt: uint, rt: uint }
+                   | { type: "pen", action: "down" | "move" | "up", x: float, y: float, pressure: float, tilt_x: float, tilt_y: float, orientation: float, buttons: uint }
 ```
 
 Sent by the PC, not answered (input is only worth it right away), and
@@ -193,6 +194,12 @@ bottom), so they hold at any size and rotation.
   `lt` and `rt` are unsigned 8-bit trigger axes (`0..=255`). At Elevated,
   the phone injects matching `KeyEvent` (`SOURCE_GAMEPAD`) and `MotionEvent`
   (`SOURCE_JOYSTICK`) inputs on the target display.
+- `pen`: the stylus on the Second screen (A3). `action` is `down` / `move` /
+  `up`, `x` and `y` the point as a fraction of the screen, `pressure` 0 to 1,
+  `tilt_x` / `tilt_y` in degrees -90 to 90 (tilt against the two pen axes),
+  `orientation` in degrees 0 to 360, `buttons` a bitmask. At Elevated the PC
+  injects a pen pointer; at Assist it falls back to the finger. Phones and
+  PCs from before this drop the variant.
 
 The Windows app maps the left button to a finger, right-click to Back,
 middle-click to Home, Ctrl+C to syncing the phone's clipboard back to the PC,

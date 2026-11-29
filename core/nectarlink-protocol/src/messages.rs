@@ -1877,6 +1877,17 @@ pub enum MirrorInput {
     Text { text: String },
     /// Gamepad controller state (XInput-style buttons bitmask, stick axes, and triggers).
     Gamepad { buttons: u16, lx: i16, ly: i16, rx: i16, ry: i16, lt: u8, rt: u8 },
+    /// The pen: down / move / up with pressure and tilt (Second screen, A3).
+    Pen {
+        action: TouchAction,
+        x: f32,
+        y: f32,
+        pressure: f32,
+        tilt_x: f32,
+        tilt_y: f32,
+        orientation: f32,
+        buttons: u16,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1960,6 +1971,7 @@ impl std::fmt::Debug for MirrorInput {
             MirrorInput::Key { key } => write!(f, "Key({key})"),
             MirrorInput::Text { text } => write!(f, "Text({} bytes)", text.len()),
             MirrorInput::Gamepad { buttons, .. } => write!(f, "Gamepad({buttons:#06x})"),
+            MirrorInput::Pen { action, .. } => write!(f, "Pen({action:?})"),
         }
     }
 }
@@ -1980,6 +1992,22 @@ impl MirrorInput {
             MirrorInput::Key { key } => mirror_keys::ALL.contains(&key.as_str()),
             MirrorInput::Text { text } => !text.is_empty() && text.len() <= mirror::MAX_TEXT_BYTES,
             MirrorInput::Gamepad { .. } => true,
+            MirrorInput::Pen { action, x, y, pressure, tilt_x, tilt_y, orientation, buttons: _ } => {
+                let pen = *action == TouchAction::Down
+                    || *action == TouchAction::Move
+                    || *action == TouchAction::Up;
+                (0.0..=1.0).contains(x)
+                    && (0.0..=1.0).contains(y)
+                    && pen
+                    && pressure.is_finite()
+                    && (0.0..=1.0).contains(pressure)
+                    && tilt_x.is_finite()
+                    && tilt_y.is_finite()
+                    && (-90.0..=90.0).contains(tilt_x)
+                    && (-90.0..=90.0).contains(tilt_y)
+                    && orientation.is_finite()
+                    && (0.0..=360.0).contains(orientation)
+            }
         }
     }
 }
@@ -6391,6 +6419,44 @@ name"
         }
         assert!(!MirrorInput::Text { text: String::new() }.is_valid());
         assert!(!format!("{:?}", MirrorInput::Text { text: "secret".into() }).contains("secret"));
+        let pen = MirrorInput::Pen {
+            action: TouchAction::Down,
+            x: 0.5,
+            y: 0.5,
+            pressure: 0.75,
+            tilt_x: 10.0,
+            tilt_y: -5.0,
+            orientation: 45.0,
+            buttons: 3,
+        };
+        assert!(pen.is_valid());
+        assert_eq!(Envelope::new(types::MIRROR_INPUT, &pen).unwrap().body::<MirrorInput>().unwrap(), pen);
+        assert!(
+            !MirrorInput::Pen {
+                action: TouchAction::Up,
+                x: 2.0,
+                y: 0.5,
+                pressure: 2.0,
+                tilt_x: 0.0,
+                tilt_y: 0.0,
+                orientation: 0.0,
+                buttons: 0
+            }
+            .is_valid()
+        );
+        assert!(
+            !MirrorInput::Pen {
+                action: TouchAction::Up,
+                x: 0.5,
+                y: 0.5,
+                pressure: 0.5,
+                tilt_x: 91.0,
+                tilt_y: 0.0,
+                orientation: 0.0,
+                buttons: 0
+            }
+            .is_valid()
+        );
     }
 
     #[test]
