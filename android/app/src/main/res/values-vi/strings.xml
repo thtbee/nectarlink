@@ -104,8 +104,6 @@
 <string name="elevated_not_paired">Điện thoại đã quên ghép nối của NectarLink. Hãy thiết lập lại.</string>
 <string name="elevated_start_with">Khởi động bằng</string>
 <string name="elevated_method_wireless">Không dây</string>
-<string name="elevated_method_shizuku" translatable="false">Shizuku</string>
-<string name="elevated_method_root" translatable="false">Root</string>
 <string name="elevated_set_up">Thiết lập</string>
 <string name="elevated_root_hint">Điện thoại này đã root, nên Elevated có thể khởi động qua root: không cần ghép nối, và nó tự quay lại sau khi khởi động lại hoặc rời Wi-Fi. Nó có cùng quyền như khi dùng Gỡ lỗi không dây.</string>
 <string name="elevated_running_root">Bật, qua root: chuột và bàn phím của PC hoạt động như màn hình cảm ứng và bàn phím thật.</string>
@@ -880,7 +878,6 @@
 <string name="walkthrough_perm_action_manage">Quản lý</string>
 <string name="walkthrough_perm_action_next">Tiếp</string>
 <string name="walkthrough_perm_dot_desc">%1$s, %2$s</string>
-<string name="walkthrough_perm_pill_number" translatable="false">%1$d</string>
 <string name="walkthrough_perm_notif_title">Thông báo</string>
 <string name="walkthrough_perm_notif_does">Xem, bỏ qua và trả lời thông báo điện thoại, và điều khiển media trên PC của bạn.</string>
 <string name="walkthrough_perm_notif_requires">Android yêu cầu quyền Truy cập thông báo và quyền thông báo.</string>

@@ -107,8 +107,6 @@
     <string name="elevated_not_paired">Telefon zapomniał parowanie z NectarLink. Skonfiguruj je ponownie.</string>
     <string name="elevated_start_with">Uruchom przez</string>
     <string name="elevated_method_wireless">Połączenie bezprzewodowe</string>
-    <string name="elevated_method_shizuku" translatable="false">Shizuku</string>
-    <string name="elevated_method_root" translatable="false">Root</string>
     <string name="elevated_set_up">Skonfiguruj</string>
     <string name="elevated_root_hint">Ten telefon ma dostęp root, więc tryb Elevated można uruchomić przez root: bez parowania, z automatycznym przywracaniem po ponownym uruchomieniu telefonu lub poza zasięgiem Wi-Fi. Zapewnia te same uprawnienia co debugowanie bezprzewodowe.</string>
     <string name="elevated_running_root">Włączone przez root: mysz i klawiatura komputera działają jak prawdziwy ekran dotykowy i klawiatura.</string>
@@ -925,7 +923,6 @@
     <string name="walkthrough_perm_action_manage">Zarządzaj</string>
     <string name="walkthrough_perm_action_next">Dalej</string>
     <string name="walkthrough_perm_dot_desc">%1$s, %2$s</string>
-    <string name="walkthrough_perm_pill_number" translatable="false">%1$d</string>
 
     <string name="walkthrough_perm_notif_title">Powiadomienia</string>
     <string name="walkthrough_perm_notif_does">Przeglądaj powiadomienia z telefonu, odrzucaj je i odpowiadaj na nie oraz steruj multimediami na komputerze.</string>
