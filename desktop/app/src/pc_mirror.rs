@@ -87,6 +87,16 @@ mod imp {
     #[cfg(any(windows, target_os = "linux"))]
     const FIND_WINDOW: Duration = Duration::from_secs(5);
 
+    /// The frame rate a Second screen is asked for at most: 120 fps, when the
+    /// encoder, the codec level and the phone all hold (decision D4).
+    #[cfg(any(windows, target_os = "linux"))]
+    const SECOND_SCREEN_MAX_FPS: u32 = 120;
+
+    /// The frame rate a Second screen falls back to when the encoder refuses
+    /// the frame rate asked for (decision D4).
+    #[cfg(any(windows, target_os = "linux"))]
+    const SECOND_SCREEN_FALLBACK_FPS: u32 = 60;
+
     /// The lowest bitrate the stream backs off to on a slow link (encoders
     /// go no lower).
     #[cfg(any(windows, target_os = "linux"))]
@@ -300,6 +310,9 @@ mod imp {
             MirrorInput::Touch { action, x, y } => {
                 win::input::mirror_touch(action, x, y);
             }
+            MirrorInput::Pen { action, x, y, pressure, tilt_x, tilt_y, orientation, buttons } => {
+                win::input::mirror_pen(action, x, y, pressure, tilt_x, tilt_y, orientation, buttons);
+            }
             MirrorInput::Scroll { x, y, dx, dy } => {
                 win::input::move_absolute(x, y);
                 win::input::scroll(dx, dy);
@@ -349,7 +362,9 @@ mod imp {
 
     /// Computes target encoder dimensions (multiples of 16) fitting within `max_size`.
     pub(crate) fn target_dimensions(src_w: u32, src_h: u32, max_size: u32) -> (u32, u32) {
-        let max_edge = max_size.clamp(320, 1920) as f64;
+        // The longest side asked for, at most 3840 px (the encoder level and the
+        // phone holding it are checked when the stream starts).
+        let max_edge = max_size.clamp(320, 3840) as f64;
         let sw = src_w.max(64) as f64;
         let sh = src_h.max(64) as f64;
         let longest = sw.max(sh);
@@ -357,6 +372,21 @@ mod imp {
         let w = (((sw * scale).round() as u32) / 16).max(4) * 16;
         let h = (((sh * scale).round() as u32) / 16).max(4) * 16;
         (w, h)
+    }
+
+    /// The longer side asked of a Second screen, from its mode (B3): `fit`
+    /// (the phone's longer side), `native` (the monitor's) or `scaled`
+    /// (a percentage of native). Clamped to a sane range.
+    pub(crate) fn second_screen_max_size(mode: &str, phone_long: u32, monitor_long: u32, scale_pct: u32) -> u32 {
+        let base = match mode {
+            "native" => monitor_long.max(320),
+            "scaled" => {
+                let pct = scale_pct.clamp(25, 400) as u64;
+                (monitor_long.max(320) as u64 * pct / 100) as u32
+            }
+            _ => phone_long.max(320), // "fit" and anything unknown
+        };
+        base.clamp(320, 3840)
     }
 
     /// Converts a top-down 32-bit BGRA image (`width * height * 4` bytes) into
@@ -2635,7 +2665,7 @@ mod imp {
             return;
         };
         let runtime = &core_host::host().runtime;
-        let fps = options.fps.clamp(10, 60);
+        let mut fps = options.fps.clamp(10, SECOND_SCREEN_MAX_FPS);
         let max_bitrate = options.bitrate.clamp(500_000, 20_000_000);
         let mut codec = if node.mirror_codecs(peer).is_ok_and(|codecs| codecs.iter().any(|c| c == "h265")) {
             "h265".to_owned()
@@ -2752,8 +2782,8 @@ mod imp {
         // Lowered when the link can't keep up (frames dropped to hold the delay down),
         // raised back once it has been clean for a while.
         let mut bitrate = max_bitrate;
-        let frame_interval = Duration::from_micros(1_000_000 / u64::from(fps));
-        let dur_hns = (10_000_000 / u64::from(fps)) as i64;
+        let mut frame_interval = Duration::from_micros(1_000_000 / u64::from(fps));
+        let mut dur_hns = (10_000_000 / u64::from(fps)) as i64;
 
         let mut bgra = Vec::new();
         let mut nv12 = Vec::new();
@@ -3006,6 +3036,20 @@ mod imp {
                         if wayland.is_some() {
                             capture_failed =
                                 Some(anyhow::anyhow!("couldn't initialize the video encoder: {e}"));
+                        }
+                        if fps > SECOND_SCREEN_FALLBACK_FPS && wayland.is_none() {
+                            // The encoder refused the frame rate asked for (or the codec
+                            // level behind it): fall back to 60 fps and keep the Second
+                            // screen streaming instead of dropping it.
+                            tracing::info!(
+                                codec,
+                                "PC mirror encoder refused {fps} fps; falling back to {SECOND_SCREEN_FALLBACK_FPS}"
+                            );
+                            fps = SECOND_SCREEN_FALLBACK_FPS;
+                            frame_interval = Duration::from_micros(1_000_000 / u64::from(fps));
+                            dur_hns = (10_000_000 / u64::from(fps)) as i64;
+                            encoder = None;
+                            continue;
                         }
                         break;
                     }

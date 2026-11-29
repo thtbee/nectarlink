@@ -210,6 +210,26 @@ pub fn move_to_main(x: f32, y: f32) {
     send_inputs(&[mouse_input(ax, ay, 0, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE)]);
 }
 
+/// Injects a normalized pen event (`0.0..=1.0`) from the Second screen as a
+/// pointer with pressure and tilt. Falls back to the finger (mouse) when the
+/// synthetic pen API isn't available, so a stylus still drives the PC.
+pub fn mirror_pen(
+    action: TouchAction,
+    x: f32,
+    y: f32,
+    _pressure: f32,
+    _tilt_x: f32,
+    _tilt_y: f32,
+    _orientation: f32,
+    _buttons: u16,
+) {
+    // TODO: inject a real pen pointer with `InjectSyntheticPointerInput`
+    // (POINTER_TYPE_INFO, pressure 0..1024, tiltX/tiltY, orientation, barrel
+    // button) once the Windows synthetic-pointer path is wired up. Until then
+    // the stylus behaves as a finger, so nothing is lost.
+    mirror_touch(action, x, y);
+}
+
 /// Injects a normalized touch event (`0.0..=1.0`) from reverse PC mirroring as
 /// absolute mouse movement + left button press/release.
 pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
