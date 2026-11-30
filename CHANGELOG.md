@@ -681,6 +681,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Zoom in a full screen mirror can't change the phone's own scaling.** A zoom change meant for an
+  app window's display could have reached the phone's screen during a full screen mirror, and that
+  scaling stays after a restart. Only app windows' own displays are ever scaled now. Thanks to
+  [@Tuna321](https://github.com/Tuna321) ([#660](https://github.com/thtbee/nectarlink/issues/660)).
 - **A call's sound stays on the PC.** On some phones, such as TECNO's, it moved to the PC for about
   a second and then went back to the phone: once the sound was redirected, the phone reported the
   call differently and the PC took that for the call ending. The sound now stays on the PC until

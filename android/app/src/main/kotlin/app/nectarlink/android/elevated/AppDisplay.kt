@@ -95,7 +95,7 @@ class AppDisplay(
                     // Only the density (the PC's zoom): the picture's size
                     // stays, so the encoder does too, and nothing restarts.
                     made.resize(curW, curH, newDpi)
-                    forceDensity(displayId, newDpi)
+                    forceDensity(fullScreen, displayId, newDpi)
                     curDpi = newDpi
                     size = Triple(curW, curH, curDpi)
                     continue
@@ -119,7 +119,7 @@ class AppDisplay(
                 writeConfig(data, curW, curH, displayId, next.codecName)
             }
         } finally {
-            if (!fullScreen && displayId > 0) forceDensity(displayId, null)
+            forceDensity(fullScreen, displayId, null)
             running = false
             codecForKeyframes = null
             runCatching { codec?.stop() }
@@ -380,7 +380,13 @@ class AppDisplay(
      * window closes: it's remembered by the display's name, which another
      * window may get.
      */
-    private fun forceDensity(display: Int, dpi: Int?) {
+    /**
+     * Forces (or with `null` resets) the density of an app window's own
+     * display. Never the phone's screen: `wm density` on it would stay after
+     * the window, and after a restart.
+     */
+    private fun forceDensity(fullScreen: Boolean, display: Int, dpi: Int?) {
+        if (!mayForceDensity(fullScreen, display)) return
         runCatching {
             Runtime.getRuntime()
                 .exec(arrayOf("wm", "density", dpi?.toString() ?: "reset", "-d", display.toString()))
@@ -566,6 +572,13 @@ class AppDisplay(
 
         private const val FLAG_NEW_TASK = 0x10000000
         private const val FLAG_MULTIPLE_TASK = 0x08000000
+
+        /**
+         * Whether a window's density may be forced on [display]: only an app
+         * window's own virtual display. A full screen mirror shows display 0,
+         * the phone's own screen, and a display not made yet is -1.
+         */
+        fun mayForceDensity(fullScreen: Boolean, display: Int): Boolean = !fullScreen && display > 0
     }
 }
 
