@@ -165,6 +165,7 @@ fun SettingsScreen(
 ) {
     var confirmUnpair by remember { mutableStateOf<Device?>(null) }
     var confirmClearEverything by remember { mutableStateOf(false) }
+    var confirmQuit by remember { mutableStateOf(false) }
     var pickLanguage by remember { mutableStateOf(false) }
     var activeCategory by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("all") }
     var pulsingSectionKey by remember { mutableStateOf<String?>(null) }
@@ -173,7 +174,7 @@ fun SettingsScreen(
     var settingsQuery by rememberSaveable { mutableStateOf("") }
     var searchJump by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val isGlass = LocalGlassTheme.current
-    val anyDialogOpen = confirmUnpair != null || confirmClearEverything
+    val anyDialogOpen = confirmUnpair != null || confirmClearEverything || confirmQuit
 
     val categories = remember {
         listOf(
@@ -279,7 +280,7 @@ fun SettingsScreen(
                                         text = { Text(stringResource(R.string.app_quit)) },
                                         onClick = {
                                             expanded = false
-                                            onQuitApp()
+                                            confirmQuit = true
                                         },
                                     )
                                 }
@@ -1432,6 +1433,23 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (confirmQuit) {
+        AlertDialog(
+            onDismissRequest = { confirmQuit = false },
+            containerColor = glassModalContainerColor(),
+            title = { Text(stringResource(R.string.app_quit_confirm_title)) },
+            text = { Text(stringResource(R.string.app_quit_confirm_text)) },
+            confirmButton = {
+                TextButton(onClick = { confirmQuit = false; onQuitApp() }) {
+                    Text(stringResource(R.string.app_quit_confirm_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmQuit = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
 
     confirmUnpair?.let { device ->

@@ -3,6 +3,9 @@
 <resources>
     <string name="app_menu">App options</string>
     <string name="app_quit">Quit NectarLink</string>
+    <string name="app_quit_confirm_title">Quit NectarLink?</string>
+    <string name="app_quit_confirm_text">This closes the app and stops its background activity.</string>
+    <string name="app_quit_confirm_action">Quit</string>
     <string name="app_name">NectarLink</string>
 
     <!-- Pairing -->
