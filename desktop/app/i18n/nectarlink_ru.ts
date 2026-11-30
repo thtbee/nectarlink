@@ -10022,6 +10022,16 @@ What it needs
         <translation>Включайте только для телефона, которому доверяете.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="278"/>
+        <source>Open links from this phone</source>
+        <translation>Открывать ссылки с этого телефона</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="325"/>
+        <source>Links sent from this phone open in your browser.</source>
+        <translation>Ссылки, отправленные с этого телефона, открываются в вашем браузере.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="306"/>
         <source>Calls, messages &amp; notifications</source>
         <translation>Вызовы, сообщения и уведомления</translation>

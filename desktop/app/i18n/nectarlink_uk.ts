@@ -9981,6 +9981,16 @@ What it needs
         <translation>Вмикайте лише для телефона, якому довіряєте.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="278"/>
+        <source>Open links from this phone</source>
+        <translation>Відкривати посилання з цього телефона</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="325"/>
+        <source>Links sent from this phone open in your browser.</source>
+        <translation>Посилання, надіслані з цього телефона, відкриваються у вашому браузері.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="306"/>
         <source>Calls, messages &amp; notifications</source>
         <translation>Дзвінки, повідомлення й сповіщення</translation>

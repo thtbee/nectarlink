@@ -896,11 +896,11 @@ fn main() -> ExitCode {
             Err(error) => tracing::warn!(%error, "couldn't start phone unlock socket"),
         }
     }
-    // The node starts in the background, so wait for it: the beacon carries
-    // its device ID.
+    // The node starts in the background, so wait for it: it says whether a
+    // paired phone needs the beacon, and what it carries.
     core_host::spawn(async {
         if let Some(node) = core_host::wait_for_node().await {
-            win::ble_beacon::start(node.device_id());
+            win::ble_beacon::start(node.clone());
             win::bluetooth_link::start(node);
         }
     });
@@ -988,6 +988,7 @@ fn main() -> ExitCode {
         startup::start(settings.start_with_windows);
         updater::set_auto(settings.auto_update);
         updater::set_auto_install(settings.install_updates);
+        updater::set_machine_auto(settings.auto_update && settings.install_updates, false);
         // Kept from the first run: going by the version alone, a nightly install
         // would leave Nightly as soon as it took a release. Where the update
         // task installs for everyone on this PC, it follows one channel, the
