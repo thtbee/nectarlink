@@ -85,6 +85,8 @@ pub mod qobject {
         #[qproperty(bool, mirror_toolbar_bottom)]
         #[qproperty(bool, mirror_toolbar_left)]
         #[qproperty(bool, mirror_toolbar_outside)]
+        /// How that toolbar lays out its buttons: "top", "side" or "compact" (#729).
+        #[qproperty(QString, mirror_toolbar_layout, cxx_name = "mirrorToolbarLayout")]
         /// No pop-ups for phone notifications while this PC is locked.
         #[qproperty(bool, quiet_when_locked)]
         #[qproperty(bool, hold_when_locked)]
@@ -458,6 +460,7 @@ pub struct PreferencesRust {
     mirror_toolbar_bottom: bool,
     mirror_toolbar_left: bool,
     mirror_toolbar_outside: bool,
+    mirror_toolbar_layout: QString,
     quiet_when_locked: bool,
     hold_when_locked: bool,
     send_to_menu: bool,
@@ -586,6 +589,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_mirror_toolbar_bottom(settings.mirror_toolbar_bottom);
         self.as_mut().set_mirror_toolbar_left(settings.mirror_toolbar_left);
         self.as_mut().set_mirror_toolbar_outside(settings.mirror_toolbar_outside);
+        self.as_mut().set_mirror_toolbar_layout(QString::from(settings.mirror_toolbar_layout.name()));
         self.as_mut().set_quiet_when_locked(settings.quiet_when_locked);
         crate::notifications::set_quiet_when_locked(settings.quiet_when_locked);
         self.as_mut().set_hold_when_locked(settings.hold_when_locked);
@@ -787,6 +791,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_mirror_toolbar_bottom_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_left_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_outside_changed(|p| p.save()).release();
+        self.as_mut().on_mirror_toolbar_layout_changed(|p| p.save()).release();
         self.as_mut()
             .on_sync_dnd_changed(|p| {
                 crate::notifications::set_sync_dnd(p.sync_dnd);
@@ -1540,6 +1545,9 @@ impl qobject::Preferences {
             mirror_toolbar_bottom: p.mirror_toolbar_bottom,
             mirror_toolbar_left: p.mirror_toolbar_left,
             mirror_toolbar_outside: p.mirror_toolbar_outside,
+            mirror_toolbar_layout: crate::settings::MirrorToolbarLayout::parse(&String::from(
+                &p.mirror_toolbar_layout,
+            )),
             quiet_when_locked: p.quiet_when_locked,
             hold_when_locked: p.hold_when_locked,
             send_to_menu: p.send_to_menu,
