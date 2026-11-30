@@ -681,6 +681,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Updates keep your answers to Windows Firewall's prompt.** Setup replaced its own firewall rule by
+  the name Nectarlink, and the rules Windows makes when you answer its prompt are named NectarLink,
+  so an update could take those with it and the prompt came back. Setup's rule now has a name of its
+  own, NectarLink phone connections, and only uninstalling removes the prompt's rules. Thanks to
+  [@jed84](https://github.com/jed84) ([#782](https://github.com/thtbee/nectarlink/issues/782)).
 - **File Explorer no longer waits on a phone folder with an odd file name, and NectarLink always
   quits.** Android allows names Windows can't store, such as `aux.c` or `a:b.txt`; one of them made
   the whole folder's listing fail, and Explorer waited about a minute for an answer that never came.

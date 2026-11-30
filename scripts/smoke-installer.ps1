@@ -31,7 +31,11 @@ function Check($what, [bool]$ok) {
     if (-not $ok) { throw "FAILED: $what" }
     Write-Host "ok: $what"
 }
-function FirewallRule { (netsh advfirewall firewall show rule name=Nectarlink) -match 'Nectarlink' }
+# Rules by their exact name: netsh may match names regardless of case.
+function FirewallRules([string]$name) {
+    @(Get-NetFirewallRule -Direction Inbound -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -ceq $name })
+}
+function FirewallRule { (FirewallRules 'NectarLink phone connections').Count -eq 1 }
 # Whether an allow entry for `$sid` grants every bit of `$rights`.
 function Test-TaskRights($sd, [string]$sid, [int]$rights) {
     [bool]($sd.DiscretionaryAcl | Where-Object {
@@ -87,6 +91,13 @@ Check "signed-in users may start the update task" (
     (Test-TaskRights $sd 'S-1-5-11' 0x20) -or (Test-TaskRights $sd 'S-1-5-11' 0x20000000))
 Check "nobody else may change or delete the update task" (-not (Test-OthersMayWrite $sd))
 
+# What Windows makes from its "allow access" prompt, named after the app (#782):
+# an update leaves it, and uninstalling removes it with the app.
+netsh advfirewall firewall add rule name=NectarLink dir=in action=allow program="$exe" enable=yes profile=private protocol=UDP | Out-Null
+Start-Process $Setup -ArgumentList '/S' -Wait
+Check "an update keeps the rules Windows made from its prompt" ((FirewallRules 'NectarLink').Count -eq 1)
+Check "an update keeps a single firewall rule of its own" ([bool](FirewallRule))
+
 # The desktop shortcut: an update (no /DESKTOP, as the updater runs it) leaves
 # a deleted one deleted; the setup window's choice adds or removes it.
 Remove-Item $desktopShortcut
@@ -117,7 +128,8 @@ Check "the app folder is gone" (-not (Test-Path $dir))
 Check "the uninstall entry is gone" (-not (Test-Path $uninstallKey))
 Check "the Start menu shortcut is gone" (-not (Test-Path $shortcut))
 Check "the desktop shortcut is gone" (-not (Test-Path $desktopShortcut))
-Check "the firewall rule is gone" (-not (FirewallRule))
+Check "the firewall rule is gone" ((FirewallRules 'NectarLink phone connections').Count -eq 0)
+Check "the prompt's firewall rules are gone" ((FirewallRules 'NectarLink').Count -eq 0)
 Check "the update task is gone" ($null -eq (UpdateTask))
 
 # A folder the user picked (#102), with a space in it, as the setup window
