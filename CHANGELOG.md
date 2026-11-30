@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **A Notifications page in the side rail.** Click **Notifications** right under **Home** (or
+  **See all** on Home's Notifications card) to scan and dismiss active notifications from your
+  paired phones in one place, with a badge on the rail icon. Groups fold by app, with search, a
+  phone filter when several phones are paired, inline reply, copy text, a confirmation before
+  **Clear all**, and arrow-key and `Delete` navigation. Thanks to
+  [@ravibaskaran](https://github.com/ravibaskaran) ([#749](https://github.com/thtbee/nectarlink/issues/749)).
 - **Fullscreen for mirror windows.** Press F11, use the toolbar's fullscreen button, or double-click
   the bars around the picture; Esc leaves it and puts the window back as it was. In fullscreen the
   toolbar shows when the pointer reaches the top edge. Thanks to

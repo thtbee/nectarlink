@@ -71,9 +71,9 @@ struct Badges {
     loaded: bool,
     /// Every device has been read once.
     started: bool,
-    /// What the rail shows: texts and missed calls of the device shown, and
-    /// each device's total (JSON).
-    shown: (u32, u32, String),
+    /// What the rail shows: texts, missed calls and active notifications, plus
+    /// each device's total for texts and missed calls (JSON).
+    shown: (u32, u32, u32, String),
     /// Devices with something waiting, as last counted.
     pending: std::collections::HashSet<DeviceId>,
     /// Devices about to be read again after a notification went.
@@ -363,6 +363,26 @@ fn counts(device: DeviceId, watched: bool) -> (u32, u32) {
     (texts + chats, calls_seen.map_or(0, |seen| unseen_missed(&missed, seen)))
 }
 
+/// Dismissible notifications shown in the feed (not ongoing, not hidden).
+fn count_active_notifications(
+    notifications: &[crate::state::NotificationView],
+    is_hidden: impl Fn(&str) -> bool,
+) -> u32 {
+    notifications.iter().filter(|n| !n.notification.ongoing && !is_hidden(&n.notification.app)).count() as u32
+}
+
+fn active_notifications() -> u32 {
+    core_host::try_host()
+        .map(|host| {
+            host.hub.read(|s| {
+                count_active_notifications(&s.notifications, |app| {
+                    s.app_rule(app) == crate::state::AppRule::Hidden
+                })
+            })
+        })
+        .unwrap_or(0)
+}
+
 /// Works out the counts and tells the rail if they changed.
 pub fn publish() {
     let (watched, devices) = state(|b| (b.device, b.remembered.keys().copied().collect::<Vec<_>>()));
@@ -379,26 +399,69 @@ pub fn publish() {
             totals_devices.insert(device);
         }
     }
+    let notifications = active_notifications();
     let all = serde_json::Value::Object(totals).to_string();
     let changed = state(|b| {
         b.pending = totals_devices.clone();
-        let now = (shown.0, shown.1, all.clone());
+        let now = (shown.0, shown.1, notifications, all.clone());
         let changed = b.shown != now;
         b.shown = now;
         changed
     });
     if changed {
-        tracing::info!(texts = shown.0, missed = shown.1, devices = %all, "badges changed");
-        crate::bridge::app::show_badges(shown.0, shown.1, &all);
+        tracing::info!(
+            texts = shown.0,
+            missed = shown.1,
+            notifications,
+            devices = %all,
+            "badges changed"
+        );
+        crate::bridge::app::show_badges(shown.0, shown.1, notifications, &all);
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use nectarlink_core::Notification;
+
     use super::*;
 
     fn conversation(id: &str, date: i64, unread: u32, incoming: Option<Vec<i64>>) -> Conversation {
         Conversation { id: id.into(), date, unread, incoming }
+    }
+
+    fn note_view(device_byte: u8, key: &str, app: &str, ongoing: bool) -> crate::state::NotificationView {
+        crate::state::NotificationView {
+            device: DeviceId([device_byte; 32]),
+            notification: Notification {
+                key: key.into(),
+                app: app.into(),
+                app_name: app.into(),
+                title: Some("Title".into()),
+                text: Some("Body".into()),
+                sub: None,
+                when: 100,
+                actions: Vec::new(),
+                silent: false,
+                ongoing,
+                icon: None,
+                image: None,
+                live: None,
+                conversation: None,
+            },
+        }
+    }
+
+    #[test]
+    fn active_notifications_badge_skips_ongoing_and_hidden_apps() {
+        let items = vec![
+            note_view(1, "k1", "com.chat", false),
+            note_view(2, "k2", "com.mail", false),
+            note_view(1, "k3", "com.vpn", true),
+            note_view(2, "k4", "com.noisy", false),
+        ];
+        assert_eq!(count_active_notifications(&items, |app| app == "com.noisy"), 2);
+        assert_eq!(count_active_notifications(&[], |_| false), 0);
     }
 
     #[test]

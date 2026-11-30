@@ -116,7 +116,7 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "dismissGroup"]
         fn dismiss_group(self: &NotificationList, device: &QString, app: &QString);
-        /// Dismisses all of a device's notifications.
+        /// Dismisses all of a device's notifications (or all devices' when `device` is empty).
         #[qinvokable]
         #[cxx_name = "dismissAll"]
         fn dismiss_all(self: &NotificationList, device: &QString);
@@ -420,6 +420,18 @@ fn latest(rows: &[Row]) -> (String, String, String) {
         .unwrap_or_default()
 }
 
+fn dismissible_for(s: &AppState, device: Option<DeviceId>) -> Vec<NotificationView> {
+    s.notifications
+        .iter()
+        .filter(|n| {
+            device.is_none_or(|id| n.device == id)
+                && !n.notification.ongoing
+                && s.app_rule(&n.notification.app) != AppRule::Hidden
+        })
+        .cloned()
+        .collect()
+}
+
 fn key_of(row: &Row) -> (DeviceId, String) {
     (row.view.device, row.view.notification.key.clone())
 }
@@ -566,18 +578,13 @@ impl qobject::NotificationList {
 
     pub fn dismiss_all(&self, device: &QString) {
         let dev_str = String::from(device);
-        let Ok(dev_id) = dev_str.parse::<DeviceId>() else { return };
-        let views: Vec<NotificationView> = core_host::host().hub.read(|s| {
-            s.notifications
-                .iter()
-                .filter(|n| {
-                    n.device == dev_id
-                        && !n.notification.ongoing
-                        && s.app_rule(&n.notification.app) != AppRule::Hidden
-                })
-                .cloned()
-                .collect()
-        });
+        let filter_dev = if dev_str.is_empty() {
+            None
+        } else {
+            let Ok(dev_id) = dev_str.parse::<DeviceId>() else { return };
+            Some(dev_id)
+        };
+        let views = core_host::host().hub.read(|s| dismissible_for(s, filter_dev));
         if views.is_empty() {
             return;
         }
@@ -587,10 +594,11 @@ impl qobject::NotificationList {
         } else {
             tr!("Notifications", "Dismissed %1 notifications", count)
         };
-        let keys: Vec<String> = views.iter().map(|v| v.notification.key.clone()).collect();
+        let targets: Vec<(String, String)> =
+            views.iter().map(|v| (v.device.to_string(), v.notification.key.clone())).collect();
         core_host::host().hub.update(|s| s.record_dismissed(views, label));
-        for key in keys {
-            crate::notifications::dismiss(&dev_str, key);
+        for (target_dev, key) in targets {
+            crate::notifications::dismiss(&target_dev, key);
         }
     }
 
@@ -601,6 +609,7 @@ impl qobject::NotificationList {
 
     pub fn undo_dismiss(&self) {
         core_host::host().hub.update(AppState::undo_dismiss);
+        crate::badges::publish();
     }
 
     pub fn clear_undo(&self) {
@@ -799,5 +808,54 @@ mod tests {
         assert!(expanded[0].group_expanded);
         assert_eq!(expanded[1].group_index, 1);
         assert_eq!(expanded[2].group_index, 2);
+    }
+
+    #[test]
+    fn dismissible_for_filters_by_device_or_clears_all() {
+        let phone_a = DeviceId([1; 32]);
+        let phone_b = DeviceId([2; 32]);
+        let mut s = AppState::default();
+        let make = |key: &str, app: &str, ongoing: bool| Notification {
+            key: key.into(),
+            app: app.into(),
+            app_name: app.into(),
+            title: Some(key.into()),
+            text: Some("body".into()),
+            sub: None,
+            when: 100,
+            actions: Vec::new(),
+            silent: false,
+            ongoing,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: None,
+        };
+        s.apply(&NodeEvent::NotificationPosted {
+            device: phone_a,
+            notification: make("a1", "com.chat", false),
+        });
+        s.apply(&NodeEvent::NotificationPosted {
+            device: phone_a,
+            notification: make("a2", "com.vpn", true),
+        });
+        s.apply(&NodeEvent::NotificationPosted {
+            device: phone_b,
+            notification: make("b1", "com.mail", false),
+        });
+        s.apply(&NodeEvent::NotificationPosted {
+            device: phone_b,
+            notification: make("b2", "com.hidden", false),
+        });
+        s.set_app_rule("com.hidden", AppRule::Hidden);
+
+        let only_a: Vec<String> =
+            dismissible_for(&s, Some(phone_a)).into_iter().map(|v| v.notification.key).collect();
+        assert_eq!(only_a, ["a1"]);
+
+        let all: Vec<String> = dismissible_for(&s, None).into_iter().map(|v| v.notification.key).collect();
+        assert_eq!(all.len(), 2);
+        assert!(all.iter().any(|k| k == "a1"));
+        assert!(all.iter().any(|k| k == "b1"));
     }
 }

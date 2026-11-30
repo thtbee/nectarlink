@@ -140,10 +140,12 @@ pub mod qobject {
         /// Bumped whenever the Home card's summary (unread messages, missed calls,
         /// latest photo) changes for the watched phone.
         #[qproperty(i32, home_summary_revision)]
-        /// What the rail's badges show for the phone shown: texts not read
-        /// here, and missed calls not looked at.
+        /// What the rail's badges show: texts not read here and missed calls
+        /// not looked at (for the phone shown), plus active notifications across
+        /// all paired phones.
         #[qproperty(i32, unread_messages_badge)]
         #[qproperty(i32, missed_calls_badge)]
+        #[qproperty(i32, notifications_badge)]
         /// What's waiting on each device, texts and missed calls together:
         /// `{ "<device ID>": count }`, left out when none.
         #[qproperty(QString, device_badges)]
@@ -566,6 +568,7 @@ pub struct AppControllerRust {
     home_summary_revision: i32,
     unread_messages_badge: i32,
     missed_calls_badge: i32,
+    notifications_badge: i32,
     device_badges: QString,
     continuity_camera_busy: bool,
     continuity_camera_status: QString,
@@ -774,13 +777,14 @@ pub(crate) fn show_chat(device: DeviceId) {
 }
 
 /// Sets the rail's badges (from any thread).
-pub(crate) fn show_badges(texts: u32, missed: u32, devices: &str) {
+pub(crate) fn show_badges(texts: u32, missed: u32, notifications: u32, devices: &str) {
     let devices = devices.to_owned();
     if let Some(qt) = controller() {
         let _ = qt.queue(move |mut object| {
             object.as_mut().set_device_badges(QString::from(&devices));
             object.as_mut().set_unread_messages_badge(texts as i32);
             object.as_mut().set_missed_calls_badge(missed as i32);
+            object.as_mut().set_notifications_badge(notifications as i32);
         });
     }
 }
