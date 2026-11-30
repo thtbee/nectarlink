@@ -519,7 +519,12 @@ fn dispatch(host: &CoreHost, event: &nectarlink_core::NodeEvent) {
 
 /// Where received files go unless the user chose a folder: `Downloads\Nectarlink`.
 pub fn default_downloads_dir() -> PathBuf {
-    dirs::download_dir().unwrap_or_else(|| host().data_dir.join("received")).join("Nectarlink")
+    dirs::download_dir()
+        .or_else(|| try_host().map(|host| host.data_dir.join("received")))
+        // No host yet (unit tests) and no Downloads folder (a bare Linux).
+        .or_else(|| dirs::home_dir().map(|home| home.join("Downloads")))
+        .unwrap_or_else(|| std::env::temp_dir().join("received"))
+        .join("Nectarlink")
 }
 
 /// Where received files go now, and whether the folder the user chose was
