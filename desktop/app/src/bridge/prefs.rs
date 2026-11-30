@@ -51,6 +51,14 @@ pub mod qobject {
         #[qproperty(bool, close_to_tray)]
         /// The tray icon in one colour, matching the taskbar.
         #[qproperty(bool, tray_one_colour, cxx_name = "trayOneColour")]
+        /// What left-clicking the tray icon does: "open" or "flyout".
+        #[qproperty(QString, tray_left_click, cxx_name = "trayLeftClick")]
+        /// What middle-clicking the tray icon does: "none", "play_pause", or "flyout".
+        #[qproperty(QString, tray_middle_click, cxx_name = "trayMiddleClick")]
+        /// What scrolling over the tray icon does: "none" or "volume".
+        #[qproperty(QString, tray_wheel, cxx_name = "trayWheel")]
+        /// What hovering over the tray icon does: "off" or "flyout".
+        #[qproperty(QString, tray_hover, cxx_name = "trayHover")]
         /// Send what's copied on this PC to connected phones.
         #[qproperty(bool, auto_clipboard)]
         /// Keep the last 50 synced clips in encrypted local history.
@@ -434,6 +442,10 @@ pub struct PreferencesRust {
     comb_motion: bool,
     close_to_tray: bool,
     tray_one_colour: bool,
+    tray_left_click: QString,
+    tray_middle_click: QString,
+    tray_wheel: QString,
+    tray_hover: QString,
     auto_clipboard: bool,
     clipboard_history: bool,
     suggest_clipboard_actions: bool,
@@ -551,6 +563,10 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_comb_motion(settings.comb_motion);
         self.as_mut().set_close_to_tray(settings.close_to_tray);
         self.as_mut().set_tray_one_colour(settings.tray_one_colour);
+        self.as_mut().set_tray_left_click(QString::from(&settings.tray_left_click));
+        self.as_mut().set_tray_middle_click(QString::from(&settings.tray_middle_click));
+        self.as_mut().set_tray_wheel(QString::from(&settings.tray_wheel));
+        self.as_mut().set_tray_hover(QString::from(&settings.tray_hover));
         self.as_mut().set_auto_clipboard(settings.auto_clipboard);
         crate::clipboard::set_auto_send(settings.auto_clipboard);
         self.as_mut().set_clipboard_history(settings.clipboard_history);
@@ -691,6 +707,30 @@ impl cxx_qt::Initialize for qobject::Preferences {
             .on_tray_one_colour_changed(|p| {
                 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
                 crate::win::tray::set_one_colour(p.tray_one_colour);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_tray_left_click_changed(|p| {
+                crate::settings::set_tray_left_click(&String::from(&p.tray_left_click));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_tray_middle_click_changed(|p| {
+                crate::settings::set_tray_middle_click(&String::from(&p.tray_middle_click));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_tray_wheel_changed(|p| {
+                crate::settings::set_tray_wheel(&String::from(&p.tray_wheel));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_tray_hover_changed(|p| {
+                crate::settings::set_tray_hover(&String::from(&p.tray_hover));
                 p.save();
             })
             .release();
@@ -1496,6 +1536,12 @@ impl qobject::Preferences {
             tray_one_colour: p.tray_one_colour,
             // Whatever is saved now is the choice, not the old default.
             tray_icon_default_applied: true,
+            tray_left_click: crate::settings::normalize_tray_left_click(&String::from(&p.tray_left_click)),
+            tray_middle_click: crate::settings::normalize_tray_middle_click(&String::from(
+                &p.tray_middle_click,
+            )),
+            tray_wheel: crate::settings::normalize_tray_wheel(&String::from(&p.tray_wheel)),
+            tray_hover: crate::settings::normalize_tray_hover(&String::from(&p.tray_hover)),
             auto_clipboard: p.auto_clipboard,
             clipboard_history: p.clipboard_history,
             suggest_clipboard_actions: p.suggest_clipboard_actions,

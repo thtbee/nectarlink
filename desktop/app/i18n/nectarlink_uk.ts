@@ -709,6 +709,11 @@
         <source>Your phone</source>
         <translation>Ваш телефон</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="25"/>
+        <source>Now playing</source>
+        <translation>Зараз грає</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -7426,6 +7431,35 @@ What it needs
     </message>
 </context>
 <context>
+    <name>MediaFlyoutWindow</name>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="13"/>
+        <source>NectarLink Now playing</source>
+        <translation>NectarLink Зараз грає</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="269"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="386"/>
+        <source>Now playing</source>
+        <translation>Зараз грає</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="394"/>
+        <source>Nothing playing</source>
+        <translation>Нічого не грає</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="404"/>
+        <source>Open</source>
+        <translation>Відкрити</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="405"/>
+        <source>Open NectarLink</source>
+        <translation>Відкрити NectarLink</translation>
+    </message>
+</context>
+<context>
     <name>MirrorWindow</name>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="26"/>
@@ -7941,6 +7975,21 @@ What it needs
         <location filename="../qml/components/NowPlaying.qml" line="1"/>
         <source>Time shown: %1. Click to switch</source>
         <translation>Показано час: %1. Натисніть, щоб перемкнути</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="52"/>
+        <source>Playing</source>
+        <translation>Відтворюється</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="52"/>
+        <source>Paused</source>
+        <translation>На паузі</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="876"/>
+        <source>Volume</source>
+        <translation>Гучність</translation>
     </message>
 </context>
 <context>
@@ -12134,6 +12183,74 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>Одноколірний значок стає білим або чорним під колір рядка меню.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1410"/>
+        <source>Tray left-click</source>
+        <translation>Лівий клік по значку в треї</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1411"/>
+        <source>Right-click still opens the menu, which also has Now playing.</source>
+        <translation>Правий клік і далі відкриває меню, де також є «Зараз грає».</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1415"/>
+        <source>Open NectarLink</source>
+        <translation>Відкрити NectarLink</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1416"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1435"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1458"/>
+        <source>Now playing</source>
+        <translation>Зараз грає</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1428"/>
+        <source>Tray middle-click</source>
+        <translation>Середній клік по значку в треї</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1429"/>
+        <source>Acts on what&apos;s playing. The phone comes first when both play.</source>
+        <translation>Діє на те, що зараз грає. Якщо грають обидва, пріоритет у телефона.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1433"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1475"/>
+        <source>Nothing</source>
+        <translation>Нічого</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1434"/>
+        <source>Play or pause</source>
+        <translation>Відтворити або призупинити</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1452"/>
+        <source>Tray hover</source>
+        <translation>Наведення на значок у треї</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1453"/>
+        <source>Rest the pointer on the tray icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
+        <translation>Затримайте курсор на значку в треї, щоб показати «Зараз грає». Панель замінює підказку значка.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1470"/>
+        <source>Tray mouse wheel</source>
+        <translation>Колесо миші над значком у треї</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1471"/>
+        <source>Scroll over the tray icon to change the volume of what&apos;s playing. The phone comes first when both play.</source>
+        <translation>Прокручування над значком у треї змінює гучність того, що зараз грає. Якщо грають обидва, пріоритет у телефона.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1476"/>
+        <source>Volume</source>
+        <translation>Гучність</translation>
     </message>
 </context>
 <context>

@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Now playing from the tray icon.** Right-click the tray icon and pick **Now playing** for a
+  small flyout beside it with the same track, controls and player switcher as Home's card. In
+  **Settings › General** you can also choose what left-click, middle-click, hover and the mouse wheel
+  over the icon do: open the flyout, play or pause, or change the volume. Hover and the wheel are
+  Windows only, and nothing changes until you pick something. Thanks to
+  [@jed84](https://github.com/jed84) ([#657](https://github.com/thtbee/nectarlink/issues/657)).
 - **Fullscreen for mirror windows.** Press F11, use the toolbar's fullscreen button, or double-click
   the bars around the picture; Esc leaves it and puts the window back as it was. In fullscreen the
   toolbar shows when the pointer reaches the top edge. Thanks to

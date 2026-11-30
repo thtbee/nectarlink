@@ -38,6 +38,7 @@ foreach ($name in $singletons) { Copy-Item (Join-Path $qml "$name.qml") $module 
 $components = Get-ChildItem (Join-Path $qml 'components') -Filter *.qml
 $components | Copy-Item -Destination $module
 Copy-Item (Join-Path $qml 'IslandWindow.qml') $module
+Copy-Item (Join-Path $qml 'MediaFlyoutWindow.qml') $module
 $stubs = Get-ChildItem (Join-Path $tests 'stubs') -Filter *.qml
 $stubs | Copy-Item -Destination $module
 
@@ -49,6 +50,7 @@ foreach ($component in $components) {
     $lines += "$($component.BaseName) 1.0 $($component.Name)"
 }
 $lines += 'IslandWindow 1.0 IslandWindow.qml'
+$lines += 'MediaFlyoutWindow 1.0 MediaFlyoutWindow.qml'
 [System.IO.File]::WriteAllLines((Join-Path $module 'qmldir'), $lines)
 
 $env:PATH = "$(Join-Path $QtRoot 'bin');$env:PATH"

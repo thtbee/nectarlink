@@ -777,6 +777,11 @@
         <source>Your phone</source>
         <translation>你的手机</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="25"/>
+        <source>Now playing</source>
+        <translation>正在播放</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -7492,6 +7497,35 @@ What it needs
     </message>
 </context>
 <context>
+    <name>MediaFlyoutWindow</name>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="13"/>
+        <source>NectarLink Now playing</source>
+        <translation>NectarLink 正在播放</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="269"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="386"/>
+        <source>Now playing</source>
+        <translation>正在播放</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="394"/>
+        <source>Nothing playing</source>
+        <translation>没有正在播放的内容</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="404"/>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="405"/>
+        <source>Open NectarLink</source>
+        <translation>打开 NectarLink</translation>
+    </message>
+</context>
+<context>
     <name>MirrorWindow</name>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="26"/>
@@ -7997,6 +8031,21 @@ What it needs
         <location filename="../qml/components/NowPlaying.qml" line="1"/>
         <source>Time shown: %1. Click to switch</source>
         <translation>显示的时间：%1。点击切换</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="52"/>
+        <source>Playing</source>
+        <translation>播放中</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="52"/>
+        <source>Paused</source>
+        <translation>已暂停</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="876"/>
+        <source>Volume</source>
+        <translation>音量</translation>
     </message>
 </context>
 <context>
@@ -12233,6 +12282,74 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>单色图标会随菜单栏变为白色或黑色。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1410"/>
+        <source>Tray left-click</source>
+        <translation>左键点击托盘图标</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1411"/>
+        <source>Right-click still opens the menu, which also has Now playing.</source>
+        <translation>右键仍会打开菜单，其中也有“正在播放”。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1415"/>
+        <source>Open NectarLink</source>
+        <translation>打开 NectarLink</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1416"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1435"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1458"/>
+        <source>Now playing</source>
+        <translation>正在播放</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1428"/>
+        <source>Tray middle-click</source>
+        <translation>中键点击托盘图标</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1429"/>
+        <source>Acts on what&apos;s playing. The phone comes first when both play.</source>
+        <translation>作用于正在播放的内容。两者都在播放时优先手机。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1433"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1475"/>
+        <source>Nothing</source>
+        <translation>无操作</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1434"/>
+        <source>Play or pause</source>
+        <translation>播放或暂停</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1452"/>
+        <source>Tray hover</source>
+        <translation>悬停在托盘图标上</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1453"/>
+        <source>Rest the pointer on the tray icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
+        <translation>将指针停留在托盘图标上即可显示“正在播放”。它会取代图标的工具提示。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1470"/>
+        <source>Tray mouse wheel</source>
+        <translation>在托盘图标上滚动滚轮</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1471"/>
+        <source>Scroll over the tray icon to change the volume of what&apos;s playing. The phone comes first when both play.</source>
+        <translation>在托盘图标上滚动可调节正在播放内容的音量。两者都在播放时优先手机。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1476"/>
+        <source>Volume</source>
+        <translation>音量</translation>
     </message>
 </context>
 <context>

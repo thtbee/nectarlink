@@ -104,6 +104,7 @@ pub mod ffi {
             icon_path: &str,
             tooltip: &str,
             open_label: &str,
+            now_playing_label: &str,
             command_palette_label: &str,
             shelf_label: &str,
             take_photo_label: &str,
@@ -136,6 +137,9 @@ pub mod ffi {
 
         #[allow(dead_code)]
         fn linux_tray_is_available() -> bool;
+
+        #[allow(dead_code)]
+        fn linux_tray_anchor() -> Vec<i32>;
 
         #[allow(dead_code)]
         fn linux_work_area(x: &mut i32, y: &mut i32, w: &mut i32, h: &mut i32) -> bool;

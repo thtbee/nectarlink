@@ -169,6 +169,116 @@ fn default_tray_one_colour() -> bool {
     cfg!(target_os = "macos")
 }
 
+/// Declares a tray action setting: its choices as saved in settings.json (the first
+/// is the default, which keeps how the tray behaved before #657), a parser that
+/// falls back to the default, and the live value the tray reads.
+macro_rules! tray_action {
+    ($(#[$doc:meta])* $name:ident, $cell:ident, $get:ident, $set:ident, $default:ident, $normalize:ident,
+     [$($variant:ident = $key:literal),+ $(,)?]) => {
+        $(#[$doc])*
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u8)]
+        pub enum $name {
+            $($variant),+
+        }
+
+        impl $name {
+            const ALL: &[Self] = &[$(Self::$variant),+];
+
+            fn key(self) -> &'static str {
+                match self {
+                    $(Self::$variant => $key),+
+                }
+            }
+
+            fn parse(value: &str) -> Self {
+                let value = value.trim();
+                Self::ALL.iter().copied().find(|a| a.key().eq_ignore_ascii_case(value)).unwrap_or(Self::ALL[0])
+            }
+        }
+
+        static $cell: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+        fn $default() -> String {
+            $name::ALL[0].key().to_owned()
+        }
+
+        pub fn $normalize(value: &str) -> String {
+            $name::parse(value).key().to_owned()
+        }
+
+        pub fn $get() -> $name {
+            let raw = $cell.load(std::sync::atomic::Ordering::Relaxed);
+            $name::ALL.get(usize::from(raw)).copied().unwrap_or($name::ALL[0])
+        }
+
+        fn $set(value: &str) -> $name {
+            let action = $name::parse(value);
+            $cell.store(action as u8, std::sync::atomic::Ordering::Relaxed);
+            action
+        }
+    };
+}
+
+tray_action!(
+    /// What a left-click on the tray icon does.
+    TrayLeftAction,
+    TRAY_LEFT_CLICK,
+    tray_left_click,
+    store_tray_left_click,
+    default_tray_left_click,
+    normalize_tray_left_click,
+    [Open = "open", Flyout = "flyout"]
+);
+tray_action!(
+    /// What a middle-click on the tray icon does.
+    TrayMiddleAction,
+    TRAY_MIDDLE_CLICK,
+    tray_middle_click,
+    store_tray_middle_click,
+    default_tray_middle_click,
+    normalize_tray_middle_click,
+    [None = "none", PlayPause = "play_pause", Flyout = "flyout"]
+);
+tray_action!(
+    /// What scrolling over the tray icon does.
+    TrayWheelAction,
+    TRAY_WHEEL,
+    tray_wheel,
+    store_tray_wheel,
+    default_tray_wheel,
+    normalize_tray_wheel,
+    [None = "none", Volume = "volume"]
+);
+tray_action!(
+    /// What resting the pointer on the tray icon does.
+    TrayHoverAction,
+    TRAY_HOVER,
+    tray_hover,
+    store_tray_hover,
+    default_tray_hover,
+    normalize_tray_hover,
+    [Off = "off", Flyout = "flyout"]
+);
+
+pub fn set_tray_left_click(action: &str) {
+    store_tray_left_click(action);
+}
+
+pub fn set_tray_middle_click(action: &str) {
+    store_tray_middle_click(action);
+}
+
+pub fn set_tray_wheel(action: &str) {
+    let on = store_tray_wheel(action) == TrayWheelAction::Volume;
+    crate::win::tray::set_wheel_enabled(on);
+}
+
+pub fn set_tray_hover(action: &str) {
+    let on = store_tray_hover(action) == TrayHoverAction::Flyout;
+    crate::win::tray::set_hover_flyout(on);
+}
+
 fn default_webcam_camera() -> String {
     "back".to_owned()
 }
@@ -655,6 +765,18 @@ pub struct Settings {
     /// predates it, which holds `trayOneColour: false` only because every field is saved.
     #[serde(default)]
     pub tray_icon_default_applied: bool,
+    /// What left-clicking the tray icon does: "open" (default) or "flyout".
+    #[serde(default = "default_tray_left_click", alias = "tray_left_click")]
+    pub tray_left_click: String,
+    /// What middle-clicking the tray icon does: "none" (default), "play_pause", or "flyout".
+    #[serde(default = "default_tray_middle_click", alias = "tray_middle_click")]
+    pub tray_middle_click: String,
+    /// What scrolling the mouse wheel over the tray icon does: "none" (default) or "volume".
+    #[serde(default = "default_tray_wheel", alias = "tray_wheel")]
+    pub tray_wheel: String,
+    /// What hovering over the tray icon does: "off" (default) or "flyout".
+    #[serde(default = "default_tray_hover", alias = "tray_hover")]
+    pub tray_hover: String,
     /// Send what's copied on this PC to connected phones.
     #[serde(alias = "auto_clipboard", alias = "clipboard_sync")]
     pub auto_clipboard: bool,
@@ -1030,6 +1152,10 @@ impl Default for Settings {
             close_to_tray: default_close_to_tray(),
             tray_one_colour: default_tray_one_colour(),
             tray_icon_default_applied: true,
+            tray_left_click: default_tray_left_click(),
+            tray_middle_click: default_tray_middle_click(),
+            tray_wheel: default_tray_wheel(),
+            tray_hover: default_tray_hover(),
             auto_clipboard: true,
             clipboard_history: true,
             suggest_clipboard_actions: true,
@@ -1147,6 +1273,10 @@ impl Settings {
         if !UI_SCALES.contains(&self.ui_scale) {
             self.ui_scale = default_ui_scale();
         }
+        self.tray_left_click = normalize_tray_left_click(&self.tray_left_click);
+        self.tray_middle_click = normalize_tray_middle_click(&self.tray_middle_click);
+        self.tray_wheel = normalize_tray_wheel(&self.tray_wheel);
+        self.tray_hover = normalize_tray_hover(&self.tray_hover);
         self.webcam_camera = normalize_webcam_camera(&self.webcam_camera);
         self.walkthrough_step = self.walkthrough_step.min(6);
         self.window_screen = self.window_screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
@@ -1174,6 +1304,10 @@ impl Settings {
     pub fn apply_runtime(&self) {
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
         crate::win::tray::set_one_colour(self.tray_one_colour);
+        set_tray_left_click(&self.tray_left_click);
+        set_tray_middle_click(&self.tray_middle_click);
+        set_tray_wheel(&self.tray_wheel);
+        set_tray_hover(&self.tray_hover);
         set_clipboard_auto_copy_received_files(self.clipboard_auto_copy_received_files);
         set_open_shared_files(self.open_shared_files);
         set_sync_wifi_only(self.sync_wifi_only);
@@ -1416,6 +1550,10 @@ mod tests {
             close_to_tray: false,
             tray_one_colour: true,
             tray_icon_default_applied: true,
+            tray_left_click: "flyout".into(),
+            tray_middle_click: "play_pause".into(),
+            tray_wheel: "volume".into(),
+            tray_hover: "flyout".into(),
             auto_clipboard: false,
             clipboard_history: false,
             suggest_clipboard_actions: false,
@@ -1887,5 +2025,44 @@ mod tests {
         assert_eq!(partial.window_screen.as_deref(), Some("DP-2"));
         assert_eq!(partial.window_x, None);
         assert_eq!(partial.window_y, None);
+    }
+
+    #[test]
+    fn tray_action_defaults_keep_existing_behavior() {
+        let dir = tempfile::tempdir().unwrap();
+        // Legacy settings file without any tray action keys.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        let loaded = Settings::load(dir.path());
+        assert_eq!(loaded.tray_left_click, "open");
+        assert_eq!(loaded.tray_middle_click, "none");
+        assert_eq!(loaded.tray_wheel, "none");
+        assert_eq!(loaded.tray_hover, "off");
+
+        // Unknown values sanitize back to the safe defaults.
+        fs::write(
+            dir.path().join(FILE_NAME),
+            r#"{ "trayLeftClick": "bogus", "trayMiddleClick": "bogus", "trayWheel": "bogus", "trayHover": "bogus" }"#,
+        )
+        .unwrap();
+        let sanitized = Settings::load(dir.path());
+        assert_eq!(sanitized.tray_left_click, "open");
+        assert_eq!(sanitized.tray_middle_click, "none");
+        assert_eq!(sanitized.tray_wheel, "none");
+        assert_eq!(sanitized.tray_hover, "off");
+
+        // Valid values round-trip cleanly.
+        let custom = Settings {
+            tray_left_click: "flyout".into(),
+            tray_middle_click: "play_pause".into(),
+            tray_wheel: "volume".into(),
+            tray_hover: "flyout".into(),
+            ..Default::default()
+        };
+        custom.save(dir.path()).unwrap();
+        let reloaded = Settings::load(dir.path());
+        assert_eq!(reloaded.tray_left_click, "flyout");
+        assert_eq!(reloaded.tray_middle_click, "play_pause");
+        assert_eq!(reloaded.tray_wheel, "volume");
+        assert_eq!(reloaded.tray_hover, "flyout");
     }
 }

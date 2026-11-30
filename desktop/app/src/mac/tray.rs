@@ -16,6 +16,13 @@ use crate::bridge::native::ffi;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayEvent {
     Open,
+    LeftClick,
+    MiddleClick,
+    HoverOpen,
+    HoverClose,
+    Wheel(i32),
+    NowPlaying,
+    FlyoutDismiss,
     CommandPalette,
     Shelf,
     TakePhoto,
@@ -28,9 +35,20 @@ pub enum TrayEvent {
     AppearanceChanged,
 }
 
+#[allow(dead_code)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TrayAnchor {
+    pub anchor: (i32, i32, i32, i32),
+    pub monitor: (i32, i32, i32, i32),
+    pub work: (i32, i32, i32, i32),
+    pub dpr: f64,
+}
+
 #[derive(Debug, Clone)]
 pub struct MenuLabels {
     pub open: String,
+    #[allow(dead_code)]
+    pub now_playing: String,
     pub command_palette: String,
     pub shelf: String,
     pub take_photo: String,
@@ -147,6 +165,7 @@ impl Tray {
             &icon_path,
             tooltip,
             &labels.open,
+            "",
             &labels.command_palette,
             &labels.shelf,
             &labels.take_photo,
@@ -224,6 +243,24 @@ pub fn send_paste_fallback_if_not_foreground(_hwnd: isize) {}
 pub fn snapshot_target_window() -> Option<(isize, String)> {
     None
 }
+
+pub fn set_hover_flyout(_on: bool) {}
+
+pub fn set_wheel_enabled(_on: bool) {}
+
+pub fn is_fullscreen_app_active() -> bool {
+    false
+}
+
+pub fn tray_anchor() -> Option<TrayAnchor> {
+    None
+}
+
+pub fn position_flyout_window(_title: &str, _phys_x: i32, _phys_y: i32, _no_activate: bool) {}
+
+pub fn activate_flyout_window(_title: &str) {}
+
+pub fn set_flyout_watching(_watching: bool) {}
 
 #[cfg(test)]
 mod tests {
