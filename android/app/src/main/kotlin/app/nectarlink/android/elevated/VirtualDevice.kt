@@ -50,8 +50,16 @@ internal class VirtualDevice private constructor(private val device: Any) {
         .onFailure { System.err.println("no virtual device ID: $it") }
         .getOrNull()
 
+    init {
+        // Apps on its displays copy to its own clipboard: passed on to the phone's (#789).
+        deviceId?.let(InputServer::watchDeviceClipboard)
+    }
+
     fun close() {
-        deviceId?.let { id -> owners.values.removeAll { it == id } }
+        deviceId?.let { id ->
+            owners.values.removeAll { it == id }
+            InputServer.unwatchDeviceClipboard(id)
+        }
         runCatching { device.javaClass.getMethod("close").invoke(device) }
             .onFailure { System.err.println("can't close the virtual device: $it") }
         synchronized(lock) {

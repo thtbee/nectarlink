@@ -125,7 +125,10 @@ pub(crate) struct LocalState {
 impl LocalState {
     pub fn capabilities(&self) -> Vec<String> {
         let mut caps: Vec<String> = BASE_CAPABILITIES.iter().map(|c| (*c).to_owned()).collect();
-        if !matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet) {
+        if matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet) {
+            // Takes a PC's beacon secret (`crate::beacon`).
+            caps.push(crate::beacon::ROTATING.to_owned());
+        } else {
             caps.push(nectarlink_protocol::messages::continuity_camera::RECEIVE.to_owned());
         }
         for cap in &self.extra_capabilities {
@@ -144,6 +147,8 @@ impl LocalState {
         BASE_CAPABILITIES.contains(&cap)
             || (cap == nectarlink_protocol::messages::continuity_camera::RECEIVE
                 && !matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
+            || (cap == crate::beacon::ROTATING
+                && matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
             || self.extra_capabilities.iter().any(|c| c == cap)
             || (self.adb && cap == nectarlink_protocol::messages::elevated::USB)
     }
@@ -214,8 +219,12 @@ pub(crate) struct Shared {
     /// announced or looked up over any network.
     usb_only: std::sync::atomic::AtomicBool,
     /// Whether this device has a network a paired device could be on: Wi-Fi,
-    /// Ethernet or a VPN (#397). True unless the platform says otherwise.
+    /// Ethernet, a VPN or its own hotspot (#397). True unless the platform
+    /// says otherwise.
     local_network: std::sync::atomic::AtomicBool,
+    /// The IPv4 addresses mDNS runs on, as the platform names them
+    /// ([`Node::set_lan_addresses`]). Empty: the one the OS picks.
+    mdns_addresses: Arc<std::sync::RwLock<std::collections::BTreeSet<std::net::Ipv4Addr>>>,
     relay_settings: Mutex<RelaySettings>,
     relay_map: RelayMap,
     #[cfg(target_os = "linux")]
@@ -234,6 +243,8 @@ pub(crate) struct Shared {
     pub(crate) toggles: crate::toggles::Current,
     /// This PC's Wake-on-LAN adapter addresses (docs/protocol/actions.md).
     pub(crate) wake_info: crate::actions::CurrentWakeInfo,
+    /// This PC's beacon secret once read or made (`crate::beacon`).
+    beacon_key: Mutex<Option<[u8; 32]>>,
     /// Active watched tasks on this PC (`task.notify`, `docs/protocol/actions.md`).
     pub(crate) tasks: crate::actions::ActiveTasks,
     /// This PC's Deck layout and live state, and connected PCs' Decks (docs/protocol/deck.md).
@@ -423,7 +434,7 @@ impl Shared {
         }
     }
 
-    /// No Wi-Fi, Ethernet or VPN, and no mobile data allowed: nothing a dial
+    /// No Wi-Fi, Ethernet, VPN or own hotspot, and no mobile data allowed: nothing a dial
     /// could reach, so reconnecting waits instead of trying every two minutes
     /// (#397). A cable to the PC still counts.
     pub(crate) fn nothing_to_dial(&self, peer: &DeviceId) -> bool {
@@ -1398,6 +1409,41 @@ impl Shared {
         Ok(())
     }
 
+    /// This PC's beacon secret, made the first time it's needed.
+    pub(crate) fn beacon_key(&self) -> Result<[u8; 32]> {
+        let mut cached = lock(&self.beacon_key);
+        if let Some(key) = *cached {
+            return Ok(key);
+        }
+        let key = match self.store.own_beacon_key()? {
+            Some(key) => key,
+            None => {
+                let key = crate::beacon::new_key();
+                self.store.set_own_beacon_key(&key)?;
+                key
+            }
+        };
+        *cached = Some(key);
+        Ok(key)
+    }
+
+    /// A new beacon secret, when this PC has one, for the phones still
+    /// paired: a removed phone can't recognise the beacon any more.
+    async fn renew_beacon_key(self: &Arc<Self>) {
+        if !matches!(self.store.own_beacon_key(), Ok(Some(_))) {
+            return;
+        }
+        let key = crate::beacon::new_key();
+        if let Err(e) = self.store.set_own_beacon_key(&key) {
+            tracing::warn!(error = %e, "can't renew the beacon secret");
+            return;
+        }
+        *lock(&self.beacon_key) = Some(key);
+        for session in self.live_sessions() {
+            crate::beacon::send_key(self, &session).await;
+        }
+    }
+
     /// Removes a paired device locally (after we or the peer unpaired).
     pub async fn forget_peer(self: &Arc<Self>, peer: &DeviceId) -> Result<()> {
         let peer_name = self.peer_name(peer);
@@ -1444,6 +1490,9 @@ impl Shared {
         }
         if let Some(session) = lock(&self.sessions).remove(peer) {
             session.close(CLOSE_NORMAL, b"unpaired");
+        }
+        if existed {
+            self.renew_beacon_key().await;
         }
         self.linux_unlock_activity.clear_failures(peer);
         let (platform, pc) = (self.platform.clone(), *peer);
@@ -1626,6 +1675,7 @@ impl Shared {
             shared.send_call_state(&s).await;
             shared.send_toggles_state(&s).await;
             crate::actions::send_wake_info(&shared, &s).await;
+            crate::beacon::send_key(&shared, &s).await;
             crate::actions::send_active_tasks(&shared, &s).await;
             shared.send_deck(&s).await;
             shared.send_update_hints(&s).await;
@@ -2144,6 +2194,7 @@ impl Node {
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
             usb_only: std::sync::atomic::AtomicBool::new(config.usb_only),
             local_network: std::sync::atomic::AtomicBool::new(true),
+            mdns_addresses: Arc::default(),
             relay_settings: Mutex::new(relay_settings),
             relay_map,
             #[cfg(target_os = "linux")]
@@ -2156,6 +2207,7 @@ impl Node {
             calls: Default::default(),
             toggles: Default::default(),
             wake_info: Default::default(),
+            beacon_key: Mutex::new(None),
             tasks: Default::default(),
             deck: Default::default(),
             mirror_stops: Mutex::new(HashMap::new()),
@@ -2321,7 +2373,8 @@ impl Node {
         Ok(true)
     }
 
-    /// Tells the core whether this device has Wi-Fi, Ethernet or a VPN (#397).
+    /// Tells the core whether this device has Wi-Fi, Ethernet, a VPN or its
+    /// own hotspot or tethering (#397).
     /// Without any, and with mobile data off ([`Node::set_away_mode`]), paired
     /// devices aren't dialed until one comes back.
     pub fn set_local_network(&self, available: bool) {
@@ -2330,6 +2383,39 @@ impl Node {
             tracing::info!(available, "local network");
             if available {
                 self.shared.nudge_reconnect();
+            }
+        }
+    }
+
+    /// Names the IPv4 addresses mDNS runs on (Android): the phone's hotspot
+    /// or tethering links and its Wi-Fi or Ethernet while it shares mobile
+    /// data, or none to leave it on the interface the OS picks. Call
+    /// [`Node::network_changed`] after, so the endpoint's own addresses
+    /// follow. Other platforms pick their interfaces themselves and keep the
+    /// list unused.
+    pub fn set_lan_addresses(&self, addresses: impl IntoIterator<Item = std::net::Ipv4Addr>) {
+        let next: std::collections::BTreeSet<std::net::Ipv4Addr> = addresses.into_iter().collect();
+        let count = next.len();
+        {
+            let mut current = self.shared.mdns_addresses.write().unwrap_or_else(|e| e.into_inner());
+            if *current == next {
+                return;
+            }
+            *current = next;
+        }
+        tracing::info!(count, "mDNS addresses");
+        #[cfg(target_os = "android")]
+        {
+            // mDNS only asks which addresses to use when the endpoint's own
+            // change, which may already have happened: start it again, which
+            // hands it the current ones.
+            let _switch = lock(&self.shared.mdns_switch);
+            let cadence = lock(&self.shared.lan_discovery).as_ref().map(|(_, c)| *c);
+            if let Some(cadence) = cadence {
+                let _runtime = self.shared.runtime.enter();
+                if let Err(e) = install_mdns_locked(&self.shared, cadence, false) {
+                    tracing::warn!(error = %e, "can't move mDNS to the new addresses");
+                }
             }
         }
     }
@@ -4253,6 +4339,27 @@ impl Node {
         lock(&self.shared.unlock_requests).locked_out(std::time::Instant::now()).is_some()
     }
 
+    /// PC side: the Bluetooth beacon frame to broadcast now, or `None` when
+    /// no paired phone needs one (`crate::beacon`). It changes every
+    /// [`crate::beacon::WINDOW_SECS`]; call again at least that often.
+    pub fn beacon_frame(&self) -> Option<[u8; crate::beacon::FRAME_LEN]> {
+        let peers = self.shared.store.list_peers().ok()?;
+        if !crate::beacon::wanted(peers.iter().map(|p| (p.info.kind, &p.caps))) {
+            return None;
+        }
+        let key = self.shared.beacon_key().ok()?;
+        Some(crate::beacon::frame(&key, crate::beacon::current_window()))
+    }
+
+    /// Phone side: the frames `pc`'s beacon may show around now, to look for
+    /// it; empty until `pc` has given its secret.
+    pub fn peer_beacon_frames(&self, pc: DeviceId) -> Vec<[u8; crate::beacon::FRAME_LEN]> {
+        match self.shared.store.peer_beacon_key(&pc) {
+            Ok(Some(key)) => crate::beacon::frames_around(&key, crate::beacon::current_window()),
+            _ => Vec::new(),
+        }
+    }
+
     /// Whether paired device `peer` offers `capability` (as last heard).
     pub fn peer_offers(&self, peer: DeviceId, capability: &str) -> bool {
         self.shared.offers(&peer, capability).unwrap_or(false)
@@ -5479,10 +5586,18 @@ fn apply_mdns_cadence(shared: &Arc<Shared>, clear_discovered: bool) -> Result<()
 fn install_mdns_locked(shared: &Arc<Shared>, cadence: Duration, clear_discovered: bool) -> Result<()> {
     let builder = MdnsAddressLookup::builder().service_name("nectarlink").discovery_cadence(cadence);
     // Every LAN interface, not just the one the OS picks for multicast, which
-    // on a PC is often a Hyper-V, WSL or VPN adapter (#148). Not on phones:
-    // mDNS on mobile data would only wake the radio.
+    // on a PC is often a Hyper-V, WSL or VPN adapter (#148).
     #[cfg(not(target_os = "android"))]
     let builder = builder.multicast_interfaces(is_mdns_interface);
+    // A phone only uses the addresses the app names: while it shares mobile
+    // data through its hotspot or tethering, the OS would pick mobile data,
+    // where mDNS only wakes the radio and no PC hears it. Otherwise the app
+    // names none and the OS picks Wi-Fi or Ethernet, as it always did.
+    #[cfg(target_os = "android")]
+    let builder = {
+        let named = shared.mdns_addresses.clone();
+        builder.multicast_interfaces(move |ip| named.read().unwrap_or_else(|e| e.into_inner()).contains(&ip))
+    };
     let mdns = builder.build(shared.endpoint.id()).map_err(|e| crate::error::net_chain(&e))?;
     let lookups = shared.endpoint.address_lookup().map_err(crate::error::net)?;
     let cancel = shared.cancel.child_token();
@@ -5928,16 +6043,24 @@ mod away_tests {
         panic!("the switch never finished");
     }
 
+    /// The relays the endpoint may use.
+    fn relay_urls(node: &Node) -> usize {
+        node.shared.relay_map.urls::<Vec<_>>().len()
+    }
+
     #[tokio::test]
     async fn turning_away_off_stops_internet_services_without_a_restart() {
         let dir = tempfile::TempDir::new().unwrap();
         let node = node(&dir, true).await;
         let with_away = lookups(&node);
         assert!(with_away > 1, "started with internet lookups");
+        assert!(relay_urls(&node) > 0, "started with relays");
 
         node.set_away_mode(false);
         settled(&node).await;
         assert_eq!(lookups(&node), 1, "only the in-memory lookup is left");
+        assert_eq!(relay_urls(&node), 0, "no relay is left to use");
+        assert!(!node.shared.internet_on());
         node.shutdown().await;
     }
 
@@ -5951,10 +6074,12 @@ mod away_tests {
         node.set_away_mode(true);
         settled(&node).await;
         assert!(lookups(&node) > 1, "internet lookups are on");
+        assert!(relay_urls(&node) > 0, "relays are on");
 
         node.set_away_mode(false);
         settled(&node).await;
         assert_eq!(lookups(&node), 1);
+        assert_eq!(relay_urls(&node), 0);
         node.shutdown().await;
     }
 

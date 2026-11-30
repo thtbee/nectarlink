@@ -4141,6 +4141,13 @@ impl NectarlinkNode {
         Ok(self.node.peer_offers(parse_id(&id)?, &capability))
     }
 
+    /// The Bluetooth beacon frames paired PC `id` may broadcast around now
+    /// (`nectarlink_core::beacon`), to look for it. Empty until that PC has
+    /// given its beacon secret (an older PC never does).
+    pub fn peer_beacon_frames(&self, id: String) -> Result<Vec<Vec<u8>>> {
+        Ok(self.node.peer_beacon_frames(parse_id(&id)?).into_iter().map(|f| f.to_vec()).collect())
+    }
+
     /// Dismisses a paired phone's or tablet's notification there, after it
     /// was dismissed here (`notify.dismiss`).
     pub async fn dismiss_peer_notification(&self, id: String, key: String) -> Result<()> {
@@ -4593,10 +4600,19 @@ impl NectarlinkNode {
         self.node.away_mode()
     }
 
-    /// Whether the phone has Wi-Fi, Ethernet or a VPN (#397): without, and
-    /// with mobile data off, PCs aren't dialed until one comes back.
+    /// Whether the phone has Wi-Fi, Ethernet, a VPN or its own hotspot or
+    /// tethering (#397): without, and with mobile data off, PCs aren't
+    /// dialed until one comes back.
     pub fn set_local_network(&self, available: bool) {
         self.node.set_local_network(available);
+    }
+
+    /// The IPv4 addresses mDNS should run on: the phone's hotspot or
+    /// tethering links and its Wi-Fi or Ethernet while it shares mobile data,
+    /// or none for the interface the system picks. Anything that isn't an
+    /// IPv4 address is skipped. Call `network_changed` after.
+    pub fn set_lan_addresses(&self, addresses: Vec<String>) {
+        self.node.set_lan_addresses(addresses.iter().filter_map(|a| a.parse::<std::net::Ipv4Addr>().ok()));
     }
 
     /// Enables or disables connecting over mobile data / non-LAN paths at runtime.

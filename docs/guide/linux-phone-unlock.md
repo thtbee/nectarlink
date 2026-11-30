@@ -22,7 +22,7 @@ account include system-auth
 
 For other PAM configurations, start with the [service template](../../desktop/pam-unlock/nectarlink-phone-lock). Keep NectarLink's `auth` and `account` entries and match the password service's pre-auth lockout policy. The template uses `account required pam_unix.so` to check local account expiry for lockers that call `pam_acct_mgmt`. Replace that line with your distribution's account include when needed to match the password service's account policy.
 
-Install the two artifacts and your configured service as root. Fedora x86-64 uses `/usr/lib64/security`. Debian on x86-64 uses `/usr/lib/x86_64-linux-gnu/security`. On immutable distributions with a read-only module directory, use the distribution's supported image or package layering mechanism to install the PAM module.
+Install the two artifacts and your configured service as root. Fedora x86-64 uses `/usr/lib64/security`. Debian on x86-64 uses `/usr/lib/x86_64-linux-gnu/security`. Arch, CachyOS and other Arch-based systems use `/usr/lib/security`. On immutable distributions with a read-only module directory, use the distribution's supported image or package layering mechanism to install the PAM module.
 
 ```sh
 sudo install -m 0755 target/release/libpam_nectarlink_phone_unlock.so /usr/lib64/security/
