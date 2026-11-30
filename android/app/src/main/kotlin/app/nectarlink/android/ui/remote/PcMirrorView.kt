@@ -12,7 +12,9 @@ import android.media.MediaFormat
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
+import android.view.HapticFeedbackConstants
 import android.view.OrientationEventListener
 import android.view.Surface
 import android.view.TextureView
@@ -20,6 +22,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -74,11 +78,13 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -95,9 +101,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -139,6 +147,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -621,13 +630,51 @@ fun PcMirrorView(
             if (viewingSession === session) displays = available
         }
     }
-    val screenIndex = displays.indexOfFirst { it.id.toInt() == display }.coerceAtLeast(0)
+    // The screen that streams. With none asked for, that's the PC's main one.
+    val screenIndex = ScreenSwipeMath.currentIndex(displays, display, { it.id.toInt() }, { it.primary })
+    val currentScreenIndex by rememberUpdatedState(screenIndex)
     val showScreens = canView && watch == null && !captureFailed && displays.size > 1
+    // Each switch to another screen is one generation: the request and the decoder
+    // restart together for it, in whichever order their effects run.
+    var streamGen by remember(attempt) { mutableIntStateOf(0) }
+    // The generation whose first frame is on the video.
+    var renderedGen by remember(attempt) { mutableIntStateOf(-1) }
+    // Packets from before a switch show the old screen: the decoder drops them.
+    var streamGate by remember(attempt) { mutableStateOf(StreamGate()) }
+    val startedGen = remember(attempt) { intArrayOf(0) }
+    fun switchStep(index: Int) {
+        val screen = displays.getOrNull(index) ?: return
+        if (viewingSession !== session) return
+        val since = ScreenSwipeMath.gateSince(core.pcMirrorConfigSeq(), streamGate.since)
+        streamGate = StreamGate(gen = streamGen + 1, since = since)
+        display = screen.id.toInt()
+        streamGen++
+    }
+    val swipeScope = rememberCoroutineScope()
+    val swipe = remember { ScreenSwipeState(swipeScope) }
+    SideEffect {
+        swipe.count = if (showScreens) displays.size else 0
+        swipe.reduced = reducedMotion
+    }
+    LaunchedEffect(attempt) { swipe.reset(currentScreenIndex) }
+    LaunchedEffect(screenIndex, displays.size) { swipe.follow(screenIndex) }
+    // Quick swipes in a row ask for where they end, once. A swipe under way may go on further.
+    LaunchedEffect(swipe.anchor, swipe.awaitingFrame, swipe.dragging) {
+        if (!swipe.awaitingFrame || swipe.dragging) return@LaunchedEffect
+        delay(ScreenSwipeMath.SWITCH_DEBOUNCE_MS)
+        ScreenSwipeMath.switchRequest(swipe.anchor, currentScreenIndex)?.let { switchStep(it) }
+    }
+    // The screen shown is the one streaming, and its first frame is here.
+    LaunchedEffect(swipe.awaitingFrame, swipe.anchor, screenIndex, renderedGen, streamGen) {
+        if (swipe.awaitingFrame && swipe.anchor == screenIndex && renderedGen == streamGen) {
+            swipe.frameArrived()
+        }
+    }
     val nextScreen = {
         if (showScreens && viewingSession === session) {
-            display = displays[(screenIndex + 1) % displays.size].id.toInt()
-            // Another screen can have another size: a fresh decoder, as for the quality.
-            reconnectTick++
+            swipe.cycle()
+            // The first tap teaches the swipe, where the swipe works.
+            if (!touchpadActive && ScreenSwipeTips.takeButtonHint(context)) swipe.showHint()
         }
     }
 
@@ -788,7 +835,7 @@ fun PcMirrorView(
 
     // On while the PC's screen is showing here. It used to set the window's flag and
     // never clear it, so the phone stopped sleeping anywhere in the app afterwards.
-    app.nectarlink.android.ui.KeepScreenOn(hasRenderedFrame)
+    app.nectarlink.android.ui.KeepScreenOn(hasRenderedFrame || swipe.awaitingFrame)
 
     // Restore previous requestedOrientation and system bars when leaving PcMirrorView.
     DisposableEffect(view) {
@@ -824,10 +871,13 @@ fun PcMirrorView(
     val maxSize = if (highQuality) 1920 else 1280
     val bitrate = if (highQuality) 8_000_000 else 4_000_000
 
-    LaunchedEffect(attempt, maxSize, bitrate, display) {
+    LaunchedEffect(attempt, maxSize, bitrate, streamGen) {
         if (!canView || viewingSession !== session) return@LaunchedEffect
         val initialRequest = !initialRequestFinished
         if (!initialRequest && captureFailed) return@LaunchedEffect
+        // Another screen: the old one's cached frame and format don't belong to it.
+        val switching = streamGen != startedGen[0]
+        startedGen[0] = streamGen
         hasRenderedFrame = false
         android.util.Log.i(
             "PcMirrorView",
@@ -840,7 +890,7 @@ fun PcMirrorView(
             bitrate = bitrate,
             watch = watch,
             display = display,
-            clearCachedVideo = initialRequest,
+            clearCachedVideo = initialRequest || switching,
         ) ?: return@LaunchedEffect
         asked = true
         if (initialRequest) {
@@ -861,12 +911,16 @@ fun PcMirrorView(
         effectiveCodec,
         useSoftwareDecoder,
         reconnectTick,
+        streamGen,
         captureFailed,
         initialRequestFinished,
     ) {
         if (!canView || !initialRequestFinished || captureFailed) return@LaunchedEffect
         val targetSurface = surface?.takeIf { it.isValid } ?: return@LaunchedEffect
         hasRenderedFrame = false
+        val gen = streamGen
+        // After a switch, only the new screen's packets, starting at a keyframe.
+        val since = streamGate.takeIf { it.gen == gen }?.since ?: -1L
         val width = (activeConfig?.width ?: 1280).coerceAtLeast(64)
         val height = (activeConfig?.height ?: 720).coerceAtLeast(64)
         val mime = when (effectiveCodec) {
@@ -960,14 +1014,36 @@ fun PcMirrorView(
                         return drainOutputs(renderedLocal)
                     }
 
+                    val gateStart = SystemClock.uptimeMillis()
+                    var needKeyframe = since >= 0
+                    var askedKeyframe = false
+                    fun admit(packet: Core.PcMirrorPacket): Boolean {
+                        val waited = SystemClock.uptimeMillis() - gateStart
+                        if (!ScreenSwipeMath.freshPacket(packet.configSeq, since, waited)) return false
+                        if (needKeyframe) {
+                            if (!packet.keyframe) {
+                                if (!askedKeyframe) {
+                                    askedKeyframe = true
+                                    core.requestPcMirrorKeyframe(pcId)
+                                }
+                                return false
+                            }
+                            needKeyframe = false
+                        }
+                        return true
+                    }
+
+                    suspend fun markRendered() = withContext(Dispatchers.Main) {
+                        hasRenderedFrame = true
+                        renderedGen = gen
+                    }
+
                     coroutineScope {
                         val renderedLocal = java.util.concurrent.atomic.AtomicBoolean(false)
                         // Periodic output drainer so static PC screens render even when no new packet arrives.
                         val drainJob = launch {
                             while (isActive && targetSurface.isValid) {
-                                if (drainOutputs(renderedLocal)) {
-                                    withContext(Dispatchers.Main) { hasRenderedFrame = true }
-                                }
+                                if (drainOutputs(renderedLocal)) markRendered()
                                 delay(12L)
                             }
                         }
@@ -982,17 +1058,14 @@ fun PcMirrorView(
                         }
 
                         try {
-                            core.latestPcMirrorKeyframe(pcId)?.let { cached ->
-                                if (targetSurface.isValid && queuePacket(cached, renderedLocal)) {
-                                    withContext(Dispatchers.Main) { hasRenderedFrame = true }
+                            // The last keyframe first, once subscribed, so none is missed in between.
+                            core.pcMirrorPackets
+                                .onSubscription { core.latestPcMirrorKeyframe(pcId)?.let { emit(it) } }
+                                .collect { packet ->
+                                    if (packet.pcId != pcId || !targetSurface.isValid) return@collect
+                                    if (!admit(packet)) return@collect
+                                    if (queuePacket(packet, renderedLocal)) markRendered()
                                 }
-                            }
-                            core.pcMirrorPackets.collect { packet ->
-                                if (packet.pcId != pcId || !targetSurface.isValid) return@collect
-                                if (queuePacket(packet, renderedLocal)) {
-                                    withContext(Dispatchers.Main) { hasRenderedFrame = true }
-                                }
-                            }
                         } finally {
                             watchdogJob.cancel()
                             drainJob.cancel()
@@ -1018,15 +1091,84 @@ fun PcMirrorView(
         }
     }
 
-    val aspect = remember(activeConfig?.width, activeConfig?.height) {
-        val w = activeConfig?.width ?: 16
-        val h = activeConfig?.height ?: 9
-        if (w > 0 && h > 0) w.toFloat() / h.toFloat() else 16f / 9f
+    fun screenAspect(index: Int): Float? = displays.getOrNull(index)?.let {
+        if (it.width > 0u && it.height > 0u) it.width.toFloat() / it.height.toFloat() else null
     }
+    // The stream's shape; before its format comes, the screen's own.
+    val streamAspect = activeConfig?.takeIf { it.width > 0 && it.height > 0 }
+        ?.let { it.width.toFloat() / it.height.toFloat() }
+        ?: screenAspect(screenIndex)
+        ?: (16f / 9f)
+    // A new screen's picture grows from its card's shape to its real one.
+    val shownAspect = remember { Animatable(streamAspect) }
+    LaunchedEffect(streamAspect, swipe.awaitingFrame, swipe.anchor) {
+        if (swipe.awaitingFrame) {
+            shownAspect.snapTo(screenAspect(swipe.anchor) ?: streamAspect)
+        } else if (swipe.takeBoundsAnimation() && !reducedMotion && abs(shownAspect.value - streamAspect) > 0.001f) {
+            shownAspect.animateTo(streamAspect, tween(ScreenSwipeMath.BOUNDS_MS, easing = FastOutSlowInEasing))
+        } else {
+            shownAspect.snapTo(streamAspect)
+        }
+    }
+    // The picture's shape: the card's while a new screen is on its way.
+    val aspect = if (swipe.awaitingFrame) screenAspect(swipe.anchor) ?: streamAspect else shownAspect.value
     val currentAspect by rememberUpdatedState(aspect)
 
     // The black space beside the picture, where full screen puts its controls.
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
+    // A drag doesn't survive turning the phone; a move jumps to its end.
+    LaunchedEffect(viewportSize) { swipe.sizeChanged() }
+    val localDensity = LocalDensity.current
+    val textureRef = remember { TextureRef() }
+    fun pageAspect(index: Int): Float {
+        val snap = swipe.snapshot
+        return when {
+            snap != null && snap.index == index -> snap.aspect
+            index == swipe.anchor -> aspect
+            else -> screenAspect(index) ?: streamAspect
+        }
+    }
+    fun pageWidth(index: Int): Float = PcMirrorMath.computeVideoViewport(
+        viewportSize.width.toFloat(),
+        viewportSize.height.toFloat(),
+        pageAspect(index),
+    ).width
+    SideEffect {
+        swipe.density = localDensity.density
+        swipe.gapPx = with(localDensity) { ScreenSwipeMath.GAP_DP.dp.toPx() }
+        swipe.widthPx = pageWidth(swipe.anchor).coerceAtLeast(viewportSize.width / 3f).coerceAtLeast(1f)
+        swipe.pageWidth = ::pageWidth
+        swipe.onCommit = {
+            // The new screen opens whole.
+            zoom = PcZoom()
+        }
+        swipe.onCrossed = {
+            view.performHapticFeedback(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE
+                } else {
+                    HapticFeedbackConstants.CLOCK_TICK
+                },
+            )
+        }
+        swipe.snapshotLive = snapshot@{
+            val texture = textureRef.view ?: return@snapshot null
+            if (!hasRenderedFrame || !texture.isAvailable || texture.width < 2 || texture.height < 2) {
+                return@snapshot null
+            }
+            val bitmap = runCatching { texture.getBitmap(texture.width / 2, texture.height / 2) }.getOrNull()
+                ?: return@snapshot null
+            PageSnapshot(swipe.anchor, bitmap.asImageBitmap(), aspect, zoom)
+        }
+    }
+    // The first time a PC with several screens shows here, the pill says how to swipe.
+    LaunchedEffect(showScreens, hasRenderedFrame, touchpadActive) {
+        if (showScreens && hasRenderedFrame && !touchpadActive && !swipe.busy &&
+            ScreenSwipeTips.takeSwipeHint(context)
+        ) {
+            swipe.showHint()
+        }
+    }
     val railWidth = with(LocalDensity.current) {
         if (viewportSize.width <= 0 || viewportSize.height <= 0) {
             0.dp
@@ -1058,8 +1200,10 @@ fun PcMirrorView(
         if (highQuality) R.string.pc_mirror_quality_1080p else R.string.pc_mirror_quality_720p,
     )
     val qualityA11yLabel = stringResource(R.string.pc_mirror_quality_desc, qualityShortLabel)
-    val screenLabel = stringResource(R.string.pc_mirror_screen, screenIndex + 1)
-    val screenA11yLabel = stringResource(R.string.pc_mirror_screen_desc, screenIndex + 1, displays.size)
+    // The screen on show, or on its way after a swipe.
+    val shownScreen = if (showScreens) swipe.anchor.coerceIn(0, displays.size - 1) else screenIndex
+    val screenLabel = stringResource(R.string.pc_mirror_screen, shownScreen + 1)
+    val screenA11yLabel = stringResource(R.string.pc_mirror_screen_desc, shownScreen + 1, displays.size)
 
     // Unified Column so AndroidView(TextureView) stays in the exact same composition slot
     // across portrait and full-screen landscape transitions.
@@ -1079,7 +1223,6 @@ fun PcMirrorView(
     ) {
         // Video viewport container: rounded card in portrait, edge-to-edge black canvas in full screen.
         val outerShape = if (isFullScreen) RoundedCornerShape(0.dp) else RoundedCornerShape(18.dp)
-        val innerShape = if (isFullScreen) RoundedCornerShape(0.dp) else RoundedCornerShape(12.dp)
 
         Box(
             modifier = Modifier
@@ -1148,6 +1291,14 @@ fun PcMirrorView(
                             var twoFingerKind = TwoFingerKind.Undecided
                             var spreadAtStart = 0f
                             var centroidAtStart = Offset.Zero
+                            // Three fingers landing together: sideways switches the PC's
+                            // screen, anything else does nothing on the PC.
+                            var threeFinger: ThreeFingerKind? = null
+                            var thirdFingerLate = false
+                            var oneFingerDrag = false
+                            var swipeMoved = Offset.Zero
+                            var swipeBegun = false
+                            val swipeVelocity = VelocityTracker()
 
                             // The press waits a moment, so a second finger landing to zoom or
                             // scroll never clicks the PC first. Moving or holding sends it.
@@ -1158,134 +1309,190 @@ fun PcMirrorView(
                                 core.sendPcMirrorInput(pcId, MirrorInputEvent.Touch(TouchPhase.DOWN, lastX, lastY))
                             }
 
-                            while (true) {
-                                val holding = touchStartedInVideo && !downSent && !twoFingerGesture
-                                val event = if (holding) {
-                                    val waited = System.currentTimeMillis() - downTime
-                                    withTimeoutOrNull((PRESS_HOLD_MS - waited).coerceAtLeast(1L)) { awaitPointerEvent() }
-                                } else {
-                                    awaitPointerEvent()
-                                }
-                                if (event == null) {
-                                    sendDown()
-                                    continue
-                                }
-                                val changes = event.changes
-                                var pressedCount = 0
-                                var primaryChange: androidx.compose.ui.input.pointer.PointerInputChange? = null
-                                for (i in 0 until changes.size) {
-                                    val c = changes[i]
-                                    if (c.pressed) {
-                                        if (primaryChange == null) primaryChange = c
-                                        pressedCount++
+                            try {
+                                while (true) {
+                                    val holding = touchStartedInVideo && !downSent && !twoFingerGesture
+                                    val event = if (holding) {
+                                        val waited = System.currentTimeMillis() - downTime
+                                        withTimeoutOrNull((PRESS_HOLD_MS - waited).coerceAtLeast(1L)) { awaitPointerEvent() }
+                                    } else {
+                                        awaitPointerEvent()
                                     }
-                                }
-                                if (pressedCount > maxPointers) {
-                                    maxPointers = pressedCount
-                                }
-                                if (pressedCount == 0 || primaryChange == null) {
-                                    if (touchStartedInVideo && !twoFingerGesture) {
+                                    if (event == null) {
                                         sendDown()
-                                        core.sendPcMirrorInput(
-                                            pcId,
-                                            MirrorInputEvent.Touch(TouchPhase.UP, lastX, lastY),
-                                        )
+                                        continue
                                     }
-                                    break
-                                }
-                                if (pressedCount >= 2) {
-                                    if (!twoFingerGesture) {
-                                        twoFingerGesture = true
-                                        // Only a press already sent (a drag) needs letting go.
-                                        if (downSent) {
+                                    val changes = event.changes
+                                    var pressedCount = 0
+                                    var primaryChange: androidx.compose.ui.input.pointer.PointerInputChange? = null
+                                    for (i in 0 until changes.size) {
+                                        val c = changes[i]
+                                        if (c.pressed) {
+                                            if (primaryChange == null) primaryChange = c
+                                            pressedCount++
+                                        }
+                                    }
+                                    if (pressedCount > maxPointers) {
+                                        maxPointers = pressedCount
+                                    }
+                                    if (threeFinger == null && !thirdFingerLate && pressedCount >= 3) {
+                                        val sinceFirst = changes[0].uptimeMillis - first.uptimeMillis
+                                        val counts = ScreenSwipeMath.thirdFingerCounts(
+                                            elapsedMs = sinceFirst,
+                                            twoFingerUndecided = twoFingerKind == TwoFingerKind.Undecided,
+                                            dragStarted = oneFingerDrag,
+                                        )
+                                        if (counts) {
+                                            threeFinger = ThreeFingerKind.Undecided
+                                            if (!twoFingerGesture) {
+                                                twoFingerGesture = true
+                                                // A press held on the PC lets go first.
+                                                if (downSent) {
+                                                    core.sendPcMirrorInput(
+                                                        pcId,
+                                                        MirrorInputEvent.Touch(TouchPhase.UP, lastX, lastY),
+                                                    )
+                                                }
+                                            }
+                                        } else {
+                                            thirdFingerLate = true
+                                        }
+                                    }
+                                    if (threeFinger != null) {
+                                        // Nothing goes to the PC. Sideways moves the pages when
+                                        // the PC has another screen to show.
+                                        if (pressedCount == 0) {
+                                            if (swipeBegun) swipe.end(swipeVelocity.calculateVelocity().x)
+                                            break
+                                        }
+                                        val step = event.sharedMove()
+                                        swipeMoved += step
+                                        swipeVelocity.addPosition(changes[0].uptimeMillis, swipeMoved)
+                                        if (threeFinger == ThreeFingerKind.Undecided) {
+                                            threeFinger = ScreenSwipeMath.lock(swipeMoved.x, swipeMoved.y, tapSlop)
+                                            if (threeFinger == ThreeFingerKind.Sideways) {
+                                                swipeBegun = swipe.begin()
+                                                // The pages catch up with the fingers.
+                                                if (swipeBegun) swipe.drag(swipeMoved.x)
+                                            }
+                                        } else if (swipeBegun) {
+                                            swipe.drag(step.x)
+                                        }
+                                        for (i in 0 until changes.size) {
+                                            changes[i].consume()
+                                        }
+                                        continue
+                                    }
+                                    if (pressedCount == 0 || primaryChange == null) {
+                                        if (touchStartedInVideo && !twoFingerGesture) {
+                                            sendDown()
                                             core.sendPcMirrorInput(
                                                 pcId,
                                                 MirrorInputEvent.Touch(TouchPhase.UP, lastX, lastY),
                                             )
                                         }
-                                        spreadAtStart = event.calculateCentroidSize()
-                                        centroidAtStart = event.calculateCentroid()
+                                        break
                                     }
-                                    if (twoFingerKind == TwoFingerKind.Undecided) {
-                                        val spread = event.calculateCentroidSize()
-                                        val centroid = event.calculateCentroid()
-                                        twoFingerKind = when {
-                                            abs(spread - spreadAtStart) > tapSlop -> TwoFingerKind.Zoom
-                                            (centroid - centroidAtStart).getDistance() > tapSlop -> TwoFingerKind.Scroll
-                                            else -> TwoFingerKind.Undecided
-                                        }
-                                    }
-                                    when (twoFingerKind) {
-                                        TwoFingerKind.Zoom -> {
-                                            val centroid = event.calculateCentroid()
-                                            val pan = event.calculatePan()
-                                            if (centroid.isSpecified) {
-                                                didPinch = true
-                                                zoom = PcMirrorMath.pinch(
-                                                    zoom = zoom,
-                                                    viewport = viewport,
-                                                    focusX = centroid.x - pan.x,
-                                                    focusY = centroid.y - pan.y,
-                                                    factor = event.calculateZoom(),
-                                                    panX = pan.x,
-                                                    panY = pan.y,
-                                                )
-                                            }
-                                        }
-                                        TwoFingerKind.Scroll -> {
-                                            val prev = primaryChange.previousPosition
-                                            val cur = primaryChange.position
-                                            val d = primaryChange.positionChange()
-                                            totalMoved += hypot(d.x, d.y)
-                                            scrollAccumY += (prev.y - cur.y) / scrollStepPx
-                                            scrollAccumX += (cur.x - prev.x) / scrollStepPx
-                                            if (abs(scrollAccumX) > 0.05f || abs(scrollAccumY) > 0.05f) {
-                                                didTwoFingerScroll = true
-                                                val sendDx = scrollAccumX.coerceIn(-10f, 10f)
-                                                val sendDy = scrollAccumY.coerceIn(-10f, 10f)
-                                                scrollAccumX = 0f
-                                                scrollAccumY = 0f
+                                    if (pressedCount >= 2) {
+                                        if (!twoFingerGesture) {
+                                            twoFingerGesture = true
+                                            // Only a press already sent (a drag) needs letting go.
+                                            if (downSent) {
                                                 core.sendPcMirrorInput(
                                                     pcId,
-                                                    MirrorInputEvent.Scroll(lastX, lastY, sendDx, sendDy),
+                                                    MirrorInputEvent.Touch(TouchPhase.UP, lastX, lastY),
+                                                )
+                                            }
+                                            spreadAtStart = event.calculateCentroidSize()
+                                            centroidAtStart = event.calculateCentroid()
+                                        }
+                                        if (twoFingerKind == TwoFingerKind.Undecided) {
+                                            val spread = event.calculateCentroidSize()
+                                            val centroid = event.calculateCentroid()
+                                            twoFingerKind = when {
+                                                abs(spread - spreadAtStart) > tapSlop -> TwoFingerKind.Zoom
+                                                (centroid - centroidAtStart).getDistance() > tapSlop -> TwoFingerKind.Scroll
+                                                else -> TwoFingerKind.Undecided
+                                            }
+                                        }
+                                        when (twoFingerKind) {
+                                            TwoFingerKind.Zoom -> {
+                                                val centroid = event.calculateCentroid()
+                                                val pan = event.calculatePan()
+                                                if (centroid.isSpecified) {
+                                                    didPinch = true
+                                                    zoom = PcMirrorMath.pinch(
+                                                        zoom = zoom,
+                                                        viewport = viewport,
+                                                        focusX = centroid.x - pan.x,
+                                                        focusY = centroid.y - pan.y,
+                                                        factor = event.calculateZoom(),
+                                                        panX = pan.x,
+                                                        panY = pan.y,
+                                                    )
+                                                }
+                                            }
+                                            TwoFingerKind.Scroll -> {
+                                                val prev = primaryChange.previousPosition
+                                                val cur = primaryChange.position
+                                                val d = primaryChange.positionChange()
+                                                totalMoved += hypot(d.x, d.y)
+                                                scrollAccumY += (prev.y - cur.y) / scrollStepPx
+                                                scrollAccumX += (cur.x - prev.x) / scrollStepPx
+                                                if (abs(scrollAccumX) > 0.05f || abs(scrollAccumY) > 0.05f) {
+                                                    didTwoFingerScroll = true
+                                                    val sendDx = scrollAccumX.coerceIn(-10f, 10f)
+                                                    val sendDy = scrollAccumY.coerceIn(-10f, 10f)
+                                                    scrollAccumX = 0f
+                                                    scrollAccumY = 0f
+                                                    core.sendPcMirrorInput(
+                                                        pcId,
+                                                        MirrorInputEvent.Scroll(lastX, lastY, sendDx, sendDy),
+                                                    )
+                                                }
+                                            }
+                                            TwoFingerKind.Undecided -> Unit
+                                        }
+                                        for (i in 0 until changes.size) {
+                                            changes[i].consume()
+                                        }
+                                    } else if (!twoFingerGesture && touchStartedInVideo) {
+                                        val cur = primaryChange.position
+                                        val d = primaryChange.positionChange()
+                                        totalMoved += hypot(d.x, d.y)
+                                        // A drag starts where the finger went down.
+                                        if (totalMoved > tapSlop) {
+                                            sendDown()
+                                            oneFingerDrag = true
+                                        }
+                                        val mapped = if (downSent) pcPoint(cur) else null
+                                        if (mapped != null) {
+                                            val (nx, ny) = mapped
+                                            if (abs(nx - lastX) > 0.002f || abs(ny - lastY) > 0.002f) {
+                                                lastX = nx
+                                                lastY = ny
+                                                core.sendPcMirrorInput(
+                                                    pcId,
+                                                    MirrorInputEvent.Touch(TouchPhase.MOVE, lastX, lastY),
                                                 )
                                             }
                                         }
-                                        TwoFingerKind.Undecided -> Unit
-                                    }
-                                    for (i in 0 until changes.size) {
-                                        changes[i].consume()
-                                    }
-                                } else if (!twoFingerGesture && touchStartedInVideo) {
-                                    val cur = primaryChange.position
-                                    val d = primaryChange.positionChange()
-                                    totalMoved += hypot(d.x, d.y)
-                                    // A drag starts where the finger went down.
-                                    if (totalMoved > tapSlop) sendDown()
-                                    val mapped = if (downSent) pcPoint(cur) else null
-                                    if (mapped != null) {
-                                        val (nx, ny) = mapped
-                                        if (abs(nx - lastX) > 0.002f || abs(ny - lastY) > 0.002f) {
-                                            lastX = nx
-                                            lastY = ny
-                                            core.sendPcMirrorInput(
-                                                pcId,
-                                                MirrorInputEvent.Touch(TouchPhase.MOVE, lastX, lastY),
-                                            )
+                                        for (i in 0 until changes.size) {
+                                            changes[i].consume()
                                         }
                                     }
-                                    for (i in 0 until changes.size) {
-                                        changes[i].consume()
-                                    }
                                 }
+                            } finally {
+                                // The gesture stopped short (the view went, or its mode changed).
+                                if (swipeBegun) swipe.abandon()
                             }
 
                             val upTime = System.currentTimeMillis()
                             val elapsed = upTime - downTime
-                            if (twoFingerGesture && !didTwoFingerScroll && !didPinch && elapsed <= tapTimeoutMs &&
-                                touchStartedInVideo
+                            if (twoFingerGesture && maxPointers == 2 && !didTwoFingerScroll && !didPinch &&
+                                elapsed <= tapTimeoutMs && touchStartedInVideo
                             ) {
-                                // Two-finger quick tap performs a right click at the tapped PC location.
+                                // A quick tap with two fingers, not three, right-clicks where it lands.
                                 core.remoteButton(pcId, "right", "click")
                                 lastTapUpTimeMs = 0L
                             } else if (maxPointers == 1 && elapsed <= tapTimeoutMs && totalMoved <= tapSlop * 1.5f) {
@@ -1312,21 +1519,31 @@ fun PcMirrorView(
                         }
                     },
             ) {
+                val pageCorner = if (isFullScreen) 0.dp else 12.dp
+                val snap = swipe.snapshot
+                val anchorScreen = displays.getOrNull(swipe.anchor)
+                // A screen on its way shows its card, which stays under its picture as it fades in.
+                if (anchorScreen != null && (swipe.awaitingFrame || swipe.fade.value < 1f)) {
+                    ScreenCard(
+                        number = swipe.anchor + 1,
+                        width = anchorScreen.width.toInt(),
+                        height = anchorScreen.height.toInt(),
+                        ring = swipe.ring,
+                        modifier = Modifier.swipePage(swipe, neighbourPage = false, aspect = { aspect }, baseCorner = pageCorner),
+                    )
+                }
                 // Single persistent TextureView positioned to the exact fitted video rectangle.
+                // While a swipe moves it, a still of it moves instead, and it stays hidden
+                // until a new screen's first frame, rather than show the old one stretched.
                 Box(
                     modifier = Modifier
-                        .layout { measurable, constraints ->
-                            val cw = constraints.maxWidth.toFloat().coerceAtLeast(1f)
-                            val ch = constraints.maxHeight.toFloat().coerceAtLeast(1f)
-                            val vp = PcMirrorMath.computeVideoViewport(cw, ch, aspect)
-                            val childW = vp.width.roundToInt().coerceIn(1, constraints.maxWidth.coerceAtLeast(1))
-                            val childH = vp.height.roundToInt().coerceIn(1, constraints.maxHeight.coerceAtLeast(1))
-                            val placeable = measurable.measure(Constraints.fixed(childW, childH))
-                            layout(constraints.maxWidth, constraints.maxHeight) {
-                                placeable.place(vp.left.roundToInt(), vp.top.roundToInt())
-                            }
-                        }
-                        .clip(innerShape)
+                        .swipePage(
+                            swipe,
+                            neighbourPage = false,
+                            aspect = { aspect },
+                            baseCorner = pageCorner,
+                            alpha = { if (swipe.liveShowing) swipe.fade.value else 0f },
+                        )
                         // Zoomed, inside the picture's own frame: the bars beside it stay put.
                         .graphicsLayer {
                             transformOrigin = TransformOrigin(0f, 0f)
@@ -1339,6 +1556,7 @@ fun PcMirrorView(
                     AndroidView(
                         factory = { ctx ->
                             TextureView(ctx).apply {
+                                textureRef.view = this
                                 isOpaque = false
                                 surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                                     private var activeSt: SurfaceTexture? = null
@@ -1375,11 +1593,41 @@ fun PcMirrorView(
                                 }
                             }
                         },
+                        onRelease = { if (textureRef.view === it) textureRef.view = null },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
+                if (snap != null && snap.index == swipe.anchor) {
+                    SnapshotPage(
+                        snap,
+                        Modifier.swipePage(swipe, neighbourPage = false, aspect = { snap.aspect }, baseCorner = pageCorner),
+                    )
+                }
+                // The screen beside it. With animations off, nothing slides in.
+                val neighbour = swipe.neighbour
+                if (neighbour != null && !reducedMotion) {
+                    val neighbourModifier = Modifier.swipePage(
+                        swipe,
+                        neighbourPage = true,
+                        aspect = { pageAspect(neighbour) },
+                        baseCorner = pageCorner,
+                    )
+                    val neighbourScreen = displays.getOrNull(neighbour)
+                    if (snap != null && snap.index == neighbour) {
+                        SnapshotPage(snap, neighbourModifier)
+                    } else if (neighbourScreen != null) {
+                        ScreenCard(
+                            number = neighbour + 1,
+                            width = neighbourScreen.width.toInt(),
+                            height = neighbourScreen.height.toInt(),
+                            ring = false,
+                            modifier = neighbourModifier,
+                        )
+                    }
+                }
 
-                if (!hasRenderedFrame || captureFailed) {
+                // A switch keeps its own card up instead.
+                if ((!hasRenderedFrame && !swipe.awaitingFrame) || captureFailed) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1412,6 +1660,35 @@ fun PcMirrorView(
                     }
                 }
 
+                // Which screen shows, at the top of the picture.
+                ScreenPill(
+                    visible = swipe.pill && showScreens,
+                    screens = displays.mapIndexed { i, screen ->
+                        PillScreen(
+                            widthDp = ScreenSwipeMath.shapeWidthDp(screen.width.toInt(), screen.height.toInt()),
+                            current = i == swipe.anchor,
+                            target = swipe.crossed && i == swipe.neighbour,
+                        )
+                    },
+                    current = shownScreen,
+                    hint = swipe.hint,
+                    crossings = swipe.crossings,
+                    reduced = reducedMotion,
+                    modifier = Modifier.layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                        val vp = PcMirrorMath.computeVideoViewport(
+                            constraints.maxWidth.toFloat(),
+                            constraints.maxHeight.toFloat(),
+                            aspect,
+                        )
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable.place(
+                                (constraints.maxWidth - placeable.width) / 2,
+                                (vp.top + 10.dp.toPx()).roundToInt(),
+                            )
+                        }
+                    },
+                )
             }
 
             // Expand button in the corner of the portrait viewer

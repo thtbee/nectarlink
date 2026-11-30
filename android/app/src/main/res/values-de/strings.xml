@@ -1635,6 +1635,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Bildschirm %1$d</string>
     <string name="pc_mirror_screen_desc">Bildschirm %1$d von %2$d. Tippen für den nächsten.</string>
+    <string name="pc_mirror_screen_of">Bildschirm %1$d von %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Mit drei Fingern wischen, um den Bildschirm zu wechseln</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Community</string>
     <string name="community_discord_title">Discord</string>
