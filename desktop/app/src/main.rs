@@ -64,6 +64,7 @@ mod pointer_in;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod pointer_flow;
 mod qr;
+mod quit_watchdog;
 mod recordings;
 mod remote;
 mod report_requests;
@@ -1093,22 +1094,43 @@ fn main() -> ExitCode {
     let code = if bridge::app::is_quit_requested() { 0 } else { app.as_mut().map_or(1, |app| app.exec()) };
 
     tracing::info!(code, "shutting down");
+    let quit = quit_watchdog::Watchdog::start(quit_watchdog::DEADLINE, move |step| {
+        tracing::error!(step = step.name(), "shutdown stuck, ending the process");
+        nectarlink_core::diag::crash::end_run();
+        std::process::exit(code);
+    });
+    use quit_watchdog::Step;
     // QML first (it holds references into Qt), then the core.
+    quit.at(Step::Ui);
     drop(engine);
+    quit.at(Step::Decoders);
     mirror::stop_decoders();
+    quit.at(Step::PcSound);
     pc_audio_stream::set_enabled(false);
+    quit.at(Step::PcMirror);
     pc_mirror::stop_all();
+    quit.at(Step::Photos);
     photos::clear_shared_files();
+    quit.at(Step::LocalApi);
     local_api::stop();
+    quit.at(Step::Agents);
     agents::stop();
+    quit.at(Step::Beacon);
     win::ble_beacon::stop();
+    quit.at(Step::Webcam);
     webcam::shutdown();
+    quit.at(Step::Storage);
     storage::shutdown();
+    quit.at(Step::Network);
     win::net::stop();
+    quit.at(Step::Core);
     core_host::shutdown();
+    quit.at(Step::Qt);
     drop(app);
+    quit.at(Step::Diagnostics);
     nectarlink_core::diag::health::flush();
     nectarlink_core::diag::crash::end_run();
+    quit.done();
     if options.ui_check {
         let problems = bridge::native::ffi::qml_problem_count();
         if problems > 0 {

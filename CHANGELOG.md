@@ -681,6 +681,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **File Explorer no longer waits on a phone folder with an odd file name, and NectarLink always
+  quits.** Android allows names Windows can't store, such as `aux.c` or `a:b.txt`; one of them made
+  the whole folder's listing fail, and Explorer waited about a minute for an answer that never came.
+  Those names are left out now, and a listing that still fails is answered at once. If quitting
+  hangs, NectarLink now ends after 10 seconds instead of staying open, which kept the next start
+  out and could hold up Explorer, and the log says which step hung. Thanks to
+  [@marceleno1717](https://github.com/marceleno1717) ([#463](https://github.com/thtbee/nectarlink/issues/463)).
 - **Unlock with phone sets up on more phones, and says when the phone can't.** On some phones the
   secure key storage refuses keys kept in StrongBox in an unexpected way, and setup ended with
   "turn it on on the phone" though it was on. The phone now makes the key in its regular secure
