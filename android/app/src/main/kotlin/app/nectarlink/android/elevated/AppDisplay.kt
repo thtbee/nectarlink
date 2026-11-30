@@ -33,6 +33,7 @@ class AppDisplay(
     private val codecName: String = "h264",
     /** Wakes the phone; a window on a plain display needs it awake (#152). */
     private val wakePhone: () -> Unit = {},
+    private val keepPhoneActiveIfDark: () -> Unit = {},
 ) {
     private data class EncodedSurface(
         val codecName: String,
@@ -444,6 +445,7 @@ class AppDisplay(
         Thread({
             try {
                 while (running && signal()) {
+                    if (device != null) keepPhoneActiveIfDark()
                     Thread.sleep(KEEP_ACTIVE_MS)
                 }
             } catch (_: InterruptedException) {
@@ -470,10 +472,12 @@ class AppDisplay(
         val interactive = UserActivity.interactiveDisplay(display)
             ?: UserActivity.interactive().takeIf { device == null }
             ?: return
+        val phoneInteractive = if (device != null) UserActivity.interactive() else null
         Thread({
             try {
                 while (running) {
-                    if (interactive() == false) wakePhone()
+                    // Some virtual displays report interactive even when the sleeping phone drops touch.
+                    if (interactive() == false || phoneInteractive?.invoke() == false) wakePhone()
                     Thread.sleep(INTERACTIVE_CHECK_MS)
                 }
             } catch (_: InterruptedException) {

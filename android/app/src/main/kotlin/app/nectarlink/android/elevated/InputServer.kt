@@ -82,6 +82,7 @@ object InputServer {
     @Volatile private var displayTurnedOff = false
     /** The phone was asleep and was woken, dark, for app windows (#483): it sleeps again after them. */
     @Volatile private var wokenForWindows = false
+    private val signalDefaultDisplay by lazy { UserActivity.forDisplay(android.view.Display.DEFAULT_DISPLAY) }
     private var lastWokenForWindows = 0L
     private const val WAKE_SETTLE_MS = 2_000L
     @Volatile private var savedBrightness: Int? = null
@@ -888,7 +889,10 @@ object InputServer {
         val pkg = parts.getOrNull(6)?.takeIf { it == "-" || PACKAGE.matches(it) } ?: return
         val codec = parts.getOrNull(7)?.takeIf { it in setOf("h264", "h265", "av1") } ?: "h264"
         if (width !in 16..4096 || height !in 16..4096 || dpi !in 72..1000) return
-        val window = AppDisplay(width, height, dpi, bitrate.coerceIn(500_000, 40_000_000), fps.coerceIn(1, 120), codec, ::wakeForWindow)
+        val window = AppDisplay(width, height, dpi, bitrate.coerceIn(500_000, 40_000_000), fps.coerceIn(1, 120), codec, ::wakeForWindow) {
+            // Only extend the wake we own while the built-in panel is blanked.
+            if (wokenForWindows && displayTurnedOff) signalDefaultDisplay?.invoke()
+        }
         windows.add(window)
         // Further lines: keyframe or resize requests; the end of them closes the window.
         Thread {
