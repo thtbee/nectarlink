@@ -681,6 +681,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The invitation to try Hive comes back less often.** It returned after every update, so every
+  few days on Nightly; now only when a new release line arrives, such as 0.2.
 - **Received files open on the Mac.** Opening a received file or a recording tried Windows'
   Explorer on macOS; it now uses `open`. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#809](https://github.com/thtbee/nectarlink/pull/809)).
