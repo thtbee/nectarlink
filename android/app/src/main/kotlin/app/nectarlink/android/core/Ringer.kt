@@ -8,7 +8,6 @@ import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.Ringtone
 import android.media.RingtoneManager
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -17,6 +16,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
 import androidx.core.content.edit
+import androidx.core.net.toUri
 
 /**
  * Rings and vibrates for up to a minute, temporarily raising the alarm volume.
@@ -83,7 +83,7 @@ class Ringer(context: Context) {
             runCatching {
                 candidate.apply {
                     setAudioAttributes(alarmAttributes())
-                    setDataSource(context, Uri.parse(uri))
+                    setDataSource(context, uri.toUri())
                     isLooping = true
                     prepare()
                     start()
@@ -103,7 +103,7 @@ class Ringer(context: Context) {
     private fun startSystemRingtone(uri: String): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
         ringtone = runCatching {
-            RingtoneManager.getRingtone(context, Uri.parse(uri))?.apply {
+            RingtoneManager.getRingtone(context, uri.toUri())?.apply {
                 audioAttributes = alarmAttributes()
                 isLooping = true
                 play()

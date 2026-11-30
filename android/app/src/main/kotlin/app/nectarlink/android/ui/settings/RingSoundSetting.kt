@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
+import androidx.core.net.toUri
 import app.nectarlink.android.R
 import app.nectarlink.android.core.RingSound
 import app.nectarlink.android.core.Ringer
@@ -101,11 +102,11 @@ private fun pickerIntent(picked: String?, title: String): Intent =
         .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, Settings.System.DEFAULT_ALARM_ALERT_URI)
         .putExtra(
             RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
-            picked?.let(Uri::parse) ?: Settings.System.DEFAULT_ALARM_ALERT_URI,
+            picked?.toUri() ?: Settings.System.DEFAULT_ALARM_ALERT_URI,
         )
 
 /** The sound's name as Android shows it, or null when it can't tell. */
 private fun soundTitle(context: Context, uri: String): String? =
-    runCatching { RingtoneManager.getRingtone(context, Uri.parse(uri))?.getTitle(context) }
+    runCatching { RingtoneManager.getRingtone(context, uri.toUri())?.getTitle(context) }
         .getOrNull()
         ?.takeIf { it.isNotBlank() }
