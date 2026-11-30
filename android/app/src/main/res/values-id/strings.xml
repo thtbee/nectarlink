@@ -255,4 +255,6 @@
     <string name="support_action">Dukung</string>
     <string name="settings_comb_motion">Sarang beranimasi</string>
     <string name="settings_comb_motion_hint">Sarang lebah bergerak pelan dan berdenyut. Diam saat Hapus animasi atau penghemat baterai aktif.</string>
+    <string name="unlock_key_refused_title">Tidak dapat menyiapkan pembukaan kunci %1$s</string>
+    <string name="unlock_key_refused_text">Penyimpanan kunci aman ponsel ini menolak kunci tersebut, jadi ponsel ini tidak dapat membuka kunci PC Anda. Kirim laporan dari NectarLink agar kami bisa memeriksanya.</string>
 </resources>

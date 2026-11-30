@@ -507,6 +507,8 @@
     <string name="unlock_pc_toggle_hint">Увімкніть тут і на ПК. Кожне розблокування питає відбиток пальця.</string>
     <string name="unlock_prompt_directly_hint">Щоб одразу бачити запит відбитка пальця замість сповіщення, яке треба натиснути, дозвольте NectarLink показуватися поверх інших застосунків.</string>
     <string name="unlock_prompt_directly_action">Дозволити</string>
+    <string name="unlock_key_refused_title">Не вдається налаштувати розблокування %1$s</string>
+    <string name="unlock_key_refused_text">Захищене сховище ключів цього телефона відхилило ключ, тож він не може розблокувати ваш ПК. Надішліть звіт із NectarLink, щоб ми могли розібратися.</string>
     <string name="mic_pc_toggle_hint_auto">Увімкнено за замовчуванням. Цей ПК може попросити мікрофон, і він одразу вмикається.</string>
     <string name="start_without_asking_toggle">Вмикати камеру й мікрофон без запиту</string>
     <string name="start_without_asking_hint">Коли цей ПК попросить, вони вмикаються одразу, без натискання на телефоні. Потрібен Elevated. Без нього телефон питає як завжди.</string>

@@ -681,6 +681,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Unlock with phone sets up on more phones, and says when the phone can't.** On some phones the
+  secure key storage refuses keys kept in StrongBox in an unexpected way, and setup ended with
+  "turn it on on the phone" though it was on. The phone now makes the key in its regular secure
+  storage instead, and when that refuses too, the phone says so in a notification
+  ([#578](https://github.com/thtbee/nectarlink/issues/578)).
 - **Zoom in a full screen mirror can't change the phone's own scaling.** A zoom change meant for an
   app window's display could have reached the phone's screen during a full screen mirror, and that
   scaling stays after a restart. Only app windows' own displays are ever scaled now. Thanks to

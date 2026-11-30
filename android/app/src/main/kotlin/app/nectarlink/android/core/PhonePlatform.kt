@@ -315,7 +315,12 @@ internal class PhonePlatform(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !UnlockKeys.supported(context)) {
             throw UnlockRefusal.Unsupported()
         }
-        val cipher = runCatching { UnlockKeys.newWrapCipher(pc, user) }.getOrElse { throw UnlockRefusal.Unsupported() }
+        val cipher = runCatching { UnlockKeys.newWrapCipher(pc, user) }.getOrElse {
+            // Not "turn it on": it's on, and this phone's key storage said no.
+            android.util.Log.w("NectarLinkUnlock", "no unlock key", it)
+            UnlockPrompts.keyRefused(context, pcName)
+            throw UnlockRefusal.Unsupported()
+        }
         val authorized = UnlockPrompts.ask(context, pcName, userName, enroll = true, cipher, ENROLL_WAIT_MS)
         if (authorized == null) {
             UnlockKeys.forget(pc, user)
