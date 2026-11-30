@@ -233,7 +233,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         context = this.context,
         scope = scope,
         onSeedColorChanged = { syncActiveMediaColor() },
-        setPcAudio = { pc, volume, muted -> setPcAudio(pc, volume, muted) },
+        setPcAudio = { pc, volume, muted, keys -> setPcAudio(pc, volume, muted, byKeys = keys) },
     ) { pc, player, action, position ->
         command { it.mediaCommand(pc, player, action, position) }
     }.also { it.volumeKeys(app.nectarlink.android.ui.Preferences.isVolumeKeysControlPcEnabled(this.context)) }
@@ -3348,8 +3348,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun deckImage(id: String, image: String): ByteArray? =
         runCatching { node?.deckImage(id, image) }.getOrNull()
 
-    /** Sets the PC's master volume (`0..=100` or `200`/`201` for phone speaker relay) and/or mute state (`pc.audio.set`). */
-    fun setPcAudio(id: String, volume: Int? = null, muted: Boolean? = null) {
+    /**
+     * Sets the PC's master volume (`0..=100` or `200`/`201` for phone speaker relay) and/or mute state (`pc.audio.set`).
+     * [byKeys]: from this phone's volume buttons, which a Windows PC turns into its own volume keys (#643).
+     */
+    fun setPcAudio(id: String, volume: Int? = null, muted: Boolean? = null, byKeys: Boolean = false) {
         val isSpeakerRelayToggle = volume == 200 || volume == 201
         val wireVol = if (isSpeakerRelayToggle) {
             volume.toUByte()
@@ -3389,7 +3392,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
         enqueueRemoteOp { node ->
             try {
-                node.setPcAudio(id, wireVol, muted)
+                if (byKeys && !isSpeakerRelayToggle) {
+                    node.setPcAudioByKeys(id, wireVol, muted)
+                } else {
+                    node.setPcAudio(id, wireVol, muted)
+                }
             } catch (e: NectarlinkException) {
                 if (e is NectarlinkException.Denied) {
                     val name = _state.value.nameOf(id).orEmpty()
