@@ -397,6 +397,12 @@
     <string name="settings_buffer_high">Hoch</string>
     <string name="settings_quiet_while_using_pc">Leise, während du den PC nutzt</string>
     <string name="settings_quiet_while_using_pc_hint">Dein Smartphone spielt für Benachrichtigungen keinen Ton und keine Vibration ab, solange du einen gekoppelten PC nutzt, der sie anzeigt.</string>
+    <string name="settings_ring_sound">Klingelton beim Suchen</string>
+    <string name="settings_ring_sound_default">Dein Weckerton spielt, wenn ein PC dein Smartphone klingeln lässt, auch im Lautlos-Modus.</string>
+    <string name="settings_ring_sound_custom">Spielt %1$s, wenn ein PC dein Smartphone klingeln lässt.</string>
+    <string name="settings_ring_sound_unnamed">den gewählten Ton</string>
+    <string name="settings_ring_sound_picker">Ton, wenn ein PC dein Smartphone klingeln lässt</string>
+    <string name="action_change">Ändern</string>
     <string name="settings_hide_from_recents">In den letzten Apps ausblenden</string>
     <string name="settings_hide_from_recents_hint">NectarLink erscheint nicht in der Übersicht der letzten Apps und wird beim Leeren nicht versehentlich geschlossen.</string>
     <string name="settings_assist_on_demand">Assist nur, während ein PC das Smartphone nutzt</string>

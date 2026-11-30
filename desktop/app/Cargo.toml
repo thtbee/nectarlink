@@ -54,6 +54,8 @@ windows = { workspace = true, features = [
     "Foundation_Collections",
     "Media",
     "Media_Control",
+    "Media_Core",
+    "Media_Playback",
     "Security_Authorization_AppCapabilityAccess",
     "Security_Cryptography",
     "Storage",

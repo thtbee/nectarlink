@@ -383,6 +383,12 @@
     <string name="settings_buffer_high">高</string>
     <string name="settings_quiet_while_using_pc">使用电脑时手机保持安静</string>
     <string name="settings_quiet_while_using_pc_hint">当你正在使用显示通知的已配对电脑时，手机收到通知不响铃也不振动。</string>
+    <string name="settings_ring_sound">响铃声音</string>
+    <string name="settings_ring_sound_default">电脑让这部手机响铃时，即使在静音模式下也会播放闹钟声音。</string>
+    <string name="settings_ring_sound_custom">电脑让这部手机响铃时播放%1$s。</string>
+    <string name="settings_ring_sound_unnamed">你选择的声音</string>
+    <string name="settings_ring_sound_picker">电脑让这部手机响铃时的声音</string>
+    <string name="action_change">更改</string>
     <string name="settings_hide_from_recents">在最近任务中隐藏</string>
     <string name="settings_hide_from_recents_hint">NectarLink 不出现在最近任务中，清理最近任务时不会被误关。</string>
     <string name="settings_assist_on_demand">仅在电脑使用手机时开启 Assist</string>

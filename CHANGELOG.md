@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Pick the sound for Ring.** When a PC rings your phone to find it, the phone can play any alarm
+  sound or ringtone: **Ring sound** in the phone's Settings › Notifications. It stays loud and
+  plays on silent, as before. When the phone rings a PC, the PC can play a sound file you pick:
+  **Ring sound** in Settings › Camera & Audio, with a button to hear it. Both go back to the
+  default sound if the one you picked is gone.
 - **Nectar Island on the Mac.** The pill for calls, transfers and new notifications sits just
   below the menu bar, on every Space, and stays when another app is in front or NectarLink has no
   window open. It doesn't show over full-screen apps. Thanks to

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Find-My-PC audible alarm on Linux: synthesizes a two-tone 880 Hz / 1320 Hz
-//! RIFF/WAVE alarm and loops playback via `paplay`, `pw-play`, `aplay`, or
-//! `canberra-gtk-play` until stopped or 60 seconds elapse.
+//! Find-My-PC audible alarm on Linux: loops the sound picked in Settings, or
+//! a synthesized two-tone 880 Hz / 1320 Hz RIFF/WAVE alarm, via `paplay`,
+//! `pw-play`, `aplay`, or `canberra-gtk-play` until stopped or 60 seconds
+//! elapse. A picked sound that won't play falls back to the alarm.
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -126,9 +127,31 @@ fn alarm_wav_path() -> Option<PathBuf> {
 }
 
 pub fn start_ringing() {
-    if RINGING.swap(true, Ordering::SeqCst) {
-        return;
+    ring_for(MAX_RING_DURATION);
+}
+
+/// Writes the synthesized alarm where the players can read it.
+fn write_default_alarm(wav_path: &Path) {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+    let wav_bytes = generate_alarm_wav(1000, 48_000);
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .mode(0o600)
+        .open(wav_path)
+    {
+        let _ = file.write_all(&wav_bytes);
     }
+}
+
+/// Rings with the picked sound (or the alarm) for at most `duration`. A
+/// ring already sounding is replaced, so a new one starts its own timer.
+pub fn ring_for(duration: Duration) {
+    stop_ringing();
+    RINGING.store(true, Ordering::SeqCst);
     let my_gen = GENERATION.fetch_add(1, Ordering::SeqCst).wrapping_add(1);
     let _ = thread::Builder::new().name("nectarlink-alarm".into()).spawn(move || {
         let Some(wav_path) = alarm_wav_path() else {
@@ -137,28 +160,19 @@ pub fn start_ringing() {
             }
             return;
         };
-        let wav_bytes = generate_alarm_wav(1000, 48_000);
-        {
-            use std::io::Write;
-            use std::os::unix::fs::OpenOptionsExt;
-            if let Ok(mut file) = std::fs::OpenOptions::new()
-                .write(true)
-                .create(true)
-                .truncate(true)
-                .custom_flags(libc::O_NOFOLLOW)
-                .mode(0o600)
-                .open(&wav_path)
-            {
-                let _ = file.write_all(&wav_bytes);
-            }
+        let mut custom = crate::ring_sound::current();
+        if custom.is_none() {
+            write_default_alarm(&wav_path);
         }
 
         let started = Instant::now();
         while RINGING.load(Ordering::SeqCst)
             && GENERATION.load(Ordering::SeqCst) == my_gen
-            && started.elapsed() < MAX_RING_DURATION
+            && started.elapsed() < duration
         {
-            if let Some(mut child) = spawn_alarm_player(&wav_path) {
+            let sound = custom.clone().unwrap_or_else(|| wav_path.clone());
+            let mut failed = false;
+            if let Some(mut child) = spawn_alarm_player(&sound) {
                 let stored = if let Ok(mut guard) = ACTIVE_CHILD.lock() {
                     if let Some(mut prev) = guard.take() {
                         let _ = prev.kill();
@@ -183,7 +197,7 @@ pub fn start_ringing() {
                 loop {
                     if !RINGING.load(Ordering::SeqCst)
                         || GENERATION.load(Ordering::SeqCst) != my_gen
-                        || started.elapsed() >= MAX_RING_DURATION
+                        || started.elapsed() >= duration
                     {
                         kill_active_child();
                         break;
@@ -191,7 +205,12 @@ pub fn start_ringing() {
                     let finished = if let Ok(mut guard) = ACTIVE_CHILD.lock() {
                         if let Some(c) = guard.as_mut() {
                             match c.try_wait() {
-                                Ok(Some(_)) | Err(_) => {
+                                Ok(Some(status)) => {
+                                    failed = !status.success();
+                                    let _ = guard.take();
+                                    true
+                                }
+                                Err(_) => {
                                     let _ = guard.take();
                                     true
                                 }
@@ -208,6 +227,15 @@ pub fn start_ringing() {
                     }
                     thread::sleep(Duration::from_millis(40));
                 }
+            } else {
+                failed = true;
+            }
+            if failed && custom.is_some() {
+                // The player couldn't read the picked sound: ring with the alarm.
+                tracing::warn!("the ring sound won't play; ringing with the default");
+                custom = None;
+                write_default_alarm(&wav_path);
+                continue;
             }
 
             let step = Duration::from_millis(50);

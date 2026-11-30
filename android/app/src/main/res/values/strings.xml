@@ -399,6 +399,12 @@
     <string name="settings_buffer_high">High</string>
     <string name="settings_quiet_while_using_pc">Quiet while you use the PC</string>
     <string name="settings_quiet_while_using_pc_hint">Your phone skips its own sound and vibration for notifications while you\'re using a paired PC that shows them.</string>
+    <string name="settings_ring_sound">Ring sound</string>
+    <string name="settings_ring_sound_default">Your alarm sound plays when a PC rings this phone, even on silent.</string>
+    <string name="settings_ring_sound_custom">Plays %1$s when a PC rings this phone.</string>
+    <string name="settings_ring_sound_unnamed">the sound you picked</string>
+    <string name="settings_ring_sound_picker">Sound when a PC rings this phone</string>
+    <string name="action_change">Change</string>
     <string name="settings_hide_from_recents">Hide from recent apps</string>
     <string name="settings_hide_from_recents_hint">NectarLink stays off the recent apps screen, so clearing that screen can\'t close it by accident.</string>
     <string name="settings_assist_on_demand">Assist only while a PC uses the phone</string>

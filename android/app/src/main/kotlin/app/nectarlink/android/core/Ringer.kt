@@ -6,7 +6,9 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.Ringtone
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -14,16 +16,20 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
+import androidx.core.content.edit
 
 /**
  * Rings and vibrates for up to a minute, temporarily raising the alarm volume.
  * Restores the original volume once on stop, timeout or failure, or next launch
- * after a crash. Android's Do Not Disturb policy stays in charge.
+ * after a crash. Android's Do Not Disturb policy stays in charge. Plays the
+ * sound picked in Settings, or the default alarm sound ([RingSound]).
  */
 class Ringer(context: Context) {
     private val context = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private var player: MediaPlayer? = null
+    /** A picked sound Android plays for the app, when the app can't open it itself. */
+    private var ringtone: Ringtone? = null
     private val timeout = Runnable { stopRingingNow() }
     private val tracker = RingPolicy.OverrideTracker()
 
@@ -45,25 +51,39 @@ class Ringer(context: Context) {
 
     private fun startRingingNow() {
         main.removeCallbacks(timeout)
-        if (player != null) {
+        if (player != null || ringtone != null) {
             // Overlapping ring request: keep the original saved
             // volume and the player, just extend the bound.
             main.postDelayed(timeout, MAX_RING_MS)
             return
         }
         beginOverride()
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+        val default = (
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+            )?.toString()
+        val systemCanLoop = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+        for (attempt in RingSound.attempts(ringSound(context), default, systemCanLoop)) {
+            val started = if (attempt.throughSystem) startSystemRingtone(attempt.uri) else startPlayer(attempt.uri)
+            if (started) break
+        }
+        runCatching { vibrator()?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0)) }
+        // Vibration must also stop on the bound when the audio player fails.
+        main.postDelayed(timeout, MAX_RING_MS)
+        if (player == null && ringtone == null) {
+            // Nothing is sounding: never leave the volume raised.
+            Log.w(TAG, "no alarm player could start; restoring the alarm volume")
+            restoreOverride()
+        }
+    }
+
+    /** Loops [uri] in the app's own player on the alarm stream. False when it can't. */
+    private fun startPlayer(uri: String): Boolean {
         player = runCatching { MediaPlayer() }.getOrNull()?.let { candidate ->
             runCatching {
                 candidate.apply {
-                    setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ALARM)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build(),
-                    )
-                    setDataSource(context, uri)
+                    setAudioAttributes(alarmAttributes())
+                    setDataSource(context, Uri.parse(uri))
                     isLooping = true
                     prepare()
                     start()
@@ -73,15 +93,30 @@ class Ringer(context: Context) {
                 runCatching { candidate.release() }
             }.getOrNull()
         }
-        runCatching { vibrator()?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0)) }
-        // Vibration must also stop on the bound when the audio player fails.
-        main.postDelayed(timeout, MAX_RING_MS)
-        if (player == null) {
-            // Nothing is sounding: never leave the volume raised.
-            Log.w(TAG, "no alarm player could start; restoring the alarm volume")
-            restoreOverride()
-        }
+        return player != null
     }
+
+    /**
+     * Loops [uri] through Android's ringtone player, which can play a
+     * ringtone the app isn't allowed to open, on the alarm stream.
+     */
+    private fun startSystemRingtone(uri: String): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
+        ringtone = runCatching {
+            RingtoneManager.getRingtone(context, Uri.parse(uri))?.apply {
+                audioAttributes = alarmAttributes()
+                isLooping = true
+                play()
+            }
+        }.onFailure { Log.w(TAG, "ringtone player failed to start", it) }.getOrNull()
+        return ringtone != null
+    }
+
+    private fun alarmAttributes(): AudioAttributes =
+        AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
 
     private fun stopRingingNow() {
         main.removeCallbacks(timeout)
@@ -90,6 +125,8 @@ class Ringer(context: Context) {
             runCatching { current.release() }
         }
         player = null
+        ringtone?.let { current -> runCatching { current.stop() } }
+        ringtone = null
         runCatching { vibrator()?.cancel() }
         restoreOverride()
     }
@@ -174,10 +211,22 @@ class Ringer(context: Context) {
             context.getSystemService(Vibrator::class.java)
         }
 
-    private companion object {
-        const val TAG = "Ringer"
-        const val MAX_RING_MS = 60_000L
-        const val PREFS = "ringer"
-        const val KEY_SAVED_ALARM_VOLUME = "saved_alarm_volume"
+    companion object {
+        private const val TAG = "Ringer"
+        private const val MAX_RING_MS = 60_000L
+        private const val PREFS = "ringer"
+        private const val KEY_SAVED_ALARM_VOLUME = "saved_alarm_volume"
+        private const val KEY_RING_SOUND = "ring_sound"
+
+        /** The sound picked for ringing, or `null` for the default alarm sound. */
+        fun ringSound(context: Context): String? =
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_RING_SOUND, null)
+
+        fun setRingSound(context: Context, uri: String?) {
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+                if (uri == null) remove(KEY_RING_SOUND) else putString(KEY_RING_SOUND, uri)
+            }
+        }
     }
 }

@@ -37,6 +37,7 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("devices", R.string.relay_settings_title),
     SettingsSearchEntry("notifications", R.string.settings_notifications),
     SettingsSearchEntry("notifications", R.string.settings_quiet_while_using_pc),
+    SettingsSearchEntry("notifications", R.string.settings_ring_sound),
     SettingsSearchEntry("notifications", R.string.notifications_title),
     SettingsSearchEntry("control", R.string.settings_control),
     SettingsSearchEntry("control", R.string.dnd_access_title),

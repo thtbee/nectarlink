@@ -389,6 +389,30 @@ Item {
         onAccepted: Preferences.chooseRecordingsFolder(selectedFolder.toString())
     }
 
+    FileDialog {
+        id: ringSoundPicker
+        title: qsTr("Choose a ring sound")
+        fileMode: FileDialog.OpenFile
+        nameFilters: [qsTr("Sounds (%1)").arg(Preferences.ringSoundPatterns())]
+        onAccepted: {
+            page.stopRingPreview()
+            Preferences.chooseRingSound(selectedFile.toString())
+        }
+    }
+
+    // The ring sound's Play button turns into Stop while it plays. The
+    // preview stops itself after as long as this runs.
+    Timer {
+        id: ringPreview
+        interval: 5000
+    }
+
+    function stopRingPreview() {
+        if (!ringPreview.running) return
+        ringPreview.stop()
+        Preferences.stopRingSoundPreview()
+    }
+
     // ---- Left Category Navigation Rail (wide windows >= 680px) ----
     Flickable {
         id: categoryRail
@@ -2434,6 +2458,58 @@ Item {
                                 label: qsTr("Mute this PC while a phone watches")
                                 checked: Preferences.muteWhileWatched
                                 onToggled: (on) => Preferences.muteWhileWatched = on
+                            }
+                        }
+
+                        Divider { width: parent.width }
+
+                        // What plays when a phone rings this PC to find it.
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.ring
+                            title: qsTr("Ring sound")
+                            newKey: "ring-sound"
+                            description: Preferences.ringSoundName.length === 0
+                                ? qsTr("Plays when a phone rings this PC. Default sound.")
+                                : Preferences.ringSoundMissing
+                                ? qsTr("Can't find %1, so the default sound plays.").arg(Preferences.ringSoundName)
+                                : qsTr("Plays %1 when a phone rings this PC.").arg(Preferences.ringSoundName)
+                            Row {
+                                spacing: 8
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "text"
+                                    size: "sm"
+                                    iconPath: ringPreview.running ? Icons.stopSquare : Icons.play
+                                    text: ringPreview.running ? qsTr("Stop") : qsTr("Play")
+                                    Accessible.name: ringPreview.running ? qsTr("Stop the ring sound") : qsTr("Play the ring sound")
+                                    onClicked: {
+                                        if (ringPreview.running) {
+                                            page.stopRingPreview()
+                                        } else {
+                                            Preferences.previewRingSound()
+                                            ringPreview.start()
+                                        }
+                                    }
+                                }
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: Preferences.ringSoundName.length > 0
+                                    variant: "text"
+                                    size: "sm"
+                                    text: qsTr("Use default")
+                                    onClicked: {
+                                        page.stopRingPreview()
+                                        Preferences.resetRingSound()
+                                    }
+                                }
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "tonal"
+                                    size: "sm"
+                                    text: qsTr("Choose file")
+                                    onClicked: ringSoundPicker.open()
+                                }
                             }
                         }
 
