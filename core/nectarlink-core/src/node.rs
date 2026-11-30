@@ -216,6 +216,9 @@ pub(crate) struct Shared {
     /// Whether this device has a network a paired device could be on: Wi-Fi,
     /// Ethernet or a VPN (#397). True unless the platform says otherwise.
     local_network: std::sync::atomic::AtomicBool,
+    /// This device's own networks (interface address and prefix), read again
+    /// once they're a few seconds old (`own_networks`).
+    own_nets: Mutex<Option<(std::time::Instant, Vec<netdev::ipnet::IpNet>)>>,
     relay_settings: Mutex<RelaySettings>,
     relay_map: RelayMap,
     #[cfg(target_os = "linux")]
@@ -807,6 +810,51 @@ impl Shared {
             || lock(&self.lan_seen)
                 .get(peer)
                 .is_some_and(|(_, announced)| crate::session::is_lan_peer_ip(ip, announced))
+            || crate::session::is_on_own_link(ip, &self.own_networks())
+    }
+
+    /// This device's own networks: the address and prefix of each interface
+    /// that's up, from the OS (never the outside address a relay sees). Read
+    /// at most every few seconds, since sessions ask on every heartbeat.
+    pub(crate) fn own_networks(&self) -> Vec<netdev::ipnet::IpNet> {
+        const FRESH: Duration = Duration::from_secs(5);
+        let mut cached = lock(&self.own_nets);
+        if let Some((at, nets)) = cached.as_ref()
+            && at.elapsed() < FRESH
+        {
+            return nets.clone();
+        }
+        let nets: Vec<netdev::ipnet::IpNet> = netdev::get_interfaces()
+            .into_iter()
+            .filter(|nic| nic.is_up() && !nic.is_loopback())
+            .flat_map(|nic| {
+                let v4 = nic.ipv4.into_iter().map(netdev::ipnet::IpNet::V4);
+                let v6 = nic.ipv6.into_iter().map(netdev::ipnet::IpNet::V6);
+                v4.chain(v6).collect::<Vec<_>>()
+            })
+            .collect();
+        *cached = Some((std::time::Instant::now(), nets.clone()));
+        nets
+    }
+
+    /// The kinds of path a connection has (relay, usb, v4-private, v6-global
+    /// and so on), for logs: never the addresses.
+    pub(crate) fn path_kinds(&self, conn: &Connection) -> String {
+        let kinds: Vec<&str> = conn
+            .paths()
+            .iter()
+            .map(|p| {
+                if p.is_relay() {
+                    return "relay";
+                }
+                match p.remote_addr() {
+                    iroh::TransportAddr::Ip(addr) if self.is_usb_addr(addr) => "usb",
+                    iroh::TransportAddr::Ip(addr) => crate::session::address_kind(addr.ip()),
+                    _ => "other",
+                }
+            })
+            .collect();
+        if kinds.is_empty() { "none".to_owned() } else { kinds.join(",") }
     }
 
     /// Whether `ip` is the peer's address on this network, strictly enough to unlock a
@@ -883,7 +931,7 @@ impl Shared {
                 .addr()
                 .ip_addrs()
                 .copied()
-                .filter(|a| self.away_mode() || crate::session::is_lan_ip(a.ip()))
+                .filter(|a| self.away_mode() || self.is_pairing_addr(a.ip()))
                 .collect();
             if addrs.iter().any(|a| !a.ip().is_loopback()) || tokio::time::Instant::now() >= deadline {
                 if !addrs.is_empty() {
@@ -896,6 +944,18 @@ impl Shared {
             }
             tokio::time::sleep(Duration::from_millis(25)).await;
         }
+    }
+
+    /// Whether a pairing link may name `ip`: a LAN address, or one of this
+    /// device's own interface addresses on a network outside the private
+    /// ranges (#774), so a phone there can reach it. Never the outside address
+    /// a relay reports.
+    fn is_pairing_addr(&self, ip: std::net::IpAddr) -> bool {
+        crate::session::is_lan_ip(ip)
+            || self.own_networks().iter().any(|net| {
+                net.addr().to_canonical() == ip.to_canonical()
+                    && crate::session::is_on_own_link(ip, std::slice::from_ref(net))
+            })
     }
 
     /// Returns the wildcard IPv4 UDP port used by the USB bridge.
@@ -2144,6 +2204,7 @@ impl Node {
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
             usb_only: std::sync::atomic::AtomicBool::new(config.usb_only),
             local_network: std::sync::atomic::AtomicBool::new(true),
+            own_nets: Mutex::new(None),
             relay_settings: Mutex::new(relay_settings),
             relay_map,
             #[cfg(target_os = "linux")]

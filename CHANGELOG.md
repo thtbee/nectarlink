@@ -680,6 +680,12 @@ change things that need a step from you, and its notes say so.
   progress while files go across. Thanks to [@znbaboy](https://github.com/znbaboy) ([#491](https://github.com/thtbee/nectarlink/issues/491)).
 
 ### Fixed
+- **The PC and the phone stay connected on networks with global IPv6 or public addresses.** On
+  a home network where the ISP gives out IPv6 (common in India), or an office or university network
+  numbered from a public range, the PC took the connection for one over the internet and closed it
+  seconds after it opened, again and again. Addresses inside the PC's own networks now count as
+  local, and pairing codes include them ([#774](https://github.com/thtbee/nectarlink/issues/774),
+  [#779](https://github.com/thtbee/nectarlink/issues/779), [#796](https://github.com/thtbee/nectarlink/issues/796)).
 
 - **Viewing the PC's screen on the phone starts cleanly every time.** Reopening the viewer, or coming
   back to it, could reuse a screen picked in an earlier session that the PC no longer has, and a
