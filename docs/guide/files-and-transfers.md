@@ -45,6 +45,15 @@ Received files on your phone are saved to `Download/Nectarlink` (preserving subf
 
 Received files on your PC are saved to `Downloads\Nectarlink` (avoiding overwrites by adding a numeric suffix if a file with the same name already exists). If **Copy received files** is enabled in **Settings › General**, small received files are also placed on your Windows clipboard so you can paste them anywhere with `Ctrl+V`.
 
+### Pictures and Videos in the Chat
+
+The chat between two devices shows the files, photos and recordings they sent each other. A picture shows large in the chat, and a tap or click opens it over the chat:
+
+- **On the PC**, the scroll wheel or a double click zooms, dragging moves a zoomed picture, the arrow keys go to the chat's other pictures, and Esc goes back. **Copy**, **Open in app** and **Save as…** sit at the top. A video shows a play button and plays in your usual video player. Other files open in their own app, as before.
+- **On the phone**, pinch or double tap to zoom and swipe to the next or previous picture; **Share** and **Open with** sit at the top. A video plays right in the chat with Android's own controls.
+
+A long press on the phone, or the buttons beside a file on the PC, still offers Open, Show in folder or Share, and Remove from chat.
+
 ### Pausing, Resuming, and Verifying Transfers
 
 - **Manual Pause and Resume**: While a large file is transferring, click **Pause** in the **Transfers** card on either the PC or the phone to pause the stream at the current byte offset, and click **Resume** whenever you are ready to continue.

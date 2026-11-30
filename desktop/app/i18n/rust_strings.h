@@ -68,7 +68,10 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Calls", "macOS keeps NectarLink off the microphone. Turn on System Settings › Privacy & Security › Microphone › NectarLink, then try again."), // desktop/app/src/call_audio.rs
     QT_TRANSLATE_NOOP("Chat", "A note can have up to 8192 characters."), // desktop/app/src/chat.rs
     QT_TRANSLATE_NOOP("Chat", "New note"), // desktop/app/src/chat.rs
+    QT_TRANSLATE_NOOP("Chat", "Saved %1."), // desktop/app/src/bridge/chat.rs
+    QT_TRANSLATE_NOOP("Chat", "That file was moved or deleted."), // desktop/app/src/bridge/chat.rs
     QT_TRANSLATE_NOOP("Chat", "That note was deleted."), // desktop/app/src/chat.rs
+    QT_TRANSLATE_NOOP("Chat", "The file couldn't be saved there. Choose another folder."), // desktop/app/src/bridge/chat.rs
     QT_TRANSLATE_NOOP("Chat", "Update NectarLink on the device to chat."), // desktop/app/src/chat.rs
     QT_TRANSLATE_NOOP("Clipboard", "Copied from %1"), // desktop/app/src/clipboard.rs
     QT_TRANSLATE_NOOP("Clipboard", "Copied from %1."), // desktop/app/src/clipboard.rs
