@@ -2,7 +2,7 @@
 //! GPU screen capture via DXGI Desktop Duplication and single-pass BGRA-to-NV12
 //! scaling and color conversion via `ID3D11VideoProcessor`.
 
-use std::mem::ManuallyDrop;
+use std::{cell::Cell, mem::ManuallyDrop};
 
 use windows::{
     Win32::{
@@ -11,42 +11,53 @@ use windows::{
             Direct3D::D3D_DRIVER_TYPE_UNKNOWN,
             Direct3D11::{
                 D3D11_BIND_RENDER_TARGET, D3D11_BIND_SHADER_RESOURCE, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
-                D3D11_CREATE_DEVICE_VIDEO_SUPPORT, D3D11_SDK_VERSION, D3D11_TEX2D_VPIV, D3D11_TEX2D_VPOV,
-                D3D11_TEXTURE2D_DESC, D3D11_USAGE_DEFAULT, D3D11_VIDEO_FRAME_FORMAT_PROGRESSIVE,
-                D3D11_VIDEO_PROCESSOR_COLOR_SPACE, D3D11_VIDEO_PROCESSOR_CONTENT_DESC,
-                D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC, D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC_0,
-                D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC, D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC_0,
-                D3D11_VIDEO_PROCESSOR_STREAM, D3D11_VIDEO_USAGE_PLAYBACK_NORMAL,
-                D3D11_VPIV_DIMENSION_TEXTURE2D, D3D11_VPOV_DIMENSION_TEXTURE2D, D3D11CreateDevice,
-                ID3D11Device, ID3D11DeviceContext, ID3D11Multithread, ID3D11Texture2D, ID3D11VideoContext,
-                ID3D11VideoContext1, ID3D11VideoDevice, ID3D11VideoProcessor, ID3D11VideoProcessorEnumerator,
+                D3D11_CREATE_DEVICE_VIDEO_SUPPORT, D3D11_RESOURCE_MISC_GDI_COMPATIBLE, D3D11_SDK_VERSION,
+                D3D11_TEX2D_VPIV, D3D11_TEX2D_VPOV, D3D11_TEXTURE2D_DESC, D3D11_USAGE_DEFAULT,
+                D3D11_VIDEO_FRAME_FORMAT_PROGRESSIVE, D3D11_VIDEO_PROCESSOR_COLOR_SPACE,
+                D3D11_VIDEO_PROCESSOR_CONTENT_DESC, D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC,
+                D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC_0, D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC,
+                D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC_0, D3D11_VIDEO_PROCESSOR_STREAM,
+                D3D11_VIDEO_USAGE_PLAYBACK_NORMAL, D3D11_VPIV_DIMENSION_TEXTURE2D,
+                D3D11_VPOV_DIMENSION_TEXTURE2D, D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext,
+                ID3D11Multithread, ID3D11Texture2D, ID3D11VideoContext, ID3D11VideoContext1,
+                ID3D11VideoDevice, ID3D11VideoProcessor, ID3D11VideoProcessorEnumerator,
                 ID3D11VideoProcessorInputView, ID3D11VideoProcessorOutputView,
             },
             Dxgi::{
                 Common::{
                     DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709, DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709,
-                    DXGI_FORMAT, DXGI_FORMAT_NV12, DXGI_RATIONAL, DXGI_SAMPLE_DESC,
+                    DXGI_FORMAT, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_NV12, DXGI_RATIONAL,
+                    DXGI_SAMPLE_DESC,
                 },
                 CreateDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE, DXGI_ERROR_NOT_FOUND,
                 DXGI_ERROR_WAIT_TIMEOUT, DXGI_OUTDUPL_FRAME_INFO, IDXGIFactory1, IDXGIOutput1,
-                IDXGIOutputDuplication, IDXGIResource,
+                IDXGIOutputDuplication, IDXGIResource, IDXGISurface1,
             },
-            Gdi::{MONITOR_DEFAULTTOPRIMARY, MonitorFromPoint},
+            Gdi::{DeleteObject, MONITOR_DEFAULTTOPRIMARY, MonitorFromPoint},
+        },
+        UI::WindowsAndMessaging::{
+            CURSOR_SHOWING, CURSORINFO, DI_NORMAL, DrawIconEx, GetCursorInfo, GetIconInfo, HCURSOR, ICONINFO,
         },
     },
     core::Interface,
 };
 
 /// Captures a single Windows monitor via DXGI Desktop Duplication into a
-/// persistent GPU `ID3D11Texture2D`.
+/// persistent GPU `ID3D11Texture2D`, with the pointer drawn in.
 pub struct DxgiScreenCapture {
     device: ID3D11Device,
     context: ID3D11DeviceContext,
     adapter_luid: u64,
     duplication: IDXGIOutputDuplication,
+    /// The monitor's place on the desktop, in the same pixels as the pointer's.
+    area: RECT,
     texture: Option<ID3D11Texture2D>,
     texture_desc: Option<(u32, u32, DXGI_FORMAT)>,
     has_frame: bool,
+    /// Counts the frames copied into `texture`, so the pointer is only drawn
+    /// again when the picture or the pointer changed.
+    frame_serial: u64,
+    pointer: PointerOverlay,
 }
 
 impl std::fmt::Debug for DxgiScreenCapture {
@@ -146,9 +157,12 @@ impl DxgiScreenCapture {
                                 context,
                                 adapter_luid,
                                 duplication,
+                                area: coords,
                                 texture: None,
                                 texture_desc: None,
                                 has_frame: false,
+                                frame_serial: 0,
+                                pointer: PointerOverlay::default(),
                             });
                         }
                         Err(e) => {
@@ -177,6 +191,10 @@ impl DxgiScreenCapture {
     /// frame immediately. Reuses the previous texture on `DXGI_ERROR_WAIT_TIMEOUT`,
     /// and propagates `DXGI_ERROR_ACCESS_LOST` or other fatal errors so the caller
     /// can recreate or fall back.
+    ///
+    /// Desktop duplication leaves the pointer out, so it's drawn on a copy of
+    /// the frame while it shows on this monitor (#781). That happens on every
+    /// call, a timed out one too: moving only the mouse changes no frame.
     pub fn acquire_texture(&mut self) -> windows::core::Result<Option<&ID3D11Texture2D>> {
         let mut frame_info = DXGI_OUTDUPL_FRAME_INFO::default();
         let mut resource: Option<IDXGIResource> = None;
@@ -218,6 +236,7 @@ impl DxgiScreenCapture {
                         // SAFETY: both textures belong to `self.device` and share dimensions and format.
                         unsafe { self.context.CopyResource(dst, &src) };
                         self.has_frame = true;
+                        self.frame_serial = self.frame_serial.wrapping_add(1);
                     }
                     Ok(())
                 })();
@@ -225,14 +244,182 @@ impl DxgiScreenCapture {
                 let release_result = unsafe { self.duplication.ReleaseFrame() };
                 copy_result?;
                 release_result?;
-                Ok(if self.has_frame { self.texture.as_ref() } else { None })
+                Ok(self.frame_with_pointer())
             }
-            Err(e) if e.code() == DXGI_ERROR_WAIT_TIMEOUT => {
-                Ok(if self.has_frame { self.texture.as_ref() } else { None })
-            }
+            Err(e) if e.code() == DXGI_ERROR_WAIT_TIMEOUT => Ok(self.frame_with_pointer()),
             Err(e) => Err(e),
         }
     }
+
+    /// The latest frame, or its copy with the pointer drawn in when the
+    /// pointer shows on this monitor.
+    fn frame_with_pointer(&mut self) -> Option<&ID3D11Texture2D> {
+        let frame = self.texture.as_ref().filter(|_| self.has_frame)?;
+        let desc = self.texture_desc?;
+        let drawn =
+            self.pointer.compose(&self.device, &self.context, frame, desc, self.area, self.frame_serial);
+        if drawn { self.pointer.texture.as_ref() } else { Some(frame) }
+    }
+}
+
+/// A GDI-compatible copy of the captured frame that the pointer is drawn on.
+/// `DrawIconEx` draws every kind of pointer the way Windows does, inverting
+/// ones included, which the raw shapes from `GetFramePointerShape` would need
+/// a shader for.
+#[derive(Default)]
+struct PointerOverlay {
+    texture: Option<ID3D11Texture2D>,
+    size: (u32, u32),
+    /// What `texture` holds now: the frame's serial, the pointer's handle and
+    /// where its image was drawn.
+    drawn: Option<(u64, usize, (i32, i32))>,
+    /// Set once drawing failed, so the plain frame goes out from then on.
+    failed: bool,
+}
+
+impl PointerOverlay {
+    /// Draws the pointer on a copy of `frame` when it shows inside `area`, and
+    /// says whether `texture` now holds that copy. Draws only when the frame,
+    /// the pointer or its place changed since the last call.
+    fn compose(
+        &mut self,
+        device: &ID3D11Device,
+        context: &ID3D11DeviceContext,
+        frame: &ID3D11Texture2D,
+        (width, height, format): (u32, u32, DXGI_FORMAT),
+        area: RECT,
+        frame_serial: u64,
+    ) -> bool {
+        if self.failed || format != DXGI_FORMAT_B8G8R8A8_UNORM {
+            return false;
+        }
+        let mut info = CURSORINFO { cbSize: size_of::<CURSORINFO>() as u32, ..Default::default() };
+        // SAFETY: `info` is a writable CURSORINFO with its size set.
+        let showing = unsafe { GetCursorInfo(&mut info) }.is_ok()
+            && info.flags.0 & CURSOR_SHOWING.0 != 0
+            && !info.hCursor.is_invalid();
+        if !showing {
+            return false;
+        }
+        let pos = (info.ptScreenPos.x, info.ptScreenPos.y);
+        let Some(at) = pointer_in_frame(pos, cursor_hotspot(info.hCursor), area, (width, height)) else {
+            return false;
+        };
+        let state = (frame_serial, info.hCursor.0 as usize, at);
+        if self.texture.is_some() && self.size == (width, height) && self.drawn == Some(state) {
+            return true;
+        }
+        match self.draw(device, context, frame, (width, height), info.hCursor, at) {
+            Ok(()) => {
+                self.drawn = Some(state);
+                true
+            }
+            Err(error) => {
+                tracing::info!(%error, "can't draw the pointer on the shared screen");
+                self.failed = true;
+                self.texture = None;
+                self.drawn = None;
+                false
+            }
+        }
+    }
+
+    fn draw(
+        &mut self,
+        device: &ID3D11Device,
+        context: &ID3D11DeviceContext,
+        frame: &ID3D11Texture2D,
+        size: (u32, u32),
+        cursor: HCURSOR,
+        at: (i32, i32),
+    ) -> windows::core::Result<()> {
+        if self.texture.is_none() || self.size != size {
+            self.texture = None;
+            self.drawn = None;
+            let desc = D3D11_TEXTURE2D_DESC {
+                Width: size.0,
+                Height: size.1,
+                MipLevels: 1,
+                ArraySize: 1,
+                Format: DXGI_FORMAT_B8G8R8A8_UNORM,
+                SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+                Usage: D3D11_USAGE_DEFAULT,
+                // Bound like the frame for the video processor. GDI needs a render target.
+                BindFlags: (D3D11_BIND_SHADER_RESOURCE.0 | D3D11_BIND_RENDER_TARGET.0) as u32,
+                CPUAccessFlags: 0,
+                MiscFlags: D3D11_RESOURCE_MISC_GDI_COMPATIBLE.0 as u32,
+            };
+            let mut texture = None;
+            // SAFETY: creates a GPU-only texture on a live device.
+            unsafe { device.CreateTexture2D(&desc, None, Some(&mut texture))? };
+            self.texture = Some(texture.ok_or_else(|| windows::core::Error::from(E_FAIL))?);
+            self.size = size;
+        }
+        let texture = self.texture.as_ref().ok_or_else(|| windows::core::Error::from(E_FAIL))?;
+        let surface: IDXGISurface1 = texture.cast()?;
+        // SAFETY: both textures live on `device` with the same size and format.
+        // The DC is released before D3D uses the texture again.
+        unsafe {
+            context.CopyResource(texture, frame);
+            let hdc = surface.GetDC(false)?;
+            // A pointer that changed since GetCursorInfo can fail to draw; the
+            // next frame draws the new one, so this one goes out without it.
+            let _ = DrawIconEx(hdc, at.0, at.1, cursor.into(), 0, 0, 0, None, DI_NORMAL);
+            surface.ReleaseDC(None)
+        }
+    }
+}
+
+/// Where `DrawIconEx` puts the pointer's image, its top-left corner, in a
+/// frame of `frame` pixels showing the desktop's `area`. `pos` is the
+/// pointer's spot on the desktop and `hotspot` that spot in its image. None
+/// when the pointer is on another screen.
+pub fn pointer_in_frame(
+    pos: (i32, i32),
+    hotspot: (i32, i32),
+    area: RECT,
+    frame: (u32, u32),
+) -> Option<(i32, i32)> {
+    let width = i64::from(area.right) - i64::from(area.left);
+    let height = i64::from(area.bottom) - i64::from(area.top);
+    let inside = (area.left..area.right).contains(&pos.0) && (area.top..area.bottom).contains(&pos.1);
+    if width <= 0 || height <= 0 || !inside {
+        return None;
+    }
+    let x = (i64::from(pos.0) - i64::from(area.left)) * i64::from(frame.0) / width;
+    let y = (i64::from(pos.1) - i64::from(area.top)) * i64::from(frame.1) / height;
+    Some((x as i32 - hotspot.0, y as i32 - hotspot.1))
+}
+
+/// The spot in `cursor`'s image that points. Remembered for the last pointer
+/// asked about, as it rarely changes from one frame to the next.
+pub fn cursor_hotspot(cursor: HCURSOR) -> (i32, i32) {
+    thread_local! {
+        static LAST: Cell<Option<(usize, (i32, i32))>> = const { Cell::new(None) };
+    }
+    let key = cursor.0 as usize;
+    if let Some((last, hotspot)) = LAST.get()
+        && last == key
+    {
+        return hotspot;
+    }
+    let mut info = ICONINFO::default();
+    // SAFETY: `info` is writable, and the bitmaps GetIconInfo makes are deleted here.
+    let hotspot = unsafe {
+        if GetIconInfo(cursor.into(), &mut info).is_ok() {
+            if !info.hbmMask.is_invalid() {
+                let _ = DeleteObject(info.hbmMask.into());
+            }
+            if !info.hbmColor.is_invalid() {
+                let _ = DeleteObject(info.hbmColor.into());
+            }
+            (info.xHotspot as i32, info.yHotspot as i32)
+        } else {
+            (0, 0)
+        }
+    };
+    LAST.set(Some((key, hotspot)));
+    hotspot
 }
 
 /// Converts, crops, and scales a BGRA8 GPU texture into a persistent NV12
@@ -247,7 +434,11 @@ pub struct GpuBgraToNv12 {
     dst_size: (u32, u32),
     output_texture: ID3D11Texture2D,
     output_view: ID3D11VideoProcessorOutputView,
-    cached_input: Option<(ID3D11Texture2D, ID3D11VideoProcessorInputView)>,
+    /// Views of the last two textures converted: a screen's frame and its
+    /// copy with the pointer take turns as the pointer comes and goes.
+    cached_inputs: [Option<(ID3D11Texture2D, ID3D11VideoProcessorInputView)>; 2],
+    /// The slot the next new view goes in.
+    next_slot: usize,
 }
 
 impl std::fmt::Debug for GpuBgraToNv12 {
@@ -359,7 +550,8 @@ impl GpuBgraToNv12 {
                 dst_size,
                 output_texture,
                 output_view,
-                cached_input: None,
+                cached_inputs: [None, None],
+                next_slot: 0,
             })
         }
     }
@@ -392,9 +584,15 @@ impl GpuBgraToNv12 {
         // SAFETY: `src` lives on `self.device`; keeping the cloned `ID3D11Texture2D`
         // alongside the cached view ensures the raw pointer cannot be recycled while cached.
         unsafe {
-            let need_new_view =
-                self.cached_input.as_ref().is_none_or(|(cached, _)| cached.as_raw() != src.as_raw());
-            if need_new_view {
+            let cached = self
+                .cached_inputs
+                .iter()
+                .flatten()
+                .find(|(cached, _)| cached.as_raw() == src.as_raw())
+                .map(|(_, view)| view.clone());
+            let input_view = if let Some(view) = cached {
+                view
+            } else {
                 let mut input_view = None;
                 self.video.CreateVideoProcessorInputView(
                     src,
@@ -409,13 +607,10 @@ impl GpuBgraToNv12 {
                     Some(&mut input_view),
                 )?;
                 let input_view = input_view.ok_or_else(|| windows::core::Error::from(E_FAIL))?;
-                self.cached_input = Some((src.clone(), input_view));
-            }
-            let input_view = self
-                .cached_input
-                .as_ref()
-                .map(|(_, v)| v.clone())
-                .ok_or_else(|| windows::core::Error::from(E_FAIL))?;
+                self.cached_inputs[self.next_slot] = Some((src.clone(), input_view.clone()));
+                self.next_slot = (self.next_slot + 1) % self.cached_inputs.len();
+                input_view
+            };
 
             self.context.VideoProcessorSetStreamSourceRect(&self.processor, 0, true, Some(&source_rect));
             let mut stream = D3D11_VIDEO_PROCESSOR_STREAM {
@@ -434,5 +629,177 @@ impl GpuBgraToNv12 {
             self.device.GetImmediateContext()?.Flush();
             Ok(&self.output_texture)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MAIN: RECT = RECT { left: 0, top: 0, right: 1920, bottom: 1080 };
+
+    #[test]
+    fn pointer_on_the_main_screen() {
+        assert_eq!(pointer_in_frame((100, 200), (0, 0), MAIN, (1920, 1080)), Some((100, 200)));
+        assert_eq!(pointer_in_frame((0, 0), (0, 0), MAIN, (1920, 1080)), Some((0, 0)));
+        assert_eq!(pointer_in_frame((1919, 1079), (0, 0), MAIN, (1920, 1080)), Some((1919, 1079)));
+    }
+
+    #[test]
+    fn hotspot_moves_the_image_up_and_left() {
+        // An I-beam points from its middle.
+        assert_eq!(pointer_in_frame((100, 200), (8, 16), MAIN, (1920, 1080)), Some((92, 184)));
+        // Near the corner the image starts off the frame, and DrawIconEx clips it.
+        assert_eq!(pointer_in_frame((2, 3), (8, 16), MAIN, (1920, 1080)), Some((-6, -13)));
+    }
+
+    #[test]
+    fn pointer_on_another_screen_is_left_out() {
+        assert_eq!(pointer_in_frame((1920, 10), (0, 0), MAIN, (1920, 1080)), None);
+        assert_eq!(pointer_in_frame((10, 1080), (0, 0), MAIN, (1920, 1080)), None);
+        assert_eq!(pointer_in_frame((-1, 10), (0, 0), MAIN, (1920, 1080)), None);
+    }
+
+    #[test]
+    fn screens_left_of_and_above_the_main_one() {
+        let left = RECT { left: -2560, top: -360, right: 0, bottom: 1080 };
+        assert_eq!(pointer_in_frame((-2560, -360), (0, 0), left, (2560, 1440)), Some((0, 0)));
+        assert_eq!(pointer_in_frame((-1, 1079), (1, 1), left, (2560, 1440)), Some((2558, 1438)));
+        assert_eq!(pointer_in_frame((0, 0), (0, 0), left, (2560, 1440)), None);
+    }
+
+    #[test]
+    fn frame_of_another_size_scales_the_spot() {
+        assert_eq!(pointer_in_frame((960, 540), (4, 4), MAIN, (3840, 2160)), Some((1916, 1076)));
+        assert_eq!(pointer_in_frame((960, 540), (0, 0), MAIN, (960, 540)), Some((480, 270)));
+    }
+
+    /// On a real GPU: the pointer lands on a GDI-compatible copy of the
+    /// frame where it should, and the video processor takes that copy.
+    #[test]
+    fn pointer_is_drawn_on_a_copy_of_the_frame_when_a_gpu_is_there() {
+        use windows::Win32::{
+            Graphics::{
+                Direct3D::D3D_DRIVER_TYPE_HARDWARE,
+                Direct3D11::{
+                    D3D11_CPU_ACCESS_READ, D3D11_MAP_READ, D3D11_MAPPED_SUBRESOURCE, D3D11_SUBRESOURCE_DATA,
+                    D3D11_USAGE_STAGING,
+                },
+            },
+            UI::WindowsAndMessaging::{IDC_ARROW, LoadCursorW},
+        };
+
+        let mut device = None;
+        let mut context = None;
+        // SAFETY: creates a hardware D3D11 device with owned out-params.
+        let created = unsafe {
+            D3D11CreateDevice(
+                None,
+                D3D_DRIVER_TYPE_HARDWARE,
+                Default::default(),
+                D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_VIDEO_SUPPORT,
+                None,
+                D3D11_SDK_VERSION,
+                Some(&mut device),
+                None,
+                Some(&mut context),
+            )
+        };
+        let (Ok(()), Some(device), Some(context)) = (created, device, context) else {
+            eprintln!("no hardware D3D11 device");
+            return;
+        };
+        // SAFETY: loads a shared system cursor.
+        let Ok(arrow) = (unsafe { LoadCursorW(None, IDC_ARROW) }) else {
+            return;
+        };
+
+        let (w, h) = (128u32, 96u32);
+        let grey = vec![0x80u8; (w * h * 4) as usize];
+        let frame_desc = D3D11_TEXTURE2D_DESC {
+            Width: w,
+            Height: h,
+            MipLevels: 1,
+            ArraySize: 1,
+            Format: DXGI_FORMAT_B8G8R8A8_UNORM,
+            SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+            Usage: D3D11_USAGE_DEFAULT,
+            BindFlags: (D3D11_BIND_SHADER_RESOURCE.0 | D3D11_BIND_RENDER_TARGET.0) as u32,
+            CPUAccessFlags: 0,
+            MiscFlags: 0,
+        };
+        let mut frame = None;
+        // SAFETY: a texture filled from `grey`, which outlives the call.
+        unsafe {
+            device
+                .CreateTexture2D(
+                    &frame_desc,
+                    Some(&D3D11_SUBRESOURCE_DATA {
+                        pSysMem: grey.as_ptr().cast(),
+                        SysMemPitch: w * 4,
+                        SysMemSlicePitch: 0,
+                    }),
+                    Some(&mut frame),
+                )
+                .expect("frame texture");
+        }
+        let frame = frame.expect("frame texture");
+
+        let mut overlay = PointerOverlay::default();
+        let at = (40, 30);
+        overlay.draw(&device, &context, &frame, (w, h), arrow, at).expect("the pointer is drawn");
+        let drawn = overlay.texture.clone().expect("overlay texture");
+
+        let mut staging = None;
+        let staging_desc = D3D11_TEXTURE2D_DESC {
+            Usage: D3D11_USAGE_STAGING,
+            BindFlags: 0,
+            CPUAccessFlags: D3D11_CPU_ACCESS_READ.0 as u32,
+            ..frame_desc
+        };
+        // SAFETY: a CPU-readable copy of the overlay, mapped and unmapped here.
+        let changed: Vec<(u32, u32)> = unsafe {
+            device.CreateTexture2D(&staging_desc, None, Some(&mut staging)).expect("staging texture");
+            let staging = staging.expect("staging texture");
+            context.CopyResource(&staging, &drawn);
+            let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
+            context.Map(&staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped)).expect("map");
+            let mut changed = Vec::new();
+            for y in 0..h {
+                let row = std::slice::from_raw_parts(
+                    mapped.pData.cast::<u8>().add((y * mapped.RowPitch) as usize),
+                    (w * 4) as usize,
+                );
+                for x in 0..w {
+                    let px = &row[(x * 4) as usize..(x * 4 + 3) as usize];
+                    if px != [0x80, 0x80, 0x80] {
+                        changed.push((x, y));
+                    }
+                }
+            }
+            context.Unmap(&staging, 0);
+            changed
+        };
+        assert!(!changed.is_empty(), "the pointer shows on the copy");
+        let (x0, y0) = (at.0 as u32, at.1 as u32);
+        assert!(
+            changed.iter().all(|&(x, y)| x >= x0 && y >= y0),
+            "the arrow's image starts at its top-left corner"
+        );
+        assert!(changed.contains(&(x0, y0)), "the arrow's tip is where it points");
+
+        let Ok(mut converter) = GpuBgraToNv12::new(&device, (w, h), (64, 48)) else {
+            eprintln!("no BGRA to NV12 video processor");
+            return;
+        };
+        converter.convert(&drawn, None).expect("the video processor takes the copy");
+        converter.convert(&frame, None).expect("and the plain frame, by turns");
+        converter.convert(&drawn, None).expect("the copy's view is kept");
+    }
+
+    #[test]
+    fn empty_area_has_no_pointer() {
+        let empty = RECT { left: 10, top: 10, right: 10, bottom: 20 };
+        assert_eq!(pointer_in_frame((10, 15), (0, 0), empty, (1, 1)), None);
     }
 }

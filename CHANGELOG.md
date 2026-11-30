@@ -684,6 +684,10 @@ change things that need a step from you, and its notes say so.
 - **Viewing the PC's screen on the phone starts cleanly every time.** Reopening the viewer, or coming
   back to it, could reuse a screen picked in an earlier session that the PC no longer has, and a
   stop could arrive after the next start. Thanks to [@vladikchi](https://github.com/vladikchi) ([#778](https://github.com/thtbee/nectarlink/pull/778)).
+- **The PC's pointer shows again on the phone when it controls the PC.** On Windows the faster
+  capture left it out of the picture, so you couldn't see where you pointed. It now follows the
+  mouse even when nothing else on the screen moves, and points from the right spot of a text or
+  resize pointer ([#781](https://github.com/thtbee/nectarlink/issues/781)).
 - **The dial pad's Call with options stay inside the card.** With two SIMs and WhatsApp, the last
   option ran past the card's edge; they now wrap onto another line when they don't fit.
 - **Two fewer things wake the phone for nothing.** Pause for banking apps, while it waits for its
