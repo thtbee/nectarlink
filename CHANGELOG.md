@@ -688,6 +688,10 @@ change things that need a step from you, and its notes say so.
   capture left it out of the picture, so you couldn't see where you pointed. It now follows the
   mouse even when nothing else on the screen moves, and points from the right spot of a text or
   resize pointer ([#781](https://github.com/thtbee/nectarlink/issues/781)).
+- **Windows shows its volume pop-up when the phone's volume buttons change the PC's volume.** With
+  **Volume buttons control your PC** on, the buttons now press the PC's own volume keys, so the
+  volume shows on screen as it does for a key on the PC. The volume slider on the phone still sets
+  the level quietly. Thanks to [@Deliond](https://github.com/Deliond) ([#643](https://github.com/thtbee/nectarlink/issues/643)).
 - **The dial pad's Call with options stay inside the card.** With two SIMs and WhatsApp, the last
   option ran past the card's edge; they now wrap onto another line when they don't fit.
 - **Two fewer things wake the phone for nothing.** Pause for banking apps, while it waits for its

@@ -369,6 +369,22 @@ pub fn handle_set_audio(peer: &DeviceId, volume: Option<u8>, muted: Option<bool>
     Ok(())
 }
 
+/// The same from the phone's volume buttons (#643): on Windows they press the
+/// PC's volume keys, so its volume pop-up shows. Elsewhere, or when the keys
+/// can't be pressed, the level is set as for the slider.
+pub fn handle_set_audio_by_keys(
+    peer: &DeviceId,
+    volume: Option<u8>,
+    muted: Option<bool>,
+) -> Result<(), String> {
+    #[cfg(windows)]
+    if crate::volume_keys::press(volume, muted) {
+        // Windows' own volume watch tells the phone where it ends up.
+        return Ok(());
+    }
+    handle_set_audio(peer, volume, muted)
+}
+
 /// Plays this PC's sound on `phone`, or stops (`None`), and remembers it.
 pub fn play_on_phone(phone: Option<DeviceId>) {
     let on = phone.is_some();

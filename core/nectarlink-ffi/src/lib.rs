@@ -4954,6 +4954,19 @@ impl NectarlinkNode {
         self.run(async move { Ok(node.set_pc_audio(id, volume, muted).await?) }).await
     }
 
+    /// The same for this phone's volume buttons (#643): the PC may press its
+    /// own volume keys, so its volume pop-up shows.
+    pub async fn set_pc_audio_by_keys(
+        &self,
+        id: String,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<()> {
+        let id = parse_id(&id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.set_pc_audio_by_keys(id, volume, muted).await?) }).await
+    }
+
     /// Asks a paired PC to turn its Wi-Fi and/or Bluetooth on or off
     /// (`pc.radio.set`, #636).
     pub async fn set_pc_radio(&self, id: String, wifi: Option<bool>, bluetooth: Option<bool>) -> Result<()> {
