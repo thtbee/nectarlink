@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MPL-2.0
 //! The Bluetooth beacon a PC broadcasts so a paired phone wakes when it's
 //! nearby ("Wake when PC is nearby" on Android, which asks Android to watch
 //! for it).
