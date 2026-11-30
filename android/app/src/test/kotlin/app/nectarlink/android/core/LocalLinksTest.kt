@@ -82,7 +82,16 @@ class LocalLinksTest {
     fun mdnsRunsOnTetheringAndWifiWhileTetheringNeverElsewhere() {
         assertEquals(
             listOf("192.168.1.20", "192.168.42.129"),
-            LocalLinks.mdnsAddresses(listOf("192.168.42.129"), listOf("192.168.1.20", "100.70.1.2", "192.168.1.20")),
+            LocalLinks.mdnsAddresses(listOf("192.168.42.129"), listOf("192.168.1.20", "192.168.1.20")),
+        )
+    }
+
+    @Test
+    fun aWifiNumberedFromAPublicRangeKeepsItsMdnsWhileTethering() {
+        // Wi-Fi and Ethernet addresses come already picked by transport; their range doesn't matter.
+        assertEquals(
+            listOf("134.136.20.15", "192.168.42.129"),
+            LocalLinks.mdnsAddresses(listOf("192.168.42.129"), listOf("134.136.20.15")),
         )
     }
 

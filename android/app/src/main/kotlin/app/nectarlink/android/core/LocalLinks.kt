@@ -57,10 +57,12 @@ internal data class LocalLinks(
          * mDNS stays on the interface the system picks, which is Wi-Fi or
          * Ethernet whenever the phone has one. While tethering, that would be
          * mobile data, so mDNS runs on the tethering links and on the Wi-Fi
-         * or Ethernet the phone is on, never on mobile data or a VPN.
+         * or Ethernet the phone is on ([lanNetworks], whatever their range:
+         * some networks are numbered from public ones), never on mobile data
+         * or a VPN.
          */
         fun mdnsAddresses(tether: List<String>, lanNetworks: List<String>): List<String> =
-            if (tether.isEmpty()) emptyList() else (tether + lanNetworks.filter(::isPrivateIpv4)).distinct().sorted()
+            if (tether.isEmpty()) emptyList() else (tether + lanNetworks).distinct().sorted()
 
         /** 10/8, 172.16/12 and 192.168/16: what a hotspot or tethering hands out. */
         internal fun isPrivateIpv4(address: String): Boolean {
