@@ -255,4 +255,11 @@
     <string name="support_action">Dukung</string>
     <string name="settings_comb_motion">Sarang beranimasi</string>
     <string name="settings_comb_motion_hint">Sarang lebah bergerak pelan dan berdenyut. Diam saat Hapus animasi atau penghemat baterai aktif.</string>
+    <string name="chat_view_picture">Lihat gambar</string>
+    <string name="chat_play_video">Putar video</string>
+    <string name="chat_viewer_position">%1$d dari %2$d</string>
+    <string name="chat_viewer_from">Dari %1$s</string>
+    <string name="chat_action_open_with">Buka dengan</string>
+    <string name="chat_viewer_cant_show">Gambar ini tidak bisa ditampilkan di sini. Buka dengan aplikasi lain untuk melihatnya.</string>
+    <string name="chat_video_cant_play">Video ini tidak bisa diputar di sini. Buka dengan aplikasi lain untuk memutarnya.</string>
 </resources>
