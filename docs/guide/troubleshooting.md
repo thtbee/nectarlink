@@ -117,7 +117,7 @@ If plugging your phone into your PC with a USB cable does not trigger USB auto-p
 
 1. Open NectarLink on your PC and go to **Settings › Camera & Audio**.
 2. Check the **Virtual camera add-on** row. If it shows **Set up** instead of **Ready**, click **Set up** and approve the Windows Administrator prompt.
-3. Restart Zoom, Teams, your web browser, or OBS so the application refreshes its list of Windows Media Foundation video capture devices.
+3. Restart the capture app to refresh its camera list. On Windows 10, use a DirectShow capture app such as OBS Studio.
 
 ### Clicking "Start Webcam" on the PC Waits on "Asking..."
 

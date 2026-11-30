@@ -1,0 +1,3 @@
+# Keep the upstream formatting so these files can be compared with the pinned sample.
+*.cpp -whitespace
+*.h -whitespace
