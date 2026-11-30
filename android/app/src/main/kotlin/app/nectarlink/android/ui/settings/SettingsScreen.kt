@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -34,6 +35,8 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -155,6 +158,7 @@ fun SettingsScreen(
     onOpenWalkthrough: () -> Unit = {},
     onOpenFeaturesGuide: () -> Unit = {},
     onReportProblem: () -> Unit = {},
+    onQuitApp: () -> Unit = {},
     highlightTarget: GuideHighlightTarget? = null,
     onHighlightConsumed: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -260,8 +264,27 @@ fun SettingsScreen(
                         stringResource(R.string.settings_title),
                         style = MaterialTheme.typography.headlineMedium,
                     )
-                    FilledTonalButton(onClick = onOpenFeaturesGuide) {
-                        Text(stringResource(R.string.guide_title))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FilledTonalButton(onClick = onOpenFeaturesGuide) {
+                            Text(stringResource(R.string.guide_title))
+                        }
+                        run {
+                            var expanded by remember { mutableStateOf(false) }
+                            Box {
+                                IconButton(onClick = { expanded = true }) {
+                                    Icon(painterResource(R.drawable.ic_more_vertical), contentDescription = stringResource(R.string.app_menu))
+                                }
+                                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.app_quit)) },
+                                        onClick = {
+                                            expanded = false
+                                            onQuitApp()
+                                        },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
                 val resources = androidx.compose.ui.platform.LocalResources.current

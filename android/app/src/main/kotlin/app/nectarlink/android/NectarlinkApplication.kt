@@ -2,8 +2,12 @@
 package app.nectarlink.android
 
 import android.app.Application
+import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
+import android.service.notification.NotificationListenerService
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -11,6 +15,8 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.notifications.NotificationListener
+import app.nectarlink.android.service.ConnectionService
 import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.update.AppUpdater
 import kotlinx.coroutines.CoroutineScope
@@ -107,6 +113,37 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         if (!isInForeground()) {
             scheduleStop()
         }
+    }
+
+    fun quitApp(): Job {
+        Preferences.setAppQuit(this, true)
+        pendingStopJob?.cancel()
+        pendingStopJob = null
+        NotificationListener.setPcActive(false)
+        NotificationListener.instance?.requestUnbind()
+        ConnectionService.stop(this)
+        listOf(
+            app.nectarlink.android.mirror.MirrorService::class.java,
+            app.nectarlink.android.recorder.RecorderService::class.java,
+            app.nectarlink.android.mic.MicService::class.java,
+            app.nectarlink.android.webcam.WebcamService::class.java,
+            app.nectarlink.android.calls.CallAudioService::class.java,
+        ).forEach { stopService(Intent(this, it)) }
+        val stopped = core.stop()
+        return scope.launch {
+            stopped.join()
+            Elevated.stop()
+            getSystemService(NotificationManager::class.java).cancelAll()
+        }
+    }
+
+    fun resumeAfterQuit() {
+        if (!Preferences.isAppQuit(this)) return
+        Preferences.setAppQuit(this, false)
+        if (NotificationListener.hasAccess(this)) {
+            NotificationListenerService.requestRebind(ComponentName(this, NotificationListener::class.java))
+        }
+        core.start()
     }
 
     private fun isInForeground(): Boolean =

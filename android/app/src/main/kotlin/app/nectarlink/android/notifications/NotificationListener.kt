@@ -12,6 +12,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
 import app.nectarlink.android.NectarlinkApplication
+import app.nectarlink.android.ui.Preferences
 
 /**
  * Hands this phone's notifications to the core, which mirrors them to the
@@ -33,6 +34,10 @@ class NotificationListener : NotificationListenerService() {
     private val sent = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
     override fun onListenerConnected() {
+        if (Preferences.isAppQuit(this)) {
+            requestUnbind()
+            return
+        }
         instance = this
         if (isPcActive()) applyHostHints(true)
         work {
@@ -115,7 +120,7 @@ class NotificationListener : NotificationListenerService() {
      */
     private fun work(task: () -> Unit) {
         try {
-            worker.execute(task)
+            worker.execute { if (!Preferences.isAppQuit(this)) task() }
         } catch (_: java.util.concurrent.RejectedExecutionException) {
         }
     }

@@ -566,6 +566,7 @@ object Elevated {
 
     /** Connects and starts the input helper (when set up; again after it stopped). */
     suspend fun start(): Boolean = withContext(Dispatchers.IO) {
+        if (app.nectarlink.android.ui.Preferences.isAppQuit(context)) return@withContext false
         held = false
         if (hasSystemService()) {
             val client = serviceClient
@@ -612,6 +613,7 @@ object Elevated {
             return@withContext false
         }
         val started = lock.withLock {
+            if (app.nectarlink.android.ui.Preferences.isAppQuit(context)) return@withLock false
             if (input != null) return@withLock true
             _state.value = State.Starting
             if (usesRoot() && tryStartWithRootLocked()) {

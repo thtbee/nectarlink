@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
+    <string name="app_menu">App options</string>
+    <string name="app_quit">Quit NectarLink</string>
     <string name="app_name">NectarLink</string>
 
     <!-- Pairing -->
