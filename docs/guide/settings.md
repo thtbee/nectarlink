@@ -100,7 +100,7 @@ Configures **Phone as speaker**, call media pausing, the **NectarLink Webcam** v
 | :--- | :--- | :--- |
 | **Stream PC audio to phone** | **Off** (default) | Streams real-time Windows system audio (uncompressed 16-bit stereo) to your connected phone so you can listen through your phone's speakers or headphones. |
 | **Pause media during calls** | **On** (default) | Automatically pauses media playing on this PC when your phone rings or is in an active call, and resumes when the call ends. |
-| **Virtual camera add-on** | **Set up** / **Remove** | Registers or unregisters `nectarlink_vcam.dll` with Windows 11 Media Foundation (requires a one-time Administrator prompt) so **NectarLink Webcam** appears in Zoom, Teams, Meet, and OBS. |
+| **Virtual camera add-on** | **Set up** / **Remove** | Registers or unregisters **NectarLink Webcam** for compatible apps after administrator approval. Windows 10 uses DirectShow and Windows 11 uses Media Foundation. |
 | **Phone** *(shown when more than one phone is paired)* | First paired phone | Picks which paired phone provides the webcam video feed. |
 | **Camera** | `Back` (default), `Front` | Selects the phone's rear or front camera lens. |
 | **Mirror image** | **Off** (default) | Flips the webcam video horizontally. |

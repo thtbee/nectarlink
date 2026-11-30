@@ -382,6 +382,7 @@ pub fn setup_addon() {
                 s.vcam_handle = handle;
             }
         });
+        core_host::refresh_capabilities();
         core_host::host().hub.changed(Changes::WEBCAM);
     });
 }
@@ -406,6 +407,7 @@ pub fn remove_addon() {
             s.addon_busy = false;
             s.addon_registered = registered;
         });
+        core_host::refresh_capabilities();
         core_host::host().hub.changed(Changes::WEBCAM);
     });
 }
@@ -421,7 +423,7 @@ fn phone_name_for(device: Option<DeviceId>) -> String {
 fn mapping() -> Option<Arc<SharedFrameMapping>> {
     state(|s| {
         let due = s.global_tried.is_none_or(|at| at.elapsed() >= std::time::Duration::from_secs(1));
-        if !s.mapping_global && due {
+        if !s.mapping_global && due && uses_global_mapping() {
             s.global_tried = Some(std::time::Instant::now());
             #[cfg(windows)]
             let global_res = SharedFrameMapping::open_existing(DEFAULT_MAPPING_NAME);
@@ -445,7 +447,7 @@ fn mapping() -> Option<Arc<SharedFrameMapping>> {
 fn idle_mapping() -> Option<Arc<SharedFrameMapping>> {
     state(|s| {
         let due = s.global_tried.is_none_or(|at| at.elapsed() >= std::time::Duration::from_secs(1));
-        if !s.mapping_global && due {
+        if !s.mapping_global && due && uses_global_mapping() {
             s.global_tried = Some(std::time::Instant::now());
             #[cfg(windows)]
             let global_res = SharedFrameMapping::open_existing(DEFAULT_MAPPING_NAME);
@@ -459,6 +461,13 @@ fn idle_mapping() -> Option<Arc<SharedFrameMapping>> {
         }
         s.mapping.clone()
     })
+}
+
+fn uses_global_mapping() -> bool {
+    #[cfg(windows)]
+    return !vcam::uses_directshow();
+    #[cfg(not(windows))]
+    true
 }
 
 /// Updates the shared-memory header and (when Settings is visible) the QML
@@ -793,6 +802,8 @@ fn decode(device: DeviceId, items: &Receiver<Item>, waiting: &AtomicUsize) {
     let mut gpu_publisher = nectarlink_vcam::gpu::GpuPublisher::new();
     #[cfg(windows)]
     let mut shared_transport = false;
+    #[cfg(windows)]
+    let supports_gpu_transport = !vcam::uses_directshow();
 
     while let Ok(item) = items.recv() {
         match item {
@@ -846,7 +857,7 @@ fn decode(device: DeviceId, items: &Receiver<Item>, waiting: &AtomicUsize) {
                     #[cfg(not(windows))]
                     let published = false;
                     #[cfg(windows)]
-                    let published = if !flip {
+                    let published = if supports_gpu_transport && !flip {
                         match picture.gpu_surface() {
                             Ok(Some((texture, index))) => match gpu_publisher.publish(
                                 &texture,

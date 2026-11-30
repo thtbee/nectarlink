@@ -1379,6 +1379,7 @@ impl IMFAttributes_Impl for VcamMediaSourceActivate_Impl {
 #[implement(IClassFactory)]
 pub struct VcamClassFactory {
     _guard: ObjectGuard,
+    directshow: bool,
 }
 
 impl std::fmt::Debug for VcamClassFactory {
@@ -1395,7 +1396,11 @@ impl Default for VcamClassFactory {
 
 impl VcamClassFactory {
     pub fn new() -> Self {
-        Self { _guard: ObjectGuard::new() }
+        Self { _guard: ObjectGuard::new(), directshow: false }
+    }
+
+    pub(crate) fn directshow() -> Self {
+        Self { _guard: ObjectGuard::new(), directshow: true }
     }
 }
 
@@ -1417,9 +1422,12 @@ impl IClassFactory_Impl for VcamClassFactory_Impl {
         if riid.is_null() {
             return Err(E_INVALIDARG.into());
         }
-        let activate = VcamMediaSourceActivate::new()?;
-        let activate: IMFActivate = activate.into();
-        let unk: IUnknown = activate.cast()?;
+        let unk: IUnknown = if self.directshow {
+            crate::directshow::create_filter()?
+        } else {
+            let activate: IMFActivate = VcamMediaSourceActivate::new()?.into();
+            activate.cast()?
+        };
         unsafe { unk.query(riid, ppvobject).ok() }
     }
 
