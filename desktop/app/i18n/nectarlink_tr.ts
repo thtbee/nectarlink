@@ -9956,6 +9956,76 @@ Neler gerekir
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Copy</source>
+        <translation>Kopyala</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Detailed log</source>
+        <translation>Ayrıntılı günlük</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Live</source>
+        <translation>Canlı</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Log</source>
+        <translation>Günlük</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Logs more about the USB cable, the connection and calls&apos; sound, to find what went wrong. Names, numbers and messages are never logged.</source>
+        <translation>Neyin ters gittiğini bulmak için USB kablosu, bağlantı ve aramaların sesi hakkında daha fazlasını kaydeder. Adlar, numaralar ve mesajlar asla kaydedilmez.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Nothing logged that matches.</source>
+        <translation>Eşleşen kayıt yok.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Only lines with…</source>
+        <translation>Yalnızca şunu içeren satırlar…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Open folder</source>
+        <translation>Klasörü aç</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Show only lines with</source>
+        <translation>Yalnızca şunu içeren satırları göster</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
+        <translation>Bu uygulamanın günlüğünün sonu, canlı olarak. Yalnızca o kelimeyi içeren satırları görmek için bir kelime yazın, örneğin usb.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View the log</source>
+        <translation>Günlüğü görüntüle</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View</source>
+        <translation>Görüntüle</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3789"/>
+        <source>Hide from screen sharing</source>
+        <translation>Ekran paylaşımında gizle</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3790"/>
+        <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
+        <translation>NectarLink pencereleri, yansıtılan ekranlar ve açılır pencereler ekran paylaşımlarında ve ekran görüntülerinde görünmez.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="96"/>
         <source>Appearance</source>
         <translation>Görünüm</translation>
@@ -10293,6 +10363,16 @@ Neler gerekir
         <location filename="../qml/pages/SettingsPage.qml" line="299"/>
         <source>Only enable for a phone you trust.</source>
         <translation>Yalnızca güvendiğiniz bir telefon için etkinleştirin.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="278"/>
+        <source>Open links from this phone</source>
+        <translation>Bu telefondan gelen bağlantıları aç</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="325"/>
+        <source>Links sent from this phone open in your browser.</source>
+        <translation>Bu telefondan gönderilen bağlantılar tarayıcınızda açılır.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="300"/>

@@ -655,6 +655,9 @@ pub struct Settings {
     /// predates it, which holds `trayOneColour: false` only because every field is saved.
     #[serde(default)]
     pub tray_icon_default_applied: bool,
+    /// Log more: the USB cable, the connection and the call's sound, for chasing a problem.
+    #[serde(default, alias = "detailed_log")]
+    pub detailed_log: bool,
     /// Send what's copied on this PC to connected phones.
     #[serde(alias = "auto_clipboard", alias = "clipboard_sync")]
     pub auto_clipboard: bool,
@@ -983,6 +986,9 @@ pub struct Settings {
     /// Whether the main window was maximized when last open.
     #[serde(default, alias = "window_maximized")]
     pub window_maximized: bool,
+    /// Exclude NectarLink windows from screen sharing and screenshots (Windows 10 2004+).
+    #[serde(default, alias = "hide_from_screen_capture")]
+    pub hide_from_screen_capture: bool,
 }
 
 /// The ask to join Discord comes at most once in this long.
@@ -1030,6 +1036,7 @@ impl Default for Settings {
             close_to_tray: default_close_to_tray(),
             tray_one_colour: default_tray_one_colour(),
             tray_icon_default_applied: true,
+            detailed_log: false,
             auto_clipboard: true,
             clipboard_history: true,
             suggest_clipboard_actions: true,
@@ -1134,6 +1141,7 @@ impl Default for Settings {
             window_width: DEFAULT_WINDOW_WIDTH,
             window_height: DEFAULT_WINDOW_HEIGHT,
             window_maximized: false,
+            hide_from_screen_capture: false,
         }
     }
 }
@@ -1214,6 +1222,7 @@ impl Settings {
             self.window_height,
             self.window_maximized,
         );
+        crate::bridge::native::ffi::set_hide_from_screen_capture(self.hide_from_screen_capture);
     }
 
     /// Loads the settings, falling back to defaults if the file is missing.
@@ -1401,6 +1410,7 @@ mod tests {
         assert!(!def.local_api_enabled);
         assert!(!def.local_api_private);
         assert_eq!(def.local_api_port, 53320);
+        assert!(!def.hide_from_screen_capture);
         def.apply_runtime();
         assert!(flow_follow_clipboard());
         assert!(!nectar_island());
@@ -1416,6 +1426,7 @@ mod tests {
             close_to_tray: false,
             tray_one_colour: true,
             tray_icon_default_applied: true,
+            detailed_log: true,
             auto_clipboard: false,
             clipboard_history: false,
             suggest_clipboard_actions: false,
@@ -1523,9 +1534,22 @@ mod tests {
             window_width: 1280,
             window_height: 820,
             window_maximized: true,
+            hide_from_screen_capture: true,
         };
         settings.save(dir.path()).unwrap();
         assert_eq!(Settings::load(dir.path()), settings);
+    }
+
+    #[test]
+    fn hide_from_screen_capture_defaults_to_false_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().hide_from_screen_capture);
+        assert!(!Settings::load(dir.path()).hide_from_screen_capture);
+
+        let settings = Settings { hide_from_screen_capture: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        let loaded = Settings::load(dir.path());
+        assert!(loaded.hide_from_screen_capture);
     }
 
     #[test]

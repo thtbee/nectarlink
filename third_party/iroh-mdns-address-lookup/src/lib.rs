@@ -156,14 +156,28 @@ impl Subscribers {
     }
 }
 
+/// Which local IPv4 addresses mDNS runs on (NectarLink patch).
+pub type InterfaceFilter = Arc<dyn Fn(Ipv4Addr) -> bool + Send + Sync>;
+
 /// Builder for [`MdnsAddressLookup`].
-#[derive(Debug)]
 pub struct MdnsAddressLookupBuilder {
     advertise: bool,
     service_name: String,
     filter: AddrFilter,
     cadence: Duration,
-    multicast_interfaces: Option<fn(Ipv4Addr) -> bool>,
+    multicast_interfaces: Option<InterfaceFilter>,
+}
+
+impl std::fmt::Debug for MdnsAddressLookupBuilder {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MdnsAddressLookupBuilder")
+            .field("advertise", &self.advertise)
+            .field("service_name", &self.service_name)
+            .field("filter", &self.filter)
+            .field("cadence", &self.cadence)
+            .field("multicast_interfaces", &self.multicast_interfaces.is_some())
+            .finish()
+    }
 }
 
 impl MdnsAddressLookupBuilder {
@@ -233,9 +247,13 @@ impl MdnsAddressLookupBuilder {
     /// only on the interface the OS picks for multicast, so on a PC whose
     /// virtual adapters (Hyper-V, WSL, a VPN) rank above Wi-Fi, mDNS never
     /// reaches the LAN. With it, the interface set follows the endpoint's
-    /// local addresses as they change.
-    pub fn multicast_interfaces(mut self, include: fn(Ipv4Addr) -> bool) -> Self {
-        self.multicast_interfaces = Some(include);
+    /// local addresses as they change, and `include` is asked again each
+    /// time they do.
+    pub fn multicast_interfaces(
+        mut self,
+        include: impl Fn(Ipv4Addr) -> bool + Send + Sync + 'static,
+    ) -> Self {
+        self.multicast_interfaces = Some(Arc::new(include));
         self
     }
 
@@ -317,7 +335,7 @@ impl MdnsAddressLookup {
         service_name: String,
         filter: AddrFilter,
         cadence: Duration,
-        multicast_interfaces: Option<fn(Ipv4Addr) -> bool>,
+        multicast_interfaces: Option<InterfaceFilter>,
     ) -> Result<Self, AddressLookupBuilderError> {
         debug!("Creating new Mdns service");
         let lookup_duration = lookup_duration(cadence);
@@ -354,8 +372,8 @@ impl MdnsAddressLookup {
                     }
                     Ok(Some(data)) = addrs_change.updated() => {
                         tracing::trace!(?data, "Mdns address changed");
-                        if let Some(include) = multicast_interfaces {
-                            let wanted = local_ipv4s(data.ip_addrs(), include);
+                        if let Some(include) = &multicast_interfaces {
+                            let wanted = local_ipv4s(data.ip_addrs(), include.as_ref());
                             for gone in interfaces.difference(&wanted) {
                                 address_lookup.remove_interface_v4(*gone);
                             }
@@ -579,7 +597,7 @@ impl MdnsAddressLookup {
 /// The IPv4 addresses among `addrs` that `include` accepts (NectarLink patch).
 fn local_ipv4s<'a>(
     addrs: impl Iterator<Item = &'a SocketAddr>,
-    include: fn(Ipv4Addr) -> bool,
+    include: &dyn Fn(Ipv4Addr) -> bool,
 ) -> BTreeSet<Ipv4Addr> {
     addrs
         .filter_map(|addr| match addr.ip().to_canonical() {

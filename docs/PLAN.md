@@ -454,7 +454,7 @@ What we optimize for, in order:
 | Always-on windows (Island, Shelf) | 5 | 2 | **5** | 5 |
 | Windows integration & native feel | 5 | 4 | **4** | 4 |
 | Accessibility | 5 | 5 | **4** | 3 |
-| Development speed (incl. how accurately Claude writes it) | 10 | 5 | **3** | 3 |
+| Development speed | 10 | 5 | **3** | 3 |
 | Build / CI simplicity | 5 | 4 | **2** | 5 |
 | Ecosystem & contributors | 5 | 5 | **3** | 2 |
 | Maturity / long-term risk | 5 | 4 | **3** (cxx-qt is pre-1.0) | 3 |
@@ -781,7 +781,7 @@ Each phase ends with a usable, releasable product. Phase sizes are relative; act
 11. **Data retention defaults (done):** Timeline (90 days default, configurable 30 / 90 / 365 days or Forever, and 5,000 entries cap, auto-purged + Clear (done)), clipboard history (50 entries, 7-day auto-purge for unpinned items while pinned stay, encrypted at rest with `KeyProtector`, OTPs excluded + Clear (done)), notification history (24 hours, 300 dismissed items cap + Clear (done)), `MessagingStyle` message cache (90 days, 200 threads/peer, 200 messages/thread + Clear (done)), photo thumbnail cache (30 days, 500 thumbnails cap + Clear (done)), received file transfer records (Clear transfer history without deleting files on disk (done)), and one **"Clear everything"** button (`clear_all_local_data`) in *Settings → Data & storage* on both PC and Android that wipes all local history and caches while preserving device identity, paired devices, and per-device feature toggles (done).
 12. **Accessibility and translations from day one.** All strings translatable (`qsTr`, Android resources), RTL layouts, screen-reader labels, keyboard focus order. Retrofitting is expensive.
 13. **Asset licenses.** The display font under OFL, an icon set under a permissive license (e.g. Material Symbols, Apache-2.0). No Microsoft or Google logos; competitor names only in plain comparison wording.
-14. **Realistic pacing.** Claude writes most of the code, but every phase needs maintainer review and tester feedback. Estimate phase durations after Phase 0 from real velocity, not before.
+14. **Realistic pacing.** Every phase needs review and tester feedback. Estimate phase durations after Phase 0 from real velocity, not before.
 
 ### Keep in mind
 - Publish a short privacy page even though nothing is collected. Testers and press will ask.
@@ -794,12 +794,12 @@ Each phase ends with a usable, releasable product. Phase sizes are relative; act
 | # | Step | Owner | Output |
 |---|---|---|---|
 | 1 | Name clearance + grab domain, GitHub org, X handle | Maintainer | "NectarLink" cleared by official searches |
-| 2 | Phase 0 detailed spec: protocol v0 (Hello, pairing, capabilities), `nectarlink-core` public API, capability-matrix schema, repo scaffolding plan, ADRs, spike test plans with pass criteria | Claude | `docs/` specs |
-| 3 | Design foundations + 2 to 3 visual directions (both apps) | Claude → maintainer picks | Chosen direction, then hi-fi mockups |
-| 4 | Dev environment setup (Qt 6.12, JDK, Android SDK/NDK, Rust targets) | Together | One-command build prerequisites |
-| 5 | Create the repo (private until Phase 0 exit), license files, DCO, policies | Together | Repo skeleton |
-| 6 | Generate signing keys with offline backups | Maintainer (guided) | Keys stored safely |
-| 7 | Start Phase 0 coding: **Qt + Rust proof first** (it's the gate), core + pairing and the other spikes in parallel | Claude | Phase 0 exit criteria met |
+| 2 | Phase 0 detailed spec: protocol v0 (Hello, pairing, capabilities), `nectarlink-core` public API, capability-matrix schema, repo scaffolding plan, ADRs, spike test plans with pass criteria | Maintainer | `docs/` specs |
+| 3 | Design foundations + 2 to 3 visual directions (both apps) | Maintainer | Chosen direction, then hi-fi mockups |
+| 4 | Dev environment setup (Qt 6.12, JDK, Android SDK/NDK, Rust targets) | Maintainer | One-command build prerequisites |
+| 5 | Create the repo (private until Phase 0 exit), license files, DCO, policies | Maintainer | Repo skeleton |
+| 6 | Generate signing keys with offline backups | Maintainer | Keys stored safely |
+| 7 | Start Phase 0 coding: **Qt + Rust proof first** (it's the gate), core + pairing and the other spikes in parallel | Maintainer | Phase 0 exit criteria met |
 | 8 | Tester sign-up (devices, Android versions, OEMs) | Maintainer | Tester list for Phase 1 |
 
 Later: SignPath application (needs a public repo with history), Android developer verification (before 2027 global enforcement), relay servers (Phase 3), privacy page, phase duration estimates after Phase 0.

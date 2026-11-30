@@ -5,6 +5,7 @@ import android.app.ActivityManager.RunningAppProcessInfo
 import android.app.ApplicationExitInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CrashesTest {
@@ -72,5 +73,17 @@ class CrashesTest {
         // Ended while on screen or as a foreground service: not a battery saver.
         assertEquals(Crashes.Outcome.Nothing, Crashes.outcome(ApplicationExitInfo.REASON_LOW_MEMORY, onScreen, 0))
         assertEquals(Crashes.Outcome.Nothing, Crashes.outcome(ApplicationExitInfo.REASON_USER_REQUESTED, background, 0))
+    }
+
+    private class SystemGone : RuntimeException()
+
+    @Test
+    fun a_crash_from_androids_system_dying_is_not_kept() {
+        val dead = SystemGone::class.java.name
+        // As the phone wraps it: a RuntimeException caused by the system's death.
+        assertTrue(Crashes.systemDying(RuntimeException(SystemGone()), dead))
+        assertTrue(Crashes.systemDying(SystemGone(), dead))
+        assertFalse(Crashes.systemDying(RuntimeException(IllegalStateException()), dead))
+        assertFalse(Crashes.systemDying(IllegalStateException("android.os.DeadSystemException")))
     }
 }
