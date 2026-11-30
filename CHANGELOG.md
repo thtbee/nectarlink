@@ -681,6 +681,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Now playing's Output button switches the app that plays.** It opened Android's switcher for
+  NectarLink's own sound, so picking a speaker didn't move the music, it couldn't switch back, and its
+  slider did nothing. It now opens the switcher for the player shown.
 - **Text copied inside an app window reaches the PC.** On Android 14 and newer an app window has a
   clipboard of its own, which nothing watched. What's copied there now goes on the phone's clipboard
   too, and from there to the PC like any copy on the phone. Thanks to
