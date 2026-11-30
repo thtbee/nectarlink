@@ -681,6 +681,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Problem reports leave out crashes from Android restarting itself.** When the phone's own system
+  process dies, every app's calls fail at once; those records said nothing about NectarLink and are
+  no longer kept ([#788](https://github.com/thtbee/nectarlink/issues/788)).
 - **Viewing the PC's screen on the phone starts cleanly every time.** Reopening the viewer, or coming
   back to it, could reuse a screen picked in an earlier session that the PC no longer has, and a
   stop could arrive after the next start. Thanks to [@vladikchi](https://github.com/vladikchi) ([#778](https://github.com/thtbee/nectarlink/pull/778)).
