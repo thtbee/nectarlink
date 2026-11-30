@@ -214,8 +214,12 @@ pub(crate) struct Shared {
     /// announced or looked up over any network.
     usb_only: std::sync::atomic::AtomicBool,
     /// Whether this device has a network a paired device could be on: Wi-Fi,
-    /// Ethernet or a VPN (#397). True unless the platform says otherwise.
+    /// Ethernet, a VPN or its own hotspot (#397). True unless the platform
+    /// says otherwise.
     local_network: std::sync::atomic::AtomicBool,
+    /// The IPv4 addresses mDNS runs on, as the platform names them
+    /// ([`Node::set_lan_addresses`]). Empty: the one the OS picks.
+    mdns_addresses: Arc<std::sync::RwLock<std::collections::BTreeSet<std::net::Ipv4Addr>>>,
     relay_settings: Mutex<RelaySettings>,
     relay_map: RelayMap,
     #[cfg(target_os = "linux")]
@@ -423,7 +427,7 @@ impl Shared {
         }
     }
 
-    /// No Wi-Fi, Ethernet or VPN, and no mobile data allowed: nothing a dial
+    /// No Wi-Fi, Ethernet, VPN or own hotspot, and no mobile data allowed: nothing a dial
     /// could reach, so reconnecting waits instead of trying every two minutes
     /// (#397). A cable to the PC still counts.
     pub(crate) fn nothing_to_dial(&self, peer: &DeviceId) -> bool {
@@ -2144,6 +2148,7 @@ impl Node {
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
             usb_only: std::sync::atomic::AtomicBool::new(config.usb_only),
             local_network: std::sync::atomic::AtomicBool::new(true),
+            mdns_addresses: Arc::default(),
             relay_settings: Mutex::new(relay_settings),
             relay_map,
             #[cfg(target_os = "linux")]
@@ -2321,7 +2326,8 @@ impl Node {
         Ok(true)
     }
 
-    /// Tells the core whether this device has Wi-Fi, Ethernet or a VPN (#397).
+    /// Tells the core whether this device has Wi-Fi, Ethernet, a VPN or its
+    /// own hotspot or tethering (#397).
     /// Without any, and with mobile data off ([`Node::set_away_mode`]), paired
     /// devices aren't dialed until one comes back.
     pub fn set_local_network(&self, available: bool) {
@@ -2330,6 +2336,39 @@ impl Node {
             tracing::info!(available, "local network");
             if available {
                 self.shared.nudge_reconnect();
+            }
+        }
+    }
+
+    /// Names the IPv4 addresses mDNS runs on (Android): the phone's hotspot
+    /// or tethering links and its Wi-Fi or Ethernet while it shares mobile
+    /// data, or none to leave it on the interface the OS picks. Call
+    /// [`Node::network_changed`] after, so the endpoint's own addresses
+    /// follow. Other platforms pick their interfaces themselves and keep the
+    /// list unused.
+    pub fn set_lan_addresses(&self, addresses: impl IntoIterator<Item = std::net::Ipv4Addr>) {
+        let next: std::collections::BTreeSet<std::net::Ipv4Addr> = addresses.into_iter().collect();
+        let count = next.len();
+        {
+            let mut current = self.shared.mdns_addresses.write().unwrap_or_else(|e| e.into_inner());
+            if *current == next {
+                return;
+            }
+            *current = next;
+        }
+        tracing::info!(count, "mDNS addresses");
+        #[cfg(target_os = "android")]
+        {
+            // mDNS only asks which addresses to use when the endpoint's own
+            // change, which may already have happened: start it again, which
+            // hands it the current ones.
+            let _switch = lock(&self.shared.mdns_switch);
+            let cadence = lock(&self.shared.lan_discovery).as_ref().map(|(_, c)| *c);
+            if let Some(cadence) = cadence {
+                let _runtime = self.shared.runtime.enter();
+                if let Err(e) = install_mdns_locked(&self.shared, cadence, false) {
+                    tracing::warn!(error = %e, "can't move mDNS to the new addresses");
+                }
             }
         }
     }
@@ -5479,10 +5518,18 @@ fn apply_mdns_cadence(shared: &Arc<Shared>, clear_discovered: bool) -> Result<()
 fn install_mdns_locked(shared: &Arc<Shared>, cadence: Duration, clear_discovered: bool) -> Result<()> {
     let builder = MdnsAddressLookup::builder().service_name("nectarlink").discovery_cadence(cadence);
     // Every LAN interface, not just the one the OS picks for multicast, which
-    // on a PC is often a Hyper-V, WSL or VPN adapter (#148). Not on phones:
-    // mDNS on mobile data would only wake the radio.
+    // on a PC is often a Hyper-V, WSL or VPN adapter (#148).
     #[cfg(not(target_os = "android"))]
     let builder = builder.multicast_interfaces(is_mdns_interface);
+    // A phone only uses the addresses the app names: while it shares mobile
+    // data through its hotspot or tethering, the OS would pick mobile data,
+    // where mDNS only wakes the radio and no PC hears it. Otherwise the app
+    // names none and the OS picks Wi-Fi or Ethernet, as it always did.
+    #[cfg(target_os = "android")]
+    let builder = {
+        let named = shared.mdns_addresses.clone();
+        builder.multicast_interfaces(move |ip| named.read().unwrap_or_else(|e| e.into_inner()).contains(&ip))
+    };
     let mdns = builder.build(shared.endpoint.id()).map_err(|e| crate::error::net_chain(&e))?;
     let lookups = shared.endpoint.address_lookup().map_err(crate::error::net)?;
     let cancel = shared.cancel.child_token();

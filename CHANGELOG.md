@@ -681,6 +681,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A PC on the phone's own hotspot or USB tethering connects directly again.** With only mobile
+  data, the phone took the link it shares with the laptop for no network at all: it stopped looking
+  for its PCs, showed no network, and announced itself on mobile data, where the PC never heard it.
+  So the two only met over the USB debugging tunnel or not at all. The phone now counts its hotspot
+  and USB, Bluetooth or Ethernet tethering as a local network, looks for its PCs there, and lets them
+  find it there. With only mobile data, Known networks only doesn't hold it back.
 - **Viewing the PC's screen on the phone starts cleanly every time.** Reopening the viewer, or coming
   back to it, could reuse a screen picked in an earlier session that the PC no longer has, and a
   stop could arrive after the next start. Thanks to [@vladikchi](https://github.com/vladikchi) ([#778](https://github.com/thtbee/nectarlink/pull/778)).
