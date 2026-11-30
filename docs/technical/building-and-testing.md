@@ -75,7 +75,7 @@ The compiled executable is placed at `target/release/nectarlink-desktop.exe`.
 cargo build --release -p nectarlink-vcam
 ```
 
-Produces `target/release/nectarlink_vcam.dll`. The DLL exports only `DllGetClassObject` and `DllCanUnloadNow`; it does not export `DllRegisterServer`, so `regsvr32` cannot register it. The desktop app writes the COM and Frame Server registry keys instead. Build the desktop app (section 2), then run in an elevated PowerShell prompt:
+Produces `target/release/nectarlink_vcam.dll`. The desktop app registers its COM classes and the Frame Server source on Windows 11 or the DirectShow capture filter on Windows 10. Build the desktop app (section 2), then run in an elevated PowerShell prompt:
 
 ```powershell
 target\release\nectarlink-desktop.exe --register-vcam

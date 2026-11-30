@@ -1,6 +1,6 @@
 [package]
 name = "nectarlink-vcam"
-description = "NectarLink virtual camera Media Foundation media source (Windows 11)"
+description = "NectarLink virtual camera for DirectShow and Media Foundation"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -42,6 +42,12 @@ windows-core.workspace = true
 
 [build-dependencies]
 embed-resource.workspace = true
+
+[target.'cfg(windows)'.build-dependencies]
+cc = "1"
+
+[target.'cfg(windows)'.dev-dependencies]
+windows = { workspace = true, features = ["Win32_Media_DirectShow"] }
 
 [lints]
 workspace = true
