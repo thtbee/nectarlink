@@ -8689,8 +8689,8 @@ What it needs
     <name>Photos</name>
     <message>
         <location filename="rust_strings.h" line="465"/>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in Downloads\Nectarlink.</source>
-        <translation>Не удалось переместить %1 из %2 в %3. Они в Downloads\Nectarlink.</translation>
+        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
+        <translation>Не удалось переместить %1 из %2 в %3. Они в %4.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="466"/>
@@ -8769,8 +8769,8 @@ What it needs
     </message>
     <message>
         <location filename="rust_strings.h" line="481"/>
-        <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
-        <translation>Не удалось скопировать фото. Оно в Downloads\Nectarlink.</translation>
+        <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
+        <translation>Не удалось скопировать фото. Оно в %1.</translation>
     </message>
 </context>
 <context>
@@ -9158,6 +9158,11 @@ What it needs
         <location filename="rust_strings.h" line="488"/>
         <source>Connected to OBS.</source>
         <translation>Подключено к OBS.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="553"/>
+        <source>Files can&apos;t be saved in that folder. Choose another one.</source>
+        <translation>В эту папку нельзя сохранять файлы. Выберите другую.</translation>
     </message>
 </context>
 <context>
@@ -12347,6 +12352,26 @@ What it needs
         <source>One color turns white or black to match the menu bar.</source>
         <translation>Одноцветный значок становится белым или чёрным под цвет строки меню.</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="394"/>
+        <source>Save received files in</source>
+        <translation>Сохранять полученные файлы в</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3059"/>
+        <source>The folder you chose isn&apos;t available, so files are saved in %1 for now.</source>
+        <translation>Выбранная папка недоступна, поэтому пока файлы сохраняются в %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3068"/>
+        <source>Reset to default</source>
+        <translation>Сбросить</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3076"/>
+        <source>Choose where received files are saved</source>
+        <translation>Выбрать папку для полученных файлов</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -13350,8 +13375,8 @@ What it needs
     <name>Transfers</name>
     <message>
         <location filename="rust_strings.h" line="555"/>
-        <source>Accept in NectarLink to save to Downloads\Nectarlink</source>
-        <translation>Примите в NectarLink, чтобы сохранить в Downloads\Nectarlink</translation>
+        <source>Accept in NectarLink to save to %1</source>
+        <translation>Примите в NectarLink, чтобы сохранить в %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="556"/>
@@ -13360,13 +13385,13 @@ What it needs
     </message>
     <message>
         <location filename="rust_strings.h" line="557"/>
-        <source>From %1, opened from Downloads\Nectarlink</source>
-        <translation>С %1, открыто из Downloads\Nectarlink</translation>
+        <source>From %1, opened from %2</source>
+        <translation>С %1, открыто из %2</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="558"/>
-        <source>From %1, saved in Downloads\Nectarlink</source>
-        <translation>С %1, сохранено в Downloads\Nectarlink</translation>
+        <source>From %1, saved in %2</source>
+        <translation>С %1, сохранено в %2</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="559"/>
@@ -13392,6 +13417,11 @@ What it needs
         <location filename="rust_strings.h" line="1"/>
         <source>Show in folder</source>
         <translation>Показать в папке</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="609"/>
+        <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</source>
+        <translation>Папка для полученных файлов недоступна, поэтому они сохраняются в %1. Проверьте Настройки › Файлы и синхронизация.</translation>
     </message>
 </context>
 <context>

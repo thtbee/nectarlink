@@ -309,7 +309,11 @@ pub fn on_event(event: &NodeEvent) {
             device: TOAST_GROUP.into(),
             key: format!("req:{}", t.id),
             title: format!("{device} wants to send {}", title(t)),
-            body: tr!("Transfers", "Accept in NectarLink to save to Downloads\\Nectarlink"),
+            body: tr!(
+                "Transfers",
+                "Accept in NectarLink to save to %1",
+                core_host::folder_label(&core_host::downloads_dir())
+            ),
             attribution: "LocalSend".into(),
             icon: None,
             image: None,
@@ -346,14 +350,23 @@ pub fn on_event(event: &NodeEvent) {
         })
         .unwrap_or_else(|| "your phone".into());
     let title = title(t);
+    // Where these files went, which may not be where files go now.
+    let folder = core_host::folder_label(first.parent().unwrap_or(first));
+    if core_host::take_passed_over_notice() {
+        show_message(tr!(
+            "Transfers",
+            "The folder chosen for received files isn't available, so they're saved in %1. Check Settings › Files & Sync.",
+            folder
+        ));
+    }
     toast::show(Toast {
         device: TOAST_GROUP.into(),
         key: first.to_string_lossy().into_owned(),
         title,
         body: if auto_open {
-            tr!("Transfers", "From %1, opened from Downloads\\Nectarlink", device)
+            tr!("Transfers", "From %1, opened from %2", device, folder)
         } else {
-            tr!("Transfers", "From %1, saved in Downloads\\Nectarlink", device)
+            tr!("Transfers", "From %1, saved in %2", device, folder)
         },
         attribution: "NectarLink".into(),
         icon: None,

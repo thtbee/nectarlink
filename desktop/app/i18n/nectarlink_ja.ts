@@ -8668,8 +8668,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <name>Photos</name>
     <message>
         <location filename="rust_strings.h" line="465"/>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in Downloads\Nectarlink.</source>
-        <translation>%2 の %1 を %3 に移動できませんでした。Downloads\Nectarlink にあります。</translation>
+        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
+        <translation>%2 の %1 を %3 に移動できませんでした。%4 にあります。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="466"/>
@@ -8748,8 +8748,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="rust_strings.h" line="481"/>
-        <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
-        <translation>写真はコピーできませんでした。Downloads\Nectarlinkにあります。</translation>
+        <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
+        <translation>写真はコピーできませんでした。%1にあります。</translation>
     </message>
 </context>
 <context>
@@ -9137,6 +9137,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="rust_strings.h" line="488"/>
         <source>Connected to OBS.</source>
         <translation>OBSに接続済み。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="553"/>
+        <source>Files can&apos;t be saved in that folder. Choose another one.</source>
+        <translation>そのフォルダーにはファイルを保存できません。別のフォルダーを選んでください。</translation>
     </message>
 </context>
 <context>
@@ -12318,6 +12323,26 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>One color turns white or black to match the menu bar.</source>
         <translation>単色にすると、メニューバーに合わせて白または黒になります。</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="394"/>
+        <source>Save received files in</source>
+        <translation>受信したファイルの保存先</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3059"/>
+        <source>The folder you chose isn&apos;t available, so files are saved in %1 for now.</source>
+        <translation>選んだフォルダーが使えないため、当面は %1 に保存されます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3068"/>
+        <source>Reset to default</source>
+        <translation>既定に戻す</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3076"/>
+        <source>Choose where received files are saved</source>
+        <translation>受信したファイルの保存先を選択</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -13321,8 +13346,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <name>Transfers</name>
     <message>
         <location filename="rust_strings.h" line="555"/>
-        <source>Accept in NectarLink to save to Downloads\Nectarlink</source>
-        <translation>NectarLinkで承認すると、Downloads\Nectarlinkに保存されます。</translation>
+        <source>Accept in NectarLink to save to %1</source>
+        <translation>NectarLinkで承認すると、%1に保存されます。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="556"/>
@@ -13331,13 +13356,13 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="rust_strings.h" line="557"/>
-        <source>From %1, opened from Downloads\Nectarlink</source>
-        <translation>%1 から、Downloads\Nectarlink 経由で開きました</translation>
+        <source>From %1, opened from %2</source>
+        <translation>%1 から、%2 経由で開きました</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="558"/>
-        <source>From %1, saved in Downloads\Nectarlink</source>
-        <translation>%1から、Downloads\Nectarlinkに保存済み</translation>
+        <source>From %1, saved in %2</source>
+        <translation>%1から、%2に保存済み</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="559"/>
@@ -13363,6 +13388,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="rust_strings.h" line="1"/>
         <source>Show in folder</source>
         <translation>フォルダーで表示</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="609"/>
+        <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</source>
+        <translation>受信したファイル用に選んだフォルダーが使えないため、%1 に保存されます。設定 › ファイルと同期 を確認してください。</translation>
     </message>
 </context>
 <context>

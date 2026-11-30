@@ -343,9 +343,10 @@ async fn take_result(
     // Safe to save on any system: `C:x.jpg` must not become a path on drive C.
     let safe_name = crate::transfer::storable_name(&crate::transfer::safe_file_name(raw_name));
 
-    let saved_path = match tokio::fs::create_dir_all(&shared.downloads_dir).await {
+    let downloads_dir = shared.downloads_dir();
+    let saved_path = match tokio::fs::create_dir_all(&downloads_dir).await {
         Ok(()) => {
-            let dest = crate::transfer::unique_path(&shared.downloads_dir, &safe_name);
+            let dest = crate::transfer::unique_path(&downloads_dir, &safe_name);
             match tokio::fs::write(&dest, &data).await {
                 Ok(()) => {
                     crate::transfer::mark_from_elsewhere(&dest);

@@ -8724,8 +8724,8 @@ Wymagania
     <name>Photos</name>
     <message>
         <location filename="rust_strings.h" line="465"/>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in Downloads\Nectarlink.</source>
-        <translation>Nie udało się przenieść %1 z %2 elementów do %3. Znajdziesz je w Downloads\Nectarlink.</translation>
+        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
+        <translation>Nie udało się przenieść %1 z %2 elementów do %3. Znajdziesz je w %4.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="466"/>
@@ -8804,8 +8804,8 @@ Wymagania
     </message>
     <message>
         <location filename="rust_strings.h" line="481"/>
-        <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
-        <translation>Nie udało się skopiować zdjęcia. Znajdziesz je w Downloads\Nectarlink.</translation>
+        <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
+        <translation>Nie udało się skopiować zdjęcia. Znajdziesz je w %1.</translation>
     </message>
 </context>
 <context>
@@ -9193,6 +9193,11 @@ Wymagania
         <location filename="rust_strings.h" line="488"/>
         <source>Connected to OBS.</source>
         <translation>Połączono z OBS.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="553"/>
+        <source>Files can&apos;t be saved in that folder. Choose another one.</source>
+        <translation>W tym folderze nie można zapisywać plików. Wybierz inny.</translation>
     </message>
 </context>
 <context>
@@ -12394,6 +12399,26 @@ Wymagania
         <source>One color turns white or black to match the menu bar.</source>
         <translation>Jeden kolor zmienia się na biały lub czarny, pasując do paska menu.</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="394"/>
+        <source>Save received files in</source>
+        <translation>Zapisuj odebrane pliki w</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3059"/>
+        <source>The folder you chose isn&apos;t available, so files are saved in %1 for now.</source>
+        <translation>Wybrany folder jest niedostępny, więc na razie pliki trafiają do %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3068"/>
+        <source>Reset to default</source>
+        <translation>Przywróć domyślny</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3076"/>
+        <source>Choose where received files are saved</source>
+        <translation>Wybierz, gdzie zapisywać odebrane pliki</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -13413,8 +13438,8 @@ Wymagania
     <name>Transfers</name>
     <message>
         <location filename="rust_strings.h" line="555"/>
-        <source>Accept in NectarLink to save to Downloads\Nectarlink</source>
-        <translation>Zaakceptuj w NectarLink, aby zapisać w Downloads\Nectarlink</translation>
+        <source>Accept in NectarLink to save to %1</source>
+        <translation>Zaakceptuj w NectarLink, aby zapisać w %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="556"/>
@@ -13423,13 +13448,13 @@ Wymagania
     </message>
     <message>
         <location filename="rust_strings.h" line="557"/>
-        <source>From %1, opened from Downloads\Nectarlink</source>
-        <translation>Od %1, otwarto z Downloads\Nectarlink</translation>
+        <source>From %1, opened from %2</source>
+        <translation>Od %1, otwarto z %2</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="558"/>
-        <source>From %1, saved in Downloads\Nectarlink</source>
-        <translation>Od %1, zapisano w Downloads\Nectarlink</translation>
+        <source>From %1, saved in %2</source>
+        <translation>Od %1, zapisano w %2</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="559"/>
@@ -13455,6 +13480,11 @@ Wymagania
         <location filename="rust_strings.h" line="1"/>
         <source>Show in folder</source>
         <translation>Pokaż w folderze</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="609"/>
+        <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</source>
+        <translation>Folder wybrany na odebrane pliki jest niedostępny, więc trafiają do %1. Sprawdź Ustawienia › Pliki i synchronizacja.</translation>
     </message>
 </context>
 <context>

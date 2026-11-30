@@ -389,6 +389,12 @@ Item {
         onAccepted: Preferences.chooseRecordingsFolder(selectedFolder.toString())
     }
 
+    FolderDialog {
+        id: receivedFolderPicker
+        title: qsTr("Save received files in")
+        onAccepted: Preferences.chooseReceivedFolder(selectedFolder.toString())
+    }
+
     // ---- Left Category Navigation Rail (wide windows >= 680px) ----
     Flickable {
         id: categoryRail
@@ -3038,6 +3044,38 @@ Item {
                                 label: qsTr("Open files shared from the phone")
                                 checked: Preferences.openSharedFiles
                                 onToggled: (on) => Preferences.openSharedFiles = on
+                            }
+                        }
+
+                        Divider { width: parent.width }
+                        ListRow {
+                            objectName: "receivedFolderRow"
+                            width: parent.width
+                            newKey: "received-folder"
+                            stackBelow: true
+                            iconPath: Icons.download
+                            title: qsTr("Save received files in")
+                            description: Preferences.receivedFolderUnavailable
+                                ? qsTr("The folder you chose isn't available, so files are saved in %1 for now.").arg(Preferences.receivedFolder)
+                                : Preferences.receivedFolder
+                            Row {
+                                spacing: 8
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: !Preferences.receivedFolderIsDefault
+                                    variant: "text"
+                                    size: "sm"
+                                    text: qsTr("Reset to default")
+                                    onClicked: Preferences.resetReceivedFolder()
+                                }
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "tonal"
+                                    size: "sm"
+                                    text: qsTr("Choose folder")
+                                    Accessible.name: qsTr("Choose where received files are saved")
+                                    onClicked: receivedFolderPicker.open()
+                                }
                             }
                         }
 

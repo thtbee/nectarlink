@@ -8677,8 +8677,8 @@ Nó cần gì
     <name>Photos</name>
     <message>
         <location filename="rust_strings.h" line="465"/>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in Downloads\Nectarlink.</source>
-        <translation>%1 trong số %2 không thể di chuyển tới %3. Chúng đang ở Downloads\Nectarlink.</translation>
+        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
+        <translation>%1 trong số %2 không thể di chuyển tới %3. Chúng đang ở %4.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="466"/>
@@ -8757,8 +8757,8 @@ Nó cần gì
     </message>
     <message>
         <location filename="rust_strings.h" line="481"/>
-        <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
-        <translation>Không thể sao chép ảnh. Ảnh đang ở Downloads\Nectarlink.</translation>
+        <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
+        <translation>Không thể sao chép ảnh. Ảnh đang ở %1.</translation>
     </message>
 </context>
 <context>
@@ -9146,6 +9146,11 @@ Nó cần gì
         <location filename="rust_strings.h" line="488"/>
         <source>Connected to OBS.</source>
         <translation>Đã kết nối với OBS.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="553"/>
+        <source>Files can&apos;t be saved in that folder. Choose another one.</source>
+        <translation>Không thể lưu tệp vào thư mục đó. Hãy chọn thư mục khác.</translation>
     </message>
 </context>
 <context>
@@ -12335,6 +12340,26 @@ Nó cần gì
         <source>One color turns white or black to match the menu bar.</source>
         <translation>Một màu sẽ chuyển sang trắng hoặc đen cho hợp với thanh menu.</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="394"/>
+        <source>Save received files in</source>
+        <translation>Lưu tệp nhận được vào</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3059"/>
+        <source>The folder you chose isn&apos;t available, so files are saved in %1 for now.</source>
+        <translation>Thư mục bạn chọn không khả dụng, nên tạm thời tệp được lưu vào %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3068"/>
+        <source>Reset to default</source>
+        <translation>Đặt lại mặc định</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3076"/>
+        <source>Choose where received files are saved</source>
+        <translation>Chọn nơi lưu tệp nhận được</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -13338,8 +13363,8 @@ Nó cần gì
     <name>Transfers</name>
     <message>
         <location filename="rust_strings.h" line="555"/>
-        <source>Accept in NectarLink to save to Downloads\Nectarlink</source>
-        <translation>Chấp nhận trong NectarLink để lưu vào Downloads\Nectarlink</translation>
+        <source>Accept in NectarLink to save to %1</source>
+        <translation>Chấp nhận trong NectarLink để lưu vào %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="556"/>
@@ -13348,13 +13373,13 @@ Nó cần gì
     </message>
     <message>
         <location filename="rust_strings.h" line="557"/>
-        <source>From %1, opened from Downloads\Nectarlink</source>
-        <translation>Từ %1, đã mở từ Downloads\Nectarlink</translation>
+        <source>From %1, opened from %2</source>
+        <translation>Từ %1, đã mở từ %2</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="558"/>
-        <source>From %1, saved in Downloads\Nectarlink</source>
-        <translation>Từ %1, đã lưu trong Downloads\Nectarlink</translation>
+        <source>From %1, saved in %2</source>
+        <translation>Từ %1, đã lưu trong %2</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="559"/>
@@ -13380,6 +13405,11 @@ Nó cần gì
         <location filename="rust_strings.h" line="1"/>
         <source>Show in folder</source>
         <translation>Hiện trong thư mục</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="609"/>
+        <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</source>
+        <translation>Thư mục đã chọn cho tệp nhận được không khả dụng, nên tệp được lưu vào %1. Hãy xem Cài đặt › Tệp và đồng bộ.</translation>
     </message>
 </context>
 <context>

@@ -8718,8 +8718,8 @@ Voraussetzungen
     <name>Photos</name>
     <message>
         <location filename="rust_strings.h" line="465"/>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in Downloads\Nectarlink.</source>
-        <translation>%1 von %2 konnten nicht nach %3 verschoben werden. Sie sind in Downloads\Nectarlink.</translation>
+        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
+        <translation>%1 von %2 konnten nicht nach %3 verschoben werden. Sie sind in %4.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="466"/>
@@ -8798,8 +8798,8 @@ Voraussetzungen
     </message>
     <message>
         <location filename="rust_strings.h" line="481"/>
-        <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
-        <translation>Das Foto konnte nicht kopiert werden. Es liegt unter Downloads\Nectarlink.</translation>
+        <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
+        <translation>Das Foto konnte nicht kopiert werden. Es liegt unter %1.</translation>
     </message>
 </context>
 <context>
@@ -9187,6 +9187,11 @@ Voraussetzungen
         <location filename="rust_strings.h" line="488"/>
         <source>Connected to OBS.</source>
         <translation>Mit OBS verbunden.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="553"/>
+        <source>Files can&apos;t be saved in that folder. Choose another one.</source>
+        <translation>In diesem Ordner können keine Dateien gespeichert werden. Wähle einen anderen.</translation>
     </message>
 </context>
 <context>
@@ -12388,6 +12393,26 @@ Voraussetzungen
         <source>One color turns white or black to match the menu bar.</source>
         <translation>Einfarbig wird weiß oder schwarz, passend zur Menüleiste.</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="394"/>
+        <source>Save received files in</source>
+        <translation>Empfangene Dateien speichern in</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3059"/>
+        <source>The folder you chose isn&apos;t available, so files are saved in %1 for now.</source>
+        <translation>Der gewählte Ordner ist nicht verfügbar. Dateien werden vorerst in %1 gespeichert.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3068"/>
+        <source>Reset to default</source>
+        <translation>Auf Standard zurücksetzen</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3076"/>
+        <source>Choose where received files are saved</source>
+        <translation>Ordner für empfangene Dateien auswählen</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -13407,8 +13432,8 @@ Voraussetzungen
     <name>Transfers</name>
     <message>
         <location filename="rust_strings.h" line="555"/>
-        <source>Accept in NectarLink to save to Downloads\Nectarlink</source>
-        <translation>In NectarLink annehmen, um unter Downloads\Nectarlink zu speichern</translation>
+        <source>Accept in NectarLink to save to %1</source>
+        <translation>In NectarLink annehmen, um unter %1 zu speichern</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="556"/>
@@ -13417,13 +13442,13 @@ Voraussetzungen
     </message>
     <message>
         <location filename="rust_strings.h" line="557"/>
-        <source>From %1, opened from Downloads\Nectarlink</source>
-        <translation>Von %1, geöffnet aus Downloads\Nectarlink</translation>
+        <source>From %1, opened from %2</source>
+        <translation>Von %1, geöffnet aus %2</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="558"/>
-        <source>From %1, saved in Downloads\Nectarlink</source>
-        <translation>Von %1, gespeichert unter Downloads\Nectarlink</translation>
+        <source>From %1, saved in %2</source>
+        <translation>Von %1, gespeichert unter %2</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="559"/>
@@ -13449,6 +13474,11 @@ Voraussetzungen
         <location filename="rust_strings.h" line="1"/>
         <source>Show in folder</source>
         <translation>Im Ordner anzeigen</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="609"/>
+        <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</source>
+        <translation>Der Ordner für empfangene Dateien ist nicht verfügbar, daher werden sie in %1 gespeichert. Sieh unter Einstellungen › Dateien &amp; Synchronisierung nach.</translation>
     </message>
 </context>
 <context>
