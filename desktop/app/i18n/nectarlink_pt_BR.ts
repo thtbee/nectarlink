@@ -9688,6 +9688,76 @@ O que precisa
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Detailed log</source>
+        <translation>Registro detalhado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Live</source>
+        <translation>Ao vivo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Log</source>
+        <translation>Registro</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Logs more about the USB cable, the connection and calls&apos; sound, to find what went wrong. Names, numbers and messages are never logged.</source>
+        <translation>Registra mais sobre o cabo USB, a conexão e o som das chamadas, para achar o que deu errado. Nomes, números e mensagens nunca são registrados.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Nothing logged that matches.</source>
+        <translation>Nada registrado corresponde.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Only lines with…</source>
+        <translation>Só linhas com…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Open folder</source>
+        <translation>Abrir pasta</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Show only lines with</source>
+        <translation>Mostrar só linhas com</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
+        <translation>O fim do registro deste app, conforme acontece. Digite uma palavra para ver só as linhas com ela, como usb.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View the log</source>
+        <translation>Ver o registro</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View</source>
+        <translation>Ver</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3789"/>
+        <source>Hide from screen sharing</source>
+        <translation>Ocultar no compartilhamento de tela</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3790"/>
+        <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
+        <translation>As janelas do NectarLink, as telas espelhadas e os pop-ups não aparecem em compartilhamentos de tela nem em capturas de tela.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="96"/>
         <source>Appearance</source>
         <translation>Aparência</translation>
@@ -10004,6 +10074,16 @@ O que precisa
         <location filename="../qml/pages/SettingsPage.qml" line="299"/>
         <source>Only enable for a phone you trust.</source>
         <translation>Ative somente para celulares em que você confia.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="278"/>
+        <source>Open links from this phone</source>
+        <translation>Abrir links deste celular</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="325"/>
+        <source>Links sent from this phone open in your browser.</source>
+        <translation>Links enviados deste celular abrem no seu navegador.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="300"/>

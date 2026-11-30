@@ -34,4 +34,6 @@ QtObject {
     property string trayWheel: "none"
     property string trayHover: "off"
     property string newSettings: "[]"
+    property bool hideFromScreenCapture: false
+    property bool hideFromScreenCaptureSupported: false
 }

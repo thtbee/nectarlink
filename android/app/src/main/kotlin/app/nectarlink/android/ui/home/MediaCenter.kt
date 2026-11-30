@@ -8,7 +8,6 @@ import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.AudioManager
-import android.media.MediaRouter2
 import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
@@ -260,7 +259,7 @@ private fun MediaPage(
         }
         when (entry) {
             is MediaEntry.OnPc -> PcVolume(entry, onSetPcAudio, onPickPcOutput)
-            is MediaEntry.OnPhone -> PhoneVolume()
+            is MediaEntry.OnPhone -> PhoneVolume(playerPackage(entry.player.id))
         }
     }
 }
@@ -349,9 +348,9 @@ private fun PcVolume(
     }
 }
 
-/** This phone's media volume, and Android's own choice of where it plays. */
+/** This phone's media volume, and Android's own choice of where [appPackage] plays. */
 @Composable
-private fun PhoneVolume() {
+private fun PhoneVolume(appPackage: String) {
     val context = LocalContext.current
     val audio = remember(context) { context.getSystemService(AudioManager::class.java) }
     val max = remember(audio) { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
@@ -395,25 +394,35 @@ private fun PhoneVolume() {
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
     )
     if (canPickOutput()) {
-        TextButton(onClick = { pickOutput(context) }) { Text(stringResource(R.string.media_center_output)) }
+        TextButton(onClick = { pickOutput(context, appPackage) }) { Text(stringResource(R.string.media_center_output)) }
     }
 }
 
 private fun canPickOutput(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
-/** Android's own output switcher (14+), or its volume panel, which has it on earlier versions. */
-private fun pickOutput(context: Context) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-        runCatching { MediaRouter2.getInstance(context).showSystemOutputSwitcher() }.getOrDefault(false)
-    ) {
-        return
-    }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        runCatching {
-            context.startActivity(Intent(Settings.Panel.ACTION_VOLUME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
+/** The package of a phone player, from its ID (the package, with "#2" and so on for a second session). */
+internal fun playerPackage(playerId: String): String = playerId.substringBefore('#')
+
+/**
+ * Android's own output switcher for [appPackage], the app that plays. Not
+ * MediaRouter2's showSystemOutputSwitcher: that one is for NectarLink's own
+ * sound, so picking a device there moved nothing and its slider did nothing.
+ * Settings' media output panel takes the package; the volume panel, which has
+ * the switcher too, is the fallback.
+ */
+private fun pickOutput(context: Context, appPackage: String) {
+    val output = Intent(ACTION_MEDIA_OUTPUT)
+        .putExtra(EXTRA_PANEL_PACKAGE, appPackage)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (runCatching { context.startActivity(output) }.isSuccess) return
+    runCatching {
+        context.startActivity(Intent(Settings.Panel.ACTION_VOLUME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
+
+/** Settings' media output panel (Settings.Panel.ACTION_MEDIA_OUTPUT, hidden) and its package extra. */
+private const val ACTION_MEDIA_OUTPUT = "com.android.settings.panel.action.MEDIA_OUTPUT"
+private const val EXTRA_PANEL_PACKAGE = "com.android.settings.panel.extra.PACKAGE_NAME"
 
 internal fun isMusicVolumeOrDeviceChange(action: String?, streamType: Int): Boolean =
     (action == ACTION_VOLUME_CHANGED || action == ACTION_STREAM_DEVICES_CHANGED) &&

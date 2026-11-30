@@ -59,6 +59,8 @@ pub mod qobject {
         #[qproperty(QString, tray_wheel, cxx_name = "trayWheel")]
         /// What hovering over the tray icon does: "off" or "flyout".
         #[qproperty(QString, tray_hover, cxx_name = "trayHover")]
+        /// Log more (the USB cable, the connection, the call's sound).
+        #[qproperty(bool, detailed_log, cxx_name = "detailedLog")]
         /// Send what's copied on this PC to connected phones.
         #[qproperty(bool, auto_clipboard)]
         /// Keep the last 50 synced clips in encrypted local history.
@@ -239,6 +241,10 @@ pub mod qobject {
         #[qproperty(i32, window_height)]
         /// Whether the main window was maximized when last open.
         #[qproperty(bool, window_maximized)]
+        /// Whether this OS build supports hiding NectarLink windows from screen capture.
+        #[qproperty(bool, hide_from_screen_capture_supported)]
+        /// Exclude NectarLink windows, mirrored screens, and popups from screen sharing and screenshots.
+        #[qproperty(bool, hide_from_screen_capture)]
         type Preferences = super::PreferencesRust;
 
         /// Resets the setup walkthrough to step 0 and opens it again.
@@ -446,6 +452,7 @@ pub struct PreferencesRust {
     tray_middle_click: QString,
     tray_wheel: QString,
     tray_hover: QString,
+    detailed_log: bool,
     auto_clipboard: bool,
     clipboard_history: bool,
     suggest_clipboard_actions: bool,
@@ -541,6 +548,8 @@ pub struct PreferencesRust {
     window_width: i32,
     window_height: i32,
     window_maximized: bool,
+    hide_from_screen_capture_supported: bool,
+    hide_from_screen_capture: bool,
     /// What the user chose (`start_with_windows` shows the default until then).
     start_choice: Option<bool>,
     /// Custom recordings folder if chosen (`None` means default).
@@ -567,6 +576,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_tray_middle_click(QString::from(&settings.tray_middle_click));
         self.as_mut().set_tray_wheel(QString::from(&settings.tray_wheel));
         self.as_mut().set_tray_hover(QString::from(&settings.tray_hover));
+        self.as_mut().set_detailed_log(settings.detailed_log);
         self.as_mut().set_auto_clipboard(settings.auto_clipboard);
         crate::clipboard::set_auto_send(settings.auto_clipboard);
         self.as_mut().set_clipboard_history(settings.clipboard_history);
@@ -685,6 +695,10 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_window_width(settings.window_width as i32);
         self.as_mut().set_window_height(settings.window_height as i32);
         self.as_mut().set_window_maximized(settings.window_maximized);
+        self.as_mut().set_hide_from_screen_capture_supported(
+            crate::bridge::native::ffi::hide_from_screen_capture_supported(),
+        );
+        self.as_mut().set_hide_from_screen_capture(settings.hide_from_screen_capture);
         crate::win::tray::update_hotkeys(
             &settings.continuity_photo_hotkey,
             &settings.continuity_scan_hotkey,
@@ -731,6 +745,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_tray_hover_changed(|p| {
                 crate::settings::set_tray_hover(&String::from(&p.tray_hover));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_detailed_log_changed(|p| {
+                crate::logging::set_detailed(p.detailed_log);
                 p.save();
             })
             .release();
@@ -822,6 +842,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_auto_update_changed(|p| {
                 crate::updater::set_auto(p.auto_update);
+                crate::updater::set_machine_auto(p.auto_update && p.install_updates, true);
                 p.save();
             })
             .release();
@@ -834,6 +855,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_install_updates_changed(|p| {
                 crate::updater::set_auto_install(p.install_updates);
+                crate::updater::set_machine_auto(p.auto_update && p.install_updates, true);
                 p.save();
             })
             .release();
@@ -1134,6 +1156,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_community_prompt_done_changed(|p| p.save()).release();
         self.as_mut().on_community_prompt_due_changed(|p| p.save()).release();
         self.as_mut().on_community_prompt_count_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_hide_from_screen_capture_changed(|p| {
+                crate::bridge::native::ffi::set_hide_from_screen_capture(p.hide_from_screen_capture);
+                p.save();
+            })
+            .release();
 
         super::subscribe(self.qt_thread(), crate::state::Changes::PREFS, Self::refresh_runtime_flags);
         // Asking Windows takes a moment: not on this thread.
@@ -1542,6 +1570,7 @@ impl qobject::Preferences {
             )),
             tray_wheel: crate::settings::normalize_tray_wheel(&String::from(&p.tray_wheel)),
             tray_hover: crate::settings::normalize_tray_hover(&String::from(&p.tray_hover)),
+            detailed_log: p.detailed_log,
             auto_clipboard: p.auto_clipboard,
             clipboard_history: p.clipboard_history,
             suggest_clipboard_actions: p.suggest_clipboard_actions,
@@ -1653,6 +1682,7 @@ impl qobject::Preferences {
             window_width: win_w,
             window_height: win_h,
             window_maximized: win_max,
+            hide_from_screen_capture: p.hide_from_screen_capture,
         }
     }
 

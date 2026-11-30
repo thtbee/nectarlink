@@ -61,6 +61,10 @@ pub mod ffi {
         fn register_qml_app_engine(engine: Pin<&mut QQmlApplicationEngine>);
         /// Starts a native OS drag-and-drop operation for a local file or text.
         fn start_external_drag(file_path: &str, text_fallback: &str) -> bool;
+        /// Whether this OS build supports excluding NectarLink windows from screen capture.
+        fn hide_from_screen_capture_supported() -> bool;
+        /// Excludes (or restores) all top-level NectarLink windows from screen sharing and screenshots.
+        fn set_hide_from_screen_capture(hide: bool);
 
         /// Installs the NectarLink and Qt translations for `language` (a
         /// locale name, or "" for the system's), looking in `dir` for the
