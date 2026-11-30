@@ -681,6 +681,14 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Sound between the phone and the PC stutters less on a busy Wi-Fi.** The phone's sound on the PC
+  played a gap at every Wi-Fi delay longer than its buffer, again and again; when it keeps
+  stalling, the PC now waits for more sound before playing on, up to 300 ms, and goes back to the
+  buffer setting once it's steady. The phone as the PC's speaker threw away the sound that arrived
+  in a burst after a delay and then ran dry at the next one; it now keeps up to three buffers and
+  gathers a whole buffer again after running dry. Both say in their logs how often it happened.
+  Thanks to [@crazyfinger](https://github.com/crazyfinger) ([#624](https://github.com/thtbee/nectarlink/issues/624),
+  [#600](https://github.com/thtbee/nectarlink/issues/600)).
 - **Updates keep your answers to Windows Firewall's prompt.** Setup replaced its own firewall rule by
   the name Nectarlink, and the rules Windows makes when you answer its prompt are named NectarLink,
   so an update could take those with it and the prompt came back. Setup's rule now has a name of its

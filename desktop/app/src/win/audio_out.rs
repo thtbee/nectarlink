@@ -6,7 +6,8 @@
 //! The buffer favors low delay: playback starts once a few packets are in,
 //! falls back to silence (and waits again) when the network stalls, and
 //! drops the oldest sound when it piles up, so the sound stays in step
-//! with the picture.
+//! with the picture. When it keeps stalling, it gathers more before playing
+//! on (up to [`GROWN_MOST_MS`]), and less again once it's steady.
 
 use std::{
     collections::VecDeque,
@@ -53,6 +54,14 @@ impl Sizes {
 }
 /// The device's buffer.
 const DEVICE_BUFFER: Duration = Duration::from_millis(40);
+/// Two stalls this close together, in played time, double what is gathered
+/// before playing on (#624): each Wi-Fi delay longer than the buffer was a
+/// gap, again and again.
+const STALLS_WITHIN_MS: u64 = 20_000;
+/// The most stalls may grow the start to, so the delay stays bounded.
+const GROWN_MOST_MS: u32 = 300;
+/// A grown start halves (down to the setting) after this long without a stall.
+const STEADY_MS: u64 = 60_000;
 
 /// How many [`Player`]s are alive.
 static PLAYERS: AtomicUsize = AtomicUsize::new(0);
@@ -130,6 +139,8 @@ impl Player {
 #[derive(Debug)]
 struct Jitter {
     sizes: Sizes,
+    /// The start the buffer setting asks for; stalls grow it, never shrink it.
+    setting_ms: u32,
     bytes: VecDeque<u8>,
     /// Bytes in one sample frame.
     frame: usize,
@@ -140,6 +151,11 @@ struct Jitter {
     /// Times it ran dry, and bytes dropped for piling up (for the log).
     stalls: u32,
     trimmed: usize,
+    /// Bytes handed to the device, sound or silence: the played time.
+    played: u64,
+    /// When it last ran dry, and since when it has been steady, in played ms.
+    last_stall_ms: Option<u64>,
+    steady_from_ms: u64,
 }
 
 impl Jitter {
@@ -147,12 +163,49 @@ impl Jitter {
         let frame = 2 * usize::from(channels);
         Jitter {
             sizes,
+            setting_ms: sizes.start_ms,
             bytes: VecDeque::new(),
             frame,
             per_ms: frame * rate as usize / 1000,
             waiting: true,
             stalls: 0,
             trimmed: 0,
+            played: 0,
+            last_stall_ms: None,
+            steady_from_ms: 0,
+        }
+    }
+
+    fn played_ms(&self) -> u64 {
+        self.played / self.per_ms.max(1) as u64
+    }
+
+    /// Ran dry: a second time soon after the last, it gathers more from now on.
+    fn stalled(&mut self) {
+        self.stalls += 1;
+        let now = self.played_ms();
+        let again = self.last_stall_ms.is_some_and(|at| now - at <= STALLS_WITHIN_MS);
+        self.last_stall_ms = Some(now);
+        self.steady_from_ms = now;
+        if again && self.sizes.start_ms < GROWN_MOST_MS {
+            let start_ms = (self.sizes.start_ms * 2).min(GROWN_MOST_MS);
+            self.sizes = Sizes::for_buffer(start_ms);
+            tracing::info!(
+                start_ms,
+                stalls = self.stalls,
+                "the phone's sound keeps stalling, buffering more"
+            );
+        }
+    }
+
+    /// Steady for a while: back a step towards the setting.
+    fn steady(&mut self) {
+        let now = self.played_ms();
+        if self.sizes.start_ms > self.setting_ms && now - self.steady_from_ms >= STEADY_MS {
+            let start_ms = (self.sizes.start_ms / 2).max(self.setting_ms);
+            self.sizes = Sizes::for_buffer(start_ms);
+            self.steady_from_ms = now;
+            tracing::info!(start_ms, "the phone's sound is steady, buffering less");
         }
     }
 
@@ -186,13 +239,16 @@ impl Jitter {
                 }
                 self.bytes.drain(..n);
             }
-            if n < out.len() {
-                // Ran dry: gather again before playing on.
-                self.waiting = true;
-                self.stalls += 1;
-            }
         }
         out[n..].fill(0);
+        self.played += out.len() as u64;
+        if !self.waiting && n < out.len() {
+            // Ran dry: gather again before playing on.
+            self.waiting = true;
+            self.stalled();
+        } else if !self.waiting {
+            self.steady();
+        }
     }
 }
 
@@ -296,9 +352,10 @@ fn render(
             }
         };
         let _ = client.Stop();
-        tracing::debug!(
+        tracing::info!(
             stalls = jitter.stalls,
             dropped_ms = jitter.trimmed / jitter.per_ms.max(1),
+            start_ms = jitter.sizes.start_ms,
             "the phone's sound stopped"
         );
         result
@@ -378,6 +435,74 @@ mod tests {
             let s = Sizes::for_buffer(ms);
             assert!(s.trim_to_ms > s.start_ms && s.most_ms > s.trim_to_ms, "{ms}: {s:?}");
         }
+    }
+
+    /// Plays `ms` of steady sound through the jitter buffer.
+    fn play_steady(jitter: &mut Jitter, ms: usize) {
+        let mut out = vec![0u8; 10 * MS];
+        for _ in 0..ms / 10 {
+            jitter.push(&vec![1; 10 * MS]);
+            jitter.fill(&mut out);
+        }
+    }
+
+    /// Gathers enough to play, then runs dry once.
+    fn stall(jitter: &mut Jitter) {
+        jitter.push(&vec![1; jitter.sizes.start_ms as usize * MS]);
+        let mut out = vec![0u8; (jitter.sizes.most_ms as usize + 10) * MS];
+        jitter.fill(&mut out);
+        assert!(jitter.waiting);
+    }
+
+    #[test]
+    fn stalls_close_together_grow_the_start_up_to_a_limit() {
+        let mut jitter = Jitter::new(48_000, 2, Sizes::for_buffer(40));
+        stall(&mut jitter);
+        assert_eq!(jitter.sizes.start_ms, 40, "one stall is just a stall");
+        stall(&mut jitter);
+        assert_eq!(jitter.sizes, Sizes::for_buffer(80));
+        stall(&mut jitter);
+        assert_eq!(jitter.sizes.start_ms, 160);
+        stall(&mut jitter);
+        assert_eq!(jitter.sizes.start_ms, GROWN_MOST_MS);
+        stall(&mut jitter);
+        assert_eq!(jitter.sizes.start_ms, GROWN_MOST_MS, "and no further");
+        assert_eq!(jitter.stalls, 5);
+    }
+
+    #[test]
+    fn stalls_far_apart_leave_the_start_alone() {
+        let mut jitter = Jitter::new(48_000, 2, Sizes::for_buffer(40));
+        stall(&mut jitter);
+        play_steady(&mut jitter, STALLS_WITHIN_MS as usize + 1_000);
+        stall(&mut jitter);
+        assert_eq!(jitter.sizes.start_ms, 40);
+    }
+
+    #[test]
+    fn a_grown_start_shrinks_back_to_the_setting_once_steady() {
+        let mut jitter = Jitter::new(48_000, 2, Sizes::for_buffer(40));
+        for _ in 0..3 {
+            stall(&mut jitter);
+        }
+        assert_eq!(jitter.sizes.start_ms, 160);
+        play_steady(&mut jitter, STEADY_MS as usize - 1_000);
+        assert_eq!(jitter.sizes.start_ms, 160, "not yet");
+        play_steady(&mut jitter, 2_000);
+        assert_eq!(jitter.sizes.start_ms, 80);
+        play_steady(&mut jitter, STEADY_MS as usize + 1_000);
+        assert_eq!(jitter.sizes.start_ms, 40);
+        play_steady(&mut jitter, 2 * STEADY_MS as usize);
+        assert_eq!(jitter.sizes.start_ms, 40, "never below the setting");
+    }
+
+    #[test]
+    fn a_setting_above_the_limit_never_grows() {
+        let mut jitter = Jitter::new(48_000, 2, Sizes::for_buffer(400));
+        for _ in 0..3 {
+            stall(&mut jitter);
+        }
+        assert_eq!(jitter.sizes.start_ms, 400);
     }
 
     #[test]
