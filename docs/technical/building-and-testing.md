@@ -43,7 +43,7 @@ The core crates (`nectarlink-protocol`, `nectarlink-core`, `nectarlink-ffi`, `ne
 cargo build -p nectarlink-protocol -p nectarlink-core -p nectarlink-ffi -p nectarlink-cli
 ```
 
-To run the headless CLI (`cli/`):
+To run the headless CLI (`core/nectarlink-cli/`):
 
 ```powershell
 cargo run -p nectarlink-cli -- --help
