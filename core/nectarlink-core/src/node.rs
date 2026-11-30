@@ -125,7 +125,10 @@ pub(crate) struct LocalState {
 impl LocalState {
     pub fn capabilities(&self) -> Vec<String> {
         let mut caps: Vec<String> = BASE_CAPABILITIES.iter().map(|c| (*c).to_owned()).collect();
-        if !matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet) {
+        if matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet) {
+            // Takes a PC's beacon secret (`crate::beacon`).
+            caps.push(crate::beacon::ROTATING.to_owned());
+        } else {
             caps.push(nectarlink_protocol::messages::continuity_camera::RECEIVE.to_owned());
         }
         for cap in &self.extra_capabilities {
@@ -144,6 +147,8 @@ impl LocalState {
         BASE_CAPABILITIES.contains(&cap)
             || (cap == nectarlink_protocol::messages::continuity_camera::RECEIVE
                 && !matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
+            || (cap == crate::beacon::ROTATING
+                && matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
             || self.extra_capabilities.iter().any(|c| c == cap)
             || (self.adb && cap == nectarlink_protocol::messages::elevated::USB)
     }
@@ -237,6 +242,8 @@ pub(crate) struct Shared {
     pub(crate) toggles: crate::toggles::Current,
     /// This PC's Wake-on-LAN adapter addresses (docs/protocol/actions.md).
     pub(crate) wake_info: crate::actions::CurrentWakeInfo,
+    /// This PC's beacon secret once read or made (`crate::beacon`).
+    beacon_key: Mutex<Option<[u8; 32]>>,
     /// Active watched tasks on this PC (`task.notify`, `docs/protocol/actions.md`).
     pub(crate) tasks: crate::actions::ActiveTasks,
     /// This PC's Deck layout and live state, and connected PCs' Decks (docs/protocol/deck.md).
@@ -1458,6 +1465,41 @@ impl Shared {
         Ok(())
     }
 
+    /// This PC's beacon secret, made the first time it's needed.
+    pub(crate) fn beacon_key(&self) -> Result<[u8; 32]> {
+        let mut cached = lock(&self.beacon_key);
+        if let Some(key) = *cached {
+            return Ok(key);
+        }
+        let key = match self.store.own_beacon_key()? {
+            Some(key) => key,
+            None => {
+                let key = crate::beacon::new_key();
+                self.store.set_own_beacon_key(&key)?;
+                key
+            }
+        };
+        *cached = Some(key);
+        Ok(key)
+    }
+
+    /// A new beacon secret, when this PC has one, for the phones still
+    /// paired: a removed phone can't recognise the beacon any more.
+    async fn renew_beacon_key(self: &Arc<Self>) {
+        if !matches!(self.store.own_beacon_key(), Ok(Some(_))) {
+            return;
+        }
+        let key = crate::beacon::new_key();
+        if let Err(e) = self.store.set_own_beacon_key(&key) {
+            tracing::warn!(error = %e, "can't renew the beacon secret");
+            return;
+        }
+        *lock(&self.beacon_key) = Some(key);
+        for session in self.live_sessions() {
+            crate::beacon::send_key(self, &session).await;
+        }
+    }
+
     /// Removes a paired device locally (after we or the peer unpaired).
     pub async fn forget_peer(self: &Arc<Self>, peer: &DeviceId) -> Result<()> {
         let peer_name = self.peer_name(peer);
@@ -1504,6 +1546,9 @@ impl Shared {
         }
         if let Some(session) = lock(&self.sessions).remove(peer) {
             session.close(CLOSE_NORMAL, b"unpaired");
+        }
+        if existed {
+            self.renew_beacon_key().await;
         }
         self.linux_unlock_activity.clear_failures(peer);
         let (platform, pc) = (self.platform.clone(), *peer);
@@ -1686,6 +1731,7 @@ impl Shared {
             shared.send_call_state(&s).await;
             shared.send_toggles_state(&s).await;
             crate::actions::send_wake_info(&shared, &s).await;
+            crate::beacon::send_key(&shared, &s).await;
             crate::actions::send_active_tasks(&shared, &s).await;
             shared.send_deck(&s).await;
             shared.send_update_hints(&s).await;
@@ -2217,6 +2263,7 @@ impl Node {
             calls: Default::default(),
             toggles: Default::default(),
             wake_info: Default::default(),
+            beacon_key: Mutex::new(None),
             tasks: Default::default(),
             deck: Default::default(),
             mirror_stops: Mutex::new(HashMap::new()),
@@ -4314,6 +4361,27 @@ impl Node {
         lock(&self.shared.unlock_requests).locked_out(std::time::Instant::now()).is_some()
     }
 
+    /// PC side: the Bluetooth beacon frame to broadcast now, or `None` when
+    /// no paired phone needs one (`crate::beacon`). It changes every
+    /// [`crate::beacon::WINDOW_SECS`]; call again at least that often.
+    pub fn beacon_frame(&self) -> Option<[u8; crate::beacon::FRAME_LEN]> {
+        let peers = self.shared.store.list_peers().ok()?;
+        if !crate::beacon::wanted(peers.iter().map(|p| (p.info.kind, &p.caps))) {
+            return None;
+        }
+        let key = self.shared.beacon_key().ok()?;
+        Some(crate::beacon::frame(&key, crate::beacon::current_window()))
+    }
+
+    /// Phone side: the frames `pc`'s beacon may show around now, to look for
+    /// it; empty until `pc` has given its secret.
+    pub fn peer_beacon_frames(&self, pc: DeviceId) -> Vec<[u8; crate::beacon::FRAME_LEN]> {
+        match self.shared.store.peer_beacon_key(&pc) {
+            Ok(Some(key)) => crate::beacon::frames_around(&key, crate::beacon::current_window()),
+            _ => Vec::new(),
+        }
+    }
+
     /// Whether paired device `peer` offers `capability` (as last heard).
     pub fn peer_offers(&self, peer: DeviceId, capability: &str) -> bool {
         self.shared.offers(&peer, capability).unwrap_or(false)
@@ -5989,16 +6057,24 @@ mod away_tests {
         panic!("the switch never finished");
     }
 
+    /// The relays the endpoint may use.
+    fn relay_urls(node: &Node) -> usize {
+        node.shared.relay_map.urls::<Vec<_>>().len()
+    }
+
     #[tokio::test]
     async fn turning_away_off_stops_internet_services_without_a_restart() {
         let dir = tempfile::TempDir::new().unwrap();
         let node = node(&dir, true).await;
         let with_away = lookups(&node);
         assert!(with_away > 1, "started with internet lookups");
+        assert!(relay_urls(&node) > 0, "started with relays");
 
         node.set_away_mode(false);
         settled(&node).await;
         assert_eq!(lookups(&node), 1, "only the in-memory lookup is left");
+        assert_eq!(relay_urls(&node), 0, "no relay is left to use");
+        assert!(!node.shared.internet_on());
         node.shutdown().await;
     }
 
@@ -6012,10 +6088,12 @@ mod away_tests {
         node.set_away_mode(true);
         settled(&node).await;
         assert!(lookups(&node) > 1, "internet lookups are on");
+        assert!(relay_urls(&node) > 0, "relays are on");
 
         node.set_away_mode(false);
         settled(&node).await;
         assert_eq!(lookups(&node), 1);
+        assert_eq!(relay_urls(&node), 0);
         node.shutdown().await;
     }
 

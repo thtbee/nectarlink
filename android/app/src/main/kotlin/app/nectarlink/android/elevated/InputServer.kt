@@ -314,35 +314,7 @@ object InputServer {
             clipGet = getMethod
             clipboard.javaClass.methods.firstOrNull { it.name == "setPrimaryClip" }?.let { clipService = clipboard to it }
             val addMethod = clipboard.javaClass.methods.firstOrNull { it.name == "addPrimaryClipChangedListener" } ?: return
-            val listenerClass = Class.forName("android.content.IOnPrimaryClipChangedListener")
-            val listenerBinder = object : android.os.Binder() {
-                override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
-                    if (code == FIRST_CALL_TRANSACTION) {
-                        runCatching { data.enforceInterface("android.content.IOnPrimaryClipChangedListener") }
-                        readAndSendPrimaryClip(clipboard, getMethod)
-                        return true
-                    }
-                    return super.onTransact(code, data, reply, flags)
-                }
-            }
-            var proxyRef: Any? = null
-            val proxy = java.lang.reflect.Proxy.newProxyInstance(
-                listenerClass.classLoader,
-                arrayOf(listenerClass),
-            ) { _, method, args ->
-                when (method.name) {
-                    "asBinder" -> listenerBinder
-                    "dispatchPrimaryClipChanged" -> {
-                        readAndSendPrimaryClip(clipboard, getMethod)
-                        null
-                    }
-                    "hashCode" -> System.identityHashCode(listenerBinder)
-                    "equals" -> args?.getOrNull(0) === proxyRef
-                    "toString" -> "NectarlinkClipListener"
-                    else -> null
-                }
-            }
-            proxyRef = proxy
+            val proxy = clipListener { readAndSendPrimaryClip(clipboard, getMethod) }
             clipListenerProxy = proxy
             val removeMethod = clipboard.javaClass.methods.firstOrNull { it.name == "removePrimaryClipChangedListener" }
             synchronized(clipWatchLock) {
@@ -353,6 +325,108 @@ object InputServer {
         }.onFailure {
             System.err.println("clipboard watcher unavailable: $it")
         }
+    }
+
+    /** A clipboard listener (an IOnPrimaryClipChangedListener) that runs [changed] on each change. */
+    private fun clipListener(changed: () -> Unit): Any {
+        val listenerClass = Class.forName("android.content.IOnPrimaryClipChangedListener")
+        val listenerBinder = object : android.os.Binder() {
+            override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+                if (code == FIRST_CALL_TRANSACTION) {
+                    runCatching { data.enforceInterface("android.content.IOnPrimaryClipChangedListener") }
+                    changed()
+                    return true
+                }
+                return super.onTransact(code, data, reply, flags)
+            }
+        }
+        var proxyRef: Any? = null
+        val proxy = java.lang.reflect.Proxy.newProxyInstance(
+            listenerClass.classLoader,
+            arrayOf(listenerClass),
+        ) { _, method, args ->
+            when (method.name) {
+                "asBinder" -> listenerBinder
+                "dispatchPrimaryClipChanged" -> {
+                    changed()
+                    null
+                }
+                "hashCode" -> System.identityHashCode(listenerBinder)
+                "equals" -> args?.getOrNull(0) === proxyRef
+                "toString" -> "NectarlinkClipListener"
+                else -> null
+            }
+        }
+        proxyRef = proxy
+        return proxy
+    }
+
+    /** Listeners on app windows' own clipboards, by virtual device ID (#789). */
+    private val deviceClipListeners = java.util.concurrent.ConcurrentHashMap<Int, Any>()
+
+    /**
+     * Watches the clipboard of virtual device [deviceId], an app window's. An
+     * app there copies to that clipboard, not the phone's, so each copy is
+     * put on the phone's own clipboard too, and from there it reaches the
+     * PC like any copy on the phone (#789).
+     */
+    internal fun watchDeviceClipboard(deviceId: Int) {
+        val (clipboard, add, _) = clipWatch ?: return
+        val get = clipGet ?: return
+        if (deviceClipListeners.containsKey(deviceId)) return
+        runCatching {
+            val listener = clipListener { copyFromDevice(clipboard, get, deviceId) }
+            add.invoke(clipboard, *buildClipboardArgs(add.parameterTypes, listener, null, deviceId))
+            deviceClipListeners[deviceId] = listener
+        }.onFailure { System.err.println("can't watch an app window's clipboard: $it") }
+    }
+
+    /** Stops watching virtual device [deviceId]'s clipboard, as its last window closes. */
+    internal fun unwatchDeviceClipboard(deviceId: Int) {
+        val listener = deviceClipListeners.remove(deviceId) ?: return
+        val (clipboard, _, remove) = clipWatch ?: return
+        remove ?: return
+        runCatching { remove.invoke(clipboard, *buildClipboardArgs(remove.parameterTypes, listener, null, deviceId)) }
+            .onFailure { System.err.println("can't stop watching an app window's clipboard: $it") }
+    }
+
+    /** Puts what was copied on virtual device [deviceId] on the phone's own clipboard. */
+    private fun copyFromDevice(clipboard: Any, get: Method, deviceId: Int) {
+        clipExecutor.execute {
+            runCatching {
+                val clip = get.invoke(clipboard, *buildClipboardArgs(get.parameterTypes, null, null, deviceId))
+                    as? android.content.ClipData ?: return@runCatching
+                val copy = phoneCopyOf(clip) ?: return@runCatching
+                val (service, set) = clipService ?: return@runCatching
+                set.invoke(service, *buildClipboardArgs(set.parameterTypes, null, copy))
+            }.onFailure { System.err.println("can't pass on an app window's copy: $it") }
+        }
+    }
+
+    /**
+     * The phone clipboard's copy of [clip], from an app window: its text and
+     * HTML only, since the shell may not pass on another app's content links.
+     * Null for NectarLink's own paste into the window (#713) or no text.
+     */
+    private fun phoneCopyOf(clip: android.content.ClipData): android.content.ClipData? {
+        val desc = clip.description
+        if (desc?.label?.toString() == "Nectarlink" || desc?.extras?.getBoolean("android.content.extra.IS_REMOTE_DEVICE") == true) {
+            return null
+        }
+        val item = (0 until clip.itemCount).map(clip::getItemAt).firstOrNull { !it.text.isNullOrBlank() } ?: return null
+        val label = desc?.label ?: ""
+        val html = item.htmlText?.takeIf(String::isNotBlank)
+        val copy = if (html != null) {
+            android.content.ClipData.newHtmlText(label, item.text, html)
+        } else {
+            android.content.ClipData.newPlainText(label, item.text)
+        }
+        if (desc?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) {
+            copy.description.extras = android.os.PersistableBundle().apply {
+                putBoolean("android.content.extra.IS_SENSITIVE", true)
+            }
+        }
+        return copy
     }
 
     /**
