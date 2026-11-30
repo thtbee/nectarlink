@@ -681,6 +681,19 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Received files open on the Mac.** Opening a received file or a recording tried Windows'
+  Explorer on macOS; it now uses `open`. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#809](https://github.com/thtbee/nectarlink/pull/809)).
+- **Now playing's Output button switches the app that plays.** It opened Android's switcher for
+  NectarLink's own sound, so picking a speaker didn't move the music, it couldn't switch back, and its
+  slider did nothing. It now opens the switcher for the player shown.
+- **Text copied inside an app window reaches the PC.** On Android 14 and newer an app window has a
+  clipboard of its own, which nothing watched. What's copied there now goes on the phone's clipboard
+  too, and from there to the PC like any copy on the phone. Thanks to
+  [@hoshimikey](https://github.com/hoshimikey) ([#789](https://github.com/thtbee/nectarlink/issues/789)).
+- **Problem reports leave out crashes from Android restarting itself.** When the phone's own system
+  process dies, every app's calls fail at once; those records said nothing about NectarLink and are
+  no longer kept ([#788](https://github.com/thtbee/nectarlink/issues/788)).
 - **Folder sync stops copying the same files every minute.** A folder pair that nothing had
   changed could keep showing "Syncing with your phone" while the app said the folders were up to
   date. A phone that can't keep a copy's date, a folder or name spelled with other capitals or
@@ -692,6 +705,25 @@ change things that need a step from you, and its notes say so.
 - **Viewing the PC's screen on the phone starts cleanly every time.** Reopening the viewer, or coming
   back to it, could reuse a screen picked in an earlier session that the PC no longer has, and a
   stop could arrive after the next start. Thanks to [@vladikchi](https://github.com/vladikchi) ([#778](https://github.com/thtbee/nectarlink/pull/778)).
+- **The PC's pointer shows again on the phone when it controls the PC.** On Windows the faster
+  capture left it out of the picture, so you couldn't see where you pointed. It now follows the
+  mouse even when nothing else on the screen moves, and points from the right spot of a text or
+  resize pointer ([#781](https://github.com/thtbee/nectarlink/issues/781)).
+- **Sharing a link or text to the PC from another app asks first.** The phone shows what's shared
+  and which PC it goes to, and sends it once you tap **Open** or **Send**. Files you share still go
+  at once. Each device also has its own switch for opening links from the other, in
+  **Settings › Devices**.
+- **Turning off automatic installs on Windows covers the update task too.** With **Install updates
+  automatically** off, the task installs nothing and **Update** asks for an administrator. However
+  it's started, the task only installs an official build for the PC's channel that is newer than
+  the one installed.
+- **The PC's Bluetooth beacon is only on when a phone needs it, and no longer identifies the PC.**
+  It's broadcast while a paired phone has **Wake when PC is nearby** set up, and what it carries
+  changes every 15 minutes, so only your paired phones recognise it. Setting it up again needs this
+  version on the phone.
+- **Documents the PC hands off no longer open by themselves on the phone.** Tap **Open** on the
+  notification, or turn on **Open files shared from the PC** in Settings › Permissions › Photos and
+  videos to have them open as they arrive, like the PC's own setting.
 - **The dial pad's Call with options stay inside the card.** With two SIMs and WhatsApp, the last
   option ran past the card's edge; they now wrap onto another line when they don't fit.
 - **Two fewer things wake the phone for nothing.** Pause for banking apps, while it waits for its

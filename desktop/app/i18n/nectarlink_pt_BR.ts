@@ -10032,6 +10032,16 @@ O que precisa
         <translation>Ative somente para celulares em que você confia.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="278"/>
+        <source>Open links from this phone</source>
+        <translation>Abrir links deste celular</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="325"/>
+        <source>Links sent from this phone open in your browser.</source>
+        <translation>Links enviados deste celular abrem no seu navegador.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="300"/>
         <source>Allow this phone to browse and download shared PC files over mobile data.</source>
         <translation>Permitir que este celular navegue e baixe os arquivos compartilhados do PC usando dados móveis.</translation>
