@@ -1600,4 +1600,12 @@
     <string name="chat_file_missing">不在此设备上</string>
     <string name="chat_file_options">文件选项</string>
     <string name="timeline_filter_notes">笔记</string>
+    <string name="links_device_toggle">在此打开它的链接</string>
+    <string name="links_device_toggle_hint">%1$s 发送的链接会在此手机的浏览器中打开。</string>
+    <string name="links_off_on_pc">%1$s 已关闭打开此手机发送的链接。</string>
+    <string name="share_confirm_link">在 %1$s 上打开此链接？</string>
+    <string name="share_confirm_text">将此文本复制到 %1$s？</string>
+    <string name="share_confirm_send">发送</string>
+    <string name="settings_open_shared_files">打开从电脑共享的文件</string>
+    <string name="settings_open_shared_files_hint">电脑转过来的照片或文档一到就会打开。关闭时，点按通知即可打开。</string>
 </resources>

@@ -39,7 +39,9 @@ object Crashes {
         val crashes = dir(context).resolve("crashes")
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            runCatching { save(crashes, exceptionRecord(error, thread.name, BuildConfig.VERSION_NAME, now())) }
+            if (!systemDying(error)) {
+                runCatching { save(crashes, exceptionRecord(error, thread.name, BuildConfig.VERSION_NAME, now())) }
+            }
             previous?.uncaughtException(thread, error)
         }
     }
@@ -51,6 +53,7 @@ object Crashes {
      */
     fun caught(context: Context, where: String, error: Throwable) {
         android.util.Log.w("NectarLink", "caught in $where", error)
+        if (systemDying(error)) return
         runCatching {
             val record = exceptionRecord(error, Thread.currentThread().name, BuildConfig.VERSION_NAME, now())
             save(
@@ -59,6 +62,14 @@ object Crashes {
             )
         }
     }
+
+    /**
+     * Whether [error] came from Android's own system process dying: every
+     * app's calls fail at that moment and the phone restarts its system, so
+     * it says nothing about NectarLink and isn't kept.
+     */
+    internal fun systemDying(error: Throwable, dead: String = "android.os.DeadSystemException"): Boolean =
+        generateSequence(error) { it.cause }.take(16).any { it.javaClass.name == dead }
 
     /** A crash record, as the core writes it. */
     internal data class Record(

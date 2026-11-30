@@ -10077,6 +10077,16 @@ Wymagania
         <translation>Włączaj tylko dla zaufanego telefonu.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="278"/>
+        <source>Open links from this phone</source>
+        <translation>Otwieraj linki z tego telefonu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="325"/>
+        <source>Links sent from this phone open in your browser.</source>
+        <translation>Linki wysłane z tego telefonu otwierają się w przeglądarce.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="300"/>
         <source>Allow this phone to browse and download shared PC files over mobile data.</source>
         <translation>Zezwól temu telefonowi na przeglądanie i pobieranie udostępnionych plików komputera przez transmisję danych komórkowych.</translation>

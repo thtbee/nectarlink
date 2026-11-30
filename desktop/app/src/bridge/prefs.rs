@@ -826,6 +826,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_auto_update_changed(|p| {
                 crate::updater::set_auto(p.auto_update);
+                crate::updater::set_machine_auto(p.auto_update && p.install_updates, true);
                 p.save();
             })
             .release();
@@ -838,6 +839,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_install_updates_changed(|p| {
                 crate::updater::set_auto_install(p.install_updates);
+                crate::updater::set_machine_auto(p.auto_update && p.install_updates, true);
                 p.save();
             })
             .release();

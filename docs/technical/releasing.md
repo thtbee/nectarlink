@@ -32,9 +32,13 @@ Each Windows updater picks the installer for its own architecture.
 3. **Tag and push.** `git tag v<version>` on that commit and push the tag.
    The `Release` workflow refuses a tag that doesn't match `Cargo.toml`. It
    builds with `build.yml`, the same workflow nightlies use.
-4. **Review the draft.** The workflow creates a draft release with generated
-   notes. Edit the notes (what's new, anything users must do), check the
-   files are there, then **Publish**. Publishing runs `channels.yml`, which
+4. **Review the draft.** The workflow creates a draft release whose notes
+   start with a short summary paragraph, then this version's CHANGELOG.md
+   section in a part that opens on a click (`release-notes.py`). The summary
+   is the paragraph under the version's heading in CHANGELOG.md, before its
+   first `###`; without one it's written from the section. Edit the notes if
+   anything users must do is missing, check the files are there, then
+   **Publish**. Publishing runs `channels.yml`, which
    points the stable feed at the release; installed copies on Stable see it
    within half a day, sooner when a paired PC tells its phone.
 
@@ -51,7 +55,8 @@ back to GitHub's latest release. A Nightly install reads both feeds, so it
 takes a release that's newer than its nightly.
 
 `nightly.yml` runs only when started by hand (Actions, or
-`gh workflow run Nightly`). When `main` changed (more than docs) since
+`gh workflow run Nightly`, with `-f summary="..."` for the paragraph that
+opens its notes; without one it's written from the commits). When `main` changed (more than docs) since
 the last nightly and CI passed on it, it builds `<next>-nightly.N` with
 `build.yml`, publishes it as a pre-release named for a flower
 (`nightly-name.py`, "Golden Lavender"), points the nightly feed at it and keeps

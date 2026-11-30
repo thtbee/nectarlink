@@ -28,8 +28,11 @@ import kotlinx.coroutines.launch
 /**
  * Sends to the connected PCs: files or text shared from another app, or the
  * clipboard (from the Quick Settings tile or the connection notification).
- * Everything goes the moment it's shared; with several PCs online, the user
- * picks one first. File progress and the confirmation are notifications.
+ * Files go the moment they're shared. A shared link, map location or text
+ * asks first, showing what goes where: any app can open this screen, not only
+ * the share sheet, and those open a page or replace the PC's clipboard. With
+ * several PCs online, the user picks one, which is asking too. File progress
+ * and the confirmation are notifications.
  */
 class SendActivity : ComponentActivity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -184,7 +187,51 @@ class SendActivity : ComponentActivity() {
         when (payload) {
             is SharePayload.Files -> sendFiles(payload.uris, payload.handoff)
             is SharePayload.Link -> sendLink(payload.url, payload.text)
-            is SharePayload.Text -> send(payload.text, payload.html)
+            is SharePayload.Text -> confirmText(payload.text, payload.html)
+        }
+    }
+
+    /**
+     * Asks before [onConfirm] sends: the dialog shows [preview], what the share
+     * holds, and the title says where it goes. Cancel sends nothing.
+     */
+    private fun confirm(title: String, preview: String, action: Int, onConfirm: () -> Unit) {
+        sent = true
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(sharePreview(preview))
+            .setPositiveButton(action) { _, _ -> onConfirm() }
+            .setNegativeButton(R.string.action_cancel) { _, _ -> finish() }
+            .setOnCancelListener { finish() }
+            .show()
+    }
+
+    /** Shared text goes to the PCs' clipboards once the user says so. */
+    private fun confirmText(text: String, html: String?) {
+        val core = (application as NectarlinkApplication).core
+        val explicit = targetPcId()
+        val all = core.state.value.devices
+        val targets = if (explicit != null) {
+            all.filter { it.id == explicit }
+        } else {
+            all.filter { it.online }.ifEmpty { all }
+        }
+        if (targets.isEmpty()) {
+            finishWith(getString(R.string.clip_no_pc))
+            return
+        }
+        confirm(
+            getString(R.string.share_confirm_text, targets.joinToString(", ") { it.name }),
+            text,
+            R.string.share_confirm_send,
+        ) { send(text, html) }
+    }
+
+    /** A link opens on [pc] once the user says so. */
+    private fun confirmLink(pc: Device, url: String) {
+        val core = (application as NectarlinkApplication).core
+        confirm(getString(R.string.share_confirm_link, pc.name), url, R.string.clip_action_open) {
+            scope.launch { finishWith(core.openLinkOnPc(pc.id, url)) }
         }
     }
 
@@ -264,9 +311,9 @@ class SendActivity : ComponentActivity() {
             val pc = core.state.value.device(chosenPcId)
             if (pc != null) {
                 if (!pc.online || pc.has("device.links_to_pc")) {
-                    scope.launch { finishWith(core.openLinkOnPc(pc.id, url)) }
+                    confirmLink(pc, url)
                 } else {
-                    send(text)
+                    confirmText(text, null)
                 }
                 return
             }
@@ -276,8 +323,9 @@ class SendActivity : ComponentActivity() {
             if (core.state.value.devices.none { it.online }) core.state.value.devices else emptyList()
         }
         when (pcs.size) {
-            0 -> send(text)
-            1 -> scope.launch { finishWith(core.openLinkOnPc(pcs[0].id, url)) }
+            0 -> confirmText(text, null)
+            1 -> confirmLink(pcs[0], url)
+            // Picking the PC is the user's step here.
             else -> AlertDialog.Builder(this)
                 .setTitle(R.string.link_pick_pc)
                 .setItems(pcs.map { it.name }.toTypedArray()) { _, which ->
@@ -314,6 +362,19 @@ class SendActivity : ComponentActivity() {
     }
 
     companion object {
+        /** The most of a shared text or link the confirmation shows. */
+        private const val PREVIEW_CHARS = 300
+
+        /** What the confirmation shows of [text]: trimmed, and cut short when long. */
+        internal fun sharePreview(text: String): String {
+            val trimmed = text.trim()
+            if (trimmed.length <= PREVIEW_CHARS) return trimmed
+            var end = PREVIEW_CHARS
+            // Never between the two halves of a surrogate pair.
+            if (Character.isHighSurrogate(trimmed[end - 1])) end--
+            return trimmed.substring(0, end).trimEnd() + "…"
+        }
+
         /** The text as a web link, if it's one (apps often share "Title https://…"). */
         fun webLink(text: String): String? {
             val words = text.trim().split(Regex("\\s+"))
