@@ -681,6 +681,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A call's sound stays on the PC.** On some phones, such as TECNO's, it moved to the PC for about
+  a second and then went back to the phone: once the sound was redirected, the phone reported the
+  call differently and the PC took that for the call ending. The sound now stays on the PC until
+  you hang up. Thanks to [@Tuna321](https://github.com/Tuna321) ([#663](https://github.com/thtbee/nectarlink/issues/663)).
 - **The invitation to try Hive comes back less often.** It returned after every update, so every
   few days on Nightly; now only when a new release line arrives, such as 0.2.
 - **Received files open on the Mac.** Opening a received file or a recording tried Windows'
