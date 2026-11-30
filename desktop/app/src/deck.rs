@@ -358,6 +358,10 @@ pub fn handle_set_audio(peer: &DeviceId, volume: Option<u8>, muted: Option<bool>
             play_on_phone(on.then_some(*peer));
             return Ok(());
         }
+        // A level set outright: the next button press counts from it, not
+        // from where an earlier run of presses was heading.
+        #[cfg(windows)]
+        crate::volume_keys::forget_burst();
         win::audio::set_speaker_volume(level)?;
     }
     if let Some(m) = muted {

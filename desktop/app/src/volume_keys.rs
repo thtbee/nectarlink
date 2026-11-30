@@ -95,6 +95,14 @@ impl Burst {
 #[cfg(windows)]
 static BURST_NOW: std::sync::Mutex<Option<Burst>> = std::sync::Mutex::new(None);
 
+/// Ends the current run of presses, when the level was set some other way
+/// (the phone's slider): the next press counts from where Windows is, and a
+/// pending check for an earlier press does nothing.
+#[cfg(windows)]
+pub fn forget_burst() {
+    *BURST_NOW.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
 /// What to fix once Windows has had its moment, if it took no notice of the
 /// keys: the level, when it hasn't moved since the burst began, and the mute.
 fn fixes(
@@ -146,7 +154,9 @@ pub fn press(volume: Option<u8>, want_muted: Option<bool>) -> bool {
 fn settle(burst: Burst, volume: Option<u8>, want_muted: Option<bool>) {
     use crate::win;
     let latest = *BURST_NOW.lock().unwrap_or_else(|e| e.into_inner());
-    if latest.is_some_and(|b| b.press != burst.press) {
+    // A later press checks for itself; a burst that ended (the slider set the
+    // level) has nothing left to check.
+    if latest.is_none_or(|b| b.press != burst.press || b.began != burst.began) {
         return;
     }
     let Some(after) = win::audio::speaker_state() else { return };
@@ -157,6 +167,14 @@ fn settle(burst: Burst, volume: Option<u8>, want_muted: Option<bool>) {
     }
     if let Some(m) = mute {
         let _ = win::audio::set_speaker_mute(m);
+    }
+    if level.is_some() || mute.is_some() {
+        // Set directly: later presses start a burst of their own from there,
+        // so their check compares with this level, not the one before it.
+        let mut guard = BURST_NOW.lock().unwrap_or_else(|e| e.into_inner());
+        if guard.is_some_and(|b| b.press == burst.press && b.began == burst.began) {
+            *guard = None;
+        }
     }
 }
 
