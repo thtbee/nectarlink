@@ -411,7 +411,8 @@ private suspend fun loadPicture(context: android.content.Context, target: String
 /** Before Android 9: decodes at about [VIEWER_PX] and turns it as its EXIF says. */
 private fun decodeUpright(open: () -> java.io.InputStream?): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    open()?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+    // A bounds-only pass returns no bitmap by design: the sizes are in [bounds].
+    open()?.use { BitmapFactory.decodeStream(it, null, bounds) }
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     var sample = 1
     while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= VIEWER_PX) sample *= 2
