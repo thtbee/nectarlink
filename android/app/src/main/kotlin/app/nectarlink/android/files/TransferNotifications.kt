@@ -13,6 +13,7 @@ import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.core.Transfer
@@ -55,7 +56,7 @@ internal object TransferNotifications {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(OPEN_SHARED_FILES, OPEN_SHARED_FILES_DEFAULT)
 
     fun setOpenSharedFiles(context: Context, on: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(OPEN_SHARED_FILES, on).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(OPEN_SHARED_FILES, on) }
     }
 
     /**
