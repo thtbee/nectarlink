@@ -978,6 +978,7 @@ fn main() -> ExitCode {
         startup::start(settings.start_with_windows);
         updater::set_auto(settings.auto_update);
         updater::set_auto_install(settings.install_updates);
+        updater::set_machine_auto(settings.auto_update && settings.install_updates, false);
         // Kept from the first run: going by the version alone, a nightly install
         // would leave Nightly as soon as it took a release. Where the update
         // task installs for everyone on this PC, it follows one channel, the

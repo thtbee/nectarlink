@@ -702,6 +702,10 @@ change things that need a step from you, and its notes say so.
   and which PC it goes to, and sends it once you tap **Open** or **Send**. Files you share still go
   at once. Each device also has its own switch for opening links from the other, in
   **Settings › Devices**.
+- **Turning off automatic installs on Windows covers the update task too.** With **Install updates
+  automatically** off, the task installs nothing and **Update** asks for an administrator. However
+  it's started, the task only installs an official build for the PC's channel that is newer than
+  the one installed.
 - **The dial pad's Call with options stay inside the card.** With two SIMs and WhatsApp, the last
   option ran past the card's edge; they now wrap onto another line when they don't fit.
 - **Two fewer things wake the phone for nothing.** Pause for banking apps, while it waits for its
