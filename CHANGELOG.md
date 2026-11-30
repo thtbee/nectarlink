@@ -692,6 +692,12 @@ change things that need a step from you, and its notes say so.
   So the two only met over the USB debugging tunnel or not at all. The phone now counts its hotspot
   and USB, Bluetooth or Ethernet tethering as a local network, looks for its PCs there, and lets them
   find it there. With only mobile data, Known networks only doesn't hold it back.
+- **The PC and the phone stay connected on networks with global IPv6 or public addresses.** On
+  a home network where the ISP gives out IPv6 (common in India), or an office or university network
+  numbered from a public range, the PC took the connection for one over the internet and closed it
+  seconds after it opened, again and again. Addresses inside the PC's own networks now count as
+  local, and pairing codes include them ([#774](https://github.com/thtbee/nectarlink/issues/774),
+  [#779](https://github.com/thtbee/nectarlink/issues/779), [#796](https://github.com/thtbee/nectarlink/issues/796)).
 - **Now playing's Output button switches the app that plays.** It opened Android's switcher for
   NectarLink's own sound, so picking a speaker didn't move the music, it couldn't switch back, and its
   slider did nothing. It now opens the switcher for the player shown.
