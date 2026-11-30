@@ -1741,4 +1741,6 @@
     <string name="share_confirm_link">Bu bağlantı %1$s üzerinde açılsın mı?</string>
     <string name="share_confirm_text">Bu metin %1$s cihazına kopyalansın mı?</string>
     <string name="share_confirm_send">Gönder</string>
+    <string name="settings_open_shared_files">Bilgisayardan paylaşılan dosyaları aç</string>
+    <string name="settings_open_shared_files_hint">Bilgisayarın aktardığı fotoğraf veya belge gelir gelmez açılır. Kapalıyken açmak için bildirimine dokunun.</string>
 </resources>

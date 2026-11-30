@@ -27,6 +27,11 @@ internal object TransferNotifications {
     private const val APK_MIME = "application/vnd.android.package-archive"
 
     private const val CHANNEL_PROGRESS = "transfers"
+    private const val PREFS = "transfers"
+    private const val OPEN_SHARED_FILES = "open_shared_files"
+
+    /** Off, as `open_shared_files` is on the PC. */
+    internal const val OPEN_SHARED_FILES_DEFAULT = false
     private const val CHANNEL_RECEIVED = "received"
     private const val SENT_TIMEOUT_MS = 8_000L
     const val ACTION_CANCEL = "app.nectarlink.action.CANCEL_TRANSFER"
@@ -41,6 +46,24 @@ internal object TransferNotifications {
             NotificationChannel(CHANNEL_RECEIVED, context.getString(R.string.channel_received), NotificationManager.IMPORTANCE_DEFAULT),
         )
     }
+
+    /**
+     * Whether a document the PC hands off opens as soon as it arrives. Off by
+     * default, like on the PC: the notification's Open button opens it then.
+     */
+    fun openSharedFiles(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(OPEN_SHARED_FILES, OPEN_SHARED_FILES_DEFAULT)
+
+    fun setOpenSharedFiles(context: Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(OPEN_SHARED_FILES, on).apply()
+    }
+
+    /**
+     * A handed-off document: the PC asked for it to open, it came alone, and
+     * its type can't run anything ([app.nectarlink.core.isSafeHandoffDocument]).
+     */
+    internal fun isHandoffDocument(openOnArrival: Boolean, published: Int, sent: Int, safe: Boolean): Boolean =
+        openOnArrival && published == 1 && sent == 1 && safe
 
     private val lastPosted = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Int>>()
 
@@ -126,20 +149,24 @@ internal object TransferNotifications {
 
     /**
      * Files from a PC are saved: tap to open the first one, or the
-     * Downloads list when a folder came. When `openOnArrival` is true for a
-     * single safe document, attempts to open it immediately with the default app.
+     * Downloads list when a folder came. A single safe document the PC handed
+     * off (`openOnArrival`) opens by itself only with [openSharedFiles] on;
+     * otherwise its notification has an Open button.
      */
     fun received(context: Context, transfer: Transfer, files: List<ReceivedFiles.Published>, pcName: String) {
         if (files.isEmpty()) return
         val first = files[0]
-        val isHandoffDoc = transfer.openOnArrival &&
-            files.size == 1 &&
-            transfer.files.toInt() == 1 &&
-            app.nectarlink.core.isSafeHandoffDocument(first.name)
-        val directView = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(first.uri, first.mime)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        if (isHandoffDoc) {
+        val isHandoffDoc = isHandoffDocument(
+            openOnArrival = transfer.openOnArrival,
+            published = files.size,
+            sent = transfer.files.toInt(),
+            safe = app.nectarlink.core.isSafeHandoffDocument(first.name),
+        )
+        // The user's choice, made before anything opens or is shown.
+        if (isHandoffDoc && openSharedFiles(context)) {
+            val directView = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(first.uri, first.mime)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
             runCatching { context.startActivity(directView) }
         }
         if (!allowed(context)) return

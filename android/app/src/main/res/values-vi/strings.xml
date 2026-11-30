@@ -1667,4 +1667,6 @@
     <string name="share_confirm_link">Mở liên kết này trên %1$s?</string>
     <string name="share_confirm_text">Sao chép văn bản này sang %1$s?</string>
     <string name="share_confirm_send">Gửi</string>
+    <string name="settings_open_shared_files">Mở tệp được chia sẻ từ PC</string>
+    <string name="settings_open_shared_files_hint">Ảnh hoặc tài liệu PC chuyển sang sẽ mở ngay khi đến. Khi tắt, chạm vào thông báo để mở.</string>
 </resources>

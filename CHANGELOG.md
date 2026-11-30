@@ -710,6 +710,9 @@ change things that need a step from you, and its notes say so.
   It's broadcast while a paired phone has **Wake when PC is nearby** set up, and what it carries
   changes every 15 minutes, so only your paired phones recognise it. Setting it up again needs this
   version on the phone.
+- **Documents the PC hands off no longer open by themselves on the phone.** Tap **Open** on the
+  notification, or turn on **Open files shared from the PC** in Settings › Permissions › Photos and
+  videos to have them open as they arrive, like the PC's own setting.
 - **The dial pad's Call with options stay inside the card.** With two SIMs and WhatsApp, the last
   option ran past the card's edge; they now wrap onto another line when they don't fit.
 - **Two fewer things wake the phone for nothing.** Pause for banking apps, while it waits for its

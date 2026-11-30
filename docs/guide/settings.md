@@ -266,6 +266,7 @@ Each permission row shows its live state (**On** / **Allowed** vs **Off**) and a
 | **Calls, contacts and messages › Text from your PC** | Grants SMS permissions to read and send texts on your PC. |
 | **Photos and videos › Photos and videos on your PC** | Grants media access (`Allow all` or `Select photos`) so you can browse your camera roll and get new screenshot alerts on your PC. |
 | **Photos and videos › All files access / Selected folders only** | Configures whether File Explorer storage mounting and folder sync can access your whole shared storage (`MANAGE_EXTERNAL_STORAGE`) or only specific folders you pick with Android's folder picker (`Add folder` / `Remove`). |
+| **Photos and videos › Open files shared from the PC** | **Off** by default. A photo or document the PC hands off to the phone opens as soon as it arrives. When off, it's saved to `Download/Nectarlink` and its notification has an **Open** button. |
 
 ### 4. Features & Data (and About)
 

@@ -1742,4 +1742,6 @@
     <string name="share_confirm_link">Abrir este link em %1$s?</string>
     <string name="share_confirm_text">Copiar este texto para %1$s?</string>
     <string name="share_confirm_send">Enviar</string>
+    <string name="settings_open_shared_files">Abrir arquivos compartilhados do PC</string>
+    <string name="settings_open_shared_files_hint">Uma foto ou documento que o PC passa para cá abre assim que chega. Desativado, toque na notificação para abrir.</string>
 </resources>

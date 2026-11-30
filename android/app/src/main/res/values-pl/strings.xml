@@ -1756,4 +1756,6 @@
     <string name="share_confirm_link">Otworzyć ten link na %1$s?</string>
     <string name="share_confirm_text">Skopiować ten tekst na %1$s?</string>
     <string name="share_confirm_send">Wyślij</string>
+    <string name="settings_open_shared_files">Otwieraj pliki udostępnione z komputera</string>
+    <string name="settings_open_shared_files_hint">Zdjęcie lub dokument przekazany z komputera otwiera się zaraz po odebraniu. Gdy wyłączone, dotknij powiadomienia, aby go otworzyć.</string>
 </resources>

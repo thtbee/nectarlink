@@ -1045,6 +1045,8 @@ fun SettingsScreen(
                         onAddSafFolder = onAddSafFolder,
                         onRemoveSafFolder = onRemoveSafFolder,
                     )
+                    SettingRowDivider()
+                    OpenSharedFilesSetting()
                 }
             }
         }
@@ -2322,6 +2324,33 @@ private fun OwnNameSetting() {
             dismissButton = {
                 TextButton(onClick = { editing = false }) { Text(stringResource(R.string.action_cancel)) }
             },
+        )
+    }
+}
+
+/** Whether a document handed off from a PC opens by itself (off by default). */
+@Composable
+private fun OpenSharedFilesSetting() {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(app.nectarlink.android.files.TransferNotifications.openSharedFiles(context)) }
+    val title = stringResource(R.string.settings_open_shared_files)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.settings_open_shared_files_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = enabled,
+            onCheckedChange = {
+                enabled = it
+                app.nectarlink.android.files.TransferNotifications.setOpenSharedFiles(context, it)
+            },
+            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+            modifier = Modifier.semantics { contentDescription = title },
         )
     }
 }

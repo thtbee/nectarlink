@@ -1743,4 +1743,6 @@
     <string name="share_confirm_link">Open this link on %1$s?</string>
     <string name="share_confirm_text">Copy this text to %1$s?</string>
     <string name="share_confirm_send">Send</string>
+    <string name="settings_open_shared_files">Open files shared from the PC</string>
+    <string name="settings_open_shared_files_hint">A photo or document the PC hands off opens as soon as it arrives. When off, tap its notification to open it.</string>
 </resources>

@@ -1732,4 +1732,6 @@
     <string name="share_confirm_link">このリンクを %1$s で開きますか？</string>
     <string name="share_confirm_text">このテキストを %1$s にコピーしますか？</string>
     <string name="share_confirm_send">送信</string>
+    <string name="settings_open_shared_files">PCから共有されたファイルを開く</string>
+    <string name="settings_open_shared_files_hint">PCから引き継いだ写真やドキュメントを、届いたらすぐに開きます。オフのときは通知をタップして開きます。</string>
 </resources>

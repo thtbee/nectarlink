@@ -98,6 +98,7 @@ Pairing a device does not give it unrestricted access to everything. You control
 | **Type on Phone from PC** | Requires `Assist` or `Elevated` | Shows a persistent **Typing from `<PC>`** banner on the phone with a one-tap **Stop typing** button. |
 | **Opening Links** (`Open links from this phone`) | **On** | Each side has its own switch per device: **Open links from this phone** on the PC and **Open its links here** on the phone. With it off, a link from that device doesn't open and the sender is told why. |
 | **Sharing to the PC from Another App** | Files go at once; text and links ask | Any app on the phone can open NectarLink's share screen, not only the share sheet. Files you share go straight to the PC. A shared link, map location or text shows what it is and which PC it goes to, and goes only after you tap **Open** or **Send**. |
+| **Documents Handed Off to the Phone** | **Off** | A photo or document the PC hands off opens by itself on the phone only with **Open files shared from the PC** on (Android) or **Open files shared from the phone** on (PC). Otherwise it's saved and its notification offers **Open**. |
 | **LocalSend** (`LocalSend on local network`) | **Off** | Every incoming file offer from a nearby LocalSend device requires explicit user approval (**Accept** / **Decline**) before any bytes are written. |
 | **Forward PC Notifications / Stream PC Audio / Share PC Folders** | **Off** | All three PC-to-phone sharing features are off by default and can only be enabled locally on the PC. |
 

@@ -1757,4 +1757,6 @@
     <string name="share_confirm_link">Відкрити це посилання на %1$s?</string>
     <string name="share_confirm_text">Скопіювати цей текст на %1$s?</string>
     <string name="share_confirm_send">Надіслати</string>
+    <string name="settings_open_shared_files">Відкривати файли, надіслані з ПК</string>
+    <string name="settings_open_shared_files_hint">Фото чи документ, передані з ПК, відкриваються, щойно надійдуть. Коли вимкнено, торкніться сповіщення, щоб відкрити.</string>
 </resources>

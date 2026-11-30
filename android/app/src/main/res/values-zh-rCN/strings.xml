@@ -1600,4 +1600,6 @@
     <string name="share_confirm_link">在 %1$s 上打开此链接？</string>
     <string name="share_confirm_text">将此文本复制到 %1$s？</string>
     <string name="share_confirm_send">发送</string>
+    <string name="settings_open_shared_files">打开从电脑共享的文件</string>
+    <string name="settings_open_shared_files_hint">电脑转过来的照片或文档一到就会打开。关闭时，点按通知即可打开。</string>
 </resources>

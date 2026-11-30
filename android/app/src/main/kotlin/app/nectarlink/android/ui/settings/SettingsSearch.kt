@@ -65,6 +65,7 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("photos", R.string.storage_all_files_title),
     SettingsSearchEntry("photos", R.string.storage_saf_title),
     SettingsSearchEntry("photos", R.string.storage_add_folder),
+    SettingsSearchEntry("photos", R.string.settings_open_shared_files),
     SettingsSearchEntry("photos", R.string.photos_title),
     SettingsSearchEntry("clipboard", R.string.settings_clipboard_title),
     SettingsSearchEntry("clipboard", R.string.settings_background_clipboard_title),
