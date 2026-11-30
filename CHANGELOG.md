@@ -13,7 +13,7 @@ change things that need a step from you, and its notes say so.
   next screen slides in beside it, and a small bar at the top shows which screen you're on. One
   finger still points and two fingers still scroll, zoom and right-click; a quick tap with three
   fingers no longer right-clicks. The **Screen** button works as before, and in touchpad mode
-  three fingers stay with Windows. Thanks to @vladikchi on Discord for the idea.
+  three fingers stay with Windows. Thanks to [@vladikchi](https://github.com/vladikchi) for the idea.
 - **Nectar Island on the Mac.** The pill for calls, transfers and new notifications sits just
   below the menu bar, on every Space, and stays when another app is in front or NectarLink has no
   window open. It doesn't show over full-screen apps. Thanks to
