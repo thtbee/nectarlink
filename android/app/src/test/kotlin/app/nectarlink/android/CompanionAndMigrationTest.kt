@@ -55,6 +55,33 @@ class CompanionAndMigrationTest {
     }
 
     @Test
+    fun `setting up a PC looks for its rotating beacon, or an older PC's fixed one`() {
+        val frames = listOf(ByteArray(13) { 1 }, ByteArray(13) { 2 }, ByteArray(13) { 3 })
+        val filters = PcCompanion.associationFilters(frames, "ww6yb9a1gtm8tgw4ukpjigw4ukpjigw4ukpjigw4ukpjigw4ukpy")
+        assertEquals(3, filters.size)
+        frames.zip(filters).forEach { (frame, filter) ->
+            assertArrayEquals(frame, filter.first)
+            assertTrue(filter.second.size == 13 && filter.second.all { it == 0xFF.toByte() })
+        }
+        // A PC that never gave a secret (an older version): its fixed beacon, as before.
+        val id = "ww6yb9a1gtm8tgw4ukpjigw4ukpjigw4ukpjigw4ukpjigw4ukpy"
+        val legacy = PcCompanion.associationFilters(emptyList(), id).single()
+        assertArrayEquals(PcCompanion.buildBeaconPayload(id), legacy.first)
+        assertEquals(13, legacy.second.size)
+        // Anything malformed from the core is left out.
+        assertEquals(1, PcCompanion.associationFilters(listOf(ByteArray(5)), null).size)
+        assertArrayEquals(PcCompanion.BEACON_MAGIC, PcCompanion.associationFilters(listOf(ByteArray(5)), null)[0].first)
+    }
+
+    @Test
+    fun `the phone asks for the beacon while setting up and once set up`() {
+        assertTrue(PcCompanion.wantsBeacon(associated = true, setupUntilMs = 0, nowMs = 5_000))
+        assertTrue(PcCompanion.wantsBeacon(associated = false, setupUntilMs = 10_000, nowMs = 5_000))
+        assertFalse(PcCompanion.wantsBeacon(associated = false, setupUntilMs = 10_000, nowMs = 10_000))
+        assertFalse(PcCompanion.wantsBeacon(associated = false, setupUntilMs = 0, nowMs = 5_000))
+    }
+
+    @Test
     fun `Preferences sanitizeAppearance falls back on unknown legacy theme, mode, and seed values`() {
         val legacy = Preferences.sanitizeAppearance(
             theme = "sepia",

@@ -755,6 +755,24 @@ fun SettingsScreen(
                                     )
                                 }
                             }
+                            val linksTitle = stringResource(R.string.links_device_toggle)
+                            val linksCore = (context.applicationContext as app.nectarlink.android.NectarlinkApplication).core
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                    Text(linksTitle, style = MaterialTheme.typography.bodyMedium)
+                                    Text(
+                                        stringResource(R.string.links_device_toggle_hint, device.name),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = device.linksAllowed,
+                                    onCheckedChange = { linksCore.setLinksAllowed(device.id, it) },
+                                    colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                                    modifier = Modifier.semantics { contentDescription = linksTitle },
+                                )
+                            }
                             val notShared by app.nectarlink.android.clipboard.ClipboardPeers.notShared(context).collectAsState()
                             val notAccepted by app.nectarlink.android.clipboard.ClipboardPeers.notAccepted(context).collectAsState()
                             val clipShareTitle = stringResource(R.string.clip_share_toggle)
@@ -1027,6 +1045,8 @@ fun SettingsScreen(
                         onAddSafFolder = onAddSafFolder,
                         onRemoveSafFolder = onRemoveSafFolder,
                     )
+                    SettingRowDivider()
+                    OpenSharedFilesSetting()
                 }
             }
         }
@@ -1628,10 +1648,14 @@ private fun CompanionWakeAccess(
         val triggerAssociate = {
             val activity = context.findActivity()
             if (activity != null) {
+                val core = (context.applicationContext as app.nectarlink.android.NectarlinkApplication).core
+                // The PC broadcasts its beacon only while a phone asks for it.
+                core.wantBeaconForSetup()
                 PcCompanion.requestAssociation(
                     activity = activity,
                     pcName = primaryPc?.name ?: "PC",
                     pcDeviceId = primaryPc?.id,
+                    beaconFrames = primaryPc?.let { core.peerBeaconFrames(it.id) }.orEmpty(),
                     onResult = { onAccessChanged() },
                     onLauncherFallback = { sender ->
                         runCatching {
@@ -2300,6 +2324,33 @@ private fun OwnNameSetting() {
             dismissButton = {
                 TextButton(onClick = { editing = false }) { Text(stringResource(R.string.action_cancel)) }
             },
+        )
+    }
+}
+
+/** Whether a document handed off from a PC opens by itself (off by default). */
+@Composable
+private fun OpenSharedFilesSetting() {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(app.nectarlink.android.files.TransferNotifications.openSharedFiles(context)) }
+    val title = stringResource(R.string.settings_open_shared_files)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.settings_open_shared_files_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = enabled,
+            onCheckedChange = {
+                enabled = it
+                app.nectarlink.android.files.TransferNotifications.setOpenSharedFiles(context, it)
+            },
+            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+            modifier = Modifier.semantics { contentDescription = title },
         )
     }
 }

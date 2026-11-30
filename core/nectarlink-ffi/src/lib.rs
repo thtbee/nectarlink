@@ -4141,6 +4141,13 @@ impl NectarlinkNode {
         Ok(self.node.peer_offers(parse_id(&id)?, &capability))
     }
 
+    /// The Bluetooth beacon frames paired PC `id` may broadcast around now
+    /// (`nectarlink_core::beacon`), to look for it. Empty until that PC has
+    /// given its beacon secret (an older PC never does).
+    pub fn peer_beacon_frames(&self, id: String) -> Result<Vec<Vec<u8>>> {
+        Ok(self.node.peer_beacon_frames(parse_id(&id)?).into_iter().map(|f| f.to_vec()).collect())
+    }
+
     /// Dismisses a paired phone's or tablet's notification there, after it
     /// was dismissed here (`notify.dismiss`).
     pub async fn dismiss_peer_notification(&self, id: String, key: String) -> Result<()> {
