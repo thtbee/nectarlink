@@ -1608,4 +1608,12 @@
     <string name="chat_file_missing">Нет на этом устройстве</string>
     <string name="chat_file_options">Действия с файлом</string>
     <string name="timeline_filter_notes">Заметки</string>
+    <string name="links_device_toggle">Открывать его ссылки здесь</string>
+    <string name="links_device_toggle_hint">Ссылки с %1$s открываются в браузере этого телефона.</string>
+    <string name="links_off_on_pc">Открытие ссылок с этого телефона выключено на %1$s.</string>
+    <string name="share_confirm_link">Открыть эту ссылку на %1$s?</string>
+    <string name="share_confirm_text">Скопировать этот текст на %1$s?</string>
+    <string name="share_confirm_send">Отправить</string>
+    <string name="settings_open_shared_files">Открывать файлы, присланные с ПК</string>
+    <string name="settings_open_shared_files_hint">Фото или документ, переданные с ПК, открываются сразу после получения. Если выключено, нажмите на уведомление, чтобы открыть.</string>
 </resources>

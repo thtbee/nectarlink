@@ -61,4 +61,11 @@ class MediaCenterTest {
         assertFalse(isMusicVolumeOrDeviceChange("android.intent.action.OTHER", AudioManager.STREAM_MUSIC))
         assertFalse(isMusicVolumeOrDeviceChange(null, AudioManager.STREAM_MUSIC))
     }
+
+    @Test
+    fun the_output_switcher_is_for_the_app_that_plays() {
+        assertEquals("com.spotify.music", playerPackage("com.spotify.music"))
+        // A second session of the same app.
+        assertEquals("com.spotify.music", playerPackage("com.spotify.music#2"))
+    }
 }
