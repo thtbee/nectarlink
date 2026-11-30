@@ -681,6 +681,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Text copied inside an app window reaches the PC.** On Android 14 and newer an app window has a
+  clipboard of its own, which nothing watched. What's copied there now goes on the phone's clipboard
+  too, and from there to the PC like any copy on the phone. Thanks to
+  [@hoshimikey](https://github.com/hoshimikey) ([#789](https://github.com/thtbee/nectarlink/issues/789)).
 - **Problem reports leave out crashes from Android restarting itself.** When the phone's own system
   process dies, every app's calls fail at once; those records said nothing about NectarLink and are
   no longer kept ([#788](https://github.com/thtbee/nectarlink/issues/788)).
