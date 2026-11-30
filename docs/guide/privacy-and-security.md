@@ -82,7 +82,7 @@ Turn either setting off in **Settings › Updates** on the PC, or **Settings ›
 
 ## 5. Per-Device Feature Toggles and Explicit Consent Prompts
 
-Pairing a device does not give it unrestricted access to everything. You control 19 individual per-device feature toggles in **Settings › Devices** (see [Settings Reference](settings.md#3-devices)), and sensitive capabilities require explicit user consent:
+Pairing a device does not give it unrestricted access to everything. You control 20 individual per-device feature toggles in **Settings › Devices** (see [Settings Reference](settings.md#3-devices)), and sensitive capabilities require explicit user consent:
 
 | Capability | Default State | Consent and Visibility Controls |
 | :--- | :--- | :--- |
@@ -94,6 +94,8 @@ Pairing a device does not give it unrestricted access to everything. You control
 | **Deleting Photos from the PC** | **On** with `photos` | Needs **All files access** on the phone. A PC you've paired can move photos to the phone's trash without a prompt on the phone, and they stay restorable there. Turn off `photos` for that PC to prevent it. |
 | **Phone as Webcam, Phone as Microphone & Continuity Camera** | **On** | Starting them from the PC posts a notification on the phone requiring a physical tap on the phone before the camera opens, plus a persistent **Stop** notification and Android's green camera dot. The one exception is a PC you chose for **Start the camera and microphone without asking** on the phone (`Elevated`, off by default): its webcam and microphone requests start right away. |
 | **Type on Phone from PC** | Requires `Assist` or `Elevated` | Shows a persistent **Typing from `<PC>`** banner on the phone with a one-tap **Stop typing** button. |
+| **Opening Links** (`Open links from this phone`) | **On** | Each side has its own switch per device: **Open links from this phone** on the PC and **Open its links here** on the phone. With it off, a link from that device doesn't open and the sender is told why. |
+| **Sharing to the PC from Another App** | Files go at once; text and links ask | Any app on the phone can open NectarLink's share screen, not only the share sheet. Files you share go straight to the PC. A shared link, map location or text shows what it is and which PC it goes to, and goes only after you tap **Open** or **Send**. |
 | **LocalSend** (`LocalSend on local network`) | **Off** | Every incoming file offer from a nearby LocalSend device requires explicit user approval (**Accept** / **Decline**) before any bytes are written. |
 | **Forward PC Notifications / Stream PC Audio / Share PC Folders** | **Off** | All three PC-to-phone sharing features are off by default and can only be enabled locally on the PC. |
 

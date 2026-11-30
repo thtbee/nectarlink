@@ -2709,6 +2709,22 @@ async fn phones_lock_pcs_and_links_open_on_either_side() {
     let script = pc.node.open_link(phone_id, "javascript:alert(1)".into()).await;
     assert!(script.is_err());
     assert_eq!(phone.platform.links.lock().unwrap().len(), 1);
+
+    // The PC's user turned links off for the phone: nothing opens, and the phone hears why.
+    pc.node.set_device_toggle(phone_id, "links", false).unwrap();
+    let refused = with_timeout("refused", phone.node.open_link(pc_id, "https://example.com/b".into())).await;
+    assert!(matches!(refused, Err(Error::Denied)), "{refused:?}");
+    assert_eq!(*pc.platform.links.lock().unwrap(), ["https://example.com/a"]);
+    // Each side decides for itself: the phone still opens what the PC sends.
+    with_timeout("to phone", pc.node.open_link(phone_id, "https://example.org/c".into()))
+        .await
+        .expect("opened");
+    assert_eq!(phone.platform.links.lock().unwrap().len(), 2);
+    pc.node.set_device_toggle(phone_id, "links", true).unwrap();
+    with_timeout("on again", phone.node.open_link(pc_id, "https://example.com/d".into()))
+        .await
+        .expect("opened");
+    assert_eq!(pc.platform.links.lock().unwrap().len(), 2);
 }
 
 /// Deterministic, incompressible-looking test data.

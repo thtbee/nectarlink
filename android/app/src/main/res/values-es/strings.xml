@@ -1746,4 +1746,10 @@
     <string name="chat_file_missing">No está en este dispositivo</string>
     <string name="chat_file_options">Opciones del archivo</string>
     <string name="timeline_filter_notes">Notas</string>
+    <string name="links_device_toggle">Abrir sus enlaces aquí</string>
+    <string name="links_device_toggle_hint">Los enlaces enviados desde %1$s se abren en el navegador de este teléfono.</string>
+    <string name="links_off_on_pc">Abrir enlaces está desactivado para este teléfono en %1$s.</string>
+    <string name="share_confirm_link">¿Abrir este enlace en %1$s?</string>
+    <string name="share_confirm_text">¿Copiar este texto en %1$s?</string>
+    <string name="share_confirm_send">Enviar</string>
 </resources>

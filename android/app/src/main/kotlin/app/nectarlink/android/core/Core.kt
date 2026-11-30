@@ -545,7 +545,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             updateLocalSendMulticast(lsEnabled)
             pruneOldTempCaches()
             _state.update {
-                it.withDevices(devices, pcToggles.storageAllowed, pcToggles.micOff, pcToggles.unlockAllowed, pcToggles.controlAllowed).copy(
+                it.withDevices(
+                    devices,
+                    pcToggles.storageAllowed,
+                    pcToggles.micOff,
+                    pcToggles.unlockAllowed,
+                    pcToggles.controlAllowed,
+                    pcToggles.linksOff,
+                ).copy(
                     sendQueue = initialQueue,
                     clipboardHistoryEnabled = clipHistEnabled,
                     clipboardHistory = clipHist,
@@ -890,6 +897,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                                     d.copy(
                                         storageEnabled = d.id in pcToggles.storageAllowed,
                                         micEnabled = d.id !in pcToggles.micOff,
+                                        linksAllowed = d.id !in pcToggles.linksOff,
                                         unlockEnabled = d.id in pcToggles.unlockAllowed,
                                         controlAllowed = d.id in pcToggles.controlAllowed,
                                     )
@@ -1457,6 +1465,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val micOff: Set<String>,
         val unlockAllowed: Set<String>,
         val controlAllowed: Set<String>,
+        val linksOff: Set<String>,
     )
 
     private fun perPcToggles(node: NectarlinkNode, ids: List<String>): PerPcToggles {
@@ -1464,14 +1473,30 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val micOff = mutableSetOf<String>()
         val unlock = mutableSetOf<String>()
         val control = mutableSetOf<String>()
+        val linksOff = mutableSetOf<String>()
         for (id in ids) {
             val toggles = runCatching { node.deviceToggles(id) }.getOrNull() ?: continue
             if (toggles.any { it.name == PhoneStorage.TOGGLE_NAME && it.enabled }) storage += id
             if (toggles.any { it.name == app.nectarlink.android.mic.MicService.TOGGLE_NAME && !it.enabled }) micOff += id
             if (toggles.any { it.name == UNLOCK_TOGGLE && it.enabled }) unlock += id
             if (toggles.any { it.name == CONTROL_TOGGLE && it.enabled }) control += id
+            if (toggles.any { it.name == LINKS_TOGGLE && !it.enabled }) linksOff += id
         }
-        return PerPcToggles(storage, micOff, unlock, control)
+        return PerPcToggles(storage, micOff, unlock, control, linksOff)
+    }
+
+    /**
+     * Lets [deviceId] open web links in this phone's browser, or not (on by default).
+     * The core refuses its links while off.
+     */
+    fun setLinksAllowed(deviceId: String, allowed: Boolean) {
+        _state.update { it.withLinksAllowed(deviceId, allowed) }
+        scope.launch(Dispatchers.IO) {
+            startJob?.join()
+            val currentNode = node ?: return@launch
+            runCatching { currentNode.setDeviceToggle(deviceId, LINKS_TOGGLE, allowed) }
+                .onFailure { Log.w(TAG, "can't change the links toggle", it) }
+        }
     }
 
     /**
@@ -2965,7 +2990,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 msg
             }
         } catch (e: NectarlinkException) {
-            describe(e)
+            if (e is NectarlinkException.Denied) context.getString(R.string.links_off_on_pc, name) else describe(e)
         }
     }
 
@@ -3570,6 +3595,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private companion object {
         /** See `ClipboardPeers`: the core refuses that device's clipboard when off. */
         const val CLIPBOARD_RECEIVE_TOGGLE = "clipboard_receive"
+
+        /** The core's per-device switch for opening the links a device sends (`links`). */
+        const val LINKS_TOGGLE = "links"
         const val TAG = "Nectarlink"
         /** Longest name a device gives itself (the core keeps 64). */
         const val OWN_NAME_MAX = 64

@@ -83,6 +83,8 @@ opens the link or map intent immediately (`ACTION_VIEW`, falling back to an
 HTTPS map URL if no Maps app handles `geo:`); when in the background, it posts
 a high-priority notification (`Open`, `Open in Maps`, or `Continue watching`)
 the user taps to open it. `INTERNAL` means it couldn't be opened or shown.
+`DENIED` means the receiver's user turned links off for the sender (the
+`links` device toggle, on by default).
 
 ### 2.3 `pc.wake_info` (Wake-on-LAN)
 

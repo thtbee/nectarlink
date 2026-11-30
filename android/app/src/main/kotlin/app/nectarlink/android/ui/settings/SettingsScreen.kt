@@ -755,6 +755,24 @@ fun SettingsScreen(
                                     )
                                 }
                             }
+                            val linksTitle = stringResource(R.string.links_device_toggle)
+                            val linksCore = (context.applicationContext as app.nectarlink.android.NectarlinkApplication).core
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                    Text(linksTitle, style = MaterialTheme.typography.bodyMedium)
+                                    Text(
+                                        stringResource(R.string.links_device_toggle_hint, device.name),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = device.linksAllowed,
+                                    onCheckedChange = { linksCore.setLinksAllowed(device.id, it) },
+                                    colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                                    modifier = Modifier.semantics { contentDescription = linksTitle },
+                                )
+                            }
                             val notShared by app.nectarlink.android.clipboard.ClipboardPeers.notShared(context).collectAsState()
                             val notAccepted by app.nectarlink.android.clipboard.ClipboardPeers.notAccepted(context).collectAsState()
                             val clipShareTitle = stringResource(R.string.clip_share_toggle)

@@ -50,7 +50,7 @@ Controls startup behavior, the system tray, `Nectar Island`, battery notificatio
 
 ### 3. Devices
 
-Lists your paired phones (with a device selector pill bar at the top when more than one phone is paired), a **Pair a new device** button, an **Unpair** button, and 19 per-device feature permission toggles grouped into three sections.
+Lists your paired phones (with a device selector pill bar at the top when more than one phone is paired), a **Pair a new device** button, an **Unpair** button, and 20 per-device feature permission toggles grouped into three sections.
 
 <p align="center">
   <img src="images/settings-devices.png" alt="Per-device feature permission toggles in Settings › Devices on Windows" width="760">
@@ -70,6 +70,7 @@ Lists your paired phones (with a device selector pill bar at the top when more t
 | Per-Device Toggle | Default | What It Controls for the Selected Phone |
 | :--- | :--- | :--- |
 | **Clipboard** (`clipboard`) | **On** | Sharing copied text, HTML, images, and files between this PC and the selected phone. |
+| **Open links from this phone** (`links`) | **On** | Opening the web links and map locations this phone sends in your browser. Turned off, the phone hears that links are off for it here. |
 | **Files** (`files`) | **On** | Sending and receiving files, folders, and `Handoff` links/documents. |
 | **Photos** (`photos`) | **On** | Browsing the phone's camera roll, screenshots, and albums in the **Photos** page and receiving new photo alerts. |
 | **Voice recordings** (`recordings`) | **On** | Receiving voice notes recorded on the phone. |
@@ -240,6 +241,7 @@ On Android, tap **Settings** in the floating bottom dock. You can view all setti
 | :--- | :--- | :--- |
 | **Paired PC list & Unpair** | Per paired PC | Shows each paired PC's name and live connection status (`Connected` or `Not connected`) with an **Unpair** button. |
 | **Browse this phone's storage in File Explorer** | **Off** (per PC) | Allows that specific PC to mount this phone's shared storage (or selected folders) inside Windows File Explorer. |
+| **Open its links here** | **On** (per PC) | Links that PC sends open in this phone's browser. Turned off, the PC hears that links are off for it. |
 | **Pair another PC** | Button | Opens the pairing screen to scan a QR code or pair nearby with another PC. |
 | **Connect over mobile data** | **Off** | Allows this phone to stay connected to paired PCs over LTE/5G or across different networks when away from Wi-Fi. |
 | **Bluetooth when there's no network** | **Off** | Lets a PC also paired in the phone's Bluetooth settings reach it over Bluetooth when there's no network, for notifications, texts, calls (without their sound), clipboard text and quick settings. Needs the Nearby devices permission. |

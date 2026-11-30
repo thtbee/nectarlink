@@ -1750,7 +1750,10 @@
     <string name="chat_file_missing">Nie ma go na tym urządzeniu</string>
     <string name="chat_file_options">Opcje pliku</string>
     <string name="timeline_filter_notes">Notatki</string>
+    <string name="links_device_toggle">Otwieraj tutaj jego linki</string>
+    <string name="links_device_toggle_hint">Linki wysłane z %1$s otwierają się w przeglądarce tego telefonu.</string>
+    <string name="links_off_on_pc">Otwieranie linków jest wyłączone dla tego telefonu na %1$s.</string>
+    <string name="share_confirm_link">Otworzyć ten link na %1$s?</string>
+    <string name="share_confirm_text">Skopiować ten tekst na %1$s?</string>
+    <string name="share_confirm_send">Wyślij</string>
 </resources>
-
-
-

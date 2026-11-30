@@ -275,6 +275,7 @@ Item {
         contacts: qsTr("Contacts"),
         clipboard: qsTr("Clipboard"),
         files: qsTr("Files"),
+        links: qsTr("Open links from this phone"),
         recordings: qsTr("Voice recordings"),
         media: qsTr("Media controls"),
         photos: qsTr("Photos"),
@@ -300,6 +301,7 @@ Item {
         contacts: Icons.person,
         clipboard: Icons.clipboard,
         files: Icons.send,
+        links: Icons.openExternal,
         recordings: Icons.mic,
         media: Icons.music,
         photos: Icons.photo,
@@ -320,6 +322,7 @@ Item {
         pc_mirror: qsTr("Allow this phone to view this PC's screen."),
         call_audio: qsTr("Move a call's sound to this PC: its speakers and microphone."),
         commands: qsTr("Only enable for a phone you trust."),
+        links: qsTr("Links sent from this phone open in your browser."),
         remote_files: qsTr("Allow this phone to browse and download shared PC files over mobile data."),
         unlock: qsTr("Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.")
     })
@@ -331,7 +334,7 @@ Item {
         },
         {
             title: qsTr("Files, photos & clipboard"),
-            keys: ["clipboard", "files", "photos", "recordings", "storage", "remote_files"]
+            keys: ["clipboard", "links", "files", "photos", "recordings", "storage", "remote_files"]
         },
         {
             title: qsTr("Screen, camera & control"),
@@ -364,7 +367,7 @@ Item {
 
     readonly property var allGroupedKeys: [
         "notifications", "messages", "calls", "call_audio", "contacts",
-        "clipboard", "files", "photos", "recordings", "storage", "remote_files",
+        "clipboard", "links", "files", "photos", "recordings", "storage", "remote_files",
         "media", "toggles", "mirroring", "pc_mirror", "webcam", "pc_actions", "remote_input", "commands",
         // Its own row at the top of the card.
         "unlock"

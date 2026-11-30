@@ -1751,7 +1751,10 @@
     <string name="chat_file_missing">Немає на цьому пристрої</string>
     <string name="chat_file_options">Дії з файлом</string>
     <string name="timeline_filter_notes">Нотатки</string>
+    <string name="links_device_toggle">Відкривати його посилання тут</string>
+    <string name="links_device_toggle_hint">Посилання з %1$s відкриваються в браузері цього телефона.</string>
+    <string name="links_off_on_pc">Відкриття посилань з цього телефона вимкнено на %1$s.</string>
+    <string name="share_confirm_link">Відкрити це посилання на %1$s?</string>
+    <string name="share_confirm_text">Скопіювати цей текст на %1$s?</string>
+    <string name="share_confirm_send">Надіслати</string>
 </resources>
-
-
-
