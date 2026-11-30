@@ -1758,7 +1758,12 @@
     <string name="chat_viewer_cant_show">Це зображення не можна показати тут. Відкрийте його в іншому застосунку.</string>
     <string name="chat_video_cant_play">Це відео не можна відтворити тут. Відкрийте його в іншому застосунку.</string>
     <string name="timeline_filter_notes">Нотатки</string>
+    <string name="links_device_toggle">Відкривати його посилання тут</string>
+    <string name="links_device_toggle_hint">Посилання з %1$s відкриваються в браузері цього телефона.</string>
+    <string name="links_off_on_pc">Відкриття посилань з цього телефона вимкнено на %1$s.</string>
+    <string name="share_confirm_link">Відкрити це посилання на %1$s?</string>
+    <string name="share_confirm_text">Скопіювати цей текст на %1$s?</string>
+    <string name="share_confirm_send">Надіслати</string>
+    <string name="settings_open_shared_files">Відкривати файли, надіслані з ПК</string>
+    <string name="settings_open_shared_files_hint">Фото чи документ, передані з ПК, відкриваються, щойно надійдуть. Коли вимкнено, торкніться сповіщення, щоб відкрити.</string>
 </resources>
-
-
-

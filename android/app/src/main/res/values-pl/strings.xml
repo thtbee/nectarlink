@@ -1757,7 +1757,12 @@
     <string name="chat_viewer_cant_show">Tego zdjęcia nie da się tu pokazać. Otwórz za pomocą innej aplikacji, żeby je zobaczyć.</string>
     <string name="chat_video_cant_play">Tego filmu nie da się tu odtworzyć. Otwórz za pomocą innej aplikacji, żeby go obejrzeć.</string>
     <string name="timeline_filter_notes">Notatki</string>
+    <string name="links_device_toggle">Otwieraj tutaj jego linki</string>
+    <string name="links_device_toggle_hint">Linki wysłane z %1$s otwierają się w przeglądarce tego telefonu.</string>
+    <string name="links_off_on_pc">Otwieranie linków jest wyłączone dla tego telefonu na %1$s.</string>
+    <string name="share_confirm_link">Otworzyć ten link na %1$s?</string>
+    <string name="share_confirm_text">Skopiować ten tekst na %1$s?</string>
+    <string name="share_confirm_send">Wyślij</string>
+    <string name="settings_open_shared_files">Otwieraj pliki udostępnione z komputera</string>
+    <string name="settings_open_shared_files_hint">Zdjęcie lub dokument przekazany z komputera otwiera się zaraz po odebraniu. Gdy wyłączone, dotknij powiadomienia, aby go otworzyć.</string>
 </resources>
-
-
-

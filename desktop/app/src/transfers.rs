@@ -221,8 +221,12 @@ pub fn open(path: &Path) {
         crate::bridge::app::request_activation();
         return;
     }
-    #[cfg(not(target_os = "linux"))]
-    if let Err(e) = std::process::Command::new("explorer").arg(path).spawn() {
+    #[cfg(windows)]
+    if let Err(e) = std::process::Command::new("explorer").arg(native_windows_path(path)).spawn() {
+        tracing::warn!(error = %e, "can't open a received file");
+    }
+    #[cfg(target_os = "macos")]
+    if let Err(e) = std::process::Command::new("open").arg(path).spawn() {
         tracing::warn!(error = %e, "can't open a received file");
     }
     #[cfg(target_os = "linux")]
@@ -256,18 +260,25 @@ pub fn show_in_folder(path: &Path) {
     }
 }
 
-/// What Explorer needs to select `path`: `/select,"C:\folder\file"`, with the
-/// quotes around the path only and backslashes (with `/` it opens the Desktop).
+/// Converts forward slashes in `path` to Windows backslashes (Explorer opens
+/// Desktop when given `/`).
 #[cfg(windows)]
-fn explorer_select_arg(path: &Path) -> std::ffi::OsString {
+fn native_windows_path(path: &Path) -> std::ffi::OsString {
     use std::os::windows::ffi::{OsStrExt, OsStringExt};
-    let mut arg = std::ffi::OsString::from("/select,\"");
     let native: Vec<u16> = path
         .as_os_str()
         .encode_wide()
         .map(|c| if c == u16::from(b'/') { u16::from(b'\\') } else { c })
         .collect();
-    arg.push(std::ffi::OsString::from_wide(&native));
+    std::ffi::OsString::from_wide(&native)
+}
+
+/// What Explorer needs to select `path`: `/select,"C:\folder\file"`, with the
+/// quotes around the path only and backslashes (with `/` it opens the Desktop).
+#[cfg(windows)]
+fn explorer_select_arg(path: &Path) -> std::ffi::OsString {
+    let mut arg = std::ffi::OsString::from("/select,\"");
+    arg.push(native_windows_path(path));
     arg.push("\"");
     arg
 }
@@ -286,6 +297,10 @@ mod select_tests {
     fn forward_slashes_become_backslashes() {
         let arg = explorer_select_arg(Path::new("C:/Users/me/Downloads/a.rar"));
         assert_eq!(arg, r#"/select,"C:\Users\me\Downloads\a.rar""#);
+        assert_eq!(
+            native_windows_path(Path::new("C:/Users/me/Downloads/a.rar")),
+            r"C:\Users\me\Downloads\a.rar"
+        );
     }
 }
 

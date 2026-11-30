@@ -10054,6 +10054,16 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>信頼できるスマートフォンでのみ有効にしてください。</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="278"/>
+        <source>Open links from this phone</source>
+        <translation>このスマートフォンからのリンクを開く</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="325"/>
+        <source>Links sent from this phone open in your browser.</source>
+        <translation>このスマートフォンから送られたリンクをブラウザで開きます。</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="306"/>
         <source>Calls, messages &amp; notifications</source>
         <translation>通話、メッセージ、通知</translation>

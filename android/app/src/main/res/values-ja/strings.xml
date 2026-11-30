@@ -1733,7 +1733,12 @@
     <string name="chat_viewer_cant_show">この画像はここでは表示できません。「アプリで開く」から別のアプリで表示できます。</string>
     <string name="chat_video_cant_play">この動画はここでは再生できません。「アプリで開く」から別のアプリで再生できます。</string>
     <string name="timeline_filter_notes">メモ</string>
+    <string name="links_device_toggle">相手のリンクをここで開く</string>
+    <string name="links_device_toggle_hint">%1$s から送られたリンクを、このスマートフォンのブラウザで開きます。</string>
+    <string name="links_off_on_pc">%1$s で、このスマートフォンからのリンクを開く設定がオフになっています。</string>
+    <string name="share_confirm_link">このリンクを %1$s で開きますか？</string>
+    <string name="share_confirm_text">このテキストを %1$s にコピーしますか？</string>
+    <string name="share_confirm_send">送信</string>
+    <string name="settings_open_shared_files">PCから共有されたファイルを開く</string>
+    <string name="settings_open_shared_files_hint">PCから引き継いだ写真やドキュメントを、届いたらすぐに開きます。オフのときは通知をタップして開きます。</string>
 </resources>
-
-
-

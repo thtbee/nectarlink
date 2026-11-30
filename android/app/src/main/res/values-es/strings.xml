@@ -1753,4 +1753,12 @@
     <string name="chat_viewer_cant_show">Esta imagen no se puede mostrar aquí. Con Abrir con la ves en otra app.</string>
     <string name="chat_video_cant_play">Este vídeo no se puede reproducir aquí. Con Abrir con lo ves en otra app.</string>
     <string name="timeline_filter_notes">Notas</string>
+    <string name="links_device_toggle">Abrir sus enlaces aquí</string>
+    <string name="links_device_toggle_hint">Los enlaces enviados desde %1$s se abren en el navegador de este teléfono.</string>
+    <string name="links_off_on_pc">Abrir enlaces está desactivado para este teléfono en %1$s.</string>
+    <string name="share_confirm_link">¿Abrir este enlace en %1$s?</string>
+    <string name="share_confirm_text">¿Copiar este texto en %1$s?</string>
+    <string name="share_confirm_send">Enviar</string>
+    <string name="settings_open_shared_files">Abrir archivos compartidos desde el PC</string>
+    <string name="settings_open_shared_files_hint">Una foto o un documento que el PC te pasa se abre en cuanto llega. Si está desactivado, toca su notificación para abrirlo.</string>
 </resources>
