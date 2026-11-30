@@ -1652,7 +1652,6 @@ mod tests {
         assert!(super::new_release_line("0.1.9", "0.2.0-nightly.1"));
     }
 
-
     #[test]
     fn notes_only_open_on_the_projects_page() {
         let ok = "https://github.com/thtbee/nectarlink/releases/tag/v0.1.6";
