@@ -12273,6 +12273,61 @@ Qué necesitas
         <source>One color turns white or black to match the menu bar.</source>
         <translation>Un color se vuelve blanco o negro según la barra de menús.</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="397"/>
+        <source>Choose a ring sound</source>
+        <translation>Elegir un sonido de timbre</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="399"/>
+        <source>Sounds (%1)</source>
+        <translation>Sonidos (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2474"/>
+        <source>Ring sound</source>
+        <translation>Sonido al hacer sonar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2477"/>
+        <source>The default sound plays when a phone rings this PC.</source>
+        <translation>Suena el sonido predeterminado cuando un teléfono hace sonar este PC.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2479"/>
+        <source>Can&apos;t find %1, so the default sound plays.</source>
+        <translation>No se encuentra %1, así que suena el sonido predeterminado.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2480"/>
+        <source>Plays %1 when a phone rings this PC.</source>
+        <translation>Suena %1 cuando un teléfono hace sonar este PC.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2488"/>
+        <source>Play</source>
+        <translation>Reproducir</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2489"/>
+        <source>Stop the ring sound</source>
+        <translation>Detener el sonido</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2489"/>
+        <source>Play the ring sound</source>
+        <translation>Reproducir el sonido</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2504"/>
+        <source>Use default</source>
+        <translation>Usar el predeterminado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2514"/>
+        <source>Choose file</source>
+        <translation>Elegir archivo</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>

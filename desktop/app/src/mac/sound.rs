@@ -29,10 +29,16 @@ pub fn ring_for(duration: Duration) {
             let failed = match std::process::Command::new("afplay").arg(&sound).spawn() {
                 Ok(mut child) => {
                     CURRENT_PID.store(child.id(), Ordering::SeqCst);
+                    // A stop that came before the line above found no player
+                    // to kill, and a long file would play to its end.
+                    if GENERATION.load(Ordering::SeqCst) != generation {
+                        let _ = child.kill();
+                    }
                     // A stop kills the player; only a failure on its own counts.
                     let status = child.wait();
                     CURRENT_PID.store(0, Ordering::SeqCst);
-                    GENERATION.load(Ordering::SeqCst) == generation && !status.is_ok_and(|status| status.success())
+                    GENERATION.load(Ordering::SeqCst) == generation
+                        && !status.is_ok_and(|status| status.success())
                 }
                 Err(_) => true,
             };

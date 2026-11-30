@@ -43,9 +43,8 @@ pub fn ring_for(duration: Duration) {
     // Opening the file waits on the disk, so it happens off the caller's thread.
     let _ = std::thread::Builder::new().name("ring".into()).spawn(move || {
         let custom = crate::ring_sound::current();
-        let playing_custom = custom.is_some_and(|path| play_file(&path, generation));
-        if !playing_custom && GENERATION.load(Ordering::SeqCst) == generation {
-            play_default();
+        if !custom.is_some_and(|path| play_file(&path, generation)) {
+            fall_back(generation);
         }
         std::thread::sleep(duration);
         if GENERATION.load(Ordering::SeqCst) == generation {
@@ -63,16 +62,17 @@ pub fn stop_ringing() {
 /// if it fails later (an unplayable file), the default sound takes over.
 fn play_file(path: &Path, generation: u64) -> bool {
     let started = (|| -> windows::core::Result<MediaPlayer> {
-        let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path))?.get()?;
+        let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path.as_os_str()))?.join()?;
         let player = MediaPlayer::new()?;
         player.SetAudioCategory(MediaPlayerAudioCategory::Alerts)?;
         player.SetIsLoopingEnabled(true)?;
         player.MediaFailed(&TypedEventHandler::new(move |_, _| {
-            if GENERATION.load(Ordering::SeqCst) == generation {
+            // Closing the player inside its own event could wait on itself,
+            // so the switch happens on another thread.
+            let _ = std::thread::Builder::new().name("ring-fallback".into()).spawn(move || {
                 tracing::warn!("the ring sound won't play; ringing with the default");
-                close_player();
-                play_default();
-            }
+                fall_back(generation);
+            });
             Ok(())
         }))?;
         player.SetSource(&MediaSource::CreateFromStorageFile(&file)?)?;
@@ -102,6 +102,22 @@ fn play_file(path: &Path, generation: u64) -> bool {
     true
 }
 
+/// Rings with the default sound instead of a picked one, unless the ring
+/// already stopped. Holds the player's lock throughout: [`stop_sounds`]
+/// takes it before silencing, so a stop can't slip in before the default
+/// starts and leave it looping.
+fn fall_back(generation: u64) {
+    let mut slot = PLAYER.lock().unwrap_or_else(|e| e.into_inner());
+    if GENERATION.load(Ordering::SeqCst) != generation {
+        return;
+    }
+    if let Some(player) = slot.take() {
+        let _ = player.Pause();
+        let _ = player.Close();
+    }
+    play_default();
+}
+
 /// The Windows alarm sound, or a plain system sound where that's missing.
 fn play_default() {
     let played = ["Notification.Looping.Alarm", "SystemExclamation"].iter().any(|alias| {
@@ -114,15 +130,12 @@ fn play_default() {
     }
 }
 
-fn close_player() {
-    if let Some(player) = PLAYER.lock().unwrap_or_else(|e| e.into_inner()).take() {
+fn stop_sounds() {
+    let mut slot = PLAYER.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(player) = slot.take() {
         let _ = player.Pause();
         let _ = player.Close();
     }
-}
-
-fn stop_sounds() {
-    close_player();
     // SAFETY: a null sound stops whatever this process is playing.
     unsafe {
         let _ = PlaySoundW(PCWSTR::null(), None, SND_FLAGS(0));

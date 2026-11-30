@@ -2469,11 +2469,12 @@ Item {
                         // What plays when a phone rings this PC to find it.
                         ListRow {
                             width: parent.width
+                            stackBelow: true
                             iconPath: Icons.ring
                             title: qsTr("Ring sound")
                             newKey: "ring-sound"
                             description: Preferences.ringSoundName.length === 0
-                                ? qsTr("Plays when a phone rings this PC. Default sound.")
+                                ? qsTr("The default sound plays when a phone rings this PC.")
                                 : Preferences.ringSoundMissing
                                 ? qsTr("Can't find %1, so the default sound plays.").arg(Preferences.ringSoundName)
                                 : qsTr("Plays %1 when a phone rings this PC.").arg(Preferences.ringSoundName)

@@ -82,7 +82,12 @@ fn spawn_alarm_player(wav_path: &Path) -> Option<Child> {
                 .stderr(Stdio::null())
                 .spawn()
         })
-        .or_else(|_| {
+        .or_else(|e| {
+            // aplay plays any file it can't read as raw samples, so a
+            // compressed sound would come out as noise.
+            if !is_wav(wav_path) {
+                return Err(e);
+            }
             Command::new("aplay")
                 .args(["-q", path_str.as_ref()])
                 .stdin(Stdio::null())
@@ -99,6 +104,10 @@ fn spawn_alarm_player(wav_path: &Path) -> Option<Child> {
                 .spawn()
         })
         .ok()
+}
+
+fn is_wav(path: &Path) -> bool {
+    path.extension().and_then(|ext| ext.to_str()).is_some_and(|ext| ext.eq_ignore_ascii_case("wav"))
 }
 
 fn kill_active_child() {
@@ -305,6 +314,14 @@ mod tests {
             .map(|c| i16::from_le_bytes([c[0], c[1]]))
             .any(|s| s.unsigned_abs() > 10_000);
         assert!(non_zero, "synthesized alarm waveform should be audible");
+    }
+
+    #[test]
+    fn only_wav_files_go_to_aplay() {
+        assert!(is_wav(Path::new("/tmp/find-pc-alarm.wav")));
+        assert!(is_wav(Path::new("/home/me/Bell.WAV")));
+        assert!(!is_wav(Path::new("/home/me/bell.ogg")));
+        assert!(!is_wav(Path::new("/home/me/bell")));
     }
 
     #[test]

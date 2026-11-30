@@ -1379,7 +1379,8 @@ impl qobject::Preferences {
     }
 
     pub fn ring_sound_patterns(&self) -> QString {
-        let patterns: Vec<String> = crate::ring_sound::EXTENSIONS.iter().map(|ext| format!("*.{ext}")).collect();
+        let patterns: Vec<String> =
+            crate::ring_sound::EXTENSIONS.iter().map(|ext| format!("*.{ext}")).collect();
         QString::from(&patterns.join(" "))
     }
 
