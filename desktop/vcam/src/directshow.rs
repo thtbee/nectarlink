@@ -93,8 +93,10 @@ impl CaptureReader {
         // Both advertised widths are multiples of four, so rows need no padding.
         let width = width as usize;
         for (src, dst) in self.bgrx.chunks_exact(width * 4).rev().zip(output.chunks_exact_mut(width * 3)) {
-            for (pixel, bgr) in src.chunks_exact(4).zip(dst.chunks_exact_mut(3)) {
-                bgr.copy_from_slice(&pixel[..3]);
+            let (pixels, _) = src.as_chunks::<4>();
+            let (bgr_pixels, _) = dst.as_chunks_mut::<3>();
+            for (&[blue, green, red, _], output_pixel) in pixels.iter().zip(bgr_pixels) {
+                *output_pixel = [blue, green, red];
             }
         }
     }
