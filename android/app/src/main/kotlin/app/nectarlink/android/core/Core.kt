@@ -78,6 +78,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -335,15 +336,28 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
     private val reconnect = ReconnectPolicy(this.context)
     private var lastNetwork: String? = null
+
+    /** What [applyDialing] last found. Written on [dialing]. */
+    @Volatile private var links = LocalLinks.UNKNOWN
+
+    /** The mDNS addresses the running node was given, or null for a node not told yet. */
+    @Volatile private var mdnsTold: List<String>? = null
     private var giveUpCheck: Job? = null
 
-    private val network: NetworkMonitor = NetworkMonitor(this.context) {
+    /** Whether the phone's own network changed since the last settled burst, not just its tethering. */
+    private val defaultNetworkChanged = AtomicBoolean(false)
+
+    private val network: NetworkMonitor = NetworkMonitor(this.context) { defaultNetwork ->
+        if (defaultNetwork) defaultNetworkChanged.set(true)
         // Network callbacks come in bursts; tell the core once they settle.
         networkChange?.cancel()
         networkChange = scope.launch {
             delay(150)
-            withContext(dialing) { applyDialing() }
-            if (lastSignal.wifiBars != null || _state.value.awayMode) {
+            val rechecked = withContext(dialing) { applyDialing() }
+            // Tethering alone is handled: applyDialing asked the core to look
+            // again if its addresses changed.
+            if (!defaultNetworkChanged.getAndSet(false)) return@launch
+            if (!rechecked && (lastSignal.wifiBars != null || _state.value.awayMode)) {
                 node?.networkChanged()
             }
             // A new Wi-Fi network turns wireless debugging off; Elevated turns it back on.
@@ -519,6 +533,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 node = started
                 isRunning = true
             }
+            mdnsTold = null
             val interactive = context.getSystemService(android.os.PowerManager::class.java)?.isInteractive != false
             screenInteractive = interactive
             if (!interactive) {
@@ -1805,12 +1820,28 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /**
-     * Tells the core whether to dial PCs: only with Wi-Fi, Ethernet, USB or a
-     * VPN, and then only as Known networks only and Stop looking after allow.
-     * Runs on [dialing].
+     * Tells the core whether to dial PCs: only with Wi-Fi, Ethernet, USB, a
+     * VPN or the phone's own hotspot or tethering, and then only as Known
+     * networks only and Stop looking after allow. Returns whether it asked
+     * the core to look at the network again. Runs on [dialing].
      */
-    private fun applyDialing() {
-        val local = network.hasLocalNetwork()
+    private fun applyDialing(): Boolean {
+        val previous = links
+        val current = network.links()
+        links = current
+        val local = current.local
+        val node = node
+        if (node != null && current.mdnsAddresses != mdnsTold) {
+            runCatching { node.setLanAddresses(current.mdnsAddresses) }
+            mdnsTold = current.mdnsAddresses
+        }
+        // A hotspot or tethering that started or stopped changes no default
+        // network, but iroh still has to pick up (or drop) its address.
+        val recheck = node != null && current.mdnsAddresses != previous.mdnsAddresses
+        if (recheck) scope.launch { runCatching { node.networkChanged() } }
+        // Known networks only judges the network the phone is on. With only
+        // mobile data that's none, so a PC on the hotspot or cable is always
+        // allowed, as over a USB link. Sharing Wi-Fi, the Wi-Fi is judged.
         val id = reconnect.currentNetwork()
         if (id != lastNetwork) {
             // Somewhere else now: worth trying again, with the wait from the start.
@@ -1827,6 +1858,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
         _state.update { it.copy(hasNetwork = local, dialingPause = pause) }
         reviewDialing()
+        return recheck
     }
 
     /** Counts how long no PC has been reachable, and stops looking once it's been too long. Runs on [dialing]. */

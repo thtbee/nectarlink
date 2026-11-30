@@ -1562,6 +1562,18 @@ pub fn note_running_version(data_dir: &Path) -> Option<String> {
     previous.filter(|p| is_newer(current, p))
 }
 
+/// A version's release line, its major and minor numbers: `0.1.6-nightly.14`
+/// is `(0, 1)`. Every nightly and patch of a line shares it.
+pub fn release_line(version: &str) -> Option<(u64, u64)> {
+    let mut parts = version.trim().split(['.', '-', '+']);
+    Some((parts.next()?.parse().ok()?, parts.next()?.parse().ok()?))
+}
+
+/// Whether an update from `previous` to `current` reached a new release line.
+pub fn new_release_line(previous: &str, current: &str) -> bool {
+    release_line(previous) != release_line(current)
+}
+
 /// Just updated: says so, and when the window was asked for, brings it to
 /// the front. Started from the background, Windows would otherwise leave
 /// the new window behind whatever the user has open.
@@ -1629,6 +1641,16 @@ impl Clone for Release {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_release_line_is_major_and_minor() {
+        assert_eq!(super::release_line("0.1.6-nightly.14"), Some((0, 1)));
+        assert_eq!(super::release_line("0.2.0"), Some((0, 2)));
+        assert_eq!(super::release_line("1.0.0-nightly.3+canary.abc"), Some((1, 0)));
+        assert_eq!(super::release_line("junk"), None);
+        assert!(!super::new_release_line("0.1.6-nightly.13", "0.1.6-nightly.14"));
+        assert!(!super::new_release_line("0.1.5", "0.1.6"));
+        assert!(super::new_release_line("0.1.9", "0.2.0-nightly.1"));
+    }
 
     #[test]
     fn notes_only_open_on_the_projects_page() {
