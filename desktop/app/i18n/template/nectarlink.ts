@@ -4368,6 +4368,11 @@
     </message>
     <message>
         <location filename="../rust_strings.h" line="286"/>
+        <source>Couldn&apos;t copy %1 of %2 file(s).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../rust_strings.h" line="286"/>
         <source>Couldn&apos;t read the folder on the phone. Check that it&apos;s connected.</source>
         <translation type="unfinished"></translation>
     </message>

@@ -134,7 +134,9 @@ Uploads a file of `size` bytes to `path`. Like `files` ([files](files.md) §3),
 writes are staged by `(peer, id, path, size)` so an interrupted upload retried
 with the same `id` resumes from `have` bytes. Once all `size` bytes arrive, the
 phone atomically commits the file to `path` (applying `modified` if given) and
-sends `storage.write.done`.
+sends `storage.write.done`. Its `modified` is the date the file has now, the one
+`storage.list` will show. That can differ from the one asked for: a folder picked
+through Android's file picker can't take a date, and some phones refuse to set one.
 
 ## 5. Security and privacy
 

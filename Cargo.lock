@@ -2558,6 +2558,7 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "unicode-normalization",
  "vigem-client",
  "wayland-client",
  "wayland-protocols",
