@@ -681,6 +681,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Received files open on the Mac.** Opening a received file or a recording tried Windows'
+  Explorer on macOS; it now uses `open`. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#809](https://github.com/thtbee/nectarlink/pull/809)).
 - **Now playing's Output button switches the app that plays.** It opened Android's switcher for
   NectarLink's own sound, so picking a speaker didn't move the music, it couldn't switch back, and its
   slider did nothing. It now opens the switcher for the player shown.
