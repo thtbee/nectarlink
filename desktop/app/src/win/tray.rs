@@ -4,7 +4,8 @@
 //! theme/animation setting changes.
 //!
 //! Everything runs on the Qt GUI thread: the hidden window is created there,
-//! and Qt's event loop dispatches its messages.
+//! and Qt's event loop dispatches its messages. The one exception is the
+//! low-level mouse hook for the wheel and the flyout, in `tray_hook`.
 
 use std::{
     cell::{Cell, RefCell},
@@ -40,26 +41,26 @@ use windows::{
                 SHQueryUserNotificationState, Shell_NotifyIconGetRect, Shell_NotifyIconW,
             },
             WindowsAndMessaging::{
-                AppendMenuW, BringWindowToTop, CallNextHookEx, CreateIconIndirect, CreatePopupMenu,
-                CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyMenu, DestroyWindow,
-                EVENT_SYSTEM_FOREGROUND, GW_HWNDNEXT, GWL_EXSTYLE, GetClassNameW, GetCursorPos,
-                GetForegroundWindow, GetSystemMetrics, GetTopWindow, GetWindow, GetWindowLongW,
-                GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, HC_ACTION, HHOOK, HICON, HMENU,
-                HWND_TOPMOST, ICONINFO, IsIconic, IsWindow, IsWindowVisible, KillTimer, MF_GRAYED,
-                MF_SEPARATOR, MF_STRING, MSLLHOOKSTRUCT, PostMessageW, RegisterClassExW,
-                RegisterWindowMessageW, SM_CXSMICON, SW_RESTORE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-                SendMessageW, SetForegroundWindow, SetTimer, SetWindowLongW, SetWindowPos, SetWindowsHookExW,
-                ShowWindow, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx,
-                UnhookWindowsHookEx, WH_MOUSE_LL, WINDOW_EX_STYLE, WINEVENT_OUTOFCONTEXT,
-                WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CONTEXTMENU, WM_HOTKEY, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN,
-                WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NULL, WM_POWERBROADCAST,
-                WM_RBUTTONDOWN, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-                WS_EX_TOPMOST, WS_POPUP,
+                AppendMenuW, BringWindowToTop, CreateIconIndirect, CreatePopupMenu, CreateWindowExW,
+                DefWindowProcW, DestroyIcon, DestroyMenu, DestroyWindow, EVENT_SYSTEM_FOREGROUND,
+                GW_HWNDNEXT, GWL_EXSTYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetSystemMetrics,
+                GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
+                GetWindowThreadProcessId, HICON, HMENU, HWND_TOPMOST, ICONINFO, IsIconic, IsWindow,
+                IsWindowVisible, KillTimer, MF_GRAYED, MF_SEPARATOR, MF_STRING, PostMessageW,
+                RegisterClassExW, RegisterWindowMessageW, SM_CXSMICON, SW_RESTORE, SWP_NOACTIVATE,
+                SWP_NOMOVE, SWP_NOSIZE, SendMessageW, SetForegroundWindow, SetTimer, SetWindowLongW,
+                SetWindowPos, ShowWindow, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx,
+                WINDOW_EX_STYLE, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CONTEXTMENU,
+                WM_HOTKEY, WM_LBUTTONDBLCLK, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NULL, WM_POWERBROADCAST,
+                WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+                WS_POPUP,
             },
         },
     },
     core::{GUID, PCWSTR, w},
 };
+
+use super::tray_hook;
 
 /// What the user or the system asked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,8 +117,8 @@ pub struct MenuLabels {
 const CALLBACK_MESSAGE: u32 = WM_APP + 1;
 const WM_UPDATE_HOTKEYS: u32 = WM_APP + 2;
 const WM_UPDATE_TRAY_MODE: u32 = WM_APP + 3;
-const WM_TRAY_WHEEL: u32 = WM_APP + 4;
-const WM_FLYOUT_DISMISS: u32 = WM_APP + 5;
+pub(super) const WM_TRAY_WHEEL: u32 = WM_APP + 4;
+pub(super) const WM_FLYOUT_DISMISS: u32 = WM_APP + 5;
 const WM_PASTE_MSG: u32 = 0x0302;
 const TIMER_MOUSE_HOOK: usize = 1;
 const HOTKEY_PHOTO_ID: i32 = 101;
@@ -158,7 +159,6 @@ thread_local! {
     static TOOLTIP: RefCell<String> = const { RefCell::new(String::new()) };
     static ICON: Cell<HICON> = Cell::new(HICON::default());
     static FG_HOOK: Cell<HWINEVENTHOOK> = Cell::new(HWINEVENTHOOK::default());
-    static MOUSE_HOOK: Cell<HHOOK> = Cell::new(HHOOK::default());
     static WATCH_WHEEL: Cell<bool> = const { Cell::new(false) };
     static WATCH_FLYOUT_OUTSIDE: Cell<bool> = const { Cell::new(false) };
     static WHEEL_ACCUM: Cell<i32> = const { Cell::new(0) };
@@ -402,15 +402,6 @@ pub fn is_fullscreen_app_active() -> bool {
     }
 }
 
-fn point_in_rect(pt: POINT, r: RECT) -> bool {
-    r.right > r.left
-        && r.bottom > r.top
-        && pt.x >= r.left
-        && pt.x < r.right
-        && pt.y >= r.top
-        && pt.y < r.bottom
-}
-
 fn query_icon_rect(hwnd: HWND) -> Option<RECT> {
     let id = NOTIFYICONIDENTIFIER {
         cbSize: std::mem::size_of::<NOTIFYICONIDENTIFIER>() as u32,
@@ -433,6 +424,7 @@ fn refresh_icon_rect(hwnd: HWND, fallback_pt: Option<POINT>) -> Option<RECT> {
         Some(RECT { left: pt.x - 12, top: pt.y - 12, right: pt.x + 12, bottom: pt.y + 12 })
     })?;
     ICON_RECT.with(|r| r.set(rect));
+    sync_mouse_hook();
     Some(rect)
 }
 
@@ -503,40 +495,26 @@ pub fn activate_flyout_window(title: &str) {
     set_flyout_watching(!activated);
 }
 
-fn ensure_mouse_hook() {
-    MOUSE_HOOK.with(|slot| {
-        if !slot.get().is_invalid() {
-            return;
-        }
-        // SAFETY: Low-level mouse hook runs on the GUI thread message loop.
-        if let Ok(hook) = unsafe { SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook_proc), None, 0) } {
-            slot.set(hook);
-        }
+/// Tells the hook thread what to watch. It hooks the mouse only while
+/// something is.
+fn sync_mouse_hook() {
+    tray_hook::set(tray_hook::Watch {
+        wheel: WATCH_WHEEL.with(Cell::get),
+        outside: WATCH_FLYOUT_OUTSIDE.with(Cell::get),
+        icon: ICON_RECT.with(Cell::get),
+        flyout: FLYOUT_RECT.with(Cell::get),
     });
 }
 
 fn maybe_unhook_mouse(hwnd: HWND) {
-    if WATCH_WHEEL.with(Cell::get) || WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
-        return;
-    }
-    uninstall_mouse_hook(hwnd);
-}
-
-fn uninstall_mouse_hook(hwnd: HWND) {
-    WATCH_WHEEL.with(|w| w.set(false));
-    WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
-    WHEEL_ACCUM.with(|a| a.set(0));
-    if !hwnd.0.is_null() {
-        // SAFETY: `hwnd` is our tray window.
-        let _ = unsafe { KillTimer(Some(hwnd), TIMER_MOUSE_HOOK) };
-    }
-    MOUSE_HOOK.with(|slot| {
-        let hook = slot.replace(HHOOK::default());
-        if !hook.is_invalid() {
-            // SAFETY: `hook` was returned by `SetWindowsHookExW`.
-            let _ = unsafe { UnhookWindowsHookEx(hook) };
+    if !WATCH_WHEEL.with(Cell::get) && !WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
+        WHEEL_ACCUM.with(|a| a.set(0));
+        if !hwnd.0.is_null() {
+            // SAFETY: `hwnd` is our tray window.
+            let _ = unsafe { KillTimer(Some(hwnd), TIMER_MOUSE_HOOK) };
         }
-    });
+    }
+    sync_mouse_hook();
 }
 
 /// Enables or disables watching for clicks outside an unactivated media flyout.
@@ -548,7 +526,7 @@ pub fn set_flyout_watching(watching: bool) {
         if raw != 0 {
             let _ = refresh_icon_rect(hwnd, None);
         }
-        ensure_mouse_hook();
+        sync_mouse_hook();
     } else {
         maybe_unhook_mouse(hwnd);
     }
@@ -578,51 +556,6 @@ pub fn set_wheel_enabled(on: bool) {
             }
         }
     }
-}
-
-unsafe extern "system" fn mouse_hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code == HC_ACTION as i32 {
-        let msg = wparam.0 as u32;
-        // SAFETY: For `HC_ACTION` on `WH_MOUSE_LL`, `lparam` points to `MSLLHOOKSTRUCT`.
-        let info = unsafe { &*(lparam.0 as *const MSLLHOOKSTRUCT) };
-        let pt = info.pt;
-        if msg == WM_MOUSEWHEEL && WATCH_WHEEL.with(Cell::get) {
-            let icon = ICON_RECT.with(Cell::get);
-            if point_in_rect(pt, icon) {
-                let delta = i32::from((info.mouseData >> 16) as i16);
-                let raw = TRAY_HWND.load(Ordering::Acquire);
-                if raw != 0 {
-                    // SAFETY: Posts the wheel delta back to our tray window without blocking the hook.
-                    unsafe {
-                        let _ = PostMessageW(
-                            Some(HWND(raw as *mut _)),
-                            WM_TRAY_WHEEL,
-                            WPARAM(delta as isize as usize),
-                            LPARAM(0),
-                        );
-                    }
-                }
-                return LRESULT(1);
-            }
-        } else if matches!(msg, WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN)
-            && WATCH_FLYOUT_OUTSIDE.with(Cell::get)
-        {
-            let flyout = FLYOUT_RECT.with(Cell::get);
-            let icon = ICON_RECT.with(Cell::get);
-            if !point_in_rect(pt, flyout) && !point_in_rect(pt, icon) {
-                let raw = TRAY_HWND.load(Ordering::Acquire);
-                if raw != 0 {
-                    // SAFETY: Posts a dismiss request to our tray window without blocking the hook.
-                    unsafe {
-                        let _ =
-                            PostMessageW(Some(HWND(raw as *mut _)), WM_FLYOUT_DISMISS, WPARAM(0), LPARAM(0));
-                    }
-                }
-            }
-        }
-    }
-    // SAFETY: Passes unhandled events along the hook chain.
-    unsafe { CallNextHookEx(None, code, wparam, lparam) }
 }
 
 /// Parses a hotkey string such as `"Ctrl+Alt+C"`, `"Ctrl+Alt+Space"` or `"Ctrl+Shift+F9"` into
@@ -792,6 +725,7 @@ impl Tray {
                 WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
             );
             FG_HOOK.with(|h| h.set(hook));
+            tray_hook::start(hwnd);
             record_foreground_window();
             apply_hotkeys_on_window(hwnd);
             hwnd
@@ -823,7 +757,10 @@ impl Tray {
 impl Drop for Tray {
     fn drop(&mut self) {
         TRAY_HWND.store(0, Ordering::Release);
-        uninstall_mouse_hook(self.hwnd);
+        WATCH_WHEEL.with(|w| w.set(false));
+        WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
+        WHEEL_ACCUM.with(|a| a.set(0));
+        tray_hook::stop();
         let data = icon_data(self.hwnd);
         // SAFETY: removing our own icon, hotkeys, event hook, and destroying our own window/icon.
         unsafe {
@@ -1086,7 +1023,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                         if !WATCH_WHEEL.with(Cell::get) {
                             let _ = refresh_icon_rect(hwnd, Some(pt));
                             WATCH_WHEEL.with(|w| w.set(true));
-                            ensure_mouse_hook();
+                            sync_mouse_hook();
                         }
                         // SAFETY: `hwnd` is our tray window on this thread.
                         unsafe {
@@ -1155,7 +1092,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 let mut cur = POINT::default();
                 // SAFETY: `cur` is a live stack POINT.
                 let inside = unsafe { GetCursorPos(&mut cur) }.is_ok()
-                    && point_in_rect(cur, ICON_RECT.with(Cell::get));
+                    && tray_hook::point_in_rect(cur, ICON_RECT.with(Cell::get));
                 if !inside || !WHEEL_ENABLED.load(Ordering::Acquire) {
                     WATCH_WHEEL.with(|w| w.set(false));
                     WHEEL_ACCUM.with(|a| a.set(0));
