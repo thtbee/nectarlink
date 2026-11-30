@@ -57,6 +57,11 @@ pub struct DxgiScreenCapture {
     /// Counts the frames copied into `texture`, so the pointer is only drawn
     /// again when the picture or the pointer changed.
     frame_serial: u64,
+    /// Whether duplication reports the pointer as its own shape on this
+    /// monitor, from the last frame that said (None until one has). When the
+    /// pointer is drawn into the picture itself (a software pointer) it says
+    /// false, and drawing another would show it twice.
+    dxgi_pointer_visible: Option<bool>,
     pointer: PointerOverlay,
 }
 
@@ -162,6 +167,7 @@ impl DxgiScreenCapture {
                                 texture_desc: None,
                                 has_frame: false,
                                 frame_serial: 0,
+                                dxgi_pointer_visible: None,
                                 pointer: PointerOverlay::default(),
                             });
                         }
@@ -202,6 +208,10 @@ impl DxgiScreenCapture {
         let acquired = unsafe { self.duplication.AcquireNextFrame(0, &mut frame_info, &mut resource) };
         match acquired {
             Ok(()) => {
+                // Pointer details come only with frames where the mouse changed.
+                if frame_info.LastMouseUpdateTime != 0 {
+                    self.dxgi_pointer_visible = Some(frame_info.PointerPosition.Visible.as_bool());
+                }
                 let copy_result = (|| -> windows::core::Result<()> {
                     if frame_info.LastPresentTime == 0 {
                         return Ok(());
@@ -256,10 +266,20 @@ impl DxgiScreenCapture {
     fn frame_with_pointer(&mut self) -> Option<&ID3D11Texture2D> {
         let frame = self.texture.as_ref().filter(|_| self.has_frame)?;
         let desc = self.texture_desc?;
+        if !should_draw_pointer(self.dxgi_pointer_visible) {
+            return Some(frame);
+        }
         let drawn =
             self.pointer.compose(&self.device, &self.context, frame, desc, self.area, self.frame_serial);
         if drawn { self.pointer.texture.as_ref() } else { Some(frame) }
     }
+}
+
+/// Whether to draw the pointer, given what duplication last said about it:
+/// not when it reported the pointer hidden as a shape, which means it's on
+/// another monitor or already in the picture.
+fn should_draw_pointer(dxgi_pointer_visible: Option<bool>) -> bool {
+    dxgi_pointer_visible != Some(false)
 }
 
 /// A GDI-compatible copy of the captured frame that the pointer is drawn on.
@@ -637,6 +657,15 @@ mod tests {
     use super::*;
 
     const MAIN: RECT = RECT { left: 0, top: 0, right: 1920, bottom: 1080 };
+
+    #[test]
+    fn a_pointer_already_in_the_picture_isnt_drawn_again() {
+        // Nothing reported yet: draw it.
+        assert!(should_draw_pointer(None));
+        assert!(should_draw_pointer(Some(true)));
+        // Reported hidden as a shape: elsewhere or already in the picture.
+        assert!(!should_draw_pointer(Some(false)));
+    }
 
     #[test]
     fn pointer_on_the_main_screen() {
