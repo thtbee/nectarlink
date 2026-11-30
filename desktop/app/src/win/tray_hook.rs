@@ -190,7 +190,7 @@ fn sync() {
         // whole program; this thread removes it before it ends.
         match unsafe { SetWindowsHookExW(WH_MOUSE_LL, Some(hook_proc), None, 0) } {
             Ok(hook) => HOOK.with(|h| h.set(hook)),
-            Err(e) => tracing::warn!("can't hook the mouse for the tray icon: {e}"),
+            Err(e) => tracing::warn!(error = %e, "can't hook the mouse for the tray icon"),
         }
     }
 }
