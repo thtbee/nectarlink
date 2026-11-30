@@ -1646,10 +1646,14 @@ private fun CompanionWakeAccess(
         val triggerAssociate = {
             val activity = context.findActivity()
             if (activity != null) {
+                val core = (context.applicationContext as app.nectarlink.android.NectarlinkApplication).core
+                // The PC broadcasts its beacon only while a phone asks for it.
+                core.wantBeaconForSetup()
                 PcCompanion.requestAssociation(
                     activity = activity,
                     pcName = primaryPc?.name ?: "PC",
                     pcDeviceId = primaryPc?.id,
+                    beaconFrames = primaryPc?.let { core.peerBeaconFrames(it.id) }.orEmpty(),
                     onResult = { onAccessChanged() },
                     onLauncherFallback = { sender ->
                         runCatching {

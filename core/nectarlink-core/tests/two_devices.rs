@@ -9657,3 +9657,53 @@ async fn a_bluetooth_link_from_an_unpaired_pc_goes_nowhere() {
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }
+
+/// Waits up to 10 s for `check` to hold.
+async fn until(what: &str, mut check: impl FnMut() -> bool) {
+    for _ in 0..200 {
+        if check() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("timed out waiting for {what}");
+}
+
+/// The PC's Bluetooth beacon: only while a paired phone asks for it, in a form
+/// only paired phones recognise, and with a new secret once a phone is removed.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_beacon_is_for_paired_phones_that_ask_for_it() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut quiet = device_with("Quiet", DeviceKind::Phone, &[]).await;
+    pair_qr(&mut pc, &mut quiet).await;
+    let pc_id = pc.node.device_id();
+    let quiet_id = quiet.node.device_id();
+
+    // This phone takes the secret but doesn't ask for the beacon: none.
+    until("the quiet phone's secret", || !quiet.node.peer_beacon_frames(pc_id).is_empty()).await;
+    assert_eq!(pc.node.beacon_frame(), None);
+
+    let mut waker = device_with("Waker", DeviceKind::Phone, &[nectarlink_core::beacon::WAKE]).await;
+    pair_qr(&mut pc, &mut waker).await;
+    let waker_id = waker.node.device_id();
+    until("the PC knows the phone wants it", || pc.node.peer_offers(waker_id, nectarlink_core::beacon::WAKE))
+        .await;
+    let frame = pc.node.beacon_frame().expect("a phone asks for it");
+    assert_eq!(&frame[..5], nectarlink_core::beacon::MAGIC);
+    // Nothing of the PC's device ID is in it.
+    assert!(!frame.windows(4).any(|w| pc_id.as_bytes().windows(4).any(|id| id == w)));
+    // Both phones recognise it.
+    until("the waker's secret", || waker.node.peer_beacon_frames(pc_id).contains(&frame)).await;
+    assert!(quiet.node.peer_beacon_frames(pc_id).contains(&frame));
+
+    // The quiet phone is removed: a new secret, which only the waker gets.
+    with_timeout("unpair", pc.node.unpair(quiet_id)).await.unwrap();
+    let renewed = pc.node.beacon_frame().expect("the waker still asks for it");
+    assert_ne!(renewed, frame);
+    until("the waker's new secret", || waker.node.peer_beacon_frames(pc_id).contains(&renewed)).await;
+    until("the removed phone forgets", || quiet.node.peer_beacon_frames(pc_id).is_empty()).await;
+
+    // With the last phone that asked removed, it stops.
+    with_timeout("unpair", pc.node.unpair(waker_id)).await.unwrap();
+    assert_eq!(pc.node.beacon_frame(), None);
+}

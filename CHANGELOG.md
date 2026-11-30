@@ -706,6 +706,10 @@ change things that need a step from you, and its notes say so.
   automatically** off, the task installs nothing and **Update** asks for an administrator. However
   it's started, the task only installs an official build for the PC's channel that is newer than
   the one installed.
+- **The PC's Bluetooth beacon is only on when a phone needs it, and no longer identifies the PC.**
+  It's broadcast while a paired phone has **Wake when PC is nearby** set up, and what it carries
+  changes every 15 minutes, so only your paired phones recognise it. Setting it up again needs this
+  version on the phone.
 - **The dial pad's Call with options stay inside the card.** With two SIMs and WhatsApp, the last
   option ran past the card's edge; they now wrap onto another line when they don't fit.
 - **Two fewer things wake the phone for nothing.** Pause for banking apps, while it waits for its

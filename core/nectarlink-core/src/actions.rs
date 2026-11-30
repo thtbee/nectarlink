@@ -420,7 +420,7 @@ pub(crate) async fn task_notify(
     }
 }
 
-/// Handles `pc.power`, `pc.wake_info`, `link.open`, and `task.notify`. Returns false for other types.
+/// Handles `pc.power`, `pc.wake_info`, `pc.beacon_key`, `link.open`, and `task.notify`. Returns false for other types.
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
     let peer = session.peer;
     let reply = match env.t.as_str() {
@@ -437,6 +437,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 tracing::warn!(peer = %peer.short(), error = %e, "couldn't store wake info");
             }
             shared.emit(NodeEvent::WakeInfoChanged { device: peer, can_wake });
+            return Ok(true);
+        }
+        crate::beacon::KEY_MSG => {
+            crate::beacon::receive_key(shared, &peer, env)?;
             return Ok(true);
         }
         types::PC_POWER => {

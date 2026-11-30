@@ -80,6 +80,7 @@ Turn either setting off in **Settings › Updates** on the PC, or **Settings ›
 | **Voice typing** | Android's speech recognizer on your phone, which may send what you say to its provider (usually Google) | Only while you tap or hold **Dictate** | Don't use **Dictate** |
 | **LocalSend discovery & transfer** | UDP multicast `224.0.0.167:53317` and HTTPS/HTTP TCP `53317` (local network only) | **Off** on both PC and Android | Toggle **Settings › Files & Sync › LocalSend on local network** (PC) or **Settings › Features & Data › LocalSend** (Android) |
 | **Local automation API (PC)** | Loopback HTTP on `127.0.0.1:53320` (never bound to LAN interfaces) | **Off** | Toggle **Settings › Connection & About › Local automation API** |
+| **Bluetooth beacon (PC)** | A Bluetooth LE broadcast (company ID `0xFFFF`) of `NCTR\x02` and an 8-byte tag. The tag is a keyed BLAKE3 hash of the current 15-minute window, keyed by a random secret the PC gives only to its paired phones, so it changes every 15 minutes and says nothing about the PC to anyone else. Removing a phone makes a new secret. | **On** only while a paired phone has **Wake when PC is nearby** set up or is setting it up, or a phone on 0.1.5 or older is paired (it may still rely on the beacon; this lasts one release) | Turn off **Wake when PC is nearby** on the phone, or Bluetooth on the PC |
 
 ## 5. Per-Device Feature Toggles and Explicit Consent Prompts
 

@@ -1486,6 +1486,31 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /**
+     * The Bluetooth beacon frames PC [pcId] may broadcast around now, for
+     * "Wake when PC is nearby" to look for; empty until that PC has given its
+     * beacon secret, which an older PC never does.
+     */
+    fun peerBeaconFrames(pcId: String): List<ByteArray> =
+        runCatching { node?.peerBeaconFrames(pcId) }.getOrNull().orEmpty()
+
+    /** Until when (elapsed realtime) this phone asks for its PCs' beacon while "Wake when PC is nearby" is set up. */
+    @Volatile private var beaconSetupUntilMs = 0L
+
+    /**
+     * Asks the PCs for their beacon for a few minutes, so Android can find one
+     * while "Wake when PC is nearby" is set up: a PC broadcasts only while a
+     * phone asks for it, and a phone asks for good once it's set up.
+     */
+    fun wantBeaconForSetup() {
+        beaconSetupUntilMs = android.os.SystemClock.elapsedRealtime() + BEACON_SETUP_MS
+        enqueueNotificationOp { it.updatePower(powerLevel(), capabilities(_state.value.notificationAccess)) }
+        scope.launch {
+            delay(BEACON_SETUP_MS + 1_000)
+            enqueueNotificationOp { it.updatePower(powerLevel(), capabilities(_state.value.notificationAccess)) }
+        }
+    }
+
+    /**
      * Lets [deviceId] open web links in this phone's browser, or not (on by default).
      * The core refuses its links while off.
      */
@@ -2604,6 +2629,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } else {
                 emptyList()
             }) +
+            // Wakes when a PC's Bluetooth beacon is near, or is being set up to: that PC broadcasts it then.
+            (if (PcCompanion.wantsBeacon(PcCompanion.isAssociated(context), beaconSetupUntilMs, android.os.SystemClock.elapsedRealtime())) {
+                listOf(BEACON_WAKE)
+            } else {
+                emptyList()
+            }) +
             (if (WebcamService.hasPermission(context)) listOf("camera.stream") else emptyList()) +
             (if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) listOf("camera.capture") else emptyList()) +
             (if (InputService.running || Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION)) {
@@ -3598,6 +3629,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
         /** The core's per-device switch for opening the links a device sends (`links`). */
         const val LINKS_TOGGLE = "links"
+
+        /** Offered while "Wake when PC is nearby" is set up (`nectarlink_core::beacon::WAKE`). */
+        const val BEACON_WAKE = "beacon.wake"
+
+        /** How long setting up "Wake when PC is nearby" asks for the beacon: long enough for Android's search. */
+        const val BEACON_SETUP_MS = 3 * 60_000L
         const val TAG = "Nectarlink"
         /** Longest name a device gives itself (the core keeps 64). */
         const val OWN_NAME_MAX = 64

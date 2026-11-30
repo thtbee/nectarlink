@@ -886,11 +886,11 @@ fn main() -> ExitCode {
             Err(error) => tracing::warn!(%error, "couldn't start phone unlock socket"),
         }
     }
-    // The node starts in the background, so wait for it: the beacon carries
-    // its device ID.
+    // The node starts in the background, so wait for it: it says whether a
+    // paired phone needs the beacon, and what it carries.
     core_host::spawn(async {
         if let Some(node) = core_host::wait_for_node().await {
-            win::ble_beacon::start(node.device_id());
+            win::ble_beacon::start(node.clone());
             win::bluetooth_link::start(node);
         }
     });
