@@ -58,8 +58,10 @@ pub fn stop_ringing() {
     stop_sounds();
 }
 
-/// Loops a sound file through Media Foundation. False when it can't start;
-/// if it fails later (an unplayable file), the default sound takes over.
+/// Loops a sound file through Media Foundation. False when it can't start,
+/// so the caller falls back (or the ring stopped meanwhile, and the fallback
+/// does nothing). If it fails later (an unplayable file), the default sound
+/// takes over.
 fn play_file(path: &Path, generation: u64) -> bool {
     let started = (|| -> windows::core::Result<MediaPlayer> {
         let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path.as_os_str()))?.join()?;
@@ -85,19 +87,20 @@ fn play_file(path: &Path, generation: u64) -> bool {
             return false;
         }
     };
+    {
+        let mut slot = PLAYER.lock().unwrap_or_else(|e| e.into_inner());
+        if GENERATION.load(Ordering::SeqCst) != generation {
+            // Stopped while the file opened.
+            let _ = player.Close();
+            return false;
+        }
+        // In place before it plays, so a stop or a failure finds it.
+        *slot = Some(player.clone());
+    }
+    // Not under the lock: a failure takes it to switch to the default.
     if let Err(e) = player.Play() {
         tracing::warn!(error = %e, "can't play the ring sound; ringing with the default");
-        let _ = player.Close();
         return false;
-    }
-    // Not held while playing starts: a failure closes the player under it.
-    let mut slot = PLAYER.lock().unwrap_or_else(|e| e.into_inner());
-    if GENERATION.load(Ordering::SeqCst) == generation {
-        *slot = Some(player);
-    } else {
-        // Stopped while the file opened.
-        let _ = player.Pause();
-        let _ = player.Close();
     }
     true
 }
@@ -139,5 +142,57 @@ fn stop_sounds() {
     // SAFETY: a null sound stops whatever this process is playing.
     unsafe {
         let _ = PlaySoundW(PCWSTR::null(), None, SND_FLAGS(0));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Instant;
+
+    use windows::Media::Playback::MediaPlaybackState;
+
+    use super::*;
+
+    /// Waits up to five seconds for `done`.
+    fn eventually(done: impl Fn() -> bool) -> bool {
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_secs(5) {
+            if done() {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        false
+    }
+
+    fn player_state() -> Option<MediaPlaybackState> {
+        let slot = PLAYER.lock().unwrap_or_else(|e| e.into_inner());
+        slot.as_ref().and_then(|player| player.PlaybackSession().ok()?.PlaybackState().ok())
+    }
+
+    // These make sound and need an audio device, so they run by hand:
+    // cargo test -p nectarlink-desktop win::sound -- --ignored --test-threads=1
+    #[test]
+    #[ignore = "plays a sound"]
+    fn a_picked_file_plays_and_stops() {
+        let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
+        assert!(play_file(Path::new(r"C:\Windows\Media\Alarm01.wav"), generation));
+        assert!(eventually(|| player_state() == Some(MediaPlaybackState::Playing)));
+        stop_ringing();
+        assert!(player_state().is_none());
+    }
+
+    #[test]
+    #[ignore = "plays a sound"]
+    fn a_file_that_wont_play_falls_back_to_the_default() {
+        let dir = tempfile::tempdir().unwrap();
+        let broken = dir.path().join("broken.mp3");
+        std::fs::write(&broken, b"not a sound at all").unwrap();
+        let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
+        if play_file(&broken, generation) {
+            // Media Foundation finds out while it plays; the fallback drops the player.
+            assert!(eventually(|| PLAYER.lock().unwrap_or_else(|e| e.into_inner()).is_none()));
+        }
+        stop_ringing();
     }
 }
