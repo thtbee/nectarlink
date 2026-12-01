@@ -86,6 +86,13 @@ object InputServer {
     @Volatile private var wokenForWindows = false
     private var lastWokenForWindows = 0L
     private const val WAKE_SETTLE_MS = 2_000L
+    /** How long input to a window waits for the phone to wake for it. */
+    private const val INPUT_WAKE_WAIT_MS = 500L
+    private const val INPUT_WAKE_POLL_MS = 20L
+    /** When input last waited for a wake that didn't take. */
+    @Volatile private var lastInputWakeMissed = 0L
+    /** Use of the phone's own screen, while it's woken for windows (#528). */
+    private val phoneScreenActivity by lazy { UserActivity.forDisplay(android.view.Display.DEFAULT_DISPLAY) }
     @Volatile private var savedBrightness: Int? = null
 
     /** The only fixed shell commands the app may run through the helper. */
@@ -919,7 +926,18 @@ object InputServer {
         val pkg = parts.getOrNull(6)?.takeIf { it == "-" || PACKAGE.matches(it) } ?: return
         val codec = parts.getOrNull(7)?.takeIf { it in setOf("h264", "h265", "av1") } ?: "h264"
         if (width !in 16..4096 || height !in 16..4096 || dpi !in 72..1000) return
-        val window = AppDisplay(width, height, dpi, bitrate.coerceIn(500_000, 40_000_000), fps.coerceIn(1, 120), codec, ::wakeForWindow)
+        val window = AppDisplay(
+            width,
+            height,
+            dpi,
+            bitrate.coerceIn(500_000, 40_000_000),
+            fps.coerceIn(1, 120),
+            codec,
+            wakePhone = ::wakeForWindow,
+            sleepsWithPhone = WindowWake.sleepsWithPhone,
+            wokenForWindows = { wokenForWindows },
+            keepPhoneActive = ::keepPhoneActiveForWindows,
+        )
         windows.add(window)
         // Further lines: keyframe or resize requests; the end of them closes the window.
         Thread {
@@ -987,6 +1005,41 @@ object InputServer {
                 wokenForWindows = true
                 runCatching { setDisplayPower(false) }
             }
+        }
+    }
+
+    /**
+     * A phone woken, dark, for windows counts its own screen as used, so it
+     * doesn't time out and sleep between taps: its windows would drop the next
+     * touch, and waking it again would take that for its power button.
+     */
+    private fun keepPhoneActiveForWindows() {
+        if (WindowWake.keepPhoneActive(wokenForWindows, displayTurnedOff)) phoneScreenActivity?.invoke()
+    }
+
+    /**
+     * Input for the window on [display], while that window's display is
+     * asleep, wakes the phone first and waits (briefly) for it, so the touch
+     * isn't dropped. This is how a phone whose windows sleep with it is woken
+     * at all ([WindowWake]).
+     */
+    private fun wakeBeforeInput(display: Int) {
+        val window = synchronized(windows) { windows.firstOrNull { it.displayId == display } } ?: return
+        if (!window.asleepForInput()) return
+        wakeForWindow()
+        // A wake that didn't take a moment ago won't now: the input goes on
+        // as it is rather than a wheel's every step waiting in turn.
+        val now = SystemClock.uptimeMillis()
+        if (now - lastInputWakeMissed < WAKE_SETTLE_MS) return
+        System.err.println("input for display $display while it's asleep: woke the phone")
+        val until = now + INPUT_WAKE_WAIT_MS
+        while (window.asleepForInput()) {
+            if (SystemClock.uptimeMillis() >= until) {
+                lastInputWakeMissed = SystemClock.uptimeMillis()
+                System.err.println("display $display still asleep after waking the phone")
+                return
+            }
+            Thread.sleep(INPUT_WAKE_POLL_MS)
         }
     }
 
@@ -1090,6 +1143,11 @@ object InputServer {
         }
 
         private fun send(event: InputEvent) {
+            if (display > 0 && event is MotionEvent &&
+                WindowWake.startsInput(event.actionMasked, event.isFromSource(InputDevice.SOURCE_JOYSTICK))
+            ) {
+                wakeBeforeInput(display)
+            }
             if (display >= 0) setDisplayId?.invoke(event, display)
             // 0: asynchronous; the app doesn't wait for the target app.
             try {

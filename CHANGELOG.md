@@ -19,6 +19,13 @@ change things that need a step from you, and its notes say so.
   "Queue is full", although NectarLink reads a file sent from the PC from where it is and keeps
   no copy. Only the copies it keeps while they wait (files shared from the phone, clipboard
   images) still count toward the 10 GB.
+- **App windows take clicks again on a locked Xiaomi, Redmi or POCO phone.** HyperOS puts an app
+  window to sleep along with the phone, so clicks and scrolls in it did nothing until the phone was
+  unlocked, while typing still worked. Now a click or scroll in a window wakes the phone first, its
+  screen staying dark, and the click lands. A window you only watch doesn't wake it, and phones whose
+  windows keep working while they sleep aren't woken for them. Thanks to
+  [@MedAICodes](https://github.com/MedAICodes) ([#528](https://github.com/thtbee/nectarlink/issues/528),
+  [#801](https://github.com/thtbee/nectarlink/pull/801)).
 
 ## 0.1.6 (2026-12-02)
 

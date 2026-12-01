@@ -35,6 +35,12 @@ class AppDisplay(
     private val codecName: String = "h264",
     /** Wakes the phone; a window on a plain display needs it awake (#152). */
     private val wakePhone: () -> Unit = {},
+    /** Whether this phone's window displays sleep with it, whatever they say ([WindowWake]). */
+    private val sleepsWithPhone: Boolean = false,
+    /** Whether the phone is woken, dark, for app windows now. */
+    private val wokenForWindows: () -> Boolean = { false },
+    /** Counts as use of the phone's own screen while it's woken for windows, every few seconds. */
+    private val keepPhoneActive: () -> Unit = {},
 ) {
     private data class EncodedSurface(
         val codecName: String,
@@ -463,6 +469,7 @@ class AppDisplay(
         Thread({
             try {
                 while (running && signal()) {
+                    keepPhoneActive()
                     Thread.sleep(KEEP_ACTIVE_MS)
                 }
             } catch (_: InterruptedException) {
@@ -471,6 +478,19 @@ class AppDisplay(
             isDaemon = true
             start()
         }
+    }
+
+    /** Whether [display] is interactive (null: Android can't say); set once it's made. */
+    @Volatile private var displayInteractive: (() -> Boolean?)? = null
+    private val phoneInteractive: (() -> Boolean?)? by lazy { UserActivity.interactive() }
+
+    /**
+     * Whether input sent to this window now would be dropped, its display
+     * asleep ([WindowWake.asleep]). Asked before a touch goes to it.
+     */
+    fun asleepForInput(): Boolean {
+        val phone = if (sleepsWithPhone) phoneInteractive?.invoke() else null
+        return WindowWake.asleep(displayInteractive?.invoke(), phone, sleepsWithPhone)
     }
 
     /**
@@ -483,16 +503,22 @@ class AppDisplay(
      * wakes the phone again (with its own screen kept dark), checked twice a
      * second. A virtual device's display is asked about on its own, so one
      * that stays awake doesn't wake the phone; where Android can't say, only
-     * a plain display's window does.
+     * a plain display's window does. A phone whose window displays sleep with
+     * it but say they don't is woken by input instead ([WindowWake]); this
+     * only sees its power button pressed while it was.
      */
     private fun stayInteractive(display: Int) {
         val interactive = UserActivity.interactiveDisplay(display)
             ?: UserActivity.interactive().takeIf { device == null }
-            ?: return
+        displayInteractive = interactive
+        if (interactive == null && !sleepsWithPhone) return
         Thread({
             try {
                 while (running) {
-                    if (interactive() == false) wakePhone()
+                    val woken = sleepsWithPhone && wokenForWindows()
+                    // The phone is only asked about when its answer can count.
+                    val phone = if (woken) phoneInteractive?.invoke() else null
+                    if (WindowWake.wakeWhileIdle(interactive?.invoke(), phone, sleepsWithPhone, woken)) wakePhone()
                     Thread.sleep(INTERACTIVE_CHECK_MS)
                 }
             } catch (_: InterruptedException) {
