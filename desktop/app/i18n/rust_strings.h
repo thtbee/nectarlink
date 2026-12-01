@@ -63,6 +63,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Calls", "On a call with %1"), // desktop/app/src/calls.rs
     QT_TRANSLATE_NOOP("Calls", "That call is over."), // desktop/app/src/call_audio.rs
     QT_TRANSLATE_NOOP("Calls", "The PC's microphone couldn't be started. Pick another one in Settings › Camera & Audio › Microphone for calls, or try again."), // desktop/app/src/call_audio.rs
+    QT_TRANSLATE_NOOP("Calls", "The PC's speakers couldn't be started."), // desktop/app/src/call_audio_test.rs
     QT_TRANSLATE_NOOP("Calls", "This phone doesn't let NectarLink reach its calls' sound."), // desktop/app/src/call_audio.rs
     QT_TRANSLATE_NOOP("Calls", "Unknown caller"), // desktop/app/src/bridge/calls.rs
     QT_TRANSLATE_NOOP("Calls", "Windows keeps NectarLink off the microphone. Turn on Settings › Privacy & security › Microphone › Let desktop apps access your microphone, then try again."), // desktop/app/src/call_audio.rs
@@ -414,6 +415,9 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Messages", "Attachment is %1 (MMS supports up to 900 KB)"), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Group texts can't be sent from the PC yet."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Only image or voice-note audio files can be attached."), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Picture saved."), // desktop/app/src/bridge/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "The picture couldn't be saved."), // desktop/app/src/bridge/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "The share sheet couldn't be opened."), // desktop/app/src/bridge/messages.rs
     QT_TRANSLATE_NOOP("Messages", "The text wasn't sent: this conversation isn't loaded yet. Try again in a moment."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Mirror", "Couldn't start recording."), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "Lowering the picture so this PC keeps up"), // desktop/app/src/mirror.rs
@@ -434,6 +438,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "Set up Wireless debugging in NectarLink on the phone to open its apps here."), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "Show in folder"), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "The app didn't open on the phone. Try again, or open NectarLink on the phone to check Wireless debugging."), // desktop/app/src/mirror.rs
+    QT_TRANSLATE_NOOP("Mirror", "The phone couldn't start the app: %1"), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings)."), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "The phone isn't connected."), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "The screenshot couldn't be copied to the clipboard."), // desktop/app/src/mirror.rs

@@ -129,6 +129,9 @@ pub mod qobject {
         #[cxx_name = "ensureFull"]
         fn ensure_full(self: &Photos, id: &QString);
         #[qinvokable]
+        #[cxx_name = "ensureShown"]
+        fn ensure_shown(self: &Photos, id: &QString);
+        #[qinvokable]
         #[cxx_name = "openItem"]
         fn open_item(self: &Photos, id: &QString);
         #[qinvokable]
@@ -425,6 +428,10 @@ impl qobject::Photos {
 
     pub fn ensure_full(&self, id: &QString) {
         photos::ensure_full(String::from(id));
+    }
+
+    pub fn ensure_shown(&self, id: &QString) {
+        photos::ensure_shown(String::from(id));
     }
 
     pub fn open_item(&self, id: &QString) {

@@ -68,10 +68,11 @@ import kotlinx.coroutines.launch
 internal class PageSnapshot(val index: Int, val image: ImageBitmap, val aspect: Float, val zoom: PcZoom)
 
 /**
- * After the switch that made generation [gen], the decoder takes only packets
- * from a format numbered above [since] (see [ScreenSwipeMath.freshPacket]).
+ * After the switch that made generation [gen], to the PC's screen [display],
+ * the decoder takes only packets from that screen, or where the PC doesn't
+ * say, from a format numbered above [since] (see [ScreenSwipeMath.freshPacket]).
  */
-internal data class StreamGate(val gen: Int = 0, val since: Long = -1L)
+internal data class StreamGate(val gen: Int = 0, val since: Long = -1L, val display: Int? = null)
 
 /** The viewer's one video view, for a still of it. Cleared when the view goes. */
 internal class TextureRef {

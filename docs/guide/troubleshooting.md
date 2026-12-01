@@ -65,6 +65,7 @@ On Android 13 and newer, if you install an APK downloaded from a browser or GitH
 ### The 6-Digit Pairing Code Notification Does Not Appear or Fails
 
 - **Keep the code dialog open on screen**: Android invalidates the 6-digit Wireless Debugging pairing code the moment you navigate away from the **Pair device with pairing code** dialog. Keep that dialog visible on screen, pull down your notification shade over it, tap **Enter code** on NectarLink's notification, and type the 6 digits there.
+- **No field appears when you tap Enter code**: Some phones and tablets (Xiaomi Pad 5 on MIUI 13, for one) don't show the notification's reply field. Tap **Type in app** on the notification, or **Type the code** in NectarLink's **Settings › Permissions › Control from your PC**. On a tablet, keep Settings beside NectarLink in split screen (**Open Settings beside this** does that where Android can), since the code goes away when Settings is covered.
 - **Make sure Wi-Fi is connected**: Android's built-in Wireless Debugging only runs while connected to a Wi-Fi network.
 - **If the phone says "The phone forgot NectarLink's pairing"**: If you tapped **Forget all** under Paired devices in Android's Wireless Debugging settings, open NectarLink's **Settings › Permissions › Control from your PC** and tap **Set up** to pair Wireless Debugging again.
 

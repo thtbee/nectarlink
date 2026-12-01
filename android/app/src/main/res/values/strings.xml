@@ -136,6 +136,12 @@
     <string name="elevated_pair_collapsed">Swipe this notification down (on Xiaomi phones, long-press it), then tap Enter code.</string>
     <string name="elevated_pair_dnd">Do Not Disturb is on, so the pairing code notification may not show. Turn it off until pairing is done.</string>
     <string name="elevated_pair_hint">6-digit pairing code</string>
+    <string name="elevated_pair_type">Type in app</string>
+    <string name="elevated_pair_type_code">Type the code</string>
+    <string name="elevated_pair_no_reply">No code came through. Tap Type in app to type it in NectarLink instead.</string>
+    <string name="elevated_pair_beside">Type the 6-digit code from Pair device with pairing code. Settings drops the code once it\'s covered, so keep it open beside this window: on a tablet, in split screen.</string>
+    <string name="elevated_pair_open_beside">Open Settings beside this</string>
+    <string name="elevated_pair_button">Pair</string>
     <string name="elevated_pairing">Pairing…</string>
     <string name="elevated_no_dialog">The pairing code isn\'t showing. In Wireless debugging, tap Pair device with pairing code, then type it here.</string>
     <string name="elevated_wrong_code">That code didn\'t work. Check it and type it again.</string>
@@ -404,6 +410,12 @@
     <string name="settings_buffer_high">High</string>
     <string name="settings_quiet_while_using_pc">Quiet while you use the PC</string>
     <string name="settings_quiet_while_using_pc_hint">Your phone skips its own sound and vibration for notifications while you\'re using a paired PC that shows them.</string>
+    <string name="settings_ring_sound">Ring sound</string>
+    <string name="settings_ring_sound_default">Your alarm sound plays when a PC rings this phone, even on silent.</string>
+    <string name="settings_ring_sound_custom">Plays %1$s when a PC rings this phone.</string>
+    <string name="settings_ring_sound_unnamed">the sound you picked</string>
+    <string name="settings_ring_sound_picker">Sound when a PC rings this phone</string>
+    <string name="action_change">Change</string>
     <string name="settings_hide_from_recents">Hide from recent apps</string>
     <string name="settings_hide_from_recents_hint">NectarLink stays off the recent apps screen, so clearing that screen can\'t close it by accident.</string>
     <string name="settings_assist_on_demand">Assist only while a PC uses the phone</string>
@@ -1470,6 +1482,7 @@
     <string name="home_section_screen">Screen, Camera &amp; Input</string>
     <string name="home_section_transfer">Quick Transfer &amp; Clipboard</string>
     <string name="home_section_system">System &amp; Power</string>
+    <string name="home_section_sound">Sound &amp; Media</string>
     <string name="settings_category_devices">Devices</string>
     <string name="settings_category_features">Features &amp; Data</string>
     <string name="settings_theme_artwork_color">Media artwork color</string>

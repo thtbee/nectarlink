@@ -126,6 +126,13 @@ fn protected(path: &Path) -> bool {
         })
 }
 
+/// Whether this copy of the app can register the provider: it sits next to
+/// it in Program Files ([`protected`]). Not when NectarLink was installed to
+/// a folder of its own choosing (#783).
+pub fn installed_in_program_files() -> bool {
+    dll_path().is_some_and(|dll| protected(&dll))
+}
+
 fn reg_string(subkey: &str, name: Option<&str>) -> Option<String> {
     let mut buf = [0u16; 2048];
     let mut size = std::mem::size_of_val(&buf) as u32;

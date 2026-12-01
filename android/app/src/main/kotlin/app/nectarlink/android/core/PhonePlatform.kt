@@ -59,6 +59,7 @@ import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageReadFile
 import app.nectarlink.core.StorageWriteDone
 import app.nectarlink.core.TaskNotify
+import app.nectarlink.core.TouchPhase
 import app.nectarlink.core.WebcamOptions
 
 /**
@@ -141,7 +142,7 @@ internal class PhonePlatform(
 
     override fun taskNotify(fromId: String, task: TaskNotify): Boolean = onTask(fromId, task)
 
-    override fun openPhoto(id: String): FileToSend? = RecentPhotos.open(context, id)
+    override fun openPhoto(id: String, shows: List<String>): FileToSend? = RecentPhotos.open(context, id, shows)
 
     override fun photoAlbums(): List<PhotoAlbum> = RecentPhotos.albums(context)
 
@@ -262,7 +263,7 @@ internal class PhonePlatform(
     // Another phone using this tablet as its touchpad and keyboard target (#651);
     // the core lets in only a device this one allowed.
     override fun deviceInput(peer: String, input: app.nectarlink.core.DeviceInput): Boolean =
-        app.nectarlink.android.elevated.DeviceControl.handle(input)
+        app.nectarlink.android.elevated.DeviceControl.handle(context, input)
 
     // Real events when Elevated runs; gestures through the accessibility service otherwise.
     override fun mirrorInput(pcId: String, session: UInt, requested: MirrorInputEvent) {
@@ -292,7 +293,15 @@ internal class PhonePlatform(
             InputService.handle(input)
             return
         }
-        if (!Elevated.handle(input)) InputService.handle(input)
+        if (!Elevated.handle(input)) {
+            InputService.handle(input)
+        } else if (input is MirrorInputEvent.Key || input is MirrorInputEvent.Text ||
+            (input is MirrorInputEvent.Touch && input.action == TouchPhase.DOWN)
+        ) {
+            // Text the helper types never reaches Assist's typing cache, which
+            // would otherwise write over it with the next accented letter.
+            InputService.forgetTyping()
+        }
     }
 
     override fun webcamRequested(pcId: String, options: WebcamOptions): Boolean {

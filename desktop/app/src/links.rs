@@ -56,7 +56,9 @@ pub fn as_link(text: &str) -> Option<&str> {
     if text.len() > 4096 || text.chars().any(char::is_whitespace) {
         return None;
     }
-    let lower = text.get(..8).map(str::to_ascii_lowercase).unwrap_or_default();
+    // By characters: `http://` is 7 bytes, so a host like `bücher.de` puts
+    // byte 8 inside one.
+    let lower = text.chars().take(8).collect::<String>().to_ascii_lowercase();
     let web = lower.starts_with("http://") || lower.starts_with("https://");
     let geo = text.get(..4).is_some_and(|p| p.eq_ignore_ascii_case("geo:")) && text.len() > 4;
     (web || geo).then_some(text)
@@ -216,6 +218,7 @@ mod tests {
     fn copied_links_are_recognized() {
         assert_eq!(as_link("  https://example.com/a?b \n"), Some("https://example.com/a?b"));
         assert_eq!(as_link("HTTP://X.ORG"), Some("HTTP://X.ORG"));
+        assert_eq!(as_link("http://bücher.de"), Some("http://bücher.de"));
         assert_eq!(as_link("geo:37.7749,-122.4194?q=SF"), Some("geo:37.7749,-122.4194?q=SF"));
         assert_eq!(as_link("see https://example.com"), None);
         assert_eq!(as_link("javascript:alert(1)"), None);

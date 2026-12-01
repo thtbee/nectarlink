@@ -413,7 +413,9 @@ pub fn pick_photo(id: String) {
         return;
     };
     core_host::spawn(async move {
-        match node.fetch_photo(device, id).await {
+        // A photo a message can't carry as it is (HEIC, say) comes as a JPEG.
+        let carried = ["jpg", "jpeg", "png", "gif", "webp"].map(String::from).to_vec();
+        match node.fetch_photo_to_show(device, id, carried).await {
             // The transfer's end brings it to `downloaded`.
             Ok(transfer) => photos::attach_requested(transfer, token),
             Err(e) => {
@@ -583,9 +585,10 @@ pub(crate) fn downloaded(token: u64, path: PathBuf) {
         let staged = current && {
             let path = path.clone();
             tokio::task::spawn_blocking(move || {
+                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("attachment").to_owned();
                 let kept = messages::attach_file(path.to_string_lossy().into_owned());
                 // A picture too big for a message is staged too, to say so.
-                kept || messages::has_attachment()
+                kept || messages::attachment_refused(&name)
             })
             .await
             .unwrap_or(false)

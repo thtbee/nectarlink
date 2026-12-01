@@ -615,6 +615,14 @@ rust::Vec<uint8_t> shrink_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t m
     return result;
 }
 
+rust::Vec<rust::String> readable_image_formats()
+{
+    rust::Vec<rust::String> out;
+    for (const QByteArray &format : QImageReader::supportedImageFormats())
+        out.push_back(rust::String(format.toLower().toStdString()));
+    return out;
+}
+
 #ifdef __APPLE__
 #include <objc/runtime.h>
 #include <objc/message.h>

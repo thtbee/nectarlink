@@ -406,12 +406,12 @@ fn configure_v4l2_yuyv(fd: i32, width: u32, height: u32) -> Configured {
 }
 
 /// Whether a process other than `own_pid` has `dev` open, from the fd links
-/// under `proc_root`. A process whose fds can't be read counts as not using it.
-fn open_elsewhere(proc_root: &Path, dev: &Path, own_pid: u32) -> bool {
-    let Ok(procs) = fs::read_dir(proc_root) else {
-        return false;
-    };
-    procs.flatten().any(|entry| {
+/// under `proc_root`; `None` when `proc_root` can't be read, so nobody can
+/// tell. A process whose fds can't be read (another user's) counts as not
+/// using it.
+fn open_elsewhere(proc_root: &Path, dev: &Path, own_pid: u32) -> Option<bool> {
+    let procs = fs::read_dir(proc_root).ok()?;
+    Some(procs.flatten().any(|entry| {
         let name = entry.file_name();
         let Some(pid) = name.to_str().and_then(|s| s.parse::<u32>().ok()) else {
             return false;
@@ -423,15 +423,20 @@ fn open_elsewhere(proc_root: &Path, dev: &Path, own_pid: u32) -> bool {
             return false;
         };
         fds.flatten().any(|fd| fs::read_link(fd.path()).is_ok_and(|target| target == dev))
-    })
+    }))
 }
 
-fn camera_in_use(dev: &Path) -> bool {
+/// Whether an app has the camera open (`None`: /proc can't say).
+fn camera_in_use(dev: &Path) -> Option<bool> {
     open_elsewhere(Path::new("/proc"), dev, std::process::id())
 }
 
 /// How often a size change that can't happen yet is tried again.
 const RESIZE_RETRY: Duration = Duration::from_secs(1);
+/// How long a size the device turned down isn't asked for again. It's asked
+/// again after that: whatever made it say no (another program that set its
+/// size, one /proc didn't show) may be gone.
+const REFUSAL_RETRY: Duration = Duration::from_secs(30);
 
 #[derive(Debug, PartialEq, Eq)]
 enum Resize {
@@ -446,10 +451,14 @@ enum Resize {
 #[derive(Debug, Default)]
 struct SizeRequest {
     wanted: Option<(u32, u32)>,
-    /// The device took the format request, answered with another size, and
-    /// no app had the camera: asking again won't help until another size is
+    /// The device took the format request and answered with another size,
+    /// with no app on the camera (or none /proc could show), at this time:
+    /// it isn't asked again for [`REFUSAL_RETRY`], or until another size is
     /// picked.
-    refused: Option<(u32, u32)>,
+    refused: Option<((u32, u32), Instant)>,
+    /// The size whose refusal was logged, so a refusal that comes back after
+    /// each retry is logged once.
+    logged: Option<(u32, u32)>,
 }
 
 impl SizeRequest {
@@ -459,29 +468,50 @@ impl SizeRequest {
         if self.wanted != Some(wanted) {
             self.wanted = Some(wanted);
             self.refused = None;
+            self.logged = None;
         }
     }
 
-    /// Takes in what setting the format gave. True when the wanted size has
-    /// just been refused (to log it once). A failed request (`EBUSY` and the
-    /// like) is never a refusal: it's tried again.
-    fn settle(&mut self, set: Configured, in_use: impl FnOnce() -> bool) -> bool {
+    /// The size not to ask for again yet, at `now`.
+    fn refused(&self, now: Instant) -> Option<(u32, u32)> {
+        self.refused
+            .filter(|(_, at)| now.saturating_duration_since(*at) < REFUSAL_RETRY)
+            .map(|(size, _)| size)
+    }
+
+    /// Takes in what setting the format gave at `now`. True when the wanted
+    /// size has just been refused for the first time (to log it once). A
+    /// failed request (`EBUSY` and the like) is never a refusal, nor an
+    /// answer while an app has the camera: they're tried again. When /proc
+    /// can't say (`in_use` gives `None`) it counts as a refusal, so it isn't
+    /// asked every second, but isn't logged as one.
+    fn settle(&mut self, set: Configured, in_use: impl FnOnce() -> Option<bool>, now: Instant) -> bool {
         let Some(wanted) = self.wanted else { return false };
         if set.size == wanted {
             self.refused = None;
+            self.logged = None;
             return false;
         }
-        if set.accepted && self.refused != Some(wanted) && !in_use() {
-            self.refused = Some(wanted);
-            return true;
+        if !set.accepted || self.refused(now) == Some(wanted) {
+            return false;
         }
-        false
+        match in_use() {
+            Some(true) => false,
+            Some(false) => {
+                self.refused = Some((wanted, now));
+                self.logged.replace(wanted) != Some(wanted)
+            }
+            None => {
+                self.refused = Some((wanted, now));
+                false
+            }
+        }
     }
 }
 
 /// What to do when the camera is `current` and Camera & Audio asks for
 /// `wanted`. `refused` is a size the device turned down with no app on it,
-/// which isn't asked for again until another size is picked.
+/// which isn't asked for again for a while ([`SizeRequest::refused`]).
 fn resize_step(
     current: (u32, u32),
     wanted: (u32, u32),
@@ -566,7 +596,7 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
             && let Ok(file) = OpenOptions::new().read(true).write(true).open(&dev_path)
         {
             let set = configure_v4l2_yuyv(file.as_raw_fd(), wanted.0, wanted.1);
-            if request.settle(set, || camera_in_use(&dev_path)) {
+            if request.settle(set, || camera_in_use(&dev_path), Instant::now()) {
                 tracing::warn!(width = wanted.0, height = wanted.1, "virtual camera device kept its size");
             }
             let size = set.size;
@@ -583,7 +613,10 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
                 waiting = None;
             } else if Instant::now() >= next_resize {
                 next_resize = Instant::now() + RESIZE_RETRY;
-                match resize_step(current, wanted, request.refused, || camera_in_use(dev_path)) {
+                let refused = request.refused(Instant::now());
+                // Where /proc can't say, the device is reopened: only after a
+                // refusal has run out, so not more than every half a minute.
+                match resize_step(current, wanted, refused, || camera_in_use(dev_path) == Some(true)) {
                     Resize::Keep => {}
                     Resize::Wait => {
                         if waiting != Some(wanted) {
@@ -690,54 +723,98 @@ mod tests {
         let fhd = (1920, 1080);
         let kept = |accepted| Configured { size: HD, accepted };
         let unused = || panic!("not asked when the request failed");
+        let now = Instant::now();
 
         // Busy: the request failed, whether or not the app is still there
         // when /proc is read, so it's tried again.
         let mut request = SizeRequest::default();
         request.want(fhd);
-        assert!(!request.settle(kept(false), unused));
-        assert!(!request.settle(kept(false), unused));
-        assert_eq!(request.refused, None);
-        assert_eq!(resize_step(HD, fhd, request.refused, || false), Resize::Reopen);
+        assert!(!request.settle(kept(false), unused, now));
+        assert!(!request.settle(kept(false), unused, now));
+        assert_eq!(request.refused(now), None);
+        assert_eq!(resize_step(HD, fhd, request.refused(now), || false), Resize::Reopen);
 
         // Taken, but answered with the old size while an app had it: not a refusal.
-        assert!(!request.settle(kept(true), || true));
-        assert_eq!(request.refused, None);
+        assert!(!request.settle(kept(true), || Some(true), now));
+        assert_eq!(request.refused(now), None);
 
         // Taken and answered with another size, nothing holding it: refused, logged once.
-        assert!(request.settle(kept(true), || false));
-        assert!(!request.settle(kept(true), || false));
-        assert_eq!(request.refused, Some(fhd));
-        assert_eq!(resize_step(HD, fhd, request.refused, || false), Resize::Keep);
+        assert!(request.settle(kept(true), || Some(false), now));
+        assert!(!request.settle(kept(true), || Some(false), now));
+        assert_eq!(request.refused(now), Some(fhd));
+        assert_eq!(resize_step(HD, fhd, request.refused(now), || false), Resize::Keep);
 
         // Getting the size clears it.
-        assert!(!request.settle(Configured { size: fhd, accepted: true }, unused));
-        assert_eq!(request.refused, None);
+        assert!(!request.settle(Configured { size: fhd, accepted: true }, unused, now));
+        assert_eq!(request.refused(now), None);
+    }
+
+    #[test]
+    fn a_refusal_runs_out() {
+        let fhd = (1920, 1080);
+        let kept = Configured { size: HD, accepted: true };
+        let now = Instant::now();
+        let mut request = SizeRequest::default();
+        request.want(fhd);
+        assert!(request.settle(kept, || Some(false), now));
+        let soon = now + REFUSAL_RETRY - Duration::from_secs(1);
+        assert_eq!(resize_step(HD, fhd, request.refused(soon), || false), Resize::Keep);
+
+        // Half a minute on it's asked again, as if just picked.
+        let later = now + REFUSAL_RETRY;
+        assert_eq!(request.refused(later), None);
+        assert_eq!(resize_step(HD, fhd, request.refused(later), || false), Resize::Reopen);
+        // Taken this time.
+        assert!(!request.settle(Configured { size: fhd, accepted: true }, || Some(false), later));
+        assert_eq!(request.refused(later), None);
+
+        // Refused again after each retry: logged only the first time.
+        request.want(HD);
+        request.want(fhd);
+        assert!(request.settle(kept, || Some(false), later));
+        let again = later + REFUSAL_RETRY;
+        assert!(!request.settle(kept, || Some(false), again));
+        assert_eq!(request.refused(again), Some(fhd), "a fresh half minute");
+    }
+
+    #[test]
+    fn when_proc_cant_say_it_is_tried_again_later_but_not_logged() {
+        let fhd = (1920, 1080);
+        let now = Instant::now();
+        let mut request = SizeRequest::default();
+        request.want(fhd);
+        assert!(!request.settle(Configured { size: HD, accepted: true }, || None, now));
+        assert_eq!(request.refused(now), Some(fhd), "not every second");
+        assert_eq!(request.refused(now + REFUSAL_RETRY), None, "but again later");
+        // And a definite refusal afterwards is still logged once.
+        let later = now + REFUSAL_RETRY;
+        assert!(request.settle(Configured { size: HD, accepted: true }, || Some(false), later));
     }
 
     #[test]
     fn picking_another_size_forgets_a_refusal() {
         let (fhd, uhd) = ((1920, 1080), (3840, 2160));
+        let now = Instant::now();
         let mut request = SizeRequest::default();
         request.want(fhd);
-        assert!(request.settle(Configured { size: HD, accepted: true }, || false));
+        assert!(request.settle(Configured { size: HD, accepted: true }, || Some(false), now));
         request.want(fhd);
-        assert_eq!(request.refused, Some(fhd), "the same pick keeps it");
+        assert_eq!(request.refused(now), Some(fhd), "the same pick keeps it");
 
         // Back to the size the device has: nothing to resize, and the refusal goes.
         request.want(HD);
-        assert_eq!(request.refused, None);
-        assert_eq!(resize_step(HD, HD, request.refused, || false), Resize::Keep);
+        assert_eq!(request.refused(now), None);
+        assert_eq!(resize_step(HD, HD, request.refused(now), || false), Resize::Keep);
 
         // So picking it again tries again.
         request.want(fhd);
-        assert_eq!(resize_step(HD, fhd, request.refused, || false), Resize::Reopen);
+        assert_eq!(resize_step(HD, fhd, request.refused(now), || false), Resize::Reopen);
 
         // As does any other size.
-        assert!(request.settle(Configured { size: HD, accepted: true }, || false));
+        assert!(request.settle(Configured { size: HD, accepted: true }, || Some(false), now));
         request.want(uhd);
-        assert_eq!(request.refused, None);
-        assert_eq!(resize_step(HD, uhd, request.refused, || false), Resize::Reopen);
+        assert_eq!(request.refused(now), None);
+        assert_eq!(resize_step(HD, uhd, request.refused(now), || false), Resize::Reopen);
     }
 
     #[test]
@@ -754,10 +831,10 @@ mod tests {
         std::os::unix::fs::symlink(dev, fd_dir("200").join("5")).unwrap();
         fs::create_dir_all(proc_root.join("self")).unwrap();
 
-        assert!(!open_elsewhere(&proc_root, dev, 200), "our own fd doesn't count");
-        assert!(open_elsewhere(&proc_root, dev, 1));
-        assert!(!open_elsewhere(&proc_root, Path::new("/dev/video8"), 1));
-        assert!(!open_elsewhere(&dir.path().join("missing"), dev, 1));
+        assert_eq!(open_elsewhere(&proc_root, dev, 200), Some(false), "our own fd doesn't count");
+        assert_eq!(open_elsewhere(&proc_root, dev, 1), Some(true));
+        assert_eq!(open_elsewhere(&proc_root, Path::new("/dev/video8"), 1), Some(false));
+        assert_eq!(open_elsewhere(&dir.path().join("missing"), dev, 1), None, "no /proc: nobody can tell");
     }
 
     #[test]

@@ -61,6 +61,9 @@ Item {
         function onMoreChanged() { grid.maybeLoadOlder() }
     }
     onViewerIndexChanged: if (viewerIndex < 0) viewerId = ""
+    // The viewer's Delete asks once more too, for the photo it shows (#734).
+    property bool confirmViewerDelete: false
+    onViewerIdChanged: confirmViewerDelete = false
     readonly property var viewedItem: {
         if (Photos.revision < 0 || viewerIndex < 0 || viewerIndex >= Photos.count)
             return null
@@ -282,7 +285,7 @@ Item {
         try {
             const item = JSON.parse(Photos.itemAt(index))
             if (item && !item.isVideo) {
-                Photos.ensureFull(item.id)
+                Photos.ensureShown(item.id)
             }
         } catch (e) {}
         if (Photos.step(index, 6) < 0 && Photos.more) {
@@ -300,6 +303,33 @@ Item {
         if (next >= 0) {
             openViewer(next)
         }
+    }
+
+    // The viewer's Delete: the first press asks, the next moves the photo to
+    // the phone's trash, as the grid's does. The viewer goes on to the next
+    // photo (the one before at the end), or closes on the last one.
+    function deleteViewed() {
+        if (!viewedItem || Photos.saving)
+            return
+        if (!confirmViewerDelete) {
+            confirmViewerDelete = true
+            return
+        }
+        const id = viewedItem.id
+        let next = viewerStep(1)
+        if (next < 0)
+            next = viewerStep(-1)
+        if (selectedMap[id]) {
+            const map = Object.assign({}, selectedMap)
+            delete map[id]
+            selectedMap = map
+            selectedIds = selectedIds.filter(s => s !== id)
+        }
+        Photos.deleteItems([id])
+        if (next >= 0)
+            openViewer(next)
+        else
+            viewerIndex = -1
     }
 
     function load() {
@@ -337,6 +367,11 @@ Item {
             else
                 page.clearSelection()
         }
+    }
+    Shortcut {
+        sequences: [StandardKey.Delete]
+        enabled: page.active && viewer.opened && !Photos.saving
+        onActivated: page.deleteViewed()
     }
     Shortcut {
         sequences: [StandardKey.Copy]
@@ -1094,6 +1129,18 @@ Item {
                 }
 
                 Button {
+                    objectName: "viewerDelete"
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: page.viewedItem !== null
+                    variant: page.confirmViewerDelete ? "fill" : "tonal"
+                    size: "sm"
+                    iconPath: Icons.trash
+                    text: page.confirmViewerDelete ? qsTr("Move to the phone's trash?") : qsTr("Delete")
+                    enabled: !Photos.saving
+                    onClicked: page.deleteViewed()
+                }
+
+                Button {
                     anchors.verticalCenter: parent.verticalCenter
                     variant: "fill"
                     size: "sm"
@@ -1139,7 +1186,8 @@ Item {
                 // Each photo opens fitted.
                 resetKey: page.viewerId
                 // The full photo couldn't be shown here (HEIC, which Qt can't
-                // read, #559): the preview stays, and Open in Photos shows it.
+                // read, from a phone app before 0.1.6, which sends no JPEG of
+                // it, #559): the preview stays, and Open in Photos shows it.
                 property bool fullFailed: false
                 readonly property string fullUrl: page.viewedItem && page.viewedItem.fullUrl ? page.viewedItem.fullUrl : ""
                 onFullUrlChanged: fullFailed = false

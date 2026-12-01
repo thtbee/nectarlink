@@ -17,6 +17,7 @@ mod badges;
 mod battery;
 mod bridge;
 mod call_audio;
+mod call_audio_test;
 mod calls;
 mod chat;
 mod clipboard;
@@ -37,11 +38,13 @@ mod input_share;
 mod launch;
 mod links;
 mod local_api;
+mod local_contacts;
 mod logging;
 mod mark;
 mod media;
 mod media_file;
 mod messages;
+mod messages_local;
 mod mirror;
 mod new_settings;
 mod notification_store;
@@ -69,6 +72,7 @@ mod quit_watchdog;
 mod recordings;
 mod remote;
 mod report_requests;
+mod ring_sound;
 mod send_to;
 mod settings;
 mod setup;
@@ -238,6 +242,12 @@ impl Platform for DesktopPlatform {
         peer: &nectarlink_core::DeviceId,
     ) -> Option<std::sync::Arc<dyn nectarlink_core::MicSink>> {
         call_audio::sink(peer)
+    }
+    fn call_audio_test_sink(
+        &self,
+        peer: &nectarlink_core::DeviceId,
+    ) -> Option<std::sync::Arc<dyn nectarlink_core::MicSink>> {
+        call_audio_test::sink(peer)
     }
     fn call_audio_stop_requested(&self, peer: &nectarlink_core::DeviceId) {
         call_audio::end(*peer);

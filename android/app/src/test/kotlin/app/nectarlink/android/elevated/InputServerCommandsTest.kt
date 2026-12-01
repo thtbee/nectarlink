@@ -23,6 +23,23 @@ class InputServerCommandsTest {
     }
 
     @Test
+    fun locationTurnsOnAndOffAndNothingElse() {
+        // Both ways for each, as the app picks one by Android version (#746).
+        for (on in listOf(true, false)) {
+            val commands = InputServer.locationCommands(on)
+            assertEquals(2, commands.size)
+            commands.forEach { assertTrue(it, InputServer.isAllowedCommand(it)) }
+        }
+        assertEquals("cmd location set-location-enabled true", InputServer.locationCommands(true)[0])
+        assertEquals("settings put secure location_mode 0", InputServer.locationCommands(false)[1])
+        // Only on and off: no other location mode, other secure settings or anything appended.
+        assertFalse(InputServer.isAllowedCommand("settings put secure location_mode 1"))
+        assertFalse(InputServer.isAllowedCommand("settings put secure location_providers_allowed +gps"))
+        assertFalse(InputServer.isAllowedCommand("cmd location set-location-enabled true --user 10"))
+        assertFalse(InputServer.isAllowedCommand("cmd location set-location-enabled true; reboot"))
+    }
+
+    @Test
     fun aPcMayUninstallOtherAppsButNeverNectarLink() {
         assertTrue(InputServer.isAllowedCommand("pm uninstall com.example.app"))
         assertTrue(InputServer.isAllowedCommand("pm uninstall org.Some_App.v2"))

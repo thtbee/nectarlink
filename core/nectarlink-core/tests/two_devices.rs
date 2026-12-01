@@ -71,6 +71,8 @@ struct RecordingPlatform {
     mic: Arc<TestMicSink>,
     call_audio_asks: Mutex<Vec<String>>,
     call_audio: Arc<TestMicSink>,
+    /// What came back of a PC's test sound.
+    call_audio_test: Arc<TestEchoSink>,
     /// What a PC got of a phone's screen.
     screen: Arc<ScreenSink>,
     webcam_asks: Mutex<Vec<String>>,
@@ -80,6 +82,8 @@ struct RecordingPlatform {
     photos: Mutex<std::collections::HashMap<String, std::path::PathBuf>>,
     /// Optional barrier `open_photo` waits on to simulate a slow platform call.
     photo_barrier: Mutex<Option<Arc<std::sync::Barrier>>>,
+    /// The formats each `open_photo` was told the PC shows.
+    photo_shows: Mutex<Vec<Vec<String>>>,
     remote_inputs: Mutex<Vec<nectarlink_core::RemoteInput>>,
     /// Game controller updates: the state (`None` = unplug) and whether the
     /// sender waits for it (a reliable request).
@@ -274,6 +278,12 @@ impl Platform for RecordingPlatform {
         _peer: &nectarlink_core::DeviceId,
     ) -> Option<Arc<dyn nectarlink_core::MicSink>> {
         Some(self.call_audio.clone())
+    }
+    fn call_audio_test_sink(
+        &self,
+        _peer: &nectarlink_core::DeviceId,
+    ) -> Option<Arc<dyn nectarlink_core::MicSink>> {
+        Some(self.call_audio_test.clone())
     }
     fn call_audio_requested(&self, _peer: &nectarlink_core::DeviceId, call_id: &str) -> Result<(), String> {
         self.call_audio_asks.lock().unwrap().push(format!("start {call_id}"));
@@ -517,14 +527,21 @@ impl Platform for RecordingPlatform {
             .take(limit as usize)
             .collect())
     }
-    fn open_photo(&self, id: &str) -> Result<OutgoingFile, String> {
+    fn open_photo(&self, id: &str, shows: &[String]) -> Result<OutgoingFile, String> {
         let barrier = self.photo_barrier.lock().unwrap().clone();
         if let Some(barrier) = barrier {
             barrier.wait();
             barrier.wait();
         }
+        self.photo_shows.lock().unwrap().push(shows.to_vec());
         let path = self.photos.lock().unwrap().get(id).cloned().ok_or("gone")?;
-        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        let mut name = path.file_name().unwrap().to_string_lossy().into_owned();
+        // As a phone does: a format the PC can't show goes as a JPEG of it.
+        let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+        if !shows.is_empty() && !shows.contains(&ext) {
+            let stem = path.file_stem().unwrap().to_string_lossy();
+            name = format!("{stem}.jpg");
+        }
         Ok(OutgoingFile { name, folder: None, source: FileSource::Path(path) })
     }
     fn photo_albums(&self) -> Result<Vec<nectarlink_core::PhotoAlbum>, String> {
@@ -895,6 +912,26 @@ impl nectarlink_core::MicSink for TestMicSink {
     }
     fn ended(&self) {
         self.got.lock().unwrap().push("ended".into());
+    }
+}
+
+/// What a PC's test sound looked like when it came back: its time and size.
+#[derive(Debug, Default)]
+struct TestEchoSink {
+    got: Mutex<Vec<(u64, usize)>>,
+    configs: Mutex<usize>,
+    ended: std::sync::atomic::AtomicBool,
+}
+
+impl nectarlink_core::MicSink for TestEchoSink {
+    fn config(&self, _config: nectarlink_core::MirrorAudioConfig) {
+        *self.configs.lock().unwrap() += 1;
+    }
+    fn audio(&self, time_us: u64, data: Vec<u8>) {
+        self.got.lock().unwrap().push((time_us, data.len()));
+    }
+    fn ended(&self) {
+        self.ended.store(true, std::sync::atomic::Ordering::Release);
     }
 }
 
@@ -1753,7 +1790,13 @@ async fn a_video_stream_outlasts_its_reports() {
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
-    let config = nectarlink_core::MirrorConfig { codec: "h264".into(), width: 1280, height: 720, session: 0 };
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 1280,
+        height: 720,
+        session: 0,
+        display: None,
+    };
     let sender = stream.clone();
     tokio::task::spawn_blocking(move || {
         assert_eq!(sender.send(PacketKind::Config, 0, config.to_cbor()), MirrorSend::Queued);
@@ -3037,8 +3080,13 @@ async fn the_phone_screen_streams_to_the_pc() {
 
     // The user agreed: the phone streams.
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
-    let config =
-        nectarlink_core::MirrorConfig { codec: "h264".into(), width: 1080, height: 2400, session: 0 };
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 1080,
+        height: 2400,
+        session: 0,
+        display: None,
+    };
     let sender = stream.clone();
     let sent = tokio::task::spawn_blocking(move || {
         [
@@ -3317,7 +3365,13 @@ async fn phone_apps_open_in_windows_of_their_own() {
     assert!(pc.node.mirror_start(phone_id, app(0)).await.is_err());
     with_timeout("start", pc.node.mirror_start(phone_id, app(7))).await.unwrap();
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
-    let config = nectarlink_core::MirrorConfig { codec: "h264".into(), width: 720, height: 1280, session: 7 };
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 720,
+        height: 1280,
+        session: 7,
+        display: None,
+    };
     let sender = stream.clone();
     let sent = tokio::task::spawn_blocking(move || {
         [
@@ -3365,7 +3419,13 @@ async fn phone_apps_open_in_windows_of_their_own() {
     // with no more pictures to send.
     with_timeout("start again", pc.node.mirror_start(phone_id, app(8))).await.unwrap();
     let stream = Arc::new(with_timeout("open again", phone.node.mirror_open(pc_id)).await.unwrap());
-    let config = nectarlink_core::MirrorConfig { codec: "h264".into(), width: 720, height: 1280, session: 8 };
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 720,
+        height: 1280,
+        session: 8,
+        display: None,
+    };
     let sender = stream.clone();
     tokio::task::spawn_blocking(move || sender.send(PacketKind::Config, 0, config.to_cbor())).await.unwrap();
     wait_for(&mut pc, "showing 8", |e| {
@@ -3377,6 +3437,40 @@ async fn phone_apps_open_in_windows_of_their_own() {
         matches!(e, NodeEvent::Mirroring { session: 8, on: false, .. }).then_some(())
     })
     .await;
+
+    // The app couldn't start: the phone says why, and the PC hears it before
+    // the window ends (#760).
+    with_timeout("start a third", pc.node.mirror_start(phone_id, app(9))).await.unwrap();
+    let stream = Arc::new(with_timeout("open a third", phone.node.mirror_open(pc_id)).await.unwrap());
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 720,
+        height: 1280,
+        session: 9,
+        display: None,
+    };
+    let sender = stream.clone();
+    tokio::task::spawn_blocking(move || sender.send(PacketKind::Config, 0, config.to_cbor())).await.unwrap();
+    wait_for(&mut pc, "showing 9", |e| {
+        matches!(e, NodeEvent::Mirroring { session: 9, on: true, .. }).then_some(())
+    })
+    .await;
+    let why = format!("  Error: Activity class does not exist. {}", "x".repeat(400));
+    with_timeout("end with a reason", phone.node.mirror_end(pc_id, 9, Some(why))).await;
+    stream.close();
+    let mut reason = None;
+    wait_for(&mut pc, "ended 9", |e| match e {
+        NodeEvent::MirrorEnded { session: 9, reason: r, .. } => {
+            reason = Some(r.clone());
+            None
+        }
+        NodeEvent::Mirroring { session: 9, on: false, .. } => Some(()),
+        _ => None,
+    })
+    .await;
+    let reason = reason.expect("the reason comes first");
+    assert!(reason.starts_with("Error: Activity class does not exist."), "{reason}");
+    assert_eq!(reason.len(), 300, "cut to what mirror.stop carries");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -3668,6 +3762,29 @@ async fn new_photos_reach_the_pc_and_come_when_asked() {
     let id = with_timeout("fetch", pc.node.fetch_photo(phone_id, "media:1".into())).await.unwrap();
     let saved = wait_transfer(&mut pc, &id, "the photo", saved).await;
     assert_eq!(std::fs::read(&saved[0]).unwrap(), pixels);
+
+    // Asked only to show it, the PC says what it can show, and a format it
+    // can't comes as a JPEG. Asked to keep it, the phone hears nothing of it.
+    let heic = phone.dir.path().join("IMG_2.HEIC");
+    std::fs::write(&heic, &pixels).unwrap();
+    phone.platform.photos.lock().unwrap().insert("media:2".into(), heic);
+    let shows = vec!["JPG".to_owned(), "png".to_owned(), "../bad".to_owned()];
+    let id = with_timeout("to show", pc.node.fetch_photo_to_show(phone_id, "media:2".into(), shows))
+        .await
+        .unwrap();
+    let shown = wait_transfer(&mut pc, &id, "the photo to show", crate::saved).await;
+    assert_eq!(shown[0].file_name().unwrap(), "IMG_2.jpg");
+    let id =
+        with_timeout("to show", pc.node.fetch_photo_to_show(phone_id, "media:1".into(), vec!["png".into()]))
+            .await
+            .unwrap();
+    let shown = wait_transfer(&mut pc, &id, "a photo it shows", crate::saved).await;
+    assert_eq!(shown[0].extension().unwrap(), "png", "shown as it is");
+    assert_eq!(
+        *phone.platform.photo_shows.lock().unwrap(),
+        [vec![], vec!["jpg".to_owned(), "png".to_owned()], vec!["png".to_owned()]]
+    );
+    phone.platform.photos.lock().unwrap().remove("media:2");
 
     // Only announced photos can be asked for.
     assert!(matches!(pc.node.fetch_photo(phone_id, "media:2".into()).await, Err(Error::NotFound)));
@@ -4799,6 +4916,7 @@ async fn phone_toggles_arrive_on_connect_change_and_respect_capabilities_and_tog
         brightness: 40,
         wifi: true,
         bluetooth: true,
+        location: None,
     };
     phone.node.toggles_changed(initial.clone()).await.unwrap();
 
@@ -4952,6 +5070,8 @@ async fn phone_toggles_arrive_on_connect_change_and_respect_capabilities_and_tog
         brightness: 90,
         wifi: false,
         bluetooth: true,
+        // Location travels too (#746).
+        location: Some(true),
     };
     phone.node.toggles_changed(updated.clone()).await.unwrap();
     let got_updated = wait_for(&mut pc, "updated toggles", |e| match e {
@@ -5936,6 +6056,16 @@ async fn live_notifications_and_task_notify_flow_end_to_end() {
         assert!(update.active && update.exit_code.is_none());
         assert!(update.elapsed_ms >= running.elapsed_ms);
     }
+
+    // With the PC's notifications off on the phone, a task's end only takes
+    // down what was shown: no "finished" notification.
+    phone.node.set_device_toggle(pc.node.device_id(), "notifications", false).unwrap();
+    let failed = TaskNotify { id: "task-build-2".into(), exit_code: Some(1), ..done.clone() };
+    with_timeout("task_notify done while off", pc.node.task_notify(Some(phone_id), failed.clone()))
+        .await
+        .expect("a task's end still goes through");
+    let last = phone.platform.tasks.lock().unwrap().last().cloned().expect("recorded");
+    assert_eq!(last, TaskNotify { exit_code: None, ..failed });
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -6061,7 +6191,8 @@ async fn timeline_records_files_clips_links_photos_recordings_and_sessions_witho
 
     // 6. Screen mirroring session & webcam session (start/end recorded as one line with duration).
     let mstream = phone.node.mirror_open(pc_id).await.unwrap();
-    let mcfg = MirrorConfig { codec: "h264".into(), width: 1080, height: 2400, session: 0 }.to_cbor();
+    let mcfg =
+        MirrorConfig { codec: "h264".into(), width: 1080, height: 2400, session: 0, display: None }.to_cbor();
     let _ = tokio::task::block_in_place(|| mstream.send(PacketKind::Config, 0, mcfg));
     wait_for(&mut pc, "mirroring started", |e| match e {
         NodeEvent::Mirroring { device, on: true, .. } if *device == phone_id => Some(()),
@@ -7958,8 +8089,13 @@ async fn usb_transport_carries_features_when_wifi_unavailable() {
     };
     with_timeout("start mirror over USB", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open mirror over USB", phone.node.mirror_open(pc_id)).await.unwrap());
-    let mirror_cfg =
-        nectarlink_core::MirrorConfig { codec: "h264".into(), width: 1080, height: 2400, session: 0 };
+    let mirror_cfg = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 1080,
+        height: 2400,
+        session: 0,
+        display: None,
+    };
     let sender = stream.clone();
     let sent = tokio::task::spawn_blocking(move || {
         [
@@ -8099,7 +8235,13 @@ async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
     assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280"]);
 
     let stream = Arc::new(with_timeout("pc mirror_open", pc.node.mirror_open(phone_id)).await.unwrap());
-    let cfg = MirrorConfig { codec: "h264".into(), width: 1280, height: 720, session: MIRROR_SCREEN };
+    let cfg = MirrorConfig {
+        codec: "h264".into(),
+        width: 1280,
+        height: 720,
+        session: MIRROR_SCREEN,
+        display: None,
+    };
     let sender = stream.clone();
     let sent = tokio::task::spawn_blocking(move || {
         [
@@ -8953,6 +9095,195 @@ async fn a_calls_sound_moves_to_the_pc_and_back() {
     phone.node.set_device_toggle(pc_id, "calls", false).unwrap();
     let off = pc.node.call_audio_start(phone_id, "c1".into()).await;
     assert!(matches!(off, Err(Error::Denied)), "{off:?}");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_test_sound_goes_to_the_phone_and_comes_back_with_no_call() {
+    use nectarlink_core::{MirrorAudioConfig, MirrorSend, PacketKind};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::CALLS_AUDIO_TEST]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // Streams nobody asked for are refused: the stream opens, but nothing arrives.
+    assert!(matches!(pc.node.call_audio_test_open(phone_id).await, Err(Error::NotFound)));
+
+    // No call needed.
+    with_timeout("test start", pc.node.call_audio_test_start(phone_id)).await.unwrap();
+    let up = Arc::new(with_timeout("test uplink", pc.node.call_audio_test_open(phone_id)).await.unwrap());
+    let config = MirrorAudioConfig { codec: nectarlink_core::MIRROR_PCM.into(), rate: 16_000, channels: 1 };
+    let sender = up.clone();
+    let sent = tokio::task::spawn_blocking(move || {
+        [
+            sender.send(PacketKind::Config, 0, config.to_cbor()),
+            sender.send(PacketKind::Frame, 20_000, vec![3u8; 640]),
+            sender.send(PacketKind::Frame, 40_000, vec![4u8; 640]),
+        ]
+    })
+    .await
+    .unwrap();
+    assert!(sent.iter().all(|s| *s == MirrorSend::Queued), "{sent:?}");
+
+    // The phone's speaker gets each packet...
+    let first = wait_for(&mut phone, "test sound", |e| match e {
+        NodeEvent::CallAudioTestUplink { device, pcm } if *device == pc_id => Some(pcm.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(first, vec![3u8; 640]);
+    // ...and the PC gets them back, as they were sent, with their times.
+    let deadline = std::time::Instant::now() + WAIT;
+    while pc.platform.call_audio_test.got.lock().unwrap().len() < 2 {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "{:?}",
+            pc.platform.call_audio_test.got.lock().unwrap()
+        );
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(*pc.platform.call_audio_test.got.lock().unwrap(), [(20_000, 640), (40_000, 640)]);
+    assert_eq!(*pc.platform.call_audio_test.configs.lock().unwrap(), 1);
+    // A call's own sound never saw any of it.
+    assert!(pc.platform.call_audio.got.lock().unwrap().is_empty());
+    assert!(phone.platform.call_audio_asks.lock().unwrap().is_empty());
+
+    // The PC stops: the phone's speaker is told, and the PC's sink ends.
+    pc.node.call_audio_test_stop(phone_id).await;
+    wait_for(&mut phone, "test ended", |e| {
+        matches!(e, NodeEvent::CallAudioTestEnded { device } if *device == pc_id).then_some(())
+    })
+    .await;
+    let deadline = std::time::Instant::now() + WAIT;
+    while !pc.platform.call_audio_test.ended.load(std::sync::atomic::Ordering::Acquire) {
+        assert!(std::time::Instant::now() < deadline, "the PC's sink wasn't ended");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+
+    // With the call's sound off for the PC on the phone, the test is refused too.
+    phone.node.set_device_toggle(pc_id, "call_audio", false).unwrap();
+    let off = pc.node.call_audio_test_start(phone_id).await;
+    assert!(matches!(off, Err(Error::Denied)), "{off:?}");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_call_ringing_on_the_phone_ends_a_sound_test() {
+    use nectarlink_core::{CallState, MirrorAudioConfig, MirrorSend, PacketKind};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with(
+        "Pixel",
+        DeviceKind::Phone,
+        &[nectarlink_core::CALLS_STATE, nectarlink_core::CALLS_AUDIO_TEST],
+    )
+    .await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    with_timeout("test start", pc.node.call_audio_test_start(phone_id)).await.unwrap();
+    let up = Arc::new(with_timeout("test uplink", pc.node.call_audio_test_open(phone_id)).await.unwrap());
+    let config = MirrorAudioConfig { codec: nectarlink_core::MIRROR_PCM.into(), rate: 16_000, channels: 1 };
+    let sender = up.clone();
+    let sent = tokio::task::spawn_blocking(move || {
+        [
+            sender.send(PacketKind::Config, 0, config.to_cbor()),
+            sender.send(PacketKind::Frame, 20_000, vec![3u8; 640]),
+        ]
+    })
+    .await
+    .unwrap();
+    assert!(sent.iter().all(|s| *s == MirrorSend::Queued), "{sent:?}");
+    wait_for(&mut phone, "test sound", |e| {
+        matches!(e, NodeEvent::CallAudioTestUplink { device, .. } if *device == pc_id).then_some(())
+    })
+    .await;
+
+    // A call rings: the phone's speaker stops playing the PC's microphone.
+    let ringing = CallState {
+        id: "c1".into(),
+        state: "ringing".into(),
+        incoming: true,
+        number: None,
+        name: None,
+        photo: None,
+        missed: false,
+        since: None,
+        controls: None,
+        app: None,
+    };
+    phone.node.call_changed(ringing).await.unwrap();
+    wait_for(&mut phone, "test ended", |e| {
+        matches!(e, NodeEvent::CallAudioTestEnded { device } if *device == pc_id).then_some(())
+    })
+    .await;
+    // The PC's side ends with it, and the test is over for the PC too.
+    let deadline = std::time::Instant::now() + WAIT;
+    while !pc.platform.call_audio_test.ended.load(std::sync::atomic::Ordering::Acquire) {
+        assert!(std::time::Instant::now() < deadline, "the PC's sink wasn't ended");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(matches!(pc.node.call_audio_test_open(phone_id).await, Err(Error::NotFound)));
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_older_phone_has_no_test_and_a_test_gives_way_to_a_calls_sound() {
+    use nectarlink_core::CallState;
+
+    // A phone without `call.audio.test`: the PC doesn't even ask.
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut old = device_with("Old", DeviceKind::Phone, &[nectarlink_core::CALLS_STATE]).await;
+    pair_qr(&mut pc, &mut old).await;
+    let unsupported = pc.node.call_audio_test_start(old.node.device_id()).await;
+    assert!(matches!(unsupported, Err(Error::Unsupported)), "{unsupported:?}");
+    pc.node.shutdown().await;
+    old.node.shutdown().await;
+
+    // A phone that offers both: a call's sound starting ends the test, and a call's
+    // sound under way keeps the test out.
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with(
+        "Pixel",
+        DeviceKind::Phone,
+        &[
+            nectarlink_core::CALLS_STATE,
+            nectarlink_core::CALLS_CONTROL,
+            nectarlink_core::CALLS_AUDIO,
+            nectarlink_core::CALLS_AUDIO_TEST,
+        ],
+    )
+    .await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    with_timeout("test start", pc.node.call_audio_test_start(phone_id)).await.unwrap();
+    let call = CallState {
+        id: "c1".into(),
+        state: "active".into(),
+        incoming: true,
+        number: None,
+        name: None,
+        photo: None,
+        missed: false,
+        since: None,
+        controls: None,
+        app: None,
+    };
+    phone.node.call_changed(call).await.unwrap();
+    // Any call on the phone keeps a new test out, even with its sound on the phone.
+    let busy = pc.node.call_audio_test_start(phone_id).await;
+    assert!(matches!(busy, Err(Error::Denied)), "{busy:?}");
+    with_timeout("call audio", pc.node.call_audio_start(phone_id, "c1".into())).await.unwrap();
+    // The test ended; its stream is refused now.
+    assert!(matches!(pc.node.call_audio_test_open(phone_id).await, Err(Error::NotFound)));
+    let _ = pc_id;
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;

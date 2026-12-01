@@ -1199,6 +1199,11 @@
         <source>The PC&apos;s microphone couldn&apos;t be started. Pick another one in Settings › Camera &amp; Audio › Microphone for calls, or try again.</source>
         <translation>Não foi possível iniciar o microfone do PC. Escolha outro em Configurações › Câmera e áudio › Microfone para chamadas ou tente de novo.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="65"/>
+        <source>The PC&apos;s speakers couldn&apos;t be started.</source>
+        <translation>Não foi possível iniciar os alto-falantes do PC.</translation>
+    </message>
 </context>
 <context>
     <name>CallsPage</name>
@@ -4462,6 +4467,11 @@
         <source>Read %1</source>
         <translation>Ler %1</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="118"/>
+        <source>Home › Notifications</source>
+        <translation>Início › Notificações</translation>
+    </message>
 </context>
 <context>
     <name>FolderSync</name>
@@ -5991,6 +6001,11 @@ O que precisa
         <translation>BT</translation>
     </message>
     <message>
+        <location filename="../qml/pages/HomePage.qml" line="1998"/>
+        <source>Location</source>
+        <translation>Localização</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/HomePage.qml" line="2035"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
@@ -7100,6 +7115,21 @@ O que precisa
         <source>The text wasn&apos;t sent: this conversation isn&apos;t loaded yet. Try again in a moment.</source>
         <translation>A mensagem não foi enviada: a conversa ainda está carregando. Tente de novo em instantes.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="412"/>
+        <source>Picture saved.</source>
+        <translation>Imagem salva.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="413"/>
+        <source>The picture couldn&apos;t be saved.</source>
+        <translation>Não foi possível salvar a imagem.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="414"/>
+        <source>The share sheet couldn&apos;t be opened.</source>
+        <translation>Não foi possível abrir o menu de compartilhamento.</translation>
+    </message>
 </context>
 <context>
     <name>MessagesPage</name>
@@ -7434,6 +7464,163 @@ O que precisa
         <source>From the phone</source>
         <translation>Do celular</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="116"/>
+        <source>Save picture</source>
+        <translation>Salvar imagem</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="118"/>
+        <source>Pictures (*.jpg *.jpeg *.png *.gif *.webp)</source>
+        <translation>Imagens (*.jpg *.jpeg *.png *.gif *.webp)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="118"/>
+        <source>All files (*)</source>
+        <translation>Todos os arquivos (*)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="186"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="204"/>
+        <source>Select</source>
+        <translation>Selecionar</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="187"/>
+        <source>Mark %n as unread</source>
+        <translation>
+            <numerusform>Marcar %n como não lida</numerusform>
+            <numerusform>Marcar %n como não lidas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="187"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="228"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="595"/>
+        <source>Mark as unread</source>
+        <translation>Marcar como não lida</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="190"/>
+        <source>Delete %n conversation(s)</source>
+        <translation>
+            <numerusform>Excluir %n conversa</numerusform>
+            <numerusform>Excluir %n conversas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="190"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="229"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="603"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="944"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2074"/>
+        <source>Delete</source>
+        <translation>Excluir</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="206"/>
+        <source>Copy text of %n messages</source>
+        <translation>
+            <numerusform>Copiar o texto de %n mensagem</numerusform>
+            <numerusform>Copiar o texto de %n mensagens</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="207"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="936"/>
+        <source>Mark conversation as unread</source>
+        <translation>Marcar a conversa como não lida</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="210"/>
+        <source>Delete %n messages</source>
+        <translation>
+            <numerusform>Excluir %n mensagem</numerusform>
+            <numerusform>Excluir %n mensagens</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="210"/>
+        <source>Delete message</source>
+        <translation>Excluir mensagem</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="227"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="876"/>
+        <source>Select messages</source>
+        <translation>Selecionar mensagens</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="562"/>
+        <source>Select conversations (or Ctrl+click)</source>
+        <translation>Selecionar conversas (ou Ctrl+clique)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="578"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="909"/>
+        <source>Cancel selection (Esc)</source>
+        <translation>Cancelar a seleção (Esc)</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="588"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="918"/>
+        <source>%n selected</source>
+        <translation>
+            <numerusform>%n selecionado</numerusform>
+            <numerusform>%n selecionados</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2015"/>
+        <source>Share</source>
+        <translation>Compartilhar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2022"/>
+        <source>Save as…</source>
+        <translation>Salvar como…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2032"/>
+        <source>Copy image</source>
+        <translation>Copiar imagem</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="2053"/>
+        <source>Delete %n conversation(s)?</source>
+        <translation>
+            <numerusform>Excluir %n conversa?</numerusform>
+            <numerusform>Excluir %n conversas?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="2054"/>
+        <source>Delete %n message(s)?</source>
+        <translation>
+            <numerusform>Excluir %n mensagem?</numerusform>
+            <numerusform>Excluir %n mensagens?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2061"/>
+        <source>Removes them from this PC. They stay on your phone.</source>
+        <translation>Remove deste PC. Continuam no seu celular.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2062"/>
+        <source>Removes it from this PC. It stays on your phone.</source>
+        <translation>Remove deste PC. Continua no seu celular.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2069"/>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="892"/>
+        <source>More</source>
+        <translation>Mais</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>
@@ -7581,6 +7768,11 @@ O que precisa
         <location filename="rust_strings.h" line="1"/>
         <source>Open</source>
         <translation>Abrir</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="441"/>
+        <source>The phone couldn&apos;t start the app: %1</source>
+        <translation>O celular não conseguiu abrir o app: %1</translation>
     </message>
 </context>
 <context>
@@ -9412,6 +9604,16 @@ O que precisa
         <location filename="rust_strings.h" line="481"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>Não foi possível copiar a foto. Ela está em %1.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="499"/>
+        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in Downloads\Nectarlink.</source>
+        <translation>%1 de %2 não puderam ser movidos para %3. Eles estão em Downloads\Nectarlink.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="515"/>
+        <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
+        <translation>Não foi possível copiar a foto. Ela está em Downloads\Nectarlink.</translation>
     </message>
 </context>
 <context>
@@ -13076,6 +13278,61 @@ O que precisa
         <translation>Volume</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="397"/>
+        <source>Choose a ring sound</source>
+        <translation>Escolher um som de toque</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="399"/>
+        <source>Sounds (%1)</source>
+        <translation>Sons (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2474"/>
+        <source>Ring sound</source>
+        <translation>Som ao fazer tocar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2477"/>
+        <source>The default sound plays when a phone rings this PC.</source>
+        <translation>O som padrão toca quando um celular faz este PC tocar.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2479"/>
+        <source>Can&apos;t find %1, so the default sound plays.</source>
+        <translation>Não foi possível encontrar %1, então o som padrão toca.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2480"/>
+        <source>Plays %1 when a phone rings this PC.</source>
+        <translation>Toca %1 quando um celular faz este PC tocar.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2488"/>
+        <source>Play</source>
+        <translation>Reproduzir</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2489"/>
+        <source>Stop the ring sound</source>
+        <translation>Parar o som</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2489"/>
+        <source>Play the ring sound</source>
+        <translation>Reproduzir o som</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2504"/>
+        <source>Use default</source>
+        <translation>Usar o padrão</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2514"/>
+        <source>Choose file</source>
+        <translation>Escolher arquivo</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Toolbar layout</source>
         <translation>Layout da barra de ferramentas</translation>
@@ -13119,6 +13376,42 @@ O que precisa
         <location filename="../qml/pages/SettingsPage.qml" line="3076"/>
         <source>Choose where received files are saved</source>
         <translation>Escolher onde salvar os arquivos recebidos</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2798"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2801"/>
+        <source>Also use the Mac&apos;s Contacts</source>
+        <translation>Usar também os contatos do Mac</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2799"/>
+        <source>The phone&apos;s contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.</source>
+        <translation>Os contatos do celular são sempre usados, como estão no celular. Isto adiciona as pessoas que só este Mac conhece, para nomes e fotos em chamadas e mensagens e para sugestões de nova mensagem. O macOS pergunta uma vez.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2784"/>
+        <source>Test call audio</source>
+        <translation>Testar o áudio das chamadas</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2785"/>
+        <source>Speak into this PC&apos;s microphone and hear it come back through your phone, with the levels and numbers a call would use. Works without a call.</source>
+        <translation>Fale no microfone deste PC e ouça o som voltar pelo celular, com os níveis e números que uma chamada usaria. Funciona sem chamada.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2789"/>
+        <source>Test</source>
+        <translation>Testar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2196"/>
+        <source>Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.</source>
+        <translation>Precisa do NectarLink na pasta padrão, Arquivos de Programas. Reinstale-o lá para usar isto; suas configurações e pareamentos continuam.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2236"/>
+        <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
+        <translation>O Windows só carrega isto do NectarLink em Arquivos de Programas. Reinstale-o na pasta padrão e depois desative e ative isto.</translation>
     </message>
 </context>
 <context>
@@ -14171,6 +14464,21 @@ O que precisa
         <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</source>
         <translation>A pasta escolhida para arquivos recebidos não está disponível, então eles são salvos em %1. Confira Configurações › Arquivos e sincronização.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="600"/>
+        <source>Accept in NectarLink to save to Downloads\Nectarlink</source>
+        <translation>Aceite no NectarLink para salvar em Downloads\Nectarlink</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="602"/>
+        <source>From %1, opened from Downloads\Nectarlink</source>
+        <translation>De %1, aberto em Downloads\Nectarlink</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="603"/>
+        <source>From %1, saved in Downloads\Nectarlink</source>
+        <translation>De %1, salvo em Downloads\Nectarlink</translation>
+    </message>
 </context>
 <context>
     <name>Unlock</name>
@@ -15069,6 +15377,267 @@ O que precisa
             <numerusform>%1, %n novo</numerusform>
             <numerusform>%1, %n novos</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>CallAudioTestCard</name>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="36"/>
+        <source>mono</source>
+        <translation>mono</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="36"/>
+        <source>stereo</source>
+        <translation>estéreo</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="36"/>
+        <source>%1 channels</source>
+        <translation>%1 canais</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="116"/>
+        <source>Test call</source>
+        <translation>Chamada de teste</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="121"/>
+        <source>Starting…</source>
+        <translation>Iniciando…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="122"/>
+        <source>Live · %1 s left</source>
+        <translation>Ao vivo · faltam %1 s</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="123"/>
+        <source>Recording · %1 s</source>
+        <translation>Gravando · %1 s</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="124"/>
+        <source>Playing back</source>
+        <translation>Reproduzindo</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="125"/>
+        <source>Finished</source>
+        <translation>Concluído</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="126"/>
+        <source>Failed</source>
+        <translation>Falha</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="144"/>
+        <source>Test call audio</source>
+        <translation>Testar o áudio das chamadas</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="150"/>
+        <source>Not a real call: nobody is called and nothing is saved.</source>
+        <translation>Não é uma chamada de verdade: ninguém é chamado e nada é salvo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="169"/>
+        <source>Through your phone: your voice goes to the phone, plays on its speaker and comes back here.</source>
+        <translation>Pelo celular: sua voz vai para o celular, toca no alto-falante dele e volta para cá.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="171"/>
+        <source>This PC only: no phone is connected. It records 5 seconds, then plays them back.</source>
+        <translation>Só este PC: nenhum celular conectado. Grava 5 segundos e depois os reproduz.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="173"/>
+        <source>This PC only: the phone didn&apos;t take the test. It records 5 seconds, then plays them back.</source>
+        <translation>Só este PC: o celular não aceitou o teste. Grava 5 segundos e depois os reproduz.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="174"/>
+        <source>This PC only: the phone&apos;s NectarLink doesn&apos;t offer this test (update it, or check that calls through this PC are on for it). It records 5 seconds, then plays them back.</source>
+        <translation>Só este PC: o NectarLink do celular não oferece este teste (atualize-o ou confira se as chamadas por este PC estão ativadas para ele). Grava 5 segundos e depois os reproduz.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="183"/>
+        <source>Microphone</source>
+        <translation>Microfone</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="184"/>
+        <source>System default</source>
+        <translation>Padrão do sistema</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="187"/>
+        <source>Its own format</source>
+        <translation>Formato próprio</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="191"/>
+        <source>Bluetooth</source>
+        <translation>Bluetooth</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="194"/>
+        <source>Sent to the call</source>
+        <translation>Enviado para a chamada</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="199"/>
+        <source>Input volume</source>
+        <translation>Volume de entrada</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="204"/>
+        <source>Plays on</source>
+        <translation>Toca em</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="205"/>
+        <source>System default output</source>
+        <translation>Saída padrão do sistema</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="214"/>
+        <source>Your microphone</source>
+        <translation>Seu microfone</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="221"/>
+        <source>Back from the phone</source>
+        <translation>De volta do celular</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="221"/>
+        <source>Played back</source>
+        <translation>Reproduzido</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="229"/>
+        <source>Loudness / peak, in dBFS (0 is the loudest). Speaking normally reads about -30 to -12.</source>
+        <translation>Volume / pico, em dBFS (0 é o mais alto). Falando normalmente, marca cerca de -30 a -12.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="239"/>
+        <source>Clipping</source>
+        <translation>Saturação</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="240"/>
+        <source>Yes, %1 samples cut off</source>
+        <translation>Sim, %1 amostras cortadas</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="240"/>
+        <source>No</source>
+        <translation>Não</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="244"/>
+        <source>Sent</source>
+        <translation>Enviado</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="245"/>
+        <source>%1 chunks, %2 KB</source>
+        <translation>%1 trechos, %2 KB</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="249"/>
+        <source>Dropped</source>
+        <translation>Descartado</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="250"/>
+        <source>%1 chunks</source>
+        <translation>%1 trechos</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="255"/>
+        <source>Back</source>
+        <translation>De volta</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="256"/>
+        <source>%1 chunks · %2 late · %3 ms missing</source>
+        <translation>%1 trechos · %2 atrasados · %3 ms faltando</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="261"/>
+        <source>Round trip</source>
+        <translation>Ida e volta</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="263"/>
+        <source>%1 ms now · %2 ms average · %3 ms at worst</source>
+        <translation>%1 ms agora · %2 ms em média · %3 ms no pior caso</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="264"/>
+        <source>Not measured yet</source>
+        <translation>Ainda não medido</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="289"/>
+        <source>The microphone is almost silent. Check the input volume, that it isn&apos;t muted, and that it&apos;s the microphone you mean.</source>
+        <translation>O microfone está quase mudo. Confira o volume de entrada, se ele não está silenciado e se é o microfone que você quer.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="290"/>
+        <source>The sound is cut off at its loudest. Lower the microphone&apos;s input volume.</source>
+        <translation>O som é cortado nos picos. Diminua o volume de entrada do microfone.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="291"/>
+        <source>A Bluetooth headset&apos;s microphone is low quality (8 or 16 kHz), and playing sound on it at the same time makes the call sound worse. A wired or built-in microphone sounds better.</source>
+        <translation>O microfone de um fone Bluetooth tem baixa qualidade (8 ou 16 kHz), e tocar som nele ao mesmo tempo piora a chamada. Um microfone com fio ou embutido soa melhor.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="292"/>
+        <source>The system&apos;s input volume is low. Raise it in the system&apos;s sound settings.</source>
+        <translation>O volume de entrada do sistema está baixo. Aumente-o nas configurações de som do sistema.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="293"/>
+        <source>Some sound was dropped because the connection couldn&apos;t keep up.</source>
+        <translation>Parte do som foi descartada porque a conexão não deu conta.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="294"/>
+        <source>Sound came back late or not at all: the connection to the phone is slow or unstable.</source>
+        <translation>O som voltou atrasado ou não voltou: a conexão com o celular está lenta ou instável.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="306"/>
+        <source>Speak now. Your phone plays what it hears, and what comes back plays on this PC. Use headphones here, or the speakers will feed back into the microphone.</source>
+        <translation>Fale agora. O celular toca o que ouve, e o que volta toca neste PC. Use fones de ouvido aqui, senão os alto-falantes vão realimentar o microfone.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="316"/>
+        <source>Start test</source>
+        <translation>Iniciar teste</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="316"/>
+        <source>Test again</source>
+        <translation>Testar de novo</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="323"/>
+        <source>Stop test</source>
+        <translation>Parar teste</translation>
+    </message>
+</context>
+<context>
+    <name>ContextMenu</name>
+    <message>
+        <location filename="../qml/components/ContextMenu.qml" line="62"/>
+        <source>Actions</source>
+        <translation>Ações</translation>
     </message>
 </context>
 </TS>

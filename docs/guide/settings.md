@@ -105,6 +105,7 @@ Configures **Phone as speaker**, call media pausing, the **NectarLink Webcam** v
 | :--- | :--- | :--- |
 | **Stream PC audio to phone** | **Off** (default) | Streams real-time Windows system audio (uncompressed 16-bit stereo) to your connected phone so you can listen through your phone's speakers or headphones. |
 | **Pause media during calls** | **On** (default) | Automatically pauses media playing on this PC when your phone rings or is in an active call, and resumes when the call ends. |
+| **Ring sound** | Default sound, or a file you pick | What plays when your phone rings this PC to find it. **Choose file** picks a WAV, MP3, OGG or FLAC file (WAV, MP3, FLAC, AIFF or M4A on a Mac). **Play** tries it for five seconds, and **Use default** goes back to the system alarm sound. If the file is moved or won't play, the default sound rings instead. |
 | **Virtual camera add-on** | **Set up** / **Remove** | Registers or unregisters `nectarlink_vcam.dll` with Windows 11 Media Foundation (requires a one-time Administrator prompt) so **NectarLink Webcam** appears in Zoom, Teams, Meet, and OBS. |
 | **Phone** *(shown when more than one phone is paired)* | First paired phone | Picks which paired phone provides the webcam video feed. |
 | **Camera** | `Back` (default), `Front` | Selects the phone's rear or front camera lens. |
@@ -260,6 +261,7 @@ Each permission row shows its live state (**On** / **Allowed** vs **Off**) and a
 
 | Section & Setting | Power Level / Purpose |
 | :--- | :--- |
+| **Notifications › Ring sound** | Picks what plays when a PC rings this phone to find it, from Android's alarm sounds and ringtones (each plays as you tap it). **Default** is your alarm sound. Whatever you pick rings at full volume on the alarm stream, even on silent. If the sound is gone, the alarm sound rings instead. |
 | **Notifications › Show notifications on your PC** | Grants Android Notification Listener access so phone notifications, inline replies, and actions work on your PC. Includes an **App info** helper on Android 13+ if **Allow restricted settings** is needed. |
 | **Control from your PC › Use your PC's mouse and keyboard** | Enables NectarLink's Android Accessibility Service (`Assist` power level) so you can tap, swipe, and type on your phone from your PC during screen mirroring or via **Type on phone**. |
 | **Control from your PC › Elevated** | Sets up or manages the `Elevated` power level via Android's built-in Wireless Debugging, Shizuku or root (real-time touch dragging, gamepad, `app window` streaming, background clipboard sync, Android 15+ sensitive OTPs, in-call mute/hold/speaker, and Wi-Fi/Bluetooth toggles). |

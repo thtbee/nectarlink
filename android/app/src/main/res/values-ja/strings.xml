@@ -129,6 +129,12 @@
     <string name="elevated_pair_collapsed">この通知を下にスワイプし（Xiaomi製スマートフォンの場合は長押し）、「コードを入力」をタップしてください。</string>
     <string name="elevated_pair_dnd">サイレントモードがオンのため、ペア設定コードの通知が表示されないことがあります。ペア設定が終わるまでオフにしてください。</string>
     <string name="elevated_pair_hint">6桁のペアリングコード</string>
+    <string name="elevated_pair_type">アプリで入力</string>
+    <string name="elevated_pair_type_code">コードを入力</string>
+    <string name="elevated_pair_no_reply">コードが届きませんでした。「アプリで入力」をタップして、NectarLinkで入力してください。</string>
+    <string name="elevated_pair_beside">「ペアリングコードでデバイスをペアリング」に表示される6桁のコードを入力してください。設定は隠れるとコードを破棄するため、この画面の横に開いたままにしてください（タブレットでは分割画面）。</string>
+    <string name="elevated_pair_open_beside">設定を横に開く</string>
+    <string name="elevated_pair_button">ペアリング</string>
     <string name="elevated_pairing">ペアリング…</string>
     <string name="elevated_no_dialog">ペアリングコードが表示されていません。「ワイヤレス デバッグ」で「ペアリングコードでデバイスをペアリング」をタップし、ここに入力してください。</string>
     <string name="elevated_wrong_code">そのコードはうまくいきませんでした。確認してもう一度入力してください。</string>
@@ -392,6 +398,12 @@
     <string name="settings_buffer_high">高</string>
     <string name="settings_quiet_while_using_pc">PCの使用中は通知音を鳴らさない</string>
     <string name="settings_quiet_while_using_pc_hint">通知を表示するペアリング済みのPCを使用している間、スマートフォン側では通知音やバイブレーションを鳴らしません。</string>
+    <string name="settings_ring_sound">鳴らすときの音</string>
+    <string name="settings_ring_sound_default">PCがこのスマートフォンを鳴らすと、マナーモードでもアラーム音が鳴ります。</string>
+    <string name="settings_ring_sound_custom">PCがこのスマートフォンを鳴らすと、%1$sが鳴ります。</string>
+    <string name="settings_ring_sound_unnamed">選んだ音</string>
+    <string name="settings_ring_sound_picker">PCがこのスマートフォンを鳴らすときの音</string>
+    <string name="action_change">変更</string>
     <string name="settings_hide_from_recents">最近使ったアプリから隠す</string>
     <string name="settings_hide_from_recents_hint">NectarLinkを「最近使ったアプリ」画面に表示しないため、履歴をすべてクリアしても誤って終了されることがありません。</string>
     <string name="settings_assist_on_demand">PCでスマートフォンを操作中のみ Assist を有効にする</string>
@@ -1455,6 +1467,7 @@
     <string name="home_section_screen">画面・カメラ・入力</string>
     <string name="home_section_transfer">クイック転送＆クリップボード</string>
     <string name="home_section_system">システムと電源</string>
+    <string name="home_section_sound">サウンドとメディア</string>
     <string name="settings_category_devices">デバイス</string>
     <string name="settings_category_features">機能とデータ</string>
     <string name="settings_usb_only_title">USBのみ</string>

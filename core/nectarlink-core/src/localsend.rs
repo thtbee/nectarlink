@@ -1539,9 +1539,9 @@ async fn finalize_uploaded_file(
 ) -> std::io::Result<()> {
     let session_arc = session_arc.clone();
     tokio::task::spawn_blocking(move || {
-        // Sessions finishing at once could pick the same free name.
-        static FINALIZE: Mutex<()> = Mutex::new(());
-        let _one_at_a_time = FINALIZE.lock().unwrap_or_else(|e| e.into_inner());
+        // Saves finishing at once, here or elsewhere, could pick the same
+        // free name.
+        let _saving = crate::transfer::saving();
         let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());
         let downloads_dir = guard.downloads_dir.clone();
         fs::create_dir_all(&downloads_dir)?;

@@ -681,12 +681,28 @@ const _: () = assert!(
 async fn writer(mut send: SendStream, mut outbox: mpsc::Receiver<Envelope>) {
     let _ = send.set_priority(CONTROL_PRIORITY);
     while let Some(env) = outbox.recv().await {
-        if let Err(e) = write_frame(&mut send, &env.to_cbor()).await {
+        let Some(frame) = outgoing_frame(&env) else { continue };
+        if let Err(e) = write_frame(&mut send, &frame).await {
             tracing::debug!(error = %e, "control stream write failed");
             return;
         }
     }
     let _ = send.finish();
+}
+
+/// What goes out for `env`. One too large for a frame would be refused
+/// before a byte is written, and ending the writer for it would drop the
+/// whole session: it's left out instead, and a reply becomes an error the
+/// asker hears at once.
+fn outgoing_frame(env: &Envelope) -> Option<Vec<u8>> {
+    let frame = env.to_cbor();
+    if frame.len() <= nectarlink_protocol::MAX_FRAME_LEN {
+        return Some(frame);
+    }
+    tracing::warn!(t = %env.t, size = frame.len(), "a message too large to send was left out");
+    env.re.map(|re| {
+        Envelope::error(ErrorCode::FrameTooLarge, "the answer is too large").reply_to(Some(re)).to_cbor()
+    })
 }
 
 fn direct_ip_addr(addr: &iroh::TransportAddr) -> Option<std::net::SocketAddr> {
@@ -802,6 +818,8 @@ fn is_background_rpc(t: &str) -> bool {
             | types::SMS_PART
             | types::MIRROR_START
             | types::MIRROR_APPS
+            // The phone waits up to 8 s for the app to be gone.
+            | types::MIRROR_APP_UNINSTALL
             | types::WEBCAM_START
             | types::CAMERA_CAPTURE_REQUEST
             | types::STORAGE_LIST
@@ -1178,8 +1196,8 @@ fn received_bytes(session: &Session) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::{
-        address_kind, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_private_lan_ip, is_same_ipv6_subnet,
-        is_same_subnet, is_tailnet_ip, pcm_frame_ok,
+        address_kind, is_background_rpc, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_private_lan_ip,
+        is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, outgoing_frame, pcm_frame_ok,
     };
     use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 
@@ -1215,6 +1233,32 @@ mod tests {
             assert!(!is_private_lan_ip(no.parse().unwrap()), "expected {no} not to be private");
         }
         assert!(is_private_lan_ip("::ffff:192.168.1.2".parse().unwrap()));
+    }
+
+    #[test]
+    fn a_message_too_large_to_send_fails_alone() {
+        use nectarlink_protocol::{Envelope, ErrorCode, messages::types};
+        let small = Envelope::empty(types::OK).reply_to(Some(4));
+        assert_eq!(outgoing_frame(&small), Some(small.to_cbor()));
+        let huge = Envelope::new(types::NOTIFY_POSTED, &"x".repeat(2 << 20)).unwrap();
+        assert_eq!(outgoing_frame(&huge), None, "left out");
+        let reply = outgoing_frame(&huge.clone().reply_to(Some(7))).expect("an error in its place");
+        let error = Envelope::from_cbor(&reply).unwrap();
+        assert_eq!((error.t.as_str(), error.re), (types::ERROR, Some(7)));
+        let body: nectarlink_protocol::messages::ErrorBody = error.body().unwrap();
+        assert_eq!(body.code, ErrorCode::FrameTooLarge);
+    }
+
+    #[test]
+    fn slow_phone_requests_run_beside_the_control_stream() {
+        use nectarlink_protocol::messages::types;
+        for t in [types::MIRROR_APPS, types::MIRROR_APP_UNINSTALL, types::UNLOCK_REQUEST] {
+            assert!(is_background_rpc(t), "{t}");
+        }
+        // Order matters for these.
+        for t in [types::PING, types::MEDIA_COMMAND] {
+            assert!(!is_background_rpc(t), "{t}");
+        }
     }
 
     #[test]

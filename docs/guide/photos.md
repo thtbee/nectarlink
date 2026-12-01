@@ -27,13 +27,14 @@ The **Photos** page on your PC gives you instant access to your phone's camera r
 ### Viewing Full-Resolution Photos
 
 1. Click any thumbnail in the **Photos** grid to open the full-resolution viewer inside NectarLink.
-2. NectarLink streams the original, uncompressed image file from your phone on demand.
+2. NectarLink streams the original, uncompressed image file from your phone on demand. A photo in a format the PC can't show, such as HEIC on Windows and Linux, comes as a JPEG the phone makes for the viewer (Android 9 and newer); Copy, Save, Share, Open in Photos and dragging out still use the original.
 3. Use the **Left** and **Right** arrow keys on your keyboard to step through your gallery, or press **Escape** to return to the grid.
 4. From the viewer toolbar, you can:
    - Click **Copy** (`Ctrl+C`) to copy the full-resolution image onto your Windows clipboard so you can paste it into any document, chat app, or image editor.
    - Click **Save** (`Ctrl+S`) to save the original file to the folder chosen in **Settings › Files & Sync › Save received files in** (`Downloads\Nectarlink` by default), or pick another folder.
    - Click **Open in Photos** to open the downloaded original in the default Windows photo viewer.
    - Click **Share** to send it on with the system's share sheet (Windows and macOS).
+   - Click **Delete** (or press `Delete`), then **Move to the phone's trash?** (or `Delete` again) to delete the photo you're looking at. The viewer goes on to the next one.
 
 ### Dragging Photos Out to File Explorer or Apps
 
@@ -52,6 +53,8 @@ You do not need to click Save before using a photo in another Windows program:
 
 1. Select one or more photos or videos as above.
 2. Click **Delete**, then click **Move to the phone's trash?** to confirm.
+
+Or delete the one open in the viewer with its **Delete** button or the `Delete` key, which asks the same way.
 
 They go to the phone's trash, where you can still restore them, and leave your PC's view. This needs Android 11 or newer and **All files access** for NectarLink, since otherwise Android asks on the phone for each batch.
 

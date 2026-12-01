@@ -268,6 +268,8 @@ pub(crate) struct Shared {
     pub(crate) mic_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
     /// Stop signals for a call's sound arriving here, by peer.
     pub(crate) call_audio_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
+    /// Tests of a call's sound under way (no call), by peer, with their stop signals.
+    pub(crate) call_audio_tests: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
     /// Per-peer rate limiters and prompt state for remote input.
     pub(crate) remote: Mutex<crate::remote::RemoteState>,
     /// This PC's unlock requests to phones and its record of failures (ADR 0009).
@@ -311,8 +313,8 @@ pub(crate) struct Shared {
     /// a PC opened into this phone with a nonce it gave first. Pairing over one needs no
     /// pairing mode ([`Shared::may_pair_over_usb`]).
     pub(crate) usb_adb_ports: Mutex<std::collections::HashSet<u16>>,
-    /// Wakes the PC-side ADB watcher immediately on `refresh()`.
-    pub(crate) usb_poke: Notify,
+    /// Wakes the PC-side ADB watcher immediately on `refresh()` or `poke_usb()`.
+    pub(crate) usb_poke: Arc<Notify>,
     /// Wakes the persistent send-queue coordinator when items are enqueued, retried, or sessions change.
     pub(crate) queue_notify: Arc<Notify>,
     /// Peers currently being drained by a per-peer queue runner task.
@@ -2285,6 +2287,7 @@ impl Node {
             mic_stops: Mutex::new(HashMap::new()),
             diag_asks: crate::diag_ask::State::default(),
             call_audio_stops: Mutex::new(HashMap::new()),
+            call_audio_tests: Mutex::new(HashMap::new()),
             remote: Mutex::new(Default::default()),
             unlock_requests: Mutex::new(crate::unlock::Requests::new()),
             unlock_prompts: Mutex::new(HashMap::new()),
@@ -2306,7 +2309,7 @@ impl Node {
             usb_manual_pair: Mutex::new(std::collections::HashSet::new()),
             usb_nonces: crate::usb::UsbNonces::default(),
             usb_adb_ports: Mutex::new(std::collections::HashSet::new()),
-            usb_poke: Notify::new(),
+            usb_poke: Arc::new(Notify::new()),
             queue_notify: Arc::new(Notify::new()),
             queue_active_peers: Mutex::new(std::collections::HashSet::new()),
             queue_coordinator_ticks: std::sync::atomic::AtomicUsize::new(0),
@@ -2733,6 +2736,12 @@ impl Node {
         self.shared.nudge_reconnect();
     }
 
+    /// Wakes the PC-side ADB watcher so newly plugged-in or newly started USB
+    /// debugging sessions are probed immediately.
+    pub fn poke_usb(&self) {
+        self.shared.usb_poke.notify_one();
+    }
+
     /// What a "refresh" button does: reconnects to devices that aren't
     /// connected, and brings connected ones back in sync both ways (their
     /// notifications and media here, this device's there).
@@ -3051,7 +3060,7 @@ impl Node {
             if let Some(session) = self.shared.session(&peer) {
                 self.shared.runtime.spawn(async move {
                     for s in sessions_to_stop {
-                        let _ = crate::mirror::stop(&session, s).await;
+                        let _ = crate::mirror::stop(&session, s, None).await;
                     }
                 });
             }
@@ -3059,6 +3068,7 @@ impl Node {
         // Calls or their sound turned off: a call sounding on the other device comes back.
         if (toggle == crate::call_audio::TOGGLE || toggle == crate::calls::TOGGLE) && !enabled {
             self.shared.stop_call_audio(&peer);
+            self.shared.stop_call_audio_test(&peer);
             let platform = self.shared.platform.clone();
             drop(self.shared.runtime.spawn_blocking(move || platform.call_audio_stop_requested(&peer)));
             if let Some(session) = self.shared.session(&peer) {
@@ -3732,9 +3742,17 @@ impl Node {
     /// Stops showing a phone's screen or app window (`mirroring`), and
     /// tells the phone.
     pub async fn mirror_stop(&self, peer: DeviceId, mirroring: u32) {
+        self.mirror_end(peer, mirroring, None).await;
+    }
+
+    /// [`mirror_stop`](Self::mirror_stop), saying why it ended (a phone's
+    /// app window whose app couldn't start), for the PC to show its user.
+    /// A reason over 300 bytes is cut short.
+    pub async fn mirror_end(&self, peer: DeviceId, mirroring: u32, reason: Option<String>) {
+        let reason = reason.map(|r| crate::mirror::cap_reason(&r)).filter(|r| !r.is_empty());
         self.shared.stop_showing(&peer, mirroring);
         if let Ok(session) = self.connected(&peer) {
-            let _ = crate::mirror::stop(&session, mirroring).await;
+            let _ = crate::mirror::stop(&session, mirroring, reason).await;
         }
     }
 
@@ -4025,6 +4043,29 @@ impl Node {
         crate::call_audio::open(&self.shared, &session, uplink).await
     }
 
+    /// Asks `phone` for a test of a call's sound with no call: it plays what
+    /// this PC sends on its speaker and sends it back. Send this PC's
+    /// microphone with [`Node::call_audio_test_open`]; the phone's copy comes
+    /// back through [`Platform::call_audio_test_sink`](crate::Platform::call_audio_test_sink).
+    pub async fn call_audio_test_start(&self, phone: DeviceId) -> Result<()> {
+        let session = self.connected(&phone)?;
+        crate::call_audio::test_start(&self.shared, &session).await
+    }
+
+    /// Ends the test with `peer` and tells it.
+    pub async fn call_audio_test_stop(&self, peer: DeviceId) {
+        self.shared.stop_call_audio_test(&peer);
+        if let Ok(session) = self.connected(&peer) {
+            let _ = crate::call_audio::test_stop(&session).await;
+        }
+    }
+
+    /// Opens this PC's microphone stream of the test `phone` agreed to.
+    pub async fn call_audio_test_open(&self, phone: DeviceId) -> Result<crate::MirrorStream> {
+        let session = self.connected(&phone)?;
+        crate::call_audio::open_test(&self.shared, &session).await
+    }
+
     // ---- Continuity Camera (docs/protocol/v0.md §Continuity Camera) ----
 
     /// Asks a paired phone to capture a photo or scan a document and stream the result back.
@@ -4180,6 +4221,16 @@ impl Node {
     /// Marks a locally stored `MessagingStyle` chat thread as read (`unread = 0`).
     pub fn mark_chat_thread_read(&self, peer: impl std::borrow::Borrow<DeviceId>, thread_id: &str) -> bool {
         self.shared.store.mark_chat_thread_read(peer.borrow(), thread_id).unwrap_or(false)
+    }
+
+    /// Deletes one message (by row ID) of a locally stored `MessagingStyle` chat thread.
+    pub fn delete_chat_message(
+        &self,
+        peer: impl std::borrow::Borrow<DeviceId>,
+        thread_id: &str,
+        id: i64,
+    ) -> bool {
+        self.shared.store.delete_chat_message(peer.borrow(), thread_id, id).unwrap_or(false)
     }
 
     /// Deletes a single `MessagingStyle` chat thread and its messages.
@@ -4358,6 +4409,20 @@ impl Node {
     pub async fn fetch_photo(&self, peer: DeviceId, id: String) -> Result<String> {
         let session = self.connected(&peer)?;
         crate::photos::fetch(&self.shared, &session, id).await
+    }
+
+    /// Asks a phone for a photo to show rather than keep; returns the
+    /// transfer ID. `shows` lists the still image formats this PC can show
+    /// (lowercase file extensions): a photo in another one (HEIC, say) comes
+    /// as a JPEG from a phone from 0.1.6 on, and as it is from older ones.
+    pub async fn fetch_photo_to_show(
+        &self,
+        peer: DeviceId,
+        id: String,
+        shows: Vec<String>,
+    ) -> Result<String> {
+        let session = self.connected(&peer)?;
+        crate::photos::fetch_to_show(&self.shared, &session, id, shows).await
     }
 
     /// Asks a phone for one or more photos or videos in a single transfer;
@@ -5294,13 +5359,13 @@ impl Node {
         } else {
             return;
         };
-        let lower = raw_url.get(..8).map(str::to_ascii_lowercase).unwrap_or_default();
+        let lower = raw_url.chars().take(8).collect::<String>().to_ascii_lowercase();
         let is_uri =
             lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("geo:");
         if !is_uri {
             return;
         }
-        let title_lower = entry.title.get(..8).map(str::to_ascii_lowercase).unwrap_or_default();
+        let title_lower = entry.title.chars().take(8).collect::<String>().to_ascii_lowercase();
         let title_is_raw_uri = entry.title.is_empty()
             || entry.title == raw_url
             || title_lower.starts_with("http://")

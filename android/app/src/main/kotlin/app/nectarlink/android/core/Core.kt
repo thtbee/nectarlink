@@ -21,6 +21,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.notifications.PcNotificationPoster
 import app.nectarlink.android.calls.CallAudioService
+import app.nectarlink.android.calls.CallAudioTest
 import app.nectarlink.android.calls.CallCompanion
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.companion.PcCompanion
@@ -175,7 +176,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 true
             }
         },
-        appWindows = AppWindows(this.context, scope, open = { pc -> mirrorOpen(pc) }, nameOf = { pc -> _state.value.nameOf(pc).orEmpty() }),
+        appWindows = AppWindows(
+            this.context,
+            scope,
+            open = { pc -> mirrorOpen(pc) },
+            ended = { pc, session, reason -> node?.mirrorEnd(pc, session, reason) },
+            nameOf = { pc -> _state.value.nameOf(pc).orEmpty() },
+        ),
         nameOf = { pc -> _state.value.nameOf(pc).orEmpty() },
         onKeyboardFromPc = { pc, on -> setKeyboardFromPc(pc, on) },
     )
@@ -431,6 +438,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val height: Int,
         /** Counts every format the PC sent, so a newer one can be told from an older one. */
         val seq: Long = 0,
+        /** Which of the PC's screens the stream shows, when the PC says (newer PCs). */
+        val display: Int? = null,
     )
 
     data class PcMirrorPacket(
@@ -440,6 +449,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val data: ByteArray,
         /** The [PcMirrorConfigState.seq] of the last format before this packet. */
         val configSeq: Long = 0,
+        /** The [PcMirrorConfigState.display] of that format. */
+        val display: Int? = null,
     )
 
     private val _pcMirrorConfig = MutableStateFlow<PcMirrorConfigState?>(null)
@@ -449,6 +460,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     @Volatile private var lastPcMirrorKeyframe: PcMirrorPacket? = null
     private val pcMirrorConfigCount = java.util.concurrent.atomic.AtomicLong(0)
+    /** The screen the PC's last format said it shows (null: it didn't say). */
+    @Volatile private var pcMirrorConfigDisplay: Int? = null
 
     /**
      * How many stream formats the PC has sent. Packets with a higher
@@ -1038,13 +1051,18 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 event.device,
             )
             is Event.CallAudioUplink -> CallAudioService.uplink(event.device, event.pcm)
+            is Event.CallAudioTestUplink -> CallAudioTest.play(event.device, event.pcm)
+            is Event.CallAudioTestEnded -> CallAudioTest.end(event.device)
             is Event.PcMirrorConfig -> {
+                val display = event.display?.toInt()
+                pcMirrorConfigDisplay = display
                 _pcMirrorConfig.value = PcMirrorConfigState(
                     pcId = event.id,
                     codec = event.codec,
                     width = event.width.toInt(),
                     height = event.height.toInt(),
                     seq = pcMirrorConfigCount.incrementAndGet(),
+                    display = display,
                 )
             }
             is Event.PcMirrorFrame -> {
@@ -1054,6 +1072,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     timeUs = event.timeUs.toLong(),
                     data = event.data,
                     configSeq = pcMirrorConfigCount.get(),
+                    display = pcMirrorConfigDisplay,
                 )
                 if (pkt.keyframe) {
                     lastPcMirrorKeyframe = pkt
@@ -2659,6 +2678,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } else {
                 emptyList()
             }) +
+            // A PC's "Test call audio": plays its microphone on the speaker and sends it back. Needs no call and no Elevated.
+            listOf("call.audio.test") +
             (if (PhoneCalls.canReadLog(context)) listOf("call.log") else emptyList()) +
             (if (PhoneCalls.canDial(context)) listOf("call.dial") else emptyList()) +
             (if (PhoneCalls.canListSims(context)) listOf("call.sims") else emptyList()) +

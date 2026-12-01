@@ -29,6 +29,7 @@ const QML: &[&str] = &[
     "qml/components/Avatar.qml",
     "qml/components/Badge.qml",
     "qml/components/Button.qml",
+    "qml/components/CallAudioTestCard.qml",
     "qml/components/CallCard.qml",
     "qml/components/ChatAttachment.qml",
     "qml/components/ChatNote.qml",
@@ -37,6 +38,7 @@ const QML: &[&str] = &[
     "qml/components/CaptionButtons.qml",
     "qml/components/Card.qml",
     "qml/components/Chip.qml",
+    "qml/components/ContextMenu.qml",
     "qml/components/CodeDigits.qml",
     "qml/components/CommandPalette.qml",
     "qml/components/DeckBadge.qml",
@@ -68,8 +70,10 @@ const QML: &[&str] = &[
     "qml/components/RoundedImage.qml",
     "qml/components/Segmented.qml",
     "qml/components/ScrollRail.qml",
+    "qml/components/Selection.qml",
     "qml/components/Sheet.qml",
     "qml/components/Spinner.qml",
+    "qml/components/SyncModel.qml",
     "qml/components/StarPrompt.qml",
     "qml/components/DiscordPrompt.qml",
     "qml/components/StatusDot.qml",
@@ -428,6 +432,8 @@ fn main() {
         .include_dir("cpp")
         .cpp_files([
             "cpp/app_helpers.cpp",
+            "cpp/input_region.h",
+            "cpp/input_region.cpp",
             "cpp/native_window.h",
             "cpp/native_window.cpp",
             "cpp/video_view.h",
@@ -482,6 +488,7 @@ fn main() {
         );
     } else if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         build_macos_audio_loopback();
+        build_macos_contacts();
         build_macos_share();
         build_macos_window();
         println!("cargo:rustc-link-lib=framework=AppKit");
@@ -493,9 +500,12 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=CoreMedia");
         println!("cargo:rustc-link-lib=framework=Foundation");
         println!("cargo:rustc-link-lib=framework=AVFoundation");
+        println!("cargo:rustc-link-lib=framework=Contacts");
     }
     println!("cargo:rerun-if-changed=cpp/app_helpers.h");
     println!("cargo:rerun-if-changed=cpp/app_helpers.cpp");
+    println!("cargo:rerun-if-changed=cpp/input_region.h");
+    println!("cargo:rerun-if-changed=cpp/input_region.cpp");
     println!("cargo:rerun-if-changed=cpp/native_window.h");
     println!("cargo:rerun-if-changed=cpp/native_window.cpp");
     println!("cargo:rerun-if-changed=cpp/video_view.h");
@@ -550,4 +560,13 @@ fn build_macos_audio_loopback() {
         .flag("-fobjc-arc")
         .flag("-std=c++17")
         .compile("nectarlink_mac_audio_loopback");
+}
+
+fn build_macos_contacts() {
+    println!("cargo::rerun-if-changed=cpp/mac_contacts.mm");
+    cc::Build::new()
+        .file("cpp/mac_contacts.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_contacts");
 }

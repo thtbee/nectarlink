@@ -334,6 +334,12 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "unlockSetUp"]
         fn unlock_set_up(self: &AppController, device: &QString) -> bool;
+        /// Unlock with phone can't be turned on: this copy of NectarLink isn't
+        /// in Program Files, the only place Windows may load its sign-in part
+        /// from (#783). Windows only.
+        #[qinvokable]
+        #[cxx_name = "unlockNeedsProgramFiles"]
+        fn unlock_needs_program_files(self: &AppController) -> bool;
         /// Unlock with phone: sets the signed-in Windows user up with `device`,
         /// checking `password` with Windows first. Answers with `unlockResult`.
         #[qinvokable]
@@ -344,7 +350,7 @@ pub mod qobject {
         fn phone_toggles(self: &AppController, device: &QString) -> QString;
         /// Changes one quick settings toggle on a phone (`id`: `"dnd"`,
         /// `"ringer"`, `"flashlight"`, `"volume"`, `"brightness"`, `"wifi"`,
-        /// `"bluetooth"`).
+        /// `"bluetooth"`, `"location"`).
         #[qinvokable]
         fn set_phone_toggle(self: Pin<&mut AppController>, device: &QString, id: &QString, value: &QString);
 
@@ -2068,6 +2074,14 @@ impl qobject::AppController {
         false
     }
 
+    pub fn unlock_needs_program_files(&self) -> bool {
+        #[cfg(windows)]
+        let needs = !crate::win::unlock::installed_in_program_files();
+        #[cfg(not(windows))]
+        let needs = false;
+        needs
+    }
+
     pub fn set_up_unlock(self: Pin<&mut Self>, device: &QString, password: &QString) {
         #[cfg(windows)]
         if let Some(id) = super::parse_device(device) {
@@ -2113,6 +2127,14 @@ impl qobject::AppController {
             (false, true) if !others_on => unlock::UNREGISTER_ARG,
             _ => return,
         };
+        if arg == unlock::REGISTER_ARG && !unlock::installed_in_program_files() {
+            // An administrator couldn't help: Windows loads the sign-in part
+            // only from Program Files (#783).
+            tracing::warn!("unlock with phone: NectarLink isn't installed in Program Files; not asking");
+            let _ =
+                qt.queue(move |object| object.unlock_result(device, QString::from("needs_program_files")));
+            return;
+        }
         let _ = unlock::take_failure();
         crate::win::vcam::run_elevated(arg, move |ok| {
             core_host::refresh_capabilities();
@@ -2208,7 +2230,7 @@ impl qobject::AppController {
         let id = String::from(id);
         let raw = String::from(value);
         let parsed = match id.as_str() {
-            "dnd" | "flashlight" | "wifi" | "bluetooth" | "hotspot" | "pc_active" => {
+            "dnd" | "flashlight" | "wifi" | "bluetooth" | "location" | "hotspot" | "pc_active" => {
                 Some(PhoneToggleValue::Bool(raw == "true"))
             }
             "volume" | "brightness" => raw.parse::<u8>().ok().map(|v| PhoneToggleValue::Level(v.min(100))),
@@ -2225,6 +2247,7 @@ impl qobject::AppController {
                 ("flashlight", PhoneToggleValue::Bool(on)) => next.flashlight = Some(*on),
                 ("wifi", PhoneToggleValue::Bool(on)) => next.wifi = *on,
                 ("bluetooth", PhoneToggleValue::Bool(on)) => next.bluetooth = *on,
+                ("location", PhoneToggleValue::Bool(on)) => next.location = Some(*on),
                 ("volume", PhoneToggleValue::Level(v)) => next.volume = *v,
                 ("brightness", PhoneToggleValue::Level(v)) => next.brightness = *v,
                 ("ringer", PhoneToggleValue::Mode(m)) => next.ringer.clone_from(m),
@@ -3799,11 +3822,14 @@ fn watch_home(device: Option<DeviceId>) {
 }
 
 pub(crate) fn update_home_sms(device: DeviceId, threads: &[nectarlink_core::SmsThread]) {
+    // What was deleted on this PC doesn't count; marked unread counts one.
+    let local = crate::messages_local::read(device);
+    let unread_of = |t: &nectarlink_core::SmsThread| local.unread_of(&t.id, t.date, t.unread);
     let changed = home_store(|s| {
         let entry = s.devices.entry(device).or_default();
-        let unread_messages: u32 = threads.iter().map(|t| t.unread).sum();
+        let unread_messages: u32 = threads.iter().map(unread_of).sum();
         let unread_sender =
-            threads.iter().find(|t| t.unread > 0).map(crate::messages::title_of).unwrap_or_default();
+            threads.iter().find(|t| unread_of(t) > 0).map(crate::messages::title_of).unwrap_or_default();
         let prev = (entry.sms_loaded, entry.unread_messages, entry.unread_sender.clone());
         entry.sms_loaded = true;
         entry.sms_busy = false;
@@ -4023,7 +4049,10 @@ fn refresh_home_if_needed(device: DeviceId, force_sms: bool, force_calls: bool, 
         let node = node.clone();
         core_host::spawn(async move {
             match node.sms_threads(device, 40).await {
-                Ok(threads) => update_home_sms(device, &threads),
+                Ok(mut threads) => {
+                    crate::messages::drop_cleared_unread(&node, device, &mut threads).await;
+                    update_home_sms(device, &threads);
+                }
                 Err(_) => home_store(|s| {
                     if let Some(d) = s.devices.get_mut(&device) {
                         d.sms_busy = false;

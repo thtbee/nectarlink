@@ -789,12 +789,24 @@ pub enum Event {
         device: String,
         pcm: Vec<u8>,
     },
+    /// A paired PC's test sound (`call.audio.test`): 16 kHz mono 16-bit PCM
+    /// for the phone's speaker. The core sends it back to the PC itself.
+    CallAudioTestUplink {
+        device: String,
+        pcm: Vec<u8>,
+    },
+    /// The test with a paired PC ended: the speaker goes quiet.
+    CallAudioTestEnded {
+        device: String,
+    },
     /// A paired PC started streaming its screen to this phone (`mirror` video stream config).
     PcMirrorConfig {
         id: String,
         codec: String,
         width: u32,
         height: u32,
+        /// Which of the PC's screens it shows (`PcDisplay::id`), when the PC says.
+        display: Option<u32>,
     },
     /// An encoded video frame arrived from a paired PC's screen stream.
     PcMirrorFrame {
@@ -1022,6 +1034,8 @@ pub struct PhoneToggles {
     pub brightness: u8,
     pub wifi: bool,
     pub bluetooth: bool,
+    /// Location is on (#746); `None` when it can't be read.
+    pub location: Option<bool>,
 }
 
 impl From<core::PhoneToggles> for PhoneToggles {
@@ -1034,6 +1048,7 @@ impl From<core::PhoneToggles> for PhoneToggles {
             brightness: t.brightness,
             wifi: t.wifi,
             bluetooth: t.bluetooth,
+            location: t.location,
         }
     }
 }
@@ -1048,6 +1063,7 @@ impl From<PhoneToggles> for core::PhoneToggles {
             brightness: t.brightness,
             wifi: t.wifi,
             bluetooth: t.bluetooth,
+            location: t.location,
         }
     }
 }
@@ -1292,13 +1308,13 @@ impl MirrorStream {
 /// screen (session 0) or an app window.
 #[uniffi::export]
 pub fn mirror_config(width: u32, height: u32, session: u32) -> Vec<u8> {
-    core::MirrorConfig { codec: "h264".into(), width, height, session }.to_cbor()
+    core::MirrorConfig { codec: "h264".into(), width, height, session, display: None }.to_cbor()
 }
 
 /// The bytes of a config packet for a stream of `codec` (`"h264"`, `"h265"`, or `"av1"`).
 #[uniffi::export]
 pub fn mirror_config_codec(codec: String, width: u32, height: u32, session: u32) -> Vec<u8> {
-    core::MirrorConfig { codec, width, height, session }.to_cbor()
+    core::MirrorConfig { codec, width, height, session, display: None }.to_cbor()
 }
 
 /// What a PC asked to mirror, and how (docs/protocol/mirror.md).
@@ -2038,6 +2054,14 @@ pub enum NectarlinkError {
     Internal { reason: String },
 }
 
+// An exception in the app's answer (the key protector's): an error the core
+// handles, never a panic (#846).
+impl From<uniffi::UnexpectedUniFFICallbackError> for NectarlinkError {
+    fn from(e: uniffi::UnexpectedUniFFICallbackError) -> Self {
+        NectarlinkError::Internal { reason: e.reason }
+    }
+}
+
 impl From<core::Error> for NectarlinkError {
     fn from(e: core::Error) -> Self {
         match e {
@@ -2681,6 +2705,7 @@ impl Event {
             | NodeEvent::PcMirrorRequested { .. }
             // Shown on PCs only.
             | NodeEvent::MirrorNotice { .. }
+            | NodeEvent::MirrorEnded { .. }
             // A phone's microphone arrives on PCs only.
             | NodeEvent::Mic { .. } => return None,
             NodeEvent::RemoteInputRequested { device } => {
@@ -2722,6 +2747,10 @@ impl Event {
                 Event::PcAudioFrame { device: device.to_string(), sample_rate, channels, pcm }
             }
             NodeEvent::CallAudioUplink { device, pcm } => Event::CallAudioUplink { device: device.to_string(), pcm },
+            NodeEvent::CallAudioTestUplink { device, pcm } => {
+                Event::CallAudioTestUplink { device: device.to_string(), pcm }
+            }
+            NodeEvent::CallAudioTestEnded { device } => Event::CallAudioTestEnded { device: device.to_string() },
         })
     }
 }
@@ -2920,8 +2949,11 @@ pub trait Platform: Send + Sync {
     /// False if it couldn't be shown.
     fn task_notify(&self, from_id: String, task: TaskNotify) -> bool;
     /// A PC asked for a photo or video from the gallery: open it, or
-    /// `null` when it's gone.
-    fn open_photo(&self, id: String) -> Option<FileToSend>;
+    /// `null` when it's gone. `shows`, when not empty: the PC asked only to
+    /// show it, and shows these still image formats (lowercase file
+    /// extensions). A photo in another one goes as a JPEG of it named
+    /// `….jpg`, where the phone can make one; otherwise as it is.
+    fn open_photo(&self, id: String, shows: Vec<String>) -> Option<FileToSend>;
     /// A PC asked for this phone's photo albums (folders), Camera and
     /// Screenshots first, then by count.
     fn photo_albums(&self) -> Vec<PhotoAlbum>;
@@ -3164,6 +3196,7 @@ impl core::MirrorSink for FfiMirrorSink {
             codec: config.codec,
             width: config.width,
             height: config.height,
+            display: config.display,
         });
     }
 
@@ -3562,8 +3595,8 @@ impl core::Platform for PlatformAdapter {
             })
             .collect())
     }
-    fn open_photo(&self, id: &str) -> Result<core::OutgoingFile, String> {
-        let file = self.0.open_photo(id.to_owned()).ok_or("it's gone")?;
+    fn open_photo(&self, id: &str, shows: &[String]) -> Result<core::OutgoingFile, String> {
+        let file = self.0.open_photo(id.to_owned(), shows.to_vec()).ok_or("it's gone")?;
         file_to_send(file).map_err(|e| e.to_string())
     }
     fn photo_albums(&self) -> Result<Vec<core::PhotoAlbum>, String> {
@@ -5053,6 +5086,19 @@ impl NectarlinkNode {
         .await
     }
 
+    /// Tells a paired PC that an app window (`session`) ended, and why when
+    /// it's worth showing there (`mirror.stop` with `reason`: its app
+    /// couldn't start). Over 300 bytes is cut short.
+    pub async fn mirror_end(&self, pc_id: String, session: u32, reason: Option<String>) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.mirror_end(id, session, reason).await;
+            Ok(())
+        })
+        .await
+    }
+
     /// Asks a paired PC to stream its screen to this phone (`mirror.start`, `session == 0`),
     /// or with `watch`, what that PC player plays, with its sound (Play on phone, after the
     /// PC offered it).
@@ -6344,6 +6390,28 @@ mod tests {
             NectarlinkError::from(core::Error::Internal("x".into())),
             NectarlinkError::Internal { reason } if reason == "x"
         ));
+    }
+
+    // Every error a foreign trait returns must take an unexpected exception
+    // from the app, or UniFFI panics on it (#597, #846).
+    #[test]
+    fn an_exception_in_an_app_answer_is_an_error_not_a_panic() {
+        fn unexpected<E>() -> std::result::Result<(), E>
+        where
+            std::result::Result<(), E>: uniffi::LiftReturn<crate::UniFfiTag>,
+        {
+            <std::result::Result<(), E> as uniffi::LiftReturn<crate::UniFfiTag>>::handle_callback_unexpected_error(
+                uniffi::UnexpectedUniFFICallbackError { reason: "boom".into() },
+            )
+        }
+        assert!(matches!(
+            unexpected::<NectarlinkError>(),
+            Err(NectarlinkError::Internal { reason }) if reason == "boom"
+        ));
+        assert!(unexpected::<UnlockRefusal>().is_err());
+        assert!(unexpected::<NotificationFailure>().is_err());
+        assert!(unexpected::<MediaFailure>().is_err());
+        assert!(unexpected::<StorageFailure>().is_err());
     }
 
     #[test]

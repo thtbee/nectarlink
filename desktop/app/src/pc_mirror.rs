@@ -2731,6 +2731,20 @@ mod imp {
                 .filter(|d| !d.primary)
                 .map(|d| d.rect)
         };
+        // The screen streaming, as `mirror.displays` numbers it: the one
+        // picked, or the main one when none was or it's gone. None for a
+        // player (Play on phone).
+        #[cfg(windows)]
+        let shown_display = || {
+            if options.watch.is_some() {
+                return None;
+            }
+            options
+                .display
+                .and_then(win::displays::by_id)
+                .or_else(|| win::displays::list().into_iter().find(|d| d.primary))
+                .map(|d| d.id)
+        };
         #[cfg(windows)]
         let set_area = |area: Option<RECT>| {
             let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
@@ -2990,6 +3004,11 @@ mod imp {
                             width: dst_w,
                             height: dst_h,
                             session: nectarlink_core::MIRROR_SCREEN,
+                            // Which screen, so a phone that swiped on can drop it (#826).
+                            #[cfg(windows)]
+                            display: shown_display(),
+                            #[cfg(not(windows))]
+                            display: None,
                         };
                         if matches!(sender.send(PacketKind::Config, 0, cfg.to_cbor()), MirrorSend::Closed) {
                             break;

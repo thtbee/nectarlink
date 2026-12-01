@@ -31,6 +31,8 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
 /**
@@ -44,6 +46,8 @@ class AppWindows(
     private val scope: CoroutineScope,
     /** Opens a video stream to a PC. */
     private val open: suspend (String) -> MirrorStream,
+    /** Tells a PC why its window (`pc`, `session`) ended (`mirror.stop` with a reason). */
+    private val ended: suspend (String, UInt, String) -> Unit,
     /** A PC's name. */
     private val nameOf: (String) -> String,
 ) {
@@ -104,6 +108,7 @@ class AppWindows(
 
     /** The helper's packets to the PC, until either side closes. */
     private fun forward(window: Window, stream: MirrorStream) {
+        var reason: String? = null
         try {
             val input = DataInputStream(window.socket.inputStream.buffered(1 shl 16))
             while (true) {
@@ -122,7 +127,12 @@ class AppWindows(
                         stream.send(VideoPacketKind.CONFIG, 0u, mirrorConfig(w.toUInt(), h.toUInt(), window.session))
                     }
                     AppDisplay.KIND_KEYFRAME -> stream.send(VideoPacketKind.KEYFRAME, time, data)
-                    else -> stream.send(VideoPacketKind.FRAME, time, data)
+                    AppDisplay.KIND_FRAME -> stream.send(VideoPacketKind.FRAME, time, data)
+                    AppDisplay.KIND_END -> {
+                        reason = data.toString(Charsets.UTF_8).trim().takeIf { it.isNotEmpty() }
+                        continue
+                    }
+                    else -> continue
                 }
                 when (result) {
                     MirrorSendResult.CLOSED -> return
@@ -134,6 +144,9 @@ class AppWindows(
         } catch (e: java.io.IOException) {
             Log.d(TAG, "an app window ended", e)
         } finally {
+            // Said before the stream ends, so the PC has it when the window does,
+            // but a stalled link doesn't hold the window open waiting for it.
+            reason?.let { why -> sayBriefly { ended(window.pc, window.session, why) } }
             stream.end()
             close(window)
         }
@@ -341,4 +354,15 @@ class AppWindows(
 
         private const val MAX_ICON_BYTES = 8 * 1024
     }
+}
+
+/** How long a closing window waits to tell the PC why; a healthy link answers in milliseconds. */
+internal const val ENDED_WAIT_MS = 1_500L
+
+/**
+ * Runs [say] on this thread for at most [timeoutMs], and never throws: a
+ * request on a stalled link waits up to 10 s for its answer.
+ */
+internal fun sayBriefly(timeoutMs: Long = ENDED_WAIT_MS, say: suspend () -> Unit) {
+    runCatching { runBlocking { withTimeoutOrNull(timeoutMs) { say() } } }
 }

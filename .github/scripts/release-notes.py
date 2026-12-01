@@ -13,7 +13,12 @@ list in a section that opens on a click.
       For a release: that version's section. A paragraph under its heading,
       before the first "###", is the summary; without one, it's written from
       the section. Wrapped lines are joined, since GitHub shows every line
-      break in release notes.
+      break in release notes. A "### Downloads" part shows under the
+      summary, outside the section that opens on a click.
+
+GitHub refuses release notes over 125,000 characters, so a list that would
+pass that stops at a whole item, with a line saying how many more there are
+and where to read them.
 """
 
 import re
@@ -28,6 +33,8 @@ TWO_REFS = re.compile(r"(\(#\d+\)) \(#\d+\)$")
 BOLD = re.compile(r"^- \*\*(.+?)\.?\*\*")
 
 HIGHLIGHTS = 3
+# GitHub's limit is 125,000 characters; room for what GitHub or a person adds.
+MAX_NOTES = 120_000
 
 
 def typed_changes(subjects: list[str]) -> list[tuple[str, str]]:
@@ -105,12 +112,36 @@ def change_lines(changes: list[tuple[str, str]]) -> list[str]:
     return lines
 
 
-def with_details(summary: str, body: list[str], label: str) -> str:
-    """The summary, then `body` in a section that opens on a click."""
-    out = [summary]
-    if body:
-        out += ["", "<details>", f"<summary>{label}</summary>", "", *body, "", "</details>"]
-    return "\n".join(out) + "\n"
+def with_details(summary: str, body: list[str], label: str, shown: list[str] = (), more: str = "") -> str:
+    """The summary and `shown`, then `body` in a section that opens on a
+    click, cut at a whole item to keep under MAX_NOTES; `more` is where the
+    rest can be read."""
+
+    def render(lines: list[str], extra: list[str]) -> str:
+        out = [summary]
+        if shown:
+            out += ["", *shown]
+        if lines:
+            out += ["", "<details>", f"<summary>{label}</summary>", "", *lines, *extra, "", "</details>"]
+        return "\n".join(out) + "\n"
+
+    text = render(body, [])
+    if len(text) <= MAX_NOTES:
+        return text
+    items = [i for i, line in enumerate(body) if line.startswith("- ")]
+    total = len(items)
+    keep = len(body)
+    while items:
+        keep = items.pop()
+        while keep and body[keep - 1] == "" or keep and body[keep - 1].startswith("#"):
+            keep -= 1
+        left = total - sum(1 for line in body[:keep] if line.startswith("- "))
+        where = f" in [CHANGELOG.md]({more})" if more else ""
+        extra = ["", f"And {counted(left, 'more change', 'more changes')}{where}."]
+        text = render(body[:keep], extra)
+        if len(text) <= MAX_NOTES:
+            return text
+    return render([], [])
 
 
 def commits_notes(kind: str, subjects: list[str], summary: str = "") -> str:
@@ -202,9 +233,17 @@ def changelog_notes(version: str, changelog: str) -> str:
     while body and body[0] == "":
         body.pop(0)
     summary = lead or changelog_summary(version, section[first:])
+    shown: list[str] = []
+    if body and body[0].strip().lower() == "### downloads":
+        end = next((i for i in range(1, len(body)) if body[i].startswith("### ")), len(body))
+        shown = body[:end]
+        body = body[end:]
+        while shown and shown[-1] == "":
+            shown.pop()
     items = sum(1 for line in body if line.startswith("- "))
     label = f"Everything in {version} ({counted(items, 'change', 'changes')})"
-    return with_details(summary, body, label)
+    more = f"https://github.com/thtbee/nectarlink/blob/v{version}/CHANGELOG.md"
+    return with_details(summary, body, label, shown, more)
 
 
 def main() -> None:

@@ -26,7 +26,9 @@ import kotlinx.coroutines.launch
  * Where the user types wireless debugging's pairing code: Android closes
  * its pairing dialog when another app comes to the front, so the code is
  * typed into this notification's reply field instead, with the dialog
- * still open behind it.
+ * still open behind it. Where the reply field doesn't show or comes back
+ * empty (MIUI 13, #669), Type the code opens [PairingCodeActivity] beside
+ * Settings.
  */
 object PairingNotification {
     /** Set up to come through Do Not Disturb (#496); channels can't change that later. */
@@ -74,12 +76,18 @@ object PairingNotification {
         val action = NotificationCompat.Action.Builder(0, context.getString(R.string.elevated_pair_action), reply)
             .addRemoteInput(RemoteInput.Builder(KEY_CODE).setLabel(context.getString(R.string.elevated_pair_hint)).build())
             .build()
+        // An activity straight from the notification: Android 12 doesn't let
+        // the receiver above open one.
+        val type = NotificationCompat.Action.Builder(
+            0, context.getString(R.string.elevated_pair_type), PairingCodeActivity.pendingIntent(context, ID),
+        ).build()
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.elevated_pair_title))
             .setContentText(collapsed)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .addAction(action)
+            .addAction(type)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
@@ -88,17 +96,51 @@ object PairingNotification {
 
     fun dismiss(context: Context) = NotificationManagerCompat.from(context).cancel(ID)
 
+    /** Why the last pairing failed, as a message. */
+    internal fun failure(): Int = when ((Elevated.state.value as? Elevated.State.Failed)?.reason) {
+        Elevated.Reason.NoPairingDialog -> R.string.elevated_no_dialog
+        Elevated.Reason.WrongCode -> R.string.elevated_wrong_code
+        else -> R.string.elevated_failed
+    }
+
+    /**
+     * Pairs with [code] on the app's own scope, so it carries on when what
+     * asked for it goes away, keeping the notification up to date; [onDone]
+     * gets null once paired, or why it wasn't.
+     */
+    internal fun pair(context: Context, code: String, onDone: (Int?) -> Unit = {}) {
+        val app = context.applicationContext
+        val pairing = app.getString(R.string.elevated_pairing)
+        show(app, pairing, collapsed = pairing)
+        scope.launch {
+            val why = if (Elevated.pair(code)) null else failure()
+            if (why == null) {
+                dismiss(app)
+            } else {
+                val message = app.getString(why)
+                show(app, message, collapsed = message)
+            }
+            onDone(why)
+        }
+    }
+
     /** The code the user typed. */
     class Receiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val code = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(KEY_CODE)?.toString()?.filter(Char::isDigit)
+            val typed = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(KEY_CODE)
             val app = context.applicationContext
-            if (code.isNullOrEmpty()) {
-                show(app)
+            // No reply at all: the field didn't show or gave nothing back (#669).
+            if (typed.isNullOrBlank()) {
+                val message = app.getString(R.string.elevated_pair_no_reply)
+                show(app, message, collapsed = message)
                 return
             }
-            val pairing = app.getString(R.string.elevated_pairing)
-            show(app, pairing, collapsed = pairing)
+            val code = PairingCode.parse(typed)
+            if (code == null) {
+                val message = app.getString(R.string.elevated_wrong_code)
+                show(app, message, collapsed = message)
+                return
+            }
             val pending = goAsync()
             // Android stops a receiver after about ten seconds (an "isn't
             // responding" error), and finding the pairing dialog alone can take
@@ -109,23 +151,7 @@ object PairingNotification {
                 delay(RECEIVER_MS)
                 release()
             }
-            scope.launch {
-                try {
-                    if (Elevated.pair(code)) {
-                        dismiss(app)
-                    } else {
-                        val why = when ((Elevated.state.value as? Elevated.State.Failed)?.reason) {
-                            Elevated.Reason.NoPairingDialog -> R.string.elevated_no_dialog
-                            Elevated.Reason.WrongCode -> R.string.elevated_wrong_code
-                            else -> R.string.elevated_failed
-                        }
-                        val message = app.getString(why)
-                        show(app, message, collapsed = message)
-                    }
-                } finally {
-                    release()
-                }
-            }
+            pair(app, code) { release() }
         }
     }
 }

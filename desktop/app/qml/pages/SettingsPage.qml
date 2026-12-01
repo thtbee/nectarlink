@@ -392,6 +392,30 @@ Item {
         onAccepted: Preferences.chooseRecordingsFolder(selectedFolder.toString())
     }
 
+    FileDialog {
+        id: ringSoundPicker
+        title: qsTr("Choose a ring sound")
+        fileMode: FileDialog.OpenFile
+        nameFilters: [qsTr("Sounds (%1)").arg(Preferences.ringSoundPatterns())]
+        onAccepted: {
+            page.stopRingPreview()
+            Preferences.chooseRingSound(selectedFile.toString())
+        }
+    }
+
+    // The ring sound's Play button turns into Stop while it plays. The
+    // preview stops itself after as long as this runs.
+    Timer {
+        id: ringPreview
+        interval: 5000
+    }
+
+    function stopRingPreview() {
+        if (!ringPreview.running) return
+        ringPreview.stop()
+        Preferences.stopRingSoundPreview()
+    }
+
     FolderDialog {
         id: receivedFolderPicker
         title: qsTr("Save received files in")
@@ -2162,14 +2186,19 @@ Item {
                             ListRow {
                                 id: unlockRow
                                 readonly property var item: deviceCard.toggles.find(t => t.name === "unlock")
+                                // Windows loads the sign-in part only from Program Files (#783).
+                                readonly property bool needsProgramFiles: Qt.platform.os === "windows" && AppController.unlockNeedsProgramFiles()
                                 width: parent.width
                                 visible: (Qt.platform.os === "windows" || Qt.platform.os === "linux") && item !== undefined
                                 iconPath: Icons.lock
                                 title: qsTr("Unlock this PC with the phone")
                                 newKey: "unlock-pc"
-                                description: page.toggleDescriptions.unlock
+                                description: needsProgramFiles ? qsTr("Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
+                                                               : page.toggleDescriptions.unlock
                                 Toggle {
                                     label: qsTr("Unlock this PC with the phone")
+                                    // Still turns off if it was on.
+                                    enabled: !unlockRow.needsProgramFiles || checked
                                     checked: unlockRow.item !== undefined && unlockRow.item.on
                                     onToggled: (on) => AppController.setDeviceToggle(deviceCard.deviceId, "unlock", on)
                                 }
@@ -2203,7 +2232,8 @@ Item {
                                             no_biometric: qsTr("The phone can't do this: it needs Android 11 or later and a fingerprint that Android counts as strong."),
                                             failed: qsTr("Couldn't set it up. Try again."),
                                             registered: "",
-                                            register_failed: qsTr("Windows didn't allow it. Turn it off and on to try again.")
+                                            register_failed: qsTr("Windows didn't allow it. Turn it off and on to try again."),
+                                            needs_program_files: qsTr("Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.")
                                         }
                                         unlockSetup.message = messages[result] !== undefined ? messages[result] : ""
                                         unlockSetup.done = AppController.unlockSetUp(deviceCard.deviceId)
@@ -2559,6 +2589,59 @@ Item {
 
                         Divider { width: parent.width }
 
+                        // What plays when a phone rings this PC to find it.
+                        ListRow {
+                            width: parent.width
+                            stackBelow: true
+                            iconPath: Icons.ring
+                            title: qsTr("Ring sound")
+                            newKey: "ring-sound"
+                            description: Preferences.ringSoundName.length === 0
+                                ? qsTr("The default sound plays when a phone rings this PC.")
+                                : Preferences.ringSoundMissing
+                                ? qsTr("Can't find %1, so the default sound plays.").arg(Preferences.ringSoundName)
+                                : qsTr("Plays %1 when a phone rings this PC.").arg(Preferences.ringSoundName)
+                            Row {
+                                spacing: 8
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "text"
+                                    size: "sm"
+                                    iconPath: ringPreview.running ? Icons.stopSquare : Icons.play
+                                    text: ringPreview.running ? qsTr("Stop") : qsTr("Play")
+                                    Accessible.name: ringPreview.running ? qsTr("Stop the ring sound") : qsTr("Play the ring sound")
+                                    onClicked: {
+                                        if (ringPreview.running) {
+                                            page.stopRingPreview()
+                                        } else {
+                                            Preferences.previewRingSound()
+                                            ringPreview.start()
+                                        }
+                                    }
+                                }
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: Preferences.ringSoundName.length > 0
+                                    variant: "text"
+                                    size: "sm"
+                                    text: qsTr("Use default")
+                                    onClicked: {
+                                        page.stopRingPreview()
+                                        Preferences.resetRingSound()
+                                    }
+                                }
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "tonal"
+                                    size: "sm"
+                                    text: qsTr("Choose file")
+                                    onClicked: ringSoundPicker.open()
+                                }
+                            }
+                        }
+
+                        Divider { width: parent.width }
+
                         // #321: more buffer survives a busy Wi-Fi, less is closer to live.
                         ListRow {
                             width: parent.width
@@ -2870,6 +2953,41 @@ Item {
                                     PhoneCall.refreshCallMics()
                                     callMicSheet.open()
                                 }
+                            }
+                        }
+                        Divider { width: parent.width; visible: PhoneCall.callAudioTestAvailable }
+                        ListRow {
+                            visible: PhoneCall.callAudioTestAvailable
+                            width: parent.width
+                            iconPath: Icons.call
+                            title: qsTr("Test call audio")
+                            description: qsTr("Speak into this PC's microphone and hear it come back through your phone, with the levels and numbers a call would use. Works without a call.")
+                            Button {
+                                variant: "outline"
+                                size: "sm"
+                                text: qsTr("Test")
+                                onClicked: callAudioTestSheet.open()
+                            }
+                        }
+                    }
+                }
+                // The Mac's own contacts, next to the phone's (which are asked of the phone as needed).
+                Card {
+                    visible: Qt.platform.os === "osx"
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        spacing: 6
+                        Txt { text: qsTr("Contacts"); role: "label"; muted: true }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.person
+                            title: qsTr("Also use the Mac's Contacts")
+                            description: qsTr("The phone's contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.")
+                            Toggle {
+                                label: qsTr("Also use the Mac's Contacts")
+                                checked: Preferences.localContactsSystem
+                                onToggled: (on) => Preferences.localContactsSystem = on
                             }
                         }
                     }
@@ -5384,6 +5502,20 @@ Item {
             Row {
                 anchors.right: parent.right
                 Button { variant: "text"; text: qsTr("Close"); onClicked: callMicSheet.close() }
+            }
+        }
+    }
+
+    Sheet {
+        id: callAudioTestSheet
+        cardWidth: 520
+        Column {
+            width: parent.width
+            spacing: 12
+            CallAudioTestCard { width: parent.width }
+            Row {
+                anchors.right: parent.right
+                Button { variant: "text"; text: qsTr("Close"); onClicked: callAudioTestSheet.close() }
             }
         }
     }

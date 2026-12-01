@@ -344,22 +344,15 @@ async fn take_result(
     let safe_name = crate::transfer::storable_name(&crate::transfer::safe_file_name(raw_name));
 
     let downloads_dir = shared.downloads_dir();
-    let saved_path = match tokio::fs::create_dir_all(&downloads_dir).await {
-        Ok(()) => {
-            let dest = crate::transfer::unique_path(&downloads_dir, &safe_name);
-            match tokio::fs::write(&dest, &data).await {
-                Ok(()) => {
-                    crate::transfer::mark_from_elsewhere(&dest);
-                    Some(dest)
-                }
-                Err(e) => {
-                    tracing::warn!(error = %e, "can't save continuity camera capture");
-                    None
-                }
-            }
-        }
+    let name = safe_name.clone();
+    let (saved, data) =
+        tokio::task::spawn_blocking(move || (save_capture(&downloads_dir, &name, &data), data))
+            .await
+            .map_err(|_| (ErrorCode::Internal, "can't save continuity camera capture"))?;
+    let saved_path = match saved {
+        Ok(dest) => Some(dest),
         Err(e) => {
-            tracing::warn!(error = %e, "can't create downloads dir for continuity camera capture");
+            tracing::warn!(error = %e, "can't save continuity camera capture");
             None
         }
     };
@@ -394,6 +387,24 @@ async fn take_result(
     Ok(())
 }
 
+/// Writes a capture into `dir` under a free name, never over a file already
+/// there, and marks it as from elsewhere.
+fn save_capture(dir: &std::path::Path, name: &str, data: &[u8]) -> std::io::Result<std::path::PathBuf> {
+    use std::io::Write;
+    let _saving = crate::transfer::saving();
+    std::fs::create_dir_all(dir)?;
+    let dest = crate::transfer::unique_path(dir, name);
+    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&dest)?;
+    if let Err(e) = file.write_all(data) {
+        drop(file);
+        let _ = std::fs::remove_file(&dest);
+        return Err(e);
+    }
+    drop(file);
+    crate::transfer::mark_from_elsewhere(&dest);
+    Ok(dest)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -404,5 +415,15 @@ mod tests {
         assert!(!valid_request_id(""));
         assert!(!valid_request_id("bad\nid"));
         assert!(!valid_request_id(&"x".repeat(continuity_camera::MAX_ID_BYTES + 1)));
+    }
+
+    #[test]
+    fn a_capture_never_replaces_a_file_already_saved() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("Photo.jpg"), b"old").unwrap();
+        let saved = save_capture(dir.path(), "Photo.jpg", b"new").unwrap();
+        assert_eq!(saved, dir.path().join("Photo (2).jpg"));
+        assert_eq!(std::fs::read(dir.path().join("Photo.jpg")).unwrap(), b"old");
+        assert_eq!(std::fs::read(&saved).unwrap(), b"new");
     }
 }

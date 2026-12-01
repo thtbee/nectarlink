@@ -61,6 +61,8 @@ pub mod qobject {
         #[qproperty(QString, tray_hover, cxx_name = "trayHover")]
         /// Log more (the USB cable, the connection, the call's sound).
         #[qproperty(bool, detailed_log, cxx_name = "detailedLog")]
+        /// Use this computer's own contacts (the Mac's Contacts) as well as the phone's.
+        #[qproperty(bool, local_contacts_system, cxx_name = "localContactsSystem")]
         /// Send what's copied on this PC to connected phones.
         #[qproperty(bool, auto_clipboard)]
         /// Keep the last 50 synced clips in encrypted local history.
@@ -131,6 +133,10 @@ pub mod qobject {
         #[qproperty(bool, recordings_folder_is_default)]
         /// "m4a", "mp3", "wav" or "flac".
         #[qproperty(QString, recordings_format)]
+        /// The picked ring sound's file name ("" for the default sound).
+        #[qproperty(QString, ring_sound_name)]
+        /// Whether the picked ring sound is gone, so the default plays.
+        #[qproperty(bool, ring_sound_missing)]
         /// Folder where files received from devices are saved now.
         #[qproperty(QString, received_folder)]
         /// Whether no folder was chosen for received files (`Downloads\Nectarlink`).
@@ -307,6 +313,21 @@ pub mod qobject {
         /// Resets the recordings folder to `Documents\Nectarlink Recordings`.
         #[qinvokable]
         fn reset_recordings_folder(self: Pin<&mut Preferences>);
+        /// Rings this PC with a sound file (from a `file:` URL or path).
+        #[qinvokable]
+        fn choose_ring_sound(self: Pin<&mut Preferences>, url: &QString);
+        /// Rings this PC with the default sound again.
+        #[qinvokable]
+        fn reset_ring_sound(self: Pin<&mut Preferences>);
+        /// Plays the ring sound for a few seconds.
+        #[qinvokable]
+        fn preview_ring_sound(self: Pin<&mut Preferences>);
+        /// Stops the ring sound's preview.
+        #[qinvokable]
+        fn stop_ring_sound_preview(self: Pin<&mut Preferences>);
+        /// The sound file kinds this PC rings with, for the file picker ("*.wav *.mp3").
+        #[qinvokable]
+        fn ring_sound_patterns(self: &Preferences) -> QString;
         /// Sets the folder where received files are saved (from a `file:` URL or path).
         #[qinvokable]
         fn choose_received_folder(self: Pin<&mut Preferences>, url: &QString);
@@ -468,6 +489,7 @@ pub struct PreferencesRust {
     tray_wheel: QString,
     tray_hover: QString,
     detailed_log: bool,
+    local_contacts_system: bool,
     auto_clipboard: bool,
     clipboard_history: bool,
     suggest_clipboard_actions: bool,
@@ -504,6 +526,8 @@ pub struct PreferencesRust {
     recordings_folder: QString,
     recordings_folder_is_default: bool,
     recordings_format: QString,
+    ring_sound_name: QString,
+    ring_sound_missing: bool,
     received_folder: QString,
     received_folder_is_default: bool,
     received_folder_unavailable: bool,
@@ -573,6 +597,8 @@ pub struct PreferencesRust {
     start_choice: Option<bool>,
     /// Custom recordings folder if chosen (`None` means default).
     custom_recordings_folder: Option<PathBuf>,
+    /// The picked ring sound (`None` means the default sound).
+    ring_sound: Option<PathBuf>,
 }
 
 impl cxx_qt::Initialize for qobject::Preferences {
@@ -596,6 +622,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_tray_wheel(QString::from(&settings.tray_wheel));
         self.as_mut().set_tray_hover(QString::from(&settings.tray_hover));
         self.as_mut().set_detailed_log(settings.detailed_log);
+        self.as_mut().set_local_contacts_system(settings.local_contacts_system);
         self.as_mut().set_auto_clipboard(settings.auto_clipboard);
         crate::clipboard::set_auto_send(settings.auto_clipboard);
         self.as_mut().set_clipboard_history(settings.clipboard_history);
@@ -648,6 +675,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_recordings_folder_is_default(settings.recordings_folder.is_none());
         self.as_mut().rust_mut().custom_recordings_folder = settings.recordings_folder.clone();
         self.as_mut().set_recordings_format(QString::from(settings.recordings_format.as_str()));
+        self.as_mut().show_ring_sound(settings.ring_sound.clone());
         core_host::refresh_downloads_dir();
         self.as_mut().show_received_folder();
         self.as_mut()
@@ -773,6 +801,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_detailed_log_changed(|p| {
                 crate::logging::set_detailed(p.detailed_log);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_local_contacts_system_changed(|p| {
+                crate::local_contacts::configure(p.local_contacts_system);
                 p.save();
             })
             .release();
@@ -1416,6 +1450,47 @@ impl qobject::Preferences {
         self.save();
     }
 
+    /// Shows `path` as the ring sound and keeps it for saving.
+    fn show_ring_sound(mut self: Pin<&mut Self>, path: Option<PathBuf>) {
+        let name = path.as_deref().map(crate::ring_sound::display_name).unwrap_or_default();
+        let missing = path.is_some() && crate::ring_sound::playable(path.as_deref()).is_none();
+        self.as_mut().set_ring_sound_name(QString::from(&name));
+        self.as_mut().set_ring_sound_missing(missing);
+        self.as_mut().rust_mut().ring_sound = path;
+    }
+
+    pub fn choose_ring_sound(mut self: Pin<&mut Self>, url: &QString) {
+        let Some(path) = folder_from_url(url) else {
+            return;
+        };
+        crate::settings::set_ring_sound(Some(path.clone()));
+        self.as_mut().show_ring_sound(Some(path));
+        self.save();
+    }
+
+    pub fn reset_ring_sound(mut self: Pin<&mut Self>) {
+        crate::settings::set_ring_sound(None);
+        self.as_mut().show_ring_sound(None);
+        self.save();
+    }
+
+    pub fn preview_ring_sound(mut self: Pin<&mut Self>) {
+        // The file may have come back, or gone, since Settings opened.
+        let path = self.rust().ring_sound.clone();
+        self.as_mut().show_ring_sound(path);
+        crate::ring_sound::preview();
+    }
+
+    pub fn stop_ring_sound_preview(self: Pin<&mut Self>) {
+        crate::ring_sound::stop_preview();
+    }
+
+    pub fn ring_sound_patterns(&self) -> QString {
+        let patterns: Vec<String> =
+            crate::ring_sound::EXTENSIONS.iter().map(|ext| format!("*.{ext}")).collect();
+        QString::from(&patterns.join(" "))
+    }
+
     pub fn add_folder_sync_rule(
         mut self: Pin<&mut Self>,
         device_id: &QString,
@@ -1628,6 +1703,7 @@ impl qobject::Preferences {
             tray_wheel: crate::settings::normalize_tray_wheel(&String::from(&p.tray_wheel)),
             tray_hover: crate::settings::normalize_tray_hover(&String::from(&p.tray_hover)),
             detailed_log: p.detailed_log,
+            local_contacts_system: p.local_contacts_system,
             auto_clipboard: p.auto_clipboard,
             clipboard_history: p.clipboard_history,
             suggest_clipboard_actions: p.suggest_clipboard_actions,
@@ -1744,6 +1820,7 @@ impl qobject::Preferences {
             window_height: win_h,
             window_maximized: win_max,
             hide_from_screen_capture: p.hide_from_screen_capture,
+            ring_sound: p.ring_sound.clone(),
         }
     }
 

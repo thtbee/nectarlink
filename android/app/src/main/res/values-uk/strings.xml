@@ -129,6 +129,12 @@
     <string name="elevated_pair_collapsed">Потягніть це сповіщення вниз (на телефонах Xiaomi — утримуйте його), а потім натисніть «Ввести код».</string>
     <string name="elevated_pair_dnd">Увімкнено «Не турбувати», тож сповіщення з кодом спарювання може не з\'явитися. Вимкніть його, доки спарювання не завершиться.</string>
     <string name="elevated_pair_hint">6-значний код спарювання</string>
+    <string name="elevated_pair_type">Ввести в застосунку</string>
+    <string name="elevated_pair_type_code">Ввести код</string>
+    <string name="elevated_pair_no_reply">Код не надійшов. Натисніть «Ввести в застосунку», щоб ввести його в NectarLink.</string>
+    <string name="elevated_pair_beside">Введіть 6-значний код із «Підключити пристрій за допомогою коду». Налаштування скидають код, щойно їх щось закриває, тож тримайте їх відкритими поруч із цим вікном: на планшеті в режимі розділеного екрана.</string>
+    <string name="elevated_pair_open_beside">Відкрити налаштування поруч</string>
+    <string name="elevated_pair_button">Спарити</string>
     <string name="elevated_pairing">Спарювання…</string>
     <string name="elevated_no_dialog">Код спарювання не показується. У «Бездротовому налагодженні» натисніть «Підключити пристрій за допомогою коду» й введіть його тут.</string>
     <string name="elevated_wrong_code">Цей код не підійшов. Перевірте його й введіть знову.</string>
@@ -407,6 +413,12 @@
     <string name="settings_buffer_high">Високий</string>
     <string name="settings_quiet_while_using_pc">Тихо, поки ви за ПК</string>
     <string name="settings_quiet_while_using_pc_hint">Телефон не відтворює власних звуків і вібрації для сповіщень, поки ви користуєтеся спареним ПК, що їх показує.</string>
+    <string name="settings_ring_sound">Звук дзвінка</string>
+    <string name="settings_ring_sound_default">Коли ПК дзвонить на цей телефон, грає звук будильника, навіть у беззвучному режимі.</string>
+    <string name="settings_ring_sound_custom">Коли ПК дзвонить на цей телефон, грає %1$s.</string>
+    <string name="settings_ring_sound_unnamed">вибраний звук</string>
+    <string name="settings_ring_sound_picker">Звук, коли ПК дзвонить на цей телефон</string>
+    <string name="action_change">Змінити</string>
     <string name="settings_hide_from_recents">Приховати з нещодавніх застосунків</string>
     <string name="settings_hide_from_recents_hint">NectarLink не показується на екрані нещодавніх застосунків, тож його не закриєте випадково, очищаючи цей екран.</string>
     <string name="settings_assist_on_demand">Assist лише тоді, коли ПК використовує телефон</string>
@@ -1476,6 +1488,7 @@
     <string name="home_section_screen">Екран, камера й введення</string>
     <string name="home_section_transfer">Швидка передача й буфер обміну</string>
     <string name="home_section_system">Система й живлення</string>
+    <string name="home_section_sound">Звук і медіа</string>
     <string name="settings_category_devices">Пристрої</string>
     <string name="settings_category_features">Функції й дані</string>
     <string name="settings_theme_artwork_color">Колір обкладинки медіа</string>

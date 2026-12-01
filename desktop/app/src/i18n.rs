@@ -22,6 +22,7 @@ pub const LANGUAGES: &[(&str, &str)] = &[
     ("ru", "Русский"),
     ("pl", "Polski"),
     ("uk", "Українська"),
+    ("id", "Bahasa Indonesia"),
 ];
 
 /// [`LANGUAGES`] without the system's, as JSON for Settings: `[{ code, name }]`.
@@ -117,6 +118,8 @@ fn system_language(preferred: &[String]) -> &'static str {
             "ru" => "ru",
             "tr" => "tr",
             "vi" => "vi",
+            // "in" is the old code for Indonesian, which Java and Android still report.
+            "id" | "in" => "id",
             "pt" if rest.contains(&"br") => "pt_BR",
             "zh" if rest.contains(&"hans") || rest.contains(&"cn") || rest.contains(&"sg") => "zh_CN",
             "zh" if rest.is_empty() => "zh_CN",
@@ -246,6 +249,8 @@ mod tests {
         assert_eq!(system_language(&list(&["pl-PL"])), "pl");
         assert_eq!(system_language(&list(&["pl"])), "pl");
         assert_eq!(system_language(&list(&["uk-UA", "en-US"])), "uk");
+        assert_eq!(system_language(&list(&["id-ID"])), "id");
+        assert_eq!(system_language(&list(&["in-ID", "en-US"])), "id");
         assert_eq!(system_language(&list(&["zh-Hans-CN"])), "zh_CN");
         assert_eq!(system_language(&list(&["zh-Hant-TW", "en"])), "en");
         assert_eq!(system_language(&list(&["pt-BR"])), "pt_BR");

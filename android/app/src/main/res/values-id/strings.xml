@@ -1267,6 +1267,12 @@
     <string name="notifications_off">NectarLink memerlukan akses notifikasi untuk menampilkan notifikasi ponsel ini di PC Anda.</string>
     <string name="notifications_restricted">Tombol abu-abu? Buka Info aplikasi, ketuk ⋮, pilih “Izinkan setelan terbatas”, lalu coba lagi.</string>
     <string name="action_allow">Izinkan</string>
+    <string name="settings_ring_sound">Suara dering</string>
+    <string name="settings_ring_sound_default">Suara alarm Anda berbunyi saat PC membunyikan ponsel ini, bahkan dalam mode senyap.</string>
+    <string name="settings_ring_sound_custom">%1$s berbunyi saat PC membunyikan ponsel ini.</string>
+    <string name="settings_ring_sound_unnamed">Suara yang Anda pilih</string>
+    <string name="settings_ring_sound_picker">Suara saat PC membunyikan ponsel ini</string>
+    <string name="action_change">Ubah</string>
     <string name="clip_share_label">Kirim dengan NectarLink</string>
     <string name="channel_transfers">Transfer file</string>
     <string name="channel_received">File diterima</string>
@@ -1327,6 +1333,12 @@
     <string name="elevated_pair_collapsed">Usap notifikasi ini ke bawah (di ponsel Xiaomi, tekan lama), lalu ketuk Masukkan kode.</string>
     <string name="elevated_pair_dnd">Jangan Ganggu aktif, sehingga notifikasi kode pemasangan mungkin tidak muncul. Nonaktifkan sementara hingga pemasangan selesai.</string>
     <string name="elevated_pair_hint">Kode pemasangan 6 digit</string>
+    <string name="elevated_pair_type">Ketik di aplikasi</string>
+    <string name="elevated_pair_type_code">Ketik kode</string>
+    <string name="elevated_pair_no_reply">Tidak ada kode yang masuk. Ketuk Ketik di aplikasi untuk mengetiknya di NectarLink.</string>
+    <string name="elevated_pair_beside">Ketik kode 6 digit dari Pasangkan perangkat dengan kode pemasangan. Setelan membuang kode itu saat tertutup, jadi biarkan Setelan terbuka di samping jendela ini: di tablet, dengan layar terpisah.</string>
+    <string name="elevated_pair_open_beside">Buka Setelan di samping</string>
+    <string name="elevated_pair_button">Pasangkan</string>
     <string name="elevated_pairing">Memasangkan…</string>
     <string name="elevated_no_dialog">Kode pemasangan tidak tampil. Di Wireless debugging, ketuk Pasangkan perangkat dengan kode pemasangan, lalu ketik kodenya di sini.</string>
     <string name="elevated_wrong_code">Kode tersebut tidak berhasil. Periksa dan ketik ulang.</string>
@@ -1608,6 +1620,7 @@
     <string name="home_section_screen">Layar, Kamera &amp; Input</string>
     <string name="home_section_transfer">Transfer Cepat &amp; Papan Klip</string>
     <string name="home_section_system">Sistem &amp; Daya</string>
+    <string name="home_section_sound">Suara &amp; Media</string>
     <string name="home_device_page">%1$s, %2$d dari %3$d. Geser untuk melihat yang lain.</string>
 
     <!-- Banking apps -->

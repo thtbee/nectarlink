@@ -586,6 +586,13 @@ pub fn plan_two_way_sync_with_date(
         for (key, pc) in &pcs {
             let changed = match phone_map.get(key) {
                 None => true,
+                // Its name was shared: the PC's file may not be the one synced,
+                // and alike dates don't prove the same bytes. The phone can't
+                // hash a file, so comparing would read all of it across, which
+                // costs what writing it does, and the PC's copy is the one the
+                // phone keeps in this mode either way. Written once, it's
+                // recorded as checked.
+                Some(_) if unverified(last_synced, key) => true,
                 Some(ph) => {
                     !in_sync(key, ph, pc)
                         && (pc.size != ph.size
@@ -2134,14 +2141,23 @@ mod tests {
                 "{mode}"
             );
         }
-        assert!(
-            plan_two_way_sync_with_date(&phone, &pc[..1], &base, MODE_PC_TO_PHONE, "PC", "20261201")
-                .is_empty()
+        // One way to the phone, the PC's copy goes across: a same-size edit
+        // dated within two seconds of the phone's copy isn't missed.
+        assert_eq!(
+            plan_two_way_sync_with_date(&phone, &pc[..1], &base, MODE_PC_TO_PHONE, "PC", "20261201"),
+            vec![push("Song.mp3")]
+        );
+        let edited = vec![entry("Song.mp3", 3_000, 2_500)];
+        assert_eq!(
+            plan_two_way_sync_with_date(&phone, &edited, &base, MODE_PC_TO_PHONE, "PC", "20261201"),
+            vec![push("Song.mp3")]
         );
 
         // The copy finds the same bytes and records them: nothing is left to do.
         base.insert(key, same(3_000, 1_000));
-        assert_eq!(pass_over(&phone, &pc[..1], &base, MODE_TWO_WAY), Vec::<String>::new());
+        for mode in [MODE_TWO_WAY, MODE_PHONE_TO_PC, MODE_PC_TO_PHONE] {
+            assert_eq!(pass_over(&phone, &pc[..1], &base, mode), Vec::<String>::new(), "{mode}");
+        }
     }
 
     #[test]

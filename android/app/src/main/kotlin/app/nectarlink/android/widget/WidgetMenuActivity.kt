@@ -56,7 +56,8 @@ import app.nectarlink.android.ui.theme.NectarlinkTheme
 /**
  * What a widget opens over the home screen, since widgets can't show menus
  * themselves: a PC's power menu, with its actions named as that PC's OS
- * names them, or the list of PCs to pick the one a widget shows.
+ * names them and Unlock PC where it's set up, or the list of PCs to pick
+ * the one a widget shows.
  */
 class WidgetMenuActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -142,6 +143,16 @@ class WidgetMenuActivity : ComponentActivity() {
         Spacer(Modifier.height(16.dp))
 
         val name = pc.name.ifBlank { stringResource(R.string.your_pc) }
+        // Unlocking from the phone (#565), from the home screen too (#746): the
+        // PC asks for the fingerprint as when it's asked from Home. It needs no
+        // power actions, so it comes before them.
+        if (pc.online && !confirmOff && pc.has("device.unlock_from_phone") && pc.unlockEnabled) {
+            PowerRow(stringResource(R.string.action_unlock_pc)) {
+                core.unlockPc(pc.id)
+                finish()
+            }
+            Spacer(Modifier.height(6.dp))
+        }
         when {
             !pc.online -> {
                 // The row above already says it's offline: say what that means here.

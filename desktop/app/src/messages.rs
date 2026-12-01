@@ -22,12 +22,14 @@ use nectarlink_core::{
 use serde_json::{Value, json};
 
 use crate::{
-    core_host,
+    core_host, messages_local,
     state::{AppState, Changes},
 };
 
 /// Conversations listed, and messages read at a time.
 const THREADS: u32 = 60;
+/// Most texts of a conversation deleted here and back read to count its new ones.
+const UNREAD_LOOKBACK: u32 = 20;
 const PAGE: u32 = 100;
 
 /// Maximum MMS image attachment size (`nectarlink_protocol::messages::sms::MAX_ATTACHMENT_BYTES`).
@@ -158,6 +160,20 @@ pub fn draft(key: &str) -> String {
         .as_ref()
         .and_then(|d| d.get(key).cloned())
         .unwrap_or_default()
+}
+
+/// What the open chat `thread` shows of `messages`, oldest first: what came
+/// before the conversation was deleted here stays hidden, also when a later
+/// notification brings the same messages back into the store.
+fn shown_chat_messages<'a>(
+    messages: &'a [ChatMessageRecord],
+    local: &messages_local::Local,
+    thread: &str,
+) -> Vec<&'a ChatMessageRecord> {
+    let mut shown: Vec<&ChatMessageRecord> =
+        messages.iter().filter(|m| !local.thread_hidden(thread, m.time_ms)).collect();
+    shown.sort_by(|a, b| a.time_ms.cmp(&b.time_ms).then_with(|| a.id.cmp(&b.id)));
+    shown
 }
 
 /// Shows `messages` read for `thread`, with the replies to it that didn't go out.
@@ -461,24 +477,31 @@ pub fn view() -> View {
     state(|s| {
         // A filter on an app that has since been hidden shows everything.
         let app_filter = if hidden.contains(&s.app_filter) { "" } else { s.app_filter.as_str() };
+        // What was deleted or marked unread here (not on the phone).
+        let local = s.device.map(messages_local::read).unwrap_or_default();
         let mut combined: Vec<(i64, String, Value)> = Vec::new();
         if app_filter.is_empty() || app_filter == "sms" {
             for t in &s.threads {
+                if local.thread_hidden(&t.id, t.date) {
+                    continue;
+                }
                 let mut json = thread_json(t, s.photos.get(&t.id));
                 if s.seen.get(&t.id).is_some_and(|seen| *seen >= t.date) {
                     json["unread"] = json!(0);
                 }
+                mark_thread(&mut json, &local, &t.id, t.date);
                 combined.push((t.date, t.id.clone(), json));
             }
         }
         if app_filter != "sms" {
             for ct in s.chat_threads.iter().filter(|ct| !hidden.contains(&ct.app)) {
-                if app_filter.is_empty() || ct.app == app_filter {
-                    combined.push((
-                        ct.updated_ms,
-                        ct.thread_id.clone(),
-                        chat_thread_json(ct, s.photos.get(&ct.thread_id), s.app_icons.get(&ct.app)),
-                    ));
+                if (app_filter.is_empty() || ct.app == app_filter)
+                    && !local.thread_hidden(&ct.thread_id, ct.updated_ms)
+                {
+                    let mut json =
+                        chat_thread_json(ct, s.photos.get(&ct.thread_id), s.app_icons.get(&ct.app));
+                    mark_thread(&mut json, &local, &ct.thread_id, ct.updated_ms);
+                    combined.push((ct.updated_ms, ct.thread_id.clone(), json));
                 }
             }
         }
@@ -511,11 +534,10 @@ pub fn view() -> View {
         };
 
         let messages = if current_is_chat {
-            let mut ordered = s.chat_messages.clone();
-            ordered.sort_by(|a, b| a.time_ms.cmp(&b.time_ms).then_with(|| a.id.cmp(&b.id)));
+            let open = open_id.unwrap_or_default();
             Value::Array(
-                ordered
-                    .iter()
+                shown_chat_messages(&s.chat_messages, &local, open)
+                    .into_iter()
                     .map(|m| chat_message_json(m, s.failed_replies.iter().any(|f| f.id == m.id)))
                     .collect(),
             )
@@ -523,10 +545,12 @@ pub fn view() -> View {
             // In a group, who sent each message (by contact name when known).
             let thread = s.thread.as_ref().and_then(|id| s.threads.iter().find(|t| &t.id == id));
             let group = thread.filter(|t| t.addresses.len() > 1);
+            let open = s.thread.as_deref().unwrap_or_default();
             Value::Array(
                 s.messages
                     .iter()
                     .rev()
+                    .filter(|m| !local.message_hidden(open, &m.id, m.date))
                     .map(|m| message_json(m, &s.pictures, group.map(|t| sender_of(t, &m.address))))
                     .collect(),
             )
@@ -589,18 +613,46 @@ pub fn choose_sim(sim: String) {
     changed();
 }
 
-/// Who a conversation is with: contact names, or numbers.
+/// Who a conversation is with: contact names (the phone's, else this computer's), or numbers.
 pub fn title_of(thread: &SmsThread) -> String {
     thread
         .addresses
         .iter()
         .enumerate()
-        .map(|(i, address)| thread.names.get(i).filter(|n| !n.trim().is_empty()).unwrap_or(address).clone())
+        .map(|(i, address)| {
+            thread
+                .names
+                .get(i)
+                .filter(|n| !n.trim().is_empty())
+                .cloned()
+                .or_else(|| crate::local_contacts::find(address).map(|f| f.name))
+                .unwrap_or_else(|| address.clone())
+        })
         .collect::<Vec<_>>()
         .join(", ")
 }
 
+/// Shows what was done to a conversation here: marked unread counts as one
+/// unread text, a deleted latest text leaves no snippet.
+fn mark_thread(json: &mut Value, local: &messages_local::Local, id: &str, date: i64) {
+    let unread = u32::try_from(json["unread"].as_u64().unwrap_or(0)).unwrap_or(u32::MAX);
+    json["unread"] = json!(local.unread_of(id, date, unread));
+    if local.snippet_hidden(id, date) {
+        json["snippet"] = json!("");
+    }
+    json["markedUnread"] = json!(local.is_marked_unread(id));
+}
+
 fn thread_json(t: &SmsThread, photo: Option<&PathBuf>) -> Value {
+    // The phone's picture of a person, else this computer's contact's.
+    let local;
+    let photo = match (photo, t.addresses.as_slice()) {
+        (None, [address]) => {
+            local = crate::local_contacts::find(address).and_then(|f| f.photo);
+            local.as_ref()
+        }
+        _ => photo,
+    };
     json!({
         "id": t.id,
         "title": title_of(t),
@@ -654,6 +706,7 @@ fn sender_of(thread: &SmsThread, address: &str) -> String {
         .and_then(|i| thread.names.get(i))
         .filter(|n| !n.trim().is_empty())
         .cloned()
+        .or_else(|| crate::local_contacts::find(address).map(|f| f.name))
         .unwrap_or_else(|| address.to_owned())
 }
 
@@ -736,20 +789,144 @@ pub fn set_app_filter(app: String) {
     }
 }
 
-/// Deletes a persisted MessagingStyle chat conversation locally.
-pub fn delete_chat_thread(thread_id: String) {
-    let Some(device) = state(|s| s.device) else { return };
-    let Some(node) = core_host::node() else { return };
-    if node.delete_chat_thread(device, &thread_id) {
-        state(|s| {
-            s.chat_threads.retain(|t| t.thread_id != thread_id);
-            if s.thread.as_deref() == Some(&thread_id) {
-                s.thread = None;
-                s.chat_messages.clear();
-            }
-        });
-        changed();
+/// The date of `thread`'s latest message: as listed, or newer when the open
+/// conversation has one the list doesn't yet.
+fn thread_date(s: &State, thread: &str) -> Option<i64> {
+    if thread.starts_with("chat:") {
+        return s.chat_threads.iter().find(|t| t.thread_id == thread).map(|t| t.updated_ms);
     }
+    let listed = s.threads.iter().find(|t| t.id == thread).map(|t| t.date);
+    let newest = (s.thread.as_deref() == Some(thread)).then(|| s.messages.first().map(|m| m.date)).flatten();
+    listed.into_iter().chain(newest).max()
+}
+
+/// Leaves `ids`' conversation if it's open: deleted or marked unread, it's done with.
+fn close_if_open(ids: &[String]) {
+    if state(|s| s.thread.as_ref().is_some_and(|t| ids.contains(t))) {
+        close_thread();
+    }
+}
+
+/// What the page (and the badges) show changed with what was done to conversations.
+fn managed(device: DeviceId) {
+    changed();
+    let threads = state(|s| s.threads.clone());
+    crate::bridge::app::update_home_sms(device, &threads);
+    crate::badges::publish();
+}
+
+/// Whether `device` is the phone shown. What the page asks is about the phone
+/// it showed then: conversation IDs repeat from phone to phone, so a request
+/// for another one is dropped.
+fn is_shown(device: DeviceId) -> bool {
+    let shown = state(|s| s.device == Some(device));
+    if !shown {
+        tracing::debug!("a request about conversations of a phone no longer shown");
+    }
+    shown
+}
+
+/// Marks `device`'s conversations unread, until they're opened. Only on this PC.
+pub fn mark_threads_unread(device: DeviceId, ids: Vec<String>) {
+    if !is_shown(device) {
+        return;
+    }
+    messages_local::update(device, |l| {
+        for id in &ids {
+            l.mark_unread(id);
+        }
+    });
+    close_if_open(&ids);
+    managed(device);
+}
+
+/// Marks `thread` unread from here (all of it, as one unread text), and leaves
+/// it, when it's still the one open. Only on this PC.
+pub fn mark_open_unread(device: DeviceId, thread: String) {
+    if state(|s| s.thread.as_ref() == Some(&thread)) {
+        mark_threads_unread(device, vec![thread]);
+    }
+}
+
+/// Deletes `device`'s conversations from this PC. A text conversation stays on
+/// the phone and shows again, with only the newer texts, when one arrives; a
+/// chat read from notifications is removed from the PC's own store.
+pub fn delete_threads(device: DeviceId, ids: Vec<String>) {
+    if !is_shown(device) {
+        return;
+    }
+    let dates: Vec<(String, i64)> =
+        state(|s| ids.iter().filter_map(|id| Some((id.clone(), thread_date(s, id)?))).collect());
+    if let Some(node) = core_host::node() {
+        for (id, _) in dates.iter().filter(|(id, _)| id.starts_with("chat:")) {
+            node.delete_chat_thread(device, id);
+        }
+    }
+    messages_local::update(device, |l| {
+        for (id, date) in &dates {
+            l.delete_thread(id, *date);
+        }
+    });
+    close_if_open(&ids);
+    state(|s| {
+        s.chat_threads.retain(|t| !ids.contains(&t.thread_id));
+        s.recent.retain(|(t, _)| !ids.contains(t));
+    });
+    managed(device);
+}
+
+/// Deletes messages of `thread`, open on `device`, from this PC, by the IDs the
+/// page shows. Texts stay on the phone and stay hidden here, by ID and date;
+/// chat messages are hidden in the PC's own store, which keeps them from
+/// coming back with the next notification.
+pub fn delete_messages(device: DeviceId, thread: String, ids: Vec<String>) {
+    let Some((newest, texts, rows, date)) = state(|s| {
+        if s.device != Some(device) || s.thread.as_ref() != Some(&thread) {
+            return None;
+        }
+        let date = thread_date(s, &thread)?;
+        if thread.starts_with("chat:") {
+            let rows: Vec<i64> =
+                s.chat_messages.iter().filter(|m| ids.contains(&m.id.to_string())).map(|m| m.id).collect();
+            let local = messages_local::read(device);
+            let newest = shown_chat_messages(&s.chat_messages, &local, &thread)
+                .last()
+                .is_some_and(|m| rows.contains(&m.id));
+            Some((newest, Vec::new(), rows, date))
+        } else {
+            let local = messages_local::read(device);
+            let newest = s
+                .messages
+                .iter()
+                .find(|m| !local.message_hidden(&thread, &m.id, m.date))
+                .is_some_and(|m| ids.contains(&m.id));
+            let texts: Vec<(String, i64)> =
+                s.messages.iter().filter(|m| ids.contains(&m.id)).map(|m| (m.id.clone(), m.date)).collect();
+            Some((newest, texts, Vec::new(), date))
+        }
+    }) else {
+        tracing::debug!("messages to delete aren't in the conversation open");
+        return;
+    };
+    messages_local::update(device, |l| {
+        l.delete_messages(
+            &thread,
+            texts.iter().map(|(id, date)| (id.as_str(), *date)),
+            newest.then_some(date),
+        );
+    });
+    if !rows.is_empty() {
+        if let Some(node) = core_host::node() {
+            for id in rows.iter().filter(|id| **id > 0) {
+                node.delete_chat_message(device, &thread, *id);
+            }
+        }
+        state(|s| {
+            s.chat_messages.retain(|m| !rows.contains(&m.id));
+            s.failed_replies.retain(|m| !rows.contains(&m.id));
+        });
+    }
+    managed(device);
 }
 
 /// Shows `device`'s messages (again: reloads).
@@ -772,11 +949,68 @@ pub fn open_device(device: DeviceId) {
     load_threads();
 }
 
+/// `device`'s chat conversations from the store, newest first, minus what was
+/// deleted here. A deleted one that comes back (the app repeats its recent
+/// messages in the next notification) counts as unread only what is newer.
+pub(crate) fn chat_threads_of(node: &nectarlink_core::Node, device: DeviceId) -> Vec<ChatThreadRecord> {
+    let mut threads = node.chat_threads(device);
+    let local = messages_local::read(device);
+    if threads.iter().any(|t| local.cleared_at(&t.thread_id).is_some()) {
+        for t in &mut threads {
+            if let Some(at) = local.cleared_at(&t.thread_id).filter(|at| t.updated_ms > *at && t.unread > 0) {
+                let newer = node
+                    .chat_messages(device, &t.thread_id, PAGE)
+                    .iter()
+                    .filter(|m| !m.self_sent && m.time_ms > at)
+                    .count();
+                t.unread = t.unread.min(u32::try_from(newer).unwrap_or(u32::MAX));
+            }
+        }
+    }
+    // A newer message ends what deleting the latest one blanked. The store
+    // has every chat, so what was kept for those it no longer has goes; not
+    // from an empty list, which is also what a failed read gives.
+    let complete = !threads.is_empty();
+    messages_local::update(device, |l| {
+        l.reconcile(threads.iter().map(|t| (t.thread_id.as_str(), t.updated_ms)), true, complete, now_ms())
+    });
+    threads
+}
+
+/// The received texts after `at` among a conversation's latest messages
+/// (`received`: their dates), at most `unread`.
+fn unread_after(unread: u32, at: i64, received: impl IntoIterator<Item = i64>) -> u32 {
+    let newer = received.into_iter().filter(|date| *date > at).count();
+    unread.min(u32::try_from(newer).unwrap_or(u32::MAX))
+}
+
+/// Takes the texts a deletion here hid out of each conversation's unread
+/// count: one deleted here that comes back with a newer text counts only the
+/// texts received after the deletion, not those the phone still has unread
+/// from before.
+pub(crate) async fn drop_cleared_unread(
+    node: &nectarlink_core::Node,
+    device: DeviceId,
+    threads: &mut [SmsThread],
+) {
+    let local = messages_local::read(device);
+    for t in threads.iter_mut() {
+        let Some(at) = local.cleared_at(&t.id).filter(|at| t.date > *at && t.unread > 0) else { continue };
+        t.unread = match node.sms_messages(device, t.id.clone(), None, UNREAD_LOOKBACK).await {
+            Ok(messages) => {
+                unread_after(t.unread, at, messages.iter().filter(|m| !m.outgoing).map(|m| m.date))
+            }
+            // At least the text that brought it back.
+            Err(_) => t.unread.min(1),
+        };
+    }
+}
+
 /// Synchronously refreshes persisted `MessagingStyle` chat threads from SQLite.
 pub fn load_chat_threads() {
     let Some((device, generation)) = state(|s| s.device.map(|d| (d, s.generation))) else { return };
     let Some(node) = core_host::node() else { return };
-    let chat_threads = node.chat_threads(device);
+    let chat_threads = chat_threads_of(&node, device);
     let (photos, app_icons) = save_chat_assets(device, &chat_threads);
     // Another phone was picked meanwhile: what was read here is for the old one.
     let open_chat = state(|s| {
@@ -801,7 +1035,7 @@ pub fn load_chat_threads() {
     if let Some(thread) = open_chat {
         let _ = node.mark_chat_thread_read(device, &thread);
         let msgs = node.chat_messages(device, &thread, PAGE);
-        let refreshed = node.chat_threads(device);
+        let refreshed = chat_threads_of(&node, device);
         state(|s| {
             if s.generation != generation {
                 return;
@@ -828,7 +1062,10 @@ pub fn load_threads() {
     changed();
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        let result = node.sms_threads(device, THREADS).await;
+        let mut result = node.sms_threads(device, THREADS).await;
+        if let Ok(threads) = &mut result {
+            drop_cleared_unread(&node, device, threads).await;
+        }
         let photos = match &result {
             Ok(threads) => save_photos(device, threads),
             Err(_) => HashMap::new(),
@@ -855,6 +1092,18 @@ pub fn load_threads() {
             }
             match result {
                 Ok(threads) => {
+                    // A newer message ends what deleting the latest one blanked. A
+                    // list shorter than asked for has every conversation, so what
+                    // was kept for those the phone no longer has goes.
+                    let complete = !threads.is_empty() && threads.len() < THREADS as usize;
+                    messages_local::update(device, |l| {
+                        l.reconcile(
+                            threads.iter().map(|t| (t.id.as_str(), t.date)),
+                            false,
+                            complete,
+                            now_ms(),
+                        );
+                    });
                     crate::bridge::app::update_home_sms(device, &threads);
                     s.threads = threads;
                     s.photos.extend(photos);
@@ -968,11 +1217,15 @@ pub fn open_thread(thread: String) {
     if let Some((device, seen)) = seen {
         std::thread::spawn(move || save_seen(device, &seen));
     }
+    // Opened: no longer marked unread.
+    if let Some(device) = device {
+        messages_local::update(device, |l| l.clear_unread(&thread));
+    }
     if is_chat {
         if let (Some(device), Some(node)) = (device, core_host::node()) {
             let _ = node.mark_chat_thread_read(device, &thread);
             let msgs = node.chat_messages(device, &thread, PAGE);
-            let refreshed = node.chat_threads(device);
+            let refreshed = chat_threads_of(&node, device);
             state(|s| {
                 s.chat_threads = refreshed;
                 if s.thread.as_deref() == Some(&thread) {
@@ -1039,9 +1292,10 @@ pub fn start_chat(device: DeviceId, number: String, name: String) {
 /// background thread loading if not yet cached.
 pub fn palette_recipients(device: DeviceId) -> Vec<(String, String, String)> {
     let mut out = Vec::new();
+    let local = messages_local::read(device);
     let should_load_sms = state(|s| {
         if s.device == Some(device) {
-            for t in &s.threads {
+            for t in s.threads.iter().filter(|t| !local.thread_hidden(&t.id, t.date)) {
                 let title = title_of(t);
                 let addr = t.addresses.first().cloned().unwrap_or_default();
                 out.push((title, addr, t.id.clone()));
@@ -1055,7 +1309,10 @@ pub fn palette_recipients(device: DeviceId) -> Vec<(String, String, String)> {
         }
     });
     if let Some(node) = core_host::node() {
-        for ct in node.chat_threads(device) {
+        for ct in chat_threads_of(&node, device)
+            .into_iter()
+            .filter(|t| !local.thread_hidden(&t.thread_id, t.updated_ms))
+        {
             let app_label = if ct.app_name.trim().is_empty() { ct.app } else { ct.app_name };
             out.push((ct.title, app_label, ct.thread_id));
         }
@@ -1215,6 +1472,73 @@ async fn fetch_pictures(device: DeviceId, generation: u64, parts: Vec<String>) {
         }
         changed();
     }
+}
+
+// ---- Pictures in a conversation ----
+
+/// The cached file for a picture's URL, when it is one of this page's own.
+fn cached_picture(url: &str) -> Result<PathBuf, String> {
+    let path = url_to_path(url);
+    let own = path.file_name().and_then(|n| n.to_str()).is_some_and(is_message_cache_file);
+    let same = |a: &Path, b: &Path| match (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => a == b,
+    };
+    if own && path.parent().is_some_and(|dir| same(dir, &files_dir())) && path.is_file() {
+        Ok(path)
+    } else {
+        Err("not a picture of a conversation".to_owned())
+    }
+}
+
+/// The picture's MIME type, from what the file starts with.
+fn picture_mime(bytes: &[u8]) -> &'static str {
+    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") { "image/png" } else { "image/jpeg" }
+}
+
+/// Where the Save dialog for a picture starts: a file URL for "Picture" in
+/// the Pictures folder (else Downloads), with the picture's own extension.
+pub fn picture_save_suggestion(url: &str) -> String {
+    let ext = Path::new(&url_to_path(url))
+        .extension()
+        .and_then(|e| e.to_str())
+        .filter(|e| !e.is_empty())
+        .unwrap_or("jpg")
+        .to_owned();
+    let dir = dirs::picture_dir().or_else(dirs::download_dir).unwrap_or_default();
+    crate::icons::file_url(&dir.join(format!("Picture.{ext}")))
+}
+
+/// Puts a picture on the clipboard.
+pub fn copy_picture(url: &str) -> Result<(), String> {
+    let bytes = std::fs::read(cached_picture(url)?).map_err(|e| e.to_string())?;
+    crate::win::clipboard::write_image(picture_mime(&bytes), &bytes)
+}
+
+/// Saves a picture where the user chose (a file URL or a path).
+pub fn save_picture(url: &str, to: &str) -> Result<(), String> {
+    let from = cached_picture(url)?;
+    let to = url_to_path(to);
+    if to.as_os_str().is_empty() || to.is_dir() {
+        return Err("no file chosen".to_owned());
+    }
+    std::fs::copy(from, to).map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// Opens the system's share sheet for a picture, where there is one (Windows
+/// and macOS). Has to run on Qt's thread.
+pub fn share_picture(url: &str) -> Result<(), String> {
+    let from = cached_picture(url)?;
+    let ext = from.extension().and_then(|e| e.to_str()).unwrap_or("jpg");
+    let staged = crate::photos::stage_for_share(
+        &crate::photos::share_dir(),
+        vec![(from.clone(), format!("Picture.{ext}"))],
+        true,
+    );
+    if staged.is_empty() {
+        return Err("can't get the picture ready to share".to_owned());
+    }
+    crate::win::share::show(&staged)
 }
 
 // ---- MMS Attachment Staging ----
@@ -1426,9 +1750,16 @@ pub fn stage_error(name: String, error: String) {
     changed();
 }
 
-/// Whether the composer has an attachment staged, sendable or not.
-pub fn has_attachment() -> bool {
-    state(|s| s.staged_attachment.is_some())
+/// Whether the composer shows `name` as an attachment that can't be sent
+/// (a picture too big for a message, say), not one staged before it.
+pub fn attachment_refused(name: &str) -> bool {
+    state(|s| s.staged_attachment.as_ref().is_some_and(|a| a.refused(name)))
+}
+
+impl StagedAttachment {
+    fn refused(&self, name: &str) -> bool {
+        self.name == name && !self.error.is_empty()
+    }
 }
 
 /// Whether a file with this name can be sent as an attachment: a picture or
@@ -1544,7 +1875,7 @@ fn send_chat_reply(thread_id: String, body: String) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
         let result = node.reply_chat_thread(device, &thread_id, text).await;
-        let refreshed_threads = node.chat_threads(device);
+        let refreshed_threads = chat_threads_of(&node, device);
         let refreshed_messages = node.chat_messages(device, &thread_id, PAGE);
         state(|s| {
             s.sending = false;
@@ -1894,6 +2225,10 @@ pub fn on_event(event: &NodeEvent) {
                 });
             }
         }
+        // A contact added or renamed on the phone: its conversations get the name now.
+        NodeEvent::ContactsChanged { device: d } if Some(*d) == device => {
+            reload();
+        }
         NodeEvent::NotificationPosted { device: d, .. }
         | NodeEvent::NotificationRemoved { device: d, .. }
         | NodeEvent::NotificationsReset { device: d, .. } => {
@@ -1905,6 +2240,7 @@ pub fn on_event(event: &NodeEvent) {
             load_threads();
         }
         NodeEvent::DeviceRemoved(d) => {
+            messages_local::forget(*d);
             // The files don't say which phone they came from, so all of them go
             // and another open phone fetches its own again.
             clear_cache();
@@ -2190,6 +2526,46 @@ mod tests {
     }
 
     #[test]
+    fn only_the_file_just_picked_counts_as_refused() {
+        let staged = |name: &str, error: &str| StagedAttachment {
+            name: name.into(),
+            mime: String::new(),
+            data: Vec::new(),
+            preview_path: None,
+            preview_url: String::new(),
+            size_text: String::new(),
+            error: error.into(),
+        };
+        assert!(staged("big.jpg", "Attachment is 60 MB").refused("big.jpg"));
+        // One staged before, sendable or refused, isn't the file that just failed.
+        assert!(!staged("earlier.jpg", "").refused("empty.jpg"));
+        assert!(!staged("earlier.jpg", "Attachment is 60 MB").refused("empty.jpg"));
+        assert!(!staged("same.jpg", "").refused("same.jpg"));
+    }
+
+    #[test]
+    fn a_deleted_chat_stays_hidden_when_a_notification_brings_its_messages_back() {
+        let record = |id: i64, time_ms: i64| ChatMessageRecord {
+            id,
+            peer: DeviceId([1; 32]),
+            thread_id: "chat:a".into(),
+            sender: Some("Ana".into()),
+            text: format!("message {id}"),
+            time_ms,
+            self_sent: false,
+            avatar: None,
+        };
+        let mut local = crate::messages_local::Local::default();
+        local.delete_thread("chat:a", 200);
+        // The store has them again (stored anew, so with new row IDs) next to a new one.
+        let stored = [record(9, 300), record(7, 100), record(8, 200)];
+        let shown = shown_chat_messages(&stored, &local, "chat:a");
+        assert_eq!(shown.iter().map(|m| m.id).collect::<Vec<_>>(), [9], "only what came after");
+        let shown = shown_chat_messages(&stored, &crate::messages_local::Local::default(), "chat:a");
+        assert_eq!(shown.iter().map(|m| m.id).collect::<Vec<_>>(), [7, 8, 9], "oldest first otherwise");
+    }
+
+    #[test]
     fn one_time_codes_are_found() {
         let found = |body: &str| one_time_code(body);
         assert_eq!(
@@ -2262,5 +2638,99 @@ mod tests {
         );
         assert_eq!(url_to_path("file://server/share/a.png"), PathBuf::from("//server/share/a.png"));
         assert_eq!(url_to_path("/already/a/path.png"), PathBuf::from("/already/a/path.png"));
+    }
+
+    #[test]
+    fn what_was_done_to_a_conversation_shows_in_its_row() {
+        let mut local = messages_local::Local::default();
+        let mut row = json!({ "unread": 0, "snippet": "see you" });
+        mark_thread(&mut row, &local, "7", 100);
+        assert_eq!((row["unread"].as_u64(), row["markedUnread"].as_bool()), (Some(0), Some(false)));
+
+        // Marked unread counts as one text, and more when the phone has more.
+        local.mark_unread("7");
+        local.delete_messages("7", [("sms:1", 100)], Some(100));
+        mark_thread(&mut row, &local, "7", 100);
+        assert_eq!((row["unread"].as_u64(), row["markedUnread"].as_bool()), (Some(1), Some(true)));
+        assert_eq!(row["snippet"].as_str(), Some(""));
+        let mut busy = json!({ "unread": 4, "snippet": "x" });
+        mark_thread(&mut busy, &local, "7", 100);
+        assert_eq!(busy["unread"], 4);
+
+        // A newer message: its own text.
+        let mut fresh = json!({ "unread": 1, "snippet": "new text" });
+        mark_thread(&mut fresh, &local, "7", 200);
+        assert_eq!(fresh["snippet"].as_str(), Some("new text"));
+    }
+
+    /// Tests that set the page's state take turns: it's one for the whole app.
+    static PAGE_STATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// A deleted conversation leaves the list, and shows again with a newer message.
+    #[test]
+    fn a_deleted_conversation_leaves_the_list_until_a_newer_message() {
+        let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+        let device = DeviceId([9; 32]);
+        let threads = ["1", "2", "3"].map(|id| {
+            sms_thread(id, "Person", &format!("+1555{id}"), "hello", 100 + id.parse::<i64>().unwrap())
+        });
+        state(|s| {
+            *s = State { device: Some(device), threads: threads.to_vec(), ..State::default() };
+        });
+        messages_local::update(device, |l| l.delete_thread("2", 102));
+        let ids = |v: &View| -> Vec<String> {
+            v.threads.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap().to_owned()).collect()
+        };
+
+        assert_eq!(ids(&view()), ["3", "1"]);
+        state(|s| s.threads[1].date = 500);
+        assert_eq!(ids(&view()), ["2", "3", "1"]);
+
+        messages_local::forget(device);
+        state(|s| *s = State::default());
+    }
+
+    #[test]
+    fn a_conversation_back_after_a_deletion_counts_only_newer_texts() {
+        // Four unread on the phone, one received after the deletion at 100.
+        assert_eq!(unread_after(4, 100, [300, 90, 80, 70]), 1);
+        assert_eq!(unread_after(4, 100, [300, 200, 150, 120, 110]), 4, "never more than the phone says");
+        assert_eq!(unread_after(2, 100, []), 0);
+    }
+
+    /// What the page asks about a phone no longer shown, or a conversation no
+    /// longer open, is dropped: IDs repeat from phone to phone.
+    #[test]
+    fn a_request_for_another_phone_changes_nothing() {
+        let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+        let shown = DeviceId([10; 32]);
+        let before = DeviceId([11; 32]);
+        let threads = ["1", "2"].map(|id| sms_thread(id, "Person", "+15550", "hello", 100));
+        state(|s| {
+            *s = State {
+                device: Some(shown),
+                threads: threads.to_vec(),
+                thread: Some("1".into()),
+                ..State::default()
+            };
+        });
+        delete_threads(before, vec!["1".into()]);
+        mark_threads_unread(before, vec!["2".into()]);
+        delete_messages(before, "1".into(), vec!["sms:1".into()]);
+        delete_messages(shown, "2".into(), vec!["sms:1".into()]);
+        assert_eq!(messages_local::read(before), messages_local::Local::default());
+        assert_eq!(messages_local::read(shown), messages_local::Local::default());
+        assert_eq!(state(|s| s.thread.clone()).as_deref(), Some("1"), "still open");
+        state(|s| *s = State::default());
+    }
+
+    #[test]
+    fn a_picture_is_saved_under_its_own_kind_of_name() {
+        assert_eq!(picture_mime(b"\x89PNG\r\n\x1a\nrest"), "image/png");
+        assert_eq!(picture_mime(b"\xff\xd8\xff\xe0"), "image/jpeg");
+        assert_eq!(picture_mime(b""), "image/jpeg");
+        let suggestion = picture_save_suggestion("file:///cache/sms-part-1.png");
+        assert!(suggestion.starts_with("file://") && suggestion.ends_with("/Picture.png"), "{suggestion}");
+        assert!(picture_save_suggestion("file:///cache/sms-part-2").ends_with("/Picture.jpg"));
     }
 }

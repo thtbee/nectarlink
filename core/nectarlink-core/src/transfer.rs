@@ -261,6 +261,28 @@ pub fn safe_file_name(name: &str) -> String {
     if is_valid_file_name(&clean) { clean } else { "file".into() }
 }
 
+/// Taken by everything that saves into the user's folders (transfers,
+/// LocalSend, Continuity Camera, agents' copies) while it picks a free name
+/// and puts its file there. One at a time: two saving `photo.jpg` together
+/// would both find the same name free, and the second would replace the first.
+pub(crate) fn saving() -> std::sync::MutexGuard<'static, ()> {
+    static SAVING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    SAVING.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Moves the finished file `from` into `dir` as `name`, or `name (2)` and so
+/// on when that's taken, the way received files are saved: under a name any
+/// system can store, one save at a time, and marked as from elsewhere.
+/// Returns where it went.
+pub fn save_received(dir: &Path, name: &str, from: &Path) -> std::io::Result<PathBuf> {
+    let _saving = saving();
+    std::fs::create_dir_all(dir)?;
+    let to = unique_path(dir, &storable_name(&safe_file_name(name)));
+    move_file(from, &to)?;
+    mark_from_elsewhere(&to);
+    Ok(to)
+}
+
 /// `dir/name`, or `dir/name (2).ext` and so on if that's taken.
 pub(crate) fn unique_path(dir: &Path, name: &str) -> PathBuf {
     let first = dir.join(name);
@@ -1583,13 +1605,24 @@ pub(crate) async fn accept_stream(
         Some(h)
             if h.svc == nectarlink_protocol::messages::calls::AUDIO_SERVICE
                 && h.v == nectarlink_protocol::messages::calls::AUDIO_VERSION
-                && (h.op == nectarlink_protocol::messages::calls::OP_DOWNLINK
-                    || h.op == nectarlink_protocol::messages::calls::OP_UPLINK) =>
+                && matches!(
+                    h.op.as_str(),
+                    nectarlink_protocol::messages::calls::OP_DOWNLINK
+                        | nectarlink_protocol::messages::calls::OP_UPLINK
+                        | nectarlink_protocol::messages::calls::OP_TEST_DOWNLINK
+                        | nectarlink_protocol::messages::calls::OP_TEST_UPLINK
+                ) =>
         {
-            if h.op == nectarlink_protocol::messages::calls::OP_DOWNLINK {
-                crate::call_audio::receive_downlink(shared, session.peer, send, recv).await;
-            } else {
-                crate::call_audio::receive_uplink(shared, session.peer, send, recv).await;
+            use nectarlink_protocol::messages::calls;
+            match h.op.as_str() {
+                calls::OP_DOWNLINK => {
+                    crate::call_audio::receive_downlink(shared, session.peer, send, recv).await
+                }
+                calls::OP_UPLINK => crate::call_audio::receive_uplink(shared, session.peer, send, recv).await,
+                calls::OP_TEST_DOWNLINK => {
+                    crate::call_audio::receive_test_downlink(shared, session.peer, send, recv).await
+                }
+                _ => crate::call_audio::receive_test_uplink(shared, session.peer, send, recv).await,
             }
         }
         Some(h)
@@ -2331,10 +2364,7 @@ async fn store(
 /// files: the sender hears it failed, and a retry resumes instead of leaving
 /// a second copy of each.
 fn save_files(target: &Path, entries: &[FileEntry], parts: Vec<PathBuf>) -> std::io::Result<Vec<PathBuf>> {
-    // One at a time: two transfers saving `photo.jpg` together would both
-    // find the same free name, and the second would replace the first.
-    static SAVING: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    let _saving = SAVING.lock().unwrap_or_else(|e| e.into_inner());
+    let _saving = saving();
     std::fs::create_dir_all(target)?;
     // A sent folder lands under a name of its own: `Trip`, or
     // `Trip (2)` when there already is one.
@@ -2536,6 +2566,33 @@ mod tests {
         }
         reader.join().unwrap();
         assert!(got == data[100..], "the bytes came from where they should");
+    }
+
+    #[test]
+    fn a_saved_file_gets_a_storable_free_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let part = |data: &[u8]| {
+            let p = dir.path().join(format!(".{}.part", new_id()));
+            std::fs::write(&p, data).unwrap();
+            p
+        };
+        let first = save_received(dir.path(), "notes.txt", &part(b"one")).unwrap();
+        let second = save_received(dir.path(), "notes.txt", &part(b"two")).unwrap();
+        assert_eq!(first, dir.path().join("notes.txt"));
+        assert_eq!(second, dir.path().join("notes (2).txt"));
+        assert_eq!(std::fs::read(&first).unwrap(), b"one", "not replaced");
+        let device = save_received(dir.path(), "CON.txt", &part(b"x")).unwrap();
+        assert_eq!(device, dir.path().join("_CON.txt"));
+        let dots = save_received(dir.path(), "report.pdf. ", &part(b"x")).unwrap();
+        assert_eq!(dots, dir.path().join("report.pdf"));
+        let path = save_received(dir.path(), "../up.txt", &part(b"x")).unwrap();
+        assert_eq!(path, dir.path().join("up.txt"));
+        #[cfg(windows)]
+        {
+            let mut stream = first.into_os_string();
+            stream.push(":Zone.Identifier");
+            assert!(std::fs::read_to_string(stream).unwrap().contains("ZoneId=3"));
+        }
     }
 
     #[cfg(windows)]

@@ -625,6 +625,7 @@ impl AppState {
             | NodeEvent::SmsChanged { .. }
             | NodeEvent::Mirroring { .. }
             | NodeEvent::MirrorNotice { .. }
+            | NodeEvent::MirrorEnded { .. }
             | NodeEvent::WakeInfoChanged { .. }
             | NodeEvent::DeckLayout { .. }
             | NodeEvent::DeckState { .. }
@@ -634,6 +635,8 @@ impl AppState {
             | NodeEvent::Mic { .. }
             | NodeEvent::PcAudioFrame { .. }
             | NodeEvent::CallAudioUplink { .. }
+            | NodeEvent::CallAudioTestUplink { .. }
+            | NodeEvent::CallAudioTestEnded { .. }
             | NodeEvent::CameraCaptureRequested { .. }
             | NodeEvent::CameraCaptureCancelled { .. }
             // The updater acts on it (update_relay); nothing shows.
@@ -1656,6 +1659,7 @@ mod tests {
             brightness: 70,
             wifi: true,
             bluetooth: true,
+            location: Some(false),
         };
         assert_eq!(
             s.apply(&NodeEvent::PhoneToggles { device: phone, toggles: toggles.clone() }),

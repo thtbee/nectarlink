@@ -129,6 +129,12 @@
     <string name="elevated_pair_collapsed">Bu bildirimi aşağı kaydırın (Xiaomi telefonlarda basılı tutun), ardından Kodu gir\'e dokunun.</string>
     <string name="elevated_pair_dnd">Rahatsız Etmeyin açık, bu yüzden eşleme kodu bildirimi görünmeyebilir. Eşleme bitene kadar kapat.</string>
     <string name="elevated_pair_hint">6 haneli eşleştirme kodu</string>
+    <string name="elevated_pair_type">Uygulamada yaz</string>
+    <string name="elevated_pair_type_code">Kodu yaz</string>
+    <string name="elevated_pair_no_reply">Kod gelmedi. NectarLink\'te yazmak için Uygulamada yaz\'a dokunun.</string>
+    <string name="elevated_pair_beside">Eşleme kodu ile cihazı eşle\'de görünen 6 haneli kodu yazın. Ayarlar üstü kapandığında kodu siler, bu yüzden onu bu pencerenin yanında açık tutun: tablette bölünmüş ekranda.</string>
+    <string name="elevated_pair_open_beside">Ayarlar\'ı yanda aç</string>
+    <string name="elevated_pair_button">Eşleştir</string>
     <string name="elevated_pairing">Eşleştiriliyor…</string>
     <string name="elevated_no_dialog">Eşleştirme kodu görünmüyor. Kablosuz hata ayıklama bölümünde Eşleme kodu ile cihazı eşle\'ye dokunun, ardından kodu buraya yazın.</string>
     <string name="elevated_wrong_code">Bu kod çalışmadı. Kontrol edip yeniden yazın.</string>
@@ -397,6 +403,12 @@
     <string name="settings_buffer_high">Yüksek</string>
     <string name="settings_quiet_while_using_pc">Bilgisayarı kullanırken sessiz</string>
     <string name="settings_quiet_while_using_pc_hint">Bildirimleri gösteren eşleştirilmiş bir bilgisayarı kullanırken telefonunuz bildirimler için ses çıkarmaz ve titremez.</string>
+    <string name="settings_ring_sound">Çaldırma sesi</string>
+    <string name="settings_ring_sound_default">Bir bilgisayar bu telefonu çaldırdığında, sessizdeyken bile alarm sesiniz çalar.</string>
+    <string name="settings_ring_sound_custom">Bir bilgisayar bu telefonu çaldırdığında %1$s çalar.</string>
+    <string name="settings_ring_sound_unnamed">seçtiğiniz ses</string>
+    <string name="settings_ring_sound_picker">Bir bilgisayar bu telefonu çaldırdığında çalan ses</string>
+    <string name="action_change">Değiştir</string>
     <string name="settings_hide_from_recents">Son uygulamalardan gizle</string>
     <string name="settings_hide_from_recents_hint">NectarLink son uygulamalar ekranında görünmez, böylece listeyi temizlemek onu yanlışlıkla kapatmaz.</string>
     <string name="settings_assist_on_demand">Assist yalnızca bir bilgisayar telefonu kullanırken</string>
@@ -1462,6 +1474,7 @@
     <string name="home_section_screen">Ekran, Kamera ve Giriş</string>
     <string name="home_section_transfer">Hızlı Aktarım ve Pano</string>
     <string name="home_section_system">Sistem ve Güç</string>
+    <string name="home_section_sound">Ses ve Medya</string>
     <string name="settings_category_devices">Cihazlar</string>
     <string name="settings_category_features">Özellikler ve Veriler</string>
     <string name="settings_usb_only_title">Yalnızca USB</string>

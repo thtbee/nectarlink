@@ -192,9 +192,23 @@ object ScreenSwipeMath {
      * Only the last switch counts. The PC stops a capture as soon as the next
      * one is asked for, often before it sent any format, so waiting past an
      * earlier switch's format could mean waiting for one that never comes.
+     *
+     * A PC that says which screen a format shows ([packetDisplay]) is taken
+     * at its word: only the screen switched to ([wanted]) passes. Counting
+     * formats alone let through a screen swiped past, when its format came
+     * just after the next switch was asked for (#826).
      */
-    fun freshPacket(configSeq: Long, since: Long, waitedMs: Long): Boolean =
-        since < 0 || configSeq > since || waitedMs >= STALE_GATE_MS
+    fun freshPacket(
+        configSeq: Long,
+        since: Long,
+        waitedMs: Long,
+        packetDisplay: Int? = null,
+        wanted: Int? = null,
+    ): Boolean = when {
+        since < 0 || waitedMs >= STALE_GATE_MS -> true
+        packetDisplay != null && wanted != null -> packetDisplay == wanted
+        else -> configSeq > since
+    }
 }
 
 /**

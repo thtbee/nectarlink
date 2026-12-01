@@ -106,6 +106,8 @@ class InputService : AccessibilityService() {
     private fun touch(action: TouchPhase, x: Float, y: Float) {
         when (action) {
             TouchPhase.DOWN -> {
+                // A tap can move the cursor or the focus.
+                typing.clear()
                 main.removeCallbacks(longPressRunnable)
                 stroke.clear()
                 stroke.add(x to y)
@@ -235,6 +237,9 @@ class InputService : AccessibilityService() {
     // ---- Keys and text ----
 
     private fun key(key: String) {
+        // Anything but moving and deleting in the field (Tab, Enter, Back...)
+        // can change the focus or the field's text, so the next edit reads it.
+        if (key !in FIELD_KEYS) typing.clear()
         when (key) {
             "back" -> performGlobalAction(GLOBAL_ACTION_BACK)
             "home" -> performGlobalAction(GLOBAL_ACTION_HOME)
@@ -274,14 +279,10 @@ class InputService : AccessibilityService() {
             }
             "tab" -> focused()?.focusSearch(android.view.View.FOCUS_FORWARD)?.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
             "copy" -> focused()?.performAction(AccessibilityNodeInfo.ACTION_COPY)
-            "cut" -> focused()?.let { node ->
-                pendingText = null
-                node.performAction(AccessibilityNodeInfo.ACTION_CUT)
-            }
+            "cut" -> focused()?.performAction(AccessibilityNodeInfo.ACTION_CUT)
             "select_all" -> focused()?.takeIf { isNodeEditable(it) }?.let { node ->
                 runCatching { node.refresh() }
                 val length = if (node.isShowingHintText) 0 else node.text?.length ?: 0
-                pendingText = null
                 node.performAction(
                     AccessibilityNodeInfo.ACTION_SET_SELECTION,
                     android.os.Bundle().apply {
@@ -297,9 +298,8 @@ class InputService : AccessibilityService() {
 
     private data class Edit(val text: String, val cursor: Int)
 
-    private var pendingText: String? = null
-    private var pendingCursor: Int = 0
-    private var pendingAt: Long = 0L
+    /** What was just typed, while the field may still show its old text (main thread only). */
+    private val typing = TypingCache()
 
     /** Changes the focused text field: its text and selection in, the new text and cursor out. */
     private fun edit(change: (String, Int, Int) -> Edit?) {
@@ -309,23 +309,22 @@ class InputService : AccessibilityService() {
         val showingHint = node.isShowingHintText
         val rawText = if (showingHint) "" else node.text?.toString().orEmpty()
         val now = SystemClock.uptimeMillis()
-        val cachedPending = pendingText
-        val usePending = cachedPending != null && (now - pendingAt) < 350L && rawText != cachedPending
-        val text = if (usePending) cachedPending.orEmpty() else rawText
-        val start = if (usePending || (rawText == cachedPending && node.textSelectionStart <= 0 && pendingCursor > 0)) {
-            pendingCursor.coerceIn(0, text.length)
+        val lagging = typing.lagging(node, rawText, now)
+        val usePending = lagging != null
+        val text = lagging?.text ?: rawText
+        val cachedCursor = lagging?.cursor ?: typing.cursorFor(node, rawText)
+        val start = if (usePending || (cachedCursor != null && node.textSelectionStart <= 0)) {
+            (cachedCursor ?: text.length).coerceIn(0, text.length)
         } else {
             node.textSelectionStart.takeIf { it in 0..text.length } ?: text.length
         }
-        val end = if (usePending || (rawText == cachedPending && node.textSelectionEnd <= 0 && pendingCursor > 0)) {
+        val end = if (usePending || (cachedCursor != null && node.textSelectionEnd <= 0)) {
             start
         } else {
             node.textSelectionEnd.takeIf { it in start..text.length } ?: start
         }
         val result = change(text, start, end) ?: return
-        pendingText = result.text
-        pendingCursor = result.cursor
-        pendingAt = now
+        typing.remember(node, text, result.text, result.cursor, now)
         if (result.text != text || usePending) {
             node.performAction(
                 AccessibilityNodeInfo.ACTION_SET_TEXT,
@@ -352,6 +351,8 @@ class InputService : AccessibilityService() {
      * found, never what's typed, so a report can say where it stopped (#220).
      */
     private fun pressAction(display: Int?): Boolean {
+        // A sent box is emptied by its app: the next letter starts afresh.
+        main.post { typing.clear() }
         val field = (if (display == null) focused() else focusedOn(display))
         if (field == null) {
             Log.i(TAG, "send: no text box on display ${display ?: 0}")
@@ -421,6 +422,9 @@ class InputService : AccessibilityService() {
         internal const val SCROLL_MS = 75L
         internal const val SCROLL_GATHER_MS = 24L
 
+        /** Keys that only move or delete in the focused field, which the typing cache follows. */
+        private val FIELD_KEYS = setOf("backspace", "delete", "left", "right", "up", "down", "copy")
+
         @Volatile private var instance: InputService? = null
 
         /** Whether the user turned it on (and Android has it running). */
@@ -434,6 +438,16 @@ class InputService : AccessibilityService() {
         fun handle(input: MirrorInputEvent) {
             val service = instance ?: return
             service.main.post { service.handle(input) }
+        }
+
+        /**
+         * Another path (the Elevated helper) typed, pressed a key or tapped,
+         * so the field may have changed under Assist's typing cache: the next
+         * edit here reads the field afresh. Queued behind earlier input.
+         */
+        fun forgetTyping() {
+            val service = instance ?: return
+            service.main.post { service.typing.clear() }
         }
 
         /** Whether it's turned on in Settings (it may not be running yet). */

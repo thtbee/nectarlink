@@ -145,20 +145,33 @@ pub(crate) async fn fetch(shared: &Shared, session: &Session, id: String) -> Res
     fetch_many(shared, session, vec![id]).await
 }
 
+/// Asks a phone for a photo to show, not to keep: one in a format not in
+/// `shows` (lowercase extensions) comes as a JPEG, from a phone that can make
+/// one. Older phones send it as it is.
+pub(crate) async fn fetch_to_show(
+    shared: &Shared,
+    session: &Session,
+    id: String,
+    shows: Vec<String>,
+) -> Result<String> {
+    fetch_inner(shared, session, vec![id], shows, false).await
+}
+
 /// Asks a phone for one or more photos or videos in a single transfer.
 pub(crate) async fn fetch_many(shared: &Shared, session: &Session, ids: Vec<String>) -> Result<String> {
-    fetch_inner(shared, session, ids, false).await
+    fetch_inner(shared, session, ids, Vec::new(), false).await
 }
 
 /// Like [`fetch_many`], but the transfer leaves nothing in the Timeline.
 pub(crate) async fn fetch_quietly(shared: &Shared, session: &Session, ids: Vec<String>) -> Result<String> {
-    fetch_inner(shared, session, ids, true).await
+    fetch_inner(shared, session, ids, Vec::new(), true).await
 }
 
 async fn fetch_inner(
     shared: &Shared,
     session: &Session,
     mut ids: Vec<String>,
+    shows: Vec<String>,
     quiet: bool,
 ) -> Result<String> {
     allowed(shared, &session.peer)?;
@@ -168,7 +181,7 @@ async fn fetch_inner(
         return Err(Error::Protocol("no photo IDs requested".into()));
     }
     let id = if ids.len() == 1 { ids[0].clone() } else { String::new() };
-    let env = Envelope::new(types::PHOTOS_GET, &PhotoGet { id, ids })?;
+    let env = Envelope::new(types::PHOTOS_GET, &PhotoGet { id, ids, shows })?;
     let reply = session.request(env, crate::session::REQUEST_TIMEOUT).await?;
     let PhotoSending { transfer } = reply.expect_body(types::PHOTOS_SENDING)?;
     if quiet {
@@ -231,7 +244,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         }
         types::PHOTOS_GET => {
             let get: PhotoGet = env.body()?;
-            let reply = match send_photos(shared, peer, get.requested_ids()).await {
+            let reply = match send_photos(shared, peer, get.requested_ids(), get.shown_formats()).await {
                 Ok(transfer) => Envelope::new(types::PHOTOS_SENDING, &PhotoSending { transfer })?,
                 Err(Error::Denied) => {
                     Envelope::error(ErrorCode::Denied, "photos or files are off for this device")
@@ -351,7 +364,12 @@ fn sanitize_thumbs(thumbs: Vec<PhotoThumb>) -> Vec<PhotoThumb> {
         .collect()
 }
 
-async fn send_photos(shared: &Arc<Shared>, peer: DeviceId, mut ids: Vec<String>) -> Result<String> {
+async fn send_photos(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    mut ids: Vec<String>,
+    shows: Vec<String>,
+) -> Result<String> {
     if !shared.toggle_on(&peer, TOGGLE) {
         return Err(Error::Denied);
     }
@@ -367,7 +385,7 @@ async fn send_photos(shared: &Arc<Shared>, peer: DeviceId, mut ids: Vec<String>)
     let files = tokio::task::spawn_blocking(move || -> Result<Vec<crate::OutgoingFile>> {
         let mut out = Vec::with_capacity(ids.len());
         for id in &ids {
-            match platform.open_photo(id) {
+            match platform.open_photo(id, &shows) {
                 Ok(file) => out.push(file),
                 Err(reason) => {
                     tracing::info!(reason, "a requested photo can't be opened");

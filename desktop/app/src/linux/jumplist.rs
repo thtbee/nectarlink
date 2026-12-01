@@ -82,7 +82,7 @@ pub fn build_desktop_file(exe: &Path, icon_path: &Path, custom_data_dir: Option<
          Icon={icon_str}\n\
          Terminal=false\n\
          Categories=Network;FileTransfer;Telephony;\n\
-         MimeType=x-scheme-handler/nectarlink;x-scheme-handler/tel;x-scheme-handler/sms;x-scheme-handler/mms;x-scheme-handler/geo;\n\
+         MimeType=x-scheme-handler/nectarlink;x-scheme-handler/tel;x-scheme-handler/geo;\n\
          StartupWMClass=nectarlink\n\
          Actions={};\n",
         actions_list.join(";")
@@ -193,9 +193,9 @@ mod tests {
 
         let text = std::fs::read_to_string(&desktop_path).expect("read desktop file");
         assert!(text.contains("[Desktop Entry]"));
-        assert!(text.contains(
-            "MimeType=x-scheme-handler/nectarlink;x-scheme-handler/tel;x-scheme-handler/sms;x-scheme-handler/mms;x-scheme-handler/geo;"
-        ));
+        assert!(
+            text.contains("MimeType=x-scheme-handler/nectarlink;x-scheme-handler/tel;x-scheme-handler/geo;")
+        );
         assert!(text.contains("StartupWMClass=nectarlink"));
         assert!(text.contains("Actions=send-files;send-clipboard;find-phone;take-photo;open-timeline;"));
         assert!(text.contains(&format!("Icon={}", icon.display())));

@@ -131,6 +131,12 @@
     <string name="elevated_pair_collapsed">Desliza esta notificación hacia abajo (en teléfonos Xiaomi, mantenla pulsada) y toca Introducir código.</string>
     <string name="elevated_pair_dnd">No molestar está activado, así que puede que no aparezca la notificación del código de emparejamiento. Desactívalo hasta terminar el emparejamiento.</string>
     <string name="elevated_pair_hint">Código de emparejamiento de 6 dígitos</string>
+    <string name="elevated_pair_type">Escribir en la app</string>
+    <string name="elevated_pair_type_code">Escribir el código</string>
+    <string name="elevated_pair_no_reply">No llegó ningún código. Toca Escribir en la app para escribirlo en NectarLink.</string>
+    <string name="elevated_pair_beside">Escribe el código de 6 dígitos de Emparejar dispositivo con código de emparejamiento. Ajustes descarta el código cuando queda tapado, así que mantenlo abierto junto a esta ventana: en una tablet, en pantalla dividida.</string>
+    <string name="elevated_pair_open_beside">Abrir Ajustes al lado</string>
+    <string name="elevated_pair_button">Emparejar</string>
     <string name="elevated_pairing">Emparejando…</string>
     <string name="elevated_no_dialog">No se muestra el código de emparejamiento. En Depuración inalámbrica, toca Emparejar dispositivo con código de emparejamiento y escríbelo aquí.</string>
     <string name="elevated_wrong_code">Ese código no funcionó. Compruébalo y escríbelo nuevamente.</string>
@@ -404,6 +410,12 @@
     <string name="settings_buffer_high">Alto</string>
     <string name="settings_quiet_while_using_pc">Silencio mientras usas el PC</string>
     <string name="settings_quiet_while_using_pc_hint">El teléfono no suena ni vibra con las notificaciones mientras usas un PC emparejado que las muestra.</string>
+    <string name="settings_ring_sound">Sonido al hacer sonar</string>
+    <string name="settings_ring_sound_default">Suena tu sonido de alarma cuando un PC hace sonar este teléfono, incluso en silencio.</string>
+    <string name="settings_ring_sound_custom">Suena %1$s cuando un PC hace sonar este teléfono.</string>
+    <string name="settings_ring_sound_unnamed">el sonido que elegiste</string>
+    <string name="settings_ring_sound_picker">Sonido cuando un PC hace sonar este teléfono</string>
+    <string name="action_change">Cambiar</string>
     <string name="settings_hide_from_recents">Ocultar de aplicaciones recientes</string>
     <string name="settings_hide_from_recents_hint">NectarLink no aparece en la pantalla de aplicaciones recientes, así que al borrarla no se cierra por error.</string>
     <string name="settings_assist_on_demand">Assist solo mientras un PC usa el teléfono</string>
@@ -1472,6 +1484,7 @@
     <string name="home_section_screen">Pantalla, cámara y entrada</string>
     <string name="home_section_transfer">Transferencia rápida y portapapeles</string>
     <string name="home_section_system">Sistema y energía</string>
+    <string name="home_section_sound">Sonido y multimedia</string>
     <string name="settings_category_devices">Dispositivos</string>
     <string name="settings_category_features">Funciones y datos</string>
     <string name="settings_usb_only_title">Solo USB</string>

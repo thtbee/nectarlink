@@ -160,6 +160,29 @@ class ScreenSwipeMathTest {
         assertTrue("screen 3", M.freshPacket(configSeq = 7, since = late, waitedMs = 100))
     }
 
+    @Test
+    fun aPcThatNamesTheScreenIsTakenAtItsWord() {
+        // Switched to screen 3 when 5 formats had come. Screen 2's format arrived
+        // just after (6): counting alone let its frames flash by (#826).
+        val since = 5L
+        assertFalse("screen 2, sent late", M.freshPacket(6, since, 100, packetDisplay = 2, wanted = 3))
+        assertTrue("screen 3", M.freshPacket(7, since, 100, packetDisplay = 3, wanted = 3))
+        // Back to a screen whose format is the one still streaming: it's the right picture.
+        assertTrue("screen 3 already", M.freshPacket(5, since, 100, packetDisplay = 3, wanted = 3))
+        // A screen that went away: the PC shows its main one, which passes in the end.
+        assertFalse("not yet", M.freshPacket(7, since, 100, packetDisplay = 0, wanted = 3))
+        assertTrue("in the end", M.freshPacket(7, since, M.STALE_GATE_MS, packetDisplay = 0, wanted = 3))
+    }
+
+    @Test
+    fun aPcThatDoesntNameTheScreenIsCountedAsBefore() {
+        val since = 5L
+        assertFalse(M.freshPacket(5, since, 100, packetDisplay = null, wanted = 3))
+        assertTrue(M.freshPacket(6, since, 100, packetDisplay = null, wanted = 3))
+        // No switch: everything passes.
+        assertTrue(M.freshPacket(6, -1, 0, packetDisplay = 1, wanted = null))
+    }
+
     private class Sent {
         val events = mutableListOf<String>()
         var switching = false

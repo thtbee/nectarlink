@@ -647,7 +647,7 @@ fun PcMirrorView(
         if (viewingSession !== session) return
         // Any format from here on: the PC stops the capture of an earlier switch
         // that may never have sent one.
-        streamGate = StreamGate(gen = streamGen + 1, since = core.pcMirrorConfigSeq())
+        streamGate = StreamGate(gen = streamGen + 1, since = core.pcMirrorConfigSeq(), display = screen.id.toInt())
         display = screen.id.toInt()
         streamGen++
     }
@@ -927,7 +927,9 @@ fun PcMirrorView(
         hasRenderedFrame = false
         val gen = streamGen
         // After a switch, only the new screen's packets, starting at a keyframe.
-        val since = streamGate.takeIf { it.gen == gen }?.since ?: -1L
+        val gate = streamGate.takeIf { it.gen == gen }
+        val since = gate?.since ?: -1L
+        val wantedDisplay = gate?.display
         val width = (activeConfig?.width ?: 1280).coerceAtLeast(64)
         val height = (activeConfig?.height ?: 720).coerceAtLeast(64)
         val mime = when (effectiveCodec) {
@@ -1026,7 +1028,9 @@ fun PcMirrorView(
                     var askedKeyframe = false
                     fun admit(packet: Core.PcMirrorPacket): Boolean {
                         val waited = SystemClock.uptimeMillis() - gateStart
-                        if (!ScreenSwipeMath.freshPacket(packet.configSeq, since, waited)) return false
+                        if (!ScreenSwipeMath.freshPacket(packet.configSeq, since, waited, packet.display, wantedDisplay)) {
+                            return false
+                        }
                         if (needKeyframe) {
                             if (!packet.keyframe) {
                                 if (!askedKeyframe) {

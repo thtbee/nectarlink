@@ -78,7 +78,8 @@ internal class GuardedPlatform(context: Context, private val inner: Platform) : 
 
     override fun taskNotify(fromId: String, task: TaskNotify): Boolean = guard("taskNotify", false) { inner.taskNotify(fromId, task) }
 
-    override fun openPhoto(id: String): FileToSend? = guard("openPhoto", null) { inner.openPhoto(id) }
+    override fun openPhoto(id: String, shows: List<String>): FileToSend? =
+        guard("openPhoto", null) { inner.openPhoto(id, shows) }
 
     override fun photoAlbums(): List<PhotoAlbum> = guard("photoAlbums", emptyList()) { inner.photoAlbums() }
 

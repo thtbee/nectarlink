@@ -129,6 +129,12 @@
     <string name="elevated_pair_collapsed">Przeciągnij to powiadomienie w dół (na telefonach Xiaomi przytrzymaj je), a następnie dotknij Wpisz kod.</string>
     <string name="elevated_pair_dnd">Tryb Nie przeszkadzać jest włączony, więc powiadomienie z kodem parowania może się nie pojawić. Wyłącz go do końca parowania.</string>
     <string name="elevated_pair_hint">6-cyfrowy kod parowania</string>
+    <string name="elevated_pair_type">Wpisz w aplikacji</string>
+    <string name="elevated_pair_type_code">Wpisz kod</string>
+    <string name="elevated_pair_no_reply">Nie dotarł żaden kod. Dotknij Wpisz w aplikacji, aby wpisać go w NectarLink.</string>
+    <string name="elevated_pair_beside">Wpisz 6-cyfrowy kod z Sparuj urządzenie za pomocą kodu parowania. Ustawienia porzucają kod, gdy zostaną zasłonięte, więc zostaw je otwarte obok tego okna: na tablecie na podzielonym ekranie.</string>
+    <string name="elevated_pair_open_beside">Otwórz Ustawienia obok</string>
+    <string name="elevated_pair_button">Sparuj</string>
     <string name="elevated_pairing">Parowanie…</string>
     <string name="elevated_no_dialog">Kod parowania nie jest wyświetlany. W ustawieniach debugowania bezprzewodowego dotknij Sparuj urządzenie za pomocą kodu parowania, a następnie wpisz go tutaj.</string>
     <string name="elevated_wrong_code">Ten kod nie zadziałał. Sprawdź go i wpisz ponownie.</string>
@@ -407,6 +413,12 @@
     <string name="settings_buffer_high">Wysoki</string>
     <string name="settings_quiet_while_using_pc">Cisza podczas korzystania z komputera</string>
     <string name="settings_quiet_while_using_pc_hint">Telefon nie odtwarza dźwięków powiadomień ani nie wibruje, gdy korzystasz ze sparowanego komputera, który je wyświetla.</string>
+    <string name="settings_ring_sound">Dźwięk dzwonka</string>
+    <string name="settings_ring_sound_default">Gdy komputer uruchamia dzwonek telefonu, gra dźwięk alarmu, nawet w trybie cichym.</string>
+    <string name="settings_ring_sound_custom">Gdy komputer uruchamia dzwonek telefonu, gra %1$s.</string>
+    <string name="settings_ring_sound_unnamed">wybrany dźwięk</string>
+    <string name="settings_ring_sound_picker">Dźwięk, gdy komputer uruchamia dzwonek telefonu</string>
+    <string name="action_change">Zmień</string>
     <string name="settings_hide_from_recents">Ukryj na liście ostatnich aplikacji</string>
     <string name="settings_hide_from_recents_hint">NectarLink nie pojawia się na ekranie ostatnich aplikacji, więc wyczyszczenie tej listy nie zamknie go przypadkowo.</string>
     <string name="settings_assist_on_demand">Włączaj Assist tylko wtedy, gdy komputer korzysta z telefonu</string>
@@ -1476,6 +1488,7 @@
     <string name="home_section_screen">Ekran, kamera i sterowanie</string>
     <string name="home_section_transfer">Szybkie przesyłanie i schowek</string>
     <string name="home_section_system">System i zasilanie</string>
+    <string name="home_section_sound">Dźwięk i multimedia</string>
     <string name="settings_category_devices">Urządzenia</string>
     <string name="settings_category_features">Funkcje i dane</string>
     <string name="settings_usb_only_title">Tylko USB</string>

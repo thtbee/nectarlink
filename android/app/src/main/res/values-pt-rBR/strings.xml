@@ -129,6 +129,12 @@
     <string name="elevated_pair_collapsed">Deslize esta notificação para baixo (em celulares Xiaomi, toque e segure) e toque em Digitar código.</string>
     <string name="elevated_pair_dnd">O Não perturbe está ativado, então a notificação do código de pareamento pode não aparecer. Desative até terminar o pareamento.</string>
     <string name="elevated_pair_hint">Código de pareamento de 6 dígitos</string>
+    <string name="elevated_pair_type">Digitar no app</string>
+    <string name="elevated_pair_type_code">Digitar o código</string>
+    <string name="elevated_pair_no_reply">Nenhum código chegou. Toque em Digitar no app para digitá-lo no NectarLink.</string>
+    <string name="elevated_pair_beside">Digite o código de 6 dígitos de Parear o dispositivo com um código de pareamento. As Configurações descartam o código quando ficam cobertas, então deixe-as abertas ao lado desta janela: no tablet, em tela dividida.</string>
+    <string name="elevated_pair_open_beside">Abrir Configurações ao lado</string>
+    <string name="elevated_pair_button">Parear</string>
     <string name="elevated_pairing">Pareando…</string>
     <string name="elevated_no_dialog">O código de pareamento não está aparecendo. Em Depuração por Wi-Fi, toque em Parear o dispositivo com um código de pareamento e digite o código aqui.</string>
     <string name="elevated_wrong_code">Esse código não deu certo. Confira e digite de novo.</string>
@@ -398,6 +404,12 @@
     <string name="settings_buffer_high">Alto</string>
     <string name="settings_quiet_while_using_pc">Silencioso enquanto você usa o PC</string>
     <string name="settings_quiet_while_using_pc_hint">O celular não toca nem vibra com notificações enquanto você usa um PC pareado que as mostra.</string>
+    <string name="settings_ring_sound">Som ao fazer tocar</string>
+    <string name="settings_ring_sound_default">Seu som de alarme toca quando um PC faz este celular tocar, mesmo no silencioso.</string>
+    <string name="settings_ring_sound_custom">Toca %1$s quando um PC faz este celular tocar.</string>
+    <string name="settings_ring_sound_unnamed">o som que você escolheu</string>
+    <string name="settings_ring_sound_picker">Som quando um PC faz este celular tocar</string>
+    <string name="action_change">Alterar</string>
     <string name="settings_hide_from_recents">Ocultar dos apps recentes</string>
     <string name="settings_hide_from_recents_hint">O NectarLink não aparece nos apps recentes, então limpar a lista não o fecha por engano.</string>
     <string name="settings_assist_on_demand">Assist só enquanto um PC usa o celular</string>
@@ -1463,6 +1475,7 @@
     <string name="home_section_screen">Tela, câmera e controle</string>
     <string name="home_section_transfer">Envio rápido e área de transferência</string>
     <string name="home_section_system">Sistema e energia</string>
+    <string name="home_section_sound">Som e mídia</string>
     <string name="settings_category_devices">Dispositivos</string>
     <string name="settings_category_features">Recursos e dados</string>
     <string name="settings_usb_only_title">Somente USB</string>
