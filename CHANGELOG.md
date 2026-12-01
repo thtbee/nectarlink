@@ -72,7 +72,8 @@ Brazilian Portuguese and Indonesian.
   the screen locks while NectarLink runs, the phone asks for your fingerprint. The request lasts
   up to 30 seconds and Plasma doesn't ask again by itself, so wake the lock screen with a key or
   the mouse for a new one; your password always works. It's one line in the `kde-fingerprint` PAM
-  file, see [Unlock a Linux session with your Android fingerprint](docs/guide/linux-phone-unlock.md#kde-plasma).
+  file, see
+  [Unlock a Linux session with your Android fingerprint](https://github.com/thtbee/nectarlink/blob/main/docs/guide/linux-phone-unlock.md#kde-plasma).
   Thanks to [@UmarAlMukhtar](https://github.com/UmarAlMukhtar)
   ([#494](https://github.com/thtbee/nectarlink/pull/494)) and [@SGSTAR01](https://github.com/SGSTAR01)
   ([#629](https://github.com/thtbee/nectarlink/issues/629)).
@@ -102,8 +103,8 @@ Brazilian Portuguese and Indonesian.
   app version with this; older ones, or no phone, get a 5-second record-and-play-back on this PC
   instead, and the test says which ran). It shows the microphone it records from, the level meter,
   clipping, how many pieces of sound were sent, dropped, late or lost, and the round trip. See
-  [Testing the sound without a call](docs/guide/calls.md#testing-the-sound-without-a-call). Thanks
-  to [@farfromrefug](https://github.com/farfromrefug) ([#693](https://github.com/thtbee/nectarlink/pull/693)).
+  [Testing the sound without a call](https://github.com/thtbee/nectarlink/blob/main/docs/guide/calls.md#testing-the-sound-without-a-call).
+  Thanks to [@farfromrefug](https://github.com/farfromrefug) ([#693](https://github.com/thtbee/nectarlink/pull/693)).
 - **The Mac preview does a lot more, and comes as a DMG.** Apple silicon Macs (macOS 14
   or newer) get one with Nightlies and releases. On a Mac, NectarLink now mirrors the phone's
   screen, records it to MP4, plays the phone's sound and microphone, sends the Mac's sound to the
@@ -378,8 +379,9 @@ Brazilian Portuguese and Indonesian.
   ([#710](https://github.com/thtbee/nectarlink/pull/710)).
 - **An anonymous daily count, which you can turn off.** Once a day each app sends its version,
   platform and device model, and how features did, with no ID
-  ([what's sent](docs/guide/privacy-and-security.md)). **Send an anonymous daily count** in
-  Settings, under Storage & Privacy on the PC and About on the phone, stops it; on a PC,
+  ([what's sent](https://github.com/thtbee/nectarlink/blob/main/docs/guide/privacy-and-security.md)).
+  **Send an anonymous daily count** in Settings, under Storage & Privacy on the PC and About on the
+  phone, stops it; on a PC,
   `NECTARLINK_NO_DAILY_COUNT=1` turns it off for packagers
   ([#534](https://github.com/thtbee/nectarlink/issues/534)). Crashes are recorded on both apps
   now, and the phone keeps its own small log.
