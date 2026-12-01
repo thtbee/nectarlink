@@ -1,0 +1,360 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+
+Item {
+    id: root
+    width: 960
+    height: 700
+
+    ListModel { id: testNotifications }
+
+    NotificationsPage {
+        id: page
+        anchors.fill: parent
+        active: true
+        notificationModel: testNotifications
+    }
+
+    TestCase {
+        name: "NotificationsPage"
+        when: windowShown
+
+        function makeRow(opts) {
+            return {
+                deviceId: opts.deviceId || "dev-1",
+                deviceName: opts.deviceName || "Pixel 9",
+                key: opts.key || "k1",
+                app: opts.app || "com.chat",
+                appName: opts.appName || "Chat",
+                title: opts.title !== undefined ? opts.title : "Sam",
+                text: opts.text !== undefined ? opts.text : "On my way",
+                sub: opts.sub || "",
+                when: opts.when || Date.now(),
+                iconUrl: "",
+                imageUrl: "",
+                actions: "[]",
+                replyAction: opts.replyAction || "",
+                replyLabel: opts.replyLabel || "",
+                replies: "[]",
+                otpCode: opts.otpCode || "",
+                live: "",
+                ongoing: Boolean(opts.ongoing),
+                groupCount: opts.groupCount || 1,
+                groupIndex: opts.groupIndex || 0,
+                groupExpanded: Boolean(opts.groupExpanded),
+                groupSummary: opts.groupSummary || ""
+            }
+        }
+
+        function setDevices(list) {
+            DeviceList.clear()
+            for (let i = 0; i < list.length; i++)
+                DeviceList.append(list[i])
+            DeviceList.revision += 1
+        }
+
+        function setRows(rows) {
+            testNotifications.clear()
+            let total = 0
+            for (let i = 0; i < rows.length; i++) {
+                const r = makeRow(rows[i])
+                testNotifications.append(r)
+                if (r.groupIndex === 0)
+                    total += r.groupCount
+            }
+            NotificationList.count = total
+            page.recountVisible()
+            wait(0)
+        }
+
+        function init() {
+            NotificationList.reset()
+            Mirror.reset()
+            DeviceList.clear()
+            DeviceList.revision += 1
+            testNotifications.clear()
+            AppController.currentPage = "notifications"
+            AppController.openedGuideDoc = ""
+            AppController.featureStates = ({})
+            AppController.capsRevision += 1
+            AppController.notificationsPaused = false
+            AppController.toastsEnabled = true
+            page.deviceId = ""
+            page.deviceName = ""
+            page.deviceFilter = ""
+            page.confirmClearAll = false
+            const search = findChild(page, "searchInput")
+            if (search)
+                search.text = ""
+            page.recountVisible()
+            wait(10)
+        }
+
+        function test_list_shows_items_and_phone_name_when_multiple_paired() {
+            setDevices([
+                { deviceId: "dev-1", name: "Pixel 9", kind: "phone" },
+                { deviceId: "dev-2", name: "Galaxy Tab", kind: "tablet" }
+            ])
+            page.deviceId = "dev-1"
+            setRows([
+                { deviceId: "dev-1", deviceName: "Pixel 9", key: "k1", appName: "Messages", title: "Alex", text: "Lunch?" },
+                { deviceId: "dev-2", deviceName: "Galaxy Tab", key: "k2", appName: "Mail", title: "Updates", text: "Weekly digest" }
+            ])
+
+            const emptyState = findChild(page, "emptyState")
+            const repeater = findChild(page, "notificationsRepeater")
+            compare(emptyState.visible, false)
+            compare(page.visibleRowCount, 2)
+            compare(repeater.count, 2)
+
+            const firstItem = repeater.itemAt(0)
+            const firstMeta = findChild(firstItem, "metaLabel")
+            verify(firstMeta.text.indexOf("Pixel 9") >= 0, "phone name shows when multiple phones are paired")
+
+            const phoneFilterRow = findChild(page, "phoneFilterRow")
+            compare(phoneFilterRow.visible, true)
+
+            // Filtering to the second device narrows the list.
+            page.deviceFilter = "dev-2"
+            compare(page.visibleRowCount, 1)
+            compare(repeater.itemAt(0).visible, false)
+            compare(repeater.itemAt(1).visible, true)
+
+            // With only one paired phone, phone name and filter bar stay hidden.
+            page.deviceFilter = ""
+            setDevices([{ deviceId: "dev-1", name: "Pixel 9", kind: "phone" }])
+            compare(phoneFilterRow.visible, false)
+            compare(firstMeta.text.indexOf("Pixel 9"), -1)
+        }
+
+        function test_dismiss_button_copy_and_delete_key_emit_actions() {
+            setDevices([{ deviceId: "dev-1", name: "Pixel 9", kind: "phone" }])
+            setRows([
+                { deviceId: "dev-1", deviceName: "Pixel 9", key: "n1", appName: "Chat", title: "Sam", text: "Hello there" },
+                { deviceId: "dev-1", deviceName: "Pixel 9", key: "n2", appName: "Mail", title: "Billing", text: "Receipt" }
+            ])
+
+            const repeater = findChild(page, "notificationsRepeater")
+            const firstItem = repeater.itemAt(0)
+            const dismissBtn = findChild(firstItem, "dismissButton")
+            const copyBtn = findChild(firstItem, "copyButton")
+
+            verify(copyBtn.visible)
+            mouseClick(copyBtn)
+            compare(NotificationList.copyTextCalls.length, 1)
+            compare(NotificationList.copyTextCalls[0].title, "Sam")
+            compare(NotificationList.copyTextCalls[0].text, "Hello there")
+
+            mouseClick(dismissBtn)
+            compare(NotificationList.dismissCalls.length, 1)
+            compare(NotificationList.dismissCalls[0].device, "dev-1")
+            compare(NotificationList.dismissCalls[0].key, "n1")
+
+            // Pressing Delete on a focused notification dismisses it too.
+            const secondItem = repeater.itemAt(1)
+            secondItem.forceActiveFocus(Qt.TabFocusReason)
+            verify(secondItem.activeFocus)
+            keyClick(Qt.Key_Delete)
+            compare(NotificationList.dismissCalls.length, 2)
+            compare(NotificationList.dismissCalls[1].device, "dev-1")
+            compare(NotificationList.dismissCalls[1].key, "n2")
+        }
+
+        function test_clear_all_asks_before_dismissing() {
+            setDevices([{ deviceId: "dev-1", name: "Pixel 9", kind: "phone" }])
+            setRows([
+                { deviceId: "dev-1", deviceName: "Pixel 9", key: "k1", title: "One", text: "First" },
+                { deviceId: "dev-1", deviceName: "Pixel 9", key: "k2", title: "Two", text: "Second" }
+            ])
+
+            const clearAllBtn = findChild(page, "clearAllButton")
+            const confirmBar = findChild(page, "confirmClearBar")
+            const cancelBtn = findChild(page, "cancelClearButton")
+            const confirmBtn = findChild(page, "confirmClearButton")
+
+            compare(clearAllBtn.visible, true)
+            compare(confirmBar.visible, false)
+
+            // First click only asks for confirmation.
+            waitForRendering(clearAllBtn)
+            mouseClick(clearAllBtn)
+            tryVerify(() => confirmBar.visible && cancelBtn.width > 0, 1000)
+            waitForRendering(cancelBtn)
+            compare(NotificationList.dismissAllCalls.length, 0)
+
+            // Cancel closes confirmation without clearing.
+            mouseClick(cancelBtn)
+            tryVerify(() => !confirmBar.visible, 1000)
+            compare(NotificationList.dismissAllCalls.length, 0)
+
+            // Confirming clears all.
+            mouseClick(clearAllBtn)
+            tryVerify(() => confirmBar.visible && confirmBtn.width > 0, 1000)
+            waitForRendering(confirmBtn)
+            mouseClick(confirmBtn)
+            tryVerify(() => !confirmBar.visible, 1000)
+            compare(NotificationList.dismissAllCalls.length, 1)
+            compare(NotificationList.dismissAllCalls[0], "")
+        }
+
+        function test_empty_state_and_notification_access_guidance() {
+            setDevices([{ deviceId: "dev-1", name: "Pixel 9", kind: "phone" }])
+            page.deviceId = "dev-1"
+            AppController.featureStates = ({
+                "dev-1:notifications.mirror": { state: "available" }
+            })
+            AppController.capsRevision += 1
+            setRows([])
+
+            const emptyState = findChild(page, "emptyState")
+            const emptyTitle = findChild(page, "emptyTitle")
+            const guidanceBtn = findChild(page, "guidanceButton")
+            compare(emptyState.visible, true)
+            compare(emptyTitle.text, "No notifications yet")
+            compare(guidanceBtn.visible, false)
+
+            // When Notification access is locked, show guidance button and open docs on click.
+            AppController.featureStates = ({
+                "dev-1:notifications.mirror": {
+                    state: "locked",
+                    action: "grantPermission",
+                    target: "notification_access"
+                }
+            })
+            AppController.capsRevision += 1
+            tryVerify(() => guidanceBtn.visible && guidanceBtn.width > 0 && guidanceBtn.height > 0, 1000)
+            waitForRendering(guidanceBtn)
+            compare(emptyTitle.text, "Notification access is off")
+            mouseClick(guidanceBtn, guidanceBtn.width / 2, guidanceBtn.height / 2)
+            compare(AppController.currentPage, "guide")
+            compare(AppController.openedGuideDoc, "notifications")
+        }
+
+        function test_search_filters_and_empty_search_recovers() {
+            setDevices([{ deviceId: "dev-1", name: "Pixel 9", kind: "phone" }])
+            setRows([
+                { deviceId: "dev-1", deviceName: "Pixel 9", key: "k1", appName: "Calendar", title: "Standup", text: "10:00 AM" },
+                { deviceId: "dev-1", deviceName: "Pixel 9", key: "k2", appName: "Bank", title: "Alert", text: "Card used" }
+            ])
+
+            const search = findChild(page, "searchInput")
+            const emptyState = findChild(page, "emptyState")
+            const emptyTitle = findChild(page, "emptyTitle")
+            const clearFiltersBtn = findChild(page, "clearFiltersButton")
+
+            const clearAllBtn = findChild(page, "clearAllButton")
+            compare(clearAllBtn.visible, true)
+
+            // The model gets the search too, so it can look inside collapsed groups.
+            search.text = "  StandUp "
+            compare(NotificationList.search, "standup")
+            compare(page.visibleRowCount, 1)
+            compare(emptyState.visible, false)
+            // Clear all would clear more than the search shows, so it waits.
+            compare(clearAllBtn.visible, false)
+
+            search.text = "no-such-match"
+            tryVerify(() => clearFiltersBtn.visible && clearFiltersBtn.width > 0 && clearFiltersBtn.height > 0, 1000)
+            waitForRendering(clearFiltersBtn)
+            compare(page.visibleRowCount, 0)
+            compare(emptyState.visible, true)
+            compare(emptyTitle.text, "No matching notifications")
+            compare(clearFiltersBtn.visible, true)
+
+            mouseClick(clearFiltersBtn, clearFiltersBtn.width / 2, clearFiltersBtn.height / 2)
+            tryVerify(() => search.text === "" && page.visibleRowCount === 2, 1000)
+            compare(emptyState.visible, false)
+            compare(NotificationList.search, "")
+
+            // A search left in the box doesn't stay on the model once the page closes.
+            search.text = "bank"
+            compare(NotificationList.search, "bank")
+            page.active = false
+            compare(NotificationList.search, "")
+            page.active = true
+            compare(NotificationList.search, "bank")
+        }
+
+        function test_arrow_keys_inline_reply_group_actions_and_open_app() {
+            setDevices([{ deviceId: "dev-1", name: "Pixel 9", kind: "phone" }])
+            page.deviceId = "dev-1"
+            AppController.featureStates = ({
+                "dev-1:mirroring.app_windows": { state: "available" }
+            })
+            AppController.capsRevision += 1
+            setRows([
+                {
+                    deviceId: "dev-1",
+                    deviceName: "Pixel 9",
+                    key: "k1",
+                    app: "com.chat",
+                    appName: "Chat",
+                    title: "Sam",
+                    text: "Are you free?",
+                    replyAction: "reply-1",
+                    replyLabel: "Reply",
+                    groupCount: 3,
+                    groupIndex: 0,
+                    groupExpanded: false
+                },
+                {
+                    deviceId: "dev-1",
+                    deviceName: "Pixel 9",
+                    key: "k2",
+                    app: "com.mail",
+                    appName: "Mail",
+                    title: "Team",
+                    text: "Notes"
+                }
+            ])
+
+            const repeater = findChild(page, "notificationsRepeater")
+            const firstItem = repeater.itemAt(0)
+            const secondItem = repeater.itemAt(1)
+
+            // Up and Down arrow keys move focus between notification items.
+            firstItem.forceActiveFocus(Qt.TabFocusReason)
+            verify(firstItem.activeFocus)
+            keyClick(Qt.Key_Down)
+            verify(secondItem.activeFocus)
+            keyClick(Qt.Key_Up)
+            verify(firstItem.activeFocus)
+
+            // Pressing Enter on an app-window-capable notification opens the app.
+            keyClick(Qt.Key_Return)
+            compare(Mirror.startedApps.length, 1)
+            compare(Mirror.startedApps[0].device, "dev-1")
+            compare(Mirror.startedApps[0].app, "com.chat")
+
+            // Group expand toggle and Clear N emit group actions.
+            const toggleBtn = findChild(firstItem, "toggleGroupButton")
+            const clearGroupBtn = findChild(firstItem, "clearGroupButton")
+            tryVerify(() => toggleBtn.visible && toggleBtn.width > 0, 1000)
+            waitForRendering(toggleBtn)
+            mouseClick(toggleBtn)
+            compare(NotificationList.toggleGroupCalls.length, 1)
+            compare(NotificationList.toggleGroupCalls[0], "com.chat")
+
+            mouseClick(clearGroupBtn)
+            compare(NotificationList.dismissGroupCalls.length, 1)
+            compare(NotificationList.dismissGroupCalls[0].device, "dev-1")
+            compare(NotificationList.dismissGroupCalls[0].app, "com.chat")
+
+            // Clicking Reply shows and focuses the inline reply field, and Enter sends.
+            const replyBtn = findChild(firstItem, "replyButton")
+            const replyInput = findChild(firstItem, "replyInput")
+            mouseClick(replyBtn)
+            tryVerify(() => firstItem.replying && replyInput.activeFocus, 1000)
+            replyInput.text = "Yes, see you soon"
+            keyClick(Qt.Key_Return)
+            compare(NotificationList.replyCalls.length, 1)
+            compare(NotificationList.replyCalls[0].device, "dev-1")
+            compare(NotificationList.replyCalls[0].key, "k1")
+            compare(NotificationList.replyCalls[0].action, "reply-1")
+            compare(NotificationList.replyCalls[0].text, "Yes, see you soon")
+            compare(firstItem.replying, false)
+        }
+    }
+}

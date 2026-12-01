@@ -3908,8 +3908,8 @@
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="116"/>
-        <source>Home › Notifications</source>
-        <translation>Главная › Уведомления</translation>
+        <source>Left rail › Notifications</source>
+        <translation>Боковая панель › Уведомления</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="117"/>
@@ -6431,6 +6431,16 @@ What it needs
         <source>Bluetooth: notifications, texts and calls</source>
         <translation>Bluetooth: уведомления, SMS и звонки</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1681"/>
+        <source>See all</source>
+        <translation>Показать все</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1682"/>
+        <source>See all notifications</source>
+        <translation>Показать все уведомления</translation>
+    </message>
 </context>
 <context>
     <name>Hotspot</name>
@@ -6995,6 +7005,17 @@ What it needs
         <source>%1 asked to play everything this PC plays, calls included, on itself.</source>
         <translation>%1 просит воспроизводить у себя всё, что играет этот ПК, включая звонки.</translation>
     </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="952"/>
+        <source>Notifications</source>
+        <translation>Уведомления</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="724"/>
+        <source>Notifications</source>
+        <comment>Side rail label; keep it short</comment>
+        <translation>Уведомления</translation>
+    </message>
 </context>
 <context>
     <name>Media</name>
@@ -7355,6 +7376,21 @@ What it needs
         <location filename="../qml/pages/MessagesPage.qml" line="1582"/>
         <source>Done</source>
         <translation>Готово</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1664"/>
+        <source>Attach from</source>
+        <translation>Прикрепить из</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1677"/>
+        <source>From this computer</source>
+        <translation>С этого компьютера</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1678"/>
+        <source>From the phone</source>
+        <translation>С телефона</translation>
     </message>
 </context>
 <context>
@@ -7788,6 +7824,87 @@ What it needs
     </message>
 </context>
 <context>
+    <name>NotificationAppSheet</name>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="29"/>
+        <source>%1 notifications</source>
+        <translation>Уведомления %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="74"/>
+        <source>Copy text</source>
+        <translation>Копировать текст</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="82"/>
+        <source>Copy title and text</source>
+        <translation>Копировать заголовок и текст</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="88"/>
+        <source>Show</source>
+        <translation>Показывать</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="89"/>
+        <source>No pop-ups</source>
+        <translation>Без всплывающих</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="90"/>
+        <source>Hide</source>
+        <translation>Скрывать</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="104"/>
+        <source>Hidden on this PC.</source>
+        <translation>Скрыты на этом ПК.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="106"/>
+        <source>Shown in feed without pop-ups.</source>
+        <translation>Показываются в ленте без всплывающих окон.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="108"/>
+        <source>Shown in feed and as Windows pop-ups.</source>
+        <translation>Показываются в ленте и во всплывающих окнах Windows.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="109"/>
+        <source>Shown in feed and as desktop pop-ups.</source>
+        <translation>Показываются в ленте и во всплывающих окнах.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="113"/>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+</context>
+<context>
+    <name>NotificationImageSheet</name>
+    <message>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="33"/>
+        <source>Image preview</source>
+        <translation>Просмотр изображения</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="40"/>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="68"/>
+        <source>Open externally</source>
+        <translation>Открыть в другом приложении</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="72"/>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+</context>
+<context>
     <name>NotificationItem</name>
     <message>
         <location filename="../qml/components/NotificationItem.qml" line="59"/>
@@ -7874,6 +7991,11 @@ What it needs
         <source>Dismiss</source>
         <translation>Скрыть</translation>
     </message>
+    <message>
+        <location filename="../qml/components/NotificationItem.qml" line="678"/>
+        <source>Copy text</source>
+        <translation>Копировать текст</translation>
+    </message>
 </context>
 <context>
     <name>Notifications</name>
@@ -7926,6 +8048,203 @@ What it needs
         <location filename="rust_strings.h" line="421"/>
         <source>That notification is gone from the phone.</source>
         <translation>Этого уведомления больше нет на телефоне.</translation>
+    </message>
+</context>
+<context>
+    <name>NotificationsPage</name>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="31"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="328"/>
+        <source>All phones</source>
+        <translation>Все телефоны</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="218"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="606"/>
+        <source>Notifications</source>
+        <translation>Уведомления</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="236"/>
+        <source>Resume pop-ups</source>
+        <translation>Возобновить всплывающие</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="236"/>
+        <source>Pause pop-ups</source>
+        <translation>Приостановить всплывающие</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="248"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="401"/>
+        <source>Clear all</source>
+        <translation>Очистить все</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="249"/>
+        <source>Clear all notifications</source>
+        <translation>Очистить все уведомления</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="289"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="301"/>
+        <source>Search notifications</source>
+        <translation>Поиск уведомлений</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="312"/>
+        <source>Clear search</source>
+        <translation>Очистить поиск</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="376"/>
+        <source>Clear all notifications from %1? They will also be cleared on the phone.</source>
+        <translation>Очистить все уведомления с %1? Они также исчезнут на телефоне.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="378"/>
+        <source>Clear all notifications? They will also be cleared on your phones.</source>
+        <translation>Очистить все уведомления? Они также исчезнут на ваших телефонах.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="379"/>
+        <source>Clear all notifications? They will also be cleared on your phone.</source>
+        <translation>Очистить все уведомления? Они также исчезнут на вашем телефоне.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="391"/>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="392"/>
+        <source>Cancel clearing notifications</source>
+        <translation>Отменить очистку уведомлений</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="402"/>
+        <source>Confirm clear all notifications</source>
+        <translation>Подтвердить очистку всех уведомлений</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="442"/>
+        <source>Windows notifications are off.</source>
+        <translation>Уведомления Windows выключены.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="443"/>
+        <source>Desktop notifications are off. Turn them on in your system's notification settings.</source>
+        <translation>Уведомления на рабочем столе выключены. Включите их в системных настройках уведомлений.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="450"/>
+        <source>Turn on</source>
+        <translation>Включить</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="451"/>
+        <source>Turn on Windows notifications</source>
+        <translation>Включить уведомления Windows</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="490"/>
+        <source>No matching notifications</source>
+        <translation>Подходящих уведомлений нет</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="492"/>
+        <source>Notification access is off</source>
+        <translation>Доступ к уведомлениям выключен</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="494"/>
+        <source>Notifications are turned off</source>
+        <translation>Уведомления отключены</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="495"/>
+        <source>No notifications yet</source>
+        <translation>Уведомлений пока нет</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="507"/>
+        <source>Clear the search or filter to see your notifications.</source>
+        <translation>Сбросьте поиск или фильтр, чтобы увидеть уведомления.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="509"/>
+        <source>Pair your phone to view and dismiss notifications here.</source>
+        <translation>Свяжите телефон, чтобы просматривать и закрывать уведомления здесь.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="511"/>
+        <source>Turn on Notification access in NectarLink on your phone to see alerts here.</source>
+        <translation>Включите Доступ к уведомлениям в NectarLink на телефоне, чтобы видеть оповещения здесь.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="513"/>
+        <source>Turn on Notifications for this phone in Settings.</source>
+        <translation>Включите Уведомления для этого телефона в Настройках.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="516"/>
+        <source>New alerts from your phones appear here as they arrive.</source>
+        <translation>Новые уведомления с ваших телефонов появятся здесь по мере поступления.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="517"/>
+        <source>New alerts from your phone appear here as they arrive.</source>
+        <translation>Новые уведомления с телефона появятся здесь по мере поступления.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="518"/>
+        <source>Connect your phone to view notifications here.</source>
+        <translation>Подключите телефон, чтобы видеть уведомления здесь.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="534"/>
+        <source>Clear filters</source>
+        <translation>Сбросить фильтры</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="535"/>
+        <source>Clear search and phone filters</source>
+        <translation>Сбросить поиск и фильтр по телефонам</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="549"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="550"/>
+        <source>Pair a phone</source>
+        <translation>Связать телефон</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="562"/>
+        <source>How to turn on</source>
+        <translation>Как включить</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="563"/>
+        <source>Open notification access guide</source>
+        <translation>Открыть руководство по доступу к уведомлениям</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="575"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="576"/>
+        <source>Open device settings</source>
+        <translation>Открыть настройки устройств</translation>
+    </message>
+</context>
+<context>
+    <name>NotificationUndoBar</name>
+    <message>
+        <location filename="../qml/components/NotificationUndoBar.qml" line="46"/>
+        <source>Undo</source>
+        <translation>Отменить</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationUndoBar.qml" line="53"/>
+        <source>Dismiss</source>
+        <translation>Закрыть</translation>
     </message>
 </context>
 <context>
@@ -8632,6 +8951,208 @@ What it needs
         <location filename="rust_strings.h" line="448"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>Обновите NectarLink на %1, чтобы использовать его микрофон.</translation>
+    </message>
+</context>
+<context>
+    <name>PhonePicker</name>
+    <message>
+        <location filename="rust_strings.h" line="484"/>
+        <source>That file can&apos;t be attached.</source>
+        <translation>Этот файл нельзя прикрепить.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="485"/>
+        <source>That file is gone from the phone.</source>
+        <translation>Этого файла больше нет на телефоне.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="486"/>
+        <source>That file is too large to attach.</source>
+        <translation>Этот файл слишком большой, чтобы его прикрепить.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="487"/>
+        <source>The phone couldn&apos;t send that file.</source>
+        <translation>Телефону не удалось отправить этот файл.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="488"/>
+        <source>The phone doesn&apos;t share that with this PC. Allow it in the NectarLink app on the phone.</source>
+        <translation>Телефон не открывает к этому доступ для этого ПК. Разрешите его в приложении NectarLink на телефоне.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="489"/>
+        <source>The phone isn&apos;t connected.</source>
+        <translation>Телефон не подключён.</translation>
+    </message>
+</context>
+<context>
+    <name>PhonePickerSheet</name>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="38"/>
+        <source>Photos</source>
+        <translation>Фото</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="39"/>
+        <source>Files</source>
+        <translation>Файлы</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="131"/>
+        <source>Try again</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="148"/>
+        <source>Attach from %1</source>
+        <translation>Прикрепить с устройства %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="156"/>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="213"/>
+        <source>Photos aren&apos;t available</source>
+        <translation>Фото недоступны</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="214"/>
+        <source>Photos are off for %1</source>
+        <translation>Фото выключены для устройства %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="215"/>
+        <source>Allow photos on %1</source>
+        <translation>Разрешите фото на устройстве %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="216"/>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="421"/>
+        <source>%1 isn&apos;t connected</source>
+        <translation>%1 не подключён</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="217"/>
+        <source>Couldn&apos;t load photos</source>
+        <translation>Не удалось загрузить фото</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="218"/>
+        <source>Turn on photos and file transfers for this phone first.</source>
+        <translation>Сначала включите фото и передачу файлов для этого телефона.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="219"/>
+        <source>Enable Photos in Settings.</source>
+        <translation>Включите «Фото» в настройках.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="220"/>
+        <source>Grant photos permission on %1.</source>
+        <translation>Предоставьте доступ к фото на устройстве %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="221"/>
+        <source>Connect %1 to choose a photo.</source>
+        <translation>Подключите %1, чтобы выбрать фото.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="222"/>
+        <source>Unable to load photos.</source>
+        <translation>Не удаётся загрузить фото.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="230"/>
+        <source>No photos</source>
+        <translation>Нет фото</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="231"/>
+        <source>Videos can&apos;t be attached to a message.</source>
+        <translation>Видео нельзя прикрепить к сообщению.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="270"/>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="357"/>
+        <source>Up one folder</source>
+        <translation>На папку выше</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="393"/>
+        <source>Phone</source>
+        <translation>Телефон</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="418"/>
+        <source>Phone files aren&apos;t available</source>
+        <translation>Файлы телефона недоступны</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="419"/>
+        <source>Files are off for this PC</source>
+        <translation>Файлы выключены для этого ПК</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="420"/>
+        <source>Allow files on %1</source>
+        <translation>Разрешите файлы на устройстве %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="422"/>
+        <source>Couldn&apos;t open the folder</source>
+        <translation>Не удалось открыть папку</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="423"/>
+        <source>Turn on Phone storage for this phone in Settings first.</source>
+        <translation>Сначала включите «Хранилище телефона» для этого телефона в настройках.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="424"/>
+        <source>Allow this PC to browse files in the NectarLink app on the phone, then try again.</source>
+        <translation>Разрешите этому ПК просматривать файлы в приложении NectarLink на телефоне и повторите попытку.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="425"/>
+        <source>Grant access to files in the NectarLink app on %1.</source>
+        <translation>Предоставьте доступ к файлам в приложении NectarLink на устройстве %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="426"/>
+        <source>Connect %1 to choose a file.</source>
+        <translation>Подключите %1, чтобы выбрать файл.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="427"/>
+        <source>Unable to list that folder.</source>
+        <translation>Не удаётся показать содержимое этой папки.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="435"/>
+        <source>This folder is empty</source>
+        <translation>Эта папка пуста</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="459"/>
+        <source>Pictures and voice notes can be attached to a message.</source>
+        <translation>К сообщению можно прикрепить изображения и голосовые заметки.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="472"/>
+        <source>Folder %1</source>
+        <translation>Папка %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="473"/>
+        <source>%1, can&apos;t be attached</source>
+        <translation>%1, нельзя прикрепить</translation>
     </message>
 </context>
 <context>

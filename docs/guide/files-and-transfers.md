@@ -112,11 +112,15 @@ If the folder opens but listing it fails with **Permission denied**, the phone h
 To keep a phone folder (such as `DCIM/Camera` or a notes directory) synchronized with a folder on your PC:
 
 1. On your PC, open **Settings › Files & Sync** and scroll to the **Synced folders** card.
-2. Click **Add folder**, pick the folder on the phone (DCIM/Camera, Screenshots, Download and others are one tap away, or type any path such as `WhatsApp/Media`), choose where it goes on the PC, and choose between:
-   - **One-way (phone to PC)**: Mirrors new and updated files from the phone folder (and subfolders up to 3 levels deep) into the PC folder without pushing PC changes back to the phone.
-   - **Two-way sync**: Synchronizes additions and updates in both directions. If the same file is modified on both devices between syncs, NectarLink preserves both versions by saving a conflict copy rather than overwriting your work.
-3. Deleting a file doesn't carry across unless you turn on **Also remove deleted files** (two-way) or **Also remove from the PC** (phone to PC) for the folder. Then a synced file deleted on one side leaves the other too: the PC's goes to the Recycle Bin, the phone's to its trash where Android has one.
-4. Every synced file streams to a temporary `.nectarlink.part` file and verifies its byte length and **BLAKE3** hash before replacing the destination file. Rules run once a minute. Click **Sync now** to run all enabled rules immediately, or toggle individual rules on and off.
+2. Click **Add folder** and pick one or more folders on the phone (DCIM/Camera, Screenshots, Download and others are one tap away, or type any path such as `WhatsApp/Media`). Then choose where they go on the PC. If you pick a folder there, **Keep each folder's name** puts each phone folder in a folder of its own name inside it.
+3. Choose which way it goes. Subfolders up to 3 levels deep are included.
+   - **Phone to PC**: New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.
+   - **PC to phone**: New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.
+   - **Both ways**: Changes on either side are copied to the other. When a file changed on both sides between syncs, both versions are kept as a conflict copy.
+4. Deleting a file doesn't carry across unless you turn on **Also remove deleted files** (Both ways) or **Also remove from the PC** (Phone to PC) for the folder. Then a synced file deleted on one side leaves the other too. On the PC it goes to the Recycle Bin. On the phone, photos and videos go to its trash where Android has one, and **other files are deleted for good**.
+5. Every synced file streams to a temporary `.nectarlink.part` file and verifies its byte length and **BLAKE3** hash before replacing the destination file. Rules run once a minute. Click **Sync now** to run all enabled rules immediately, **Edit** to change a rule, or toggle individual rules on and off. With **Sync on Wi-Fi only** on, folder sync and photo backup wait while the phone is away from home, so they don't use its mobile data.
+
+Windows' own hidden system files in a synced folder, such as `desktop.ini` and `Thumbs.db`, stay on the PC.
 
 ### LocalSend Compatibility
 

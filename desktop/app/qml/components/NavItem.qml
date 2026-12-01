@@ -14,8 +14,8 @@ FocusScope {
     property bool activeHover: mouse.containsMouse
     signal clicked
 
-    implicitWidth: 72
-    implicitHeight: 56
+    implicitWidth: 76
+    implicitHeight: 52
     activeFocusOnTab: true
 
     Accessible.role: Accessible.PageTab
@@ -120,6 +120,9 @@ FocusScope {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: pill.bottom
         anchors.topMargin: 4
+        width: item.width
+        horizontalAlignment: Text.AlignHCenter
+        elide: Text.ElideRight
         text: item.text
         role: "caption"
         weight: Theme.graphite || Theme.fluent ? 400 : (item.selected ? 600 : 500)

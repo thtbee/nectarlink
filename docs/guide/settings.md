@@ -8,7 +8,7 @@ This page explains every setting in the PC app (Windows and Linux) and the Andro
 
 ## Windows 11 App Settings
 
-On Windows, **Settings** uses a two-pane layout with 9 categories in the left navigation rail (or a scrollable top pill bar when the window is narrower than 680 pixels). Preferences are stored atomically in `%LOCALAPPDATA%\Nectarlink\desktop-settings.json`, while per-device permissions live in your local SQLite database (`nectarlink.db`).
+On Windows, **Settings** uses a two-pane layout with 14 categories in the left navigation rail (or a scrollable top pill bar when the window is narrower than 680 pixels). Preferences are stored atomically in `%LOCALAPPDATA%\Nectarlink\desktop-settings.json`, while per-device permissions live in your local SQLite database (`nectarlink.db`).
 
 ---
 
@@ -117,7 +117,7 @@ Configures Do Not Disturb synchronization, PC-to-phone notification forwarding, 
 | Setting | Options / Default | What It Does |
 | :--- | :--- | :--- |
 | **Follow phone Do not disturb** | **Off** (default) | Mutes Windows notification popups on this PC whenever your phone is in Do Not Disturb mode (notifications still wait quietly in the NectarLink feed). |
-| **Forward PC notifications** | **Off** (default) | Forwards Windows desktop notifications to your connected phone while you are away from your desk. |
+| **Forward PC notifications** | **Off** (default) | Sends the PC's alerts to connected phones. On Linux, other apps' desktop notifications; on Windows and macOS, only your automations' alerts. See [Forwarding PC Notifications](notifications.md#forwarding-pc-notifications-to-your-phone-optional). |
 | **Quiet hours** | **Set a schedule** button | Opens Windows 11 **System › Notifications** settings to configure automatic Focus / Do Not Disturb schedules. |
 | **Per-app notification rules** | `Show` (default), `No pop-ups`, `Hide` | For every phone app that has posted a notification: **Show** displays both Windows popups and feed cards; **No pop-ups** keeps alerts in the NectarLink feed without desktop popups; **Hide** blocks that app's notifications completely. |
 
@@ -135,7 +135,7 @@ Configures File Explorer integration, PC folder sharing, LocalSend, voice record
 | **Save received files in** | `Downloads\Nectarlink` (default); **Choose folder** / **Reset to default** | The folder files from your devices are saved in. If the folder you chose isn't there or can't take files, they go to `Downloads\Nectarlink` and NectarLink tells you once. Mirror screenshots and recordings stay in `Downloads\Nectarlink`. |
 | **Open files shared from the phone** | **Off** (default) | When you share a single photo or document from the phone, opens it in its default Windows app as soon as it arrives. When off, the file is saved in the folder for received files without opening anything. |
 | **Voice recordings** | Format: `M4A` (default), `MP3`, `WAV`, `FLAC`; Folder: **Choose folder** / **Reset** | Sets where incoming voice notes from your phone are saved (`Documents\Nectarlink Recordings` or `Downloads\Nectarlink` by default) and automatically converts them to MP3, WAV, or FLAC if selected. |
-| **Synced folders** | **Sync now**, **Add DCIM to Pictures**, per-rule toggle & **Remove** | Configures one-way (**One-way (phone to PC)**) or two-way (**Two-way sync**, keeping conflict copies) automatic folder synchronization rules with BLAKE3 integrity verification. |
+| **Synced folders** | **Sync now**, **Add folder**, per-rule toggle, **Edit** & **Remove** | Configures automatic folder sync rules: **Phone to PC**, **PC to phone** or **Both ways** (keeping conflict copies), with BLAKE3 integrity verification. See [Automatic Folder Sync](files-and-transfers.md#automatic-folder-sync). |
 
 ---
 
@@ -170,7 +170,8 @@ Displays live item counts and disk usage for every local history store and cache
 | :--- | :--- | :--- |
 | **Send an anonymous daily count** | **On** | Once a day sends the app's version, the platform and how often each feature worked or failed, with no ID. Off, nothing goes. See [Privacy and Security](privacy-and-security.md). |
 | **Clipboard history** | **On** (default) / up to 50 clips / 128 MB / kept 7 days | Toggles the Windows DPAPI encrypted local clipboard history (`clipboard_history.enc` and `clipboard_images/<id>.enc`) and provides a **Clear** button. |
-| **Notification history** | **On** (default) / up to 300 alerts / kept 24 hours | Toggles 24-hour retention of dismissed phone notifications (`notification-history.json`) and cached notification images on this PC, with a **Clear** button. |
+| **Notification history** | **On** (default) / up to 300 alerts a day, at most 3,000 | Keeps dismissed phone notifications (`notification-history.json`) and cached notification images on this PC, with a **Clear** button. |
+| **Keep notification history for** | **1 day** (default), 3 days, 1 week or 30 days | How long notification history is kept before it's removed. Cached images stay a day longer. |
 | **Cross-device timeline** | `30d`, `90d` (default), `1y`, `All` (max 5,000 items) | Sets how long `Timeline` activity entries are kept before auto-purging, with **Open** and **Clear** buttons. |
 | **Cached messages** | Kept 90 days | Shows the count and disk size of cached SMS and Unified Conversation threads and MMS attachments, with a **Clear** button. |
 | **Photo thumbnails** | Kept 30 days | Shows the count and disk size of cached gallery thumbnails in `%LOCALAPPDATA%\Nectarlink\cache\photos-thumbs\`, with a **Clear** button. |
@@ -246,7 +247,7 @@ On Android, tap **Settings** in the floating bottom dock. You can view all setti
 | **Pair another PC** | Button | Opens the pairing screen to scan a QR code or pair nearby with another PC. |
 | **Connect over mobile data** | **Off** | Allows this phone to stay connected to paired PCs over LTE/5G or across different networks when away from Wi-Fi. |
 | **Bluetooth when there's no network** | **Off** | Lets a PC also paired in the phone's Bluetooth settings reach it over Bluetooth when there's no network, for notifications, texts, calls (without their sound), clipboard text and quick settings. Needs the Nearby devices permission. |
-| **Only on networks where a PC was found** | **Off** | The phone looks for your PCs by itself only on Wi-Fi where it has reached one directly before (it learns these as it goes; **Forget them** clears the list). On other networks a PC can still reach the phone. Networks are told apart by their router and address range, so the phone needs no location permission. |
+| **Only on networks where a PC was found** | **Off** | The phone looks for your PCs by itself only on Wi-Fi where it has reached one directly before (it learns these as it goes; **Forget them** clears the list). On other networks a PC can still reach the phone. With only mobile data, a PC on the phone's own hotspot or USB tethering is always looked for. When the phone shares a Wi-Fi network, that Wi-Fi decides. Networks are told apart by their router and address range, so the phone needs no location permission. |
 | **Stop looking after** | **Never** | With no PC reachable for 15 minutes, 1 hour or 4 hours, the phone stops looking until the network changes or you open NectarLink. Its notification says so. |
 
 ### 3. Permissions
@@ -258,6 +259,7 @@ Each permission row shows its live state (**On** / **Allowed** vs **Off**) and a
 | **Notifications › Show notifications on your PC** | Grants Android Notification Listener access so phone notifications, inline replies, and actions work on your PC. Includes an **App info** helper on Android 13+ if **Allow restricted settings** is needed. |
 | **Control from your PC › Use your PC's mouse and keyboard** | Enables NectarLink's Android Accessibility Service (`Assist` power level) so you can tap, swipe, and type on your phone from your PC during screen mirroring or via **Type on phone**. |
 | **Control from your PC › Elevated** | Sets up or manages the `Elevated` power level via Android's built-in Wireless Debugging, Shizuku or root (real-time touch dragging, gamepad, `app window` streaming, background clipboard sync, Android 15+ sensitive OTPs, in-call mute/hold/speaker, and Wi-Fi/Bluetooth toggles). |
+| **Control from your PC › Turn on Wireless debugging by itself** | **On** by default, shown once `Elevated` is set up through Wireless debugging. Elevated needs Wireless debugging, so NectarLink turns it back on when it finds it off, on any Wi-Fi. Turn this off to switch it on yourself in Developer options. |
 | **Control from your PC › Do Not Disturb and silent mode** | Grants Notification Policy Access so your PC can toggle Do Not Disturb and set the ringer to silent. |
 | **Control from your PC › Screen brightness** | Grants Modify system settings (`WRITE_SETTINGS`) so your PC can adjust your phone's screen brightness slider. |
 | **Background & battery › Stay reachable in the background** | Requests Android's unrestricted battery usage exemption (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) and displays step-by-step instructions tailored to your phone's manufacturer (Samsung, Xiaomi, OnePlus, Oppo/Realme, Vivo, Huawei, Pixel) with a **Battery settings** button. |

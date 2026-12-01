@@ -1411,7 +1411,7 @@
     <string name="guide_quick_need_1">Sygnał dźwiękowy na komputerze, blokowanie i usypianie komputera oraz latarka telefonu działają bez dodatkowych uprawnień.</string>
     <string name="guide_quick_need_2">Tryb Nie przeszkadzać i tryb cichy wymagają dostępu do trybu Nie przeszkadzać.</string>
     <string name="guide_quick_need_3">Sterowanie jasnością telefonu wymaga uprawnienia do zmiany jasności ekranu lub Elevated.</string>
-    <string name="guide_quick_phone_1">Użyj opcji Włącz sygnał na komputerze, Zablokuj komputer i Uśpij na karcie sparowanego komputera na ekranie głównym lub dodaj widżet szybkich akcji komputera.</string>
+    <string name="guide_quick_phone_1">Użyj opcji Włącz sygnał na komputerze, Zablokuj komputer i Uśpij na karcie sparowanego komputera na ekranie głównym lub dodaj widżet Komputer w skrócie albo Szybkie działania.</string>
     <string name="guide_quick_pc_1">W NectarLink na komputerze steruj trybem Nie przeszkadzać, dzwonkiem, latarką, głośnością i jasnością telefonu.</string>
     <string name="guide_quick_opt_1">Nie przeszkadzać / Jasność ekranu: przyznaj uprawnienia w Ustawienia › Uprawnienia › Sterowanie z komputera.</string>
     <string name="guide_quick_privacy">Polecenia są uwierzytelniane osobno dla każdego urządzenia przez TLS 1.3.</string>

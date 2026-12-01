@@ -1407,7 +1407,7 @@
     <string name="guide_quick_need_1">Hacer sonar el PC, bloquearlo, suspenderlo y usar la linterna del teléfono no requieren permisos adicionales.</string>
     <string name="guide_quick_need_2">No molestar y el modo silencioso requieren acceso a No molestar.</string>
     <string name="guide_quick_need_3">El control del brillo del teléfono requiere el permiso de brillo de pantalla o Elevated.</string>
-    <string name="guide_quick_phone_1">Usa Hacer sonar el PC, Bloquear PC y Suspender en la tarjeta del PC emparejado en Inicio, o añade el widget de acciones rápidas del PC.</string>
+    <string name="guide_quick_phone_1">Usa Hacer sonar el PC, Bloquear PC y Suspender en la tarjeta del PC emparejado en Inicio, o añade el widget Tu PC de un vistazo o Acciones rápidas.</string>
     <string name="guide_quick_pc_1">Controla No molestar, el timbre, la linterna, el volumen y el brillo del teléfono desde NectarLink en tu PC.</string>
     <string name="guide_quick_opt_1">No molestar / Brillo de pantalla: concédelos en Ajustes › Permisos › Control desde tu PC.</string>
     <string name="guide_quick_privacy">Los comandos se autentican por dispositivo a través de TLS 1.3.</string>

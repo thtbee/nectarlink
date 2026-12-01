@@ -29,6 +29,12 @@ change things that need a step from you, and its notes say so.
 - **Keep NectarLink out of screen shares.** On Windows, **Hide from screen sharing** in Settings ›
   Storage & Privacy keeps its windows, mirrored phone screens and pop-ups out of screen shares and
   screenshots, while you still see them. Thanks to [@aihehye](https://github.com/aihehye) ([#768](https://github.com/thtbee/nectarlink/pull/768)).
+- **A Notifications page in the side rail.** Click **Notifications** right under **Home** (or
+  **See all** on Home's Notifications card) to scan and dismiss active notifications from your
+  paired phones in one place, with a badge on the rail icon. Groups fold by app, with search, a
+  phone filter when several phones are paired, inline reply, copy text, a confirmation before
+  **Clear all**, and arrow-key and `Delete` navigation. Thanks to
+  [@ravibaskaran](https://github.com/ravibaskaran) ([#749](https://github.com/thtbee/nectarlink/issues/749)).
 - **Fullscreen for mirror windows.** Press F11, use the toolbar's fullscreen button, or double-click
   the bars around the picture; Esc leaves it and puts the window back as it was. In fullscreen the
   toolbar shows when the pointer reaches the top edge. Thanks to
@@ -88,6 +94,14 @@ change things that need a step from you, and its notes say so.
   and addresses. A phone on a cable that adb shows but NectarLink doesn't reconnect to can now be
   followed from the plug to the tunnel's hello. Thanks to [@farfromrefug](https://github.com/farfromrefug)
   ([#710](https://github.com/thtbee/nectarlink/pull/710)).
+- **Attach a photo or file from the phone to a text.** The attach button in Messages now asks
+  where from: **From this computer** opens the file dialog as before, **From the phone** opens a
+  picker with a **Photos** tab (the phone's gallery, newest first, with thumbnails) and a **Files**
+  tab (its folders). The one you pick is brought to the PC and staged exactly like a file chosen
+  here. It needs the phone's photos, or its storage turned on for this PC; the entry is missing
+  otherwise. A picture too big for a message (a phone photo, mostly) is now shrunk to fit one,
+  from the phone or from this PC, instead of being refused. Thanks to
+  [@farfromrefug](https://github.com/farfromrefug) ([#712](https://github.com/thtbee/nectarlink/pull/712)).
 - **Unlock KDE Plasma with the phone.** On Linux, NectarLink's PAM module can now run in the
   lock screen's `kde-fingerprint` service, so the phone asks for your fingerprint each time the
   PC locks and unlocks it when you approve. It's one line in `/etc/pam.d/kde-fingerprint`; see
@@ -1396,6 +1410,10 @@ change things that need a step from you, and its notes say so.
 - **Text from the phone could come out as one letter repeated in some Windows
   apps,** such as "ttttt" for "great" in Notepad, most often with voice typing
   ([#52](https://github.com/thtbee/nectarlink/issues/52)).
+- **The webcam on Linux sends the resolution you pick.** The virtual camera always ran at 720p,
+  so 1080p and 4K were scaled down. It now uses the size chosen in Camera & Audio. A change made
+  while an app has the camera open applies once that app closes it. Thanks to
+  [@pa-philos](https://github.com/pa-philos) ([#830](https://github.com/thtbee/nectarlink/issues/830)).
 
 ## 0.1.5 (2026-11-05)
 

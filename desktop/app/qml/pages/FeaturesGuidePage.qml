@@ -115,9 +115,9 @@ Item {
             capKey: "notifications",
             toggleKey: "notifications",
             summary: qsTr("Mirror phone notifications to your PC with inline replies, action buttons, and dismissal sync."),
-            whereLabel: qsTr("Home › Notifications"),
+            whereLabel: qsTr("Left rail › Notifications"),
             needsLabel: qsTr("Notification Access on phone"),
-            targetId: "home:notifications",
+            targetId: "notifications:main",
             docKey: "notifications"
         },
         {
@@ -1029,6 +1029,10 @@ Item {
                 else
                     readerSheet.close()
             }
+        }
+        Component.onCompleted: {
+            if (AppController.guideDocOpen)
+                readerSheet.open()
         }
         onOpenedChanged: {
             if (!opened && AppController.guideDocOpen)

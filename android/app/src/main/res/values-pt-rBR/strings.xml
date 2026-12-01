@@ -1398,7 +1398,7 @@
     <string name="guide_quick_need_1">Fazer o PC tocar, Bloquear PC, Suspender e controlar a lanterna do celular não exigem permissões extras.</string>
     <string name="guide_quick_need_2">Não perturbe e o modo silencioso exigem acesso ao Não perturbe.</string>
     <string name="guide_quick_need_3">O controle de brilho do celular exige a permissão de Brilho da tela ou o Elevated.</string>
-    <string name="guide_quick_phone_1">Use Fazer o PC tocar, Bloquear PC ou Suspender no cartão do PC pareado na tela Início ou adicione o widget de ações rápidas do PC.</string>
+    <string name="guide_quick_phone_1">Use Fazer o PC tocar, Bloquear PC ou Suspender no cartão do PC pareado na tela Início ou adicione o widget Seu PC num relance ou Ações rápidas.</string>
     <string name="guide_quick_pc_1">Alterne o Não perturbe, o toque, a lanterna, o volume e o brilho do celular pelo NectarLink no PC.</string>
     <string name="guide_quick_opt_1">Não perturbe / Brilho da tela: conceda as permissões em Configurações › Permissões › Controle pelo PC.</string>
     <string name="guide_quick_privacy">Os comandos são autenticados por dispositivo usando TLS 1.3.</string>

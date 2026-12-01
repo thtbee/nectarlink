@@ -38,6 +38,7 @@ foreach ($name in $singletons) { Copy-Item (Join-Path $qml "$name.qml") $module 
 $components = Get-ChildItem (Join-Path $qml 'components') -Filter *.qml
 $components | Copy-Item -Destination $module
 Copy-Item (Join-Path $qml 'IslandWindow.qml') $module
+Copy-Item (Join-Path $qml 'pages\NotificationsPage.qml') $module
 Copy-Item (Join-Path $qml 'MirrorWindow.qml') $module
 $stubs = Get-ChildItem (Join-Path $tests 'stubs') -Filter *.qml
 $stubs | Copy-Item -Destination $module
@@ -56,6 +57,7 @@ foreach ($item in $itemStubs) {
     $lines += "$($item.BaseName) 1.0 $($item.Name)"
 }
 $lines += 'IslandWindow 1.0 IslandWindow.qml'
+$lines += 'NotificationsPage 1.0 NotificationsPage.qml'
 $lines += 'MirrorWindow 1.0 MirrorWindow.qml'
 [System.IO.File]::WriteAllLines((Join-Path $module 'qmldir'), $lines)
 

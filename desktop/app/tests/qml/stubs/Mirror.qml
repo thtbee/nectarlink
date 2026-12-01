@@ -11,7 +11,15 @@ QtObject {
     property bool muted: false
     property var lastResize: null
     property var presses: []
+    property var startedApps: []
 
+    function reset() {
+        startedApps = []
+    }
+
+    function startApp(device, app, label) {
+        startedApps = startedApps.concat([{ device: device, app: app, label: label }])
+    }
     function resize(key, w, h) { lastResize = { width: w, height: h } }
     function press(key, what) { presses = presses.concat([what]) }
     function saveGeometry(key, x, y, w, h) {}

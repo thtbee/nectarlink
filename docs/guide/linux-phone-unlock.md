@@ -52,16 +52,29 @@ For Quickshell, copy [PhoneUnlock.qml](examples/PhoneUnlock.qml) into your locke
 
 ### KDE Plasma
 
-KDE's lock screen has no setting for another unlock method. It does start a second PAM transaction, on the `kde-fingerprint` service, as the locked user every time the screen locks, beside the password. NectarLink can answer in that transaction. The phone then asks for your fingerprint every time the PC locks while NectarLink runs, and the PC unlocks when you approve. You don't need to press anything on the PC.
+KDE's lock screen has no setting for another unlock method. It does start a second PAM transaction beside the password, on the `kde-fingerprint` service, as the locked user. NectarLink can answer in that transaction. When the screen locks while NectarLink runs, the phone asks for your fingerprint, and the PC unlocks when you approve.
 
-Keep the `nectarlink-phone-lock` service installed as above, because NectarLink offers phone unlock only when that service exists. Then add NectarLink to `/etc/pam.d/kde-fingerprint` as root, after any pre-auth lockout line and before the fingerprint reader's line:
+This works best when you unlock soon after the PC locks. Some limits come from Plasma's lock screen:
+
+- The phone's request lasts up to 30 seconds. If it times out, Plasma doesn't ask again by itself. Wake the lock screen with a key or the mouse to get a new request. Your password always works.
+- If the module answers at once that phone unlock isn't available, because NectarLink isn't running or no phone is enrolled, Plasma can stop using the `kde-fingerprint` service for the rest of that lock. Phone unlock then comes back the next time the PC locks.
+
+Keep the `nectarlink-phone-lock` service installed as above, because NectarLink offers phone unlock only when that service exists. Then add NectarLink to the `kde-fingerprint` service as root, after any pre-auth lockout line and before the fingerprint reader's line.
+
+If `/etc/pam.d/kde-fingerprint` exists, edit it. If your distribution keeps the file in `/usr/lib/pam.d` instead, as Arch, CachyOS and other Arch-based systems do, copy it to `/etc/pam.d` first and edit the copy. A file in `/etc/pam.d` replaces the one in `/usr/lib/pam.d` completely, so starting from the vendor's file keeps its lockout and fingerprint lines. Don't edit the file in `/usr/lib/pam.d`, since updates overwrite it.
+
+```sh
+sudo cp /usr/lib/pam.d/kde-fingerprint /etc/pam.d/kde-fingerprint
+```
+
+The line to add:
 
 ```text
 auth sufficient libpam_nectarlink_phone_unlock.so allow_service=kde-fingerprint
 ```
 
-`allow_service` lets the module run in that one other service. The module still accepts only a local, non-root account in a transaction started by that same account. If no phone is enrolled or NectarLink isn't running, the module reports `PAM_AUTHINFO_UNAVAIL` at once and the stack goes on to the fingerprint reader. While the phone's request is open, which can last up to 30 seconds, a fingerprint reader listed after it waits. Type your password at any time.
+`allow_service` lets the module run in that one other service. The module still accepts only a local, non-root account in a transaction started by that same account. If no phone is enrolled or NectarLink isn't running, the module reports `PAM_AUTHINFO_UNAVAIL` at once and the stack goes on to the fingerprint reader, if there is one. While the phone's request is open, which can last up to 30 seconds, a fingerprint reader listed after it waits. Type your password at any time.
 
-If your distribution has no `kde-fingerprint` service, create it with the NectarLink line followed by `auth required pam_deny.so`. To undo it, remove the NectarLink line, or the file if you created it.
+If your distribution has no `kde-fingerprint` service in either folder, create `/etc/pam.d/kde-fingerprint` with the NectarLink line followed by `auth required pam_deny.so`. To undo it, remove the NectarLink line, or the file in `/etc/pam.d` if you created or copied it.
 
 To remove the integration, remove the locker action or the `kde-fingerprint` line, revoke the enrollment, and remove the dedicated PAM service, module and enrollment command installed above. Restart NectarLink so it refreshes its advertised capabilities.
