@@ -126,6 +126,10 @@ Window {
                 hoverCloseTimer.restart()
         }
         function onMediaFlyoutNoActivateChanged() {
+            // Clicking the tray icon promotes a hover-opened flyout. Closing
+            // also clears the flag, and a dismissal must never take focus.
+            if (flyoutWin.dismissed || !AppController.mediaFlyoutOpen)
+                return
             if (!AppController.mediaFlyoutNoActivate && flyoutWin.noActivate) {
                 flyoutWin.noActivate = false
                 flyoutWin.requestActivate()

@@ -2555,9 +2555,11 @@ impl qobject::AppController {
         } else {
             self.as_mut().rust_mut().media_flyout_closed_at = None;
         }
+        // Closed first: the window activates itself when no-activate turns off
+        // while it's open, which must not happen on the way out.
+        self.as_mut().set_media_flyout_open(false);
         self.as_mut().set_media_flyout_hover(false);
         self.as_mut().set_media_flyout_no_activate(false);
-        self.as_mut().set_media_flyout_open(false);
     }
 
     pub fn media_flyout_position(&self, width: i32, height: i32) -> QMap<QMapPair_QString_QVariant> {
