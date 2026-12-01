@@ -1188,6 +1188,8 @@ mod imp {
         subtractors: std::collections::HashMap<u32, Subtractor>,
         failed_pids: std::collections::HashSet<u32>,
         mixer: super::mixer::QuantumMixer,
+        last_seen_pids: (Vec<u32>, Vec<u32>),
+        cached_parents: std::collections::HashMap<u32, u32>,
         last_device_refresh: std::time::Instant,
         last_session_scan: std::time::Instant,
     }
@@ -1205,6 +1207,8 @@ mod imp {
                 subtractors: std::collections::HashMap::new(),
                 failed_pids: std::collections::HashSet::new(),
                 mixer: super::mixer::QuantumMixer::new(),
+                last_seen_pids: (Vec::new(), Vec::new()),
+                cached_parents: std::collections::HashMap::new(),
                 last_device_refresh: past,
                 last_session_scan: past,
             };
@@ -1298,15 +1302,23 @@ mod imp {
                 }
             }
 
-            let target_pids: Vec<u32> = if other_active.is_empty() {
+            default_pids.sort_unstable();
+            other_active.sort_unstable();
+            if default_pids == self.last_seen_pids.0 && other_active == self.last_seen_pids.1 {
+                return;
+            }
+            self.last_seen_pids = (default_pids, other_active);
+
+            let target_pids: Vec<u32> = if self.last_seen_pids.1.is_empty() {
+                self.cached_parents.clear();
                 Vec::new()
             } else {
-                let parents = snapshot_process_parents();
+                self.cached_parents = snapshot_process_parents();
                 super::mixer::select_subtraction_pids(
                     std::process::id(),
-                    &default_pids,
-                    &other_active,
-                    &parents,
+                    &self.last_seen_pids.0,
+                    &self.last_seen_pids.1,
+                    &self.cached_parents,
                 )
             };
 
