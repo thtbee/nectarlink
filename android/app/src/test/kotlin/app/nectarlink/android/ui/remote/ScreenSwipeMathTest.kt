@@ -146,13 +146,88 @@ class ScreenSwipeMathTest {
     }
 
     @Test
-    fun aSecondSwitchWaitsPastTheFirstSwitchsFormat() {
-        assertEquals("the first switch", 5L, M.gateSince(currentSeq = 5, previous = -1))
-        // The first switch's format (6) hasn't come: the second one waits for 7.
-        assertEquals(6L, M.gateSince(currentSeq = 5, previous = 5))
-        assertFalse(M.freshPacket(configSeq = 6, since = 6, waitedMs = 100))
-        assertTrue(M.freshPacket(configSeq = 7, since = 6, waitedMs = 100))
-        // It came already: only newer ones count.
-        assertEquals(8L, M.gateSince(currentSeq = 8, previous = 5))
+    fun aRapidSecondSwitchTakesTheFirstFormatAfterIt() {
+        // Screen 1 streams under format 5. A switch to screen 2 is asked for, then
+        // one to screen 3 before screen 2's capture sent anything: the PC stopped
+        // it, so the next format (6) is screen 3's and its frames go through.
+        // Both switches gate on how many formats had come when they were asked for.
+        val second = 5L
+        assertFalse("screen 1", M.freshPacket(configSeq = 5, since = second, waitedMs = 100))
+        assertTrue("screen 3", M.freshPacket(configSeq = 6, since = second, waitedMs = 100))
+        // Screen 2 sent its format (6) before screen 3 was asked for: its frames stay out.
+        val late = 6L
+        assertFalse("screen 2", M.freshPacket(configSeq = 6, since = late, waitedMs = 100))
+        assertTrue("screen 3", M.freshPacket(configSeq = 7, since = late, waitedMs = 100))
+    }
+
+    private class Sent {
+        val events = mutableListOf<String>()
+        var switching = false
+        fun press() = PcPress({ switching }, { events += "down" }, { events += "up" })
+    }
+
+    @Test
+    fun aTapPressesAndLetsGo() {
+        val sent = Sent()
+        val press = sent.press()
+        press.press()
+        press.press()
+        assertTrue(press.held)
+        press.release()
+        press.release()
+        assertFalse(press.held)
+        assertEquals(listOf("down", "up"), sent.events)
+    }
+
+    @Test
+    fun aSwitchLetsGoOfAHeldPressAndTheTouchSendsNothingMore() {
+        val sent = Sent()
+        val press = sent.press()
+        press.press()
+        sent.switching = true
+        press.cut()
+        assertEquals(listOf("down", "up"), sent.events)
+        // The fingers lift after the new screen showed: still nothing.
+        sent.switching = false
+        assertFalse(press.live())
+        press.press()
+        press.release()
+        assertEquals(listOf("down", "up"), sent.events)
+    }
+
+    @Test
+    fun aSwitchNoticedMidTouchLetsGoToo() {
+        val sent = Sent()
+        val press = sent.press()
+        press.press()
+        sent.switching = true
+        assertFalse(press.live())
+        assertEquals(listOf("down", "up"), sent.events)
+    }
+
+    @Test
+    fun aTouchDuringASwitchSendsNothing() {
+        val sent = Sent()
+        sent.switching = true
+        val press = sent.press()
+        press.press()
+        press.release()
+        assertFalse(press.live())
+        assertTrue(sent.events.isEmpty())
+        // Once the new screen shows, the next touch works.
+        sent.switching = false
+        val next = sent.press()
+        next.press()
+        next.release()
+        assertEquals(listOf("down", "up"), sent.events)
+    }
+
+    @Test
+    fun cuttingATouchThatNeverPressedSendsNoRelease() {
+        val sent = Sent()
+        val press = sent.press()
+        press.cut()
+        press.press()
+        assertTrue(sent.events.isEmpty())
     }
 }

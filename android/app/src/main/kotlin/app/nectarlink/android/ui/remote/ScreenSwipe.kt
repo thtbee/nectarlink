@@ -78,6 +78,11 @@ internal class TextureRef {
     var view: TextureView? = null
 }
 
+/** The touch on the picture now, so a switch can let go of its press. */
+internal class PressRef {
+    var press: PcPress? = null
+}
+
 /**
  * How far the fingers moved together since the last event: the mean move of
  * those down before and now, so a finger landing or lifting doesn't jump it.

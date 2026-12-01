@@ -186,18 +186,62 @@ object ScreenSwipeMath {
     /**
      * Whether a packet from the stream can go to the decoder while a switch
      * waits for its new screen: only from a format the PC sent after the
-     * switch ([since], -1 for no switch), or after [STALE_GATE_MS] in case the
-     * PC didn't send one.
+     * switch was asked for ([since] is how many it had sent then, -1 for no
+     * switch), or after [STALE_GATE_MS] in case the PC didn't send one.
+     *
+     * Only the last switch counts. The PC stops a capture as soon as the next
+     * one is asked for, often before it sent any format, so waiting past an
+     * earlier switch's format could mean waiting for one that never comes.
      */
     fun freshPacket(configSeq: Long, since: Long, waitedMs: Long): Boolean =
         since < 0 || configSeq > since || waitedMs >= STALE_GATE_MS
+}
 
-    /**
-     * The [freshPacket] gate for a switch made when the PC had sent
-     * [currentSeq] formats. A switch before it ([previous], -1 for none) whose
-     * format hasn't come yet will still send one, for its own screen: this
-     * switch waits for the format after that one.
-     */
-    fun gateSince(currentSeq: Long, previous: Long): Long =
-        if (previous < 0) currentSeq else maxOf(currentSeq, previous + 1)
+/**
+ * One touch's press on the PC. The touch reaches the PC only while no switch
+ * to another screen is under way ([switching]): a touch that starts during
+ * one sends nothing, and one under way when a switch starts lets go of its
+ * press ([cut]) and sends nothing more, even after the new screen shows.
+ * [onDown] and [onUp] send the press and its release.
+ */
+internal class PcPress(
+    private val switching: () -> Boolean,
+    private val onDown: () -> Unit,
+    private val onUp: () -> Unit,
+) {
+    private var live = !switching()
+    private var released = false
+
+    /** The press went to the PC. */
+    var down = false
+        private set
+
+    /** The PC holds the press now. */
+    val held: Boolean get() = down && !released
+
+    /** Whether the touch may still send to the PC. */
+    fun live(): Boolean {
+        if (live && switching()) cut()
+        return live
+    }
+
+    /** Sends the press, once, while the touch is live. */
+    fun press() {
+        if (down || !live()) return
+        down = true
+        onDown()
+    }
+
+    /** Lets go of the press, once, if the PC holds it. */
+    fun release() {
+        if (!held) return
+        released = true
+        onUp()
+    }
+
+    /** A switch took the picture away: let go, and send nothing more. */
+    fun cut() {
+        live = false
+        release()
+    }
 }

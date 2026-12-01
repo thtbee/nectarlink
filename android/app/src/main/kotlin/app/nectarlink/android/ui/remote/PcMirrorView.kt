@@ -645,13 +645,20 @@ fun PcMirrorView(
     fun switchStep(index: Int) {
         val screen = displays.getOrNull(index) ?: return
         if (viewingSession !== session) return
-        val since = ScreenSwipeMath.gateSince(core.pcMirrorConfigSeq(), streamGate.since)
-        streamGate = StreamGate(gen = streamGen + 1, since = since)
+        // Any format from here on: the PC stops the capture of an earlier switch
+        // that may never have sent one.
+        streamGate = StreamGate(gen = streamGen + 1, since = core.pcMirrorConfigSeq())
         display = screen.id.toInt()
         streamGen++
     }
     val swipeScope = rememberCoroutineScope()
     val swipe = remember { ScreenSwipeState(swipeScope) }
+    val pressRef = remember { PressRef() }
+    // The picture shows another screen's card until its first frame: a click
+    // now would land on the screen it switched away from.
+    fun rightClick(status: ((Core.RemoteAccess) -> Unit)? = null) {
+        if (!swipe.awaitingFrame) core.remoteButton(pcId, "right", "click", status)
+    }
     SideEffect {
         swipe.count = if (showScreens) displays.size else 0
         swipe.reduced = reducedMotion
@@ -1139,7 +1146,8 @@ fun PcMirrorView(
         swipe.widthPx = pageWidth(swipe.anchor).coerceAtLeast(viewportSize.width / 3f).coerceAtLeast(1f)
         swipe.pageWidth = ::pageWidth
         swipe.onCommit = {
-            // The new screen opens whole.
+            // A press held on the old screen lets go; the new screen opens whole.
+            pressRef.press?.cut()
             zoom = PcZoom()
         }
         swipe.onCrossed = {
@@ -1302,16 +1310,24 @@ fun PcMirrorView(
 
                             // The press waits a moment, so a second finger landing to zoom or
                             // scroll never clicks the PC first. Moving or holding sends it.
-                            var downSent = false
+                            // While a switch waits for the new screen, nothing goes to the PC.
+                            val press = PcPress(
+                                switching = { swipe.awaitingFrame },
+                                onDown = {
+                                    core.sendPcMirrorInput(pcId, MirrorInputEvent.Touch(TouchPhase.DOWN, lastX, lastY))
+                                },
+                                onUp = {
+                                    core.sendPcMirrorInput(pcId, MirrorInputEvent.Touch(TouchPhase.UP, lastX, lastY))
+                                },
+                            )
+                            pressRef.press = press
                             fun sendDown() {
-                                if (downSent || !touchStartedInVideo) return
-                                downSent = true
-                                core.sendPcMirrorInput(pcId, MirrorInputEvent.Touch(TouchPhase.DOWN, lastX, lastY))
+                                if (touchStartedInVideo) press.press()
                             }
 
                             try {
                                 while (true) {
-                                    val holding = touchStartedInVideo && !downSent && !twoFingerGesture
+                                    val holding = touchStartedInVideo && !press.down && !twoFingerGesture && press.live()
                                     val event = if (holding) {
                                         val waited = System.currentTimeMillis() - downTime
                                         withTimeoutOrNull((PRESS_HOLD_MS - waited).coerceAtLeast(1L)) { awaitPointerEvent() }
@@ -1347,12 +1363,7 @@ fun PcMirrorView(
                                             if (!twoFingerGesture) {
                                                 twoFingerGesture = true
                                                 // A press held on the PC lets go first.
-                                                if (downSent) {
-                                                    core.sendPcMirrorInput(
-                                                        pcId,
-                                                        MirrorInputEvent.Touch(TouchPhase.UP, lastX, lastY),
-                                                    )
-                                                }
+                                                press.release()
                                             }
                                         } else {
                                             thirdFingerLate = true
@@ -1384,12 +1395,9 @@ fun PcMirrorView(
                                         continue
                                     }
                                     if (pressedCount == 0 || primaryChange == null) {
-                                        if (touchStartedInVideo && !twoFingerGesture) {
+                                        if (!twoFingerGesture) {
                                             sendDown()
-                                            core.sendPcMirrorInput(
-                                                pcId,
-                                                MirrorInputEvent.Touch(TouchPhase.UP, lastX, lastY),
-                                            )
+                                            press.release()
                                         }
                                         break
                                     }
@@ -1397,12 +1405,7 @@ fun PcMirrorView(
                                         if (!twoFingerGesture) {
                                             twoFingerGesture = true
                                             // Only a press already sent (a drag) needs letting go.
-                                            if (downSent) {
-                                                core.sendPcMirrorInput(
-                                                    pcId,
-                                                    MirrorInputEvent.Touch(TouchPhase.UP, lastX, lastY),
-                                                )
-                                            }
+                                            press.release()
                                             spreadAtStart = event.calculateCentroidSize()
                                             centroidAtStart = event.calculateCentroid()
                                         }
@@ -1419,7 +1422,8 @@ fun PcMirrorView(
                                             TwoFingerKind.Zoom -> {
                                                 val centroid = event.calculateCentroid()
                                                 val pan = event.calculatePan()
-                                                if (centroid.isSpecified) {
+                                                // The new screen opens whole, not zoomed behind its card.
+                                                if (centroid.isSpecified && !swipe.awaitingFrame) {
                                                     didPinch = true
                                                     zoom = PcMirrorMath.pinch(
                                                         zoom = zoom,
@@ -1445,10 +1449,12 @@ fun PcMirrorView(
                                                     val sendDy = scrollAccumY.coerceIn(-10f, 10f)
                                                     scrollAccumX = 0f
                                                     scrollAccumY = 0f
-                                                    core.sendPcMirrorInput(
-                                                        pcId,
-                                                        MirrorInputEvent.Scroll(lastX, lastY, sendDx, sendDy),
-                                                    )
+                                                    if (press.live()) {
+                                                        core.sendPcMirrorInput(
+                                                            pcId,
+                                                            MirrorInputEvent.Scroll(lastX, lastY, sendDx, sendDy),
+                                                        )
+                                                    }
                                                 }
                                             }
                                             TwoFingerKind.Undecided -> Unit
@@ -1465,7 +1471,7 @@ fun PcMirrorView(
                                             sendDown()
                                             oneFingerDrag = true
                                         }
-                                        val mapped = if (downSent) pcPoint(cur) else null
+                                        val mapped = if (press.held && press.live()) pcPoint(cur) else null
                                         if (mapped != null) {
                                             val (nx, ny) = mapped
                                             if (abs(nx - lastX) > 0.002f || abs(ny - lastY) > 0.002f) {
@@ -1485,6 +1491,7 @@ fun PcMirrorView(
                             } finally {
                                 // The gesture stopped short (the view went, or its mode changed).
                                 if (swipeBegun) swipe.abandon()
+                                if (pressRef.press === press) pressRef.press = null
                             }
 
                             val upTime = System.currentTimeMillis()
@@ -1493,7 +1500,7 @@ fun PcMirrorView(
                                 elapsed <= tapTimeoutMs && touchStartedInVideo
                             ) {
                                 // A quick tap with two fingers, not three, right-clicks where it lands.
-                                core.remoteButton(pcId, "right", "click")
+                                if (press.live()) core.remoteButton(pcId, "right", "click")
                                 lastTapUpTimeMs = 0L
                             } else if (maxPointers == 1 && elapsed <= tapTimeoutMs && totalMoved <= tapSlop * 1.5f) {
                                 val isDoubleTap =
@@ -1718,7 +1725,7 @@ fun PcMirrorView(
                     if (touchpadSensitivity != null) {
                         RailButton(touchpadLabel, h, selected = touchpadMode) { touchpadMode = !touchpadMode }
                     }
-                    RailButton(rightClickLabel, h) { core.remoteButton(pcId, "right", "click", onStatus) }
+                    RailButton(rightClickLabel, h) { rightClick(onStatus) }
                     RailButton(keyboardLabel, h, selected = showKeyboardBar) { showKeyboardBar = !showKeyboardBar }
                     RailButton(escLabel, h, description = escDescription) { core.remoteKey(pcId, "escape", onStatus = onStatus) }
                     RailButton(copyLabel, h) { core.remoteKey(pcId, "copy", onStatus = onStatus) }
@@ -1772,7 +1779,7 @@ fun PcMirrorView(
                             TextButton(
                                 onClick = {
                                     bumpOverlay()
-                                    core.remoteButton(pcId, "right", "click")
+                                    rightClick()
                                 },
                                 colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
@@ -2024,7 +2031,7 @@ fun PcMirrorView(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedButton(
-                    onClick = { core.remoteButton(pcId, "right", "click") },
+                    onClick = { rightClick() },
                     modifier = Modifier
                         .weight(1f)
                         .semantics { contentDescription = rightClickLabel },
