@@ -1529,6 +1529,21 @@
         <source>Update NectarLink on the device to chat.</source>
         <translation>Actualiza NectarLink en el dispositivo para chatear.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="71"/>
+        <source>Saved %1.</source>
+        <translation>Se guardó %1.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="72"/>
+        <source>That file was moved or deleted.</source>
+        <translation>Ese archivo se movió o se eliminó.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="74"/>
+        <source>The file couldn&apos;t be saved there. Choose another folder.</source>
+        <translation>No se pudo guardar el archivo ahí. Elige otra carpeta.</translation>
+    </message>
 </context>
 <context>
     <name>ChatAttachment</name>
@@ -1556,6 +1571,16 @@
         <location filename="../qml/components/ChatAttachment.qml" line="220"/>
         <source>Remove from chat</source>
         <translation>Quitar del chat</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ChatAttachment.qml" line="127"/>
+        <source>Picture</source>
+        <translation>Imagen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ChatAttachment.qml" line="129"/>
+        <source>Video</source>
+        <translation>Vídeo</translation>
     </message>
 </context>
 <context>
@@ -1674,6 +1699,11 @@
         <location filename="../qml/pages/ChatPage.qml" line="482"/>
         <source>Drop to send to %1</source>
         <translation>Soltar para enviar a %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ChatPage.qml" line="486"/>
+        <source>Save picture as</source>
+        <translation>Guardar imagen como</translation>
     </message>
 </context>
 <context>
@@ -8683,8 +8713,8 @@ Qué necesitas
     <name>Photos</name>
     <message>
         <location filename="rust_strings.h" line="465"/>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in Downloads\Nectarlink.</source>
-        <translation>%1 de %2 no se pudieron mover a %3. Están en Downloads\Nectarlink.</translation>
+        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
+        <translation>%1 de %2 no se pudieron mover a %3. Están en %4.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="466"/>
@@ -8763,8 +8793,8 @@ Qué necesitas
     </message>
     <message>
         <location filename="rust_strings.h" line="481"/>
-        <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
-        <translation>La foto no se pudo copiar. Está en Downloads\Nectarlink.</translation>
+        <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
+        <translation>La foto no se pudo copiar. Está en %1.</translation>
     </message>
 </context>
 <context>
@@ -9066,6 +9096,54 @@ Qué necesitas
     </message>
 </context>
 <context>
+    <name>PictureViewer</name>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="105"/>
+        <source>Back to chat</source>
+        <translation>Volver al chat</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="135"/>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="137"/>
+        <source>From %1</source>
+        <translation>De %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="163"/>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="172"/>
+        <source>Open in app</source>
+        <translation>Abrir en una app</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="180"/>
+        <source>Save as…</source>
+        <translation>Guardar como…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="216"/>
+        <source>This picture can&apos;t be shown here. Open in app shows it.</source>
+        <translation>Esta imagen no se puede mostrar aquí. Ábrela con Abrir en una app.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="229"/>
+        <source>Previous picture</source>
+        <translation>Imagen anterior</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="241"/>
+        <source>Next picture</source>
+        <translation>Imagen siguiente</translation>
+    </message>
+</context>
+<context>
     <name>PlayOnPhone</name>
     <message>
         <location filename="rust_strings.h" line="482"/>
@@ -9104,6 +9182,11 @@ Qué necesitas
         <location filename="rust_strings.h" line="488"/>
         <source>Connected to OBS.</source>
         <translation>Conectado a OBS.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="553"/>
+        <source>Files can&apos;t be saved in that folder. Choose another one.</source>
+        <translation>No se pueden guardar archivos en esa carpeta. Elige otra.</translation>
     </message>
 </context>
 <context>
@@ -12327,6 +12410,24 @@ Qué necesitas
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
         <translation>Barra superior pone todos los botones en una fila. Barra lateral los coloca a lo largo del borde izquierdo o derecho de la ventana. Compacta muestra los más usados y deja el resto en Más. Un clic derecho en la barra de herramientas también lo cambia.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="394"/>
+        <source>Save received files in</source>
+        <translation>Guardar los archivos recibidos en</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3059"/>
+        <source>The folder you chose isn&apos;t available, so files are saved in %1 for now.</source>
+        <translation>La carpeta que elegiste no está disponible, así que por ahora los archivos se guardan en %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3068"/>
+        <source>Reset to default</source>
+        <translation>Restablecer</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3076"/>
+        <source>Choose where received files are saved</source>
+        <translation>Elegir dónde se guardan los archivos recibidos</translation>
     </message>
 </context>
 <context>
@@ -13331,8 +13432,8 @@ Qué necesitas
     <name>Transfers</name>
     <message>
         <location filename="rust_strings.h" line="555"/>
-        <source>Accept in NectarLink to save to Downloads\Nectarlink</source>
-        <translation>Acepta en NectarLink para guardar en Downloads\Nectarlink</translation>
+        <source>Accept in NectarLink to save to %1</source>
+        <translation>Acepta en NectarLink para guardar en %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="556"/>
@@ -13341,13 +13442,13 @@ Qué necesitas
     </message>
     <message>
         <location filename="rust_strings.h" line="557"/>
-        <source>From %1, opened from Downloads\Nectarlink</source>
-        <translation>De %1, abierto desde Downloads\Nectarlink</translation>
+        <source>From %1, opened from %2</source>
+        <translation>De %1, abierto desde %2</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="558"/>
-        <source>From %1, saved in Downloads\Nectarlink</source>
-        <translation>De %1, guardado en Downloads\Nectarlink</translation>
+        <source>From %1, saved in %2</source>
+        <translation>De %1, guardado en %2</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="559"/>
@@ -13373,6 +13474,11 @@ Qué necesitas
         <location filename="rust_strings.h" line="1"/>
         <source>Show in folder</source>
         <translation>Mostrar en la carpeta</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="609"/>
+        <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</source>
+        <translation>La carpeta elegida para los archivos recibidos no está disponible, así que se guardan en %1. Revisa Ajustes › Archivos y sincronización.</translation>
     </message>
 </context>
 <context>

@@ -14,6 +14,14 @@ change things that need a step from you, and its notes say so.
   finger still points and two fingers still scroll, zoom and right-click; a quick tap with three
   fingers no longer right-clicks. The **Screen** button works as before, and in touchpad mode
   three fingers stay with Windows. Thanks to [@vladikchi](https://github.com/vladikchi) for the idea.
+- **Pictures and videos open inside the chat.** Tap or click a picture in the chat with a device
+  and it opens over the chat, where it zooms and goes through the chat's other pictures; it shows
+  larger in the chat too. On the phone a video plays right there; on the PC it shows a play button
+  and opens in your video player. Thanks to the reporter of [#766](https://github.com/thtbee/nectarlink/issues/766).
+- **Choose where the PC saves received files.** **Save received files in** under Settings › Files &
+  Sync picks the folder, `Downloads\Nectarlink` by default. If it isn't there when a file comes in,
+  the file goes to `Downloads\Nectarlink` and NectarLink says so once. Thanks to the reporter of
+  [#766](https://github.com/thtbee/nectarlink/issues/766).
 - **Nectar Island on the Mac.** The pill for calls, transfers and new notifications sits just
   below the menu bar, on every Space, and stays when another app is in front or NectarLink has no
   window open. It doesn't show over full-screen apps. Thanks to

@@ -1529,6 +1529,21 @@
         <source>Update NectarLink on the device to chat.</source>
         <translation>Обновите NectarLink на устройстве, чтобы переписываться.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="71"/>
+        <source>Saved %1.</source>
+        <translation>%1 сохранён.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="72"/>
+        <source>That file was moved or deleted.</source>
+        <translation>Этот файл перемещён или удалён.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="74"/>
+        <source>The file couldn&apos;t be saved there. Choose another folder.</source>
+        <translation>Не удалось сохранить файл туда. Выберите другую папку.</translation>
+    </message>
 </context>
 <context>
     <name>ChatAttachment</name>
@@ -1556,6 +1571,16 @@
         <location filename="../qml/components/ChatAttachment.qml" line="220"/>
         <source>Remove from chat</source>
         <translation>Убрать из чата</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ChatAttachment.qml" line="127"/>
+        <source>Picture</source>
+        <translation>Изображение</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ChatAttachment.qml" line="129"/>
+        <source>Video</source>
+        <translation>Видео</translation>
     </message>
 </context>
 <context>
@@ -1674,6 +1699,11 @@
         <location filename="../qml/pages/ChatPage.qml" line="482"/>
         <source>Drop to send to %1</source>
         <translation>Отпустите, чтобы отправить на %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ChatPage.qml" line="486"/>
+        <source>Save picture as</source>
+        <translation>Сохранить изображение как</translation>
     </message>
 </context>
 <context>
@@ -8689,8 +8719,8 @@ What it needs
     <name>Photos</name>
     <message>
         <location filename="rust_strings.h" line="465"/>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in Downloads\Nectarlink.</source>
-        <translation>Не удалось переместить %1 из %2 в %3. Они в Downloads\Nectarlink.</translation>
+        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
+        <translation>Не удалось переместить %1 из %2 в %3. Они в %4.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="466"/>
@@ -8769,8 +8799,8 @@ What it needs
     </message>
     <message>
         <location filename="rust_strings.h" line="481"/>
-        <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
-        <translation>Не удалось скопировать фото. Оно в Downloads\Nectarlink.</translation>
+        <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
+        <translation>Не удалось скопировать фото. Оно в %1.</translation>
     </message>
 </context>
 <context>
@@ -9072,6 +9102,54 @@ What it needs
     </message>
 </context>
 <context>
+    <name>PictureViewer</name>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="105"/>
+        <source>Back to chat</source>
+        <translation>К чату</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="135"/>
+        <source>%1 of %2</source>
+        <translation>%1 из %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="137"/>
+        <source>From %1</source>
+        <translation>От %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="163"/>
+        <source>Copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="172"/>
+        <source>Open in app</source>
+        <translation>Открыть в приложении</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="180"/>
+        <source>Save as…</source>
+        <translation>Сохранить как…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="216"/>
+        <source>This picture can&apos;t be shown here. Open in app shows it.</source>
+        <translation>Это изображение нельзя показать здесь. Откройте его в приложении.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="229"/>
+        <source>Previous picture</source>
+        <translation>Предыдущее изображение</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="241"/>
+        <source>Next picture</source>
+        <translation>Следующее изображение</translation>
+    </message>
+</context>
+<context>
     <name>PlayOnPhone</name>
     <message>
         <location filename="rust_strings.h" line="482"/>
@@ -9110,6 +9188,11 @@ What it needs
         <location filename="rust_strings.h" line="488"/>
         <source>Connected to OBS.</source>
         <translation>Подключено к OBS.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="553"/>
+        <source>Files can&apos;t be saved in that folder. Choose another one.</source>
+        <translation>В эту папку нельзя сохранять файлы. Выберите другую.</translation>
     </message>
 </context>
 <context>
@@ -12333,6 +12416,24 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
         <translation>Панель сверху показывает все кнопки в один ряд. Боковая панель ставит их вдоль левого или правого края окна. Компактно показывает самые нужные, а остальные прячет в «Ещё». Это можно поменять и правым щелчком по панели инструментов.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="394"/>
+        <source>Save received files in</source>
+        <translation>Сохранять полученные файлы в</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3059"/>
+        <source>The folder you chose isn&apos;t available, so files are saved in %1 for now.</source>
+        <translation>Выбранная папка недоступна, поэтому пока файлы сохраняются в %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3068"/>
+        <source>Reset to default</source>
+        <translation>Сбросить</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3076"/>
+        <source>Choose where received files are saved</source>
+        <translation>Выбрать папку для полученных файлов</translation>
     </message>
 </context>
 <context>
@@ -13337,8 +13438,8 @@ What it needs
     <name>Transfers</name>
     <message>
         <location filename="rust_strings.h" line="555"/>
-        <source>Accept in NectarLink to save to Downloads\Nectarlink</source>
-        <translation>Примите в NectarLink, чтобы сохранить в Downloads\Nectarlink</translation>
+        <source>Accept in NectarLink to save to %1</source>
+        <translation>Примите в NectarLink, чтобы сохранить в %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="556"/>
@@ -13347,13 +13448,13 @@ What it needs
     </message>
     <message>
         <location filename="rust_strings.h" line="557"/>
-        <source>From %1, opened from Downloads\Nectarlink</source>
-        <translation>С %1, открыто из Downloads\Nectarlink</translation>
+        <source>From %1, opened from %2</source>
+        <translation>С %1, открыто из %2</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="558"/>
-        <source>From %1, saved in Downloads\Nectarlink</source>
-        <translation>С %1, сохранено в Downloads\Nectarlink</translation>
+        <source>From %1, saved in %2</source>
+        <translation>С %1, сохранено в %2</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="559"/>
@@ -13379,6 +13480,11 @@ What it needs
         <location filename="rust_strings.h" line="1"/>
         <source>Show in folder</source>
         <translation>Показать в папке</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="609"/>
+        <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</source>
+        <translation>Папка для полученных файлов недоступна, поэтому они сохраняются в %1. Проверьте Настройки › Файлы и синхронизация.</translation>
     </message>
 </context>
 <context>

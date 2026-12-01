@@ -1736,6 +1736,13 @@
     <string name="chat_action_remove">Sohbetten kaldır</string>
     <string name="chat_file_missing">Bu cihazda yok</string>
     <string name="chat_file_options">Dosya seçenekleri</string>
+    <string name="chat_view_picture">Resmi görüntüle</string>
+    <string name="chat_play_video">Videoyu oynat</string>
+    <string name="chat_viewer_position">%1$d / %2$d</string>
+    <string name="chat_viewer_from">Gönderen: %1$s</string>
+    <string name="chat_action_open_with">Birlikte aç</string>
+    <string name="chat_viewer_cant_show">Bu resim burada gösterilemiyor. Birlikte aç ile başka bir uygulamada açabilirsin.</string>
+    <string name="chat_video_cant_play">Bu video burada oynatılamıyor. Birlikte aç ile başka bir uygulamada açabilirsin.</string>
     <string name="timeline_filter_notes">Notlar</string>
     <string name="links_device_toggle">Onun bağlantılarını burada aç</string>
     <string name="links_device_toggle_hint">%1$s cihazından gönderilen bağlantılar bu telefonun tarayıcısında açılır.</string>

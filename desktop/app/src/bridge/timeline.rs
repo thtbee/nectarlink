@@ -370,24 +370,7 @@ impl qobject::TimelineModel {
                     Err(e) => show_message(e),
                 }
             }
-            TimelineKind::Photo | TimelineKind::File => {
-                let path = Path::new(&row.primary_path);
-                if !path.exists() {
-                    return show_message(tr!("Timeline", "That photo was moved or deleted."));
-                }
-                let mime =
-                    match path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
-                        Some("png") => "image/png",
-                        _ => "image/jpeg",
-                    };
-                match std::fs::read(path)
-                    .map_err(|e| e.to_string())
-                    .and_then(|bytes| crate::win::clipboard::write_image(mime, &bytes))
-                {
-                    Ok(()) => show_message(tr!("Timeline", "Copied to clipboard.")),
-                    Err(_) => show_message(tr!("Timeline", "The photo couldn't be copied to the clipboard.")),
-                }
-            }
+            TimelineKind::Photo | TimelineKind::File => copy_image(Path::new(&row.primary_path)),
             TimelineKind::Message => match crate::win::clipboard::write(&row.entry.detail) {
                 Ok(()) => show_message(tr!("Timeline", "Copied to clipboard.")),
                 Err(e) => show_message(e),
@@ -528,6 +511,41 @@ pub(super) fn open(entry: &TimelineEntry, primary_path: &str) {
     }
 }
 
+/// Copies the picture at `path` to the clipboard. The Timeline and the chat share it.
+pub(super) fn copy_image(path: &Path) {
+    if !path.exists() {
+        return show_message(tr!("Timeline", "That photo was moved or deleted."));
+    }
+    let mime = match path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
+        Some("png") => "image/png",
+        _ => "image/jpeg",
+    };
+    match std::fs::read(path)
+        .map_err(|e| e.to_string())
+        .and_then(|bytes| crate::win::clipboard::write_image(mime, &bytes))
+    {
+        Ok(()) => show_message(tr!("Timeline", "Copied to clipboard.")),
+        Err(_) => show_message(tr!("Timeline", "The photo couldn't be copied to the clipboard.")),
+    }
+}
+
+/// Whether the picture at `path` can go to the clipboard (GIFs and SVGs can't).
+pub(super) fn can_copy_image(path: &str) -> bool {
+    let ext = Path::new(path).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
+    matches!(ext.as_deref(), Some("jpg" | "jpeg" | "png" | "webp" | "bmp"))
+}
+
+/// What the chat can show of a file in place (#766): "image" for a picture
+/// it can draw, "video" for a video, or "" for anything else.
+pub(super) fn media_kind(path: &str) -> &'static str {
+    let ext = Path::new(path).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
+    match ext.as_deref() {
+        Some("jpg" | "jpeg" | "png" | "webp" | "gif" | "bmp") => "image",
+        Some("mp4" | "m4v" | "mov" | "mkv" | "webm" | "avi" | "3gp") => "video",
+        _ => "",
+    }
+}
+
 /// Shows an entry's saved file, folder, photo or recording in File Explorer.
 pub(super) fn reveal(primary_path: &str) {
     if !primary_path.is_empty() {
@@ -560,11 +578,19 @@ pub(super) struct Attachment {
     pub item_count: u32,
     pub can_open: bool,
     pub can_show_in_folder: bool,
+    /// "image" or "video" when it's one file the chat shows in place (#766), else "".
+    pub media: &'static str,
+    /// The file's own `file:` URL when it's shown in place ("" otherwise).
+    pub media_url: String,
 }
 
 pub(super) fn attachment(entry: &TimelineEntry) -> Attachment {
     let (title, _, thumb_url, primary_path, item_count, can_open, can_show_in_folder, _, _) =
         describe_entry(entry, &entry.device_name);
+    // One file that's on this PC: several open as a set, as before.
+    let media = if can_open && item_count == 1 { media_kind(&primary_path) } else { "" };
+    let media_url =
+        if media.is_empty() { String::new() } else { crate::icons::file_url(Path::new(&primary_path)) };
     Attachment {
         title,
         size: if entry.size_bytes > 0 { format_bytes(entry.size_bytes) } else { String::new() },
@@ -573,6 +599,8 @@ pub(super) fn attachment(entry: &TimelineEntry) -> Attachment {
         item_count,
         can_open,
         can_show_in_folder,
+        media,
+        media_url,
     }
 }
 

@@ -1751,6 +1751,13 @@
     <string name="chat_action_remove">Usuń z czatu</string>
     <string name="chat_file_missing">Nie ma go na tym urządzeniu</string>
     <string name="chat_file_options">Opcje pliku</string>
+    <string name="chat_view_picture">Pokaż zdjęcie</string>
+    <string name="chat_play_video">Odtwórz film</string>
+    <string name="chat_viewer_position">%1$d z %2$d</string>
+    <string name="chat_viewer_from">Od: %1$s</string>
+    <string name="chat_action_open_with">Otwórz za pomocą</string>
+    <string name="chat_viewer_cant_show">Tego zdjęcia nie da się tu pokazać. Otwórz za pomocą innej aplikacji, żeby je zobaczyć.</string>
+    <string name="chat_video_cant_play">Tego filmu nie da się tu odtworzyć. Otwórz za pomocą innej aplikacji, żeby go obejrzeć.</string>
     <string name="timeline_filter_notes">Notatki</string>
     <string name="links_device_toggle">Otwieraj tutaj jego linki</string>
     <string name="links_device_toggle_hint">Linki wysłane z %1$s otwierają się w przeglądarce tego telefonu.</string>

@@ -1727,6 +1727,13 @@
     <string name="chat_action_remove">チャットから削除</string>
     <string name="chat_file_missing">このデバイスにはありません</string>
     <string name="chat_file_options">ファイルのオプション</string>
+    <string name="chat_view_picture">画像を表示</string>
+    <string name="chat_play_video">動画を再生</string>
+    <string name="chat_viewer_position">%1$d / %2$d</string>
+    <string name="chat_viewer_from">%1$s から</string>
+    <string name="chat_action_open_with">アプリで開く</string>
+    <string name="chat_viewer_cant_show">この画像はここでは表示できません。「アプリで開く」から別のアプリで表示できます。</string>
+    <string name="chat_video_cant_play">この動画はここでは再生できません。「アプリで開く」から別のアプリで再生できます。</string>
     <string name="timeline_filter_notes">メモ</string>
     <string name="links_device_toggle">相手のリンクをここで開く</string>
     <string name="links_device_toggle_hint">%1$s から送られたリンクを、このスマートフォンのブラウザで開きます。</string>

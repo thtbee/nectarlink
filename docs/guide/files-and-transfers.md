@@ -43,7 +43,16 @@ Received files on your phone are saved to `Download/Nectarlink` (preserving subf
    ![NectarLink in the share sheet's short row after the first share](images/android-share-row.png)
 2. **From the NectarLink app**: Open NectarLink on your phone and tap **Send files** or **Send a folder** under **Quick Transfer & Clipboard**.
 
-Received files on your PC are saved to `Downloads\Nectarlink` (avoiding overwrites by adding a numeric suffix if a file with the same name already exists). If **Copy received files** is enabled in **Settings › General**, small received files are also placed on your Windows clipboard so you can paste them anywhere with `Ctrl+V`.
+Received files on your PC are saved to `Downloads\Nectarlink` unless you choose another folder under **Save received files in** in **Settings › Files & Sync** (a file with the same name already there gets a numeric suffix instead of being overwritten). If the folder you chose isn't there or can't take files, say on a drive that's unplugged, files go to `Downloads\Nectarlink` and NectarLink tells you once. A file that's already partly received finishes in the folder it started in. If **Copy received files** is enabled in **Settings › General**, small received files are also placed on your Windows clipboard so you can paste them anywhere with `Ctrl+V`.
+
+### Pictures and Videos in the Chat
+
+The chat between two devices shows the files, photos and recordings they sent each other. A picture shows large in the chat, and a tap or click opens it over the chat:
+
+- **On the PC**, the scroll wheel or a double click zooms, dragging moves a zoomed picture, the arrow keys go to the chat's other pictures, and Esc goes back. **Copy**, **Open in app** and **Save as…** sit at the top. A video shows a play button and plays in your usual video player. Other files open in their own app, as before.
+- **On the phone**, pinch or double tap to zoom and swipe to the next or previous picture; **Share** and **Open with** sit at the top. A video plays right in the chat with Android's own controls.
+
+A long press on the phone, or the buttons beside a file on the PC, still offers Open, Show in folder or Share, and Remove from chat.
 
 ### Pausing, Resuming, and Verifying Transfers
 
@@ -120,6 +129,7 @@ NectarLink includes a built-in LocalSend v2.1 client and server so you can excha
 ## What the Options Do
 
 - **File Explorer Send to** (**File manager Send to** on Linux; `Settings › Files & Sync` on PC, default: **On**): Adds paired phones to the right-click `Send to` menu in Windows File Explorer, and to the menu's first level where NectarLink's package is registered, or to the right-click menu of GNOME Files, Dolphin, Nemo, Thunar and Caja on Linux.
+- **Save received files in** (`Settings › Files & Sync` on PC, default: `Downloads\Nectarlink`): The folder files from your devices are saved in. **Choose folder** picks another one and **Reset to default** goes back. Mirror screenshots and recordings stay in `Downloads\Nectarlink`.
 - **Your PC in your pocket** (`Settings › Files & Sync` on PC, default: **Off**): Allows paired phones with storage permission to browse your PC's user folders (`Downloads`, `Documents`, `Desktop`, `Pictures`).
 - **LocalSend on local network** (`Settings › Files & Sync` on PC and `Settings › Features & Data › LocalSend` on Android, default: **Off**): Enables un-paired LAN file sharing with LocalSend devices.
 - **Synced folders** (`Settings › Files & Sync` on PC): Manages one-way and two-way folder synchronization rules.
@@ -130,7 +140,7 @@ NectarLink includes a built-in LocalSend v2.1 client and server so you can excha
 
 - **Where data travels**: All transfers between paired devices use end-to-end encrypted QUIC streams. LocalSend transfers use HTTPS on your local Wi-Fi network.
 - **Path sandboxing**: Both NectarLink's paired storage provider and the LocalSend receiver strictly sanitize all file paths and filenames, rejecting `..` parent traversal, drive prefixes, reserved Windows device names (`CON`, `NUL`, `COM1`), and symlink escapes outside the shared root.
-- **Where data stays**: Received files stay in `Downloads\Nectarlink` on Windows and `Download/Nectarlink` on Android. Clearing **Transfer history** or **Timeline** only removes the log entries; your downloaded files on disk are never touched.
+- **Where data stays**: Received files stay in `Downloads\Nectarlink` (or the folder you chose) on Windows and `Download/Nectarlink` on Android. Clearing **Transfer history** or **Timeline** only removes the log entries; your downloaded files on disk are never touched.
 
 ## Limits
 
