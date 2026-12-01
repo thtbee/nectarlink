@@ -28,6 +28,8 @@ use crate::{
 
 /// Conversations listed, and messages read at a time.
 const THREADS: u32 = 60;
+/// Most texts of a conversation deleted here and back read to count its new ones.
+const UNREAD_LOOKBACK: u32 = 20;
 const PAGE: u32 = 100;
 
 /// Maximum MMS image attachment size (`nectarlink_protocol::messages::sms::MAX_ATTACHMENT_BYTES`).
@@ -523,7 +525,6 @@ pub fn view() -> View {
             Value::Array(
                 ordered
                     .iter()
-                    .filter(|m| !local.message_hidden(&m.thread_id, &chat_message_key(m), m.time_ms))
                     .map(|m| chat_message_json(m, s.failed_replies.iter().any(|f| f.id == m.id)))
                     .collect(),
             )
@@ -613,26 +614,12 @@ pub fn title_of(thread: &SmsThread) -> String {
 /// Shows what was done to a conversation here: marked unread counts as one
 /// unread text, a deleted latest text leaves no snippet.
 fn mark_thread(json: &mut Value, local: &messages_local::Local, id: &str, date: i64) {
-    let marked = local.is_marked_unread(id);
-    if marked {
-        let unread = json["unread"].as_u64().unwrap_or(0).max(1);
-        json["unread"] = json!(unread);
-    }
+    let unread = u32::try_from(json["unread"].as_u64().unwrap_or(0)).unwrap_or(u32::MAX);
+    json["unread"] = json!(local.unread_of(id, date, unread));
     if local.snippet_hidden(id, date) {
         json["snippet"] = json!("");
     }
-    json["markedUnread"] = json!(marked);
-}
-
-/// A chat message's key among those deleted here.
-fn chat_message_key(m: &ChatMessageRecord) -> String {
-    messages_local::chat_message_key(
-        &m.thread_id,
-        m.sender.as_deref().unwrap_or_default(),
-        &m.text,
-        m.time_ms,
-        m.self_sent,
-    )
+    json["markedUnread"] = json!(local.is_marked_unread(id));
 }
 
 fn thread_json(t: &SmsThread, photo: Option<&PathBuf>) -> Value {
@@ -847,47 +834,46 @@ pub fn delete_threads(ids: Vec<String>) {
 }
 
 /// Deletes messages of the open conversation from this PC, by the IDs the page
-/// shows. Texts stay on the phone and stay hidden here; chat messages are
-/// removed from the PC's own store as well.
+/// shows. Texts stay on the phone and stay hidden here, by ID and date; chat
+/// messages are hidden in the PC's own store, which keeps them from coming
+/// back with the next notification.
 pub fn delete_messages(ids: Vec<String>) {
-    let Some((device, thread, newest, keys, rows, date)) = state(|s| {
+    let Some((device, thread, newest, texts, rows, date)) = state(|s| {
+        let device = s.device?;
         let thread = s.thread.clone()?;
         let date = thread_date(s, &thread)?;
-        let local = messages_local::read(s.device?);
         if thread.starts_with("chat:") {
-            let wanted: Vec<&ChatMessageRecord> =
-                s.chat_messages.iter().filter(|m| ids.contains(&m.id.to_string())).collect();
+            let rows: Vec<i64> =
+                s.chat_messages.iter().filter(|m| ids.contains(&m.id.to_string())).map(|m| m.id).collect();
             let newest = s
                 .chat_messages
                 .iter()
-                .filter(|m| !local.message_hidden(&thread, &chat_message_key(m), m.time_ms))
                 .max_by_key(|m| (m.time_ms, m.id))
-                .is_some_and(|m| wanted.iter().any(|w| w.id == m.id));
-            let rows: Vec<i64> = wanted.iter().map(|m| m.id).collect();
-            Some((
-                s.device?,
-                thread,
-                newest,
-                wanted.iter().map(|m| chat_message_key(m)).collect(),
-                rows,
-                date,
-            ))
+                .is_some_and(|m| rows.contains(&m.id));
+            Some((device, thread, newest, Vec::new(), rows, date))
         } else {
+            let local = messages_local::read(device);
             let newest = s
                 .messages
                 .iter()
                 .find(|m| !local.message_hidden(&thread, &m.id, m.date))
                 .is_some_and(|m| ids.contains(&m.id));
-            Some((s.device?, thread, newest, ids.clone(), Vec::new(), date))
+            let texts: Vec<(String, i64)> =
+                s.messages.iter().filter(|m| ids.contains(&m.id)).map(|m| (m.id.clone(), m.date)).collect();
+            Some((device, thread, newest, texts, Vec::new(), date))
         }
     }) else {
+        tracing::debug!("messages to delete aren't in the conversation open");
         return;
     };
-    let is_chat = thread.starts_with("chat:");
     messages_local::update(device, |l| {
-        l.delete_messages(&thread, keys.iter().map(String::as_str), newest.then_some(date));
+        l.delete_messages(
+            &thread,
+            texts.iter().map(|(id, date)| (id.as_str(), *date)),
+            newest.then_some(date),
+        );
     });
-    if is_chat {
+    if !rows.is_empty() {
         if let Some(node) = core_host::node() {
             for id in rows.iter().filter(|id| **id > 0) {
                 node.delete_chat_message(device, &thread, *id);
@@ -939,11 +925,41 @@ pub(crate) fn chat_threads_of(node: &nectarlink_core::Node, device: DeviceId) ->
             }
         }
     }
-    // A newer message ends what deleting the latest one blanked.
+    // A newer message ends what deleting the latest one blanked. The store
+    // has every chat, so what was kept for those it no longer has goes.
     messages_local::update(device, |l| {
-        l.reconcile(threads.iter().map(|t| (t.thread_id.as_str(), t.updated_ms)))
+        l.reconcile(threads.iter().map(|t| (t.thread_id.as_str(), t.updated_ms)), true, true, now_ms())
     });
     threads
+}
+
+/// The received texts after `at` among a conversation's latest messages
+/// (`received`: their dates), at most `unread`.
+fn unread_after(unread: u32, at: i64, received: impl IntoIterator<Item = i64>) -> u32 {
+    let newer = received.into_iter().filter(|date| *date > at).count();
+    unread.min(u32::try_from(newer).unwrap_or(u32::MAX))
+}
+
+/// Takes the texts a deletion here hid out of each conversation's unread
+/// count: one deleted here that comes back with a newer text counts only the
+/// texts received after the deletion, not those the phone still has unread
+/// from before.
+pub(crate) async fn drop_cleared_unread(
+    node: &nectarlink_core::Node,
+    device: DeviceId,
+    threads: &mut [SmsThread],
+) {
+    let local = messages_local::read(device);
+    for t in threads.iter_mut() {
+        let Some(at) = local.cleared_at(&t.id).filter(|at| t.date > *at && t.unread > 0) else { continue };
+        t.unread = match node.sms_messages(device, t.id.clone(), None, UNREAD_LOOKBACK).await {
+            Ok(messages) => {
+                unread_after(t.unread, at, messages.iter().filter(|m| !m.outgoing).map(|m| m.date))
+            }
+            // At least the text that brought it back.
+            Err(_) => t.unread.min(1),
+        };
+    }
 }
 
 /// Synchronously refreshes persisted `MessagingStyle` chat threads from SQLite.
@@ -1002,7 +1018,10 @@ pub fn load_threads() {
     changed();
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        let result = node.sms_threads(device, THREADS).await;
+        let mut result = node.sms_threads(device, THREADS).await;
+        if let Ok(threads) = &mut result {
+            drop_cleared_unread(&node, device, threads).await;
+        }
         let photos = match &result {
             Ok(threads) => save_photos(device, threads),
             Err(_) => HashMap::new(),
@@ -1029,9 +1048,17 @@ pub fn load_threads() {
             }
             match result {
                 Ok(threads) => {
-                    // A newer message ends what deleting the latest one blanked.
+                    // A newer message ends what deleting the latest one blanked. A
+                    // list shorter than asked for has every conversation, so what
+                    // was kept for those the phone no longer has goes.
+                    let complete = !threads.is_empty() && threads.len() < THREADS as usize;
                     messages_local::update(device, |l| {
-                        l.reconcile(threads.iter().map(|t| (t.id.as_str(), t.date)));
+                        l.reconcile(
+                            threads.iter().map(|t| (t.id.as_str(), t.date)),
+                            false,
+                            complete,
+                            now_ms(),
+                        );
                     });
                     crate::bridge::app::update_home_sms(device, &threads);
                     s.threads = threads;
@@ -2438,7 +2465,7 @@ mod tests {
 
         // Marked unread counts as one text, and more when the phone has more.
         local.mark_unread("7");
-        local.delete_messages("7", ["sms:1"], Some(100));
+        local.delete_messages("7", [("sms:1", 100)], Some(100));
         mark_thread(&mut row, &local, "7", 100);
         assert_eq!((row["unread"].as_u64(), row["markedUnread"].as_bool()), (Some(1), Some(true)));
         assert_eq!(row["snippet"].as_str(), Some(""));
@@ -2452,9 +2479,13 @@ mod tests {
         assert_eq!(fresh["snippet"].as_str(), Some("new text"));
     }
 
+    /// Tests that set the page's state take turns: it's one for the whole app.
+    static PAGE_STATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     /// A deleted conversation leaves the list, and shows again with a newer message.
     #[test]
     fn a_deleted_conversation_leaves_the_list_until_a_newer_message() {
+        let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
         let device = DeviceId([9; 32]);
         let threads = ["1", "2", "3"].map(|id| {
             sms_thread(id, "Person", &format!("+1555{id}"), "hello", 100 + id.parse::<i64>().unwrap())
@@ -2473,6 +2504,14 @@ mod tests {
 
         messages_local::forget(device);
         state(|s| *s = State::default());
+    }
+
+    #[test]
+    fn a_conversation_back_after_a_deletion_counts_only_newer_texts() {
+        // Four unread on the phone, one received after the deletion at 100.
+        assert_eq!(unread_after(4, 100, [300, 90, 80, 70]), 1);
+        assert_eq!(unread_after(4, 100, [300, 200, 150, 120, 110]), 4, "never more than the phone says");
+        assert_eq!(unread_after(2, 100, []), 0);
     }
 
     #[test]
