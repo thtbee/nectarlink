@@ -31,6 +31,8 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
 /**
@@ -142,8 +144,9 @@ class AppWindows(
         } catch (e: java.io.IOException) {
             Log.d(TAG, "an app window ended", e)
         } finally {
-            // Said before the stream ends, so the PC has it when the window does.
-            reason?.let { why -> runCatching { kotlinx.coroutines.runBlocking { ended(window.pc, window.session, why) } } }
+            // Said before the stream ends, so the PC has it when the window does,
+            // but a stalled link doesn't hold the window open waiting for it.
+            reason?.let { why -> sayBriefly { ended(window.pc, window.session, why) } }
             stream.end()
             close(window)
         }
@@ -351,4 +354,15 @@ class AppWindows(
 
         private const val MAX_ICON_BYTES = 8 * 1024
     }
+}
+
+/** How long a closing window waits to tell the PC why; a healthy link answers in milliseconds. */
+internal const val ENDED_WAIT_MS = 1_500L
+
+/**
+ * Runs [say] on this thread for at most [timeoutMs], and never throws: a
+ * request on a stalled link waits up to 10 s for its answer.
+ */
+internal fun sayBriefly(timeoutMs: Long = ENDED_WAIT_MS, say: suspend () -> Unit) {
+    runCatching { runBlocking { withTimeoutOrNull(timeoutMs) { say() } } }
 }
