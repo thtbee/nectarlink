@@ -275,6 +275,7 @@ Item {
         contacts: qsTr("Contacts"),
         clipboard: qsTr("Clipboard"),
         files: qsTr("Files"),
+        links: qsTr("Open links from this phone"),
         recordings: qsTr("Voice recordings"),
         media: qsTr("Media controls"),
         photos: qsTr("Photos"),
@@ -300,6 +301,7 @@ Item {
         contacts: Icons.person,
         clipboard: Icons.clipboard,
         files: Icons.send,
+        links: Icons.openExternal,
         recordings: Icons.mic,
         media: Icons.music,
         photos: Icons.photo,
@@ -320,6 +322,7 @@ Item {
         pc_mirror: qsTr("Allow this phone to view this PC's screen."),
         call_audio: qsTr("Move a call's sound to this PC: its speakers and microphone."),
         commands: qsTr("Only enable for a phone you trust."),
+        links: qsTr("Links sent from this phone open in your browser."),
         remote_files: qsTr("Allow this phone to browse and download shared PC files over mobile data."),
         unlock: qsTr("Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.")
     })
@@ -331,7 +334,7 @@ Item {
         },
         {
             title: qsTr("Files, photos & clipboard"),
-            keys: ["clipboard", "files", "photos", "recordings", "storage", "remote_files"]
+            keys: ["clipboard", "links", "files", "photos", "recordings", "storage", "remote_files"]
         },
         {
             title: qsTr("Screen, camera & control"),
@@ -364,7 +367,7 @@ Item {
 
     readonly property var allGroupedKeys: [
         "notifications", "messages", "calls", "call_audio", "contacts",
-        "clipboard", "files", "photos", "recordings", "storage", "remote_files",
+        "clipboard", "links", "files", "photos", "recordings", "storage", "remote_files",
         "media", "toggles", "mirroring", "pc_mirror", "webcam", "pc_actions", "remote_input", "commands",
         // Its own row at the top of the card.
         "unlock"
@@ -387,6 +390,12 @@ Item {
         id: recordingsFolderPicker
         title: qsTr("Save recordings in")
         onAccepted: Preferences.chooseRecordingsFolder(selectedFolder.toString())
+    }
+
+    FolderDialog {
+        id: receivedFolderPicker
+        title: qsTr("Save received files in")
+        onAccepted: Preferences.chooseReceivedFolder(selectedFolder.toString())
     }
 
     // ---- Left Category Navigation Rail (wide windows >= 680px) ----
@@ -1679,13 +1688,34 @@ Item {
                                 onToggled: (on) => Preferences.hideMirrorToolbar = !on
                             }
                         }
+                        // #729: a row, a side bar, or a compact row with More.
+                        ListRow {
+                            id: toolbarLayoutRow
+                            width: parent.width
+                            visible: !Preferences.hideMirrorToolbar
+                            iconPath: Icons.more
+                            title: qsTr("Toolbar layout")
+                            newKey: "toolbar-layout"
+                            description: qsTr("Top bar keeps every button in one row. Side bar puts them down the window's left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.")
+                            Segmented {
+                                maxWidth: toolbarLayoutRow.width
+                                options: [
+                                    { value: "top", label: qsTr("Top bar") },
+                                    { value: "side", label: qsTr("Side bar") },
+                                    { value: "compact", label: qsTr("Compact") }
+                                ]
+                                value: Preferences.mirrorToolbarLayout === "side" || Preferences.mirrorToolbarLayout === "compact"
+                                    ? Preferences.mirrorToolbarLayout : "top"
+                                onPicked: (val) => Preferences.mirrorToolbarLayout = val
+                            }
+                        }
                         ListRow {
                             width: parent.width
                             visible: !Preferences.hideMirrorToolbar
                             iconPath: Icons.window
                             title: qsTr("Toolbar beside the picture")
                             newKey: "toolbar-beside"
-                            description: qsTr("Gives the toolbar a strip of the window above or below the phone's picture, so it never covers the app. The window grows by its height.")
+                            description: qsTr("Gives the toolbar a strip of the window beside the phone's picture, so it never covers the app. The window grows to make room for it.")
                             Toggle {
                                 label: qsTr("Toolbar beside the picture")
                                 checked: Preferences.mirrorToolbarOutside
@@ -2724,7 +2754,7 @@ Item {
 
                 // Calls through this PC (call.audio): what a phone call uses here.
                 Card {
-                    visible: Qt.platform.os === "windows"
+                    visible: Qt.platform.os === "windows" || Qt.platform.os === "osx"
                     width: parent.width
                     Column {
                         width: parent.width
@@ -3038,6 +3068,38 @@ Item {
                                 label: qsTr("Open files shared from the phone")
                                 checked: Preferences.openSharedFiles
                                 onToggled: (on) => Preferences.openSharedFiles = on
+                            }
+                        }
+
+                        Divider { width: parent.width }
+                        ListRow {
+                            objectName: "receivedFolderRow"
+                            width: parent.width
+                            newKey: "received-folder"
+                            stackBelow: true
+                            iconPath: Icons.download
+                            title: qsTr("Save received files in")
+                            description: Preferences.receivedFolderUnavailable
+                                ? qsTr("The folder you chose isn't available, so files are saved in %1 for now.").arg(Preferences.receivedFolder)
+                                : Preferences.receivedFolder
+                            Row {
+                                spacing: 8
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: !Preferences.receivedFolderIsDefault
+                                    variant: "text"
+                                    size: "sm"
+                                    text: qsTr("Reset to default")
+                                    onClicked: Preferences.resetReceivedFolder()
+                                }
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "tonal"
+                                    size: "sm"
+                                    text: qsTr("Choose folder")
+                                    Accessible.name: qsTr("Choose where received files are saved")
+                                    onClicked: receivedFolderPicker.open()
+                                }
                             }
                         }
 
@@ -3782,6 +3844,22 @@ Item {
                             width: parent.width
                             visible: Qt.platform.os !== "osx"
                         }
+                        ListRow {
+                            width: parent.width
+                            visible: Preferences.hideFromScreenCaptureSupported
+                            iconPath: Icons.eyeOff
+                            title: qsTr("Hide from screen sharing")
+                            description: qsTr("Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.")
+                            Toggle {
+                                label: qsTr("Hide from screen sharing")
+                                checked: Preferences.hideFromScreenCapture
+                                onToggled: (on) => Preferences.hideFromScreenCapture = on
+                            }
+                        }
+                        Divider {
+                            width: parent.width
+                            visible: Preferences.hideFromScreenCaptureSupported
+                        }
                         // The one call home that isn't asked for each time (#534).
                         ListRow {
                             width: parent.width
@@ -4345,6 +4423,31 @@ Item {
                                     text: qsTr("Report a problem")
                                     onClicked: Report.open()
                                 }
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.terminal
+                            title: qsTr("Detailed log")
+                            description: qsTr("Logs more about the USB cable, the connection and calls' sound, to find what went wrong. Names, numbers and messages are never logged.")
+                            Toggle {
+                                label: qsTr("Detailed log")
+                                checked: Preferences.detailedLog
+                                onToggled: (on) => Preferences.detailedLog = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.code
+                            title: qsTr("View the log")
+                            description: qsTr("The end of this app's log, as it goes. Pick a word to show only the lines with it, such as usb.")
+                            Button {
+                                variant: "outline"
+                                size: "sm"
+                                text: qsTr("View")
+                                onClicked: logSheet.show()
                             }
                         }
                     }
@@ -5046,6 +5149,116 @@ Item {
             Row {
                 anchors.right: parent.right
                 Button { variant: "text"; text: qsTr("Close"); onClicked: languageSheet.close() }
+            }
+        }
+    }
+
+    Sheet {
+        id: logSheet
+        cardWidth: 820
+
+        property string text: ""
+        property bool live: true
+        function show() {
+            refresh()
+            open()
+        }
+        function refresh() { text = AppController.readLog(logFilter.text) }
+
+        // New lines come in while it's open.
+        Timer {
+            interval: 2000
+            repeat: true
+            running: logSheet.opened && logSheet.live
+            onTriggered: logSheet.refresh()
+        }
+
+        Column {
+            width: parent.width
+            spacing: 10
+            Txt { width: parent.width; text: qsTr("Log"); role: "headline" }
+            Row {
+                width: parent.width
+                spacing: 10
+                Rectangle {
+                    width: parent.width - liveLog.width - parent.spacing
+                    height: 36
+                    radius: Theme.graphite ? Theme.radiusSm : height / 2
+                    color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
+                    border.width: logFilter.activeFocus ? 2 : (Theme.graphite ? 1 : 0)
+                    border.color: logFilter.activeFocus ? Theme.primary : Theme.outlineVariant
+                    TextInput {
+                        id: logFilter
+                        anchors.fill: parent
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 14
+                        verticalAlignment: TextInput.AlignVCenter
+                        font.family: Theme.fontUi
+                        font.pixelSize: 14
+                        color: Theme.surfaceContent
+                        selectionColor: Theme.primaryContainer
+                        selectedTextColor: Theme.primaryContainerContent
+                        clip: true
+                        Accessible.name: qsTr("Show only lines with")
+                        onTextChanged: logSheet.refresh()
+                        Txt {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: logFilter.text.length === 0
+                            role: "body"
+                            muted: true
+                            text: qsTr("Only lines with…")
+                        }
+                    }
+                }
+                Toggle {
+                    id: liveLog
+                    anchors.verticalCenter: parent.verticalCenter
+                    label: qsTr("Live")
+                    checked: logSheet.live
+                    onToggled: (on) => logSheet.live = on
+                }
+            }
+            Flickable {
+                id: logFlick
+                width: parent.width
+                height: 380
+                clip: true
+                contentWidth: logText.width
+                contentHeight: logText.height
+                boundsBehavior: Flickable.StopAtBounds
+                // Stays at the end while new lines come in, unless scrolled up.
+                property bool atEnd: true
+                onMovementEnded: atEnd = contentY + height >= contentHeight - 8
+                onContentHeightChanged: if (atEnd) contentY = Math.max(0, contentHeight - height)
+                TextEdit {
+                    id: logText
+                    readOnly: true
+                    selectByMouse: true
+                    wrapMode: TextEdit.NoWrap
+                    text: logSheet.text.length > 0 ? logSheet.text : qsTr("Nothing logged that matches.")
+                    font.family: Theme.fontMono
+                    font.pixelSize: 12
+                    color: Theme.surfaceContent
+                    selectionColor: Theme.primaryContainer
+                    selectedTextColor: Theme.primaryContainerContent
+                }
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 8
+                Button {
+                    variant: "text"
+                    iconPath: Icons.folder
+                    text: qsTr("Open folder")
+                    onClicked: Qt.openUrlExternally(AppController.logsUrl())
+                }
+                Button {
+                    variant: "tonal"
+                    iconPath: Icons.copy
+                    text: qsTr("Copy")
+                    onClicked: AppController.copyText(logSheet.text)
+                }
+                Button { variant: "text"; text: qsTr("Close"); onClicked: logSheet.close() }
             }
         }
     }

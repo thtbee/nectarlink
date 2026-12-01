@@ -23,10 +23,8 @@ on:
         type: boolean
         default: false
 
-permissions:
-  contents: write
-  # Which CI runs passed, and what they built.
-  actions: read
+# Each job asks for what it needs; nothing by default.
+permissions: {}
 
 # One canary at a time; a newer one waits rather than cancelling a build.
 concurrency:
@@ -36,6 +34,9 @@ concurrency:
 jobs:
   plan:
     name: Is a canary due?
+    permissions:
+      contents: read
+      actions: read  # which CI runs passed, and what they built
     # After CI on a push to main, only when it passed.
     if: >-
       github.event_name == 'workflow_dispatch' ||
@@ -46,8 +47,9 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       commit: ${{ steps.plan.outputs.commit }}
       since: ${{ steps.plan.outputs.since }}
+      changes: ${{ steps.plan.outputs.changes }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main
           fetch-depth: 0
@@ -113,10 +115,21 @@ jobs:
           version="$base-nightly.$last+canary.${commit:0:7}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "due=true" >> "$GITHUB_OUTPUT"
+          # What changed since the last canary: a summary paragraph, then the
+          # full list in a section that opens on a click. No line is END_OF_CHANGES.
+          if [ -n "$since" ] && [ "$since" != "$commit" ]; then
+            {
+              echo "changes<<END_OF_CHANGES"
+              python3 .github/scripts/release-notes.py commits canary "$since" "$commit"
+              echo "END_OF_CHANGES"
+            } >> "$GITHUB_OUTPUT"
+          fi
           echo "::notice::building canary $version from ${commit:0:7}"
 
   build:
     name: Build
+    permissions:
+      contents: read
     needs: plan
     if: needs.plan.outputs.due == 'true'
     uses: ./.github/workflows/build.yml
@@ -128,6 +141,8 @@ jobs:
 
   publish:
     name: Publish the canary
+    permissions:
+      contents: write  # the release and the feed
     needs: [plan, build]
     runs-on: ubuntu-latest
     env:
@@ -135,8 +150,9 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
       COMMIT: ${{ needs.plan.outputs.commit }}
       SINCE: ${{ needs.plan.outputs.since }}
+      CHANGES: ${{ needs.plan.outputs.changes }}
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: files
           merge-multiple: true
@@ -163,6 +179,8 @@ jobs:
             "> **This is an untested build, not a release.** It's main as it was at ${COMMIT:0:7}, built automatically. It can crash, lose settings or pairings, drain the battery or break things that work in the Nightly and the release. Only install it if you're fine with that, and keep a way back (the [releases](https://github.com/$GITHUB_REPOSITORY/releases) stay where they are)." \
             "" \
             "Canary **$VERSION**, built $(date -u +'%Y-%m-%d %H:%M') UTC. It's rebuilt after changes to main that pass CI, and each one replaces the last." \
+            "" \
+            "$CHANGES" \
             "" \
             "- The apps don't update to a canary by themselves, and don't warn about the next one: download it again when you want a newer one." \
             "- It installs over the Nightly it's based on (the phone app is signed with the same key). The next Nightly or release updates it as usual." \

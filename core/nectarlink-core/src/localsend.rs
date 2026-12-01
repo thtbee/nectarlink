@@ -258,6 +258,8 @@ struct UploadSession {
     transfer: Transfer,
     peer_name: String,
     staging_dir: PathBuf,
+    /// Where the session's files are saved, as it was when the session began.
+    downloads_dir: PathBuf,
     files: Vec<IncomingFileSpec>,
     folder_roots: HashMap<String, PathBuf>,
     saved_items: Vec<PathBuf>,
@@ -1255,7 +1257,9 @@ async fn handle_prepare_upload(
         crate::transfer::free_space(at)
             .is_none_or(|free| free >= total_bytes.saturating_add(crate::transfer::SPACE_MARGIN))
     };
-    if !fits(&shared.incoming_dir()) || !fits(&shared.downloads_dir) {
+    // Read once: the files go where they started even if the folder changes meanwhile.
+    let downloads_dir = shared.downloads_dir();
+    if !fits(&shared.incoming_dir()) || !fits(&downloads_dir) {
         let _ = write_http_response(stream, 507, "Insufficient Storage", None, &[]).await;
         return;
     }
@@ -1321,6 +1325,7 @@ async fn handle_prepare_upload(
         transfer: running_transfer,
         peer_name: alias,
         staging_dir,
+        downloads_dir,
         files: specs,
         folder_roots: HashMap::new(),
         saved_items: Vec::new(),
@@ -1454,7 +1459,7 @@ async fn handle_upload(shared: &Arc<Shared>, stream: &mut ServerStream, head: &H
     }
 
     // Move completed part file into downloads_dir.
-    let finalize_res = finalize_uploaded_file(shared, &session_arc, spec_idx).await;
+    let finalize_res = finalize_uploaded_file(&session_arc, spec_idx).await;
     if finalize_res.is_err() {
         // The part file is still there: the sender may try this file again.
         {
@@ -1529,18 +1534,17 @@ async fn handle_upload(shared: &Arc<Shared>, stream: &mut ServerStream, head: &H
 }
 
 async fn finalize_uploaded_file(
-    shared: &Shared,
     session_arc: &Arc<Mutex<UploadSession>>,
     spec_idx: usize,
 ) -> std::io::Result<()> {
-    let downloads_dir = shared.downloads_dir.clone();
     let session_arc = session_arc.clone();
     tokio::task::spawn_blocking(move || {
         // Sessions finishing at once could pick the same free name.
         static FINALIZE: Mutex<()> = Mutex::new(());
         let _one_at_a_time = FINALIZE.lock().unwrap_or_else(|e| e.into_inner());
-        fs::create_dir_all(&downloads_dir)?;
         let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());
+        let downloads_dir = guard.downloads_dir.clone();
+        fs::create_dir_all(&downloads_dir)?;
         // Cancelled meanwhile: nothing more is saved. Checked under the same
         // lock that ending the session takes, so it's one or the other.
         if guard.cancel.is_cancelled() {

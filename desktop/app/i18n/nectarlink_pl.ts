@@ -121,7 +121,7 @@
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="42"/>
         <source>Press a Deck tile</source>
-        <translation>Nacisnąć kafelek panelu sterowania</translation>
+        <translation>Nacisnąć kafelek Deck</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="43"/>
@@ -236,7 +236,7 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="22"/>
         <source>Files and Timeline</source>
-        <translation>Pliki i oś czasu</translation>
+        <translation>Pliki i Timeline</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="23"/>
@@ -266,7 +266,7 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="28"/>
         <source>Deck</source>
-        <translation>Panel sterowania</translation>
+        <translation>Deck</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="29"/>
@@ -765,7 +765,7 @@
     <message>
         <location filename="rust_strings.h" line="41"/>
         <source>Toggle Shelf</source>
-        <translation>Pokaż/ukryj półkę</translation>
+        <translation>Pokaż/ukryj Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="42"/>
@@ -1201,6 +1201,11 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="1"/>
+        <source>macOS keeps NectarLink off the microphone. Turn on System Settings › Privacy &amp; Security › Microphone › NectarLink, then try again.</source>
+        <translation>macOS nie daje NectarLink dostępu do mikrofonu. Włącz Ustawienia systemowe › Prywatność i ochrona › Mikrofon › NectarLink i spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
         <source>The PC&apos;s microphone couldn&apos;t be started. Pick another one in Settings › Camera &amp; Audio › Microphone for calls, or try again.</source>
         <translation>Nie udało się uruchomić mikrofonu komputera. Wybierz inny w Ustawienia › Kamera i dźwięk › Mikrofon telefonu do rozmów albo spróbuj ponownie.</translation>
     </message>
@@ -1539,6 +1544,21 @@
         <source>Update NectarLink on the device to chat.</source>
         <translation>Zaktualizuj NectarLink na urządzeniu, aby czatować.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="71"/>
+        <source>Saved %1.</source>
+        <translation>Zapisano %1.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="72"/>
+        <source>That file was moved or deleted.</source>
+        <translation>Ten plik został przeniesiony lub usunięty.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="74"/>
+        <source>The file couldn&apos;t be saved there. Choose another folder.</source>
+        <translation>Nie udało się tam zapisać pliku. Wybierz inny folder.</translation>
+    </message>
 </context>
 <context>
     <name>ChatAttachment</name>
@@ -1566,6 +1586,16 @@
         <location filename="../qml/components/ChatAttachment.qml" line="220"/>
         <source>Remove from chat</source>
         <translation>Usuń z czatu</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ChatAttachment.qml" line="127"/>
+        <source>Picture</source>
+        <translation>Zdjęcie</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ChatAttachment.qml" line="129"/>
+        <source>Video</source>
+        <translation>Film</translation>
     </message>
 </context>
 <context>
@@ -1684,6 +1714,11 @@
         <location filename="../qml/pages/ChatPage.qml" line="482"/>
         <source>Drop to send to %1</source>
         <translation>Upuść, aby wysłać do %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ChatPage.qml" line="486"/>
+        <source>Save picture as</source>
+        <translation>Zapisz zdjęcie jako</translation>
     </message>
 </context>
 <context>
@@ -1904,7 +1939,7 @@
     <message>
         <location filename="rust_strings.h" line="100"/>
         <source>Hide Shelf</source>
-        <translation>Ukryj półkę</translation>
+        <translation>Ukryj Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="101"/>
@@ -1959,7 +1994,7 @@
     <message>
         <location filename="rust_strings.h" line="111"/>
         <source>Open Shelf</source>
-        <translation>Otwórz półkę</translation>
+        <translation>Otwórz Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="112"/>
@@ -2852,7 +2887,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="196"/>
         <source>Control Deck</source>
-        <translation>Panel sterowania</translation>
+        <translation>Deck</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="202"/>
@@ -3017,7 +3052,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="829"/>
         <source>Requires &quot;Allow running Deck commands&quot; to be turned on for the phone in Settings → Devices.</source>
-        <translation>Wymaga włączenia opcji „Zezwalaj na uruchamianie poleceń panelu sterowania” dla telefonu w Ustawienia → Urządzenia.</translation>
+        <translation>Wymaga włączenia opcji „Zezwalaj na uruchamianie poleceń z Deck” dla telefonu w Ustawienia → Urządzenia.</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="837"/>
@@ -3070,12 +3105,12 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="1062"/>
         <source>Reset Deck to defaults?</source>
-        <translation>Przywrócić domyślne ustawienia panelu sterowania?</translation>
+        <translation>Przywrócić domyślne ustawienia Deck?</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="1068"/>
         <source>This replaces your custom pages and tiles with the default 11-tile Deck.</source>
-        <translation>Twoje własne strony i kafelki zostaną zastąpione domyślnym panelem sterowania z 11 kafelkami.</translation>
+        <translation>Twoje własne strony i kafelki zostaną zastąpione domyślnym układem Deck z 11 kafelkami.</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="1076"/>
@@ -3789,12 +3824,12 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="561"/>
         <source>Needs Elevated</source>
-        <translation>Wymaga podwyższonych uprawnień</translation>
+        <translation>Wymaga Elevated</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="563"/>
         <source>Needs Assist</source>
-        <translation>Wymaga wspomagania</translation>
+        <translation>Wymaga Assist</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="569"/>
@@ -4174,7 +4209,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="308"/>
         <source>Deck</source>
-        <translation>Panel sterowania</translation>
+        <translation>Deck</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="313"/>
@@ -4184,7 +4219,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="314"/>
         <source>Left rail › Deck</source>
-        <translation>Lewy pasek › Panel sterowania</translation>
+        <translation>Lewy pasek › Deck</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="315"/>
@@ -4205,7 +4240,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="327"/>
         <source>Left rail › Deck › Desk mode</source>
-        <translation>Lewy pasek › Panel sterowania › Tryb biurkowy</translation>
+        <translation>Lewy pasek › Deck › Tryb biurkowy</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
@@ -4270,7 +4305,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="373"/>
         <source>Drop shelf</source>
-        <translation>Półka na pliki</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="380"/>
@@ -4305,7 +4340,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="403"/>
         <source>Timeline</source>
-        <translation>Oś czasu</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="410"/>
@@ -4315,7 +4350,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="411"/>
         <source>Top bar › Timeline</source>
-        <translation>Górny pasek › Oś czasu</translation>
+        <translation>Górny pasek › Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="418"/>
@@ -4447,6 +4482,11 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="286"/>
+        <source>Couldn&apos;t copy %1 of %2 file(s).</source>
+        <translation>Nie udało się skopiować %1 z %2 plików.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="286"/>
         <source>Couldn&apos;t read the folder on the phone. Check that it&apos;s connected.</source>
         <translation>Nie udało się odczytać folderu na telefonie. Sprawdź, czy telefon jest połączony.</translation>
     </message>
@@ -4529,17 +4569,17 @@
     <message>
         <location filename="rust_strings.h" line="300"/>
         <source>Deck</source>
-        <translation>Panel sterowania</translation>
+        <translation>Deck</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="301"/>
         <source>Drop shelf</source>
-        <translation>Półka na pliki</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="302"/>
         <source>Elevated and Assist modes</source>
-        <translation>Tryby rozszerzony i wspomagania</translation>
+        <translation>Tryby Elevated i Assist</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="303"/>
@@ -4624,12 +4664,12 @@ Assist mode (Android Accessibility Service)
 - NectarLink never reads screen text or logs keystrokes through the Accessibility service.</source>
         <translation>Większość funkcji NectarLink działa w trybie standardowym ze zwykłymi uprawnieniami Android. Dwa opcjonalne tryby umożliwiają głębszą integrację z systemem:
 
-Tryb rozszerzony (debugowanie bezprzewodowe lub root)
+Tryb Elevated (debugowanie bezprzewodowe lub root)
 - Przechwytuje ekran telefonu bez każdorazowego wyświetlania monitu Android o zgodę na przesyłanie ekranu.
 - Przesyła obraz poszczególnych aplikacji telefonu do osobnych okien na komputerze (wirtualne wyświetlacze).
 - Pozwala obsługiwać dodatkowe szybkie przełączniki systemowe.
 
-Tryb wspomagania (usługa ułatwień dostępu Android)
+Tryb Assist (usługa ułatwień dostępu Android)
 - Przekazuje kliknięcia myszą, przewijanie i gesty dotykowe podczas sterowania telefonem z komputera.
 - NectarLink nigdy nie odczytuje tekstu z ekranu ani nie rejestruje naciśnięć klawiszy za pomocą usługi ułatwień dostępu.</translation>
     </message>
@@ -4660,8 +4700,8 @@ Jak to działa
 
 Poziomy funkcji na Android
 - Tryb standardowy: działa od razu po instalacji ze standardowymi uprawnieniami Android.
-- Tryb rozszerzony (opcjonalny): korzysta z debugowania bezprzewodowego (jednorazowa konfiguracja w aplikacji na telefonie) lub roota, aby otwierać aplikacje telefonu w osobnych oknach, uruchamiać lustro ekranu bez monitu o przechwytywanie i udostępniać więcej opcji sterowania telefonem.
-- Tryb wspomagania (opcjonalny): korzysta z usługi ułatwień dostępu Android tylko po włączeniu zdalnego sterowania, aby można było sterować telefonem za pomocą myszy i klawiatury komputera.</translation>
+- Tryb Elevated (opcjonalny): korzysta z debugowania bezprzewodowego (jednorazowa konfiguracja w aplikacji na telefonie) lub roota, aby otwierać aplikacje telefonu w osobnych oknach, uruchamiać lustro ekranu bez monitu o przechwytywanie i udostępniać więcej opcji sterowania telefonem.
+- Tryb Assist (opcjonalny): korzysta z usługi ułatwień dostępu Android tylko po włączeniu zdalnego sterowania, aby można było sterować telefonem za pomocą myszy i klawiatury komputera.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="315"/>
@@ -4677,7 +4717,7 @@ Poziomy funkcji na Android
 - Dostęp do powiadomień: wymagany tylko do wyświetlania powiadomień z telefonu, odpowiadania bezpośrednio w nich i obsługi wątków czatu opartych na powiadomieniach na komputerze.
 - SMS i kontakty: wymagane tylko do czytania i wysyłania wiadomości SMS/MMS lub wyszukiwania nazw kontaktów na komputerze.
 - Telefon i historia rozmów: wymagane tylko do powiadomień o rozmowach przychodzących, historii rozmów lub wybierania numerów z komputera.
-- Multimedia i zdjęcia: wymagane tylko do galerii Zdjęcia, najnowszego zdjęcia na półce lub synchronizacji folderów.
+- Multimedia i zdjęcia: wymagane tylko do galerii Zdjęcia, najnowszego zdjęcia w Shelf lub synchronizacji folderów.
 - Aparat i mikrofon telefonu: wymagane tylko podczas używania kamery telefonu, robienia zdjęcia funkcją Aparat na żądanie lub nagrywania notatki głosowej.</translation>
     </message>
     <message>
@@ -4748,7 +4788,7 @@ Poziomy funkcji na Android
     <message>
         <location filename="rust_strings.h" line="329"/>
         <source>Timeline</source>
-        <translation>Oś czasu</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="330"/>
@@ -4786,7 +4826,7 @@ Pozwala przeglądać ostatnie zdjęcia, zdjęcia z aparatu i zrzuty ekranu na te
 
 Gdzie znaleźć
 - Lewy pasek nawigacji › Zdjęcia.
-- Boczny panel półki (Ctrl+Alt+S) › Najnowsze zdjęcie i zrzut ekranu.
+- Panel Shelf przy krawędzi ekranu (Ctrl+Alt+S) › Najnowsze zdjęcie i zrzut ekranu.
 
 Wymagania
 - Uprawnienie do zdjęć i multimediów przyznane na telefonie z Android.</translation>
@@ -4810,7 +4850,7 @@ Gdzie znaleźć
 - Paleta poleceń.
 
 Wymagania
-- Głośność, latarka i Znajdź mój telefon działają w trybie standardowym; tryb Nie przeszkadzać wymaga dostępu do zasad powiadomień; przełączniki Wi-Fi i Bluetooth w nowszych wersjach Android korzystają z trybu rozszerzonego.</translation>
+- Głośność, latarka i Znajdź mój telefon działają w trybie standardowym; tryb Nie przeszkadzać wymaga dostępu do zasad powiadomień; przełączniki Wi-Fi i Bluetooth w nowszych wersjach Android korzystają z trybu Elevated.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="336"/>
@@ -4890,7 +4930,7 @@ Gdzie znaleźć
 - Paleta poleceń › Pisz na telefonie klawiaturą komputera.
 
 Wymagania
-- Tryb wspomagania (usługa ułatwień dostępu), metoda wprowadzania NectarLink lub tryb rozszerzony na telefonie.</translation>
+- Tryb Assist (usługa ułatwień dostępu), metoda wprowadzania NectarLink lub tryb Elevated na telefonie.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="340"/>
@@ -4994,10 +5034,10 @@ Pozwala używać telefonu jako bezprzewodowego gładzika, klawiatury, pilota do 
 
 Gdzie znaleźć
 - Na telefonie: Ekran główny › Steruj komputerem.
-- Ustawienia › Urządzenia › Zdalna mysz, klawiatura i panel sterowania.
+- Ustawienia › Urządzenia › Zdalna mysz, klawiatura i Deck.
 
 Wymagania
-- Włączona dla danego urządzenia opcja Zdalna mysz, klawiatura i panel sterowania na komputerze (lub zgoda w jednorazowym monicie, gdy telefon poprosi o sterowanie).</translation>
+- Włączona dla danego urządzenia opcja Zdalna mysz, klawiatura i Deck na komputerze (lub zgoda w jednorazowym monicie, gdy telefon poprosi o sterowanie).</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="345"/>
@@ -5058,12 +5098,12 @@ Where to find it
 What it needs
 - Paired phone; Photos permission on your phone for the latest photo and screenshot tiles.</source>
         <translation>Co robi
-Otwiera lekki panel wysuwany z krawędzi monitora, pokazujący najnowsze zdjęcie i zrzut ekranu z telefonu, ostatnie elementy schowka i ostatnio odebrane pliki. Przeciągaj elementy do dowolnej aplikacji lub upuszczaj pliki na półkę, aby wysłać je na telefon.
+Otwiera lekki panel wysuwany z krawędzi monitora, pokazujący najnowsze zdjęcie i zrzut ekranu z telefonu, ostatnie elementy schowka i ostatnio odebrane pliki. Przeciągaj elementy do dowolnej aplikacji lub upuszczaj pliki na Shelf, aby wysłać je na telefon.
 
 Gdzie znaleźć
 - Globalny skrót Ctrl+Alt+S.
-- Paleta poleceń › Otwórz półkę.
-- Ustawienia › Skróty i reguły › Półka na pliki, aby zmienić skrót.
+- Paleta poleceń › Otwórz Shelf.
+- Ustawienia › Skróty i reguły › Shelf, aby zmienić skrót.
 
 Wymagania
 - Sparowany telefon; uprawnienie do zdjęć na telefonie dla kafelków najnowszego zdjęcia i zrzutu ekranu.</translation>
@@ -5083,8 +5123,8 @@ What it needs
 Udostępnia wspólną, przeszukiwalną oś czasu plików, zdjęć, elementów schowka, rozmów, wiadomości i nagrań głosowych udostępnionych między telefonem a komputerem.
 
 Gdzie znaleźć
-- Górny pasek › Oś czasu.
-- Ekran główny › Oś czasu.
+- Górny pasek › Timeline.
+- Ekran główny › Timeline.
 
 Wymagania
 - Działa automatycznie dla wszystkich sparowanych urządzeń; okres przechowywania można zmienić w Ustawienia › Pamięć i prywatność.</translation>
@@ -5190,7 +5230,7 @@ Gdzie znaleźć
 
 Wymagania
 - Automatyczne wysyłanie schowka z komputera na telefon działa, gdy telefon jest połączony.
-- Synchronizacja schowka z telefonu na komputer w tle na Android 10+ korzysta z powiadomień, kafelka szybkich ustawień NectarLink lub trybu rozszerzonego.</translation>
+- Synchronizacja schowka z telefonu na komputer w tle na Android 10+ korzysta z powiadomień, kafelka szybkich ustawień NectarLink lub trybu Elevated.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="354"/>
@@ -5213,7 +5253,7 @@ Gdzie znaleźć
 
 Wymagania
 - Uprawnienia do telefonu, historii rozmów i kontaktów na telefonie z Android.
-- Dźwięk rozmowy pozostaje na telefonie (lub w sparowanym z nim zestawie słuchawkowym); tryb rozszerzony na Android 12+ udostępnia wyciszanie, głośnik, wstrzymywanie i klawiaturę numerów.</translation>
+- Dźwięk rozmowy pozostaje na telefonie (lub w sparowanym z nim zestawie słuchawkowym); tryb Elevated na Android 12+ udostępnia wyciszanie, głośnik, wstrzymywanie i klawiaturę numerów.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="355"/>
@@ -5302,8 +5342,8 @@ Gdzie znaleźć
 
 Wymagania
 - Tryb standardowy wyświetla lustro całego ekranu telefonu po dotknięciu Uruchom teraz w monicie Android o przechwytywanie ekranu.
-- Tryb rozszerzony (debugowanie bezprzewodowe lub root) pomija monit i umożliwia otwieranie aplikacji w osobnych oknach.
-- Tryb wspomagania lub tryb rozszerzony umożliwia klikanie, przewijanie i pisanie w oknie lustra ekranu.</translation>
+- Tryb Elevated (debugowanie bezprzewodowe lub root) pomija monit i umożliwia otwieranie aplikacji w osobnych oknach.
+- Tryb Assist lub tryb Elevated umożliwia klikanie, przewijanie i pisanie w oknie lustra ekranu.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="359"/>
@@ -5319,7 +5359,7 @@ What it needs
 Synchronizuje odtwarzanie multimediów między telefonem a komputerem, przełącza urządzenia wyjściowe dźwięku i mikrofony w Windows oraz zmienia telefon w konfigurowalną siatkę kafelków skrótów, makr i suwaków głośności.
 
 Gdzie znaleźć
-- Lewy pasek nawigacji › Panel sterowania.
+- Lewy pasek nawigacji › Deck.
 
 Wymagania
 - Sparowany telefon z dowolnym aktywnym połączeniem.</translation>
@@ -5768,7 +5808,7 @@ Wymagania
         <location filename="../qml/pages/HomePage.qml" line="2576"/>
         <location filename="../qml/pages/HomePage.qml" line="3399"/>
         <source>Timeline</source>
-        <translation>Oś czasu</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1607"/>
@@ -6443,7 +6483,7 @@ Wymagania
         <location filename="../qml/IslandWindow.qml" line="18"/>
         <location filename="../qml/IslandWindow.qml" line="18"/>
         <source>Nectar Island</source>
-        <translation>Wyspa Nectar</translation>
+        <translation>Nectar Island</translation>
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="382"/>
@@ -6485,12 +6525,12 @@ Wymagania
     <message>
         <location filename="../qml/IslandWindow.qml" line="401"/>
         <source>Nectar Island · %1</source>
-        <translation>Wyspa Nectar · %1</translation>
+        <translation>Nectar Island · %1</translation>
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="402"/>
         <source>Nectar Island · Ready</source>
-        <translation>Wyspa Nectar · Gotowe</translation>
+        <translation>Nectar Island · Gotowe</translation>
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="425"/>
@@ -6645,12 +6685,12 @@ Wymagania
     <message>
         <location filename="../qml/components/LockChip.qml" line="15"/>
         <source>Elevated</source>
-        <translation>Podwyższone uprawnienia</translation>
+        <translation>Elevated</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="15"/>
         <source>Assist</source>
-        <translation>Asystent</translation>
+        <translation>Assist</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="17"/>
@@ -6705,7 +6745,7 @@ Wymagania
     <message>
         <location filename="../qml/components/LockChip.qml" line="48"/>
         <source>Needs Elevated: set it up in NectarLink › Settings › Permissions › Control from your PC, or connect the phone over USB with USB debugging allowed.</source>
-        <translation>Wymaga podwyższonych uprawnień: skonfiguruj je w NectarLink › Ustawienia › Uprawnienia › Sterowanie z komputera lub podłącz telefon przez USB z włączonym debugowaniem USB.</translation>
+        <translation>Wymaga Elevated: skonfiguruj je w NectarLink › Ustawienia › Uprawnienia › Sterowanie z komputera lub podłącz telefon przez USB z włączonym debugowaniem USB.</translation>
     </message>
     <message>
         <source>On your phone, open NectarLink › Settings › Control from your PC and turn on the Accessibility service.</source>
@@ -6811,7 +6851,7 @@ Wymagania
         <location filename="../qml/MainWindow.qml" line="659"/>
         <location filename="../qml/MainWindow.qml" line="750"/>
         <source>Deck</source>
-        <translation>Panel</translation>
+        <translation>Deck</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="670"/>
@@ -6838,7 +6878,7 @@ Wymagania
         <location filename="../qml/MainWindow.qml" line="745"/>
         <location filename="../qml/MainWindow.qml" line="864"/>
         <source>Timeline</source>
-        <translation>Oś czasu</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="751"/>
@@ -6940,7 +6980,7 @@ Wymagania
     <message>
         <location filename="../qml/MainWindow.qml" line="1194"/>
         <source>%1 wants to view this PC&apos;s screen. Control needs Remote mouse, keyboard &amp; Deck in Settings.</source>
-        <translation>%1 chce wyświetlać ekran tego komputera. Sterowanie wymaga włączenia opcji Zdalna mysz, klawiatura i panel w ustawieniach.</translation>
+        <translation>%1 chce wyświetlać ekran tego komputera. Sterowanie wymaga włączenia opcji Zdalna mysz, klawiatura i Deck w ustawieniach.</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1213"/>
@@ -7599,6 +7639,16 @@ Wymagania
         <translation>Obróć telefon do poziomu</translation>
     </message>
     <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Enter fullscreen (F11)</source>
+        <translation>Włącz tryb pełnoekranowy (F11)</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Exit fullscreen (F11)</source>
+        <translation>Wyłącz tryb pełnoekranowy (F11)</translation>
+    </message>
+    <message>
         <location filename="../qml/MirrorWindow.qml" line="884"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>Ukryj pasek narzędzi (Ctrl+Shift+T)</translation>
@@ -7647,6 +7697,11 @@ Wymagania
         <location filename="../qml/MirrorWindow.qml" line="877"/>
         <source>Play the sound on the phone</source>
         <translation>Odtwarzaj dźwięk na telefonie</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1080"/>
+        <source>Back</source>
+        <translation>Wstecz</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="922"/>
@@ -7727,6 +7782,36 @@ Wymagania
         <location filename="../qml/MirrorWindow.qml" line="1118"/>
         <source>Try again</source>
         <translation>Spróbuj ponownie</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>More</source>
+        <translation>Więcej</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>Układ paska narzędzi</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>Pasek u góry</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>Pasek boczny</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Compact</source>
+        <translation>Kompaktowy</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar beside the picture</source>
+        <translation>Pasek narzędzi obok obrazu</translation>
     </message>
 </context>
 <context>
@@ -8674,8 +8759,8 @@ Wymagania
     <name>Photos</name>
     <message>
         <location filename="rust_strings.h" line="465"/>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in Downloads\Nectarlink.</source>
-        <translation>Nie udało się przenieść %1 z %2 elementów do %3. Znajdziesz je w Downloads\Nectarlink.</translation>
+        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
+        <translation>Nie udało się przenieść %1 z %2 elementów do %3. Znajdziesz je w %4.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="466"/>
@@ -8754,8 +8839,8 @@ Wymagania
     </message>
     <message>
         <location filename="rust_strings.h" line="481"/>
-        <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
-        <translation>Nie udało się skopiować zdjęcia. Znajdziesz je w Downloads\Nectarlink.</translation>
+        <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
+        <translation>Nie udało się skopiować zdjęcia. Znajdziesz je w %1.</translation>
     </message>
 </context>
 <context>
@@ -9057,6 +9142,54 @@ Wymagania
     </message>
 </context>
 <context>
+    <name>PictureViewer</name>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="105"/>
+        <source>Back to chat</source>
+        <translation>Wróć do czatu</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="135"/>
+        <source>%1 of %2</source>
+        <translation>%1 z %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="137"/>
+        <source>From %1</source>
+        <translation>Od: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="163"/>
+        <source>Copy</source>
+        <translation>Kopiuj</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="172"/>
+        <source>Open in app</source>
+        <translation>Otwórz w aplikacji</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="180"/>
+        <source>Save as…</source>
+        <translation>Zapisz jako…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="216"/>
+        <source>This picture can&apos;t be shown here. Open in app shows it.</source>
+        <translation>Tego zdjęcia nie da się tu pokazać. Otwórz w aplikacji, żeby je zobaczyć.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="229"/>
+        <source>Previous picture</source>
+        <translation>Poprzednie zdjęcie</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="241"/>
+        <source>Next picture</source>
+        <translation>Następne zdjęcie</translation>
+    </message>
+</context>
+<context>
     <name>PlayOnPhone</name>
     <message>
         <location filename="rust_strings.h" line="482"/>
@@ -9095,6 +9228,11 @@ Wymagania
         <location filename="rust_strings.h" line="488"/>
         <source>Connected to OBS.</source>
         <translation>Połączono z OBS.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="553"/>
+        <source>Files can&apos;t be saved in that folder. Choose another one.</source>
+        <translation>W tym folderze nie można zapisywać plików. Wybierz inny.</translation>
     </message>
 </context>
 <context>
@@ -9648,6 +9786,76 @@ Wymagania
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Copy</source>
+        <translation>Kopiuj</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Detailed log</source>
+        <translation>Szczegółowy dziennik</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Live</source>
+        <translation>Na żywo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Log</source>
+        <translation>Dziennik</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Logs more about the USB cable, the connection and calls&apos; sound, to find what went wrong. Names, numbers and messages are never logged.</source>
+        <translation>Zapisuje więcej o kablu USB, połączeniu i dźwięku rozmów, aby znaleźć przyczynę problemu. Nazwy, numery i wiadomości nigdy nie są zapisywane.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Nothing logged that matches.</source>
+        <translation>Brak pasujących wpisów.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Only lines with…</source>
+        <translation>Tylko wiersze z…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Open folder</source>
+        <translation>Otwórz folder</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Show only lines with</source>
+        <translation>Pokaż tylko wiersze z</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
+        <translation>Koniec dziennika tej aplikacji, na bieżąco. Wpisz słowo, aby zobaczyć tylko wiersze, które je zawierają, np. usb.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View the log</source>
+        <translation>Pokaż dziennik</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View</source>
+        <translation>Pokaż</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3789"/>
+        <source>Hide from screen sharing</source>
+        <translation>Ukrywaj podczas udostępniania ekranu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3790"/>
+        <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
+        <translation>Okna NectarLink, wyświetlane ekrany telefonu i okienka nie pojawiają się w udostępnianym ekranie ani na zrzutach ekranu.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="96"/>
         <source>Appearance</source>
         <translation>Wygląd</translation>
@@ -9987,6 +10195,16 @@ Wymagania
         <translation>Włączaj tylko dla zaufanego telefonu.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="278"/>
+        <source>Open links from this phone</source>
+        <translation>Otwieraj linki z tego telefonu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="325"/>
+        <source>Links sent from this phone open in your browser.</source>
+        <translation>Linki wysłane z tego telefonu otwierają się w przeglądarce.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="300"/>
         <source>Allow this phone to browse and download shared PC files over mobile data.</source>
         <translation>Zezwól temu telefonowi na przeglądanie i pobieranie udostępnionych plików komputera przez transmisję danych komórkowych.</translation>
@@ -10222,7 +10440,7 @@ Wymagania
         <location filename="../qml/pages/SettingsPage.qml" line="1298"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1301"/>
         <source>Nectar Island</source>
-        <translation>Wyspa Nectar</translation>
+        <translation>Nectar Island</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1299"/>
@@ -10243,7 +10461,7 @@ Wymagania
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1352"/>
         <source>Island triggers</source>
-        <translation>Kiedy pokazywać wyspę</translation>
+        <translation>Kiedy pokazywać Nectar Island</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1353"/>
@@ -10682,7 +10900,7 @@ Wymagania
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1438"/>
         <source>Island position</source>
-        <translation>Położenie wyspy</translation>
+        <translation>Położenie Nectar Island</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1439"/>
@@ -10697,7 +10915,7 @@ Wymagania
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1456"/>
         <source>Island look</source>
-        <translation>Wygląd wyspy</translation>
+        <translation>Wygląd Nectar Island</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1457"/>
@@ -10743,8 +10961,8 @@ Wymagania
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
-        <source>Gives the toolbar a strip of the window above or below the phone&apos;s picture, so it never covers the app. The window grows by its height.</source>
-        <translation>Daje paskowi narzędzi własny pas okna nad lub pod obrazem telefonu, więc nigdy nie zasłania aplikacji. Okno rośnie o jego wysokość.</translation>
+        <source>Gives the toolbar a strip of the window beside the phone&apos;s picture, so it never covers the app. The window grows to make room for it.</source>
+        <translation>Daje paskowi narzędzi własny pas okna obok obrazu telefonu, więc nigdy nie zasłania aplikacji. Okno rośnie, by zrobić mu miejsce.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1557"/>
@@ -11224,17 +11442,17 @@ Wymagania
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3216"/>
         <source>File shelf</source>
-        <translation>Półka na pliki</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3217"/>
         <source>Toggle screen-edge shelf.</source>
-        <translation>Pokazuj lub ukrywaj półkę przy krawędzi ekranu.</translation>
+        <translation>Pokazuj lub ukrywaj Shelf przy krawędzi ekranu.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3262"/>
         <source>Shelf shortcut</source>
-        <translation>Skrót półki</translation>
+        <translation>Skrót Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3287"/>
@@ -11294,7 +11512,7 @@ Wymagania
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3493"/>
         <source>For Deck tiles that run obs: commands. Turn on OBS&apos;s WebSocket server in Tools › WebSocket Server Settings.</source>
-        <translation>Dla kafelków panelu Deck, które wykonują polecenia obs:. Włącz serwer WebSocket w OBS, wybierając Narzędzia › Ustawienia serwera WebSocket.</translation>
+        <translation>Dla kafelków Deck, które wykonują polecenia obs:. Włącz serwer WebSocket w OBS, wybierając Narzędzia › Ustawienia serwera WebSocket.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3501"/>
@@ -11447,7 +11665,7 @@ Wymagania
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3764"/>
         <source>Cross-device timeline</source>
-        <translation>Oś czasu urządzeń</translation>
+        <translation>Timeline między urządzeniami</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3768"/>
@@ -11462,12 +11680,12 @@ Wymagania
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3780"/>
         <source>Clear the Timeline?</source>
-        <translation>Wyczyścić oś czasu?</translation>
+        <translation>Wyczyścić Timeline?</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3781"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
-        <translation>Usuwa wpisy osi czasu na tym komputerze. Pliki pozostają tam, gdzie zostały zapisane.</translation>
+        <translation>Usuwa wpisy Timeline na tym komputerze. Pliki pozostają tam, gdzie zostały zapisane.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3797"/>
@@ -11537,7 +11755,7 @@ Wymagania
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3900"/>
         <source>%1 records · kept with timeline</source>
-        <translation>Wpisy: %1 · przechowywane wraz z osią czasu</translation>
+        <translation>Wpisy: %1 · przechowywane razem z Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3908"/>
@@ -12038,7 +12256,7 @@ Wymagania
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4232"/>
         <source>The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.</source>
-        <translation>Najnowsza kompilacja udostępniana co kilka godzin, z najnowszymi poprawkami i funkcjami, a czasem także nowymi błędami. Po powrocie do kanału stabilnego ten komputer zachowa obecną kompilację, dopóki nie pojawi się nowsze wydanie.</translation>
+        <translation>Najnowsza kompilacja udostępniana co kilka godzin, z najnowszymi poprawkami i funkcjami, a czasem także nowymi błędami. Po powrocie do kanału Stable ten komputer zachowa obecną kompilację, dopóki nie pojawi się nowsze wydanie.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4233"/>
@@ -12053,12 +12271,12 @@ Wymagania
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4239"/>
         <source>Stable</source>
-        <translation>Stabilny</translation>
+        <translation>Stable</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4240"/>
         <source>Nightly</source>
-        <translation>Testowy</translation>
+        <translation>Nightly</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4505"/>
@@ -12124,7 +12342,7 @@ Wymagania
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4975"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
-        <translation>Usuwa historię schowka, oś czasu, historię powiadomień, wiadomości w pamięci podręcznej, miniatury zdjęć i historię transferów na tym komputerze. Sparowane urządzenia, ustawienia i pobrane pliki zostają zachowane.</translation>
+        <translation>Usuwa historię schowka, Timeline, historię powiadomień, wiadomości w pamięci podręcznej, miniatury zdjęć i historię transferów na tym komputerze. Sparowane urządzenia, ustawienia i pobrane pliki zostają zachowane.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4983"/>
@@ -12225,6 +12443,49 @@ Wymagania
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>Jeden kolor zmienia się na biały lub czarny, pasując do paska menu.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>Układ paska narzędzi</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>Pasek u góry</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>Pasek boczny</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Compact</source>
+        <translation>Kompaktowy</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
+        <translation>Pasek u góry pokazuje wszystkie przyciski w jednym rzędzie. Pasek boczny układa je wzdłuż lewej lub prawej krawędzi okna. Kompaktowy pokazuje najczęściej używane, a resztę chowa pod Więcej. Można to też zmienić prawym kliknięciem paska narzędzi.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="394"/>
+        <source>Save received files in</source>
+        <translation>Zapisuj odebrane pliki w</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3059"/>
+        <source>The folder you chose isn&apos;t available, so files are saved in %1 for now.</source>
+        <translation>Wybrany folder jest niedostępny, więc na razie pliki trafiają do %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3068"/>
+        <source>Reset to default</source>
+        <translation>Przywróć domyślny</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3076"/>
+        <source>Choose where received files are saved</source>
+        <translation>Wybierz, gdzie zapisywać odebrane pliki</translation>
     </message>
 </context>
 <context>
@@ -12529,7 +12790,7 @@ Wymagania
     <message>
         <location filename="../qml/ShelfWindow.qml" line="16"/>
         <source>NectarLink Shelf</source>
-        <translation>Półka NectarLink</translation>
+        <translation>NectarLink Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="53"/>
@@ -12559,7 +12820,7 @@ Wymagania
     <message>
         <location filename="../qml/ShelfWindow.qml" line="316"/>
         <source>Shelf</source>
-        <translation>Półka</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="325"/>
@@ -12569,12 +12830,12 @@ Wymagania
     <message>
         <location filename="../qml/ShelfWindow.qml" line="337"/>
         <source>Refresh Shelf</source>
-        <translation>Odśwież półkę</translation>
+        <translation>Odśwież Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="343"/>
         <source>Close Shelf</source>
-        <translation>Zamknij półkę</translation>
+        <translation>Zamknij Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="397"/>
@@ -12716,7 +12977,7 @@ Wymagania
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1282"/>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
-        <translation>Przesuń dowolną kartę w górę, aby wysłać ją na telefon, przeciągnij ją poza półkę, aby jej użyć, lub upuść tu pliki</translation>
+        <translation>Przesuń dowolną kartę w górę, aby wysłać ją na telefon, przeciągnij ją poza Shelf, aby jej użyć, lub upuść tu pliki</translation>
     </message>
 </context>
 <context>
@@ -12890,7 +13151,7 @@ Wymagania
     <message>
         <location filename="rust_strings.h" line="550"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
-        <translation>Nie udało się wyczyścić osi czasu. Spróbuj ponownie.</translation>
+        <translation>Nie udało się wyczyścić Timeline. Spróbuj ponownie.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="551"/>
@@ -12980,12 +13241,12 @@ Wymagania
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="171"/>
         <source>Search timeline</source>
-        <translation>Przeszukaj oś czasu</translation>
+        <translation>Przeszukaj Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="184"/>
         <source>Search timeline…</source>
-        <translation>Przeszukaj oś czasu…</translation>
+        <translation>Przeszukaj Timeline…</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="194"/>
@@ -13005,7 +13266,7 @@ Wymagania
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="345"/>
         <source>Clear timeline history? Saved files on disk are kept.</source>
-        <translation>Wyczyścić historię osi czasu? Pliki zapisane na dysku zostaną zachowane.</translation>
+        <translation>Wyczyścić historię Timeline? Pliki zapisane na dysku zostaną zachowane.</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="355"/>
@@ -13015,7 +13276,7 @@ Wymagania
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="362"/>
         <source>Clear timeline</source>
-        <translation>Wyczyść oś czasu</translation>
+        <translation>Wyczyść Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="400"/>
@@ -13070,7 +13331,7 @@ Wymagania
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="618"/>
         <source>Remove from timeline</source>
-        <translation>Usuń z osi czasu</translation>
+        <translation>Usuń z Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="655"/>
@@ -13245,8 +13506,8 @@ Wymagania
     <name>Transfers</name>
     <message>
         <location filename="rust_strings.h" line="555"/>
-        <source>Accept in NectarLink to save to Downloads\Nectarlink</source>
-        <translation>Zaakceptuj w NectarLink, aby zapisać w Downloads\Nectarlink</translation>
+        <source>Accept in NectarLink to save to %1</source>
+        <translation>Zaakceptuj w NectarLink, aby zapisać w %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="556"/>
@@ -13255,13 +13516,13 @@ Wymagania
     </message>
     <message>
         <location filename="rust_strings.h" line="557"/>
-        <source>From %1, opened from Downloads\Nectarlink</source>
-        <translation>Od %1, otwarto z Downloads\Nectarlink</translation>
+        <source>From %1, opened from %2</source>
+        <translation>Od %1, otwarto z %2</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="558"/>
-        <source>From %1, saved in Downloads\Nectarlink</source>
-        <translation>Od %1, zapisano w Downloads\Nectarlink</translation>
+        <source>From %1, saved in %2</source>
+        <translation>Od %1, zapisano w %2</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="559"/>
@@ -13287,6 +13548,11 @@ Wymagania
         <location filename="rust_strings.h" line="1"/>
         <source>Show in folder</source>
         <translation>Pokaż w folderze</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="609"/>
+        <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</source>
+        <translation>Folder wybrany na odebrane pliki jest niedostępny, więc trafiają do %1. Sprawdź Ustawienia › Pliki i synchronizacja.</translation>
     </message>
 </context>
 <context>
@@ -13337,12 +13603,12 @@ Wymagania
     <message>
         <location filename="rust_strings.h" line="570"/>
         <source>Nightly %1</source>
-        <translation>Wersja nocna %1</translation>
+        <translation>Nightly %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="571"/>
         <source>Nightly %1 (%2)</source>
-        <translation>Wersja nocna %1 (%2)</translation>
+        <translation>Nightly %1 (%2)</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="572"/>

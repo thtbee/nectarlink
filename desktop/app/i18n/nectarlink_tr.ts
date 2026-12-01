@@ -236,7 +236,7 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="22"/>
         <source>Files and Timeline</source>
-        <translation>Dosyalar ve Zaman Çizelgesi</translation>
+        <translation>Dosyalar ve Timeline</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="23"/>
@@ -765,7 +765,7 @@
     <message>
         <location filename="rust_strings.h" line="41"/>
         <source>Toggle Shelf</source>
-        <translation>Rafı aç/kapat</translation>
+        <translation>Shelf&apos;i aç/kapat</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="42"/>
@@ -1124,7 +1124,7 @@
     <message>
         <location filename="../qml/components/CallCard.qml" line="219"/>
         <source>Mute, speaker and keypad need Elevated on the phone (Android 12 or later).</source>
-        <translation>Sessize alma, hoparlör ve tuş takımı için telefonda Yükseltilmiş mod gerekir (Android 12 veya üzeri).</translation>
+        <translation>Sessize alma, hoparlör ve tuş takımı için telefonda Elevated gerekir (Android 12 veya üzeri).</translation>
     </message>
     <message>
         <location filename="../qml/components/CallCard.qml" line="242"/>
@@ -1198,6 +1198,11 @@
         <location filename="rust_strings.h" line="1"/>
         <source>Windows keeps NectarLink off the microphone. Turn on Settings › Privacy &amp; security › Microphone › Let desktop apps access your microphone, then try again.</source>
         <translation>Windows, NectarLink&apos;in mikrofona erişmesine izin vermiyor. Ayarlar › Gizlilik ve güvenlik › Mikrofon › Masaüstü uygulamalarının mikrofonunuza erişmesine izin ver seçeneğini açıp tekrar deneyin.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>macOS keeps NectarLink off the microphone. Turn on System Settings › Privacy &amp; Security › Microphone › NectarLink, then try again.</source>
+        <translation>macOS, NectarLink&apos;in mikrofona erişmesine izin vermiyor. Sistem Ayarları › Gizlilik ve Güvenlik › Mikrofon › NectarLink seçeneğini açıp tekrar deneyin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1"/>
@@ -1539,6 +1544,21 @@
         <source>Update NectarLink on the device to chat.</source>
         <translation>Sohbet etmek için cihazdaki NectarLink&apos;i güncelleyin.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="71"/>
+        <source>Saved %1.</source>
+        <translation>%1 kaydedildi.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="72"/>
+        <source>That file was moved or deleted.</source>
+        <translation>Bu dosya taşınmış ya da silinmiş.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="74"/>
+        <source>The file couldn&apos;t be saved there. Choose another folder.</source>
+        <translation>Dosya oraya kaydedilemedi. Başka bir klasör seç.</translation>
+    </message>
 </context>
 <context>
     <name>ChatAttachment</name>
@@ -1566,6 +1586,16 @@
         <location filename="../qml/components/ChatAttachment.qml" line="220"/>
         <source>Remove from chat</source>
         <translation>Sohbetten kaldır</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ChatAttachment.qml" line="127"/>
+        <source>Picture</source>
+        <translation>Resim</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ChatAttachment.qml" line="129"/>
+        <source>Video</source>
+        <translation>Video</translation>
     </message>
 </context>
 <context>
@@ -1684,6 +1714,11 @@
         <location filename="../qml/pages/ChatPage.qml" line="482"/>
         <source>Drop to send to %1</source>
         <translation>%1 cihazına göndermek için bırakın</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ChatPage.qml" line="486"/>
+        <source>Save picture as</source>
+        <translation>Resmi farklı kaydet</translation>
     </message>
 </context>
 <context>
@@ -1904,7 +1939,7 @@
     <message>
         <location filename="rust_strings.h" line="100"/>
         <source>Hide Shelf</source>
-        <translation>Rafı gizle</translation>
+        <translation>Shelf&apos;i gizle</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="101"/>
@@ -1959,7 +1994,7 @@
     <message>
         <location filename="rust_strings.h" line="111"/>
         <source>Open Shelf</source>
-        <translation>Rafı aç</translation>
+        <translation>Shelf&apos;i aç</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="112"/>
@@ -3789,12 +3824,12 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="561"/>
         <source>Needs Elevated</source>
-        <translation>Yükseltilmiş mod gerekli</translation>
+        <translation>Elevated gerekli</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="563"/>
         <source>Needs Assist</source>
-        <translation>Yardımcı mod gerekli</translation>
+        <translation>Assist gerekli</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="569"/>
@@ -4270,7 +4305,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="373"/>
         <source>Drop shelf</source>
-        <translation>Bırakma rafı</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="380"/>
@@ -4305,7 +4340,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="403"/>
         <source>Timeline</source>
-        <translation>Zaman Çizelgesi</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="410"/>
@@ -4315,7 +4350,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="411"/>
         <source>Top bar › Timeline</source>
-        <translation>Üst çubuk › Zaman çizelgesi</translation>
+        <translation>Üst çubuk › Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="418"/>
@@ -4447,6 +4482,11 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="286"/>
+        <source>Couldn&apos;t copy %1 of %2 file(s).</source>
+        <translation>%2 dosyadan %1 tanesi kopyalanamadı.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="286"/>
         <source>Couldn&apos;t read the folder on the phone. Check that it&apos;s connected.</source>
         <translation>Telefondaki klasör okunamadı. Telefonun bağlı olduğunu kontrol edin.</translation>
     </message>
@@ -4534,12 +4574,12 @@
     <message>
         <location filename="rust_strings.h" line="301"/>
         <source>Drop shelf</source>
-        <translation>Bırakma rafı</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="302"/>
         <source>Elevated and Assist modes</source>
-        <translation>Yükseltilmiş ve Yardımcı modlar</translation>
+        <translation>Elevated ve Assist modları</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="303"/>
@@ -4624,12 +4664,12 @@ Assist mode (Android Accessibility Service)
 - NectarLink never reads screen text or logs keystrokes through the Accessibility service.</source>
         <translation>NectarLink özelliklerinin çoğu, normal Android izinleriyle Standart modda çalışır. İsteğe bağlı iki mod daha derin sistem entegrasyonu sağlar:
 
-Yükseltilmiş mod (Kablosuz hata ayıklama veya root)
+Elevated modu (Kablosuz hata ayıklama veya root)
 - Telefon ekranını, Android yayınlama onay istemini her seferinde göstermeden yakalar.
 - Telefon uygulamalarını ayrı masaüstü pencerelerinde (sanal ekranlar) tek tek aktarır.
 - Ek sistem hızlı ayarlarını kontrol eder.
 
-Yardımcı mod (Android Erişilebilirlik Hizmeti)
+Assist modu (Android Erişilebilirlik Hizmeti)
 - Telefonunuzu bilgisayarınızdan kontrol ederken fare tıklamalarını, kaydırmayı ve dokunma hareketlerini iletir.
 - NectarLink, Erişilebilirlik hizmeti üzerinden asla ekran metnini okumaz veya tuş vuruşlarını kaydetmez.</translation>
     </message>
@@ -4660,8 +4700,8 @@ Nasıl çalışır
 
 Android&apos;de yetenek seviyeleri
 - Standart mod: Kurulumdan hemen sonra standart Android izinleriyle çalışır.
-- Yükseltilmiş mod (isteğe bağlı): Telefon uygulamalarını kendi pencerelerinde açmak, ekran yakalama istemi olmadan yansıtmak ve daha fazla telefon kontrolü için Kablosuz hata ayıklamayı (telefon uygulamasında bir kez ayarlanır) veya root&apos;u kullanır.
-- Yardımcı mod (isteğe bağlı): Android Erişilebilirlik hizmetini yalnızca Uzaktan giriş&apos;i etkinleştirdiğinizde, bilgisayarınızın faresi ve klavyesi telefonu kontrol edebilsin diye kullanır.</translation>
+- Elevated modu (isteğe bağlı): Telefon uygulamalarını kendi pencerelerinde açmak, ekran yakalama istemi olmadan yansıtmak ve daha fazla telefon kontrolü için Kablosuz hata ayıklamayı (telefon uygulamasında bir kez ayarlanır) veya root&apos;u kullanır.
+- Assist modu (isteğe bağlı): Android Erişilebilirlik hizmetini yalnızca Uzaktan giriş&apos;i etkinleştirdiğinizde, bilgisayarınızın faresi ve klavyesi telefonu kontrol edebilsin diye kullanır.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="315"/>
@@ -4677,7 +4717,7 @@ Android&apos;de yetenek seviyeleri
 - Bildirim Erişimi: Yalnızca telefon bildirimlerini, satır içi yanıtları ve bildirim tabanlı sohbet konuşmalarını bilgisayarınızda görmek istiyorsanız gerekir.
 - SMS ve Kişiler: Yalnızca bilgisayarınızda SMS/MMS mesajlarını okumak ve göndermek veya kişi adlarını aramak istiyorsanız gerekir.
 - Telefon ve Arama Kaydı: Yalnızca bilgisayarınızda gelen arama uyarılarını, arama geçmişini görmek veya arama yapmak istiyorsanız gerekir.
-- Medya ve Fotoğraflar: Yalnızca Fotoğraflar galerisini, Raf&apos;taki son fotoğrafı veya klasör eşitlemeyi istiyorsanız gerekir.
+- Medya ve Fotoğraflar: Yalnızca Fotoğraflar galerisini, Shelf&apos;teki son fotoğrafı veya klasör eşitlemeyi istiyorsanız gerekir.
 - Kamera ve Mikrofon: Yalnızca telefonunuzu web kamerası olarak aktarırken, Süreklilik Kamerası ile çekim yaparken veya sesli not kaydederken gerekir.</translation>
     </message>
     <message>
@@ -4748,7 +4788,7 @@ Android&apos;de yetenek seviyeleri
     <message>
         <location filename="rust_strings.h" line="329"/>
         <source>Timeline</source>
-        <translation>Zaman Çizelgesi</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="330"/>
@@ -4786,7 +4826,7 @@ Tüm kitaplığınızı önce kopyalamadan telefonunuzdaki son fotoğraflara, ka
 
 Nerede bulunur
 - Sol gezinme çubuğu › Fotoğraflar.
-- Raf kenar paneli (Ctrl+Alt+S) › Son fotoğraf ve ekran görüntüsü.
+- Shelf kenar paneli (Ctrl+Alt+S) › Son fotoğraf ve ekran görüntüsü.
 
 Neler gerekir
 - Android telefonunuzda Fotoğraflar ve Medya izninin verilmiş olması.</translation>
@@ -4810,7 +4850,7 @@ Nerede bulunur
 - Komut Paleti.
 
 Neler gerekir
-- Ses düzeyi, el feneri ve Telefonumu Bul Standart modda çalışır; Rahatsız Etmeyin için Rahatsız Etmeyin erişimi gerekir; Wi-Fi ve Bluetooth anahtarları yeni Android sürümlerinde Yükseltilmiş modu kullanır.</translation>
+- Ses düzeyi, el feneri ve Telefonumu Bul Standart modda çalışır; Rahatsız Etmeyin için Rahatsız Etmeyin erişimi gerekir; Wi-Fi ve Bluetooth anahtarları yeni Android sürümlerinde Elevated modunu kullanır.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="336"/>
@@ -4890,7 +4930,7 @@ Nerede bulunur
 - Komut Paleti › Bilgisayar klavyesiyle telefona yaz.
 
 Neler gerekir
-- Telefonunuzda Yardımcı mod (Erişilebilirlik hizmeti), NectarLink giriş yöntemi veya Yükseltilmiş mod.</translation>
+- Telefonunuzda Assist modu (Erişilebilirlik hizmeti), NectarLink giriş yöntemi veya Elevated modu.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="340"/>
@@ -5058,12 +5098,12 @@ Where to find it
 What it needs
 - Paired phone; Photos permission on your phone for the latest photo and screenshot tiles.</source>
         <translation>Ne yapar
-Monitörünüzün kenarında telefonunuzun son fotoğrafını, son ekran görüntüsünü, son pano öğelerini ve son alınan dosyaları gösteren hafif, kayarak açılan bir panel açar. Öğeleri herhangi bir uygulamaya sürükleyin veya telefonunuza göndermek için dosyaları Raf&apos;a bırakın.
+Monitörünüzün kenarında telefonunuzun son fotoğrafını, son ekran görüntüsünü, son pano öğelerini ve son alınan dosyaları gösteren hafif, kayarak açılan bir panel açar. Öğeleri herhangi bir uygulamaya sürükleyin veya telefonunuza göndermek için dosyaları Shelf&apos;e bırakın.
 
 Nerede bulunur
 - Genel kısayol tuşu Ctrl+Alt+S.
-- Komut Paleti › Rafı aç.
-- Kısayol tuşunu değiştirmek için Ayarlar › Kısayollar ve Kurallar › Dosya rafı.
+- Komut Paleti › Shelf&apos;i aç.
+- Kısayol tuşunu değiştirmek için Ayarlar › Kısayollar ve Kurallar › Shelf.
 
 Neler gerekir
 - Eşleştirilmiş telefon; son fotoğraf ve ekran görüntüsü kutucukları için telefonunuzda Fotoğraflar izni.</translation>
@@ -5083,8 +5123,8 @@ What it needs
 Telefonunuz ve bilgisayarınız arasında paylaşılan dosyaların, fotoğrafların, pano öğelerinin, aramaların, mesajların ve ses kayıtlarının tek bir yerde, aranabilir ve kronolojik bir akışını sunar.
 
 Nerede bulunur
-- Üst çubuk › Zaman Çizelgesi.
-- Ana Sayfa › Zaman Çizelgesi.
+- Üst çubuk › Timeline.
+- Ana Sayfa › Timeline.
 
 Neler gerekir
 - Tüm eşleştirilmiş cihazlar için otomatik çalışır; saklama süresi Ayarlar › Depolama ve Gizlilik bölümünden ayarlanabilir.</translation>
@@ -5190,7 +5230,7 @@ Nerede bulunur
 
 Neler gerekir
 - Bilgisayardan telefona otomatik pano gönderimi, telefonunuz bağlı olduğu sürece çalışır.
-- Android 10+ sürümlerinde telefondan bilgisayara arka planda pano eşitleme; bildirimleri, NectarLink hızlı ayar kutucuğunu veya Yükseltilmiş modu kullanır.</translation>
+- Android 10+ sürümlerinde telefondan bilgisayara arka planda pano eşitleme; bildirimleri, NectarLink hızlı ayar kutucuğunu veya Elevated modunu kullanır.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="354"/>
@@ -5213,7 +5253,7 @@ Nerede bulunur
 
 Neler gerekir
 - Android telefonunuzda Telefon, Arama Kaydı ve Kişiler izinleri.
-- Arama sesi telefonunuzda (veya telefonunuzla eşleştirilmiş bir kulaklıkta) kalır; Android 12+ sürümlerinde Yükseltilmiş mod sessize alma, hoparlör, bekletme ve tuş takımı kontrollerini açar.</translation>
+- Arama sesi telefonunuzda (veya telefonunuzla eşleştirilmiş bir kulaklıkta) kalır; Android 12+ sürümlerinde Elevated modu sessize alma, hoparlör, bekletme ve tuş takımı kontrollerini açar.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="355"/>
@@ -5302,8 +5342,8 @@ Nerede bulunur
 
 Neler gerekir
 - Standart mod, Android&apos;in ekran yakalama isteminde Şimdi başlat&apos;a dokunmanızın ardından tüm telefon ekranını yansıtır.
-- Yükseltilmiş mod (Kablosuz hata ayıklama veya root) istemi atlar ve ayrı uygulama pencerelerini açar.
-- Yardımcı mod veya Yükseltilmiş mod, yansıtılan pencerede tıklamanızı, kaydırmanızı ve yazmanızı sağlar.</translation>
+- Elevated modu (Kablosuz hata ayıklama veya root) istemi atlar ve ayrı uygulama pencerelerini açar.
+- Assist modu veya Elevated modu, yansıtılan pencerede tıklamanızı, kaydırmanızı ve yazmanızı sağlar.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="359"/>
@@ -5815,7 +5855,7 @@ Neler gerekir
         <location filename="../qml/pages/HomePage.qml" line="2576"/>
         <location filename="../qml/pages/HomePage.qml" line="3399"/>
         <source>Timeline</source>
-        <translation>Zaman Çizelgesi</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1607"/>
@@ -6639,12 +6679,12 @@ Neler gerekir
     <message>
         <location filename="../qml/components/LockChip.qml" line="15"/>
         <source>Elevated</source>
-        <translation>Yükseltilmiş</translation>
+        <translation>Elevated</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="15"/>
         <source>Assist</source>
-        <translation>Yardımcı</translation>
+        <translation>Assist</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="17"/>
@@ -6828,7 +6868,7 @@ Neler gerekir
         <location filename="../qml/MainWindow.qml" line="745"/>
         <location filename="../qml/MainWindow.qml" line="864"/>
         <source>Timeline</source>
-        <translation>Zaman Çizelgesi</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="751"/>
@@ -7585,6 +7625,16 @@ Neler gerekir
         <translation>Telefonu yataya çevir</translation>
     </message>
     <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Enter fullscreen (F11)</source>
+        <translation>Tam ekrana geç (F11)</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Exit fullscreen (F11)</source>
+        <translation>Tam ekrandan çık (F11)</translation>
+    </message>
+    <message>
         <location filename="../qml/MirrorWindow.qml" line="884"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>Araç çubuğunu gizle (Ctrl+Shift+T)</translation>
@@ -7633,6 +7683,11 @@ Neler gerekir
         <location filename="../qml/MirrorWindow.qml" line="877"/>
         <source>Play the sound on the phone</source>
         <translation>Sesi telefonda çal</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1080"/>
+        <source>Back</source>
+        <translation>Geri</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="922"/>
@@ -7713,6 +7768,36 @@ Neler gerekir
         <location filename="../qml/MirrorWindow.qml" line="1118"/>
         <source>Try again</source>
         <translation>Tekrar dene</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>More</source>
+        <translation>Daha fazla</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>Araç çubuğu düzeni</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>Üst çubuk</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>Kenar çubuğu</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Compact</source>
+        <translation>Kompakt</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar beside the picture</source>
+        <translation>Araç çubuğu görüntünün yanında</translation>
     </message>
 </context>
 <context>
@@ -8658,8 +8743,8 @@ Neler gerekir
     <name>Photos</name>
     <message>
         <location filename="rust_strings.h" line="465"/>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in Downloads\Nectarlink.</source>
-        <translation>%2 öğeden %1 tanesi %3 konumuna taşınamadı. Downloads\Nectarlink klasöründeler.</translation>
+        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
+        <translation>%2 öğeden %1 tanesi %3 konumuna taşınamadı. %4 klasöründeler.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="466"/>
@@ -8738,8 +8823,8 @@ Neler gerekir
     </message>
     <message>
         <location filename="rust_strings.h" line="481"/>
-        <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
-        <translation>Fotoğraf kopyalanamadı. İndirilenler\Nectarlink klasöründe.</translation>
+        <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
+        <translation>Fotoğraf kopyalanamadı. %1 klasöründe.</translation>
     </message>
 </context>
 <context>
@@ -9041,6 +9126,54 @@ Neler gerekir
     </message>
 </context>
 <context>
+    <name>PictureViewer</name>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="105"/>
+        <source>Back to chat</source>
+        <translation>Sohbete dön</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="135"/>
+        <source>%1 of %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="137"/>
+        <source>From %1</source>
+        <translation>Gönderen: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="163"/>
+        <source>Copy</source>
+        <translation>Kopyala</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="172"/>
+        <source>Open in app</source>
+        <translation>Uygulamada aç</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="180"/>
+        <source>Save as…</source>
+        <translation>Farklı kaydet…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="216"/>
+        <source>This picture can&apos;t be shown here. Open in app shows it.</source>
+        <translation>Bu resim burada gösterilemiyor. Görmek için Uygulamada aç’ı kullan.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="229"/>
+        <source>Previous picture</source>
+        <translation>Önceki resim</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="241"/>
+        <source>Next picture</source>
+        <translation>Sonraki resim</translation>
+    </message>
+</context>
+<context>
     <name>PlayOnPhone</name>
     <message>
         <location filename="rust_strings.h" line="482"/>
@@ -9079,6 +9212,11 @@ Neler gerekir
         <location filename="rust_strings.h" line="488"/>
         <source>Connected to OBS.</source>
         <translation>OBS&apos;ye bağlanıldı.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="553"/>
+        <source>Files can&apos;t be saved in that folder. Choose another one.</source>
+        <translation>Bu klasöre dosya kaydedilemiyor. Başka bir klasör seç.</translation>
     </message>
 </context>
 <context>
@@ -9632,6 +9770,76 @@ Neler gerekir
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Copy</source>
+        <translation>Kopyala</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Detailed log</source>
+        <translation>Ayrıntılı günlük</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Live</source>
+        <translation>Canlı</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Log</source>
+        <translation>Günlük</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Logs more about the USB cable, the connection and calls&apos; sound, to find what went wrong. Names, numbers and messages are never logged.</source>
+        <translation>Neyin ters gittiğini bulmak için USB kablosu, bağlantı ve aramaların sesi hakkında daha fazlasını kaydeder. Adlar, numaralar ve mesajlar asla kaydedilmez.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Nothing logged that matches.</source>
+        <translation>Eşleşen kayıt yok.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Only lines with…</source>
+        <translation>Yalnızca şunu içeren satırlar…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Open folder</source>
+        <translation>Klasörü aç</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Show only lines with</source>
+        <translation>Yalnızca şunu içeren satırları göster</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
+        <translation>Bu uygulamanın günlüğünün sonu, canlı olarak. Yalnızca o kelimeyi içeren satırları görmek için bir kelime yazın, örneğin usb.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View the log</source>
+        <translation>Günlüğü görüntüle</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View</source>
+        <translation>Görüntüle</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3789"/>
+        <source>Hide from screen sharing</source>
+        <translation>Ekran paylaşımında gizle</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3790"/>
+        <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
+        <translation>NectarLink pencereleri, yansıtılan ekranlar ve açılır pencereler ekran paylaşımlarında ve ekran görüntülerinde görünmez.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="96"/>
         <source>Appearance</source>
         <translation>Görünüm</translation>
@@ -9969,6 +10177,16 @@ Neler gerekir
         <location filename="../qml/pages/SettingsPage.qml" line="299"/>
         <source>Only enable for a phone you trust.</source>
         <translation>Yalnızca güvendiğiniz bir telefon için etkinleştirin.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="278"/>
+        <source>Open links from this phone</source>
+        <translation>Bu telefondan gelen bağlantıları aç</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="325"/>
+        <source>Links sent from this phone open in your browser.</source>
+        <translation>Bu telefondan gönderilen bağlantılar tarayıcınızda açılır.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="300"/>
@@ -10727,8 +10945,8 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
-        <source>Gives the toolbar a strip of the window above or below the phone&apos;s picture, so it never covers the app. The window grows by its height.</source>
-        <translation>Araç çubuğuna telefonun görüntüsünün üstünde ya da altında kendi şeridini verir, böylece uygulamayı hiç örtmez. Pencere bu yükseklik kadar büyür.</translation>
+        <source>Gives the toolbar a strip of the window beside the phone&apos;s picture, so it never covers the app. The window grows to make room for it.</source>
+        <translation>Araç çubuğuna telefonun görüntüsünün yanında kendi şeridini verir, böylece uygulamayı hiç örtmez. Pencere ona yer açmak için büyür.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1557"/>
@@ -11208,17 +11426,17 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3216"/>
         <source>File shelf</source>
-        <translation>Dosya rafı</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3217"/>
         <source>Toggle screen-edge shelf.</source>
-        <translation>Ekran kenarındaki rafı aç/kapat.</translation>
+        <translation>Ekran kenarındaki Shelf&apos;i aç/kapat.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3262"/>
         <source>Shelf shortcut</source>
-        <translation>Raf kısayolu</translation>
+        <translation>Shelf kısayolu</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3287"/>
@@ -11431,7 +11649,7 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3764"/>
         <source>Cross-device timeline</source>
-        <translation>Cihazlar arası zaman çizelgesi</translation>
+        <translation>Cihazlar arası Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3768"/>
@@ -11446,12 +11664,12 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3780"/>
         <source>Clear the Timeline?</source>
-        <translation>Zaman Çizelgesi temizlensin mi?</translation>
+        <translation>Timeline temizlensin mi?</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3781"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
-        <translation>Bu bilgisayardaki Zaman Çizelgesi kayıtlarını siler. Dosyalar kaydedildikleri yerde kalır.</translation>
+        <translation>Bu bilgisayardaki Timeline kayıtlarını siler. Dosyalar kaydedildikleri yerde kalır.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3797"/>
@@ -11521,7 +11739,7 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3900"/>
         <source>%1 records · kept with timeline</source>
-        <translation>%1 kayıt · zaman çizelgesiyle birlikte saklanır</translation>
+        <translation>%1 kayıt · Timeline ile birlikte saklanır</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3908"/>
@@ -12022,7 +12240,7 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4232"/>
         <source>The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.</source>
-        <translation>Birkaç saatte bir çıkan en yeni derleme: en son düzeltmeler ve özellikler, bazen de yeni hatalar. Kararlı&apos;ya dönünce bu bilgisayar, bir sonraki sürüm daha yeni olana kadar derlemesini korur.</translation>
+        <translation>Birkaç saatte bir çıkan en yeni derleme: en son düzeltmeler ve özellikler, bazen de yeni hatalar. Stable&apos;a dönünce bu bilgisayar, bir sonraki sürüm daha yeni olana kadar derlemesini korur.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4233"/>
@@ -12037,7 +12255,7 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4239"/>
         <source>Stable</source>
-        <translation>Kararlı</translation>
+        <translation>Stable</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4240"/>
@@ -12108,7 +12326,7 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4975"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
-        <translation>Bu bilgisayardaki pano geçmişini, Zaman Çizelgesi&apos;ni, bildirim geçmişini, önbellekteki mesajları, fotoğraf küçük resimlerini ve aktarım geçmişini siler. Eşleştirilmiş cihazlar, ayarlar ve indirilen dosyalar korunur.</translation>
+        <translation>Bu bilgisayardaki pano geçmişini, Timeline&apos;ı, bildirim geçmişini, önbellekteki mesajları, fotoğraf küçük resimlerini ve aktarım geçmişini siler. Eşleştirilmiş cihazlar, ayarlar ve indirilen dosyalar korunur.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4983"/>
@@ -12209,6 +12427,49 @@ Neler gerekir
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>Tek renk, menü çubuğuna uyacak şekilde beyaz ya da siyah olur.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>Araç çubuğu düzeni</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>Üst çubuk</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>Kenar çubuğu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Compact</source>
+        <translation>Kompakt</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
+        <translation>Üst çubuk tüm düğmeleri tek sırada gösterir. Kenar çubuğu onları pencerenin sol ya da sağ kenarı boyunca dizer. Kompakt en çok kullanılanları gösterir, kalanını Daha fazla altında tutar. Araç çubuğuna sağ tıklayarak da değiştirebilirsiniz.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="394"/>
+        <source>Save received files in</source>
+        <translation>Alınan dosyaları kaydetme yeri</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3059"/>
+        <source>The folder you chose isn&apos;t available, so files are saved in %1 for now.</source>
+        <translation>Seçtiğin klasör kullanılamıyor, bu yüzden dosyalar şimdilik %1 klasörüne kaydediliyor.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3068"/>
+        <source>Reset to default</source>
+        <translation>Varsayılana dön</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3076"/>
+        <source>Choose where received files are saved</source>
+        <translation>Alınan dosyaların kaydedileceği yeri seç</translation>
     </message>
 </context>
 <context>
@@ -12513,7 +12774,7 @@ Neler gerekir
     <message>
         <location filename="../qml/ShelfWindow.qml" line="16"/>
         <source>NectarLink Shelf</source>
-        <translation>NectarLink Rafı</translation>
+        <translation>NectarLink Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="53"/>
@@ -12543,7 +12804,7 @@ Neler gerekir
     <message>
         <location filename="../qml/ShelfWindow.qml" line="316"/>
         <source>Shelf</source>
-        <translation>Raf</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="325"/>
@@ -12553,12 +12814,12 @@ Neler gerekir
     <message>
         <location filename="../qml/ShelfWindow.qml" line="337"/>
         <source>Refresh Shelf</source>
-        <translation>Rafı yenile</translation>
+        <translation>Shelf&apos;i yenile</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="343"/>
         <source>Close Shelf</source>
-        <translation>Rafı kapat</translation>
+        <translation>Shelf&apos;i kapat</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="397"/>
@@ -12870,7 +13131,7 @@ Neler gerekir
     <message>
         <location filename="rust_strings.h" line="550"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
-        <translation>Zaman Çizelgesi temizlenemedi. Tekrar deneyin.</translation>
+        <translation>Timeline temizlenemedi. Tekrar deneyin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="551"/>
@@ -12960,12 +13221,12 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="171"/>
         <source>Search timeline</source>
-        <translation>Zaman çizelgesinde ara</translation>
+        <translation>Timeline&apos;da ara</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="184"/>
         <source>Search timeline…</source>
-        <translation>Zaman çizelgesinde ara…</translation>
+        <translation>Timeline&apos;da ara…</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="194"/>
@@ -12985,7 +13246,7 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="345"/>
         <source>Clear timeline history? Saved files on disk are kept.</source>
-        <translation>Zaman çizelgesi geçmişi temizlensin mi? Diskte kayıtlı dosyalar korunur.</translation>
+        <translation>Timeline geçmişi temizlensin mi? Diskte kayıtlı dosyalar korunur.</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="355"/>
@@ -12995,7 +13256,7 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="362"/>
         <source>Clear timeline</source>
-        <translation>Zaman çizelgesini temizle</translation>
+        <translation>Timeline&apos;ı temizle</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="400"/>
@@ -13050,7 +13311,7 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="618"/>
         <source>Remove from timeline</source>
-        <translation>Zaman çizelgesinden kaldır</translation>
+        <translation>Timeline&apos;dan kaldır</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="655"/>
@@ -13225,8 +13486,8 @@ Neler gerekir
     <name>Transfers</name>
     <message>
         <location filename="rust_strings.h" line="555"/>
-        <source>Accept in NectarLink to save to Downloads\Nectarlink</source>
-        <translation>İndirilenler\Nectarlink klasörüne kaydetmek için NectarLink&apos;te kabul edin</translation>
+        <source>Accept in NectarLink to save to %1</source>
+        <translation>%1 klasörüne kaydetmek için NectarLink&apos;te kabul edin</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="556"/>
@@ -13235,13 +13496,13 @@ Neler gerekir
     </message>
     <message>
         <location filename="rust_strings.h" line="557"/>
-        <source>From %1, opened from Downloads\Nectarlink</source>
-        <translation>Kaynak: %1, İndirilenler\Nectarlink klasöründen açıldı</translation>
+        <source>From %1, opened from %2</source>
+        <translation>Kaynak: %1, %2 klasöründen açıldı</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="558"/>
-        <source>From %1, saved in Downloads\Nectarlink</source>
-        <translation>Kaynak: %1, İndirilenler\Nectarlink klasörüne kaydedildi</translation>
+        <source>From %1, saved in %2</source>
+        <translation>Kaynak: %1, %2 klasörüne kaydedildi</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="559"/>
@@ -13267,6 +13528,11 @@ Neler gerekir
         <location filename="rust_strings.h" line="1"/>
         <source>Show in folder</source>
         <translation>Klasörde göster</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="609"/>
+        <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</source>
+        <translation>Alınan dosyalar için seçilen klasör kullanılamıyor, bu yüzden %1 klasörüne kaydediliyor. Ayarlar › Dosyalar ve Eşitleme bölümüne bak.</translation>
     </message>
 </context>
 <context>

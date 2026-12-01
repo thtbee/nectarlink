@@ -357,6 +357,8 @@ pub const DEVICE_TOGGLES: &[(&str, bool)] = &[
     // Taking that device's clipboard here, with `clipboard` on too (#453).
     ("clipboard_receive", true),
     ("files", true),
+    // Opening the web links that device sends (`link.open`) in this device's browser.
+    ("links", true),
     ("media", true),
     ("photos", true),
     ("recordings", true),

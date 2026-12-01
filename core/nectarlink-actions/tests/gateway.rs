@@ -23,6 +23,8 @@ struct FakeHost {
     asked: Mutex<Vec<ConfirmRequest>>,
     /// Never answers (the user walked away).
     silent: bool,
+    /// Answers only after this long.
+    delay: Duration,
 }
 
 impl ActionHost for FakeHost {
@@ -32,7 +34,11 @@ impl ActionHost for FakeHost {
             return Box::pin(std::future::pending());
         }
         let answer = self.answers.lock().unwrap().pop().unwrap_or(Decision::Deny);
-        Box::pin(async move { answer })
+        let delay = self.delay;
+        Box::pin(async move {
+            tokio::time::sleep(delay).await;
+            answer
+        })
     }
     fn notifications(&self) -> Vec<(DeviceId, Notification)> {
         Vec::new()
@@ -214,6 +220,33 @@ async fn an_unanswered_request_can_be_picked_up_only_with_the_same_arguments() {
     assert_eq!(err.code, Code::ConfirmationPending);
     assert_eq!(s.host.asked.lock().unwrap().len(), 1, "asked once");
     let _ = Duration::ZERO;
+}
+
+#[tokio::test(start_paused = true)]
+async fn one_approval_runs_the_action_once_however_many_requests_carry_it() {
+    use nectarlink_actions::gateway::CONFIRM_WAIT;
+    // The user answers after the first request has stopped waiting, while
+    // several requests carrying its confirmation wait together.
+    let host = FakeHost {
+        answers: Mutex::new(vec![Decision::Allow]),
+        delay: CONFIRM_WAIT + CONFIRM_WAIT / 2,
+        ..Default::default()
+    };
+    let s = setup(host, &[(Scope::Messages, Access::Write)]);
+    let err = s.gw.invoke(&s.caller, "t.always", json!({ "body": "hi" })).await.unwrap_err();
+    assert_eq!(err.code, Code::ConfirmationPending);
+    let id = err.details.unwrap()["confirmation_id"].as_str().unwrap().to_owned();
+    let args = json!({ "body": "hi", "confirmation_id": id });
+    let (a, b, c) = tokio::join!(
+        s.gw.invoke(&s.caller, "t.always", args.clone()),
+        s.gw.invoke(&s.caller, "t.always", args.clone()),
+        s.gw.invoke(&s.caller, "t.always", args.clone()),
+    );
+    let results = [a, b, c];
+    assert_eq!(results.iter().filter(|r| r.is_ok()).count(), 1, "one approval, one run");
+    for r in results.iter().filter_map(|r| r.as_ref().err()) {
+        assert_eq!(r.code, Code::NotFound);
+    }
 }
 
 #[tokio::test]

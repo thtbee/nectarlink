@@ -603,10 +603,10 @@
     <string name="webcam_offline_hint">Conecte %1$s à mesma rede para começar a transmitir a câmera.</string>
 
     <!-- Timeline -->
-    <string name="timeline_title">Linha do tempo</string>
+    <string name="timeline_title">Timeline</string>
     <string name="timeline_subtitle">Arquivos, itens copiados, links, fotos e sessões compartilhados com seus PCs.</string>
-    <string name="timeline_search">Buscar na Linha do tempo</string>
-    <string name="timeline_empty">Nada na sua Linha do tempo ainda.</string>
+    <string name="timeline_search">Buscar na Timeline</string>
+    <string name="timeline_empty">Nada na sua Timeline ainda.</string>
     <string name="timeline_no_match">Nada encontrado para “%1$s”.</string>
     <string name="timeline_filter_all">Tudo</string>
     <string name="timeline_filter_files">Arquivos</string>
@@ -640,18 +640,18 @@
         <item quantity="one">%1$d item salvo</item>
         <item quantity="other">%1$d itens salvos</item>
     </plurals>
-    <string name="data_timeline_title">Linha do tempo</string>
+    <string name="data_timeline_title">Timeline</string>
     <string name="data_timeline_subtitle">Arquivos, itens copiados, links, fotos, gravações e sessões · até 5.000 itens</string>
     <string name="data_messages_title">Cache de mensagens</string>
     <string name="data_messages_subtitle">SMS e notificações de conversa são lidos do Android em tempo real; os arquivos temporários de MMS ficam guardados por até 5 minutos (os PCs guardam as conversas em cache por 90 dias)</string>
     <string name="data_photos_title">Miniaturas de fotos e cache da câmera</string>
     <string name="data_photos_subtitle">As fotos são lidas direto do MediaStore quando necessário; as capturas temporárias da Câmera de Continuidade ficam guardadas por até 24 horas</string>
     <string name="data_received_files_title">Histórico de arquivos recebidos</string>
-    <string name="data_received_files_subtitle">Registro de transferências guardado com a Linha do tempo (os arquivos salvos em Downloads nunca são apagados)</string>
-    <string name="data_clear_everything_hint">Apaga o histórico da área de transferência, a Linha do tempo, os registros de transferência e os caches. Os PCs pareados e as configurações são mantidos.</string>
+    <string name="data_received_files_subtitle">Registro de transferências guardado com a Timeline (os arquivos salvos em Downloads nunca são apagados)</string>
+    <string name="data_clear_everything_hint">Apaga o histórico da área de transferência, a Timeline, os registros de transferência e os caches. Os PCs pareados e as configurações são mantidos.</string>
     <string name="data_clear_everything_button">Limpar tudo…</string>
     <string name="data_clear_everything_dialog_title">Limpar todos os dados locais?</string>
-    <string name="data_clear_everything_dialog_body">Apaga o histórico da área de transferência, a Linha do tempo, os registros de arquivos recebidos e os caches deste celular. Os PCs pareados e as configurações são mantidos.</string>
+    <string name="data_clear_everything_dialog_body">Apaga o histórico da área de transferência, a Timeline, os registros de arquivos recebidos e os caches deste celular. Os PCs pareados e as configurações são mantidos.</string>
     <string name="data_clear_everything_confirm">Limpar tudo</string>
     <string name="data_cleared_everything_toast">Todos os dados locais foram apagados deste celular.</string>
 
@@ -1156,7 +1156,7 @@
     <string name="guide_files_need_1">PC pareado (se estiver desconectado, os arquivos aguardam na fila de envios por até 7 dias).</string>
     <string name="guide_files_phone_1">Na tela Início, toque em Enviar arquivos ou Enviar uma pasta no cartão do PC pareado.</string>
     <string name="guide_files_phone_2">Pause, retome ou cancele transferências no cartão Transferências da tela Início.</string>
-    <string name="guide_files_pc_1">Arraste arquivos para a janela do NectarLink ou para a Ilha Nectar, no topo da tela do PC.</string>
+    <string name="guide_files_pc_1">Arraste arquivos para a janela do NectarLink ou para a Nectar Island, no topo da tela do PC.</string>
     <string name="guide_files_opt_1">Enviar arquivos / Enviar uma pasta: transfere arquivos individuais ou pastas inteiras com seu conteúdo.</string>
     <string name="guide_files_opt_2">Pausar / Retomar: continua transferências interrompidas sem reenviar os dados que já chegaram.</string>
     <string name="guide_files_privacy">Os arquivos são transferidos por QUIC com TLS 1.3 e verificação de integridade BLAKE3 e salvos em Download/Nectarlink.</string>
@@ -1228,14 +1228,14 @@
     <string name="guide_photos_limits">No Android 14 ou posterior, o acesso parcial mostra somente as fotos que você selecionou.</string>
 
     <!-- 13. Timeline -->
-    <string name="guide_timeline_title">Linha do tempo</string>
+    <string name="guide_timeline_title">Timeline</string>
     <string name="guide_timeline_summary">Pesquise o histórico local de arquivos, itens copiados, links, fotos, gravações e sessões compartilhados com seus PCs.</string>
-    <string name="guide_timeline_where">Início › Linha do tempo (e Configurações › Recursos e dados › Dados e armazenamento)</string>
+    <string name="guide_timeline_where">Início › Timeline (e Configurações › Recursos e dados › Dados e armazenamento)</string>
     <string name="guide_timeline_needs">Nenhuma permissão extra</string>
-    <string name="guide_timeline_need_1">É preciso compartilhar pelo menos um item para o cartão Linha do tempo aparecer na tela Início.</string>
-    <string name="guide_timeline_phone_1">Toque em Linha do tempo na tela Início para buscar, filtrar por tipo ou tocar em Enviar de novo em itens anteriores.</string>
-    <string name="guide_timeline_pc_1">Abra Linha do tempo no PC para buscar o histórico de atividades.</string>
-    <string name="guide_timeline_opt_1">Manter itens da Linha do tempo (30 dias, 90 dias, 1 ano, Sem limite): defina o período em Configurações › Recursos e dados › Dados e armazenamento.</string>
+    <string name="guide_timeline_need_1">É preciso compartilhar pelo menos um item para o cartão Timeline aparecer na tela Início.</string>
+    <string name="guide_timeline_phone_1">Toque em Timeline na tela Início para buscar, filtrar por tipo ou tocar em Enviar de novo em itens anteriores.</string>
+    <string name="guide_timeline_pc_1">Abra a Timeline no PC para buscar o histórico de atividades.</string>
+    <string name="guide_timeline_opt_1">Manter itens da Timeline (30 dias, 90 dias, 1 ano, Sem limite): defina o período em Configurações › Recursos e dados › Dados e armazenamento.</string>
     <string name="guide_timeline_privacy">Os dados ficam somente em um banco de dados SQLite local neste dispositivo.</string>
     <string name="guide_timeline_limits">Armazena até 5.000 itens localmente.</string>
 
@@ -1310,7 +1310,7 @@
     <string name="guide_recorder_need_1">Permissão do microfone no Android e um PC pareado.</string>
     <string name="guide_recorder_phone_1">Na tela Início, toque em Gravar no cartão do PC pareado e depois em Iniciar gravação.</string>
     <string name="guide_recorder_phone_2">Toque em Adicionar marcador para marcar um momento. Ao terminar, a gravação é enviada ou colocada na fila.</string>
-    <string name="guide_recorder_pc_1">As gravações concluídas chegam à pasta Downloads do PC e à Linha do tempo.</string>
+    <string name="guide_recorder_pc_1">As gravações concluídas chegam à pasta Downloads do PC e à Timeline.</string>
     <string name="guide_recorder_opt_1">Adicionar marcador / Enviar de novo / Excluir: gerencie marcadores e gravações salvas.</string>
     <string name="guide_recorder_privacy">O microfone só é usado durante a gravação. O arquivo fica no armazenamento privado até ser enviado.</string>
     <string name="guide_recorder_limits">As gravações feitas sem conexão entram na fila automaticamente e são enviadas quando o PC se reconecta.</string>
@@ -1446,10 +1446,10 @@
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Canal de atualização</string>
-    <string name="update_channel_stable">Estável</string>
+    <string name="update_channel_stable">Stable</string>
     <string name="update_channel_nightly">Nightly</string>
     <string name="update_channel_stable_text">Versões oficiais, testadas e menos frequentes.</string>
-    <string name="update_channel_nightly_text">A versão mais nova, gerada a cada poucas horas, com as últimas correções e recursos, e às vezes bugs novos. Ao voltar para Estável, este celular mantém a versão atual até sair uma versão estável mais nova.</string>
+    <string name="update_channel_nightly_text">A versão mais nova, gerada a cada poucas horas, com as últimas correções e recursos, e às vezes bugs novos. Ao voltar para Stable, este celular mantém a versão atual até sair uma versão estável mais nova.</string>
 
     <string name="home_guide_title">Guia</string>
     <string name="home_whats_new_guide">Novidade: Guia de recursos</string>
@@ -1635,6 +1635,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Tela %1$d</string>
     <string name="pc_mirror_screen_desc">Mostrando a tela %1$d de %2$d. Toque para ver a próxima.</string>
+    <string name="pc_mirror_screen_of">Tela %1$d de %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Deslize com três dedos para trocar de tela</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Comunidade</string>
     <string name="community_discord_title">Discord</string>
@@ -1735,8 +1737,20 @@
     <string name="chat_action_remove">Remover do chat</string>
     <string name="chat_file_missing">Não está neste dispositivo</string>
     <string name="chat_file_options">Opções do arquivo</string>
+    <string name="chat_view_picture">Ver imagem</string>
+    <string name="chat_play_video">Reproduzir vídeo</string>
+    <string name="chat_viewer_position">%1$d de %2$d</string>
+    <string name="chat_viewer_from">De %1$s</string>
+    <string name="chat_action_open_with">Abrir com</string>
+    <string name="chat_viewer_cant_show">Esta imagem não pode ser mostrada aqui. Use Abrir com para ver em outro app.</string>
+    <string name="chat_video_cant_play">Este vídeo não pode ser reproduzido aqui. Use Abrir com para assistir em outro app.</string>
     <string name="timeline_filter_notes">Notas</string>
+    <string name="links_device_toggle">Abrir os links dele aqui</string>
+    <string name="links_device_toggle_hint">Os links enviados de %1$s abrem no navegador deste celular.</string>
+    <string name="links_off_on_pc">Abrir links está desativado para este celular em %1$s.</string>
+    <string name="share_confirm_link">Abrir este link em %1$s?</string>
+    <string name="share_confirm_text">Copiar este texto para %1$s?</string>
+    <string name="share_confirm_send">Enviar</string>
+    <string name="settings_open_shared_files">Abrir arquivos compartilhados do PC</string>
+    <string name="settings_open_shared_files_hint">Uma foto ou documento que o PC passa para cá abre assim que chega. Desativado, toque na notificação para abrir.</string>
 </resources>
-
-
-

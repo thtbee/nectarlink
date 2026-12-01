@@ -7,8 +7,11 @@
 use crate::i18n::tr;
 use std::{
     future::Future,
-    path::PathBuf,
-    sync::{Arc, OnceLock},
+    path::{Path, PathBuf},
+    sync::{
+        Arc, Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Duration,
 };
 
@@ -273,6 +276,8 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         let settings = crate::settings::Settings::load(&data_dir);
         // The core can start before the settings are applied: its name is read here.
         crate::settings::set_own_name(settings.own_name.clone());
+        crate::settings::set_received_folder(settings.received_folder.clone());
+        refresh_downloads_dir();
         let mut config = NodeConfig::new(&data_dir, this_device(), env!("CARGO_PKG_VERSION"));
         config.downloads_dir = Some(downloads_dir());
         config.adb_server = adb_enabled().then_some(nectarlink_core::DEFAULT_ADB_ADDR);
@@ -320,6 +325,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     }
     node.set_wake_info(wake.info.clone()).await;
     crate::pc_battery::spawn(node.clone());
+    spawn(watch_received_folder());
     // Subscribe before reading the initial state so no event is missed.
     let mut events = node.events();
     let devices = node.paired_devices().unwrap_or_else(|e| {
@@ -512,9 +518,130 @@ fn dispatch(host: &CoreHost, event: &nectarlink_core::NodeEvent) {
     crate::bridge::app::on_home_event(event);
 }
 
-/// Where files from phones go: `Downloads\Nectarlink`.
+/// Where received files go unless the user chose a folder: `Downloads\Nectarlink`.
+pub fn default_downloads_dir() -> PathBuf {
+    dirs::download_dir()
+        .or_else(|| try_host().map(|host| host.data_dir.join("received")))
+        // No host yet (unit tests) and no Downloads folder (a bare Linux).
+        .or_else(|| dirs::home_dir().map(|home| home.join("Downloads")))
+        .unwrap_or_else(|| std::env::temp_dir().join("received"))
+        .join("Nectarlink")
+}
+
+/// Where received files go now, and whether the folder the user chose was
+/// passed over because it can't take files.
+static DOWNLOADS: Mutex<Option<(PathBuf, bool)>> = Mutex::new(None);
+/// The user was told files go to the default because their folder can't take them.
+static TOLD_PASSED_OVER: AtomicBool = AtomicBool::new(false);
+
+/// Where files received from devices go: the folder chosen in Settings, or
+/// `Downloads\Nectarlink`. Every receive path asks here.
 pub fn downloads_dir() -> PathBuf {
-    dirs::download_dir().unwrap_or_else(|| host().data_dir.join("received")).join("Nectarlink")
+    let known = DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|(dir, _)| dir.clone());
+    known.unwrap_or_else(|| {
+        refresh_downloads_dir();
+        DOWNLOADS
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map_or_else(default_downloads_dir, |(dir, _)| dir.clone())
+    })
+}
+
+/// Checks the chosen folder again and sends files there from now on (or to
+/// `Downloads\Nectarlink` when it can't take them). Transfers already under
+/// way keep their folder. Returns whether the chosen folder was passed over.
+pub fn refresh_downloads_dir() -> bool {
+    let chosen = crate::settings::received_folder();
+    let (dir, passed_over) =
+        crate::settings::pick_received_folder(chosen.as_deref(), default_downloads_dir());
+    if passed_over {
+        tracing::warn!("the folder chosen for received files can't take files; using the default");
+    } else {
+        TOLD_PASSED_OVER.store(false, Ordering::Relaxed);
+    }
+    if let Some(node) = node() {
+        node.set_downloads_dir(dir.clone());
+    }
+    *DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner()) = Some((dir, passed_over));
+    passed_over
+}
+
+/// How often the folder chosen for received files is looked at again.
+const RECEIVED_FOLDER_CHECK: Duration = Duration::from_secs(15);
+
+/// How many folder checks go by between checks that it takes files.
+const RECEIVED_FOLDER_WRITE_EVERY: u32 = 4;
+
+/// Whether this look at the chosen folder also tries writing to it: on every
+/// [`RECEIVED_FOLDER_WRITE_EVERY`]th look, and when it's new or just came back.
+fn check_writing(looks: u32, last: Option<(&Path, bool)>, chosen: &Path, there: bool) -> bool {
+    there
+        && (looks.is_multiple_of(RECEIVED_FOLDER_WRITE_EVERY)
+            || last.is_none_or(|(dir, was)| dir != chosen || !was))
+}
+
+/// Notices the chosen folder going away (a drive unplugged), coming back, or
+/// no longer taking files (made read-only), and sends files where they can
+/// go. Whether it's there is looked at every check; whether it takes files,
+/// every minute and whenever it comes back.
+async fn watch_received_folder() {
+    let mut tick = tokio::time::interval(RECEIVED_FOLDER_CHECK);
+    tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    // The folder last looked at, whether it was there, and whether it takes files.
+    let mut last: Option<(PathBuf, bool, bool)> = None;
+    let mut looks: u32 = 0;
+    loop {
+        tick.tick().await;
+        looks = looks.wrapping_add(1);
+        let Some(chosen) = crate::settings::received_folder() else {
+            last = None;
+            continue;
+        };
+        // A network folder can take a while to answer: not on the runtime's threads.
+        let probe = chosen.clone();
+        let Ok(there) = tokio::task::spawn_blocking(move || probe.is_dir()).await else { continue };
+        let usable = if check_writing(looks, last.as_ref().map(|(d, t, _)| (d.as_path(), *t)), &chosen, there)
+        {
+            let probe = chosen.clone();
+            tokio::task::spawn_blocking(move || crate::settings::folder_is_writable(&probe))
+                .await
+                .unwrap_or(false)
+        } else {
+            there && last.as_ref().is_some_and(|(_, _, usable)| *usable)
+        };
+        last = Some((chosen, there, usable));
+        // Something to do only when it no longer matches where files go now.
+        if usable == downloads_dir_passed_over() {
+            let was = downloads_dir_passed_over();
+            let passed_over = tokio::task::spawn_blocking(refresh_downloads_dir).await.unwrap_or(was);
+            if passed_over != was {
+                host().hub.changed(Changes::PREFS);
+            }
+        }
+    }
+}
+
+/// Whether the folder chosen for received files was passed over.
+pub fn downloads_dir_passed_over() -> bool {
+    DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|(_, passed_over)| *passed_over)
+}
+
+/// True once while the chosen folder is passed over: the user hears it then.
+pub fn take_passed_over_notice() -> bool {
+    downloads_dir_passed_over() && !TOLD_PASSED_OVER.swap(true, Ordering::Relaxed)
+}
+
+/// A folder as the user knows it: from their home folder when it's in it
+/// (`Downloads\Nectarlink`), else the whole path.
+pub fn folder_label(dir: &Path) -> String {
+    if let Some(home) = dirs::home_dir()
+        && let Ok(rel) = dir.strip_prefix(&home)
+        && !rel.as_os_str().is_empty()
+    {
+        return rel.to_string_lossy().into_owned();
+    }
+    dir.to_string_lossy().into_owned()
 }
 
 /// This PC's hostname, its name unless the user gave it another (#648).
@@ -588,6 +715,21 @@ pub fn shutdown() {
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_received_folder_is_written_to_now_and_then_and_when_it_comes_back() {
+        let d = std::path::Path::new("D:/Received");
+        let other = std::path::Path::new("E:/Elsewhere");
+        // Not there: nothing to write to.
+        assert!(!super::check_writing(4, Some((d, true)), d, false));
+        // New, or just back: checked at once.
+        assert!(super::check_writing(1, None, d, true));
+        assert!(super::check_writing(1, Some((d, false)), d, true));
+        assert!(super::check_writing(1, Some((other, true)), d, true));
+        // Otherwise once a minute.
+        assert!(!super::check_writing(1, Some((d, true)), d, true));
+        assert!(super::check_writing(super::RECEIVED_FOLDER_WRITE_EVERY, Some((d, true)), d, true));
+    }
 
     #[test]
     fn macos_advertises_only_supported_capabilities() {

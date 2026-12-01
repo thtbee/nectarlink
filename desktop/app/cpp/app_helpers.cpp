@@ -14,9 +14,11 @@
 #include <QtCore/QPointer>
 #include <QtCore/QStorageInfo>
 #include <QtCore/QStringList>
+#include <QtCore/QThread>
 #include <QtCore/QTimeZone>
 #include <QtCore/QTranslator>
 #include <QtCore/QUrl>
+#include <QtCore/QMetaObject>
 #include <QtCore/QtEnvironmentVariables>
 #include <QtGui/QDrag>
 #include <QtGui/QFontDatabase>
@@ -27,10 +29,13 @@
 #include <QtGui/QPainter>
 #include <QtGui/QPixmap>
 #include <QtGui/QPixmapCache>
+#include <QtGui/QPlatformSurfaceEvent>
 #include <QtGui/QSessionManager>
+#include <QtGui/QWindow>
 #include <QtQml/QQmlApplicationEngine>
 #include <QtQml/QQmlEngine>
 #include <QtQuick/QQuickWindow>
+#include <atomic>
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -40,8 +45,6 @@
 
 #if defined(__linux__) || defined(__APPLE__)
 #include <QtCore/QBuffer>
-#include <QtCore/QMetaObject>
-#include <QtCore/QThread>
 #include <QtGui/QAction>
 #include <QtGui/QClipboard>
 #include <QtGui/QScreen>
@@ -58,7 +61,6 @@
 #endif
 
 #ifdef __APPLE__
-#include <QtGui/QWindow>
 #include <algorithm>
 #include <crt_externs.h>
 #endif
@@ -91,7 +93,135 @@ void remember(QQmlEngine *engine)
     if (!engines.contains(engine))
         engines.append(engine);
 }
+
+#ifdef _WIN32
+constexpr DWORD kFirstCaptureExcludeBuild = 19041; // Windows 10 2004
+constexpr DWORD kWdaNone = 0x00000000;
+constexpr DWORD kWdaExcludeFromCapture = 0x00000011;
+#endif
+
+std::atomic<bool> &hideFromCaptureFlag()
+{
+    static std::atomic<bool> hide { false };
+    return hide;
+}
+
+class CaptureExclusionEventFilter final : public QObject
+{
+public:
+    explicit CaptureExclusionEventFilter(QObject *parent)
+        : QObject(parent)
+    {
+    }
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() == QEvent::Show
+            || (event->type() == QEvent::PlatformSurface
+                && static_cast<QPlatformSurfaceEvent *>(event)->surfaceEventType()
+                    == QPlatformSurfaceEvent::SurfaceCreated)) {
+            if (auto *window = qobject_cast<QWindow *>(watched))
+                apply_capture_exclusion(window);
+        }
+        return QObject::eventFilter(watched, event);
+    }
+};
+
+void installCaptureExclusionFilter()
+{
+#ifdef _WIN32
+    if (!hide_from_screen_capture_supported())
+        return;
+    QCoreApplication *app = QCoreApplication::instance();
+    if (!app)
+        return;
+    static QPointer<CaptureExclusionEventFilter> filter;
+    if (!filter) {
+        filter = new CaptureExclusionEventFilter(app);
+        app->installEventFilter(filter);
+    }
+#endif
+}
 } // namespace
+
+uint32_t windows_build_number()
+{
+#ifdef _WIN32
+    using RtlGetVersionFn = LONG(WINAPI *)(OSVERSIONINFOW *);
+    static const uint32_t build = [] {
+        OSVERSIONINFOW info { sizeof(info) };
+        if (const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll")) {
+            const auto fn = reinterpret_cast<RtlGetVersionFn>(GetProcAddress(ntdll, "RtlGetVersion"));
+            if (fn && fn(&info) == 0)
+                return static_cast<uint32_t>(info.dwBuildNumber);
+        }
+        return uint32_t(0);
+    }();
+    return build;
+#else
+    return 0;
+#endif
+}
+
+bool hide_from_screen_capture_supported()
+{
+#ifdef _WIN32
+    return windows_build_number() >= kFirstCaptureExcludeBuild;
+#else
+    return false;
+#endif
+}
+
+void apply_capture_exclusion(QWindow *window)
+{
+#ifdef _WIN32
+    if (!hide_from_screen_capture_supported())
+        return;
+    if (!window || !window->handle() || !window->isTopLevel())
+        return;
+    if (QGuiApplication::platformName() != QLatin1String("windows"))
+        return;
+    const bool hide = hideFromCaptureFlag().load(std::memory_order_acquire);
+    const bool wasExcluded = window->property("_nl_capture_excluded").toBool();
+    if (!hide && !wasExcluded)
+        return;
+    const HWND hwnd = reinterpret_cast<HWND>(window->winId());
+    if (!hwnd)
+        return;
+    if (SetWindowDisplayAffinity(hwnd, hide ? kWdaExcludeFromCapture : kWdaNone)) {
+        window->setProperty("_nl_capture_excluded", hide);
+    } else {
+        qWarning("capture exclusion: SetWindowDisplayAffinity(%d) failed (%lu)",
+                 hide ? 1 : 0, GetLastError());
+    }
+#else
+    Q_UNUSED(window);
+#endif
+}
+
+void set_hide_from_screen_capture(bool hide)
+{
+    hideFromCaptureFlag().store(hide, std::memory_order_release);
+#ifdef _WIN32
+    if (!hide_from_screen_capture_supported())
+        return;
+    QCoreApplication *app = QCoreApplication::instance();
+    if (!app)
+        return;
+    auto applyAll = []() {
+        installCaptureExclusionFilter();
+        for (QWindow *window : QGuiApplication::topLevelWindows()) {
+            apply_capture_exclusion(window);
+        }
+    };
+    if (QThread::currentThread() == app->thread()) {
+        applyAll();
+    } else {
+        QMetaObject::invokeMethod(app, applyAll, Qt::QueuedConnection);
+    }
+#endif
+}
 
 void register_qml_engine(QQmlEngine *engine)
 {
@@ -105,13 +235,13 @@ void register_qml_app_engine(QQmlApplicationEngine &engine)
 {
     qmlEngineRef() = &engine;
     remember(&engine);
+    installCaptureExclusionFilter();
 }
 
 #include <QtCore/QDateTime>
 #include <QtCore/QFile>
 #include <QtCore/QTextStream>
 
-#include <atomic>
 #include <cstdio>
 
 namespace {

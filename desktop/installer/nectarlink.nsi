@@ -222,6 +222,21 @@ FunctionEnd
   ${EndIf}
 !macroend
 
+; Removes PATH when it's a junction or symbolic link
+; (FILE_ATTRIBUTE_REPARSE_POINT), taking away only the link: RMDir without /r
+; and Delete never reach what it points to. Folders users can write to may
+; hold one, and following it as administrator would act on its target.
+!macro RemoveIfLink PATH
+  System::Call 'kernel32::GetFileAttributesW(w "${PATH}") i .R9'
+  ${If} $R9 != -1
+    IntOp $R9 $R9 & 0x400
+    ${If} $R9 != 0
+      RMDir "${PATH}"
+      Delete "${PATH}"
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 !macro MoveAsideCameraFiles
   ; Moved aside earlier and no longer loaded.
   Delete "$INSTDIR\*.dll.*.old"
@@ -406,11 +421,17 @@ Section "Install"
   ; on this PC may update them, and the update task checks the download's
   ; SHA-256 in SystemTemp before running it.
   ; Owned by administrators, and set on the folder alone: never /T, which
-  ; would follow a junction a user put inside to wherever it points. What
-  ; is created in it from now on inherits the grant.
+  ; would follow a junction a user put inside to wherever it points. Users
+  ; may add files and folders and change what's in it, but not delete or
+  ; replace the folder itself, so it can't become a junction to somewhere
+  ; else later. A link already there is removed first, and /L never follows
+  ; one, so these grants can't land on another folder.
+  !insertmacro RemoveIfLink "$APPDATA\${APP}"
+  !insertmacro RemoveIfLink "$APPDATA\${APP}\updates"
   CreateDirectory "$APPDATA\${APP}\updates"
-  nsExec::Exec 'icacls "$APPDATA\${APP}" /setowner *S-1-5-32-544'
-  nsExec::Exec 'icacls "$APPDATA\${APP}" /grant *S-1-5-32-545:(OI)(CI)M'
+  nsExec::Exec 'icacls "$APPDATA\${APP}" /L /setowner *S-1-5-32-544'
+  nsExec::Exec 'icacls "$APPDATA\${APP}" /L /reset'
+  nsExec::Exec 'icacls "$APPDATA\${APP}" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(RX,WD,AD) *S-1-5-32-545:(OI)(CI)(IO)M'
   ${If} $AdminOnly != 1
     ; Updates ask for permission in this folder (see the top of this file).
     nsExec::Exec 'schtasks /Delete /TN "Nectarlink Update" /F'
@@ -528,9 +549,13 @@ Section "Uninstall"
   nsExec::Exec 'schtasks /Delete /TN "Nectarlink Update" /F'
   ; Users can write here, so only our own files go, and the folders only
   ; when empty: a recursive delete as administrator could follow a junction.
+  ; A link in place of either folder is removed rather than followed.
+  !insertmacro RemoveIfLink "$APPDATA\${APP}"
+  !insertmacro RemoveIfLink "$APPDATA\${APP}\updates"
   Delete "$APPDATA\${APP}\updates\*.exe"
   Delete "$APPDATA\${APP}\updates\*.part"
   Delete "$APPDATA\${APP}\update-channel"
+  Delete "$APPDATA\${APP}\update-auto"
   Delete "$APPDATA\${APP}\update-feed.json"
   RMDir "$APPDATA\${APP}\updates"
   RMDir "$APPDATA\${APP}"

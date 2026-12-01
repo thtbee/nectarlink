@@ -94,6 +94,7 @@ public:
 
     // Where the picture is drawn in the item (letterboxed).
     Q_INVOKABLE QRectF pictureRect() const;
+    Q_INVOKABLE void setWindowFullscreen(bool enabled);
 
     // Any thread, while the view registry's lock protects this view's lifetime.
     void queueFrame();

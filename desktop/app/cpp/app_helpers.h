@@ -37,6 +37,17 @@ int32_t load_bundled_fonts();
 
 class QQmlEngine;
 class QQmlApplicationEngine;
+class QWindow;
+
+// Returns the real Windows OS build number (0 outside Windows).
+uint32_t windows_build_number();
+
+// Whether this OS build supports excluding NectarLink windows from screen capture.
+bool hide_from_screen_capture_supported();
+// Excludes (or restores) all top-level NectarLink windows from screen sharing and screenshots.
+void set_hide_from_screen_capture(bool hide);
+// Applies the current screen-capture exclusion policy to a single top-level window.
+void apply_capture_exclusion(QWindow *window);
 
 // Clears Qt pixmap/QML caches, compacts heaps, and asks Windows to trim unused
 // pages from the process working set after windows are destroyed (tray mode).

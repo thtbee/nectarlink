@@ -402,6 +402,11 @@ pub mod qobject {
         #[qinvokable]
         fn logs_url(self: &AppController) -> QString;
 
+        /// The end of the app's log, for the log viewer: the lines holding `filter`.
+        #[qinvokable]
+        #[cxx_name = "readLog"]
+        fn read_log(self: &AppController, filter: &QString) -> QString;
+
         /// Opens a paired phone's storage sync root in File Explorer.
         #[qinvokable]
         fn open_phone_storage(self: &AppController, device: &QString);
@@ -2194,6 +2199,10 @@ impl qobject::AppController {
         diagnose_in_background(self, Some(String::from(fix)));
     }
 
+    pub fn read_log(&self, filter: &QString) -> QString {
+        QString::from(&crate::logging::tail(&String::from(filter)))
+    }
+
     pub fn logs_url(&self) -> QString {
         let dir = crate::logging::logs_dir(&core_host::host().data_dir);
         QString::from(&crate::icons::file_url(&dir))
@@ -3321,10 +3330,15 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
         }
     }
 
-    // 3. Scan Downloads\Nectarlink for mirror screenshots ("Screenshot ...") and saved photos.
-    let dl_dir = core_host::downloads_dir();
+    // 3. Scan Downloads\Nectarlink for mirror screenshots ("Screenshot ...")
+    // and saved photos, and the folder chosen for received files.
+    let mut dl_dirs = vec![core_host::default_downloads_dir()];
+    let received = core_host::downloads_dir();
+    if !dl_dirs.contains(&received) {
+        dl_dirs.push(received);
+    }
     let mut dl_files: Vec<(i64, u64, std::path::PathBuf, String)> = Vec::new();
-    if let Ok(entries) = std::fs::read_dir(&dl_dir) {
+    for entries in dl_dirs.iter().filter_map(|dir| std::fs::read_dir(dir).ok()) {
         for e in entries.flatten() {
             let p = e.path();
             let Ok(meta) = e.metadata() else { continue };
