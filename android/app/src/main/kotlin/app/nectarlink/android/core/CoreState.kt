@@ -478,8 +478,6 @@ data class CoreState(
         is Event.Webcam,
         is Event.PcAudioFrame,
         is Event.CallAudioUplink,
-    is Event.CallAudioTestUplink,
-    is Event.CallAudioTestEnded,
         is Event.CallAudioTestUplink,
         is Event.CallAudioTestEnded,
         is Event.PcMirrorConfig,

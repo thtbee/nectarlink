@@ -147,7 +147,7 @@ Card {
                     role: "bodySmall"
                     muted: true
                     wrapMode: Text.WordWrap
-                    text: qsTr("Not a real call: nobody is called, nothing is recorded or saved.")
+                    text: qsTr("Not a real call: nobody is called and nothing is saved.")
                 }
             }
         }

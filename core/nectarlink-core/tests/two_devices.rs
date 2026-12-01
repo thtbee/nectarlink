@@ -9056,6 +9056,9 @@ async fn an_older_phone_has_no_test_and_a_test_gives_way_to_a_calls_sound() {
         app: None,
     };
     phone.node.call_changed(call).await.unwrap();
+    // Any call on the phone keeps a new test out, even with its sound on the phone.
+    let busy = pc.node.call_audio_test_start(phone_id).await;
+    assert!(matches!(busy, Err(Error::Denied)), "{busy:?}");
     with_timeout("call audio", pc.node.call_audio_start(phone_id, "c1".into())).await.unwrap();
     // The test ended; its stream is refused now.
     assert!(matches!(pc.node.call_audio_test_open(phone_id).await, Err(Error::NotFound)));

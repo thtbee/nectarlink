@@ -23,6 +23,10 @@ use crate::{Error, MirrorStream, Result, events::NodeEvent, node::Shared, sessio
 /// The device toggle that lets a call's sound move between these devices.
 pub(crate) const TOGGLE: &str = "call_audio";
 
+/// The longest the phone plays a test before it ends it itself. The PC stops
+/// its own test sooner; this only covers a PC that never says stop.
+const TEST_AT_MOST: std::time::Duration = std::time::Duration::from_secs(90);
+
 /// Whether calls, and their sound moving, are on for `peer`.
 fn allowed(shared: &Shared, peer: &DeviceId) -> bool {
     shared.toggle_on(peer, crate::calls::TOGGLE) && shared.toggle_on(peer, TOGGLE)
@@ -138,9 +142,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(ErrorCode::Denied, "calls are off for this device")
             } else if !shared.we_offer(calls::AUDIO_TEST) {
                 Envelope::error(ErrorCode::Unsupported, "this phone doesn't loop a test sound back")
-            } else if shared.call_audio_stops.lock().unwrap_or_else(|e| e.into_inner()).contains_key(&peer) {
-                // A call's sound is on this PC: the test would cut into it.
-                Envelope::error(ErrorCode::Busy, "a call's sound is on the PC")
+            } else if shared.call_audio_stops.lock().unwrap_or_else(|e| e.into_inner()).contains_key(&peer)
+                || shared.calls.get().is_some()
+            {
+                // A call is ringing or under way: the test would cut into it.
+                Envelope::error(ErrorCode::Busy, "the phone is on a call")
             } else {
                 shared.arm_call_audio_test(&peer);
                 Envelope::empty(types::OK)
@@ -310,9 +316,12 @@ pub(crate) async fn receive_test_uplink(
     if opened.is_err() {
         return refuse(send, recv);
     }
+    let at_most = tokio::time::sleep(TEST_AT_MOST);
+    tokio::pin!(at_most);
     loop {
         let packet = tokio::select! {
             _ = stopped.notified() => break,
+            () = &mut at_most => break,
             packet = read_video_packet(&mut recv) => packet,
         };
         match packet {
@@ -326,6 +335,7 @@ pub(crate) async fn receive_test_uplink(
                 // Waits if the PC isn't reading: a test needs no more than that.
                 let sent = tokio::select! {
                     _ = stopped.notified() => break,
+                    () = &mut at_most => break,
                     sent = write_packet(&mut echo, PacketKind::Frame, p.time_us, &p.data) => sent,
                 };
                 if sent.is_err() {

@@ -63,7 +63,7 @@ On Linux, call audio goes to the PC over Bluetooth instead, as for a headset.
 
 ### Testing the sound without a call
 
-If the other person says they can't hear you well (or at all), try **Settings › Calls through this PC › Test call audio** on Windows or macOS. It opens a fake call, marked as a test, and works with no call going on.
+If the other person says they can't hear you well (or at all), try **Settings › Camera & Audio › Calls through this PC › Test call audio** on Windows or macOS. It opens a fake call, marked as a test, and works with no call going on.
 
 - **With your phone connected** (and an up-to-date NectarLink on it), your voice goes to your phone, plays on its speaker and comes back to this PC's speakers or headphones, the way a call's sound travels. You hear what the phone received.
 - **Without it** (the phone is off, away, or has an older NectarLink), the test records 5 seconds from this PC's microphone and plays them back, and says that it ran on this PC alone.
