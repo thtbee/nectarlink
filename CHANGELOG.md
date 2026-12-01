@@ -1404,6 +1404,10 @@ change things that need a step from you, and its notes say so.
 - **Text from the phone could come out as one letter repeated in some Windows
   apps,** such as "ttttt" for "great" in Notepad, most often with voice typing
   ([#52](https://github.com/thtbee/nectarlink/issues/52)).
+- **The webcam on Linux sends the resolution you pick.** The virtual camera always ran at 720p,
+  so 1080p and 4K were scaled down. It now uses the size chosen in Camera & Audio. A change made
+  while an app has the camera open applies once that app closes it. Thanks to
+  [@pa-philos](https://github.com/pa-philos) ([#830](https://github.com/thtbee/nectarlink/issues/830)).
 
 ## 0.1.5 (2026-11-05)
 
