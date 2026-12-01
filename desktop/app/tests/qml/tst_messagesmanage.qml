@@ -222,6 +222,25 @@ Item {
             compare(Messages.askedThread, "t1")
         }
 
+        // The attach menu has its own Esc: it closes the menu and nothing else.
+        function test_escape_closes_the_attach_menu_only() {
+            Messages.messages = JSON.stringify(root.messageRows(4))
+            Messages.thread = "t1"
+            wait(100)
+            page.attachMenuOpen = true
+            keyClick(Qt.Key_Escape)
+            verify(!page.attachMenuOpen, "the menu closed")
+            compare(Messages.thread, "t1", "the conversation stays open")
+
+            click(bubbleOf("m2"), Qt.LeftButton, Qt.ControlModifier)
+            page.attachMenuOpen = true
+            keyClick(Qt.Key_Escape)
+            verify(!page.attachMenuOpen)
+            compare(page.selectedMessages.join(), "m2", "the selection stays")
+            keyClick(Qt.Key_Escape)
+            compare(page.selectedMessages.length, 0)
+        }
+
         // Conversation IDs repeat from phone to phone: what was asked about one
         // phone is dropped when another is shown.
         function test_another_phone_closes_the_menu_and_the_question() {
