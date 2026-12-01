@@ -54,6 +54,12 @@ use crate::shm::{DEFAULT_MAPPING_NAME, SharedFrameMapping, bgrx_to_nv12, render_
 /// Active DLL object/lock counter for `DllCanUnloadNow`.
 pub static ACTIVE_OBJECTS: AtomicU32 = AtomicU32::new(0);
 
+/// Taken by the tests that make Media Foundation objects: they count on
+/// [`ACTIVE_OBJECTS`] and start and shut down Media Foundation, which tests
+/// running at the same time on other threads would change under them.
+#[cfg(test)]
+pub(crate) static MF_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Merges attributes from `source` into `destination` without deleting the
 /// destination's existing defaults. `IMFAttributes::CopyAllItems` clears the
 /// destination first, which would erase the media source's own attributes when
@@ -1442,6 +1448,7 @@ mod tests {
     #[test]
     fn modes_include_4k_2160p_and_source_advertises_six_media_types() {
         assert_eq!(MODES, &[(1280, 720, 30), (1920, 1080, 30), (3840, 2160, 30)]);
+        let _mf = MF_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         unsafe {
             MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET).unwrap();
             let map_name = format!("Local\\NectarlinkVcam4kModes_{}", std::process::id());

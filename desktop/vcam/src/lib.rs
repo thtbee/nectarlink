@@ -111,6 +111,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn dll_get_class_object_activates_media_source_in_process() {
+        let _mf = source::MF_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         unsafe {
             let mut raw = std::ptr::null_mut();
             let hr = DllGetClassObject(&CLSID_NECTARLINK_VCAM, &IClassFactory::IID, &mut raw);
@@ -161,6 +162,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn media_source_delivers_placeholder_and_live_shared_memory_samples() {
+        let _mf = source::MF_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         unsafe {
             let _ = MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET);
             let map_name = format!("Local\\NectarlinkVcamSrcTest_{}", std::process::id());
