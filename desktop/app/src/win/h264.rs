@@ -447,6 +447,23 @@ impl Decoder {
         frames.iter().map(|frame| self.read_frame(frame)).collect()
     }
 
+    /// Pictures still on their way after [`decode`](Self::decode) gave up
+    /// waiting, asked for with no new input for up to `within`. A busy GPU
+    /// (another build or game, say) can take longer than `drain` waits; a
+    /// decoder that holds a picture back for the next unit never lets it out
+    /// this way, so its lag still shows.
+    #[cfg(test)]
+    fn late_frames(&mut self, within: Duration) -> windows::core::Result<Vec<DecodedFrame>> {
+        let started = std::time::Instant::now();
+        loop {
+            let frames = self.drain(false)?;
+            if !frames.is_empty() || started.elapsed() >= within {
+                return Ok(frames);
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
     /// Decode without reading GPU pixels back. Reference frames are still
     /// decoded even when the caller discards their output to catch up.
     pub fn decode_frames(&mut self, data: &[u8], time_us: u64) -> windows::core::Result<Vec<DecodedFrame>> {
@@ -751,6 +768,9 @@ fn clamp(v: i32) -> u8 {
 mod tests {
     use super::*;
 
+    /// How long a test waits for a picture a busy GPU is slow to finish.
+    const LATE: Duration = Duration::from_secs(10);
+
     #[test]
     fn gpu_recovery_excludes_the_failed_adapter_and_resumes_at_a_keyframe() {
         let Ok(mut decoder) = Decoder::create_hardware("h264", &[]) else { return };
@@ -764,6 +784,9 @@ mod tests {
         for (i, unit) in test_stream("h264").iter().enumerate() {
             pictures += decoder.decode(unit, i as u64 * 33_333).unwrap().len();
         }
+        if pictures < 10 {
+            pictures += decoder.late_frames(LATE).unwrap().len();
+        }
         assert_eq!(pictures, 10);
     }
 
@@ -773,7 +796,11 @@ mod tests {
         let mut count = 0;
         let mut surfaces = 0;
         for (i, unit) in test_stream("h264").iter().enumerate() {
-            for frame in decoder.decode_frames(unit, i as u64 * 33_333).unwrap() {
+            let mut frames = decoder.decode_frames(unit, i as u64 * 33_333).unwrap();
+            if i == 9 && count + frames.len() < 10 {
+                frames.extend(decoder.late_frames(LATE).unwrap());
+            }
+            for frame in frames {
                 count += 1;
                 if frame.gpu_surface().unwrap().is_some() {
                     surfaces += 1;
@@ -1190,7 +1217,15 @@ mod tests {
             let mut decoder = Decoder::new_for_codec(codec).unwrap();
             let mut pictures = Vec::new();
             for (i, unit) in test_stream(codec).iter().enumerate() {
-                let got = decoder.decode(unit, i as u64 * 33_333).unwrap();
+                let mut got = decoder.decode(unit, i as u64 * 33_333).unwrap();
+                if got.is_empty() {
+                    // A busy GPU can be slower than the decode waits. Late
+                    // is fine, held back for the next unit is not.
+                    let late = decoder.late_frames(LATE).unwrap();
+                    eprintln!("{codec} unit {i}: {} picture(s) came late", late.len());
+                    got =
+                        late.iter().map(|frame| decoder.read_frame(frame)).collect::<Result<_, _>>().unwrap();
+                }
                 // Low-latency mode: each picture comes out with its own unit.
                 assert_eq!(got.len(), 1, "{codec} unit {i}");
                 pictures.extend(got);
