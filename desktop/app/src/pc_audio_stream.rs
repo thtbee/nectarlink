@@ -18,6 +18,158 @@ fn pick_target(
     }
 }
 
+#[cfg(any(windows, test))]
+mod mixer {
+    use std::{
+        collections::{HashMap, HashSet, VecDeque},
+        time::{Duration, Instant},
+    };
+
+    pub(super) const DEFAULT_QUANTUM_TICKS: u64 = 100_000;
+    const ALIGN_WAIT: Duration = Duration::from_millis(20);
+    pub(super) const MAX_SUBTRACTORS: usize = 8;
+
+    /// Returns whether `pid` equals `ancestor` or descends from it through `parents`.
+    pub(super) fn is_self_or_descendant(mut pid: u32, ancestor: u32, parents: &HashMap<u32, u32>) -> bool {
+        if pid == 0 || ancestor == 0 {
+            return false;
+        }
+        for _ in 0..64 {
+            if pid == ancestor {
+                return true;
+            }
+            let Some(&next) = parents.get(&pid) else { break };
+            if next == 0 || next == pid {
+                break;
+            }
+            pid = next;
+        }
+        false
+    }
+
+    /// Chooses process trees on non-default endpoints (`other_pids`) to subtract
+    /// from Windows' system-wide process loopback so virtual audio routers
+    /// (FxSound, Sonar, Voicemeeter, etc.) neither double desktop audio nor feed
+    /// NectarLink's phone audio back to the phone (#281).
+    ///
+    /// Skips NectarLink itself and its descendants (already excluded), skips any
+    /// candidate whose process tree also renders onto the default endpoint (checking
+    /// downwards only so a shared shell parent like `explorer.exe` playing a chime
+    /// never blocks subtracting a mixer app it launched), and deduplicates nested
+    /// candidates so a subtree is never subtracted twice.
+    pub(super) fn select_subtraction_pids(
+        self_pid: u32,
+        default_pids: &[u32],
+        other_pids: &[u32],
+        parents: &HashMap<u32, u32>,
+    ) -> Vec<u32> {
+        let mut unique = Vec::new();
+        for &pid in other_pids {
+            if pid == 0 || unique.contains(&pid) {
+                continue;
+            }
+            if is_self_or_descendant(pid, self_pid, parents) {
+                continue;
+            }
+            if default_pids.iter().any(|&dp| is_self_or_descendant(dp, pid, parents)) {
+                continue;
+            }
+            unique.push(pid);
+        }
+        unique
+            .iter()
+            .copied()
+            .filter(|&pid| {
+                !unique.iter().any(|&other| other != pid && is_self_or_descendant(pid, other, parents))
+            })
+            .take(MAX_SUBTRACTORS)
+            .collect()
+    }
+
+    pub(super) struct QuantumPacket {
+        pub(super) qpc: u64,
+        pub(super) arrived: Instant,
+        pub(super) samples: Vec<f32>,
+    }
+
+    /// Aligns Windows `PROCESS_LOOPBACK` streams by their shared AudioEngine
+    /// `qpc_pos` mix tick and subtracts unwanted non-default render streams (#281).
+    pub(super) struct QuantumMixer {
+        main: VecDeque<QuantumPacket>,
+        refs: HashMap<u32, VecDeque<QuantumPacket>>,
+        quantum_ticks: u64,
+        last_main_qpc: Option<u64>,
+    }
+
+    impl QuantumMixer {
+        pub(super) fn new() -> Self {
+            Self {
+                main: VecDeque::new(),
+                refs: HashMap::new(),
+                quantum_ticks: DEFAULT_QUANTUM_TICKS,
+                last_main_qpc: None,
+            }
+        }
+
+        pub(super) fn push_main(&mut self, qpc: u64, samples: Vec<f32>, now: Instant) {
+            if let Some(prev) = self.last_main_qpc {
+                let dt = qpc.saturating_sub(prev);
+                if dt > 1_000 && dt < self.quantum_ticks * 4 {
+                    self.quantum_ticks = dt;
+                }
+            }
+            self.last_main_qpc = Some(qpc);
+            self.main.push_back(QuantumPacket { qpc, arrived: now, samples });
+        }
+
+        pub(super) fn push_ref(&mut self, pid: u32, qpc: u64, samples: Vec<f32>, now: Instant) {
+            self.refs.entry(pid).or_default().push_back(QuantumPacket { qpc, arrived: now, samples });
+        }
+
+        pub(super) fn retain_refs(&mut self, active_pids: &HashSet<u32>) {
+            self.refs.retain(|pid, _| active_pids.contains(pid));
+            for &pid in active_pids {
+                self.refs.entry(pid).or_default();
+            }
+        }
+
+        pub(super) fn pop_ready(&mut self, now: Instant) -> Option<Vec<f32>> {
+            let front = self.main.front()?;
+            let tol = (self.quantum_ticks / 2).max(1);
+            let q = front.qpc;
+            let timed_out = now.duration_since(front.arrived) >= ALIGN_WAIT;
+
+            for queue in self.refs.values_mut() {
+                while let Some(r) = queue.front() {
+                    if r.qpc + tol < q {
+                        queue.pop_front();
+                    } else {
+                        break;
+                    }
+                }
+                if !timed_out && queue.front().is_none() {
+                    return None;
+                }
+            }
+
+            let mut pkt = self.main.pop_front()?;
+            for queue in self.refs.values_mut() {
+                if let Some(r) = queue.front()
+                    && r.qpc.abs_diff(pkt.qpc) <= tol
+                {
+                    let r_pkt = queue.pop_front()?;
+                    if r_pkt.samples.len() == pkt.samples.len() {
+                        for (dst, &sub) in pkt.samples.iter_mut().zip(&r_pkt.samples) {
+                            *dst = (*dst - sub).clamp(-1.0, 1.0);
+                        }
+                    }
+                }
+            }
+            Some(pkt.samples)
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::pick_target;
@@ -30,6 +182,52 @@ mod tests {
         assert_eq!(pick_target(Some(a), &[b]), None);
         assert_eq!(pick_target(None, &[b, a]), Some(b));
         assert_eq!(pick_target(None, &[]), None);
+    }
+
+    #[test]
+    fn subtraction_selection_handles_mixers_shells_and_shared_trees() {
+        use super::mixer::select_subtraction_pids;
+        use std::collections::HashMap;
+
+        // explorer (100) launches both NectarLink (200), browser (300 -> audio child 301), and FxSound (400 -> helper 401).
+        let parents = HashMap::from([(200, 100), (201, 200), (300, 100), (301, 300), (400, 100), (401, 400)]);
+
+        // Explorer playing a UI click on default endpoint must NOT stop FxSound (400) subtraction;
+        // NectarLink self/child (201, e.g. Phone Mic on VB-Cable) is already excluded so skipped;
+        // browser parent (300) overlaps child (301) on default endpoint so skipped;
+        // nested FxSound helper (401) deduplicates under FxSound (400).
+        let selected = select_subtraction_pids(200, &[100, 301], &[201, 300, 400, 401, 0], &parents);
+        assert_eq!(selected, vec![400]);
+    }
+
+    #[test]
+    fn quantum_mixer_aligns_late_subtractors_and_prunes_stale_packets() {
+        use super::mixer::QuantumMixer;
+        use std::collections::HashSet;
+        use std::time::{Duration, Instant};
+
+        let mut mixer = QuantumMixer::new();
+        let t0 = Instant::now();
+        mixer.retain_refs(&HashSet::from([42]));
+
+        // Early main packet before subtractor 42 starts emitting: waits until ALIGN_WAIT,
+        // then releases cleanly once a newer ref packet shows 42 started later.
+        mixer.push_main(1_000_000, vec![0.5, -0.5], t0);
+        assert!(mixer.pop_ready(t0).is_none());
+        // Stale packet on ref (900_000 < 1_000_000 - tol) is discarded, and ref packet at 1_100_000 (> q + tol)
+        // proves ref wasn't running at 1_000_000, unblocking it cleanly.
+        mixer.push_ref(42, 850_000, vec![9.0, 9.0], t0);
+        mixer.push_ref(42, 1_100_000, vec![0.25, -0.25], t0);
+        assert_eq!(mixer.pop_ready(t0), Some(vec![0.5, -0.5]));
+
+        // Matching QPC within half quantum (1_102_000 vs 1_100_000) cancels out subtractor signal.
+        mixer.push_main(1_102_000, vec![0.75, -0.75], t0 + Duration::from_millis(10));
+        assert_eq!(mixer.pop_ready(t0 + Duration::from_millis(10)), Some(vec![0.5, -0.5]));
+
+        // If subtractor stalls > 20ms, main audio is not held indefinitely.
+        mixer.push_main(1_200_000, vec![0.3, -0.3], t0 + Duration::from_millis(20));
+        assert!(mixer.pop_ready(t0 + Duration::from_millis(25)).is_none());
+        assert_eq!(mixer.pop_ready(t0 + Duration::from_millis(45)), Some(vec![0.3, -0.3]));
     }
 }
 
@@ -714,16 +912,17 @@ mod imp {
         }
     }
 
-    /// A capture of everything the PC plays except NectarLink itself: the phone's
-    /// own sound playing here must not go back to the phone, round and round (#281).
+    const WAVE_FORMAT_IEEE_FLOAT_TAG: u16 = 3;
+
     #[cfg(windows)]
-    fn process_loopback_client() -> Result<IAudioClient, String> {
+    fn process_loopback_client(pid: u32, exclude: bool) -> Result<IAudioClient, String> {
         use windows::Win32::{
             Media::Audio::{
                 AUDIOCLIENT_ACTIVATION_PARAMS, AUDIOCLIENT_ACTIVATION_PARAMS_0,
                 AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK, AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS,
                 ActivateAudioInterfaceAsync, IActivateAudioInterfaceCompletionHandler,
-                PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE, VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK,
+                PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE,
+                PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE, VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK,
             },
             System::{
                 Com::{
@@ -739,8 +938,12 @@ mod imp {
             ActivationType: AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
             Anonymous: AUDIOCLIENT_ACTIVATION_PARAMS_0 {
                 ProcessLoopbackParams: AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS {
-                    TargetProcessId: std::process::id(),
-                    ProcessLoopbackMode: PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE,
+                    TargetProcessId: pid,
+                    ProcessLoopbackMode: if exclude {
+                        PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE
+                    } else {
+                        PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE
+                    },
                 },
             },
         };
@@ -783,51 +986,84 @@ mod imp {
         unknown.ok_or("no audio client")?.cast::<IAudioClient>().map_err(|e| e.to_string())
     }
 
+    #[cfg(windows)]
+    fn start_process_loopback(
+        pid: u32,
+        exclude: bool,
+        allow_i16_fallback: bool,
+    ) -> Result<(IAudioClient, IAudioCaptureClient, u16), String> {
+        use windows::Win32::Media::Audio::{AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, WAVE_FORMAT_PCM};
+        let formats: &[(u16, u16)] = if allow_i16_fallback {
+            &[(WAVE_FORMAT_IEEE_FLOAT_TAG, 32), (WAVE_FORMAT_PCM as u16, 16)]
+        } else {
+            &[(WAVE_FORMAT_IEEE_FLOAT_TAG, 32)]
+        };
+        let mut last_err = String::from("no process loopback formats");
+        for &(tag, bits) in formats {
+            let client = process_loopback_client(pid, exclude)?;
+            let block = 2 * (bits / 8);
+            let format = WAVEFORMATEX {
+                wFormatTag: tag,
+                nChannels: 2,
+                nSamplesPerSec: 48_000,
+                nAvgBytesPerSec: 48_000 * u32::from(block),
+                nBlockAlign: block,
+                wBitsPerSample: bits,
+                cbSize: 0,
+            };
+            // SAFETY: shared-mode process loopback capture of a format we own.
+            let started = unsafe {
+                client
+                    .Initialize(
+                        AUDCLNT_SHAREMODE_SHARED,
+                        AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
+                        200_000,
+                        0,
+                        &format,
+                        None,
+                    )
+                    .and_then(|()| client.GetService::<IAudioCaptureClient>())
+                    .and_then(|capture| client.Start().map(|()| capture))
+            };
+            match started {
+                Ok(capture) => return Ok((client, capture, bits)),
+                Err(e) => last_err = e.to_string(),
+            }
+        }
+        Err(last_err)
+    }
+
+    #[cfg(windows)]
+    struct CaptureStream {
+        client: IAudioClient,
+        capture: IAudioCaptureClient,
+        rate: u32,
+        channels: usize,
+        bits_per_sample: u16,
+        is_process_loopback: bool,
+    }
+
     /// The capture client, its rate, channels and bits per sample. Normally what
     /// the default output plays. With `without_own`, every program's sound but
     /// NectarLink's (Windows version 2004 and later), for while it plays a phone's
-    /// sound here: that would go back to the phone and loop. Only then, because
-    /// that capture takes each program's sound separately, and a PC whose sound
-    /// runs through a mixer app (Voicemeeter, Sonar and the like) gives it twice.
+    /// sound here: that would go back to the phone and loop (#281). Any virtual
+    /// mixer rendering on another endpoint is subtracted separately in float mode.
     #[cfg(windows)]
-    fn open_capture(
-        without_own: bool,
-    ) -> Result<(IAudioClient, IAudioCaptureClient, u32, usize, u16), String> {
-        use windows::Win32::Media::Audio::{AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, WAVE_FORMAT_PCM};
-        let own_left_out = if without_own { process_loopback_client().map(Some) } else { Ok(None) };
-        match own_left_out {
-            Ok(None) => {}
-            Ok(Some(client)) => {
-                // This client has no mix format of its own; Windows converts to this.
-                let format = WAVEFORMATEX {
-                    wFormatTag: WAVE_FORMAT_PCM as u16,
-                    nChannels: 2,
-                    nSamplesPerSec: 48_000,
-                    nAvgBytesPerSec: 48_000 * 4,
-                    nBlockAlign: 4,
-                    wBitsPerSample: 16,
-                    cbSize: 0,
-                };
-                // SAFETY: a shared-mode loopback capture of a format we own.
-                let started = unsafe {
-                    client
-                        .Initialize(
-                            AUDCLNT_SHAREMODE_SHARED,
-                            AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
-                            100_000,
-                            0,
-                            &format,
-                            None,
-                        )
-                        .and_then(|()| client.GetService::<IAudioCaptureClient>())
-                        .and_then(|capture| client.Start().map(|()| capture))
-                };
-                match started {
-                    Ok(capture) => return Ok((client, capture, 48_000, 2, 16)),
-                    Err(e) => tracing::info!(error = %e, "can't capture without NectarLink's own sound"),
+    fn open_capture(without_own: bool) -> Result<CaptureStream, String> {
+        if without_own {
+            match start_process_loopback(std::process::id(), true, true) {
+                Ok((client, capture, bits_per_sample)) => {
+                    return Ok(CaptureStream {
+                        client,
+                        capture,
+                        rate: 48_000,
+                        channels: 2,
+                        bits_per_sample,
+                        is_process_loopback: true,
+                    });
                 }
+                Err(e) => tracing::info!(error = %e, "can't capture without NectarLink's own sound"),
             }
-            Err(e) => tracing::info!(error = %e, "can't capture without NectarLink's own sound"),
         }
         // SAFETY: WASAPI loopback initialization on the default render endpoint.
         unsafe {
@@ -842,7 +1078,7 @@ mod imp {
             let mix = *mix_ptr;
             let rate = mix.nSamplesPerSec.clamp(8_000, 96_000);
             let channels = mix.nChannels.max(1) as usize;
-            let bits = mix.wBitsPerSample;
+            let bits_per_sample = mix.wBitsPerSample;
             // 10 ms shared loopback buffer in 100-ns units = 100_000.
             let init_res = client.Initialize(
                 AUDCLNT_SHAREMODE_SHARED,
@@ -856,7 +1092,291 @@ mod imp {
             init_res.map_err(|e| e.to_string())?;
             let capture: IAudioCaptureClient = client.GetService().map_err(|e| e.to_string())?;
             client.Start().map_err(|e| e.to_string())?;
-            Ok((client, capture, rate, channels, bits))
+            Ok(CaptureStream { client, capture, rate, channels, bits_per_sample, is_process_loopback: false })
+        }
+    }
+
+    #[cfg(windows)]
+    fn device_id_string(device: &windows::Win32::Media::Audio::IMMDevice) -> Option<String> {
+        // SAFETY: `GetId` allocates a CoTaskMem string freed immediately below.
+        unsafe {
+            let raw = device.GetId().ok()?;
+            let id = raw.to_string().ok();
+            CoTaskMemFree(Some(raw.0.cast()));
+            id.filter(|s| !s.is_empty())
+        }
+    }
+
+    #[cfg(windows)]
+    fn snapshot_process_parents() -> std::collections::HashMap<u32, u32> {
+        use windows::Win32::{
+            Foundation::CloseHandle,
+            System::Diagnostics::ToolHelp::{
+                CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
+                TH32CS_SNAPPROCESS,
+            },
+        };
+        let mut map = std::collections::HashMap::new();
+        // SAFETY: ToolHelp snapshot enumeration and CloseHandle on exit.
+        unsafe {
+            let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
+                return map;
+            };
+            let mut entry = PROCESSENTRY32W {
+                dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+                ..Default::default()
+            };
+            if Process32FirstW(snap, &mut entry).is_ok() {
+                loop {
+                    if entry.th32ProcessID != 0 {
+                        map.insert(entry.th32ProcessID, entry.th32ParentProcessID);
+                    }
+                    if Process32NextW(snap, &mut entry).is_err() {
+                        break;
+                    }
+                }
+            }
+            let _ = CloseHandle(snap);
+        }
+        map
+    }
+
+    #[cfg(windows)]
+    struct Subtractor {
+        client: IAudioClient,
+        capture: IAudioCaptureClient,
+    }
+
+    #[cfg(windows)]
+    impl Drop for Subtractor {
+        fn drop(&mut self) {
+            // SAFETY: Stops the WASAPI loopback client before COM release.
+            unsafe {
+                let _ = self.client.Stop();
+            }
+        }
+    }
+
+    #[cfg(windows)]
+    struct SessionWatcher {
+        enumerator: Option<IMMDeviceEnumerator>,
+        default_id: Option<String>,
+        managers: Vec<(String, windows::Win32::Media::Audio::IAudioSessionManager2)>,
+        subtractors: std::collections::HashMap<u32, Subtractor>,
+        failed_pids: std::collections::HashSet<u32>,
+        mixer: super::mixer::QuantumMixer,
+        last_device_refresh: std::time::Instant,
+        last_session_scan: std::time::Instant,
+    }
+
+    #[cfg(windows)]
+    impl SessionWatcher {
+        fn new() -> Self {
+            let past = std::time::Instant::now() - Duration::from_secs(10);
+            // SAFETY: Creates the thread-local IMMDeviceEnumerator on the capture MTA thread.
+            let enumerator = unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok() };
+            let mut watcher = Self {
+                enumerator,
+                default_id: None,
+                managers: Vec::new(),
+                subtractors: std::collections::HashMap::new(),
+                failed_pids: std::collections::HashSet::new(),
+                mixer: super::mixer::QuantumMixer::new(),
+                last_device_refresh: past,
+                last_session_scan: past,
+            };
+            watcher.refresh(std::time::Instant::now());
+            watcher
+        }
+
+        fn refresh_devices(&mut self, now: std::time::Instant) {
+            use windows::Win32::Media::Audio::{DEVICE_STATE_ACTIVE, IAudioSessionManager2};
+            self.last_device_refresh = now;
+            let Some(enumerator) = &self.enumerator else { return };
+            // SAFETY: Enumerates active render endpoints and caches IAudioSessionManager2 handles.
+            unsafe {
+                let new_default = enumerator
+                    .GetDefaultAudioEndpoint(eRender, eConsole)
+                    .ok()
+                    .and_then(|d| device_id_string(&d));
+                if new_default != self.default_id {
+                    self.default_id = new_default;
+                }
+                let Ok(collection) = enumerator.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE) else {
+                    return;
+                };
+                let count = collection.GetCount().unwrap_or(0);
+                let mut managers = Vec::with_capacity(count as usize);
+                for i in 0..count {
+                    let Ok(dev) = collection.Item(i) else { continue };
+                    let Some(id) = device_id_string(&dev) else { continue };
+                    if let Ok(mgr) = dev.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None) {
+                        managers.push((id, mgr));
+                    }
+                }
+                self.managers = managers;
+            }
+        }
+
+        fn refresh(&mut self, now: std::time::Instant) {
+            use windows::Win32::Media::Audio::{
+                AudioSessionStateActive, AudioSessionStateInactive, IAudioSessionControl2,
+            };
+            use windows::core::Interface;
+
+            if now.duration_since(self.last_device_refresh) >= Duration::from_millis(500) {
+                self.refresh_devices(now);
+            }
+            if now.duration_since(self.last_session_scan) < Duration::from_millis(50) {
+                return;
+            }
+            self.last_session_scan = now;
+
+            let mut default_pids = Vec::new();
+            let mut other_active = Vec::new();
+            let mut other_inactive = Vec::new();
+
+            // SAFETY: Queries cached session managers on the capture COM thread.
+            unsafe {
+                if let Some(enumerator) = &self.enumerator
+                    && let Ok(def) = enumerator.GetDefaultAudioEndpoint(eRender, eConsole)
+                {
+                    let current_default = device_id_string(&def);
+                    if current_default != self.default_id {
+                        self.refresh_devices(now);
+                    }
+                }
+                for (id, mgr) in &self.managers {
+                    let is_default = self.default_id.as_deref() == Some(id.as_str());
+                    let Ok(se) = mgr.GetSessionEnumerator() else { continue };
+                    let count = se.GetCount().unwrap_or(0);
+                    for i in 0..count {
+                        let Ok(ctl) = se.GetSession(i) else { continue };
+                        let Ok(c2) = ctl.cast::<IAudioSessionControl2>() else { continue };
+                        if c2.IsSystemSoundsSession().is_ok() {
+                            continue;
+                        }
+                        let Ok(pid) = c2.GetProcessId() else { continue };
+                        if pid == 0 {
+                            continue;
+                        }
+                        let state = c2.GetState().unwrap_or(AudioSessionStateInactive);
+                        if is_default {
+                            if state == AudioSessionStateActive && !default_pids.contains(&pid) {
+                                default_pids.push(pid);
+                            }
+                        } else if state == AudioSessionStateActive {
+                            other_active.push(pid);
+                        } else if state == AudioSessionStateInactive {
+                            other_inactive.push(pid);
+                        }
+                    }
+                }
+            }
+
+            let mut other_pids = other_active;
+            for pid in other_inactive {
+                if other_pids.len() >= 4 {
+                    break;
+                }
+                if !other_pids.contains(&pid) {
+                    other_pids.push(pid);
+                }
+            }
+
+            let target_pids: Vec<u32> = if other_pids.is_empty() {
+                Vec::new()
+            } else {
+                let parents = snapshot_process_parents();
+                super::mixer::select_subtraction_pids(
+                    std::process::id(),
+                    &default_pids,
+                    &other_pids,
+                    &parents,
+                )
+            };
+
+            let wanted: std::collections::HashSet<u32> = target_pids.iter().copied().collect();
+            self.failed_pids.retain(|pid| wanted.contains(pid));
+            self.subtractors.retain(|pid, _| wanted.contains(pid));
+            for pid in target_pids {
+                if self.subtractors.contains_key(&pid) || self.failed_pids.contains(&pid) {
+                    continue;
+                }
+                match start_process_loopback(pid, false, false) {
+                    Ok((client, capture, _)) => {
+                        self.subtractors.insert(pid, Subtractor { client, capture });
+                    }
+                    Err(e) => {
+                        tracing::debug!(pid, error = %e, "couldn't isolate non-default render session");
+                        self.failed_pids.insert(pid);
+                    }
+                }
+            }
+            let active_refs: std::collections::HashSet<u32> = self.subtractors.keys().copied().collect();
+            self.mixer.retain_refs(&active_refs);
+        }
+
+        fn drain_subtractors(&mut self, now: std::time::Instant) {
+            for (&pid, sub) in &self.subtractors {
+                for (qpc, samples) in drain_f32_packets(&sub.capture, 2) {
+                    self.mixer.push_ref(pid, qpc, samples, now);
+                }
+            }
+        }
+    }
+
+    #[cfg(windows)]
+    fn drain_f32_packets(capture: &IAudioCaptureClient, channels: usize) -> Vec<(u64, Vec<f32>)> {
+        let mut out = Vec::new();
+        // SAFETY: Reads available WASAPI capture packets and releases each buffer immediately.
+        unsafe {
+            loop {
+                let Ok(packet_frames) = capture.GetNextPacketSize() else { break };
+                if packet_frames == 0 {
+                    break;
+                }
+                let mut data_ptr: *mut u8 = std::ptr::null_mut();
+                let mut frames_to_read: u32 = 0;
+                let mut flags: u32 = 0;
+                let mut qpc_pos: u64 = 0;
+                if capture
+                    .GetBuffer(&mut data_ptr, &mut frames_to_read, &mut flags, None, Some(&mut qpc_pos))
+                    .is_err()
+                {
+                    break;
+                }
+                let silent = (flags & (AUDCLNT_BUFFERFLAGS_SILENT.0 as u32)) != 0 || data_ptr.is_null();
+                let frames = frames_to_read as usize;
+                let samples = if silent {
+                    vec![0.0_f32; frames * channels]
+                } else {
+                    std::slice::from_raw_parts(data_ptr.cast::<f32>(), frames * channels).to_vec()
+                };
+                let _ = capture.ReleaseBuffer(frames_to_read);
+                out.push((qpc_pos, samples));
+            }
+        }
+        out
+    }
+
+    #[cfg(windows)]
+    fn encode_f32_gated(
+        floats: &[f32],
+        channels: usize,
+        enhancer: &mut SpeakerEnhancer,
+        silence_tail_packets: &mut u32,
+    ) -> Vec<u8> {
+        let frames = floats.len() / channels.max(1);
+        let has_signal = floats.iter().any(|&s| s.is_finite() && s.abs() > 1e-5);
+        if has_signal {
+            *silence_tail_packets = 50;
+            enhancer.encode_stereo_f32(floats, channels)
+        } else if *silence_tail_packets > 0 {
+            *silence_tail_packets -= 1;
+            vec![0u8; frames * 4]
+        } else {
+            Vec::new()
         }
     }
 
@@ -877,7 +1397,12 @@ mod imp {
         };
 
         let without_own = crate::win::audio_out::playing();
-        let (client, capture, rate, channels, bits_per_sample) = open_capture(without_own)?;
+        let stream = open_capture(without_own)?;
+        let rate = stream.rate;
+        let channels = stream.channels;
+        let bits_per_sample = stream.bits_per_sample;
+        let use_mixer = stream.is_process_loopback && bits_per_sample == 32;
+        let mut watcher = use_mixer.then(SessionWatcher::new);
 
         let mut enhancer = SpeakerEnhancer::new(rate);
         let (tx, mut rx) = tokio::sync::mpsc::channel::<(u32, u8, Vec<u8>)>(64);
@@ -910,17 +1435,43 @@ mod imp {
             if crate::win::audio_out::playing() != without_own {
                 break 'capture;
             }
+
+            if let Some(w) = watcher.as_mut() {
+                let now = std::time::Instant::now();
+                w.refresh(now);
+                for (qpc, samples) in drain_f32_packets(&stream.capture, channels) {
+                    w.mixer.push_main(qpc, samples, now);
+                }
+                w.drain_subtractors(now);
+                while let Some(mixed) = w.mixer.pop_ready(now) {
+                    let pcm_bytes =
+                        encode_f32_gated(&mixed, channels, &mut enhancer, &mut silence_tail_packets);
+                    if !pcm_bytes.is_empty()
+                        && matches!(
+                            tx.try_send((rate, 2, pcm_bytes)),
+                            Err(tokio::sync::mpsc::error::TrySendError::Closed(_))
+                        )
+                    {
+                        break 'capture;
+                    }
+                }
+                continue;
+            }
+
             // SAFETY: Drain available capture packets from `IAudioCaptureClient`.
             unsafe {
                 loop {
-                    let Ok(packet_frames) = capture.GetNextPacketSize() else { break };
+                    let Ok(packet_frames) = stream.capture.GetNextPacketSize() else { break };
                     if packet_frames == 0 {
                         break;
                     }
                     let mut data_ptr: *mut u8 = std::ptr::null_mut();
                     let mut frames_to_read: u32 = 0;
                     let mut flags: u32 = 0;
-                    if capture.GetBuffer(&mut data_ptr, &mut frames_to_read, &mut flags, None, None).is_err()
+                    if stream
+                        .capture
+                        .GetBuffer(&mut data_ptr, &mut frames_to_read, &mut flags, None, None)
+                        .is_err()
                     {
                         break;
                     }
@@ -935,16 +1486,7 @@ mod imp {
                         }
                     } else if bits_per_sample == 32 {
                         let floats = std::slice::from_raw_parts(data_ptr.cast::<f32>(), frames * channels);
-                        let has_signal = floats.iter().any(|&s| s.is_finite() && s.abs() > 1e-5);
-                        if has_signal {
-                            silence_tail_packets = 50;
-                            enhancer.encode_stereo_f32(floats, channels)
-                        } else if silence_tail_packets > 0 {
-                            silence_tail_packets -= 1;
-                            vec![0u8; frames * 4]
-                        } else {
-                            Vec::new()
-                        }
+                        encode_f32_gated(floats, channels, &mut enhancer, &mut silence_tail_packets)
                     } else if bits_per_sample == 16 {
                         let i16s = std::slice::from_raw_parts(data_ptr.cast::<i16>(), frames * channels);
                         let has_signal = i16s.iter().any(|&s| s.unsigned_abs() > 2);
@@ -960,7 +1502,7 @@ mod imp {
                     } else {
                         Vec::new()
                     };
-                    let _ = capture.ReleaseBuffer(frames_to_read);
+                    let _ = stream.capture.ReleaseBuffer(frames_to_read);
 
                     if !pcm_bytes.is_empty()
                         && matches!(
@@ -974,9 +1516,10 @@ mod imp {
             }
         }
 
+        drop(watcher);
         // SAFETY: Stop the WASAPI client before dropping.
         unsafe {
-            let _ = client.Stop();
+            let _ = stream.client.Stop();
         }
         Ok(())
     }
@@ -1025,8 +1568,8 @@ mod imp {
                 loudest
             };
 
-            let (ours, ours_capture, _, _, ours_bits) = open_capture(true).expect("a capture");
-            assert_eq!(ours_bits, 16, "the capture without NectarLink's own sound opened");
+            let stream = open_capture(true).expect("a capture");
+            assert!(stream.is_process_loopback, "the capture without NectarLink's own sound opened");
             // SAFETY: the whole output, as before this change.
             let (all, all_capture, all_bits) = unsafe {
                 let enumerator: IMMDeviceEnumerator =
@@ -1055,13 +1598,13 @@ mod imp {
             for _ in 0..20 {
                 player.push(piece.clone());
                 std::thread::sleep(Duration::from_millis(100));
-                without_us = without_us.max(drain(&ours_capture, ours_bits));
+                without_us = without_us.max(drain(&stream.capture, stream.bits_per_sample));
                 everything = everything.max(drain(&all_capture, all_bits));
             }
             drop(player);
             // SAFETY: done with them.
             unsafe {
-                let _ = ours.Stop();
+                let _ = stream.client.Stop();
                 let _ = all.Stop();
             }
             eprintln!("whole output {everything}, without NectarLink {without_us}");
