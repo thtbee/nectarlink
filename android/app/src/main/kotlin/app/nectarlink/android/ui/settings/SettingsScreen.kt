@@ -81,6 +81,7 @@ import app.nectarlink.android.companion.PcCompanion
 import app.nectarlink.android.contacts.PhoneContacts
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.elevated.PairingCodeActivity
 import app.nectarlink.android.elevated.PairingNotification
 import app.nectarlink.android.elevated.ElevatedMethod
 import app.nectarlink.android.elevated.ShizukuElevated
@@ -1901,7 +1902,12 @@ private fun ElevatedAccess() {
             }
         }
         if (state == Elevated.State.Waiting || state is Elevated.State.Failed) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Wraps: two buttons don't fit side by side on every phone.
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 if (viaShizuku && shizukuInstalled) {
                     OutlinedButton(onClick = { openShizuku(context) }) {
                         Text(stringResource(R.string.elevated_open_shizuku))
@@ -1912,6 +1918,12 @@ private fun ElevatedAccess() {
                         openDeveloperOptionsSettings(context)
                     }) {
                         Text(stringResource(R.string.elevated_open_developer))
+                    }
+                    // Where the notification has no field for the code (#669).
+                    OutlinedButton(onClick = {
+                        runCatching { context.startActivity(PairingCodeActivity.intent(context)) }
+                    }) {
+                        Text(stringResource(R.string.elevated_pair_type_code))
                     }
                 }
             }

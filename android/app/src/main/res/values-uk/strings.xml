@@ -129,6 +129,12 @@
     <string name="elevated_pair_collapsed">Потягніть це сповіщення вниз (на телефонах Xiaomi — утримуйте його), а потім натисніть «Ввести код».</string>
     <string name="elevated_pair_dnd">Увімкнено «Не турбувати», тож сповіщення з кодом спарювання може не з\'явитися. Вимкніть його, доки спарювання не завершиться.</string>
     <string name="elevated_pair_hint">6-значний код спарювання</string>
+    <string name="elevated_pair_type">Ввести в застосунку</string>
+    <string name="elevated_pair_type_code">Ввести код</string>
+    <string name="elevated_pair_no_reply">Код не надійшов. Натисніть «Ввести в застосунку», щоб ввести його в NectarLink.</string>
+    <string name="elevated_pair_beside">Введіть 6-значний код із «Підключити пристрій за допомогою коду». Налаштування скидають код, щойно їх щось закриває, тож тримайте їх відкритими поруч із цим вікном: на планшеті в режимі розділеного екрана.</string>
+    <string name="elevated_pair_open_beside">Відкрити налаштування поруч</string>
+    <string name="elevated_pair_button">Спарити</string>
     <string name="elevated_pairing">Спарювання…</string>
     <string name="elevated_no_dialog">Код спарювання не показується. У «Бездротовому налагодженні» натисніть «Підключити пристрій за допомогою коду» й введіть його тут.</string>
     <string name="elevated_wrong_code">Цей код не підійшов. Перевірте його й введіть знову.</string>

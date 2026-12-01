@@ -129,6 +129,12 @@
     <string name="elevated_pair_collapsed">Bu bildirimi aşağı kaydırın (Xiaomi telefonlarda basılı tutun), ardından Kodu gir\'e dokunun.</string>
     <string name="elevated_pair_dnd">Rahatsız Etmeyin açık, bu yüzden eşleme kodu bildirimi görünmeyebilir. Eşleme bitene kadar kapat.</string>
     <string name="elevated_pair_hint">6 haneli eşleştirme kodu</string>
+    <string name="elevated_pair_type">Uygulamada yaz</string>
+    <string name="elevated_pair_type_code">Kodu yaz</string>
+    <string name="elevated_pair_no_reply">Kod gelmedi. NectarLink\'te yazmak için Uygulamada yaz\'a dokunun.</string>
+    <string name="elevated_pair_beside">Eşleme kodu ile cihazı eşle\'de görünen 6 haneli kodu yazın. Ayarlar üstü kapandığında kodu siler, bu yüzden onu bu pencerenin yanında açık tutun: tablette bölünmüş ekranda.</string>
+    <string name="elevated_pair_open_beside">Ayarlar\'ı yanda aç</string>
+    <string name="elevated_pair_button">Eşleştir</string>
     <string name="elevated_pairing">Eşleştiriliyor…</string>
     <string name="elevated_no_dialog">Eşleştirme kodu görünmüyor. Kablosuz hata ayıklama bölümünde Eşleme kodu ile cihazı eşle\'ye dokunun, ardından kodu buraya yazın.</string>
     <string name="elevated_wrong_code">Bu kod çalışmadı. Kontrol edip yeniden yazın.</string>

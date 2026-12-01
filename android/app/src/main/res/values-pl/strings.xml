@@ -129,6 +129,12 @@
     <string name="elevated_pair_collapsed">Przeciągnij to powiadomienie w dół (na telefonach Xiaomi przytrzymaj je), a następnie dotknij Wpisz kod.</string>
     <string name="elevated_pair_dnd">Tryb Nie przeszkadzać jest włączony, więc powiadomienie z kodem parowania może się nie pojawić. Wyłącz go do końca parowania.</string>
     <string name="elevated_pair_hint">6-cyfrowy kod parowania</string>
+    <string name="elevated_pair_type">Wpisz w aplikacji</string>
+    <string name="elevated_pair_type_code">Wpisz kod</string>
+    <string name="elevated_pair_no_reply">Nie dotarł żaden kod. Dotknij Wpisz w aplikacji, aby wpisać go w NectarLink.</string>
+    <string name="elevated_pair_beside">Wpisz 6-cyfrowy kod z Sparuj urządzenie za pomocą kodu parowania. Ustawienia porzucają kod, gdy zostaną zasłonięte, więc zostaw je otwarte obok tego okna: na tablecie na podzielonym ekranie.</string>
+    <string name="elevated_pair_open_beside">Otwórz Ustawienia obok</string>
+    <string name="elevated_pair_button">Sparuj</string>
     <string name="elevated_pairing">Parowanie…</string>
     <string name="elevated_no_dialog">Kod parowania nie jest wyświetlany. W ustawieniach debugowania bezprzewodowego dotknij Sparuj urządzenie za pomocą kodu parowania, a następnie wpisz go tutaj.</string>
     <string name="elevated_wrong_code">Ten kod nie zadziałał. Sprawdź go i wpisz ponownie.</string>

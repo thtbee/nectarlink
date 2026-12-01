@@ -123,6 +123,12 @@
     <string name="elevated_pair_collapsed">向下滑动此通知（小米手机需长按），然后点按“输入配对码”。</string>
     <string name="elevated_pair_dnd">勿扰模式已开启，配对码通知可能不会显示。请在配对完成前将其关闭。</string>
     <string name="elevated_pair_hint">6位配对码</string>
+    <string name="elevated_pair_type">在应用中输入</string>
+    <string name="elevated_pair_type_code">输入配对码</string>
+    <string name="elevated_pair_no_reply">没有收到配对码。点按“在应用中输入”，在NectarLink中输入。</string>
+    <string name="elevated_pair_beside">输入“使用配对码配对设备”中显示的6位配对码。设置被遮挡时会丢弃配对码，所以请让设置在此窗口旁边保持打开：在平板电脑上使用分屏。</string>
+    <string name="elevated_pair_open_beside">在旁边打开设置</string>
+    <string name="elevated_pair_button">配对</string>
     <string name="elevated_pairing">正在配对…</string>
     <string name="elevated_no_dialog">配对码没有显示。请在无线调试中点按“使用配对码配对设备”，然后在此输入。</string>
     <string name="elevated_wrong_code">配对码无效，请核对后重新输入。</string>

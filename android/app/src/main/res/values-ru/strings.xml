@@ -123,6 +123,12 @@
     <string name="elevated_pair_collapsed">Потяните это уведомление вниз (на телефонах Xiaomi нажмите и удерживайте его), затем нажмите «Ввести код».</string>
     <string name="elevated_pair_dnd">Включён режим «Не беспокоить», поэтому уведомление с кодом сопряжения может не появиться. Выключите его, пока сопряжение не завершится.</string>
     <string name="elevated_pair_hint">6-значный код подключения</string>
+    <string name="elevated_pair_type">Ввести в приложении</string>
+    <string name="elevated_pair_type_code">Ввести код</string>
+    <string name="elevated_pair_no_reply">Код не пришёл. Нажмите «Ввести в приложении», чтобы ввести его в NectarLink.</string>
+    <string name="elevated_pair_beside">Введите 6-значный код из «Подключить устройство с помощью кода подключения». Настройки сбрасывают код, когда их закрывает другое окно, поэтому держите их открытыми рядом с этим: на планшете в режиме разделённого экрана.</string>
+    <string name="elevated_pair_open_beside">Открыть настройки рядом</string>
+    <string name="elevated_pair_button">Связать</string>
     <string name="elevated_pairing">Связывание…</string>
     <string name="elevated_no_dialog">Код подключения не показан. В разделе «Отладка по Wi-Fi» нажмите «Подключить устройство с помощью кода подключения», затем введите его здесь.</string>
     <string name="elevated_wrong_code">Этот код не подошёл. Проверьте его и введите снова.</string>

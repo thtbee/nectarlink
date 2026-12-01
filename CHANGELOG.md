@@ -798,6 +798,11 @@ Brazilian Portuguese and Indonesian.
 
 ### Fixed
 
+- **Wireless debugging's pairing code can be typed in the app too.** On some tablets, like a
+  Xiaomi Pad 5 on MIUI 13, the notification's **Enter code** showed no field to type in, so
+  Elevated couldn't be set up over Wi-Fi. The notification now also has **Type in app**, and
+  Settings has **Type the code**: a small box that opens beside Settings in split screen, where
+  the pairing code stays up ([#669](https://github.com/thtbee/nectarlink/issues/669)).
 - **The touchpad moves a tablet's pointer as fast as a PC's.** The phone's moves were turned into
   the same number of pixels on the tablet, so on a bigger screen they covered less of it, and the
   tablet's own pointer speed setting was cancelled out. A move now crosses as much of the tablet's

@@ -197,6 +197,7 @@ You can set up `Elevated` directly on your phone in about two minutes on Android
 4. Tap **Open Developer options** in NectarLink. Scroll down to **Wireless debugging**, turn the switch **On**, and tap the words **Wireless debugging** to open its sub-screen.
 5. Tap **Pair device with pairing code**. A dialog appears showing a 6-digit Wi-Fi pairing code.
 6. Do not close that dialog. Pull down the notification shade at the top of your screen, find NectarLink's **Pair NectarLink with Wireless debugging** notification, tap **Enter code**, type the 6-digit code, and send it.
+   If the notification shows no field to type in (some Xiaomi tablets on MIUI 13 do this), tap **Type in app** instead. Settings drops the code when another window covers it, so on a tablet put Settings and NectarLink side by side in split screen first, or tap **Open Settings beside this** in NectarLink's code box, then open the pairing code again and type it there.
 7. NectarLink pairs with Wireless Debugging and starts the `Elevated` helper immediately. After this one-time pairing, NectarLink automatically restarts `Elevated` in the background whenever you reconnect to Wi-Fi or reboot your phone.
 
 **On Xiaomi, Redmi and POCO phones**, also turn on **USB debugging (Security settings)** in **Developer options**. Without it, the phone ignores taps and typing from your PC, even though mirroring works.

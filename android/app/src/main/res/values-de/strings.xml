@@ -129,6 +129,12 @@
     <string name="elevated_pair_collapsed">Zieh diese Mitteilung nach unten (auf Xiaomi-Handys lange drücken) und tippe auf „Code eingeben“.</string>
     <string name="elevated_pair_dnd">„Bitte nicht stören“ ist an, daher wird die Benachrichtigung für den Kopplungscode vielleicht nicht angezeigt. Schalte es aus, bis die Kopplung fertig ist.</string>
     <string name="elevated_pair_hint">6-stelliger Kopplungscode</string>
+    <string name="elevated_pair_type">In der App eingeben</string>
+    <string name="elevated_pair_type_code">Code eintippen</string>
+    <string name="elevated_pair_no_reply">Es kam kein Code an. Tippe auf „In der App eingeben“, um ihn in NectarLink einzugeben.</string>
+    <string name="elevated_pair_beside">Gib den 6-stelligen Code aus „Gerät mit Kopplungscode koppeln“ ein. Die Einstellungen verwerfen den Code, sobald sie verdeckt werden. Lass sie deshalb neben diesem Fenster offen, auf einem Tablet im geteilten Bildschirm.</string>
+    <string name="elevated_pair_open_beside">Einstellungen daneben öffnen</string>
+    <string name="elevated_pair_button">Koppeln</string>
     <string name="elevated_pairing">Koppeln…</string>
     <string name="elevated_no_dialog">Der Kopplungscode wird nicht angezeigt. Tippe in „Kabelloses Debugging“ auf „Gerät mit Kopplungscode koppeln“ und gib ihn dann hier ein.</string>
     <string name="elevated_wrong_code">Dieser Code hat nicht funktioniert. Prüfe ihn und gib ihn erneut ein.</string>

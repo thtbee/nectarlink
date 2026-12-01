@@ -1333,6 +1333,12 @@
     <string name="elevated_pair_collapsed">Usap notifikasi ini ke bawah (di ponsel Xiaomi, tekan lama), lalu ketuk Masukkan kode.</string>
     <string name="elevated_pair_dnd">Jangan Ganggu aktif, sehingga notifikasi kode pemasangan mungkin tidak muncul. Nonaktifkan sementara hingga pemasangan selesai.</string>
     <string name="elevated_pair_hint">Kode pemasangan 6 digit</string>
+    <string name="elevated_pair_type">Ketik di aplikasi</string>
+    <string name="elevated_pair_type_code">Ketik kode</string>
+    <string name="elevated_pair_no_reply">Tidak ada kode yang masuk. Ketuk Ketik di aplikasi untuk mengetiknya di NectarLink.</string>
+    <string name="elevated_pair_beside">Ketik kode 6 digit dari Pasangkan perangkat dengan kode pemasangan. Setelan membuang kode itu saat tertutup, jadi biarkan Setelan terbuka di samping jendela ini: di tablet, dengan layar terpisah.</string>
+    <string name="elevated_pair_open_beside">Buka Setelan di samping</string>
+    <string name="elevated_pair_button">Pasangkan</string>
     <string name="elevated_pairing">Memasangkan…</string>
     <string name="elevated_no_dialog">Kode pemasangan tidak tampil. Di Wireless debugging, ketuk Pasangkan perangkat dengan kode pemasangan, lalu ketik kodenya di sini.</string>
     <string name="elevated_wrong_code">Kode tersebut tidak berhasil. Periksa dan ketik ulang.</string>
