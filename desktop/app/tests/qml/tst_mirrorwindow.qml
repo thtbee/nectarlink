@@ -77,6 +77,33 @@ Item {
             wait(400)
         }
 
+        function test_file_drop_requires_an_online_and_showing_mirror() {
+            const target = find(mirror.contentItem, i => typeof i.localUrls === "function")
+            const windows = Mirror.windows
+            const info = JSON.parse(windows)[0]
+            try {
+                verify(target.enabled)
+                info.online = false
+                Mirror.windows = JSON.stringify([info])
+                verify(!target.enabled)
+                info.online = true
+                info.phase = "ended"
+                Mirror.windows = JSON.stringify([info])
+                verify(!target.enabled)
+            } finally {
+                Mirror.windows = windows
+            }
+        }
+
+        function test_file_drop_accepts_only_copyable_file_urls() {
+            const target = find(mirror.contentItem, i => typeof i.localUrls === "function")
+            const urls = ["file:///a%20file.txt", "https://example.com/photo.jpg", "file:///another.txt"]
+            compare(target.localUrls({ hasUrls: true, supportedActions: Qt.CopyAction | Qt.MoveAction, urls: urls }),
+                    [urls[0], urls[2]])
+            compare(target.localUrls({ hasUrls: true, supportedActions: Qt.MoveAction, urls: urls }), [])
+            compare(target.localUrls({ hasUrls: false, supportedActions: Qt.CopyAction }), [])
+        }
+
         function test_top_bar_shows_every_button() {
             verify(button("Lock phone").visible)
             verify(button("Save screenshot (Ctrl+S)").visible)

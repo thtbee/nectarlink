@@ -6,7 +6,7 @@ import QtQuick
 // screen, under control. Calls are counted, and the last resize kept.
 QtObject {
     property string windows: JSON.stringify([{
-        key: "test", name: "Pixel", phase: "showing", canControl: true, app: false
+        key: "test", name: "Pixel", phase: "showing", online: true, canControl: true, app: false
     }])
     property bool muted: false
     property var lastResize: null
@@ -27,7 +27,7 @@ QtObject {
     function zoomDisplay(key, w, h) {}
     function relaunch(device, pkg) { return "" }
     function syncClipboardOnFocus(key) {}
-    function dropFiles(urls) {}
+    function dropFiles(key, urls) { return true }
     function enterWindow(key) {}
     function leaveWindow() {}
     function touch(key, kind, x, y) {}

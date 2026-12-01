@@ -807,6 +807,11 @@ Brazilian Portuguese and Indonesian.
 
 ### Fixed
 
+- **Files dropped on a mirror window go to that window's phone.** With two mirror windows open,
+  a drop onto the one that wasn't active could send the files to the other phone, and links or
+  text dropped there were taken too. Now only files are taken, by an online window, with a
+  highlight while you drag. Thanks to [@aihehye](https://github.com/aihehye)
+  ([#847](https://github.com/thtbee/nectarlink/pull/847)).
 - **Unlock with phone says when NectarLink isn't in Program Files.** Windows loads its sign-in
   part only from there, so on a copy installed in another folder the switch asked for an
   administrator and then failed with "Windows didn't allow it". The row now says it needs the
