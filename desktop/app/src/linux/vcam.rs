@@ -13,11 +13,12 @@ use std::{
         atomic::{AtomicBool, Ordering},
     },
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use nectarlink_vcam::{
-    DEFAULT_MAPPING_NAME, LOCAL_MAPPING_NAME, SharedFrameMapping, render_placeholder_bgrx,
+    DEFAULT_MAPPING_NAME, LOCAL_MAPPING_NAME, MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping,
+    render_placeholder_bgrx,
 };
 
 pub const CLSID_STR: &str = "{8E6C3B74-5D4A-4B9E-9A12-7C8F1E2D3A40}";
@@ -32,11 +33,13 @@ const V4L2_BUF_TYPE_VIDEO_OUTPUT: u32 = 2;
 const V4L2_PIX_FMT_YUYV: u32 = 0x5659_5559; // 'Y' 'U' 'Y' 'V'
 const V4L2_FIELD_NONE: u32 = 1;
 const V4L2_COLORSPACE_SMPTE170M: u32 = 1;
-/// `_IOWR('V', 5, struct v4l2_format)` where `sizeof(struct v4l2_format) == 208` (`0xD0`).
+/// `_IOWR('V', 4, struct v4l2_format)` where `sizeof(struct v4l2_format) == 208` (`0xD0`).
+const VIDIOC_G_FMT: libc::c_ulong = 0xC0D0_5604;
+/// `_IOWR('V', 5, struct v4l2_format)`.
 const VIDIOC_S_FMT: libc::c_ulong = 0xC0D0_5605;
 
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 struct V4l2PixFormat {
     width: u32,
     height: u32,
@@ -324,63 +327,175 @@ impl Drop for VirtualCameraHandle {
     }
 }
 
-fn configure_v4l2_yuyv(fd: i32, width: u32, height: u32) -> bool {
-    let even_w = (width + 1) & !1;
-    let stride = even_w * 2;
-    let sizeimage = stride * height;
-    let mut fmt = V4l2Format {
-        type_: V4L2_BUF_TYPE_VIDEO_OUTPUT,
-        _pad: 0,
-        pix: V4l2PixFormat {
-            width: even_w,
-            height,
-            pixelformat: V4L2_PIX_FMT_YUYV,
-            field: V4L2_FIELD_NONE,
-            bytesperline: stride,
-            sizeimage,
-            colorspace: V4L2_COLORSPACE_SMPTE170M,
-            priv_: 0,
-            flags: 0,
-            ycbcr_enc: 0,
-            quantization: 0,
-            xfer_func: 0,
-        },
-        _rest: [0u8; 200 - std::mem::size_of::<V4l2PixFormat>()],
-    };
-    // SAFETY: `VIDIOC_S_FMT` is called on a valid V4L2 device file descriptor with a properly
-    // sized `v4l2_format` structure.
-    unsafe { libc::ioctl(fd, VIDIOC_S_FMT, &raw mut fmt) == 0 }
+impl V4l2Format {
+    fn output(pix: V4l2PixFormat) -> Self {
+        Self {
+            type_: V4L2_BUF_TYPE_VIDEO_OUTPUT,
+            _pad: 0,
+            pix,
+            _rest: [0u8; 200 - std::mem::size_of::<V4l2PixFormat>()],
+        }
+    }
 }
 
-const OUT_W: u32 = 1280;
-const OUT_H: u32 = 720;
+/// The camera's size for the webcam resolution picked in Camera & Audio
+/// (`720`, `1080` or `2160`), and 720p for anything else.
+fn output_size(selected_height: u32) -> (u32, u32) {
+    match selected_height {
+        2160 => (3840, 2160),
+        1080 => (1920, 1080),
+        _ => (1280, 720),
+    }
+}
+
+/// The size of a device format the worker can feed: YUYV with an even width,
+/// no row padding, and no larger than 4K.
+fn device_size(pix: &V4l2PixFormat) -> Option<(u32, u32)> {
+    let (w, h) = (pix.width, pix.height);
+    let usable = pix.pixelformat == V4L2_PIX_FMT_YUYV
+        && w > 0
+        && h > 0
+        && w % 2 == 0
+        && w <= MAX_WIDTH
+        && h <= MAX_HEIGHT
+        && (pix.bytesperline == 0 || pix.bytesperline == w * 2);
+    usable.then_some((w, h))
+}
+
+/// Asks the device for YUYV at `width` × `height` (an even width) and returns
+/// the size it has afterwards. `v4l2loopback` keeps its format while an app
+/// reads the camera, so that can still be the old size.
+fn configure_v4l2_yuyv(fd: i32, width: u32, height: u32) -> (u32, u32) {
+    let even_w = (width + 1) & !1;
+    let stride = even_w * 2;
+    let mut fmt = V4l2Format::output(V4l2PixFormat {
+        width: even_w,
+        height,
+        pixelformat: V4L2_PIX_FMT_YUYV,
+        field: V4L2_FIELD_NONE,
+        bytesperline: stride,
+        sizeimage: stride * height,
+        colorspace: V4L2_COLORSPACE_SMPTE170M,
+        ..V4l2PixFormat::default()
+    });
+    // SAFETY: `VIDIOC_S_FMT` is called on a valid V4L2 device file descriptor with a properly
+    // sized `v4l2_format` structure. A refusal shows in the `VIDIOC_G_FMT` below.
+    let _ = unsafe { libc::ioctl(fd, VIDIOC_S_FMT, &raw mut fmt) };
+    let mut current = V4l2Format::output(V4l2PixFormat::default());
+    // SAFETY: as above, for `VIDIOC_G_FMT`.
+    if unsafe { libc::ioctl(fd, VIDIOC_G_FMT, &raw mut current) } != 0 {
+        return (even_w, height);
+    }
+    device_size(&current.pix).unwrap_or((even_w, height))
+}
+
+/// Whether a process other than `own_pid` has `dev` open, from the fd links
+/// under `proc_root`. A process whose fds can't be read counts as not using it.
+fn open_elsewhere(proc_root: &Path, dev: &Path, own_pid: u32) -> bool {
+    let Ok(procs) = fs::read_dir(proc_root) else {
+        return false;
+    };
+    procs.flatten().any(|entry| {
+        let name = entry.file_name();
+        let Some(pid) = name.to_str().and_then(|s| s.parse::<u32>().ok()) else {
+            return false;
+        };
+        if pid == own_pid {
+            return false;
+        }
+        let Ok(fds) = fs::read_dir(entry.path().join("fd")) else {
+            return false;
+        };
+        fds.flatten().any(|fd| fs::read_link(fd.path()).is_ok_and(|target| target == dev))
+    })
+}
+
+fn camera_in_use(dev: &Path) -> bool {
+    open_elsewhere(Path::new("/proc"), dev, std::process::id())
+}
+
+/// How often a size change that can't happen yet is tried again.
+const RESIZE_RETRY: Duration = Duration::from_secs(1);
+
+#[derive(Debug, PartialEq, Eq)]
+enum Resize {
+    Keep,
+    /// An app has the camera open, so its format can't change yet.
+    Wait,
+    /// Close and reopen the device to set the new size.
+    Reopen,
+}
+
+/// What to do when the camera is `current` and Camera & Audio asks for
+/// `wanted`. `refused` is a size the device turned down with no app on it,
+/// which isn't asked for again until another size is picked.
+fn resize_step(
+    current: (u32, u32),
+    wanted: (u32, u32),
+    refused: Option<(u32, u32)>,
+    in_use: impl FnOnce() -> bool,
+) -> Resize {
+    if current == wanted || refused == Some(wanted) {
+        Resize::Keep
+    } else if in_use() {
+        Resize::Wait
+    } else {
+        Resize::Reopen
+    }
+}
 
 #[derive(Default)]
 struct IdleFrame {
     label: String,
+    size: (u32, u32),
     yuyv: Vec<u8>,
 }
 
 impl IdleFrame {
-    fn yuyv(&mut self, phone_name: Option<&str>, scratch_bgrx: &mut [u8]) -> &[u8] {
+    fn yuyv(&mut self, phone_name: Option<&str>, scratch_bgrx: &mut [u8], size: (u32, u32)) -> &[u8] {
         // If the name is being updated, keep the last complete label.
         let label = phone_name.map(str::trim).unwrap_or(&self.label);
-        if self.yuyv.is_empty() || label != self.label {
-            render_placeholder_bgrx(scratch_bgrx, OUT_W, OUT_H, label);
-            bgrx_to_yuyv(scratch_bgrx, OUT_W, OUT_H, &mut self.yuyv);
+        if self.yuyv.is_empty() || label != self.label || size != self.size {
+            let (w, h) = size;
+            render_placeholder_bgrx(scratch_bgrx, w, h, label);
+            bgrx_to_yuyv(scratch_bgrx, w, h, &mut self.yuyv);
             self.label = label.to_owned();
+            self.size = size;
         }
         &self.yuyv
     }
 }
 
+/// Buffers for one camera size, allocated when the size changes rather than
+/// per frame (a 4K BGRX frame is about 33 MB).
+struct Frames {
+    size: (u32, u32),
+    bgrx: Vec<u8>,
+    yuyv: Vec<u8>,
+    idle: IdleFrame,
+}
+
+impl Frames {
+    fn new(size: (u32, u32)) -> Self {
+        let pixels = (size.0 as usize) * (size.1 as usize);
+        Self {
+            size,
+            bgrx: vec![0; pixels * 4],
+            yuyv: Vec::with_capacity(pixels * 2),
+            idle: IdleFrame::default(),
+        }
+    }
+}
+
 fn v4l2_worker_loop(stop: &AtomicBool) {
     let mut mapping: Option<SharedFrameMapping> = None;
-    let mut v4l2_file: Option<fs::File> = None;
-    let mut configured_dims: Option<(u32, u32)> = None;
-    let mut bgrx = Vec::new();
-    let mut live_yuyv = Vec::new();
-    let mut idle_frame = IdleFrame::default();
+    let mut device: Option<(fs::File, PathBuf)> = None;
+    let mut frames: Option<Frames> = None;
+    // A size the device turned down with no app on it.
+    let mut refused: Option<(u32, u32)> = None;
+    // A size waiting for apps to close the camera, logged once.
+    let mut waiting: Option<(u32, u32)> = None;
+    let mut next_resize = Instant::now();
     let mut last_live_ts = None;
 
     while !stop.load(Ordering::Acquire) {
@@ -390,22 +505,60 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
                 .ok();
         }
 
-        if v4l2_file.is_none()
+        let wanted = output_size(crate::webcam::height());
+
+        if device.is_none()
             && let Some(dev_path) = find_v4l2loopback_device()
             && let Ok(file) = OpenOptions::new().read(true).write(true).open(&dev_path)
         {
-            v4l2_file = Some(file);
-            configured_dims = None;
+            let size = configure_v4l2_yuyv(file.as_raw_fd(), wanted.0, wanted.1);
+            if size == wanted {
+                refused = None;
+            } else if refused != Some(wanted) && !camera_in_use(&dev_path) {
+                tracing::warn!(width = wanted.0, height = wanted.1, "virtual camera device kept its size");
+                refused = Some(wanted);
+            }
+            if frames.as_ref().is_none_or(|f| f.size != size) {
+                frames = Some(Frames::new(size));
+            }
+            device = Some((file, dev_path));
             last_live_ts = None;
+            next_resize = Instant::now() + RESIZE_RETRY;
         }
 
-        let (Some(map), Some(dev)) = (mapping.as_ref(), v4l2_file.as_mut()) else {
+        if let (Some((_, dev_path)), Some(current)) = (device.as_ref(), frames.as_ref().map(|f| f.size)) {
+            if current == wanted {
+                waiting = None;
+            } else if Instant::now() >= next_resize {
+                next_resize = Instant::now() + RESIZE_RETRY;
+                match resize_step(current, wanted, refused, || camera_in_use(dev_path)) {
+                    Resize::Keep => {}
+                    Resize::Wait => {
+                        if waiting != Some(wanted) {
+                            tracing::info!(
+                                width = wanted.0,
+                                height = wanted.1,
+                                "virtual camera changes size once no app has it open"
+                            );
+                            waiting = Some(wanted);
+                        }
+                    }
+                    Resize::Reopen => {
+                        device = None;
+                        continue;
+                    }
+                }
+            }
+        }
+
+        let (Some(map), Some((dev, _)), Some(frames)) = (mapping.as_ref(), device.as_mut(), frames.as_mut())
+        else {
             thread::sleep(Duration::from_millis(50));
             continue;
         };
 
-        bgrx.resize((OUT_W * OUT_H * 4) as usize, 0);
-        let live_ts = map.read_live_bgrx(OUT_W, OUT_H, &mut bgrx);
+        let (w, h) = frames.size;
+        let live_ts = map.read_live_bgrx(w, h, &mut frames.bgrx);
         let live = live_ts.is_some();
         if live && live_ts == last_live_ts {
             thread::sleep(Duration::from_millis(8));
@@ -413,20 +566,14 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
         }
         last_live_ts = live_ts;
 
-        if configured_dims != Some((OUT_W, OUT_H)) {
-            let _ = configure_v4l2_yuyv(dev.as_raw_fd(), OUT_W, OUT_H);
-            configured_dims = Some((OUT_W, OUT_H));
-        }
-
         let yuyv = if live {
-            bgrx_to_yuyv(&bgrx, OUT_W, OUT_H, &mut live_yuyv);
-            live_yuyv.as_slice()
+            bgrx_to_yuyv(&frames.bgrx, w, h, &mut frames.yuyv);
+            frames.yuyv.as_slice()
         } else {
-            idle_frame.yuyv(map.try_load_phone_name().as_deref(), &mut bgrx)
+            frames.idle.yuyv(map.try_load_phone_name().as_deref(), &mut frames.bgrx, frames.size)
         };
         if dev.write_all(yuyv).is_err() {
-            v4l2_file = None;
-            configured_dims = None;
+            device = None;
             thread::sleep(Duration::from_millis(50));
         } else if !live {
             thread::sleep(Duration::from_millis(33));
@@ -438,9 +585,79 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
 mod tests {
     use super::*;
 
+    const HD: (u32, u32) = (1280, 720);
+
     #[test]
     fn v4l2_format_struct_has_kernel_abi_size() {
         assert_eq!(std::mem::size_of::<V4l2Format>(), 208);
+    }
+
+    #[test]
+    fn output_size_follows_the_selected_resolution() {
+        assert_eq!(output_size(720), (1280, 720));
+        assert_eq!(output_size(1080), (1920, 1080));
+        assert_eq!(output_size(2160), (3840, 2160));
+        // Missing or unknown settings fall back to 720p.
+        assert_eq!(output_size(0), (1280, 720));
+        assert_eq!(output_size(1440), (1280, 720));
+    }
+
+    #[test]
+    fn device_size_accepts_only_formats_the_worker_can_feed() {
+        let yuyv = |width, height, bytesperline| V4l2PixFormat {
+            width,
+            height,
+            pixelformat: V4L2_PIX_FMT_YUYV,
+            bytesperline,
+            ..V4l2PixFormat::default()
+        };
+        assert_eq!(device_size(&yuyv(1920, 1080, 3840)), Some((1920, 1080)));
+        assert_eq!(device_size(&yuyv(1280, 720, 0)), Some((1280, 720)));
+        assert_eq!(device_size(&yuyv(3840, 2160, 7680)), Some((3840, 2160)));
+        assert_eq!(device_size(&yuyv(1281, 720, 0)), None, "odd width");
+        assert_eq!(device_size(&yuyv(1920, 1080, 4096)), None, "padded rows");
+        assert_eq!(device_size(&yuyv(7680, 4320, 0)), None, "larger than 4K");
+        assert_eq!(device_size(&yuyv(0, 720, 0)), None);
+        let mjpeg = V4l2PixFormat { pixelformat: 0x4750_4A4D, ..yuyv(1920, 1080, 0) };
+        assert_eq!(device_size(&mjpeg), None);
+    }
+
+    #[test]
+    fn resize_waits_for_apps_to_close_the_camera() {
+        let fhd = (1920, 1080);
+        let unused = || panic!("not asked when nothing changes");
+        assert_eq!(resize_step(HD, HD, None, unused), Resize::Keep);
+        assert_eq!(resize_step(HD, fhd, Some(fhd), unused), Resize::Keep, "refused before");
+        assert_eq!(resize_step(HD, fhd, None, || true), Resize::Wait);
+        assert_eq!(resize_step(HD, fhd, None, || false), Resize::Reopen);
+        assert_eq!(resize_step(HD, fhd, Some((3840, 2160)), || false), Resize::Reopen);
+    }
+
+    #[test]
+    fn open_elsewhere_finds_other_processes_holding_the_device() {
+        let dir = tempfile::tempdir().unwrap();
+        let proc_root = dir.path().join("proc");
+        let dev = Path::new("/dev/video7");
+        let fd_dir = |pid: &str| {
+            let d = proc_root.join(pid).join("fd");
+            fs::create_dir_all(&d).unwrap();
+            d
+        };
+        std::os::unix::fs::symlink("/dev/null", fd_dir("100").join("0")).unwrap();
+        std::os::unix::fs::symlink(dev, fd_dir("200").join("5")).unwrap();
+        fs::create_dir_all(proc_root.join("self")).unwrap();
+
+        assert!(!open_elsewhere(&proc_root, dev, 200), "our own fd doesn't count");
+        assert!(open_elsewhere(&proc_root, dev, 1));
+        assert!(!open_elsewhere(&proc_root, Path::new("/dev/video8"), 1));
+        assert!(!open_elsewhere(&dir.path().join("missing"), dev, 1));
+    }
+
+    #[test]
+    fn frames_are_sized_for_the_camera() {
+        let frames = Frames::new((3840, 2160));
+        assert_eq!(frames.bgrx.len(), 3840 * 2160 * 4);
+        assert!(frames.yuyv.capacity() >= 3840 * 2160 * 2);
     }
 
     #[test]
@@ -467,14 +684,24 @@ mod tests {
     #[test]
     fn idle_frame_reuses_yuyv_until_the_label_changes() {
         let mut idle = IdleFrame::default();
-        let mut bgrx = vec![0; (OUT_W * OUT_H * 4) as usize];
-        let first = idle.yuyv(Some("Phone A"), &mut bgrx).to_vec();
+        let mut bgrx = vec![0; (HD.0 * HD.1 * 4) as usize];
+        let first = idle.yuyv(Some("Phone A"), &mut bgrx, HD).to_vec();
         // Overwrite scratch data to catch accidental rendering or conversion.
         bgrx.fill(0);
-        assert_eq!(idle.yuyv(Some(" Phone A "), &mut bgrx), first);
-        assert_eq!(idle.yuyv(None, &mut bgrx), first);
+        assert_eq!(idle.yuyv(Some(" Phone A "), &mut bgrx, HD), first);
+        assert_eq!(idle.yuyv(None, &mut bgrx, HD), first);
         assert!(bgrx.iter().all(|&byte| byte == 0));
-        assert_ne!(idle.yuyv(Some("Phone B"), &mut bgrx), first);
+        assert_ne!(idle.yuyv(Some("Phone B"), &mut bgrx, HD), first);
+    }
+
+    #[test]
+    fn idle_frame_renders_again_at_a_new_size() {
+        let mut idle = IdleFrame::default();
+        let fhd = (1920, 1080);
+        let mut bgrx = vec![0; (HD.0 * HD.1 * 4) as usize];
+        assert_eq!(idle.yuyv(Some("Phone A"), &mut bgrx, HD).len(), (HD.0 * HD.1 * 2) as usize);
+        let mut bgrx = vec![0; (fhd.0 * fhd.1 * 4) as usize];
+        assert_eq!(idle.yuyv(Some("Phone A"), &mut bgrx, fhd).len(), (fhd.0 * fhd.1 * 2) as usize);
     }
 
     #[test]
@@ -482,21 +709,22 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let map = SharedFrameMapping::open_or_create_at(&dir.path().join("frames")).unwrap();
         let mut idle = IdleFrame::default();
-        let mut bgrx = vec![0; (OUT_W * OUT_H * 4) as usize];
+        let (w, h) = HD;
+        let mut bgrx = vec![0; (w * h * 4) as usize];
         map.set_idle("Phone A");
-        let placeholder = idle.yuyv(map.try_load_phone_name().as_deref(), &mut bgrx).to_vec();
+        let placeholder = idle.yuyv(map.try_load_phone_name().as_deref(), &mut bgrx, HD).to_vec();
 
         // The live path can overwrite scratch data without invalidating the cache.
         let live_bgrx = vec![0x80; bgrx.len()];
-        map.write_frame("Phone A", OUT_W, OUT_H, 0, &live_bgrx, false);
-        assert_eq!(map.read_live_bgrx(OUT_W, OUT_H, &mut bgrx), Some(0));
+        map.write_frame("Phone A", w, h, 0, &live_bgrx, false);
+        assert_eq!(map.read_live_bgrx(w, h, &mut bgrx), Some(0));
         let mut live_yuyv = Vec::new();
-        bgrx_to_yuyv(&bgrx, OUT_W, OUT_H, &mut live_yuyv);
+        bgrx_to_yuyv(&bgrx, w, h, &mut live_yuyv);
         assert_ne!(live_yuyv, placeholder);
 
         map.set_idle("Phone A");
-        assert_eq!(map.read_live_bgrx(OUT_W, OUT_H, &mut bgrx), None);
-        assert_eq!(idle.yuyv(map.try_load_phone_name().as_deref(), &mut bgrx), placeholder);
+        assert_eq!(map.read_live_bgrx(w, h, &mut bgrx), None);
+        assert_eq!(idle.yuyv(map.try_load_phone_name().as_deref(), &mut bgrx, HD), placeholder);
         assert_eq!(bgrx, live_bgrx);
     }
 
