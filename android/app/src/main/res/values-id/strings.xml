@@ -255,4 +255,207 @@
     <string name="support_action">Dukung</string>
     <string name="settings_comb_motion">Sarang beranimasi</string>
     <string name="settings_comb_motion_hint">Sarang lebah bergerak pelan dan berdenyut. Diam saat Hapus animasi atau penghemat baterai aktif.</string>
+
+    <!-- Actions -->
+    <string name="action_pair">Pasangkan</string>
+    <string name="action_pair_nearby">Pasangkan di sekitar saja</string>
+    <string name="action_scan_instead">Pindai kode saja</string>
+    <string name="action_codes_match">Kodenya cocok</string>
+    <string name="action_codes_differ">Kodenya tidak cocok</string>
+    <string name="action_try_again">Coba lagi</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_allow_camera">Izinkan kamera</string>
+    <string name="action_ring_pc">Bunyikan PC</string>
+    <string name="action_stop_ringing">Hentikan bunyi</string>
+    <string name="action_stop_service">Matikan</string>
+    <string name="action_turn_on">Nyalakan</string>
+    <string name="action_ring_device">Bunyikan</string>
+    <string name="action_unpair">Putuskan pasangan</string>
+    <string name="action_pair_new">Pasangkan PC lain</string>
+    <string name="action_refresh">Segarkan</string>
+    <string name="action_update">Perbarui</string>
+    <string name="action_lock_pc">Kunci PC</string>
+    <string name="action_unlock_pc">Buka kunci PC</string>
+    <string name="action_sleep_pc">Tidur</string>
+    <string name="action_hibernate_pc">Hibernasi</string>
+    <string name="action_phone_sound_on_pc">Putar suara ponsel di PC</string>
+    <string name="action_phone_sound_back">Putar suara di ponsel lagi</string>
+    <string name="action_shutdown_pc">Matikan</string>
+    <string name="action_restart_pc">Mulai ulang</string>
+    <string name="action_wake_pc">Bangunkan</string>
+    <string name="action_disconnect">Putuskan koneksi</string>
+    <string name="action_stop_reconnecting">Berhenti menyambung ulang</string>
+    <string name="action_reconnect">Sambungkan ulang</string>
+    <string name="action_remote_pc">Kendalikan PC</string>
+    <string name="action_back">Kembali</string>
+    <string name="action_record_pc">Rekam</string>
+    <string name="action_deck_pc">Deck</string>
+    <string name="action_desk_pc">Jam meja</string>
+    <string name="action_not_now">Nanti saja</string>
+    <string name="action_webcam_pc">Webcam</string>
+    <string name="action_accept">Terima</string>
+    <string name="action_decline">Tolak</string>
+    <string name="action_dismiss">Tutup</string>
+    <string name="action_browse_pc_files">Telusuri file PC</string>
+    <string name="action_open_controls">Kontrol</string>
+    <string name="action_done">Selesai</string>
+    <string name="action_chat">Obrolan</string>
+
+    <!-- Reconnect -->
+    <string name="reconnect_known_only_title">Hanya di jaringan tempat PC pernah ditemukan</string>
+    <string name="reconnect_known_only_body">Mencari PC Anda otomatis hanya di Wi-Fi yang pernah terhubung ke salah satunya. Di tempat lain, PC tetap bisa menjangkau ponsel.</string>
+    <plurals name="reconnect_known_count">
+        <item quantity="other">%1$d jaringan sejauh ini</item>
+    </plurals>
+    <string name="reconnect_forget">Lupakan semuanya</string>
+    <string name="reconnect_give_up_title">Berhenti mencari setelah</string>
+    <string name="reconnect_give_up_body">Jika tidak ada PC yang terjangkau selama itu, ponsel berhenti mencari sampai jaringan berubah atau Anda membuka NectarLink.</string>
+    <string name="reconnect_give_up_never">Jangan pernah</string>
+    <string name="reconnect_give_up_15_min">15 menit</string>
+    <string name="reconnect_give_up_1_hour">1 jam</string>
+    <string name="reconnect_give_up_4_hours">4 jam</string>
+
+    <!-- Webcam -->
+    <string name="webcam_notification_streaming">Menyiarkan kamera ke %1$s</string>
+    <string name="webcam_notification_detail">%1$d × %2$d · kamera %3$s</string>
+    <string name="webcam_request_title">%1$s ingin memakai kamera Anda</string>
+    <string name="webcam_request_text">Ketuk untuk membuka kontrol webcam dan mulai menyiarkan.</string>
+    <string name="webcam_permission_title">Izinkan akses kamera</string>
+    <string name="webcam_permission_text">NectarLink memakai kamera hanya saat Anda menyiarkan video ke %1$s sebagai webcam.</string>
+    <string name="webcam_allow_camera">Izinkan kamera</string>
+    <string name="webcam_status_connecting">Menghubungkan kamera ke %1$s…</string>
+    <string name="webcam_status_ready">Siap menyiarkan ke %1$s</string>
+    <string name="webcam_start">Mulai webcam</string>
+    <string name="webcam_stop">Hentikan webcam</string>
+    <string name="webcam_camera_back">Belakang</string>
+    <string name="webcam_camera_front">Depan</string>
+    <string name="webcam_switch_to_front">Beralih ke kamera depan</string>
+    <string name="webcam_switch_to_back">Beralih ke kamera belakang</string>
+    <string name="webcam_turn_torch_on">Nyalakan senter</string>
+    <string name="webcam_turn_torch_off">Matikan senter</string>
+    <string name="webcam_switch_camera">Balik kamera</string>
+    <string name="webcam_zoom_label">Zoom %1$.1f×</string>
+    <string name="webcam_resolution_label">Resolusi</string>
+    <string name="webcam_denied_text">Webcam dimatikan untuk ponsel ini di %1$s.</string>
+    <string name="webcam_offline_hint">Hubungkan %1$s di jaringan yang sama untuk mulai menyiarkan kamera Anda.</string>
+    <string name="webcam_stream_spec">%1$d × %2$d · %3$d fps</string>
+    <string name="webcam_stream_camera_spec">%1$d × %2$d · %3$s</string>
+    <string name="webcam_status_streaming_camera">Menyiarkan %1$d × %2$d ke %3$s · %4$s</string>
+    <string name="webcam_res_720p">720p</string>
+    <string name="webcam_res_1080p">1080p</string>
+    <string name="webcam_res_4k">4K</string>
+    <string name="webcam_zoom_preset">%1$d×</string>
+
+    <!-- Widgets -->
+    <string name="widget_pc_title">PC sekilas</string>
+    <string name="widget_pc_description">Apakah PC Anda terhubung, lengkap dengan Bunyikan, opsi daya, dan Bangunkan.</string>
+    <string name="widget_now_playing_title">Sedang diputar</string>
+    <string name="widget_now_playing_description">Apa yang sedang diputar di PC Anda, beserta kontrolnya.</string>
+    <string name="widget_actions_title">Aksi cepat</string>
+    <string name="widget_actions_description">Kirim papan klip atau file, bunyikan PC, atau kunci, tidurkan, dan matikan.</string>
+    <string name="widget_from_pc_title">Dari PC Anda</string>
+    <string name="widget_from_pc_description">Klip dan file terakhir yang dikirim PC Anda, untuk disalin atau dibuka.</string>
+    <string name="widget_from_pc_empty">Klip dan file yang dikirim PC Anda muncul di sini.</string>
+    <string name="widget_media_on_pc">Di %1$s</string>
+    <string name="widget_media_nothing">Tidak ada yang diputar</string>
+    <string name="widget_media_nothing_hint">Musik dan video yang diputar di %1$s muncul di sini.</string>
+    <string name="widget_battery">Baterai %1$d%%</string>
+    <string name="widget_battery_charging">Baterai %1$d%% · mengisi daya</string>
+    <string name="widget_link_lan">Di jaringan Anda</string>
+    <string name="widget_seen">Terlihat %1$s</string>
+    <string name="widget_pc_send_clipboard">Kirim papan klip</string>
+    <string name="widget_power">Daya</string>
+    <string name="widget_power_lock">Kunci</string>
+    <string name="widget_power_suspend">Tangguhkan</string>
+    <string name="widget_power_off">Matikan</string>
+    <string name="widget_power_off_title">Matikan %1$s?</string>
+    <string name="widget_choose_pc">Pilih PC</string>
+    <string name="widget_power_offline">Opsi daya muncul selama %1$s terhubung.</string>
+    <string name="widget_pc_no_pc">Belum ada PC yang dipasangkan</string>
+    <string name="widget_pc_tap_to_pair">Ketuk untuk membuka NectarLink dan memasangkan PC</string>
+    <string name="widget_pc_connected">Terhubung</string>
+    <string name="widget_pc_offline">Luring</string>
+    <string name="widget_pc_waking">Membangunkan…</string>
+    <string name="widget_pc_wake">Bangunkan</string>
+    <string name="widget_pc_ring">Bunyikan PC</string>
+    <string name="widget_pc_ringing_toast">Membunyikan %1$s…</string>
+    <string name="widget_pc_waking_toast">Membangunkan %1$s…</string>
+
+    <!-- Send queue -->
+    <string name="send_queue_title_count">Menunggu dikirim · %1$d</string>
+    <string name="send_queue_cancel_all">Batalkan semua</string>
+    <string name="send_queue_clear">Bersihkan</string>
+    <string name="send_queue_waiting_for">Menunggu %1$s</string>
+    <string name="send_queue_sending_progress">Mengirim · %1$d%%</string>
+    <string name="send_queue_sending">Mengirim…</string>
+    <string name="send_queue_failed_reason">Gagal · %1$s</string>
+    <string name="send_queue_expired_reason">Kedaluwarsa · %1$s</string>
+    <string name="send_queue_retry">Coba lagi</string>
+    <string name="send_queue_dismiss">Tutup</string>
+    <string name="send_queue_offline_toast">%1$s sedang luring. Akan dikirim saat tersambung kembali.</string>
+    <string name="send_queue_undo">Urungkan</string>
+    <string name="send_queue_full">Antrean kirim penuh. Bersihkan atau tunggu item yang tertunda selesai.</string>
+    <string name="send_queue_dropped_unpair">%1$d item antrean untuk %2$s dibuang (perangkat diputus pasangannya).</string>
+
+    <!-- Home -->
+    <string name="home_guide_title">Panduan</string>
+    <string name="home_whats_new_guide">Yang baru: Panduan fitur</string>
+    <string name="home_guide_card_body">Jelajahi setiap fitur NectarLink, periksa izin secara langsung, atau ketuk Tunjukkan untuk langsung menuju kontrol mana pun.</string>
+    <string name="home_no_pc_paired">Belum ada PC yang dipasangkan</string>
+    <string name="home_no_pc_body">Buka NectarLink di PC Windows atau Linux Anda untuk memasangkan lewat kode QR atau penemuan lokal, atau buka kembali panduan penyiapan.</string>
+    <string name="home_background_clipboard_title">Papan klip latar belakang &amp; kendali penuh</string>
+    <string name="home_background_clipboard_body">Sinkronkan papan klip di latar belakang dan aktifkan kontrol sentuh lewat Wireless Debugging.</string>
+    <string name="home_section_screen">Layar, Kamera &amp; Input</string>
+    <string name="home_section_transfer">Transfer Cepat &amp; Papan Klip</string>
+    <string name="home_section_system">Sistem &amp; Daya</string>
+    <string name="home_device_page">%1$s, %2$d dari %3$d. Geser untuk melihat yang lain.</string>
+
+    <!-- Banking apps -->
+    <string name="banking_title">Jeda untuk aplikasi perbankan</string>
+    <string name="banking_text">Beberapa aplikasi perbankan tidak mau dibuka saat Opsi pengembang, debugging, atau layanan aksesibilitas aktif. Pilih di sini: NectarLink mematikannya selama aplikasi itu terbuka dan menyalakannya kembali saat Anda keluar.</string>
+    <plurals name="banking_chosen">
+        <item quantity="other">%1$d aplikasi dipilih</item>
+    </plurals>
+    <string name="banking_needs_elevated">Perlu Elevated disiapkan sekali, agar NectarLink bisa mengubah pengaturan ini.</string>
+    <string name="banking_needs_usage">Izinkan akses penggunaan, agar NectarLink tahu kapan aplikasi perbankan terbuka.</string>
+    <string name="banking_paused_now">Dijeda sekarang untuk aplikasi perbankan.</string>
+    <string name="banking_choose">Pilih aplikasi</string>
+    <string name="banking_pick_title">Aplikasi perbankan</string>
+    <string name="banking_search">Cari aplikasi</string>
+    <string name="banking_shortcut">Tambahkan pintasan</string>
+    <string name="banking_shortcut_hint">Jika sebuah aplikasi tetap menolak dibuka, buka lewat pintasannya: NectarLink menjeda dulu, lalu membukanya.</string>
+    <string name="banking_channel">Jeda untuk aplikasi perbankan</string>
+    <string name="banking_paused_title">Dijeda untuk aplikasi perbankan</string>
+    <string name="banking_paused_text">Opsi pengembang, debugging, dan layanan aksesibilitas NectarLink nonaktif sampai Anda keluar dari aplikasi itu.</string>
+    <string name="banking_turn_back_on">Nyalakan kembali</string>
+
+    <!-- Chat -->
+    <string name="chat_you">Anda</string>
+    <string name="chat_empty">Ketik catatan dan catatan itu muncul di %1$s.</string>
+    <string name="chat_composer_hint">Catatan</string>
+    <string name="chat_composer_label">Catatan untuk %1$s</string>
+    <string name="chat_send">Kirim</string>
+    <string name="chat_save">Simpan</string>
+    <string name="chat_editing">Mengedit catatan</string>
+    <string name="chat_offline">Hubungkan ke %1$s untuk mengirim catatan.</string>
+    <string name="chat_too_old">Perbarui NectarLink di %1$s untuk mengirim catatan.</string>
+    <string name="chat_too_long">Satu catatan maksimal %1$d karakter.</string>
+    <string name="chat_not_connected">%1$s tidak terhubung.</string>
+    <string name="chat_action_copy">Salin</string>
+    <string name="chat_action_edit">Edit</string>
+    <string name="chat_action_delete">Hapus</string>
+    <string name="chat_delete_title">Hapus catatan ini?</string>
+    <string name="chat_delete_text">Catatan juga dihapus di %1$s.</string>
+    <string name="chat_delete_text_offline">%1$s tidak terhubung, jadi catatan tetap ada di sana.</string>
+    <string name="chat_note_mine">Anda, %1$s: %2$s</string>
+    <string name="chat_note_from">%1$s, %2$s: %3$s</string>
+    <string name="chat_note_options">Opsi catatan</string>
+    <string name="chat_earlier">Catatan sebelumnya</string>
+    <string name="chat_attach">Lampirkan</string>
+    <string name="chat_attach_media">Foto dan video</string>
+    <string name="chat_attach_files">File</string>
+    <string name="chat_action_share">Bagikan</string>
+    <string name="chat_action_remove">Hapus dari obrolan</string>
+    <string name="chat_file_missing">Tidak ada di perangkat ini</string>
+    <string name="chat_file_options">Opsi file</string>
 </resources>
