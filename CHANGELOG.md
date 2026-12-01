@@ -537,9 +537,12 @@ Brazilian Portuguese and Indonesian.
   conversation list, the badge now counts the new texts the phone has a notification for, and a
   conversation that is only unread, or marked unread, is bold with no badge. **Sync read state with
   the phone** (the setting that was **Mark texts read on the phone**; it stays off until you turn it
-  on) still only decides whether reading on the PC marks read on the phone. When the phone can
+  on) decides whether the PC marks the phone's messages at all, read or unread: with it off,
+  **Mark as unread** stays on the PC. When the phone can
   delete, deleting asks every time: **Delete here and on the phone** (it can't be undone) or
-  **Remove from this PC only**, and nothing is deleted on the phone without that choice. A phone
+  **Remove from this PC only**, and nothing is deleted on the phone without that choice. Deleting a
+  conversation there only takes the texts up to the newest one the PC showed, so one that arrived
+  since stays. A phone
   whose messages refuse the change is reported as **Couldn't delete on the phone**, and the PC still
   removes its own copy. This comes from the shell's write access to the phone's messages, so it
   depends on the phone: it has not been tried on every make. Thanks to

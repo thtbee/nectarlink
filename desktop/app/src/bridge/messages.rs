@@ -41,7 +41,8 @@ pub mod qobject {
         #[qproperty(QString, app_filter, cxx_name = "appFilter")]
         /// The phone deletes texts when asked: deleting here can delete there too.
         #[qproperty(bool, phone_can_delete, cxx_name = "phoneCanDelete")]
-        /// Marking unread here marks the phone's own messages too.
+        /// Marking unread here marks the phone's own messages too: it offers that and the user
+        /// turned on syncing the read state.
         #[qproperty(bool, unread_syncs, cxx_name = "unreadSyncs")]
         /// Filter chips JSON array (`[{ key, label }, ...]`).
         #[qproperty(QString, available_apps, cxx_name = "availableApps")]

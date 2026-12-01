@@ -455,11 +455,13 @@ internal class PhonePlatform(
     /**
      * Deletes a conversation ([messages] empty), or only those of its messages, from the phone's
      * messages, through the Elevated helper. The PC asked after its user chose to: not undoable.
+     * [before] (ms) bounds a whole conversation to what the PC showed: a text dated after it,
+     * which the user never saw, stays.
      */
-    override fun smsDelete(thread: String, messages: List<String>): Boolean {
+    override fun smsDelete(thread: String, messages: List<String>, before: Long?): Boolean {
         val id = thread.toLongOrNull()?.takeIf { it > 0 && thread.all { c -> c in '0'..'9' } } ?: return false
         val ids = messages.map { PhoneSms.parseMessageId(it) ?: return false }
-        return Elevated.deleteSms(id, ids)
+        return Elevated.deleteSms(id, ids, before)
     }
 
     private fun markReadInApp(thread: Long): Boolean {

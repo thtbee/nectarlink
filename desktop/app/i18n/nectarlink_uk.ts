@@ -7042,6 +7042,26 @@ What it needs
         <source>The share sheet couldn&apos;t be opened.</source>
         <translation>Не вдалося відкрити меню «Поділитися».</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="416"/>
+        <source>Couldn&apos;t delete on the phone: it doesn&apos;t delete texts for this PC. It was removed from this PC only.</source>
+        <translation>Не вдалося видалити на телефоні: він не видаляє повідомлення для цього ПК. Видалено лише з цього ПК.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="417"/>
+        <source>Couldn&apos;t delete on the phone: it isn&apos;t connected. It was removed from this PC only.</source>
+        <translation>Не вдалося видалити на телефоні: він не підключений. Видалено лише з цього ПК.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="418"/>
+        <source>Couldn&apos;t delete on the phone: its messages refused the change (some phones don&apos;t allow it). It was removed from this PC only.</source>
+        <translation>Не вдалося видалити на телефоні: його повідомлення відхилили зміну (деякі телефони цього не дозволяють). Видалено лише з цього ПК.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="419"/>
+        <source>Couldn&apos;t delete on the phone: messages are turned off for this PC there. It was removed from this PC only.</source>
+        <translation>Не вдалося видалити на телефоні: повідомлення там вимкнено для цього ПК. Видалено лише з цього ПК.</translation>
+    </message>
 </context>
 <context>
     <name>MessagesPage</name>
@@ -7540,6 +7560,40 @@ What it needs
         <location filename="../qml/pages/MessagesPage.qml" line="892"/>
         <source>More</source>
         <translation>Більше</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2214"/>
+        <source>Also deletes it from your phone&apos;s messages. This can&apos;t be undone.</source>
+        <translation>Також видаляє з повідомлень на вашому телефоні. Це не можна скасувати.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2192"/>
+        <source>Choose where to delete. Deleting on the phone can&apos;t be undone.</source>
+        <translation>Виберіть, де видалити. Видалення на телефоні не можна скасувати.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2205"/>
+        <source>Delete here and on the phone</source>
+        <translation>Видалити тут і на телефоні</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2229"/>
+        <source>It stays on your phone.</source>
+        <translation>Залишається на вашому телефоні.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="234"/>
+        <source>Mark %n messages as unread</source>
+        <translation>
+            <numerusform>Позначити %n повідомлення непрочитаним</numerusform>
+            <numerusform>Позначити %n повідомлення непрочитаними</numerusform>
+            <numerusform>Позначити %n повідомлень непрочитаними</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2221"/>
+        <source>Remove from this PC only</source>
+        <translation>Видалити лише з цього ПК</translation>
     </message>
 </context>
 <context>
@@ -13295,6 +13349,16 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="2789"/>
         <source>Test</source>
         <translation>Перевірити</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1937"/>
+        <source>Reading a conversation here marks it read on the phone, and marking it unread here marks it unread there. Messaging apps such as Google Messages keep their own state too, so their badge may not change.</source>
+        <translation>Розмова, прочитана тут, позначається прочитаною на телефоні, а позначена тут непрочитаною стає непрочитаною і там. Застосунки для повідомлень, як-от Google Повідомлення, зберігають і власний стан, тому їхній лічильник може не змінитися.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1935"/>
+        <source>Sync read state with the phone</source>
+        <translation>Синхронізувати стан прочитання з телефоном</translation>
     </message>
 </context>
 <context>

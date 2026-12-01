@@ -7095,6 +7095,26 @@ O que precisa
         <source>The share sheet couldn&apos;t be opened.</source>
         <translation>Não foi possível abrir o menu de compartilhamento.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="416"/>
+        <source>Couldn&apos;t delete on the phone: it doesn&apos;t delete texts for this PC. It was removed from this PC only.</source>
+        <translation>Não foi possível apagar no celular: ele não apaga mensagens para este PC. Foi removido só deste PC.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="417"/>
+        <source>Couldn&apos;t delete on the phone: it isn&apos;t connected. It was removed from this PC only.</source>
+        <translation>Não foi possível apagar no celular: ele não está conectado. Foi removido só deste PC.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="418"/>
+        <source>Couldn&apos;t delete on the phone: its messages refused the change (some phones don&apos;t allow it). It was removed from this PC only.</source>
+        <translation>Não foi possível apagar no celular: as mensagens dele recusaram a alteração (alguns celulares não permitem). Foi removido só deste PC.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="419"/>
+        <source>Couldn&apos;t delete on the phone: messages are turned off for this PC there. It was removed from this PC only.</source>
+        <translation>Não foi possível apagar no celular: as mensagens estão desativadas lá para este PC. Foi removido só deste PC.</translation>
+    </message>
 </context>
 <context>
     <name>MessagesPage</name>
@@ -7585,6 +7605,39 @@ O que precisa
         <location filename="../qml/pages/MessagesPage.qml" line="892"/>
         <source>More</source>
         <translation>Mais</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2214"/>
+        <source>Also deletes it from your phone&apos;s messages. This can&apos;t be undone.</source>
+        <translation>Também apaga das mensagens do seu celular. Isso não pode ser desfeito.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2192"/>
+        <source>Choose where to delete. Deleting on the phone can&apos;t be undone.</source>
+        <translation>Escolha onde apagar. Apagar no celular não pode ser desfeito.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2205"/>
+        <source>Delete here and on the phone</source>
+        <translation>Apagar aqui e no celular</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2229"/>
+        <source>It stays on your phone.</source>
+        <translation>Continua no seu celular.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="234"/>
+        <source>Mark %n messages as unread</source>
+        <translation>
+            <numerusform>Marcar %n mensagem como não lida</numerusform>
+            <numerusform>Marcar %n mensagens como não lidas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2221"/>
+        <source>Remove from this PC only</source>
+        <translation>Remover só deste PC</translation>
     </message>
 </context>
 <context>
@@ -13362,6 +13415,16 @@ O que precisa
         <location filename="../qml/pages/SettingsPage.qml" line="2789"/>
         <source>Test</source>
         <translation>Testar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1937"/>
+        <source>Reading a conversation here marks it read on the phone, and marking it unread here marks it unread there. Messaging apps such as Google Messages keep their own state too, so their badge may not change.</source>
+        <translation>Ler uma conversa aqui a marca como lida no celular, e marcá-la como não lida aqui a marca como não lida lá. Apps de mensagens como o Google Mensagens guardam também o próprio estado, então o contador deles pode não mudar.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1935"/>
+        <source>Sync read state with the phone</source>
+        <translation>Sincronizar o estado de leitura com o celular</translation>
     </message>
 </context>
 <context>

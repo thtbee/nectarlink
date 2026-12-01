@@ -50,7 +50,7 @@ t = "ok"            re = n
 t = "sms.mark_unread" id = n b = { thread: text, ? message: text }
 t = "ok"            re = n
 
-t = "sms.delete"    id = n   b = { thread: text, ? messages: [ text ] }   // at most 100 messages
+t = "sms.delete"    id = n   b = { thread: text, ? messages: [ text ], ? before: int }   // at most 100 messages; before in ms
 t = "ok"            re = n
 
 t = "sms.changed"            b = { ? thread: text }                       // phone → PC
@@ -174,11 +174,26 @@ As with §2.5, only the Elevated helper does it, one change at a time, with
 nothing but numbers in the shell's commands: a conversation is
 `content delete` by its `thread_id` on both the texts and the picture messages,
 and messages by their numbers and the `thread_id`, so a number of another
-conversation deletes nothing. The phone reads back and answers `ok` only when
+conversation deletes nothing.
+
+A whole conversation carries `before`, the date (ms) of its newest message the
+PC showed, and the phone deletes only what is dated up to then (`date<=before`;
+the picture messages' dates are in seconds there, so `before / 1000`): a text
+that arrived after the PC last loaded the list stays, because the user never
+saw it. A PC sends it with every whole-conversation delete; without it the phone
+deletes the whole conversation. `before` is a positive number, and is not used
+with `messages`, which name exactly what goes.
+
+The phone reads back and answers `ok` only when
 nothing it was asked to delete remains; the phone's messages drop an emptied
 conversation. A failure, for instance a phone whose messages the shell cannot
 write, is `INTERNAL`; `DENIED` when messages are off for the PC; `UNSUPPORTED`
 from a phone that doesn't offer `sms.delete`.
+
+The phone gives its shell up to 30 s for the change, then reads it back, so a PC
+waits longer than for an ordinary request (45 s for `sms.mark_unread` and
+`sms.delete`): giving up first would report a phone that did delete as not
+connected.
 
 A PC answers a failure in plain words and keeps what it did on its own side.
 
