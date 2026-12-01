@@ -480,9 +480,10 @@ Item {
                 }
             }
             // Through Elevated, after a second press confirms it (D349).
+            // Secondary profiles (Work/Clone/Twin) must not offer single-user pm uninstall without --user.
             Button {
                 width: parent.width
-                visible: page.canUninstall && !!page.actionApp && !page.actionApp.cloned
+                visible: page.canUninstall && !!page.actionApp && !(page.actionApp.userId > 0)
                 variant: page.confirmUninstall ? "fill" : "outline"
                 iconPath: Icons.trash
                 text: page.confirmUninstall

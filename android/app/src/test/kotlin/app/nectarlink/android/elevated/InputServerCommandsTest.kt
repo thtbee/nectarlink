@@ -80,76 +80,125 @@ class InputServerCommandsTest {
 
     @Test
     fun secondaryUserProfilesAndClonedAppLinesParseCleanly() {
-        val dumpsys = """
+        // Captured from `adb shell dumpsys user` on Xiaomi Redmi Note 9 Pro (Android 12 / MIUI 14, XSpace user 999).
+        val xiaomiDumpsys = """
+            Current user: 0
+
             Users:
-                UserInfo{0:Owner:4c13} serialNo=0
-                  Type: android.os.usertype.full.SYSTEM
-                  Flags: 4c13 (INITIALIZED|ADMIN|PRIMARY|FULL|SYSTEM)
-                  State: RUNNING_UNLOCKED
-                  Profile group: 0
-                UserInfo{10:Work profile:1030} serialNo=10
-                  Type: android.os.usertype.profile.MANAGED
-                  Flags: 1030 (INITIALIZED|MANAGED_PROFILE|PROFILE)
-                  State: RUNNING_UNLOCKED
-                  Profile group: 0
-                UserInfo{11:QuietWork:10b0} serialNo=11
-                  Type: android.os.usertype.profile.MANAGED
-                  Flags: 10b0 (INITIALIZED|MANAGED_PROFILE|QUIET_MODE|PROFILE)
-                  State: RUNNING_UNLOCKED
-                  Profile group: 0
-                UserInfo{12:Private space:10001010} serialNo=12
-                  Type: android.os.usertype.profile.PRIVATE
-                  Flags: 10001010 (INITIALIZED|PROFILE|PRIVATE_PROFILE)
-                  State: RUNNING_UNLOCKED
-                  Profile group: 0
-                UserInfo{13:Clone:20001010} serialNo=13
-                  Type: android.os.usertype.profile.CLONE
-                  Flags: 20001010 (INITIALIZED|PROFILE)
-                  State: RUNNING_UNLOCKED
-                  Profile group: 0
-                UserInfo{14:LockedClone:20001010} serialNo=14
-                  Type: android.os.usertype.profile.CLONE
-                  Flags: 20001010 (INITIALIZED|PROFILE)
-                  State: RUNNING_LOCKED
-                  Profile group: 0
-                UserInfo{15:Alice:412} serialNo=15
-                  Type: android.os.usertype.full.SECONDARY
-                  Flags: 412 (INITIALIZED|ADMIN|FULL)
-                  State: RUNNING_UNLOCKED
-                  Profile group: <no profile group>
-                UserInfo{16:Guest:404} serialNo=16
-                  Type: android.os.usertype.full.GUEST
-                  Flags: 404 (GUEST|FULL)
-                  State: RUNNING_UNLOCKED
-                  Profile group: <no profile group>
-                UserInfo{999:XSpace:2000412} running
-                  profileGroupId=0
-                UserInfo{100001:OutOfRange:10} serialNo=100001
-                  Type: android.os.usertype.profile.CLONE
-                  State: RUNNING_UNLOCKED
-                  Profile group: 0
+              UserInfo{0:Owner:c13} serialNo=0 isPrimary=true
+                Type: android.os.usertype.full.SYSTEM
+                Flags: 3091 (ADMIN|FULL|INITIALIZED|PRIMARY|SYSTEM)
+                State: RUNNING_UNLOCKED
+                Created: <unknown>
+                Last logged in: +7d12h58m52s750ms ago
+                Last logged in fingerprint: Redmi/joyeuse_id/joyeuse:12/SKQ1.211019.001/V14.0.1.0.SJZIDXM:user/release-keys
+                Start time: +7d12h59m4s263ms ago
+                Unlock time: +7d12h58m52s422ms ago
+                Has profile owner: false
+                Restrictions:
+                  none
+                Device policy global restrictions:
+                  null
+                Device policy local restrictions:
+                  none
+                Effective restrictions:
+                  none
+                Ignore errors preparing storage: false
+              UserInfo{999:XSpace:801010} serialNo=10 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.CLONE
+                Flags: 8392720 (INITIALIZED|PROFILE|800000)
+                State: RUNNING_UNLOCKED
+                Created: +490d11h19m52s137ms ago
+                Last logged in: +7d12h58m50s971ms ago
+                Last logged in fingerprint: Redmi/joyeuse_id/joyeuse:12/SKQ1.211019.001/V14.0.1.0.SJZIDXM:user/release-keys
+                Start time: +7d12h58m55s813ms ago
+                Unlock time: +7d12h58m50s218ms ago
+                Has profile owner: false
+                Restrictions:
+                  none
+                Device policy global restrictions:
+                  null
+                Device policy local restrictions:
+                  none
+                Effective restrictions:
+                  none
+                Ignore errors preparing storage: false
+
+            Device properties:
+              Device owner id:-10000
+              Started users state: [0=RUNNING_UNLOCKED, 999=RUNNING_UNLOCKED]
+              Max users: 4 (limit reached: false)
+        """.trimIndent()
+        assertEquals(
+            listOf(InputServer.OwnedProfile(999, "clone")),
+            InputServer.parseOwnedSecondaryProfiles(xiaomiDumpsys, ownerUserId = 0),
+        )
+
+        // AOSP UserManagerService.dumpUserLocked profile coverage (Work, Quiet Mode, Private Space, Clone, Locked, Secondary, Guest).
+        val aospDumpsys = """
+            Users:
+              UserInfo{0:Owner:4c13} serialNo=0 isPrimary=true
+                Type: android.os.usertype.full.SYSTEM
+                Flags: 19475 (ADMIN|FULL|INITIALIZED|MAIN|PRIMARY|SYSTEM)
+                State: RUNNING_UNLOCKED
+              UserInfo{10:Work profile:1030} serialNo=10 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 4144 (INITIALIZED|MANAGED_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{11:QuietWork:10b0} serialNo=11 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 4272 (INITIALIZED|MANAGED_PROFILE|PROFILE|QUIET_MODE)
+                State: RUNNING_UNLOCKED
+              UserInfo{12:Private space:10001010} serialNo=12 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.PRIVATE
+                Flags: 268439568 (INITIALIZED|PRIVATE_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{13:Clone:20001010} serialNo=13 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.CLONE
+                Flags: 536875024 (INITIALIZED|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{14:LockedClone:20001010} serialNo=14 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.CLONE
+                Flags: 536875024 (INITIALIZED|PROFILE)
+                State: RUNNING_LOCKED
+              UserInfo{15:RemovingWork:1030} serialNo=15 isPrimary=false parentId=0 <removing>
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 4144 (INITIALIZED|MANAGED_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{16:Alice:412} serialNo=16 isPrimary=false
+                Type: android.os.usertype.full.SECONDARY
+                Flags: 1042 (ADMIN|FULL|INITIALIZED)
+                State: RUNNING_UNLOCKED
+              UserInfo{17:Guest:404} serialNo=17 isPrimary=false
+                Type: android.os.usertype.full.GUEST
+                Flags: 1028 (FULL|GUEST)
+                State: RUNNING_UNLOCKED
+              UserInfo{100001:OutOfRange:1010} serialNo=100001 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.CLONE
+                Flags: 4112 (INITIALIZED|PROFILE)
+                State: RUNNING_UNLOCKED
         """.trimIndent()
         assertEquals(
             listOf(
                 InputServer.OwnedProfile(10, "work"),
                 InputServer.OwnedProfile(13, "clone"),
-                InputServer.OwnedProfile(999, "clone"),
             ),
-            InputServer.parseOwnedSecondaryProfiles(dumpsys, ownerUserId = 0),
+            InputServer.parseOwnedSecondaryProfiles(aospDumpsys, ownerUserId = 0),
         )
         assertEquals(
             emptyList<InputServer.OwnedProfile>(),
-            InputServer.parseOwnedSecondaryProfiles("UserInfo{0:Owner:4c13}\n  State: RUNNING_UNLOCKED\n  Profile group: 0"),
+            InputServer.parseOwnedSecondaryProfiles("  UserInfo{0:Owner:c13} serialNo=0 isPrimary=true\n    State: RUNNING_UNLOCKED"),
         )
 
+        // Captured from `adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER --user 999`.
         val activities = """
-            com.whatsapp/.Main
-            Activity #1: ComponentInfo{com.tencent.mm/com.tencent.mm.ui.LauncherUI}
-              name=com.tencent.mm/com.tencent.mm.ui.LauncherUI
-            com.whatsapp/.Main
+            1 activities found:
+              Activity #0:
+                priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false
+                com.whatsapp/.Main
         """.trimIndent()
         assertEquals(
-            listOf("com.whatsapp", "com.tencent.mm"),
+            listOf("com.whatsapp"),
             InputServer.parseQueryActivitiesPackages(activities),
         )
 

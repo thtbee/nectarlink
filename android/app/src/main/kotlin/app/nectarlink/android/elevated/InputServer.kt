@@ -931,15 +931,17 @@ object InputServer {
     private const val FLAG_MANAGED_PROFILE = 0x00000020
     private const val FLAG_DISABLED = 0x00000040
     private const val FLAG_QUIET_MODE = 0x00000080
+    private const val FLAG_PROFILE = 0x00001000
 
     internal fun parseAppWindowUser(arg: String?): Int? =
         arg?.toIntOrNull()?.takeIf { it in 0..MAX_APP_USER }
 
     internal fun parseOwnedSecondaryProfiles(dumpsysUserOutput: String, ownerUserId: Int = 0): List<OwnedProfile> {
         val header = Regex("""UserInfo\{(\d+):[^:]*:([0-9a-fA-F]+)\}""")
-        val groupRegex = Regex("""(?:Profile group|profileGroupId)\s*[:=]\s*(-?\d+)""")
-        val typeRegex = Regex("""(?:^|\s)(?:Type|userType)\s*[:=]\s*([^\s,]+)""")
-        val stateRegex = Regex("""State\s*:\s*([A-Z0-9_]+)""")
+        val parentRegex = Regex("""\bparentId=(-?\d+)\b""")
+        val typeRegex = Regex("""(?:^|\s)Type:\s*([^\s,]+)""")
+        val flagsLineRegex = Regex("""(?:^|\s)Flags:\s*-?\d+\s*\(([^)]*)\)""")
+        val stateRegex = Regex("""(?:^|\s)State:\s*([A-Z0-9_]+)""")
         val lines = dumpsysUserOutput.lines()
         val profiles = ArrayList<OwnedProfile>()
         val seen = HashSet<Int>()
@@ -954,42 +956,37 @@ object InputServer {
             }
             val userId = match.groupValues[1].toIntOrNull()
             val headerFlags = match.groupValues[2].toIntOrNull(16) ?: 0
-            val headerRunning = line.contains("running", ignoreCase = true)
+            val parentId = parentRegex.find(line)?.groupValues?.get(1)?.toIntOrNull()
+            val headerUnusable = line.contains("<removing>") ||
+                line.contains("<partial>") ||
+                line.contains("<pre-created>")
             val block = ArrayList<String>()
             i++
             while (i < lines.size && header.find(lines[i]) == null) {
                 val sub = lines[i]
-                if (sub.isNotBlank() && !sub[0].isWhitespace() && !sub.startsWith("  ")) break
-                if (sub.isNotBlank() && !sub.startsWith("    ") && sub.trimStart().startsWith("Device ")) break
+                if (sub.isNotBlank() && !sub.startsWith("    ")) break
                 block += sub
                 i++
             }
             if (userId == null || userId == ownerUserId || userId !in 1..MAX_APP_USER || userId in seen) continue
+            if (headerUnusable || parentId != ownerUserId) continue
+            if ((headerFlags and FLAG_PROFILE) == 0) continue
             if ((headerFlags and (FLAG_GUEST or FLAG_DISABLED or FLAG_QUIET_MODE)) != 0) continue
 
             val text = block.joinToString("\n")
-            val groupId = groupRegex.find(text)?.groupValues?.get(1)?.toIntOrNull()
-            if (groupId != ownerUserId) continue
-
             val userType = typeRegex.find(text)?.groupValues?.get(1).orEmpty()
             if (userType.endsWith(".PRIVATE") || userType.equals("PRIVATE", ignoreCase = true)) continue
-            if (userType.startsWith("android.os.usertype.full.") && userType != "android.os.usertype.full.MAIN") {
-                continue
-            }
+            if (userType.startsWith("android.os.usertype.full.")) continue
 
-            if (Regex("""\b(GUEST|DISABLED|QUIET_MODE|PRIVATE_PROFILE)\b""").containsMatchIn(text)) continue
-            if (Regex("""Quiet mode:\s*true|quietMode=true""", RegexOption.IGNORE_CASE).containsMatchIn(text)) continue
+            val flagsNames = flagsLineRegex.find(text)?.groupValues?.get(1).orEmpty()
+            if (Regex("""\b(GUEST|DISABLED|QUIET_MODE|PRIVATE_PROFILE)\b""").containsMatchIn(flagsNames)) continue
 
             val state = stateRegex.find(text)?.groupValues?.get(1)
-            val unlocked = when {
-                state != null -> state == "RUNNING_UNLOCKED"
-                else -> headerRunning && !text.contains("locked", ignoreCase = true)
-            }
-            if (!unlocked) continue
+            if (state != "RUNNING_UNLOCKED") continue
 
             val kind = if (userType == "android.os.usertype.profile.MANAGED" ||
                 (headerFlags and FLAG_MANAGED_PROFILE) != 0 ||
-                text.contains("MANAGED_PROFILE")
+                Regex("""\bMANAGED_PROFILE\b""").containsMatchIn(flagsNames)
             ) {
                 "work"
             } else {
@@ -1065,7 +1062,7 @@ object InputServer {
     private fun querySecondaryUserAppsViaCmd(userId: Int): List<Pair<String, String>> = runCatching {
         val proc = Runtime.getRuntime().exec(
             arrayOf(
-                "cmd", "package", "query-activities",
+                "cmd", "package", "query-activities", "--brief",
                 "-a", android.content.Intent.ACTION_MAIN,
                 "-c", android.content.Intent.CATEGORY_LAUNCHER,
                 "--user", userId.toString(),
