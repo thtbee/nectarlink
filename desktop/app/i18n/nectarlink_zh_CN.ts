@@ -7738,6 +7738,36 @@ What it needs
         <source>Try again</source>
         <translation>重试</translation>
     </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>More</source>
+        <translation>更多</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>工具栏布局</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>顶栏</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>侧栏</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Compact</source>
+        <translation>紧凑</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar beside the picture</source>
+        <translation>工具栏放在画面旁边</translation>
+    </message>
 </context>
 <context>
     <name>Mp4</name>
@@ -10826,8 +10856,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
-        <source>Gives the toolbar a strip of the window above or below the phone&apos;s picture, so it never covers the app. The window grows by its height.</source>
-        <translation>给工具栏在手机画面上方或下方留出一条专属区域，让它不会遮住应用。窗口会相应变高。</translation>
+        <source>Gives the toolbar a strip of the window beside the phone&apos;s picture, so it never covers the app. The window grows to make room for it.</source>
+        <translation>给工具栏在手机画面旁边留出一条专属区域，让它不会遮住应用。窗口会相应变大。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1557"/>
@@ -12313,6 +12343,31 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>单色图标会随菜单栏变为白色或黑色。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>工具栏布局</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>顶栏</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>侧栏</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Compact</source>
+        <translation>紧凑</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
+        <translation>顶栏把所有按钮排成一行。侧栏把它们沿窗口左边或右边竖着排列。紧凑只显示最常用的按钮，其余放进“更多”。右键点击工具栏也能更改。</translation>
     </message>
 </context>
 <context>

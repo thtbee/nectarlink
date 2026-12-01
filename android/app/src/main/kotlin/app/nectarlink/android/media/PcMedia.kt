@@ -43,7 +43,8 @@ import kotlinx.coroutines.launch
  *
  * While a PC player plays and [volumeKeys] is on, the session's volume is
  * the PC's: Android then sends the phone's volume buttons to it, and
- * [setPcAudio] passes them on. Not while the phone plays something itself
+ * [setPcAudio] passes them on, marked as the buttons so a Windows PC shows
+ * its volume pop-up (#643). Not while the phone plays something itself
  * ([phonePlaying]): the buttons are the phone's then (#643).
  *
  * Applies snapshots in arrival order and decodes artwork off the main thread.
@@ -52,7 +53,7 @@ class PcMedia(
     context: Context,
     scope: CoroutineScope,
     private val onSeedColorChanged: () -> Unit = {},
-    private val setPcAudio: (pc: String, volume: Int?, muted: Boolean?) -> Unit = { _, _, _ -> },
+    private val setPcAudio: (pc: String, volume: Int?, muted: Boolean?, keys: Boolean) -> Unit = { _, _, _, _ -> },
     private val send: (pc: String, player: String, action: MediaAction, position: ULong?) -> Unit,
 ) {
     private val context = context.applicationContext
@@ -386,7 +387,7 @@ class PcMedia(
                     return@post
                 }
                 touchedAt = now
-                set(to, null)
+                set(to, null, keys = false)
             }
         }
 
@@ -394,24 +395,26 @@ class PcMedia(
             main.post {
                 touchedAt = SystemClock.elapsedRealtime()
                 when (direction) {
-                    AudioManager.ADJUST_TOGGLE_MUTE -> set(null, !level.muted)
-                    AudioManager.ADJUST_MUTE -> set(null, true)
-                    AudioManager.ADJUST_UNMUTE -> set(null, false)
+                    AudioManager.ADJUST_TOGGLE_MUTE -> set(null, !level.muted, keys = true)
+                    AudioManager.ADJUST_MUTE -> set(null, true, keys = true)
+                    AudioManager.ADJUST_UNMUTE -> set(null, false, keys = true)
                     AudioManager.ADJUST_SAME -> {}
                     // Turning it up unmutes it, as the PC's own keys do.
                     else -> set(
                         (currentVolume + direction.coerceIn(-1, 1)).coerceIn(0, VOLUME_STEPS),
                         if (direction > 0 && level.muted) false else null,
+                        keys = true,
                     )
                 }
             }
         }
 
-        private fun set(steps: Int?, muted: Boolean?) {
+        /** [keys]: the volume buttons, not the volume panel's slider. */
+        private fun set(steps: Int?, muted: Boolean?, keys: Boolean) {
             if (remote !== this) return
             val volume = steps?.let { it * 100 / VOLUME_STEPS }
             show(PcLevel(volume ?: level.volume, muted ?: level.muted))
-            setPcAudio(pc, volume, muted)
+            setPcAudio(pc, volume, muted, keys)
         }
     }
 

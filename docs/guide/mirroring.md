@@ -53,7 +53,18 @@ The `mirror` window header includes quick controls and keyboard shortcuts:
 | **Lock phone** | Toolbar icon | Locks the phone, as its power button would. Shows when you can control the phone. |
 | **Play the sound on the phone / here** | Toolbar icon | Stops sending the phone's sound to the PC so the phone plays it again, or brings it back to the PC. While it's on the phone, new mirroring leaves it there. |
 | **Hide the toolbar** | `Ctrl+Shift+T` | Hides the toolbar in every mirroring and app window, so it no longer covers the top corner of the app. `Ctrl+Shift+T` in a window, or **Settings › General › Toolbar in mirroring and app windows**, shows it again. |
-| **Toolbar beside the picture** | **Settings › General** | Gives the toolbar a strip of its own above or below the phone's picture, so it never covers the app's buttons. The window is taller by the strip, and the toolbar stays in view. Drag it by its grip to the top or the bottom. |
+| **Toolbar beside the picture** | **Settings › General** | Gives the toolbar a strip of its own beside the phone's picture, so it never covers the app's buttons. The window grows by the strip, and the toolbar stays in view. Drag it by its grip to the top or the bottom, or to the left or the right for the side bar. |
+| **Toolbar layout** | Right-click the toolbar | Picks how the toolbar lays out its buttons, in every mirroring and app window. Also in **Settings › General › Toolbar layout**. See below. |
+
+#### Toolbar layouts
+
+A narrow, phone-shaped window doesn't have room for every button in one row. Right-click the toolbar or its grip (or press the menu key on one of its buttons) to pick a layout:
+
+- **Top bar**: every button in one row, as before. When the window is narrower than the row, the buttons wrap onto more rows.
+- **Side bar**: the buttons go down the window's left or right edge, the side the toolbar was dragged to. When the window is too short for them all, the bar scrolls. With **Toolbar beside the picture** on, the side bar has a strip of its own and the window is wider by it instead of taller.
+- **Compact**: one short row with Copy screenshot, Record, Fullscreen, the sound button and **More**. **More** opens a menu with the other buttons, which work as they do in the row.
+
+Back, Home and Recent apps keep their own pill in every layout: beside the toolbar or under it, or at the other end of the side bar's strip. In fullscreen the toolbar still shows when the pointer reaches the top edge, in the layout you picked.
 
 ### Opening Phone Apps in Their Own PC Windows (`app window`)
 
