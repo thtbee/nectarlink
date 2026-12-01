@@ -1750,9 +1750,16 @@ pub fn stage_error(name: String, error: String) {
     changed();
 }
 
-/// Whether the composer has an attachment staged, sendable or not.
-pub fn has_attachment() -> bool {
-    state(|s| s.staged_attachment.is_some())
+/// Whether the composer shows `name` as an attachment that can't be sent
+/// (a picture too big for a message, say), not one staged before it.
+pub fn attachment_refused(name: &str) -> bool {
+    state(|s| s.staged_attachment.as_ref().is_some_and(|a| a.refused(name)))
+}
+
+impl StagedAttachment {
+    fn refused(&self, name: &str) -> bool {
+        self.name == name && !self.error.is_empty()
+    }
 }
 
 /// Whether a file with this name can be sent as an attachment: a picture or
@@ -2516,6 +2523,24 @@ mod tests {
         assert_eq!(chat_message_json(&record(-6, "x"), false)["status"], "pending");
         set_chat_messages(&mut s, "chat:b", Vec::new());
         assert!(s.chat_messages.is_empty(), "only in its own conversation");
+    }
+
+    #[test]
+    fn only_the_file_just_picked_counts_as_refused() {
+        let staged = |name: &str, error: &str| StagedAttachment {
+            name: name.into(),
+            mime: String::new(),
+            data: Vec::new(),
+            preview_path: None,
+            preview_url: String::new(),
+            size_text: String::new(),
+            error: error.into(),
+        };
+        assert!(staged("big.jpg", "Attachment is 60 MB").refused("big.jpg"));
+        // One staged before, sendable or refused, isn't the file that just failed.
+        assert!(!staged("earlier.jpg", "").refused("empty.jpg"));
+        assert!(!staged("earlier.jpg", "Attachment is 60 MB").refused("empty.jpg"));
+        assert!(!staged("same.jpg", "").refused("same.jpg"));
     }
 
     #[test]
