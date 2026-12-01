@@ -27,7 +27,10 @@ const FILE_NAME: &str = "nectarlink.db";
 
 /// Maximum active (`Waiting` + `Sending`) items in `send_queue` across all peers.
 pub const MAX_QUEUE_ACTIVE_ITEMS: usize = 200;
-/// Maximum pending bytes across all active (`Waiting` + `Sending`) file-based and clipboard-image queue items (10 GiB).
+/// Maximum bytes NectarLink holds copies of for active (`Waiting` + `Sending`) queue items (10 GiB):
+/// files copied into `queue_staging` (shared from a content URI or file descriptor) and clipboard
+/// images. A file sent from its path is read from where it is, takes no space, and isn't counted,
+/// so one file can be any size.
 pub const MAX_QUEUE_ACTIVE_BYTES: u64 = 10 * 1024 * 1024 * 1024;
 /// Maximum size in bytes of a single queued clipboard image (`payload_blob`) (50 MiB).
 pub const MAX_QUEUE_CLIPBOARD_IMAGE_BYTES: usize = 50 * 1024 * 1024;
@@ -250,6 +253,24 @@ pub enum QueuePayload {
 }
 
 impl QueuePayload {
+    /// The bytes NectarLink holds a copy of for this item, the only ones the
+    /// queue's 10 GiB cap counts: files copied into `queue_staging` and a
+    /// clipboard image's data. Files sent from their own path take no space.
+    #[must_use]
+    pub fn staged_bytes(&self, payload_blob: Option<&[u8]>) -> u64 {
+        let staged = |files: &[QueuedFileSpec]| -> u64 {
+            files.iter().filter(|f| f.staged).map(|f| f.size).fold(0, u64::saturating_add)
+        };
+        match self {
+            QueuePayload::Files { files } | QueuePayload::Folder { files, .. } => staged(files),
+            QueuePayload::HandoffDocument { file, .. } | QueuePayload::Recording { file, .. } => {
+                staged(std::slice::from_ref(file))
+            }
+            QueuePayload::ClipboardImage { .. } => payload_blob.map_or(0, |b| bytes_from_len(b.len())),
+            _ => 0,
+        }
+    }
+
     #[must_use]
     pub const fn kind(&self) -> QueueKind {
         match self {
@@ -655,6 +676,12 @@ const MIGRATIONS: &[&str] = &[
     // v10: chat messages deleted on the PC stay as hidden rows, so the
     // notification that repeats them doesn't bring them back.
     "ALTER TABLE chat_messages ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0;",
+    // v11: the bytes NectarLink holds copies of for each queued item, the only bytes
+    // the 10 GiB cap counts. Items queued before this count in full until they finish.
+    "ALTER TABLE send_queue ADD COLUMN staged_bytes INTEGER NOT NULL DEFAULT 0;
+     UPDATE send_queue SET staged_bytes = bytes_total
+      WHERE status IN ('waiting', 'sending', 'failed', 'expired')
+        AND kind IN ('files', 'folder', 'handoff_document', 'recording', 'clipboard_image');",
 ];
 
 /// One Windows user enrolled to unlock with a phone (ADR 0009).
@@ -2010,7 +2037,8 @@ impl Store {
 
     /// Enqueues a new outgoing item for `peer` in `send_queue`.
     ///
-    /// - Enforces `MAX_QUEUE_ACTIVE_ITEMS` (200), `MAX_QUEUE_ACTIVE_BYTES` (10 GiB), and
+    /// - Enforces `MAX_QUEUE_ACTIVE_ITEMS` (200), `MAX_QUEUE_ACTIVE_BYTES` (10 GiB of copies; see
+    ///   [`QueuePayload::staged_bytes`]), and
     ///   `MAX_QUEUE_CLIPBOARD_IMAGE_BYTES` (50 MiB) across active (`waiting` + `sending`) items,
     ///   returning `Error::QueueFull` if exceeded.
     /// - If `payload` is `Clipboard` or `ClipboardImage` and there is already a `waiting`
@@ -2039,6 +2067,7 @@ impl Store {
         let expires_at = now_ms.saturating_add(ttl_ms);
         let (title, detail) = payload.title_and_detail();
         let (bytes_total, files_total) = payload.totals(payload_blob);
+        let staged_bytes = payload.staged_bytes(payload_blob);
         let payload_json = serde_json::to_string(payload).map_err(|e| Error::Internal(e.to_string()))?;
         // Sealed content goes to disk under a plain label: the real title is
         // worked out from the payload when it's read back.
@@ -2078,7 +2107,7 @@ impl Store {
                 )?;
                 if kind == QueueKind::ClipboardImage {
                     let active_file_bytes: i64 = tx.query_row(
-                        "SELECT COALESCE(SUM(bytes_total), 0) FROM send_queue
+                        "SELECT COALESCE(SUM(staged_bytes), 0) FROM send_queue
                          WHERE status IN ('waiting', 'sending')
                            AND kind IN ('files', 'folder', 'handoff_document', 'recording', 'clipboard_image')
                            AND id != ?1",
@@ -2086,7 +2115,7 @@ impl Store {
                         |r| r.get(0),
                     )?;
                     let current_bytes = u64::try_from(active_file_bytes.max(0)).unwrap_or(u64::MAX);
-                    if current_bytes.saturating_add(bytes_total) > MAX_QUEUE_ACTIVE_BYTES {
+                    if current_bytes.saturating_add(staged_bytes) > MAX_QUEUE_ACTIVE_BYTES {
                         return Err(Error::QueueFull("Queue is full (10 GB of files waiting).".into()));
                     }
                 }
@@ -2098,7 +2127,7 @@ impl Store {
                          next_retry_ms = 0, attempts = 0, title = ?6, detail = ?7,
                          payload_json = ?8, payload_blob = ?9,
                          bytes_total = ?10, bytes_done = 0, files_total = 0, files_done = 0,
-                         error_msg = NULL
+                         error_msg = NULL, staged_bytes = ?12
                      WHERE id = ?11",
                     params![
                         id,
@@ -2111,7 +2140,8 @@ impl Store {
                         stored_json,
                         stored_blob,
                         bytes_total as i64,
-                        old_id
+                        old_id,
+                        staged_bytes as i64
                     ],
                 )?;
                 tx.commit()?;
@@ -2147,16 +2177,16 @@ impl Store {
             )));
         }
 
-        if kind.is_file_based() || kind == QueueKind::ClipboardImage {
+        if staged_bytes > 0 {
             let active_file_bytes: i64 = tx.query_row(
-                "SELECT COALESCE(SUM(bytes_total), 0) FROM send_queue
+                "SELECT COALESCE(SUM(staged_bytes), 0) FROM send_queue
                  WHERE status IN ('waiting', 'sending')
                    AND kind IN ('files', 'folder', 'handoff_document', 'recording', 'clipboard_image')",
                 [],
                 |r| r.get(0),
             )?;
             let current_bytes = u64::try_from(active_file_bytes.max(0)).unwrap_or(u64::MAX);
-            if current_bytes.saturating_add(bytes_total) > MAX_QUEUE_ACTIVE_BYTES {
+            if current_bytes.saturating_add(staged_bytes) > MAX_QUEUE_ACTIVE_BYTES {
                 return Err(Error::QueueFull("Queue is full (10 GB of files waiting).".into()));
             }
         }
@@ -2165,8 +2195,9 @@ impl Store {
         tx.execute(
             "INSERT INTO send_queue (
                 id, seq, peer_id, kind, status, created_at, expires_at, next_retry_ms, attempts,
-                title, detail, payload_json, payload_blob, bytes_total, bytes_done, files_total, files_done, error_msg
-            ) VALUES (?1, ?2, ?3, ?4, 'waiting', ?5, ?6, 0, 0, ?7, ?8, ?9, ?10, ?11, 0, ?12, 0, NULL)",
+                title, detail, payload_json, payload_blob, bytes_total, bytes_done, files_total, files_done, error_msg,
+                staged_bytes
+            ) VALUES (?1, ?2, ?3, ?4, 'waiting', ?5, ?6, 0, 0, ?7, ?8, ?9, ?10, ?11, 0, ?12, 0, NULL, ?13)",
             params![
                 id,
                 seq,
@@ -2180,6 +2211,7 @@ impl Store {
                 stored_blob,
                 bytes_total as i64,
                 i64::from(files_total),
+                staged_bytes as i64,
             ],
         )?;
         tx.commit()?;
@@ -2482,9 +2514,11 @@ impl Store {
         let conn = self.conn.lock().map_err(|_| Error::Internal("store lock poisoned".into()))?;
         let tx = conn.unchecked_transaction()?;
         let row: Option<(String, String, String, i64)> = tx
-            .query_row("SELECT peer_id, kind, status, bytes_total FROM send_queue WHERE id = ?1", [id], |r| {
-                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
-            })
+            .query_row(
+                "SELECT peer_id, kind, status, staged_bytes FROM send_queue WHERE id = ?1",
+                [id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
             .optional()?;
         let Some((peer_str, kind_str, status_str, bytes_total_raw)) = row else {
             return Ok(false);
@@ -2493,7 +2527,7 @@ impl Store {
             return Ok(false);
         }
         let kind = QueueKind::from_str_opt(&kind_str).unwrap_or(QueueKind::Files);
-        let bytes_total = u64::try_from(bytes_total_raw.max(0)).unwrap_or(0);
+        let staged_bytes = u64::try_from(bytes_total_raw.max(0)).unwrap_or(0);
         if kind.is_clipboard() {
             tx.execute(
                 "DELETE FROM send_queue
@@ -2513,16 +2547,16 @@ impl Store {
                 "Queue is full ({MAX_QUEUE_ACTIVE_ITEMS} items waiting). Send or clear existing queued items first."
             )));
         }
-        if kind.is_file_based() || kind == QueueKind::ClipboardImage {
+        if staged_bytes > 0 {
             let active_file_bytes: i64 = tx.query_row(
-                "SELECT COALESCE(SUM(bytes_total), 0) FROM send_queue
+                "SELECT COALESCE(SUM(staged_bytes), 0) FROM send_queue
                  WHERE status IN ('waiting', 'sending')
                    AND kind IN ('files', 'folder', 'handoff_document', 'recording', 'clipboard_image')",
                 [],
                 |r| r.get(0),
             )?;
             let current_bytes = u64::try_from(active_file_bytes.max(0)).unwrap_or(u64::MAX);
-            if current_bytes.saturating_add(bytes_total) > MAX_QUEUE_ACTIVE_BYTES {
+            if current_bytes.saturating_add(staged_bytes) > MAX_QUEUE_ACTIVE_BYTES {
                 return Err(Error::QueueFull(
                     "Queue is full (10 GB of files waiting). Send or clear existing queued items first."
                         .into(),
@@ -2548,7 +2582,7 @@ impl Store {
         let rows: Vec<(String, String, String, i64)> = if let Some(p) = peer {
             let peer_str = p.to_string();
             let mut stmt = conn.prepare_cached(
-                "SELECT id, peer_id, kind, bytes_total FROM send_queue
+                "SELECT id, peer_id, kind, staged_bytes FROM send_queue
                  WHERE peer_id = ?1 AND status IN ('failed', 'expired')
                  ORDER BY seq ASC",
             )?;
@@ -2556,7 +2590,7 @@ impl Store {
             mapped.collect::<rusqlite::Result<Vec<_>>>()?
         } else {
             let mut stmt = conn.prepare_cached(
-                "SELECT id, peer_id, kind, bytes_total FROM send_queue
+                "SELECT id, peer_id, kind, staged_bytes FROM send_queue
                  WHERE status IN ('failed', 'expired')
                  ORDER BY seq ASC",
             )?;
@@ -2570,7 +2604,7 @@ impl Store {
         let mut count = 0u32;
         for (id, peer_str, kind_str, bytes_total_raw) in rows {
             let kind = QueueKind::from_str_opt(&kind_str).unwrap_or(QueueKind::Files);
-            let bytes_total = u64::try_from(bytes_total_raw.max(0)).unwrap_or(0);
+            let staged_bytes = u64::try_from(bytes_total_raw.max(0)).unwrap_or(0);
             if kind.is_clipboard() {
                 tx.execute(
                     "DELETE FROM send_queue
@@ -2588,16 +2622,16 @@ impl Store {
             if usize::try_from(active_count.max(0)).unwrap_or(usize::MAX) >= MAX_QUEUE_ACTIVE_ITEMS {
                 break;
             }
-            if kind.is_file_based() || kind == QueueKind::ClipboardImage {
+            if staged_bytes > 0 {
                 let active_file_bytes: i64 = tx.query_row(
-                    "SELECT COALESCE(SUM(bytes_total), 0) FROM send_queue
+                    "SELECT COALESCE(SUM(staged_bytes), 0) FROM send_queue
                      WHERE status IN ('waiting', 'sending')
                        AND kind IN ('files', 'folder', 'handoff_document', 'recording', 'clipboard_image')",
                     [],
                     |r| r.get(0),
                 )?;
                 let current_bytes = u64::try_from(active_file_bytes.max(0)).unwrap_or(u64::MAX);
-                if current_bytes.saturating_add(bytes_total) > MAX_QUEUE_ACTIVE_BYTES {
+                if current_bytes.saturating_add(staged_bytes) > MAX_QUEUE_ACTIVE_BYTES {
                     continue;
                 }
             }
@@ -4480,25 +4514,28 @@ mod tests {
         store.clear_finished_queue_items(None).unwrap();
         assert!(store.list_send_queue(None).unwrap().is_empty());
 
-        // 5. Capacity limits: > 10 GiB file bytes and > 200 active items return Error::QueueFull.
-        let huge_res = store.enqueue_send_item(
-            "huge-file",
-            &peer_b,
-            &QueuePayload::Files {
-                files: vec![QueuedFileSpec {
-                    path: PathBuf::from("/tmp/huge.bin"),
-                    name: "huge.bin".into(),
-                    folder: None,
-                    size: MAX_QUEUE_ACTIVE_BYTES + 1,
-                    mtime_ms: now_ms,
-                    staged: false,
-                    blake3: None,
-                }],
-            },
-            None,
-            now_ms,
+        // 5. Capacity limits: > 10 GiB of copies and > 200 active items return Error::QueueFull.
+        let huge = |staged: bool| QueuePayload::Files {
+            files: vec![QueuedFileSpec {
+                path: PathBuf::from("/tmp/huge.bin"),
+                name: "huge.bin".into(),
+                folder: None,
+                size: MAX_QUEUE_ACTIVE_BYTES + 1,
+                mtime_ms: now_ms,
+                staged,
+                blake3: None,
+            }],
+        };
+        // A file sent from its own path is read from where it is: any size goes.
+        let from_path = store.enqueue_send_item("huge-file", &peer_b, &huge(false), None, now_ms);
+        assert!(from_path.is_ok(), "a path-referenced file over 10 GiB must queue: {from_path:?}");
+        assert!(store.remove_queue_item("huge-file").unwrap().is_some());
+        // A copy NectarLink would hold counts against the 10 GiB.
+        let copied = store.enqueue_send_item("huge-copy", &peer_b, &huge(true), None, now_ms);
+        assert!(
+            matches!(copied, Err(Error::QueueFull(_))),
+            "expected QueueFull for a >10 GiB copy: {copied:?}"
         );
-        assert!(matches!(huge_res, Err(Error::QueueFull(_))), "expected QueueFull for >10 GiB: {huge_res:?}");
 
         for i in 0..MAX_QUEUE_ACTIVE_ITEMS {
             store
@@ -4762,7 +4799,8 @@ mod tests {
                         folder: None,
                         size: MAX_QUEUE_ACTIVE_BYTES - 10,
                         mtime_ms: now_ms,
-                        staged: false,
+                        // A copy NectarLink holds: only copies count toward the cap.
+                        staged: true,
                         blake3: None,
                     }],
                 },

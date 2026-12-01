@@ -13,6 +13,13 @@ change things that need a step from you, and its notes say so.
   It doesn't include the desktop app. Thanks to [@localzet](https://github.com/localzet)
   ([#853](https://github.com/thtbee/nectarlink/pull/853), [#791](https://github.com/thtbee/nectarlink/issues/791)).
 
+### Fixed
+
+- **Files over 10 GB send from the PC.** A single file bigger than 10 GB was refused with
+  "Queue is full", although NectarLink reads a file sent from the PC from where it is and keeps
+  no copy. Only the copies it keeps while they wait (files shared from the phone, clipboard
+  images) still count toward the 10 GB.
+
 ## 0.1.6 (2026-12-02)
 
 Your devices can now chat with each other, two PCs can pair and share one mouse and keyboard, and

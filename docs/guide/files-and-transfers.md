@@ -66,7 +66,7 @@ When you send files, folders, clipboard items, links, `Handoff` documents, or `n
 
 1. A confirmation toast lets you know the target device is offline and that your item will be sent automatically when it reconnects, with an **Undo** button.
 2. On Home (both PC and Android), a compact **`Waiting to send`** panel appears whenever items are queued, showing the total count and each item's icon, name, target device, size, and status (`Waiting`, `Sending` with live progress, `Failed` with reason, or `Expired`). The system tray tooltip and `Nectar Island` also quietly note how many items are waiting.
-3. The queue is stored in SQLite (`send_queue` table) and **survives app restarts and system reboots** on both platforms, holding up to 200 items or 10 GiB of pending files.
+3. The queue is stored in SQLite (`send_queue` table) and **survives app restarts and system reboots** on both platforms, holding up to 200 items. Files sent from the PC are read from where they are, so a single file can be any size; files shared from the phone are copied while they wait, up to 10 GiB at a time.
 4. Queued files are referenced by path and checked before sending (`mtime` and byte size). If a queued file was modified or deleted on disk while waiting, NectarLink stops that item with a clear reason rather than sending unexpected content, and lets you retry or remove it.
 5. **Automatic Expiry**: To prevent stale actions from running days later, queued items expire by type:
    - Continuity Camera requests: **2 minutes**
@@ -149,5 +149,5 @@ NectarLink includes a built-in LocalSend v2.1 client and server so you can excha
 ## Limits
 
 - **Windows Share Sheet Target (`windows.shareTarget`)**: Sending files via drag-and-drop, File Explorer's right-click **Send to** menu, the Explorer context menu, the `Shelf`, and `nectarlink --share` works on all standard Windows installs. Appearances inside the system-wide Windows 11 `Win+Share` popup sheet, and the **Send with NectarLink** entry in the first level of File Explorer's right-click menu, require NectarLink's sparse package manifest to be registered with a trusted code-signing certificate or Windows Developer Mode enabled.
-- **Queue Bounds**: The offline `Waiting to send` queue holds up to **200 items** or **10 GiB** of pending files per device. Live interactive features (screen mirroring, webcam, remote input, and ringing a device) are never queued because they only make sense while the device is online.
+- **Queue Bounds**: The offline `Waiting to send` queue holds up to **200 items** per device. A file sent from its place on disk can be any size; only copies NectarLink keeps while they wait (files shared from the phone's share menu, clipboard images) count toward a **10 GiB** limit. Live interactive features (screen mirroring, webcam, remote input, and ringing a device) are never queued because they only make sense while the device is online.
 - **Folder Sync Depth**: Recursive folder sync traverses up to 3 levels of subdirectories inside each configured folder pair.
