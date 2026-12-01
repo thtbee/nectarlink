@@ -123,7 +123,7 @@ pub fn sync_from_settings() {
 pub fn stop() {
     if let Some(a) = agents() {
         *lock(&a.server) = None;
-        deny_all(a);
+        close_all(a);
     }
     let _ = std::fs::remove_file(agents_dir(&core_host::host().data_dir).join("server.json"));
 }
@@ -574,10 +574,13 @@ pub fn answer(id: &str, decision: Decision) {
     core_host::host().hub.changed(Changes::REMOTE);
 }
 
-fn deny_all(a: &Agents) {
+/// Closes every waiting request when agent access goes off or the app quits.
+/// Nobody said no, so they end as unanswered: a denial would tell the agent
+/// the user refused, and three of them pause it.
+fn close_all(a: &Agents) {
     let all: Vec<Pending> = lock(&a.pending).drain(..).collect();
     for p in all {
-        let _ = p.answer.send(Decision::Deny);
+        let _ = p.answer.send(Decision::Expired);
     }
 }
 

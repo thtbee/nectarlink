@@ -201,6 +201,19 @@ async fn three_denials_pause_the_agent() {
     assert_eq!(code(&s, "t.read", json!({})).await, Code::ClientPaused);
 }
 
+#[tokio::test]
+async fn requests_closed_without_an_answer_dont_pause_the_agent() {
+    // The app answers Expired for every waiting request when agent access is
+    // turned off or the app quits: nobody said no.
+    let host = FakeHost::default();
+    host.answers.lock().unwrap().extend([Decision::Expired, Decision::Expired, Decision::Expired]);
+    let s = setup(host, &[(Scope::Messages, Access::Write)]);
+    for _ in 0..3 {
+        assert_eq!(code(&s, "t.always", json!({})).await, Code::ConfirmTimeout);
+    }
+    assert!(s.gw.invoke(&s.caller, "t.read", json!({})).await.is_ok(), "not paused");
+}
+
 #[tokio::test(start_paused = true)]
 async fn an_unanswered_request_can_be_picked_up_only_with_the_same_arguments() {
     let host = FakeHost { silent: true, ..Default::default() };
