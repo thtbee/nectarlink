@@ -798,6 +798,11 @@ Brazilian Portuguese and Indonesian.
 
 ### Fixed
 
+- **The Keep phone screen off switch in Settings shows what's set and turns off again.** It
+  always looked off and didn't move when clicked, while each click still saved it as on, so the
+  phone's screen kept going off for mirroring and app windows with no way to undo it there. Thanks
+  to [@Deliond](https://github.com/Deliond) ([#664](https://github.com/thtbee/nectarlink/issues/664),
+  [#616](https://github.com/thtbee/nectarlink/issues/616)).
 - **The PC's sound controls on the phone's Home have a section of their own.** What the PC
   plays, its volume, the microphone and the phone's sound on the PC sat between two sections
   with no title, so they looked like part of the one above, more so when it was folded. They're

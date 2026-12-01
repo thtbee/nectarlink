@@ -35,7 +35,7 @@ pub mod qobject {
         /// The user turned the phones' sound off on this PC.
         #[qproperty(bool, muted)]
         /// The phones whose screen stays off, as a JSON list of device IDs.
-        #[qproperty(QString, keep_screen_off_phones)]
+        #[qproperty(QString, keep_screen_off_phones, cxx_name = "keepScreenOffPhones")]
         /// The phone whose apps [`apps`] lists.
         #[qproperty(QString, apps_device, cxx_name = "appsDevice")]
         /// Its apps, as JSON: `[{ pkg, label, icon }]` (icon: a file URL or "").
