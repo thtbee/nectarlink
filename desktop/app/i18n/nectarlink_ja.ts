@@ -1055,6 +1055,259 @@
     </message>
 </context>
 <context>
+    <name>CallAudioTestCard</name>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="36"/>
+        <source>mono</source>
+        <translation>モノラル</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="36"/>
+        <source>stereo</source>
+        <translation>ステレオ</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="36"/>
+        <source>%1 channels</source>
+        <translation>%1 チャンネル</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="116"/>
+        <source>Test call</source>
+        <translation>テスト通話</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="121"/>
+        <source>Starting…</source>
+        <translation>開始しています…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="122"/>
+        <source>Live · %1 s left</source>
+        <translation>実行中 · 残り %1 秒</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="123"/>
+        <source>Recording · %1 s</source>
+        <translation>録音中 · %1 秒</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="124"/>
+        <source>Playing back</source>
+        <translation>再生中</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="125"/>
+        <source>Finished</source>
+        <translation>完了</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="126"/>
+        <source>Failed</source>
+        <translation>失敗</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="144"/>
+        <source>Test call audio</source>
+        <translation>通話の音声をテスト</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="150"/>
+        <source>Not a real call: nobody is called and nothing is saved.</source>
+        <translation>実際の通話ではありません。誰にも発信せず、何も保存しません。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="169"/>
+        <source>Through your phone: your voice goes to the phone, plays on its speaker and comes back here.</source>
+        <translation>スマートフォン経由: 声がスマートフォンに送られ、そのスピーカーで再生されてから、ここに戻ってきます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="171"/>
+        <source>This PC only: no phone is connected. It records 5 seconds, then plays them back.</source>
+        <translation>このPCのみ: スマートフォンが接続されていません。5 秒間録音してから再生します。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="173"/>
+        <source>This PC only: the phone didn&apos;t take the test. It records 5 seconds, then plays them back.</source>
+        <translation>このPCのみ: スマートフォンがテストを受け付けませんでした。5 秒間録音してから再生します。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="174"/>
+        <source>This PC only: the phone&apos;s NectarLink doesn&apos;t offer this test (update it, or check that calls through this PC are on for it). It records 5 seconds, then plays them back.</source>
+        <translation>このPCのみ: スマートフォンの NectarLink はこのテストに対応していません (アップデートするか、このPCでの通話がオンになっているか確認してください)。5 秒間録音してから再生します。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="183"/>
+        <source>Microphone</source>
+        <translation>マイク</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="184"/>
+        <source>System default</source>
+        <translation>システムデフォルト</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="187"/>
+        <source>Its own format</source>
+        <translation>マイク本来の形式</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="191"/>
+        <source>Bluetooth</source>
+        <translation>Bluetooth</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="194"/>
+        <source>Sent to the call</source>
+        <translation>通話に送る形式</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="199"/>
+        <source>Input volume</source>
+        <translation>入力音量</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="204"/>
+        <source>Plays on</source>
+        <translation>再生先</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="205"/>
+        <source>System default output</source>
+        <translation>システムのデフォルト出力</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="214"/>
+        <source>Your microphone</source>
+        <translation>あなたのマイク</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="221"/>
+        <source>Back from the phone</source>
+        <translation>スマートフォンから戻った音</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="221"/>
+        <source>Played back</source>
+        <translation>再生した音</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="229"/>
+        <source>Loudness / peak, in dBFS (0 is the loudest). Speaking normally reads about -30 to -12.</source>
+        <translation>ラウドネス / ピーク (dBFS、0 が最大)。普通に話すとおよそ -30 から -12 になります。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="239"/>
+        <source>Clipping</source>
+        <translation>クリッピング</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="240"/>
+        <source>Yes, %1 samples cut off</source>
+        <translation>あり、%1 サンプルが欠けています</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="240"/>
+        <source>No</source>
+        <translation>なし</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="244"/>
+        <source>Sent</source>
+        <translation>送信</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="245"/>
+        <source>%1 chunks, %2 KB</source>
+        <translation>%1 個, %2 KB</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="249"/>
+        <source>Dropped</source>
+        <translation>破棄</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="250"/>
+        <source>%1 chunks</source>
+        <translation>%1 個</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="255"/>
+        <source>Back</source>
+        <translation>戻り</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="256"/>
+        <source>%1 chunks · %2 late · %3 ms missing</source>
+        <translation>%1 個 · 遅延 %2 · 欠落 %3 ミリ秒</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="261"/>
+        <source>Round trip</source>
+        <translation>往復時間</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="263"/>
+        <source>%1 ms now · %2 ms average · %3 ms at worst</source>
+        <translation>現在 %1 ミリ秒 · 平均 %2 ミリ秒 · 最大 %3 ミリ秒</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="264"/>
+        <source>Not measured yet</source>
+        <translation>まだ測定していません</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="289"/>
+        <source>The microphone is almost silent. Check the input volume, that it isn&apos;t muted, and that it&apos;s the microphone you mean.</source>
+        <translation>マイクがほとんど無音です。入力音量、ミュートになっていないか、意図したマイクかどうかを確認してください。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="290"/>
+        <source>The sound is cut off at its loudest. Lower the microphone&apos;s input volume.</source>
+        <translation>最も大きい部分で音が欠けています。マイクの入力音量を下げてください。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="291"/>
+        <source>A Bluetooth headset&apos;s microphone is low quality (8 or 16 kHz), and playing sound on it at the same time makes the call sound worse. A wired or built-in microphone sounds better.</source>
+        <translation>Bluetooth ヘッドセットのマイクは音質が低く (8 または 16 kHz)、同時に音を再生すると通話の音質がさらに下がります。有線または内蔵のマイクの方がきれいに聞こえます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="292"/>
+        <source>The system&apos;s input volume is low. Raise it in the system&apos;s sound settings.</source>
+        <translation>システムの入力音量が低くなっています。システムのサウンド設定で上げてください。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="293"/>
+        <source>Some sound was dropped because the connection couldn&apos;t keep up.</source>
+        <translation>接続が追いつかなかったため、音の一部が破棄されました。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="294"/>
+        <source>Sound came back late or not at all: the connection to the phone is slow or unstable.</source>
+        <translation>音が遅れて戻ったか、戻りませんでした。スマートフォンとの接続が遅いか不安定です。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="306"/>
+        <source>Speak now. Your phone plays what it hears, and what comes back plays on this PC. Use headphones here, or the speakers will feed back into the microphone.</source>
+        <translation>話してください。スマートフォンが聞こえた音を再生し、戻ってきた音がこのPCで再生されます。ここではヘッドホンを使ってください。スピーカーだとマイクに音が回り込みます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="316"/>
+        <source>Start test</source>
+        <translation>テストを開始</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="316"/>
+        <source>Test again</source>
+        <translation>もう一度テスト</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="323"/>
+        <source>Stop test</source>
+        <translation>テストを停止</translation>
+    </message>
+</context>
+<context>
     <name>CallCard</name>
     <message>
         <location filename="../qml/components/CallCard.qml" line="79"/>
@@ -1193,6 +1446,11 @@
         <location filename="rust_strings.h" line="1"/>
         <source>The PC&apos;s microphone couldn&apos;t be started. Pick another one in Settings › Camera &amp; Audio › Microphone for calls, or try again.</source>
         <translation>PC のマイクを開始できませんでした。設定 › カメラとオーディオ › 通話用マイク で別のマイクを選ぶか、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="65"/>
+        <source>The PC&apos;s speakers couldn&apos;t be started.</source>
+        <translation>PCのスピーカーを起動できませんでした。</translation>
     </message>
 </context>
 <context>
@@ -12304,6 +12562,21 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
         <translation>上部バーはすべてのボタンを1列に並べます。サイドバーはウィンドウの左端か右端に縦に並べます。コンパクトはよく使うボタンだけを表示し、残りは「その他」にまとめます。ツールバーを右クリックしても変更できます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2784"/>
+        <source>Test call audio</source>
+        <translation>通話の音声をテスト</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2785"/>
+        <source>Speak into this PC&apos;s microphone and hear it come back through your phone, with the levels and numbers a call would use. Works without a call.</source>
+        <translation>このPCのマイクに向かって話すと、通話と同じレベルと数値で、スマートフォン経由で戻ってくる音を聞けます。通話中でなくても使えます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2789"/>
+        <source>Test</source>
+        <translation>テスト</translation>
     </message>
 </context>
 <context>
