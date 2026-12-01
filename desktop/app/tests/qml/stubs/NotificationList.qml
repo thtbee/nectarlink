@@ -11,6 +11,7 @@ QtObject {
     property string undoLabel: ""
     property bool historyEnabled: false
     property string apps: "[]"
+    property string search: ""
 
     property var dismissCalls: []
     property var dismissGroupCalls: []

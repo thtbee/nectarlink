@@ -21,7 +21,8 @@ Item {
 
     visible: active
 
-    readonly property string searchQuery: searchInput.text.trim().toLocaleLowerCase()
+    // Lowercased like the model's own search, so both agree on what matches.
+    readonly property string searchQuery: searchInput.text.trim().toLowerCase()
     readonly property bool hasActiveFilter: searchQuery.length > 0 || deviceFilter.length > 0
     readonly property bool hasAnyNotifications: NotificationList.count > 0 || listRepeater.count > 0
 
@@ -54,15 +55,18 @@ Item {
     readonly property bool notificationsToggleOff: notificationsFeature.state === "locked"
         && notificationsFeature.action === "enableToggle"
 
-    function matchesNotification(devId, devName, appName, title, text, sub, groupSummary) {
+    // The model does the search itself (see the Binding below), so matches
+    // inside collapsed groups show as their own rows. This repeats the check
+    // for models that don't search.
+    function matchesNotification(devId, devName, appName, title, text, sub) {
         if (deviceFilter.length > 0 && devId !== deviceFilter)
             return false
         if (searchQuery.length === 0)
             return true
-        const hay = [appName, title, text, sub, groupSummary, devName]
+        const hay = [appName, title, text, sub, devName]
             .filter(s => s && s.length > 0)
             .join(" ")
-            .toLocaleLowerCase()
+            .toLowerCase()
         return hay.indexOf(searchQuery) >= 0
     }
 
@@ -164,6 +168,15 @@ Item {
     }
 
     Component.onCompleted: recountVisible()
+
+    // While the page is open, the list searches every notification, older
+    // ones in collapsed groups included. Restores "" when the page closes.
+    Binding {
+        target: NotificationList
+        property: "search"
+        value: page.searchQuery
+        when: page.active
+    }
 
     Shortcut {
         sequences: [StandardKey.Find]
@@ -619,7 +632,7 @@ Item {
                     delegate: NotificationItem {
                         id: noteDelegate
                         readonly property bool matchesFilter: page.matchesNotification(
-                            deviceId, deviceName, appName, title, text, sub, groupSummary
+                            deviceId, deviceName, appName, title, text, sub
                         )
                         width: listColumn.width
                         clock: feedClock.minutes

@@ -3,7 +3,10 @@
 //! model, plus the commands QML runs on them.
 
 use crate::i18n::tr;
-use std::pin::Pin;
+use std::{
+    collections::{HashMap, HashSet},
+    pin::Pin,
+};
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QByteArray, QHash, QHashPair_i32_QByteArray, QList, QModelIndex, QString, QVariant};
@@ -51,7 +54,16 @@ pub mod qobject {
         #[qproperty(QString, latest_app, cxx_name = "latestApp")]
         #[qproperty(QString, latest_title, cxx_name = "latestTitle")]
         #[qproperty(QString, latest_icon, cxx_name = "latestIcon")]
+        /// What the Notifications page searches for. While it's set, the rows
+        /// are only the notifications that match, each on its own, so a match
+        /// inside a collapsed group shows too. Counts ignore it.
+        #[qproperty(QString, search, READ, WRITE = set_search, NOTIFY)]
         type NotificationList = super::NotificationListRust;
+    }
+
+    unsafe extern "RustQt" {
+        #[cxx_name = "setSearch"]
+        fn set_search(self: Pin<&mut NotificationList>, search: QString);
     }
 
     // Inherited from QAbstractListModel.
@@ -196,7 +208,10 @@ pub struct NotificationListRust {
     latest_app: QString,
     latest_title: QString,
     latest_icon: QString,
+    search: QString,
     rows: Vec<Row>,
+    /// Notifications per device (`DeviceId` as text), search or not.
+    device_counts: HashMap<String, i32>,
 }
 
 /// Model roles (Qt::UserRole + n).
@@ -352,18 +367,50 @@ fn make_row(
     }
 }
 
+/// The notifications the feed shows: all but those of hidden apps.
+fn visible(s: &AppState) -> impl Iterator<Item = &NotificationView> {
+    s.notifications.iter().filter(|view| s.app_rule(&view.notification.app) != AppRule::Hidden)
+}
+
+/// The search text as the page compares it: trimmed and lowercased.
+fn normalize_search(search: &str) -> String {
+    search.trim().to_lowercase()
+}
+
+/// Whether a notification contains `query` (already normalized) in its app
+/// name, title, text, subtext or phone name. The fields are joined with
+/// spaces, like the page's own filter, so a query can span two of them.
+fn matches_search(s: &AppState, view: &NotificationView, query: &str) -> bool {
+    let n = &view.notification;
+    let device = s.name_of(&view.device).unwrap_or_default();
+    let fields = [
+        n.app_name.as_str(),
+        n.title.as_deref().unwrap_or_default(),
+        n.text.as_deref().unwrap_or_default(),
+        n.sub.as_deref().unwrap_or_default(),
+        device.as_str(),
+    ];
+    fields.into_iter().filter(|f| !f.is_empty()).collect::<Vec<_>>().join(" ").to_lowercase().contains(query)
+}
+
 /// Builds display rows from [`AppState`], keeping Live Updates ungrouped at the top
 /// and grouping regular notifications by `(device, app)` in order of each app's
 /// newest notification. Collapsed groups emit only their lead item (`group_index == 0`).
-fn build_rows(s: &AppState) -> Vec<Row> {
-    let visible: Vec<&NotificationView> =
-        s.notifications.iter().filter(|view| s.app_rule(&view.notification.app) != AppRule::Hidden).collect();
+///
+/// With a search, every notification is checked, including the older ones in
+/// collapsed groups, and each match is its own row, in the same order. The
+/// groups' expanded state isn't touched, so clearing the search restores it.
+fn build_rows(s: &AppState, search: &str) -> Vec<Row> {
+    let query = normalize_search(search);
+    let visible: Vec<&NotificationView> = visible(s).collect();
     let mut rows = Vec::with_capacity(visible.len());
-    let mut seen_groups: std::collections::HashSet<(DeviceId, String)> = std::collections::HashSet::new();
+    let mut seen_groups: HashSet<(DeviceId, String)> = HashSet::new();
 
     for view in &visible {
         if view.notification.live.is_some() {
-            rows.push(make_row(s, view, 1, 0, false, String::new()));
+            if query.is_empty() || matches_search(s, view, &query) {
+                rows.push(make_row(s, view, 1, 0, false, String::new()));
+            }
             continue;
         }
         let group_key = (view.device, view.notification.app.clone());
@@ -377,6 +424,12 @@ fn build_rows(s: &AppState) -> Vec<Row> {
                 v.notification.live.is_none() && v.device == group_key.0 && v.notification.app == group_key.1
             })
             .collect();
+        if !query.is_empty() {
+            for member in members.into_iter().filter(|v| matches_search(s, v, &query)) {
+                rows.push(make_row(s, member, 1, 0, false, String::new()));
+            }
+            continue;
+        }
         let group_count = members.len() as i32;
         let group_expanded = group_count > 1 && s.is_app_expanded(&group_key.1);
         let group_summary = if group_count > 1 {
@@ -406,16 +459,26 @@ fn build_rows(s: &AppState) -> Vec<Row> {
     rows
 }
 
+/// How many notifications the feed has per device, whatever the search.
+fn device_counts(s: &AppState) -> HashMap<String, i32> {
+    let mut counts = HashMap::new();
+    for view in visible(s) {
+        *counts.entry(view.device.to_string()).or_insert(0) += 1;
+    }
+    counts
+}
+
 /// The newest notification that isn't a live one (a timer, a download):
 /// its app's name, its title and the app's icon.
-fn latest(rows: &[Row]) -> (String, String, String) {
-    rows.iter()
-        .filter(|r| r.view.notification.live.is_none())
-        .max_by_key(|r| r.view.notification.when)
-        .map(|r| {
-            let n = &r.view.notification;
+fn latest(s: &AppState) -> (String, String, String) {
+    visible(s)
+        .filter(|view| view.notification.live.is_none())
+        .max_by_key(|view| view.notification.when)
+        .map(|view| {
+            let n = &view.notification;
             let app = if n.app_name.trim().is_empty() { n.app.clone() } else { n.app_name.clone() };
-            (app, n.title.clone().unwrap_or_default(), r.icon_url.clone())
+            let icon = s.app_icons.get(&n.app).map(|p| icons::file_url(p)).unwrap_or_default();
+            (app, n.title.clone().unwrap_or_default(), icon)
         })
         .unwrap_or_default()
 }
@@ -447,10 +510,27 @@ impl cxx_qt::Initialize for qobject::NotificationList {
 }
 
 impl qobject::NotificationList {
+    pub fn set_search(mut self: Pin<&mut Self>, search: QString) {
+        if self.search == search {
+            return;
+        }
+        self.as_mut().rust_mut().search = search;
+        self.as_mut().search_changed();
+        self.refresh();
+    }
+
     fn refresh(mut self: Pin<&mut Self>) {
-        let (new, apps, history, undo_label): (Vec<Row>, String, bool, String) = core_host::host()
-            .hub
-            .read(|s| (build_rows(s), apps_json(s), s.history_enabled, s.last_dismissed_label.clone()));
+        let search = String::from(&self.search);
+        let (new, apps, history, undo_label, (app, title, icon), counts) = core_host::host().hub.read(|s| {
+            (
+                build_rows(s, &search),
+                apps_json(s),
+                s.history_enabled,
+                s.last_dismissed_label.clone(),
+                latest(s),
+                device_counts(s),
+            )
+        });
         if String::from(&self.apps) != apps {
             self.as_mut().set_apps(QString::from(&apps));
         }
@@ -487,11 +567,11 @@ impl qobject::NotificationList {
             }
         }
         // Before the count: the Island shows these when the count goes up.
-        let (app, title, icon) = latest(&self.rows);
         self.as_mut().set_latest_app(QString::from(&app));
         self.as_mut().set_latest_title(QString::from(&title));
         self.as_mut().set_latest_icon(QString::from(&icon));
-        let count: i32 = self.rows.iter().filter(|r| r.group_index == 0).map(|r| r.group_count).sum();
+        let count: i32 = counts.values().sum();
+        self.as_mut().rust_mut().device_counts = counts;
         self.set_count(count);
     }
 
@@ -517,12 +597,7 @@ impl qobject::NotificationList {
     }
 
     pub fn count_for(&self, device: &QString) -> i32 {
-        let device = String::from(device);
-        self.rows
-            .iter()
-            .filter(|r| r.group_index == 0 && r.view.device.to_string() == device)
-            .map(|r| r.group_count)
-            .sum()
+        self.device_counts.get(&String::from(device)).copied().unwrap_or(0)
     }
 
     pub fn dismiss(&self, device: &QString, key: &QString) {
@@ -789,7 +864,7 @@ mod tests {
         });
 
         // Collapsed by default: 2 rows (lead chat + mail), total count 4.
-        let collapsed = build_rows(&s);
+        let collapsed = build_rows(&s, "");
         assert_eq!(collapsed.len(), 2);
         assert_eq!(collapsed[0].view.notification.key, "c3");
         assert_eq!(collapsed[0].group_count, 3);
@@ -801,13 +876,74 @@ mod tests {
 
         // Expanding com.chat reveals all 3 chat notifications in newest-first order before mail.
         s.toggle_app_expanded("com.chat");
-        let expanded = build_rows(&s);
+        let expanded = build_rows(&s, "");
         assert_eq!(expanded.len(), 4);
         let keys: Vec<&str> = expanded.iter().map(|r| r.view.notification.key.as_str()).collect();
         assert_eq!(keys, ["c3", "c2", "c1", "m1"]);
         assert!(expanded[0].group_expanded);
         assert_eq!(expanded[1].group_index, 1);
         assert_eq!(expanded[2].group_index, 2);
+    }
+
+    #[test]
+    fn search_finds_older_notifications_in_collapsed_groups_and_leaves_grouping_alone() {
+        let phone = DeviceId([1; 32]);
+        let mut s = AppState::default();
+        let make = |key: &str, app: &str, title: &str, text: &str, when: i64| Notification {
+            key: key.into(),
+            app: app.into(),
+            app_name: if app == "com.chat" { "Chat".into() } else { "Mail".into() },
+            title: Some(title.into()),
+            text: Some(text.into()),
+            sub: None,
+            when,
+            actions: Vec::new(),
+            silent: false,
+            ongoing: false,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: None,
+        };
+        for (key, app, title, text, when) in [
+            ("c1", "com.chat", "Sam", "Dinner at eight?", 10),
+            ("m1", "com.mail", "Receipt", "Your order shipped", 20),
+            ("c2", "com.chat", "Alex", "See you there", 30),
+            ("c3", "com.chat", "Sam", "Running late, sorry", 40),
+            ("h1", "com.hidden", "Dinner plans", "Hidden app", 50),
+        ] {
+            s.apply(&NodeEvent::NotificationPosted {
+                device: phone,
+                notification: make(key, app, title, text, when),
+            });
+        }
+        s.set_app_rule("com.hidden", AppRule::Hidden);
+        let keys = |rows: &[Row]| rows.iter().map(|r| r.view.notification.key.clone()).collect::<Vec<_>>();
+
+        // Only the oldest chat's body has it: it shows on its own, ungrouped.
+        let found = build_rows(&s, "  DINNER ");
+        assert_eq!(keys(&found), ["c1"]);
+        assert_eq!((found[0].group_count, found[0].group_index), (1, 0));
+        assert!(!found[0].group_expanded);
+        assert!(found[0].group_summary.is_empty());
+
+        // Every match in the group, newest first; the query can span the title and the body.
+        assert_eq!(keys(&build_rows(&s, "sam")), ["c3", "c1"]);
+        assert_eq!(keys(&build_rows(&s, "alex see")), ["c2"]);
+        assert_eq!(keys(&build_rows(&s, "chat")), ["c3", "c2", "c1"]);
+        assert!(build_rows(&s, "no such thing").is_empty());
+
+        // Counts and the Island's latest don't follow the search; hidden apps never count.
+        assert_eq!(device_counts(&s).get(&phone.to_string()), Some(&4));
+        assert_eq!(latest(&s).1, "Sam");
+
+        // Clearing the search restores the collapsed group, then the user's expanded one.
+        assert_eq!(keys(&build_rows(&s, "")), ["c3", "m1"]);
+        s.toggle_app_expanded("com.chat");
+        assert_eq!(keys(&build_rows(&s, "dinner")), ["c1"]);
+        let expanded = build_rows(&s, "");
+        assert_eq!(keys(&expanded), ["c3", "c2", "c1", "m1"]);
+        assert!(expanded[0].group_expanded);
     }
 
     #[test]

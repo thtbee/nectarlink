@@ -247,7 +247,9 @@ Item {
             const clearAllBtn = findChild(page, "clearAllButton")
             compare(clearAllBtn.visible, true)
 
-            search.text = "standup"
+            // The model gets the search too, so it can look inside collapsed groups.
+            search.text = "  StandUp "
+            compare(NotificationList.search, "standup")
             compare(page.visibleRowCount, 1)
             compare(emptyState.visible, false)
             // Clear all would clear more than the search shows, so it waits.
@@ -264,6 +266,15 @@ Item {
             mouseClick(clearFiltersBtn, clearFiltersBtn.width / 2, clearFiltersBtn.height / 2)
             tryVerify(() => search.text === "" && page.visibleRowCount === 2, 1000)
             compare(emptyState.visible, false)
+            compare(NotificationList.search, "")
+
+            // A search left in the box doesn't stay on the model once the page closes.
+            search.text = "bank"
+            compare(NotificationList.search, "bank")
+            page.active = false
+            compare(NotificationList.search, "")
+            page.active = true
+            compare(NotificationList.search, "bank")
         }
 
         function test_arrow_keys_inline_reply_group_actions_and_open_app() {
