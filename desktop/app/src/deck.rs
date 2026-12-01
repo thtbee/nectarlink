@@ -358,6 +358,10 @@ pub fn handle_set_audio(peer: &DeviceId, volume: Option<u8>, muted: Option<bool>
             play_on_phone(on.then_some(*peer));
             return Ok(());
         }
+        // A level set outright: the next button press counts from it, not
+        // from where an earlier run of presses was heading.
+        #[cfg(windows)]
+        crate::volume_keys::forget_burst();
         win::audio::set_speaker_volume(level)?;
     }
     if let Some(m) = muted {
@@ -367,6 +371,22 @@ pub fn handle_set_audio(peer: &DeviceId, volume: Option<u8>, muted: Option<bool>
         refresh_live_state().await;
     });
     Ok(())
+}
+
+/// The same from the phone's volume buttons (#643): on Windows they press the
+/// PC's volume keys, so its volume pop-up shows. Elsewhere, or when the keys
+/// can't be pressed, the level is set as for the slider.
+pub fn handle_set_audio_by_keys(
+    peer: &DeviceId,
+    volume: Option<u8>,
+    muted: Option<bool>,
+) -> Result<(), String> {
+    #[cfg(windows)]
+    if crate::volume_keys::press(volume, muted) {
+        // Windows' own volume watch tells the phone where it ends up.
+        return Ok(());
+    }
+    handle_set_audio(peer, volume, muted)
 }
 
 /// Plays this PC's sound on `phone`, or stops (`None`), and remembers it.

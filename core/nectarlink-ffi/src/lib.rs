@@ -4602,10 +4602,19 @@ impl NectarlinkNode {
         self.node.away_mode()
     }
 
-    /// Whether the phone has Wi-Fi, Ethernet or a VPN (#397): without, and
-    /// with mobile data off, PCs aren't dialed until one comes back.
+    /// Whether the phone has Wi-Fi, Ethernet, a VPN or its own hotspot or
+    /// tethering (#397): without, and with mobile data off, PCs aren't
+    /// dialed until one comes back.
     pub fn set_local_network(&self, available: bool) {
         self.node.set_local_network(available);
+    }
+
+    /// The IPv4 addresses mDNS should run on: the phone's hotspot or
+    /// tethering links and its Wi-Fi or Ethernet while it shares mobile data,
+    /// or none for the interface the system picks. Anything that isn't an
+    /// IPv4 address is skipped. Call `network_changed` after.
+    pub fn set_lan_addresses(&self, addresses: Vec<String>) {
+        self.node.set_lan_addresses(addresses.iter().filter_map(|a| a.parse::<std::net::Ipv4Addr>().ok()));
     }
 
     /// Enables or disables connecting over mobile data / non-LAN paths at runtime.
@@ -4961,6 +4970,19 @@ impl NectarlinkNode {
         let id = parse_id(&id)?;
         let node = self.node.clone();
         self.run(async move { Ok(node.set_pc_audio(id, volume, muted).await?) }).await
+    }
+
+    /// The same for this phone's volume buttons (#643): the PC may press its
+    /// own volume keys, so its volume pop-up shows.
+    pub async fn set_pc_audio_by_keys(
+        &self,
+        id: String,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<()> {
+        let id = parse_id(&id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.set_pc_audio_by_keys(id, volume, muted).await?) }).await
     }
 
     /// Asks a paired PC to turn its Wi-Fi and/or Bluetooth on or off

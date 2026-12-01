@@ -128,6 +128,7 @@ PcAudioSet = {
   volume?: uint,            // 0..=100, or 200 (stop phone speaker) / 201 (start phone speaker)
   muted?:  bool,
   output?: text,            // an `id` from DeckState.output_devices: make it the default output
+  keys?:   bool,            // the phone's volume buttons asked for volume or muted (#643)
 }
 
 AudioPcmFrame = {
@@ -142,6 +143,13 @@ the `AudioOutputDevice.id` rules (1..=256 UTF-8 bytes, no control characters).
 Windows sets it as the default for apps and system sounds (console and
 multimedia roles), Linux with `wpctl set-default` or `pactl set-default-sink`.
 A PC that doesn't know `output` sees an empty request and answers `BAD_MESSAGE`.
+
+`keys` (left out when false) says the phone's volume buttons asked for the
+change, not a slider. A Windows PC then presses its own volume keys
+(`VK_VOLUME_UP`, `VK_VOLUME_DOWN`, `VK_VOLUME_MUTE`) toward the asked level,
+so Windows shows its volume pop-up, and sets the level directly when Windows
+takes no notice of them. Other PCs, and PCs from before it, set the level. It
+means nothing with the phone speaker values `200` and `201`.
 
 While phone speaker streaming is active, small PCM frames (`<= 960` bytes) are
 sent as QUIC datagrams (`[b"NLPA": 4B][sample_rate: u32 LE][channels: u8][0: u8][pcm]`),
