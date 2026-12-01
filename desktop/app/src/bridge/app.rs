@@ -2568,8 +2568,8 @@ impl qobject::AppController {
             return map;
         }
         if let Some(info) = win::tray::tray_anchor() {
-            let dpr = if info.dpr > 0.0 { info.dpr } else { 1.0 };
-            let scale = |v: i32| (f64::from(v) / dpr).round() as i32;
+            let ratio = flyout_pixel_ratio(info.dpr, qt_scale_factor());
+            let scale = |v: i32| (f64::from(v) / ratio).round() as i32;
             let logical = |(x, y, w, h): (i32, i32, i32, i32)| (scale(x), scale(y), scale(w), scale(h));
             let (x, y) = compute_flyout_position(
                 logical(info.anchor),
@@ -2589,11 +2589,9 @@ impl qobject::AppController {
             return;
         }
         if let Some(info) = win::tray::tray_anchor() {
-            let dpr = if info.dpr > 0.0 { info.dpr } else { 1.0 };
-            let fw = (f64::from(width) * dpr).round() as i32;
-            let fh = (f64::from(height) * dpr).round() as i32;
-            let gap = (f64::from(FLYOUT_GAP) * dpr).round() as i32;
-            let (px, py) = compute_flyout_position(info.anchor, info.monitor, info.work, (fw, fh), gap);
+            let ratio = flyout_pixel_ratio(info.dpr, qt_scale_factor());
+            let (px, py) =
+                native_flyout_position(info.anchor, info.monitor, info.work, (width, height), ratio);
             win::tray::position_flyout_window(&media_flyout_title(), px, py, self.media_flyout_no_activate);
         }
     }
@@ -4046,6 +4044,37 @@ fn shelf_title() -> String {
 /// Space between the tray media flyout and the taskbar, in logical pixels.
 const FLYOUT_GAP: i32 = 10;
 
+/// The scale Qt adds on top of the monitor's: the app's UI size (set as
+/// `QT_SCALE_FACTOR` by `set_ui_scale` in app_helpers.cpp before Qt starts),
+/// or a `QT_SCALE_FACTOR` set by hand.
+fn qt_scale_factor() -> f64 {
+    parse_scale_factor(std::env::var("QT_SCALE_FACTOR").ok().as_deref())
+}
+
+/// `QT_SCALE_FACTOR` as a number, 1 when it's unset or not a positive number.
+fn parse_scale_factor(value: Option<&str>) -> f64 {
+    value.and_then(|v| v.trim().parse::<f64>().ok()).filter(|f| f.is_finite() && *f > 0.0).unwrap_or(1.0)
+}
+
+/// Native pixels per QML pixel on the tray's monitor: its DPI scale times Qt's own.
+fn flyout_pixel_ratio(monitor_dpr: f64, qt_scale: f64) -> f64 {
+    let dpr = if monitor_dpr.is_finite() && monitor_dpr > 0.0 { monitor_dpr } else { 1.0 };
+    dpr * qt_scale
+}
+
+/// The flyout's native top-left for a window of `size` QML pixels, given the
+/// tray's native rectangles and the native pixels per QML pixel.
+fn native_flyout_position(
+    anchor: (i32, i32, i32, i32),
+    monitor: (i32, i32, i32, i32),
+    work: (i32, i32, i32, i32),
+    size: (i32, i32),
+    ratio: f64,
+) -> (i32, i32) {
+    let native = |v: i32| (f64::from(v) * ratio).round() as i32;
+    compute_flyout_position(anchor, monitor, work, (native(size.0), native(size.1)), native(FLYOUT_GAP))
+}
+
 fn media_flyout_title() -> String {
     crate::i18n::translate("MediaFlyoutWindow", "NectarLink Now playing")
 }
@@ -4305,5 +4334,50 @@ mod tests {
         // Auto-hidden bottom taskbar (work == monitor): sits above the icon itself.
         let pos = compute_flyout_position((1780, 1044, 24, 24), mon, mon, flyout, gap);
         assert_eq!(pos, (1920 - 364 - 10, 1044 - 260 - 10));
+    }
+
+    #[test]
+    fn native_flyout_placement_includes_the_ui_size() {
+        let mon = (0, 0, 1920, 1080);
+        let work = (0, 0, 1920, 1032);
+        let icon = (1780, 1044, 24, 24);
+
+        // UI size 150% on a 100% monitor: the 364 x 260 flyout is 546 x 390 native
+        // pixels, and it still ends inside the work area, clear of the taskbar.
+        let ratio = flyout_pixel_ratio(1.0, parse_scale_factor(Some("1.5")));
+        assert_eq!(ratio, 1.5);
+        let (x, y) = native_flyout_position(icon, mon, work, (364, 260), ratio);
+        assert_eq!((x, y), (1920 - 546 - 15, 1032 - 390 - 15));
+        assert!(x >= 0 && x + 546 <= 1920 && y >= 0 && y + 390 <= 1032);
+
+        // Both scales together: 125% UI on a 150% monitor.
+        let ratio = flyout_pixel_ratio(1.5, 1.25);
+        let (x, y) = native_flyout_position(
+            (2780, 1566, 36, 36),
+            (0, 0, 2880, 1620),
+            (0, 0, 2880, 1548),
+            (364, 260),
+            ratio,
+        );
+        assert_eq!((x, y), (2880 - 683 - 19, 1548 - 488 - 19));
+
+        // At 100% everywhere it matches the plain placement.
+        let ratio = flyout_pixel_ratio(1.0, parse_scale_factor(None));
+        assert_eq!(
+            native_flyout_position(icon, mon, work, (364, 260), ratio),
+            (1920 - 364 - 10, 1032 - 260 - 10)
+        );
+    }
+
+    #[test]
+    fn scale_factor_parsing_falls_back_to_one() {
+        assert_eq!(parse_scale_factor(None), 1.0);
+        assert_eq!(parse_scale_factor(Some(" 2 ")), 2.0);
+        assert_eq!(parse_scale_factor(Some("1.75")), 1.75);
+        for bad in ["", "abc", "0", "-1.5", "NaN", "inf"] {
+            assert_eq!(parse_scale_factor(Some(bad)), 1.0, "{bad}");
+        }
+        assert_eq!(flyout_pixel_ratio(0.0, 1.5), 1.5);
+        assert_eq!(flyout_pixel_ratio(f64::NAN, 1.0), 1.0);
     }
 }
