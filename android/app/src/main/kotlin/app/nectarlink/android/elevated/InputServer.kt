@@ -33,15 +33,16 @@ import kotlin.concurrent.thread
  * Any of these after `@display ` goes to that display (an app window's).
  *
  * A connection whose first line (after the token) is
- *   V width height dpi bitrate fps package
+ *   V width height dpi bitrate fps package [codec [userId]]
  * is an app window instead: the helper makes it a display of its own, runs
  * the app there and streams the display's video back on that connection
  * (see [AppDisplay]); a `K` line asks for a keyframe; closing the
  * connection closes the window.
  *
  * A first line of `A` streams the phone's sound instead, `CALL` carries the
- * call in progress both ways, and `CALLCHECK` says whether this phone lets it
- * (see [CallAudio]).
+ * call in progress both ways, `CALLCHECK` says whether this phone lets it
+ * (see [CallAudio]), and `APPS` lists launchable apps in secondary user profiles
+ * (cloned/twin/work users).
  */
 /**
  * Compiles NectarLink ahead of time from its startup profile, as Android does
@@ -63,6 +64,7 @@ object InputServer {
     private const val AUTH_TIMEOUT_MS = 2_000
     internal const val MAX_TOKEN_CHARS = 128
     internal const val MAX_LINE_CHARS = 256 * 1024
+    internal const val MAX_APP_USER = 100_000
     private const val MAX_CLIENTS = 16
     // The installed package, so a build with an applicationIdSuffix (".dev")
     // grants itself and gets the attach broadcast, not the release app.
@@ -586,6 +588,10 @@ object InputServer {
             if (first == "A") return streamDeviceAudio(client.getOutputStream(), injector)
             if (first == "CALL") return CallAudio.serve(client)
             if (first == "CALLCHECK") return CallAudio.check(client)
+            if (first == "APPS" || (first != null && first.startsWith("APPS "))) {
+                val ownerId = first.removePrefix("APPS").trim().toIntOrNull()?.takeIf { it in 0..MAX_APP_USER } ?: 0
+                return listSecondaryApps(client.getOutputStream(), ownerId)
+            }
             val writer = java.io.OutputStreamWriter(client.getOutputStream(), Charsets.UTF_8)
             controlOut = writer
             blockedReported = false
@@ -917,6 +923,159 @@ object InputServer {
         }
     }
 
+    internal data class OwnedProfile(val userId: Int, val kind: String)
+
+    @Volatile private var allowedSecondaryApps: Set<Pair<Int, String>> = emptySet()
+
+    private const val FLAG_GUEST = 0x00000004
+    private const val FLAG_MANAGED_PROFILE = 0x00000020
+    private const val FLAG_DISABLED = 0x00000040
+    private const val FLAG_QUIET_MODE = 0x00000080
+
+    internal fun parseAppWindowUser(arg: String?): Int? =
+        arg?.toIntOrNull()?.takeIf { it in 0..MAX_APP_USER }
+
+    internal fun parseOwnedSecondaryProfiles(dumpsysUserOutput: String, ownerUserId: Int = 0): List<OwnedProfile> {
+        val header = Regex("""UserInfo\{(\d+):[^:]*:([0-9a-fA-F]+)\}""")
+        val groupRegex = Regex("""(?:Profile group|profileGroupId)\s*[:=]\s*(-?\d+)""")
+        val typeRegex = Regex("""(?:^|\s)(?:Type|userType)\s*[:=]\s*([^\s,]+)""")
+        val stateRegex = Regex("""State\s*:\s*([A-Z0-9_]+)""")
+        val lines = dumpsysUserOutput.lines()
+        val profiles = ArrayList<OwnedProfile>()
+        val seen = HashSet<Int>()
+
+        var i = 0
+        while (i < lines.size) {
+            val line = lines[i]
+            val match = header.find(line)
+            if (match == null) {
+                i++
+                continue
+            }
+            val userId = match.groupValues[1].toIntOrNull()
+            val headerFlags = match.groupValues[2].toIntOrNull(16) ?: 0
+            val headerRunning = line.contains("running", ignoreCase = true)
+            val block = ArrayList<String>()
+            i++
+            while (i < lines.size && header.find(lines[i]) == null) {
+                val sub = lines[i]
+                if (sub.isNotBlank() && !sub[0].isWhitespace() && !sub.startsWith("  ")) break
+                if (sub.isNotBlank() && !sub.startsWith("    ") && sub.trimStart().startsWith("Device ")) break
+                block += sub
+                i++
+            }
+            if (userId == null || userId == ownerUserId || userId !in 1..MAX_APP_USER || userId in seen) continue
+            if ((headerFlags and (FLAG_GUEST or FLAG_DISABLED or FLAG_QUIET_MODE)) != 0) continue
+
+            val text = block.joinToString("\n")
+            val groupId = groupRegex.find(text)?.groupValues?.get(1)?.toIntOrNull()
+            if (groupId != ownerUserId) continue
+
+            val userType = typeRegex.find(text)?.groupValues?.get(1).orEmpty()
+            if (userType.endsWith(".PRIVATE") || userType.equals("PRIVATE", ignoreCase = true)) continue
+            if (userType.startsWith("android.os.usertype.full.") && userType != "android.os.usertype.full.MAIN") {
+                continue
+            }
+
+            if (Regex("""\b(GUEST|DISABLED|QUIET_MODE|PRIVATE_PROFILE)\b""").containsMatchIn(text)) continue
+            if (Regex("""Quiet mode:\s*true|quietMode=true""", RegexOption.IGNORE_CASE).containsMatchIn(text)) continue
+
+            val state = stateRegex.find(text)?.groupValues?.get(1)
+            val unlocked = when {
+                state != null -> state == "RUNNING_UNLOCKED"
+                else -> headerRunning && !text.contains("locked", ignoreCase = true)
+            }
+            if (!unlocked) continue
+
+            val kind = if (userType == "android.os.usertype.profile.MANAGED" ||
+                (headerFlags and FLAG_MANAGED_PROFILE) != 0 ||
+                text.contains("MANAGED_PROFILE")
+            ) {
+                "work"
+            } else {
+                "clone"
+            }
+            seen += userId
+            profiles += OwnedProfile(userId, kind)
+        }
+        return profiles
+    }
+
+    internal fun parseQueryActivitiesPackages(output: String): List<String> =
+        Regex("""([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+)/[^\s}]+""")
+            .findAll(output)
+            .map { it.groupValues[1] }
+            .distinct()
+            .toList()
+
+    /** Lists `<userId>\t<kind>\t<pkg>\t<label>` lines for launchable apps in owned unlocked secondary profiles. */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun listSecondaryApps(out: java.io.OutputStream, ownerUserId: Int) {
+        val usersText = runCatching {
+            val proc = Runtime.getRuntime().exec(arrayOf("dumpsys", "user"))
+            val text = proc.inputStream.bufferedReader().readText()
+            proc.waitFor()
+            text
+        }.getOrDefault("")
+        val allow = HashSet<Pair<Int, String>>()
+        val writer = java.io.OutputStreamWriter(out, Charsets.UTF_8)
+        for (profile in parseOwnedSecondaryProfiles(usersText, ownerUserId)) {
+            val apps = querySecondaryUserAppsViaBinder(profile.userId) ?: querySecondaryUserAppsViaCmd(profile.userId)
+            val seen = HashSet<String>()
+            for ((pkg, label) in apps) {
+                if (pkg == PKG || !PACKAGE.matches(pkg) || !seen.add(pkg)) continue
+                allow += profile.userId to pkg
+                writer.write("${profile.userId}\t${profile.kind}\t$pkg\t$label\n")
+            }
+        }
+        allowedSecondaryApps = allow
+        writer.flush()
+    }
+
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun querySecondaryUserAppsViaBinder(userId: Int): List<Pair<String, String>>? = runCatching {
+        val binder = Class.forName("android.os.ServiceManager")
+            .getMethod("getService", String::class.java)
+            .invoke(null, "package") as? android.os.IBinder ?: return@runCatching null
+        val ipm = Class.forName("android.content.pm.IPackageManager\$Stub")
+            .getMethod("asInterface", android.os.IBinder::class.java)
+            .invoke(null, binder) ?: return@runCatching null
+        val method = ipm.javaClass.methods.firstOrNull {
+            it.name == "queryIntentActivities" && it.parameterTypes.size == 4
+        } ?: return@runCatching null
+        val flags: Any = if (method.parameterTypes[2] == Long::class.javaPrimitiveType) 0L else 0
+        val launcher = android.content.Intent(android.content.Intent.ACTION_MAIN)
+            .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+        val slice = method.invoke(ipm, launcher, null, flags, userId) ?: return@runCatching null
+        val items = slice.javaClass.getMethod("getList").invoke(slice) as? List<*> ?: return@runCatching null
+        val pm = runCatching { ShellContext.get().packageManager }.getOrNull()
+        items.mapNotNull { item ->
+            val info = item as? android.content.pm.ResolveInfo ?: return@mapNotNull null
+            val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+            val label = if (pm != null) {
+                runCatching { info.loadLabel(pm).toString() }.getOrDefault("")
+            } else {
+                ""
+            }
+            val cleanLabel = label.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ').trim().take(100)
+            pkg to cleanLabel
+        }
+    }.getOrNull()?.takeIf { it.isNotEmpty() }
+
+    private fun querySecondaryUserAppsViaCmd(userId: Int): List<Pair<String, String>> = runCatching {
+        val proc = Runtime.getRuntime().exec(
+            arrayOf(
+                "cmd", "package", "query-activities",
+                "-a", android.content.Intent.ACTION_MAIN,
+                "-c", android.content.Intent.CATEGORY_LAUNCHER,
+                "--user", userId.toString(),
+            ),
+        )
+        val text = proc.inputStream.bufferedReader().readText()
+        proc.waitFor()
+        parseQueryActivitiesPackages(text).map { it to "" }
+    }.getOrDefault(emptyList())
+
     /** An app window (or full-screen mirror when `pkg == "-"`) on this connection, until it closes. */
     private fun appWindow(client: Socket, request: String, reader: java.io.BufferedReader) {
         val parts = request.split(' ')
@@ -925,6 +1084,10 @@ object InputServer {
         val (width, height, dpi, bitrate, fps) = numbers
         val pkg = parts.getOrNull(6)?.takeIf { it == "-" || PACKAGE.matches(it) } ?: return
         val codec = parts.getOrNull(7)?.takeIf { it in setOf("h264", "h265", "av1") } ?: "h264"
+        val userArg = parts.getOrNull(8)?.takeIf { it.isNotEmpty() }
+        val userId = if (userArg != null) parseAppWindowUser(userArg) ?: return else 0
+        if (pkg == "-" && userId != 0) return
+        if (userId > 0 && (userId to pkg) !in allowedSecondaryApps) return
         if (width !in 16..4096 || height !in 16..4096 || dpi !in 72..1000) return
         val window = AppDisplay(
             width,
@@ -964,7 +1127,7 @@ object InputServer {
             window.stop()
         }.start()
         try {
-            runCatching { window.run(pkg, client.getOutputStream()) }.onFailure { e ->
+            runCatching { window.run(pkg, client.getOutputStream(), userId) }.onFailure { e ->
                 // Reflection wraps the real failure; report the innermost one, with where it happened.
                 var cause: Throwable = e
                 while (cause.cause != null && cause.cause !== cause) cause = cause.cause!!

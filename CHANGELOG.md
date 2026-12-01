@@ -71,6 +71,7 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 
 ### New
 
+- **Open work and cloned apps in their own windows.** When both the phone and PC support it (`Elevated` on Android), the Apps drawer, Apps page, and Command Palette also list launchable apps from your phone's unlocked Work profile and cloned or OEM twin profiles, keep separate icons, recent entries, and remembered window positions per profile, and leave out Private Space, quiet-mode or locked profiles, Guests, and other users ([#841](https://github.com/thtbee/nectarlink/issues/841)).
 - **Chat between your devices.** Type a note on the PC and it shows on the phone, and the other
   way round: a Chat card on the PC's Home and a Chat button on each device's card on the phone open
   it. The files, photos and recordings the two send each other show in it too, and its attach

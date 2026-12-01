@@ -204,7 +204,14 @@ impl Platform for RecordingPlatform {
             return Err("consent declined".into());
         }
         let sound = if options.audio { " with sound" } else { "" };
-        let app = options.app.as_deref().map(|a| format!(" {a} as {}", options.session)).unwrap_or_default();
+        let app = options
+            .app
+            .as_deref()
+            .map(|a| match options.app_user {
+                Some(u) => format!(" {a}@{u} as {}", options.session),
+                None => format!(" {a} as {}", options.session),
+            })
+            .unwrap_or_default();
         let watch = options.watch.as_deref().map(|p| format!(" watching {p}")).unwrap_or_default();
         let only = if options.sound_only { ", sound only" } else { "" };
         let on = options.display.map(|d| format!(" on screen {d}")).unwrap_or_default();
@@ -344,18 +351,34 @@ impl Platform for RecordingPlatform {
         self.mirror_asks.lock().unwrap().push("pointer out".into());
     }
     fn phone_apps(&self) -> Result<Vec<nectarlink_core::PhoneApp>, String> {
-        let app = |pkg: &str, label: &str, icon: usize| nectarlink_core::PhoneApp {
-            pkg: pkg.into(),
-            label: label.into(),
-            icon: Some(vec![1; icon]),
+        let app = |pkg: &str, label: &str, icon: usize, user_id: Option<u32>, kind: Option<&str>| {
+            nectarlink_core::PhoneApp {
+                pkg: pkg.into(),
+                label: label.into(),
+                icon: Some(vec![1; icon]),
+                user_id,
+                profile_kind: kind.map(str::to_owned),
+            }
         };
         Ok(vec![
-            app("com.example.notes", "notes", 100),
-            app("com.example.chat", "Chat", 100),
+            app("com.example.notes", "notes", 100, None, None),
+            app("com.example.chat", "Chat", 100, None, None),
+            app("com.example.chat", "Chat", 100, Some(10), Some("work")),
+            app("com.example.chat", "Chat", 100, Some(999), Some("clone")),
+            // Duplicate (pkg, user_id): ignored.
+            app("com.example.chat", "Chat dup", 100, Some(999), Some("clone")),
+            // Out-of-range user_id: never offered.
+            app(
+                "com.example.chat",
+                "Chat bad user",
+                100,
+                Some(nectarlink_core::MIRROR_MAX_APP_USER + 1),
+                Some("clone"),
+            ),
             // Not a package name: never offered.
-            app("not a package", "Bad", 10),
+            app("not a package", "Bad", 10, None, None),
             // Too big an icon: shown without.
-            app("com.example.maps", "Maps", 9 * 1024),
+            app("com.example.maps", "Maps", 9 * 1024, None, None),
         ])
     }
     fn sms_threads(&self, limit: u32) -> Result<Vec<nectarlink_core::SmsThread>, String> {
@@ -1787,6 +1810,7 @@ async fn a_video_stream_outlasts_its_reports() {
         watch: None,
         sound_only: false,
         display: None,
+        app_user: None,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
@@ -2959,6 +2983,7 @@ async fn the_phone_sound_plays_on_the_pc_without_its_screen() {
         watch: None,
         sound_only: true,
         display: None,
+        app_user: None,
     };
 
     // An older phone: no mirror.sound, so the request is refused, not
@@ -3074,6 +3099,7 @@ async fn the_phone_screen_streams_to_the_pc() {
         watch: None,
         sound_only: false,
         display: None,
+        app_user: None,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     assert_eq!(*phone.platform.mirror_asks.lock().unwrap(), ["start 1920 with sound"]);
@@ -3324,7 +3350,7 @@ async fn phone_apps_open_in_windows_of_their_own() {
     let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
     pair_qr(&mut pc, &mut phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
-    let app = |session: u32| nectarlink_core::MirrorStart {
+    let app = |session: u32, app_user: Option<u32>| nectarlink_core::MirrorStart {
         max_size: 1280,
         fps: 30,
         bitrate: 4_000_000,
@@ -3336,11 +3362,46 @@ async fn phone_apps_open_in_windows_of_their_own() {
         watch: None,
         sound_only: false,
         display: None,
+        app_user,
     };
 
     // Not Elevated yet: no apps, no app windows.
     assert!(pc.node.mirror_apps(phone_id).await.is_err());
-    assert!(pc.node.mirror_start(phone_id, app(7)).await.is_err());
+    assert!(pc.node.mirror_start(phone_id, app(7, None)).await.is_err());
+
+    // Bilateral capability gate (`mirror.app_profiles`):
+    // 1. Old PC (no `mirror.app_profiles`) talking to new phone -> phone strips secondary profiles.
+    phone
+        .node
+        .update_power(
+            PowerLevel::Elevated,
+            vec![
+                nectarlink_core::MIRROR_CAPTURE.into(),
+                nectarlink_core::MIRROR_VIRTUAL_DISPLAY.into(),
+                nectarlink_core::MIRROR_APP_PROFILES.into(),
+            ],
+        )
+        .await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_PROFILES) {
+        assert!(tokio::time::Instant::now() < deadline, "phone never advertised app_profiles");
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    let old_pc_apps =
+        with_timeout("apps without pc profile cap", pc.node.mirror_apps(phone_id)).await.unwrap();
+    assert!(
+        old_pc_apps.iter().all(|a| a.user_id.is_none()),
+        "older PC must not receive secondary-profile duplicates: {old_pc_apps:?}"
+    );
+
+    // 2. New PC (`mirror.app_profiles`) talking to old phone (only `mirror.virtual_display`)
+    // -> PC refuses `app_user` launch and filters secondary apps.
+    pc.node
+        .update_power(
+            PowerLevel::NotApplicable,
+            vec![nectarlink_core::MIRROR_VIEW.into(), nectarlink_core::MIRROR_APP_PROFILES.into()],
+        )
+        .await;
     phone
         .node
         .update_power(
@@ -3349,21 +3410,55 @@ async fn phone_apps_open_in_windows_of_their_own() {
         )
         .await;
     let deadline = tokio::time::Instant::now() + WAIT;
-    let apps = loop {
-        match pc.node.mirror_apps(phone_id).await {
-            Ok(apps) => break apps,
-            Err(_) if tokio::time::Instant::now() < deadline => {
-                tokio::time::sleep(std::time::Duration::from_millis(50)).await
-            }
-            Err(e) => panic!("no apps: {e}"),
-        }
-    };
-    let listed: Vec<_> = apps.iter().map(|a| (a.label.as_str(), a.icon.is_some())).collect();
-    assert_eq!(listed, [("Chat", true), ("Maps", false), ("notes", true)], "by name; big icons left out");
+    while !phone.node.peer_offers(pc_id, nectarlink_core::MIRROR_APP_PROFILES)
+        || pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_PROFILES)
+    {
+        assert!(tokio::time::Instant::now() < deadline, "caps did not settle");
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    let old_phone_apps =
+        with_timeout("apps without phone profile cap", pc.node.mirror_apps(phone_id)).await.unwrap();
+    assert!(old_phone_apps.iter().all(|a| a.user_id.is_none()));
+    assert!(matches!(pc.node.mirror_start(phone_id, app(9, Some(999))).await, Err(Error::Unsupported)));
+
+    // 3. Both offer `mirror.app_profiles`: main, work, and clone profiles appear cleanly.
+    phone
+        .node
+        .update_power(
+            PowerLevel::Elevated,
+            vec![
+                nectarlink_core::MIRROR_CAPTURE.into(),
+                nectarlink_core::MIRROR_VIRTUAL_DISPLAY.into(),
+                nectarlink_core::MIRROR_APP_PROFILES.into(),
+            ],
+        )
+        .await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_PROFILES) {
+        assert!(tokio::time::Instant::now() < deadline, "phone app_profiles missing");
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    let apps = with_timeout("apps with both profile caps", pc.node.mirror_apps(phone_id)).await.unwrap();
+    let listed: Vec<_> = apps
+        .iter()
+        .map(|a| (a.label.as_str(), a.user_id, a.profile_kind.as_deref(), a.icon.is_some()))
+        .collect();
+    assert_eq!(
+        listed,
+        [
+            ("Chat", None, None, true),
+            ("Chat", Some(10), Some("work"), true),
+            ("Chat", Some(999), Some("clone"), true),
+            ("Maps", None, None, false),
+            ("notes", None, None, true),
+        ],
+        "by name and profile; duplicates, out-of-range users, and big icons handled"
+    );
 
     // An app window is a session of its own; the screen's (0) can't have an app.
-    assert!(pc.node.mirror_start(phone_id, app(0)).await.is_err());
-    with_timeout("start", pc.node.mirror_start(phone_id, app(7))).await.unwrap();
+    assert!(pc.node.mirror_start(phone_id, app(0, None)).await.is_err());
+    with_timeout("start cloned", pc.node.mirror_start(phone_id, app(9, Some(999)))).await.unwrap();
+    with_timeout("start", pc.node.mirror_start(phone_id, app(7, None))).await.unwrap();
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
     let config = nectarlink_core::MirrorConfig {
         codec: "h264".into(),
@@ -3403,9 +3498,14 @@ async fn phone_apps_open_in_windows_of_their_own() {
     assert_eq!(ended, 7);
     // The phone handles some of these off the control stream, so give it a
     // moment to get to all of them.
-    for wanted in
-        ["start 1280 com.example.chat as 7", "resize 7 1024x768", "Key(back) on 7", "keyframe 7", "stop 7"]
-    {
+    for wanted in [
+        "start 1280 com.example.chat@999 as 9",
+        "start 1280 com.example.chat as 7",
+        "resize 7 1024x768",
+        "Key(back) on 7",
+        "keyframe 7",
+        "stop 7",
+    ] {
         let deadline = std::time::Instant::now() + Duration::from_secs(5);
         while !phone.platform.mirror_asks.lock().unwrap().iter().any(|a| a == wanted) {
             let asks = phone.platform.mirror_asks.lock().unwrap().clone();
@@ -3417,7 +3517,7 @@ async fn phone_apps_open_in_windows_of_their_own() {
 
     // The app closes on the phone: its window's stream ends at once, even
     // with no more pictures to send.
-    with_timeout("start again", pc.node.mirror_start(phone_id, app(8))).await.unwrap();
+    with_timeout("start again", pc.node.mirror_start(phone_id, app(8, None))).await.unwrap();
     let stream = Arc::new(with_timeout("open again", phone.node.mirror_open(pc_id)).await.unwrap());
     let config = nectarlink_core::MirrorConfig {
         codec: "h264".into(),
@@ -3440,7 +3540,7 @@ async fn phone_apps_open_in_windows_of_their_own() {
 
     // The app couldn't start: the phone says why, and the PC hears it before
     // the window ends (#760).
-    with_timeout("start a third", pc.node.mirror_start(phone_id, app(9))).await.unwrap();
+    with_timeout("start a third", pc.node.mirror_start(phone_id, app(9, None))).await.unwrap();
     let stream = Arc::new(with_timeout("open a third", phone.node.mirror_open(pc_id)).await.unwrap());
     let config = nectarlink_core::MirrorConfig {
         codec: "h264".into(),
@@ -8086,6 +8186,7 @@ async fn usb_transport_carries_features_when_wifi_unavailable() {
         watch: None,
         sound_only: false,
         display: None,
+        app_user: None,
     };
     with_timeout("start mirror over USB", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open mirror over USB", phone.node.mirror_open(pc_id)).await.unwrap());
@@ -8159,6 +8260,7 @@ async fn a_phone_picks_which_of_the_pcs_screens_it_views() {
         watch: None,
         sound_only: false,
         display: Some(1),
+        app_user: None,
     };
     with_timeout("view the second screen", phone.node.mirror_start(pc_id, second)).await.unwrap();
     assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280 on screen 1"]);
@@ -8195,6 +8297,7 @@ async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
         watch: None,
         sound_only: false,
         display: None,
+        app_user: None,
     };
 
     // (a) A paired phone calling `mirror_start` against a PC is denied by default
@@ -8951,6 +9054,7 @@ async fn play_on_phone_lets_the_phone_watch_only_what_the_pc_offered() {
         watch: Some(player.into()),
         sound_only: false,
         display: None,
+        app_user: None,
     };
 
     // Not offered: the phone can't watch, and the PC isn't asked to share its screen.
@@ -9664,6 +9768,7 @@ async fn one_time_screen_consent_ends_with_the_pairing() {
         watch: None,
         sound_only: false,
         display: None,
+        app_user: None,
     };
 
     // "Allow once" lets the phone view the PC's screen during this connection

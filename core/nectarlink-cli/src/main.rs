@@ -1988,6 +1988,8 @@ impl Platform for TerminalPlatform {
                 pkg: (*pkg).into(),
                 label: (*label).into(),
                 icon: Some(sample_icon(i)),
+                user_id: None,
+                profile_kind: None,
             })
             .collect())
     }
@@ -3381,6 +3383,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 watch: None,
                 sound_only: false,
                 display: None,
+                app_user: None,
             };
             node.mirror_start(id, options).await.context("the phone didn't ask its user")?;
             println!(
@@ -3591,6 +3594,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 watch: Some(player.clone()),
                 sound_only: false,
                 display: None,
+                app_user: None,
             };
             node.mirror_start(id, options).await.context("the PC didn't stream it")?;
             println!("Watching {player}; recording for {seconds} s after the first frame.");
@@ -3665,6 +3669,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
             if *apps {
                 SCREEN_APPS.store(true, std::sync::atomic::Ordering::Relaxed);
                 offers.push(nectarlink_core::MIRROR_VIRTUAL_DISPLAY.into());
+                offers.push(nectarlink_core::MIRROR_APP_PROFILES.into());
                 offers.push("notify.mirror".into());
             }
             node.update_power(node_power(cli), with_base_caps(offers)).await;

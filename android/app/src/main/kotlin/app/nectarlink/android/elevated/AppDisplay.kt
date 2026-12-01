@@ -66,7 +66,7 @@ class AppDisplay(
         private set
 
     /** Streams until [stop] or until [out] fails; starts [pkg] on the display first (or mirrors the main screen when `pkg == "-"`). */
-    fun run(pkg: String, out: OutputStream) {
+    fun run(pkg: String, out: OutputStream, userId: Int = 0) {
         val fullScreen = pkg == "-"
         var curW = width
         var curH = height
@@ -91,7 +91,7 @@ class AppDisplay(
             codecForKeyframes = first.codec
             writeConfig(data, curW, curH, displayId, first.codecName)
             if (!fullScreen) {
-                launch(pkg, displayId)
+                launch(pkg, displayId, userId)
                 watchActivities(displayId)
                 keepActive(displayId)
                 stayInteractive(displayId)
@@ -429,27 +429,30 @@ class AppDisplay(
         }
     }
 
-    private fun launch(pkg: String, display: Int) {
+    private fun launch(pkg: String, display: Int, userId: Int = 0) {
         // By its launcher activity's name: a package-only launcher intent isn't resolved on some
         // phones (Samsung's One UI answers "intent not resolved"), and nothing would open.
-        val target = launcherActivity(pkg)?.let { arrayOf("-n", it) }
+        val target = launcherActivity(pkg, userId)?.let { arrayOf("-n", it) }
+            ?: userId.takeIf { it > 0 }?.let { launcherActivity(pkg, 0)?.let { act -> arrayOf("-n", act) } }
             ?: arrayOf("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg)
-        val command = arrayOf("am", "start", "--display", display.toString(), "--windowingMode", "1") + target +
+        val userArgs = if (userId > 0) arrayOf("--user", userId.toString()) else emptyArray()
+        val command = arrayOf("am", "start") + userArgs +
+            arrayOf("--display", display.toString(), "--windowingMode", "1") + target +
             arrayOf("-f", (FLAG_NEW_TASK or FLAG_MULTIPLE_TASK).toString())
         val process = Runtime.getRuntime().exec(command)
         val said = process.inputStream.bufferedReader().readText() + process.errorStream.bufferedReader().readText()
         process.waitFor()
         if (said.contains("Error", ignoreCase = true) || said.contains("Warning", ignoreCase = true)) {
-            System.err.println("launching $pkg: ${said.trim().lines().joinToString(" | ")}")
+            System.err.println("launching $pkg (user $userId): ${said.trim().lines().joinToString(" | ")}")
         }
         launchError = launchFailure(said)
     }
 
-    /** `pkg/.Activity` for the package's launcher activity, or null. */
-    private fun launcherActivity(pkg: String): String? = runCatching {
+    /** `pkg/.Activity` for the package's launcher activity in [userId], or null. */
+    private fun launcherActivity(pkg: String, userId: Int = 0): String? = runCatching {
         val process = Runtime.getRuntime().exec(
             arrayOf(
-                "cmd", "package", "resolve-activity", "--brief", "--user", "0",
+                "cmd", "package", "resolve-activity", "--brief", "--user", userId.toString(),
                 "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", pkg,
             ),
         )

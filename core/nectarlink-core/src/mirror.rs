@@ -116,6 +116,9 @@ pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorSta
         );
         return Err(Error::Protocol("invalid mirroring options".into()));
     }
+    if options.app_user.is_some() && !peer_offers(shared, &session.peer, mirror::APP_PROFILES) {
+        return Err(Error::Unsupported);
+    }
     let env = Envelope::new(types::MIRROR_START, &options)?;
     session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
     Ok(())
@@ -332,7 +335,10 @@ pub(crate) async fn apps(shared: &Shared, session: &Session) -> Result<Vec<Phone
     let env = Envelope::empty(types::MIRROR_APPS);
     let PhoneApps { mut apps } =
         session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::MIRROR_APPS)?;
-    apps.retain(|a| nectarlink_protocol::messages::is_package_name(&a.pkg));
+    sanitize_apps(&mut apps);
+    if !peer_offers(shared, &session.peer, mirror::APP_PROFILES) {
+        apps.retain(|a| a.user_id.is_none());
+    }
     apps.truncate(mirror::MAX_APPS);
     for app in &mut apps {
         app.label = app.label.chars().take(100).collect();
@@ -340,7 +346,7 @@ pub(crate) async fn apps(shared: &Shared, session: &Session) -> Result<Vec<Phone
             app.icon = None;
         }
     }
-    apps.sort_by_cached_key(|a| a.label.to_lowercase());
+    apps.sort_by_cached_key(|a| (a.label.to_lowercase(), a.user_id.unwrap_or(0)));
     Ok(apps)
 }
 
@@ -582,6 +588,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(ErrorCode::Denied, "mirroring is off for this device")
             } else if !shared.we_offer(needs) {
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't share that")
+            } else if options.app_user.is_some() && !shared.we_offer(mirror::APP_PROFILES) {
+                Envelope::error(ErrorCode::Unsupported, "this device doesn't support app profiles")
             } else {
                 let requested_session = options.session;
                 match tokio::task::spawn_blocking(move || platform.mirror_requested(&peer, &options))
@@ -784,11 +792,17 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else if !shared.we_offer(mirror::VIRTUAL_DISPLAY) {
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't open apps in windows")
             } else {
+                let peer_profiles = peer_offers(shared, &peer, mirror::APP_PROFILES);
                 match tokio::task::spawn_blocking(move || platform.phone_apps())
                     .await
                     .unwrap_or_else(|e| Err(e.to_string()))
                 {
-                    Ok(apps) => Envelope::new(types::MIRROR_APPS, &PhoneApps { apps: fit_apps(apps) })?,
+                    Ok(mut apps) => {
+                        if !peer_profiles {
+                            apps.retain(|a| a.user_id.is_none() || a.user_id == Some(0));
+                        }
+                        Envelope::new(types::MIRROR_APPS, &PhoneApps { apps: fit_apps(apps) })?
+                    }
                     Err(reason) => {
                         tracing::warn!(reason, "can't list the apps");
                         Envelope::error(ErrorCode::Internal, "the phone couldn't list its apps")
@@ -829,10 +843,27 @@ fn pointer_taken(
     Ok(())
 }
 
+/// Normalizes main user `0` -> `None`, drops invalid packages/users, clears
+/// unknown profile kinds, and keeps at most one entry per `(pkg, user_id)`.
+fn sanitize_apps(apps: &mut Vec<PhoneApp>) {
+    let mut seen = std::collections::HashSet::new();
+    apps.retain_mut(|a| {
+        if a.user_id == Some(0) {
+            a.user_id = None;
+        }
+        if a.user_id.is_none() || !a.profile_kind.as_deref().is_some_and(mirror::is_profile_kind) {
+            a.profile_kind = None;
+        }
+        nectarlink_protocol::messages::is_package_name(&a.pkg)
+            && a.user_id.is_none_or(|u| (1..=mirror::MAX_APP_USER).contains(&u))
+            && seen.insert((a.pkg.clone(), a.user_id))
+    });
+}
+
 /// Apps within the limits: at most [`mirror::MAX_APPS`], icons small and
 /// within [`ICONS_BUDGET`] all together.
 fn fit_apps(mut apps: Vec<PhoneApp>) -> Vec<PhoneApp> {
-    apps.retain(|a| nectarlink_protocol::messages::is_package_name(&a.pkg));
+    sanitize_apps(&mut apps);
     apps.truncate(mirror::MAX_APPS);
     let mut budget = ICONS_BUDGET;
     for app in &mut apps {
@@ -1064,10 +1095,15 @@ fn skip_to_keyframe(batch: &mut Vec<(PacketKind, u64, Vec<u8>)>) {
     });
 }
 
+/// Whether this device advertises capability `cap`.
+fn peer_offers(shared: &Shared, peer: &DeviceId, cap: &str) -> bool {
+    shared.store.get_peer(peer).ok().flatten().is_some_and(|record| record.caps.contains(cap))
+}
+
 /// Whether this device reports video packets as they arrive. Anything else
 /// mustn't be sent reports: it would take them for the end of the stream.
 fn peer_reports(shared: &Shared, peer: &DeviceId) -> bool {
-    shared.store.get_peer(peer).ok().flatten().is_some_and(|record| record.caps.contains(mirror::PACE))
+    peer_offers(shared, peer, mirror::PACE)
 }
 
 /// Send priorities: sound before video, as a gap in it is the more

@@ -80,6 +80,16 @@ class AppWindows(
     fun open(pc: String, options: MirrorOptions): Boolean {
         val pkg = options.app ?: return false
         if (pkg == context.packageName) return false
+        val userId = options.appUser?.toInt() ?: 0
+        if (userId !in 0..MAX_APP_USER) return false
+        if (userId > 0) {
+            if (!Elevated.supportsAppProfiles) return false
+            val allowlist = lastListedSecondary ?: run {
+                list(context)
+                lastListedSecondary.orEmpty()
+            }
+            if ((pkg to userId) !in allowlist) return false
+        }
         val maxSize = options.maxSize.toInt().coerceIn(320, 1920)
         val (width, height, dpi) = size(maxSize)
         // The phone stays as it is: the helper gives the window a display
@@ -87,7 +97,7 @@ class AppWindows(
         // can't (see AppDisplay.createDisplay).
         // Straight off when it's meant to stay off, so it barely lights up.
         if (options.screenOff) Elevated.setScreenOff(true)
-        val socket = Elevated.openApp(pkg, width, height, dpi, options.bitrate.toInt(), options.fps.toInt()) ?: run {
+        val socket = Elevated.openApp(pkg, width, height, dpi, options.bitrate.toInt(), options.fps.toInt(), userId = userId) ?: run {
             if (options.screenOff && windows.isEmpty()) Elevated.setScreenOff(false)
             return false
         }
@@ -287,12 +297,13 @@ class AppWindows(
         private const val MAX_PACKET = 8 shl 20
 
         @Volatile private var instance: AppWindows? = null
+        @Volatile private var lastListedSecondary: Set<Pair<String, Int>>? = null
 
         fun closeAllCurrent() {
             instance?.closeAll()
         }
 
-        /** The apps a PC may open in windows: launchable ones, by name, with small icons. */
+        /** The apps a PC may open in windows: launchable ones across owned profiles, by name, with small icons. */
         fun list(context: Context): List<PhoneApp> {
             val manager = context.packageManager
             val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -303,22 +314,135 @@ class AppWindows(
                 manager.queryIntentActivities(launcher, 0)
             }
             val used = HashSet<String>()
-            val apps = found
-                .map { it.activityInfo }
-                .filter { it.packageName != context.packageName }
-                .distinctBy { it.packageName }
-                .map { info ->
-                    PhoneApp(
-                        pkg = info.packageName,
-                        label = info.loadLabel(manager).toString().trim().ifEmpty { info.packageName },
-                        icon = cachedIcon(info, manager, used),
+            val seen = HashSet<Pair<String, Int>>()
+            val apps = ArrayList<PhoneApp>()
+            val mainByPkg = HashMap<String, Pair<String, ByteArray?>>()
+
+            for (ri in found) {
+                val info = ri.activityInfo
+                val pkg = info.packageName
+                if (pkg == context.packageName || !seen.add(pkg to 0)) continue
+                val label = info.loadLabel(manager).toString().trim().ifEmpty { pkg }
+                val png = cachedIcon(info, manager, used)
+                mainByPkg[pkg] = label to png
+                apps += PhoneApp(pkg = pkg, label = label, icon = png, userId = null, profileKind = null)
+            }
+
+            if (Elevated.supportsAppProfiles) {
+                val myUser = android.os.Process.myUserHandle()
+                val myUserId = userIdOf(myUser)
+                val secondaryEntries = Elevated.listSecondaryUserApps(myUserId)
+                val allowedKinds = HashMap<Int, String>()
+                val allowedKeys = HashSet<Pair<Int, String>>()
+                for (entry in secondaryEntries) {
+                    allowedKinds.putIfAbsent(entry.userId, entry.profileKind)
+                    allowedKeys += entry.userId to entry.pkg
+                }
+
+                // Owned unlocked Work / Clone profiles exposed via LauncherApps.
+                val coveredUsers = HashSet<Int>()
+                val launcherApps = context.getSystemService(android.content.pm.LauncherApps::class.java)
+                val userManager = context.getSystemService(android.os.UserManager::class.java)
+                for (profile in launcherApps?.profiles.orEmpty()) {
+                    if (profile == myUser) continue
+                    val userId = userIdOf(profile)
+                    val profileKind = allowedKinds[userId] ?: continue
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                        runCatching { userManager?.isQuietModeEnabled(profile) == true }.getOrDefault(false)
+                    ) {
+                        continue
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
+                        runCatching {
+                            launcherApps.getLauncherUserInfo(profile)?.userType == "android.os.usertype.profile.PRIVATE"
+                        }.getOrDefault(false)
+                    ) {
+                        continue
+                    }
+                    coveredUsers += userId
+                    val activities = runCatching { launcherApps.getActivityList(null, profile) }.getOrDefault(emptyList())
+                    for (info in activities) {
+                        val pkg = info.applicationInfo?.packageName ?: continue
+                        if (pkg == context.packageName || (userId to pkg) !in allowedKeys || !seen.add(pkg to userId)) continue
+                        val label = info.label?.toString()?.trim().orEmpty().ifEmpty {
+                            mainByPkg[pkg]?.first ?: pkg
+                        }
+                        val cacheKey = "${pkg}@${userId}|${profileKind}|${info.applicationInfo?.sourceDir}|${info.applicationInfo?.icon}"
+                        // Work profile icons carry Android's native briefcase badge; clone icons stay unbadged so the PC adds its badge once.
+                        val png = cachedDrawable(cacheKey, used) {
+                            if (profileKind == "work") info.getBadgedIcon(0) else info.getIcon(0)
+                        } ?: mainByPkg[pkg]?.second
+                        apps += PhoneApp(
+                            pkg = pkg,
+                            label = label,
+                            icon = png,
+                            userId = userId.toUInt(),
+                            profileKind = profileKind,
+                        )
+                    }
+                }
+
+                // OEM App Twin / Dual Apps (Xiaomi/HyperOS 999, Honor/Huawei 128+, Samsung 95, ColorOS 999)
+                // hidden from LauncherApps.profiles.
+                for (entry in secondaryEntries) {
+                    val userId = entry.userId
+                    if (userId !in 1..MAX_APP_USER || userId in coveredUsers) continue
+                    val pkg = entry.pkg
+                    if (pkg == context.packageName || !seen.add(pkg to userId)) continue
+                    val base = mainByPkg[pkg]
+                    val label = entry.label.ifEmpty { base?.first ?: loadFallbackLabel(manager, pkg) }
+                    val png = base?.second ?: loadFallbackIcon(manager, pkg, used)
+                    apps += PhoneApp(
+                        pkg = pkg,
+                        label = label,
+                        icon = png,
+                        userId = userId.toUInt(),
+                        profileKind = entry.profileKind,
                     )
                 }
-                .sortedBy { it.label.lowercase() }
+            }
+
+            lastListedSecondary = apps
+                .mapNotNull { a -> a.userId?.let { a.pkg to it.toInt() } }
+                .toSet()
+            apps.sortWith(compareBy<PhoneApp>({ it.label.lowercase() }, { it.userId ?: 0u }))
             // Forget uninstalled and updated apps' icons.
             icons.keys.retainAll(used)
             return apps
         }
+
+        private fun userIdOf(handle: android.os.UserHandle): Int {
+            val parcel = android.os.Parcel.obtain()
+            return try {
+                handle.writeToParcel(parcel, 0)
+                parcel.setDataPosition(0)
+                parcel.readInt()
+            } finally {
+                parcel.recycle()
+            }
+        }
+
+        private fun loadFallbackLabel(manager: PackageManager, pkg: String): String = runCatching {
+            val appInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                manager.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                manager.getApplicationInfo(pkg, 0)
+            }
+            manager.getApplicationLabel(appInfo).toString().trim().ifEmpty { pkg }
+        }.getOrDefault(pkg)
+
+        private fun loadFallbackIcon(manager: PackageManager, pkg: String, used: MutableSet<String>): ByteArray? =
+            runCatching {
+                val appInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    manager.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0))
+                } else {
+                    @Suppress("DEPRECATION")
+                    manager.getApplicationInfo(pkg, 0)
+                }
+                val key = "${pkg}|${appInfo.sourceDir}|${appInfo.icon}"
+                cachedDrawable(key, used) { manager.getApplicationIcon(appInfo) }
+            }.getOrNull()
 
         /**
          * Icons drawn for an earlier list, by package and its installed APK
@@ -328,16 +452,26 @@ class AppWindows(
         private val icons = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
         private val NO_ICON = ByteArray(0)
 
+        private inline fun cachedDrawable(
+            key: String,
+            used: MutableSet<String>,
+            load: () -> android.graphics.drawable.Drawable,
+        ): ByteArray? {
+            used += key
+            val png = icons.getOrPut(key) { runCatching { icon(load()) }.getOrNull() ?: NO_ICON }
+            return png.takeIf { it.isNotEmpty() }
+        }
+
         private fun cachedIcon(
             info: android.content.pm.ActivityInfo,
             manager: PackageManager,
             used: MutableSet<String>,
         ): ByteArray? {
             val key = "${info.packageName}|${info.applicationInfo?.sourceDir}|${info.iconResource}"
-            used += key
-            val png = icons.getOrPut(key) { runCatching { icon(info.loadIcon(manager)) }.getOrNull() ?: NO_ICON }
-            return png.takeIf { it.isNotEmpty() }
+            return cachedDrawable(key, used) { info.loadIcon(manager) }
         }
+
+        private const val MAX_APP_USER = 100_000
 
         /** A PNG of the icon: 64 pixels, or 48 when that's too big. */
         private fun icon(drawable: android.graphics.drawable.Drawable): ByteArray? {
