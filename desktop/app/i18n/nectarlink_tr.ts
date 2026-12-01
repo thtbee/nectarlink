@@ -7394,6 +7394,21 @@ Neler gerekir
         <source>Done</source>
         <translation>Bitti</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1664"/>
+        <source>Attach from</source>
+        <translation>Şuradan ekle</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1677"/>
+        <source>From this computer</source>
+        <translation>Bu bilgisayardan</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1678"/>
+        <source>From the phone</source>
+        <translation>Telefondan</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>
@@ -8955,6 +8970,208 @@ Neler gerekir
         <location filename="rust_strings.h" line="448"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>Mikrofonunu kullanmak için %1 cihazındaki NectarLink&apos;i güncelleyin.</translation>
+    </message>
+</context>
+<context>
+    <name>PhonePicker</name>
+    <message>
+        <location filename="rust_strings.h" line="484"/>
+        <source>That file can&apos;t be attached.</source>
+        <translation>Bu dosya eklenemez.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="485"/>
+        <source>That file is gone from the phone.</source>
+        <translation>Bu dosya artık telefonda yok.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="486"/>
+        <source>That file is too large to attach.</source>
+        <translation>Bu dosya eklenemeyecek kadar büyük.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="487"/>
+        <source>The phone couldn&apos;t send that file.</source>
+        <translation>Telefon bu dosyayı gönderemedi.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="488"/>
+        <source>The phone doesn&apos;t share that with this PC. Allow it in the NectarLink app on the phone.</source>
+        <translation>Telefon bunu bu bilgisayarla paylaşmıyor. Telefondaki NectarLink uygulamasından izin verin.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="489"/>
+        <source>The phone isn&apos;t connected.</source>
+        <translation>Telefon bağlı değil.</translation>
+    </message>
+</context>
+<context>
+    <name>PhonePickerSheet</name>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="38"/>
+        <source>Photos</source>
+        <translation>Fotoğraflar</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="39"/>
+        <source>Files</source>
+        <translation>Dosyalar</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="131"/>
+        <source>Try again</source>
+        <translation>Tekrar dene</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="148"/>
+        <source>Attach from %1</source>
+        <translation>%1 cihazından ekle</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="156"/>
+        <source>Close</source>
+        <translation>Kapat</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="213"/>
+        <source>Photos aren&apos;t available</source>
+        <translation>Fotoğraflar kullanılamıyor</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="214"/>
+        <source>Photos are off for %1</source>
+        <translation>%1 için fotoğraflar kapalı</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="215"/>
+        <source>Allow photos on %1</source>
+        <translation>%1 cihazında fotoğraflara izin verin</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="216"/>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="421"/>
+        <source>%1 isn&apos;t connected</source>
+        <translation>%1 bağlı değil</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="217"/>
+        <source>Couldn&apos;t load photos</source>
+        <translation>Fotoğraflar yüklenemedi</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="218"/>
+        <source>Turn on photos and file transfers for this phone first.</source>
+        <translation>Önce bu telefon için fotoğrafları ve dosya aktarımlarını açın.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="219"/>
+        <source>Enable Photos in Settings.</source>
+        <translation>Ayarlar&apos;da Fotoğraflar&apos;ı açın.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="220"/>
+        <source>Grant photos permission on %1.</source>
+        <translation>%1 cihazında fotoğraf iznini verin.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="221"/>
+        <source>Connect %1 to choose a photo.</source>
+        <translation>Fotoğraf seçmek için %1 cihazını bağlayın.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="222"/>
+        <source>Unable to load photos.</source>
+        <translation>Fotoğraflar yüklenemiyor.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="230"/>
+        <source>No photos</source>
+        <translation>Fotoğraf yok</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="231"/>
+        <source>Videos can&apos;t be attached to a message.</source>
+        <translation>Videolar mesaja eklenemez.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="270"/>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="357"/>
+        <source>Up one folder</source>
+        <translation>Bir üst klasör</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="393"/>
+        <source>Phone</source>
+        <translation>Telefon</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="418"/>
+        <source>Phone files aren&apos;t available</source>
+        <translation>Telefon dosyaları kullanılamıyor</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="419"/>
+        <source>Files are off for this PC</source>
+        <translation>Bu bilgisayar için dosyalar kapalı</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="420"/>
+        <source>Allow files on %1</source>
+        <translation>%1 cihazında dosyalara izin verin</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="422"/>
+        <source>Couldn&apos;t open the folder</source>
+        <translation>Klasör açılamadı</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="423"/>
+        <source>Turn on Phone storage for this phone in Settings first.</source>
+        <translation>Önce Ayarlar&apos;da bu telefon için Telefon depolama alanını açın.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="424"/>
+        <source>Allow this PC to browse files in the NectarLink app on the phone, then try again.</source>
+        <translation>Telefondaki NectarLink uygulamasında bu bilgisayarın dosyalara göz atmasına izin verin, sonra tekrar deneyin.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="425"/>
+        <source>Grant access to files in the NectarLink app on %1.</source>
+        <translation>%1 cihazındaki NectarLink uygulamasında dosyalara erişim izni verin.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="426"/>
+        <source>Connect %1 to choose a file.</source>
+        <translation>Dosya seçmek için %1 cihazını bağlayın.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="427"/>
+        <source>Unable to list that folder.</source>
+        <translation>Bu klasörün içeriği listelenemiyor.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="435"/>
+        <source>This folder is empty</source>
+        <translation>Bu klasör boş</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="459"/>
+        <source>Pictures and voice notes can be attached to a message.</source>
+        <translation>Mesaja resimler ve sesli notlar eklenebilir.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="472"/>
+        <source>Folder %1</source>
+        <translation>Klasör %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="473"/>
+        <source>%1, can&apos;t be attached</source>
+        <translation>%1, eklenemez</translation>
     </message>
 </context>
 <context>
