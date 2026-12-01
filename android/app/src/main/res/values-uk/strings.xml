@@ -1647,6 +1647,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Екран %1$d</string>
     <string name="pc_mirror_screen_desc">Показано екран %1$d з %2$d. Торкніться для наступного.</string>
+    <string name="pc_mirror_screen_of">Екран %1$d з %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Проведіть трьома пальцями, щоб змінити екран</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Спільнота</string>
     <string name="community_discord_title">Discord</string>
@@ -1750,6 +1752,13 @@
     <string name="chat_action_remove">Вилучити з чату</string>
     <string name="chat_file_missing">Немає на цьому пристрої</string>
     <string name="chat_file_options">Дії з файлом</string>
+    <string name="chat_view_picture">Переглянути зображення</string>
+    <string name="chat_play_video">Відтворити відео</string>
+    <string name="chat_viewer_position">%1$d з %2$d</string>
+    <string name="chat_viewer_from">Від %1$s</string>
+    <string name="chat_action_open_with">Відкрити в застосунку</string>
+    <string name="chat_viewer_cant_show">Це зображення не можна показати тут. Відкрийте його в іншому застосунку.</string>
+    <string name="chat_video_cant_play">Це відео не можна відтворити тут. Відкрийте його в іншому застосунку.</string>
     <string name="timeline_filter_notes">Нотатки</string>
     <string name="links_device_toggle">Відкривати його посилання тут</string>
     <string name="links_device_toggle_hint">Посилання з %1$s відкриваються в браузері цього телефона.</string>

@@ -873,14 +873,15 @@ pub(crate) async fn press(shared: &Arc<Shared>, session: &Arc<Session>, tile: St
 }
 
 /// Asks a paired PC to change its master speaker volume (`0..=100`) and/or mute
-/// state (`pc.audio.set`).
+/// state (`pc.audio.set`). `keys`: the phone's volume buttons asked for it (#643).
 pub(crate) async fn set_pc_audio(
     shared: &Arc<Shared>,
     session: &Arc<Session>,
     volume: Option<u8>,
     muted: Option<bool>,
+    keys: bool,
 ) -> Result<()> {
-    send_pc_audio(shared, session, PcAudioSet { volume, muted, output: None }).await
+    send_pc_audio(shared, session, PcAudioSet { volume, muted, output: None, keys }).await
 }
 
 /// Asks a paired PC to make one of its `output_devices` its default audio
@@ -890,7 +891,12 @@ pub(crate) async fn set_pc_audio_output(
     session: &Arc<Session>,
     output: String,
 ) -> Result<()> {
-    send_pc_audio(shared, session, PcAudioSet { volume: None, muted: None, output: Some(output) }).await
+    send_pc_audio(
+        shared,
+        session,
+        PcAudioSet { volume: None, muted: None, output: Some(output), keys: false },
+    )
+    .await
 }
 
 async fn send_pc_audio(shared: &Arc<Shared>, session: &Arc<Session>, req: PcAudioSet) -> Result<()> {
@@ -1013,8 +1019,12 @@ async fn run_pc_audio_set(shared: &Arc<Shared>, peer: &DeviceId, req: PcAudioSet
     let vol = req.volume;
     let muted = req.muted;
     let output = req.output.clone();
+    // The phone's volume buttons, not the phone speaker switch.
+    let keys = req.keys && !is_phone_speaker_toggle;
     let ran = tokio::task::spawn_blocking(move || {
-        if vol.is_some() || muted.is_some() {
+        if keys {
+            platform.set_pc_audio_by_keys(&from, vol, muted)?;
+        } else if vol.is_some() || muted.is_some() {
             platform.set_pc_audio(&from, vol, muted)?;
         }
         match &output {

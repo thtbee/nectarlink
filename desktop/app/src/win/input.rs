@@ -567,6 +567,30 @@ pub fn press_key(key: &str, mods: &[KeyMod]) {
     send_inputs(&inputs);
 }
 
+/// Presses the PC's volume keys, as its own keyboard would, so Windows
+/// changes the volume and shows its pop-up (#643). False when Windows took
+/// none of them.
+pub fn press_volume_keys(keys: &[crate::volume_keys::VolumeKey]) -> bool {
+    use crate::volume_keys::VolumeKey;
+    let inputs: Vec<INPUT> = keys
+        .iter()
+        .flat_map(|key| {
+            let vk = match key {
+                VolumeKey::Up => VK_VOLUME_UP,
+                VolumeKey::Down => VK_VOLUME_DOWN,
+                VolumeKey::Mute => VK_VOLUME_MUTE,
+            };
+            [vk_input(vk, true, false), vk_input(vk, true, true)]
+        })
+        .collect();
+    if inputs.is_empty() {
+        return false;
+    }
+    // SAFETY: `inputs` is a valid slice of `INPUT` structs.
+    let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+    sent as usize == inputs.len()
+}
+
 /// Executes a presentation slide action.
 pub fn slide(action: SlideAction) {
     let (vk, extended) = match action {
