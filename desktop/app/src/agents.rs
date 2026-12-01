@@ -508,9 +508,11 @@ impl ActionHost for DesktopHost {
     }
 
     fn deck_run(&self, tile: &str) -> Result<(), String> {
-        if !crate::deck::config().pages.iter().any(|p| p.tiles.iter().any(|t| t.id == tile)) {
-            return Err("There's no Deck tile with that id. See deck_tiles.".into());
-        }
+        let config = crate::deck::config();
+        let found = config
+            .tile(tile)
+            .ok_or_else(|| "There's no Deck tile with that id. See deck_tiles.".to_owned())?;
+        agent_may_run(&found.action)?;
         crate::deck::execute_tile(tile)
     }
 
@@ -650,4 +652,30 @@ pub fn port() -> Option<u16> {
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Agents can't restart the PC ([`ActionHost::pc_power`] above), and a Deck
+/// tile mustn't get around that. Macros and toggles never hold a restart
+/// ([`nectarlink_core::DeckAction::fits_in_macro`]).
+fn agent_may_run(action: &nectarlink_core::DeckAction) -> Result<(), String> {
+    match action {
+        nectarlink_core::DeckAction::RestartPc => Err("PC restart is unavailable to agents".into()),
+        _ => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use nectarlink_core::DeckAction;
+
+    use super::agent_may_run;
+
+    #[test]
+    fn agents_cant_restart_the_pc_through_a_deck_tile() {
+        assert!(agent_may_run(&DeckAction::RestartPc).is_err());
+        assert!(agent_may_run(&DeckAction::MediaPlayPause).is_ok());
+        assert!(agent_may_run(&DeckAction::ShutDownPc).is_ok(), "agents may shut it down, as with pc.power");
+        // A macro or toggle can't hold a restart in the first place.
+        assert!(!DeckAction::RestartPc.fits_in_macro());
+    }
 }
