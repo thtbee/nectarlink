@@ -4467,6 +4467,11 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="286"/>
+        <source>Couldn&apos;t copy %1 of %2 file(s).</source>
+        <translation>Không thể sao chép %1 trên %2 tệp.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="286"/>
         <source>Couldn&apos;t read the folder on the phone. Check that it&apos;s connected.</source>
         <translation>Không thể đọc thư mục trên điện thoại. Hãy kiểm tra điện thoại đã kết nối chưa.</translation>
     </message>
