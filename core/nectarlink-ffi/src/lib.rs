@@ -3368,9 +3368,10 @@ pub trait Platform: Send + Sync {
     fn sms_mark_unread(&self, thread: String, message: Option<String>) -> bool;
     /// A PC asked, after its user chose to, to delete the conversation
     /// `thread` (`messages` empty) or just those of its messages (ids from the
-    /// phone's message list) from the phone's own messages. False if the phone
-    /// couldn't delete them all.
-    fn sms_delete(&self, thread: String, messages: Vec<String>) -> bool;
+    /// phone's message list) from the phone's own messages. For a whole
+    /// conversation `before` is the date (ms) of the newest message the PC
+    /// showed: later ones stay. False if the phone couldn't delete them all.
+    fn sms_delete(&self, thread: String, messages: Vec<String>, before: Option<i64>) -> bool;
     /// A PC asked for a message's attachment; null when it's gone.
     fn sms_part(&self, id: String) -> Option<SmsPartData>;
     /// A PC asked to change one of this phone's quick settings (`id`: `"dnd"`,
@@ -3862,8 +3863,8 @@ impl core::Platform for PlatformAdapter {
             Err("not marked unread".into())
         }
     }
-    fn sms_delete(&self, thread: &str, messages: &[String]) -> Result<(), String> {
-        if self.0.sms_delete(thread.to_owned(), messages.to_vec()) {
+    fn sms_delete(&self, thread: &str, messages: &[String], before: Option<i64>) -> Result<(), String> {
+        if self.0.sms_delete(thread.to_owned(), messages.to_vec(), before) {
             Ok(())
         } else {
             Err("not deleted".into())

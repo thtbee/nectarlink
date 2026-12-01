@@ -569,7 +569,7 @@ pub fn view() -> View {
     let offers = |cap: &str| device.zip(node.as_ref()).is_some_and(|(d, n)| n.peer_offers(d, cap));
     let can_group = offers(nectarlink_core::SMS_GROUP);
     let phone_can_delete = offers(nectarlink_core::SMS_DELETE);
-    let unread_syncs = offers(nectarlink_core::SMS_MARK_UNREAD);
+    let unread_syncs = MARK_READ_ON_PHONE.load(Ordering::Relaxed) && offers(nectarlink_core::SMS_MARK_UNREAD);
     state(|s| {
         let app_filter = shown_filter(&s.app_filter, &hidden);
         // What was deleted or marked unread here (not on the phone).
@@ -1026,8 +1026,7 @@ pub fn mark_all_read(device: DeviceId, app_filter: &str) {
 }
 
 /// Marks `device`'s conversations unread, until they're opened, and on the phone too when it
-/// offers it. Choosing it is the ask, so it doesn't wait for "Sync read state with the phone"
-/// (which is only about marking read on its own).
+/// offers it and "Sync read state with the phone" is on: with it off, the phone is left alone.
 pub fn mark_threads_unread(device: DeviceId, ids: Vec<String>) {
     if !is_shown(device) {
         return;
@@ -1068,9 +1067,12 @@ pub fn mark_messages_unread(device: DeviceId, thread: String, ids: Vec<String>) 
 
 /// Asks the phone to mark unread what `targets` name: a text conversation's latest received
 /// text (no message) or one message of it. Not the chats read from notifications, which the
-/// phone has no messages for. Done only when the phone offers it; they stay marked unread here
-/// either way, and a phone that can't is only logged.
+/// phone has no messages for. Done only when the phone offers it and the user turned on syncing
+/// the read state; they stay marked unread here either way, and a phone that can't is only logged.
 fn mark_unread_on_phone(device: DeviceId, targets: Vec<(String, Option<String>)>) {
+    if !MARK_READ_ON_PHONE.load(Ordering::Relaxed) {
+        return;
+    }
     let Some(node) = core_host::node().filter(|n| n.peer_offers(device, nectarlink_core::SMS_MARK_UNREAD))
     else {
         tracing::info!(device = %device.short(), "the phone can't mark texts unread: only marked here");
@@ -1137,9 +1139,14 @@ pub fn delete_threads(device: DeviceId, ids: Vec<String>, on_phone: bool) {
     });
     managed(device);
     if on_phone {
+        // Up to the newest text shown here: one that came since is nobody's to delete unseen.
         delete_on_phone(
             device,
-            ids.into_iter().filter(|t| !t.starts_with("chat:")).map(|t| (t, None)).collect(),
+            dates
+                .into_iter()
+                .filter(|(t, _)| !t.starts_with("chat:"))
+                .map(|(thread, shown)| PhoneDelete::Conversation { thread, shown })
+                .collect(),
         );
     }
 }
@@ -1166,14 +1173,22 @@ pub fn delete_problem(error: &Error) -> String {
     }
 }
 
-/// Asks the phone to delete conversations (`None`) or only those messages of them, the user
-/// having chosen to. Not undoable, and never on its own: a list of messages that is empty
-/// deletes nothing, not the conversation. A phone that couldn't says so, in words; the PC's
-/// side was already done.
-fn delete_on_phone(device: DeviceId, requests: Vec<(String, Option<Vec<String>>)>) {
+/// What the phone is asked to delete.
+enum PhoneDelete {
+    /// A conversation, its texts up to the date (ms) of the newest the PC showed.
+    Conversation { thread: String, shown: i64 },
+    /// Only these messages of a conversation.
+    Messages { thread: String, ids: Vec<String> },
+}
+
+/// Asks the phone to delete conversations or only some of their messages, the user having
+/// chosen to. Not undoable, and never on its own: a list of messages that is empty deletes
+/// nothing, not the conversation. A phone that couldn't says so, in words; the PC's side was
+/// already done.
+fn delete_on_phone(device: DeviceId, requests: Vec<PhoneDelete>) {
     let requests: Vec<_> = requests
         .into_iter()
-        .filter(|(_, messages)| messages.as_ref().is_none_or(|m| !m.is_empty()))
+        .filter(|request| !matches!(request, PhoneDelete::Messages { ids, .. } if ids.is_empty()))
         .collect();
     if requests.is_empty() {
         return;
@@ -1184,15 +1199,17 @@ fn delete_on_phone(device: DeviceId, requests: Vec<(String, Option<Vec<String>>)
     };
     core_host::spawn(async move {
         let mut failed = None;
-        for (thread, messages) in requests {
-            let batches: Vec<Vec<String>> = match messages {
-                None => vec![Vec::new()],
-                Some(messages) => {
-                    messages.chunks(nectarlink_core::SMS_MAX_DELETE).map(<[String]>::to_vec).collect()
-                }
+        for request in requests {
+            let (thread, batches, before) = match request {
+                PhoneDelete::Conversation { thread, shown } => (thread, vec![Vec::new()], Some(shown.max(1))),
+                PhoneDelete::Messages { thread, ids } => (
+                    thread,
+                    ids.chunks(nectarlink_core::SMS_MAX_DELETE).map(<[String]>::to_vec).collect(),
+                    None,
+                ),
             };
             for batch in batches {
-                if let Err(e) = node.sms_delete(device, thread.clone(), batch).await {
+                if let Err(e) = node.sms_delete(device, thread.clone(), batch, before).await {
                     tracing::info!(device = %device.short(), error = %e, "the phone didn't delete");
                     failed.get_or_insert(e);
                 }
@@ -1270,7 +1287,7 @@ pub fn delete_messages(device: DeviceId, thread: String, ids: Vec<String>, on_ph
             .map(|(id, _)| id)
             .filter(|id| id.starts_with("sms:") || id.starts_with("mms:"))
             .collect();
-        delete_on_phone(device, vec![(thread, Some(phone_ids))]);
+        delete_on_phone(device, vec![PhoneDelete::Messages { thread, ids: phone_ids }]);
     }
 }
 

@@ -237,8 +237,8 @@ internal class GuardedPlatform internal constructor(
     override fun smsMarkUnread(thread: String, message: String?): Boolean =
         guard("smsMarkUnread", false) { inner.smsMarkUnread(thread, message) }
 
-    override fun smsDelete(thread: String, messages: List<String>): Boolean =
-        guard("smsDelete", false) { inner.smsDelete(thread, messages) }
+    override fun smsDelete(thread: String, messages: List<String>, before: Long?): Boolean =
+        guard("smsDelete", false) { inner.smsDelete(thread, messages, before) }
 
     override fun smsPart(id: String): SmsPartData? = guard("smsPart", null) { inner.smsPart(id) }
 
