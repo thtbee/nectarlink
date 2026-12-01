@@ -28,6 +28,17 @@ class DeviceControlTest {
     }
 
     @Test
+    fun aSuggestedWordIsTypedLetterByLetterNotPasted() {
+        assertEquals(listOf("h", "e", "y", " "), DeviceControl.typedPieces("hey "))
+        assertEquals(listOf("a"), DeviceControl.typedPieces("a"))
+        assertEquals(listOf(""), DeviceControl.typedPieces(""))
+        // Text Elevated can't type key by key is still pasted whole.
+        assertEquals(listOf("héllo"), DeviceControl.typedPieces("héllo"))
+        assertEquals(listOf("one\ntwo"), DeviceControl.typedPieces("one\ntwo"))
+        assertEquals(listOf("👍"), DeviceControl.typedPieces("👍"))
+    }
+
+    @Test
     fun unknownKeysAreLeftAlone() {
         assertNull(DeviceControl.keyCode("volume_up"))
         assertNull(DeviceControl.keyCode(""))

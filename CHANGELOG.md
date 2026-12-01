@@ -796,6 +796,10 @@ Brazilian Portuguese and Indonesian.
 
 ### Fixed
 
+- **Typing on a tablet from the phone keeps its clipboard clean.** A word picked from the phone
+  keyboard's suggestions went through the tablet's clipboard to be pasted, so every suggestion
+  showed up there. Plain text is now typed letter by letter; only text that can't be typed that
+  way, like emoji, is still pasted ([#651](https://github.com/thtbee/nectarlink/issues/651)).
 - **The PC and the phone stay connected on networks with global IPv6 or public addresses.** On
   a home network where the ISP gives out IPv6 (common in India), or an office or university network
   numbered from a public range, the PC took the connection for one over the internet and closed it

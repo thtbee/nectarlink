@@ -41,10 +41,20 @@ object DeviceControl {
             is DeviceInput.Move -> move(input.dx, input.dy)
             is DeviceInput.Button -> button(input.button, input.action)
             is DeviceInput.Scroll -> scroll(input.dy)
-            is DeviceInput.Text -> Elevated.handle(MirrorInputEvent.Text(input.text))
+            is DeviceInput.Text -> typedPieces(input.text).all { Elevated.handle(MirrorInputEvent.Text(it)) }
             is DeviceInput.Key -> key(input.key, input.mods)
         }
     }
+
+    /**
+     * [text] as Elevated gets it. Plain ASCII goes a letter at a time, so a
+     * word the keyboard suggested is typed like the letters were; Elevated
+     * pastes anything longer than one letter through the tablet's clipboard,
+     * where every chosen suggestion would land (#651). Other text (another
+     * script, an emoji, a line break with more) is still pasted whole.
+     */
+    internal fun typedPieces(text: String): List<String> =
+        if (text.length > 1 && text.all { it.code in 32..126 }) text.map { it.toString() } else listOf(text)
 
     /** The pointer's scale, showing it first when it isn't there yet. */
     private fun ensurePointer(): Float? = synchronized(lock) {
