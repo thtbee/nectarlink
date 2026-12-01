@@ -92,11 +92,17 @@ mod mixer {
         pub(super) samples: Vec<f32>,
     }
 
+    #[derive(Default)]
+    struct RefQueue {
+        packets: VecDeque<QuantumPacket>,
+        seen_any: bool,
+    }
+
     /// Aligns Windows `PROCESS_LOOPBACK` streams by their shared AudioEngine
     /// `qpc_pos` mix tick and subtracts unwanted non-default render streams (#281).
     pub(super) struct QuantumMixer {
         main: VecDeque<QuantumPacket>,
-        refs: HashMap<u32, VecDeque<QuantumPacket>>,
+        refs: HashMap<u32, RefQueue>,
         quantum_ticks: u64,
         last_main_qpc: Option<u64>,
     }
@@ -123,7 +129,9 @@ mod mixer {
         }
 
         pub(super) fn push_ref(&mut self, pid: u32, qpc: u64, samples: Vec<f32>, now: Instant) {
-            self.refs.entry(pid).or_default().push_back(QuantumPacket { qpc, arrived: now, samples });
+            let entry = self.refs.entry(pid).or_default();
+            entry.seen_any = true;
+            entry.packets.push_back(QuantumPacket { qpc, arrived: now, samples });
         }
 
         pub(super) fn retain_refs(&mut self, active_pids: &HashSet<u32>) {
@@ -140,28 +148,35 @@ mod mixer {
             let timed_out = now.duration_since(front.arrived) >= ALIGN_WAIT;
 
             for queue in self.refs.values_mut() {
-                while let Some(r) = queue.front() {
+                while let Some(r) = queue.packets.front() {
                     if r.qpc + tol < q {
-                        queue.pop_front();
+                        queue.packets.pop_front();
                     } else {
                         break;
                     }
                 }
-                if !timed_out && queue.front().is_none() {
+                if !timed_out && queue.seen_any && queue.packets.is_empty() {
                     return None;
                 }
             }
 
             let mut pkt = self.main.pop_front()?;
-            for queue in self.refs.values_mut() {
-                if let Some(r) = queue.front()
+            for (&pid, queue) in &mut self.refs {
+                if let Some(r) = queue.packets.front()
                     && r.qpc.abs_diff(pkt.qpc) <= tol
                 {
-                    let r_pkt = queue.pop_front()?;
+                    let r_pkt = queue.packets.pop_front()?;
                     if r_pkt.samples.len() == pkt.samples.len() {
                         for (dst, &sub) in pkt.samples.iter_mut().zip(&r_pkt.samples) {
                             *dst = (*dst - sub).clamp(-1.0, 1.0);
                         }
+                    } else {
+                        tracing::debug!(
+                            pid,
+                            main_len = pkt.samples.len(),
+                            ref_len = r_pkt.samples.len(),
+                            "skipping audio subtraction due to mismatched packet length"
+                        );
                     }
                 }
             }
@@ -210,12 +225,14 @@ mod tests {
         let t0 = Instant::now();
         mixer.retain_refs(&HashSet::from([42]));
 
-        // Early main packet before subtractor 42 starts emitting: waits until ALIGN_WAIT,
-        // then releases cleanly once a newer ref packet shows 42 started later.
+        // A newly added ref that has emitted no packets yet must not stall main packets.
+        mixer.push_main(900_000, vec![0.4, -0.4], t0);
+        assert_eq!(mixer.pop_ready(t0), Some(vec![0.4, -0.4]));
+
+        // Early main packet before subtractor 42 starts emitting stale/newer packets:
+        // stale packet on ref (850_000 < 1_000_000 - tol) is discarded, and ref packet
+        // at 1_100_000 (> q + tol) proves ref started later.
         mixer.push_main(1_000_000, vec![0.5, -0.5], t0);
-        assert!(mixer.pop_ready(t0).is_none());
-        // Stale packet on ref (900_000 < 1_000_000 - tol) is discarded, and ref packet at 1_100_000 (> q + tol)
-        // proves ref wasn't running at 1_000_000, unblocking it cleanly.
         mixer.push_ref(42, 850_000, vec![9.0, 9.0], t0);
         mixer.push_ref(42, 1_100_000, vec![0.25, -0.25], t0);
         assert_eq!(mixer.pop_ready(t0), Some(vec![0.5, -0.5]));
@@ -224,10 +241,15 @@ mod tests {
         mixer.push_main(1_102_000, vec![0.75, -0.75], t0 + Duration::from_millis(10));
         assert_eq!(mixer.pop_ready(t0 + Duration::from_millis(10)), Some(vec![0.5, -0.5]));
 
-        // If subtractor stalls > 20ms, main audio is not held indefinitely.
+        // Once subtractor has emitted packets, a temporary stall waits up to 20ms, then unblocks.
         mixer.push_main(1_200_000, vec![0.3, -0.3], t0 + Duration::from_millis(20));
         assert!(mixer.pop_ready(t0 + Duration::from_millis(25)).is_none());
         assert_eq!(mixer.pop_ready(t0 + Duration::from_millis(45)), Some(vec![0.3, -0.3]));
+
+        // Mismatched ref packet length skips subtraction safely.
+        mixer.push_main(1_300_000, vec![0.2, -0.2], t0 + Duration::from_millis(50));
+        mixer.push_ref(42, 1_300_000, vec![0.1], t0 + Duration::from_millis(50));
+        assert_eq!(mixer.pop_ready(t0 + Duration::from_millis(50)), Some(vec![0.2, -0.2]));
     }
 }
 
@@ -912,6 +934,7 @@ mod imp {
         }
     }
 
+    #[cfg(windows)]
     const WAVE_FORMAT_IEEE_FLOAT_TAG: u16 = 3;
 
     #[cfg(windows)]
@@ -1219,8 +1242,9 @@ mod imp {
         }
 
         fn refresh(&mut self, now: std::time::Instant) {
-            use windows::Win32::Media::Audio::{
-                AudioSessionStateActive, AudioSessionStateInactive, IAudioSessionControl2,
+            use windows::Win32::{
+                Foundation::S_OK,
+                Media::Audio::{AudioSessionStateActive, AudioSessionStateInactive, IAudioSessionControl2},
             };
             use windows::core::Interface;
 
@@ -1234,7 +1258,6 @@ mod imp {
 
             let mut default_pids = Vec::new();
             let mut other_active = Vec::new();
-            let mut other_inactive = Vec::new();
 
             // SAFETY: Queries cached session managers on the capture COM thread.
             unsafe {
@@ -1253,7 +1276,7 @@ mod imp {
                     for i in 0..count {
                         let Ok(ctl) = se.GetSession(i) else { continue };
                         let Ok(c2) = ctl.cast::<IAudioSessionControl2>() else { continue };
-                        if c2.IsSystemSoundsSession().is_ok() {
+                        if c2.IsSystemSoundsSession() == S_OK {
                             continue;
                         }
                         let Ok(pid) = c2.GetProcessId() else { continue };
@@ -1261,37 +1284,28 @@ mod imp {
                             continue;
                         }
                         let state = c2.GetState().unwrap_or(AudioSessionStateInactive);
+                        if state != AudioSessionStateActive {
+                            continue;
+                        }
                         if is_default {
-                            if state == AudioSessionStateActive && !default_pids.contains(&pid) {
+                            if !default_pids.contains(&pid) {
                                 default_pids.push(pid);
                             }
-                        } else if state == AudioSessionStateActive {
+                        } else if !other_active.contains(&pid) {
                             other_active.push(pid);
-                        } else if state == AudioSessionStateInactive {
-                            other_inactive.push(pid);
                         }
                     }
                 }
             }
 
-            let mut other_pids = other_active;
-            for pid in other_inactive {
-                if other_pids.len() >= 4 {
-                    break;
-                }
-                if !other_pids.contains(&pid) {
-                    other_pids.push(pid);
-                }
-            }
-
-            let target_pids: Vec<u32> = if other_pids.is_empty() {
+            let target_pids: Vec<u32> = if other_active.is_empty() {
                 Vec::new()
             } else {
                 let parents = snapshot_process_parents();
                 super::mixer::select_subtraction_pids(
                     std::process::id(),
                     &default_pids,
-                    &other_pids,
+                    &other_active,
                     &parents,
                 )
             };

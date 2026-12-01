@@ -807,6 +807,11 @@ Brazilian Portuguese and Indonesian.
 
 ### Fixed
 
+- **Phone as Speaker on Windows no longer loops or doubles audio when virtual audio mixers run
+  alongside Phone Sound on PC.** Active playback sessions on other Windows audio outputs
+  (including virtual mixers like FxSound or Voicemeeter, as well as apps routed to another output
+  such as a headset while both options are on) are aligned by capture timestamp and subtracted
+  from the loopback stream ([#281](https://github.com/thtbee/nectarlink/issues/281)).
 - **Files dropped on a mirror window go to that window's phone.** With two mirror windows open,
   a drop onto the one that wasn't active could send the files to the other phone, and links or
   text dropped there were taken too. Now only files are taken, by an online window, with a
