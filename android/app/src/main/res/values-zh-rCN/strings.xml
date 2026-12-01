@@ -1493,6 +1493,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">屏幕 %1$d</string>
     <string name="pc_mirror_screen_desc">正在显示第 %1$d 个屏幕，共 %2$d 个。点按切换到下一个。</string>
+    <string name="pc_mirror_screen_of">第 %1$d 个屏幕，共 %2$d 个</string>
+    <string name="pc_mirror_swipe_screens_hint">三指滑动可切换屏幕</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">社区</string>
     <string name="community_discord_title">Discord</string>
@@ -1593,6 +1595,13 @@
     <string name="chat_action_remove">从聊天中移除</string>
     <string name="chat_file_missing">不在此设备上</string>
     <string name="chat_file_options">文件选项</string>
+    <string name="chat_view_picture">查看图片</string>
+    <string name="chat_play_video">播放视频</string>
+    <string name="chat_viewer_position">第 %1$d 张，共 %2$d 张</string>
+    <string name="chat_viewer_from">来自 %1$s</string>
+    <string name="chat_action_open_with">用其他应用打开</string>
+    <string name="chat_viewer_cant_show">此图片无法在这里显示。可用其他应用打开查看。</string>
+    <string name="chat_video_cant_play">此视频无法在这里播放。可用其他应用打开播放。</string>
     <string name="timeline_filter_notes">笔记</string>
     <string name="links_device_toggle">在此打开它的链接</string>
     <string name="links_device_toggle_hint">%1$s 发送的链接会在此手机的浏览器中打开。</string>

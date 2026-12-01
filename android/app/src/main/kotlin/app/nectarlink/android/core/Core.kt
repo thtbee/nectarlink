@@ -429,6 +429,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val codec: String,
         val width: Int,
         val height: Int,
+        /** Counts every format the PC sent, so a newer one can be told from an older one. */
+        val seq: Long = 0,
     )
 
     data class PcMirrorPacket(
@@ -436,6 +438,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val keyframe: Boolean,
         val timeUs: Long,
         val data: ByteArray,
+        /** The [PcMirrorConfigState.seq] of the last format before this packet. */
+        val configSeq: Long = 0,
     )
 
     private val _pcMirrorConfig = MutableStateFlow<PcMirrorConfigState?>(null)
@@ -444,6 +448,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     val pcMirrorCaptureFailed: StateFlow<String?> = _pcMirrorCaptureFailed.asStateFlow()
 
     @Volatile private var lastPcMirrorKeyframe: PcMirrorPacket? = null
+    private val pcMirrorConfigCount = java.util.concurrent.atomic.AtomicLong(0)
+
+    /**
+     * How many stream formats the PC has sent. Packets with a higher
+     * [PcMirrorPacket.configSeq] than this came from a stream that started later.
+     */
+    fun pcMirrorConfigSeq(): Long = pcMirrorConfigCount.get()
 
     fun latestPcMirrorKeyframe(pcId: String): PcMirrorPacket? =
         lastPcMirrorKeyframe?.takeIf { it.pcId == pcId }
@@ -1031,6 +1042,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     codec = event.codec,
                     width = event.width.toInt(),
                     height = event.height.toInt(),
+                    seq = pcMirrorConfigCount.incrementAndGet(),
                 )
             }
             is Event.PcMirrorFrame -> {
@@ -1039,6 +1051,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     keyframe = event.keyframe,
                     timeUs = event.timeUs.toLong(),
                     data = event.data,
+                    configSeq = pcMirrorConfigCount.get(),
                 )
                 if (pkt.keyframe) {
                     lastPcMirrorKeyframe = pkt
