@@ -256,8 +256,20 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
     let saved_path = PathBuf::from(saved["saved"].as_str().unwrap());
     assert_eq!(std::fs::read_to_string(&saved_path).unwrap(), "Buy oats. Your code is 482913.");
     assert!(saved_path.starts_with(save.path()));
+    #[cfg(windows)]
+    {
+        let mut stream = saved_path.clone().into_os_string();
+        stream.push(":Zone.Identifier");
+        assert!(std::fs::read_to_string(stream).unwrap().contains("ZoneId=3"), "marked as from elsewhere");
+    }
     let again = call("storage.save", json!({ "path": "Download/notes.txt" })).await.unwrap();
     assert_ne!(again["saved"], saved["saved"], "a second copy gets its own name");
+    let left: Vec<_> = std::fs::read_dir(save.path())
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|n| n.ends_with(".nectarlink-part"))
+        .collect();
+    assert!(left.is_empty(), "no part files left: {left:?}");
     call("storage.mkdir", json!({ "path": "Download/Agent" })).await.unwrap();
     call(
         "storage.upload",

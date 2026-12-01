@@ -7,11 +7,7 @@
 //! Pictures go out as `_images: [{ mime, data }]` (base64); the MCP server
 //! turns them into image content, HTTP and CLI callers get the JSON.
 
-use std::{
-    io::Write,
-    path::{Path, PathBuf},
-    time::Duration,
-};
+use std::{io::Write, time::Duration};
 
 use nectarlink_core::{
     PhoneToggleSet, PhoneToggleValue, PowerAction, TimelineEntry, TimelineKind, TimelineQuery,
@@ -466,33 +462,21 @@ handler!(storage_read, StorageReadArgs, |ctx, a| {
     }))
 });
 
-/// A file name in `dir` that isn't taken: `name`, `name (2)`...
-fn free_name(dir: &Path, name: &str) -> PathBuf {
-    let safe: String =
-        name.chars().map(|c| if "<>:\"/\\|?*".contains(c) || c.is_control() { '_' } else { c }).collect();
-    let safe = if safe.trim().is_empty() { "file".to_owned() } else { safe };
-    let (stem, ext) = match safe.rsplit_once('.') {
-        Some((s, e)) if !s.is_empty() => (s.to_owned(), format!(".{e}")),
-        _ => (safe.clone(), String::new()),
-    };
-    let mut candidate = dir.join(&safe);
-    let mut n = 2;
-    while candidate.exists() {
-        candidate = dir.join(format!("{stem} ({n}){ext}"));
-        n += 1;
-    }
-    candidate
-}
-
 handler!(storage_save, StoragePathArgs, |ctx, a| {
     let path = phone_path(&a.path, false)?;
     let device = ctx.device()?;
     let node = ctx.node()?;
     let dir = ctx.host.save_dir().ok_or_else(|| ActionError::new(Code::Unsupported, UNSUPPORTED))?;
     std::fs::create_dir_all(&dir).map_err(|e| ActionError::internal(e.to_string()))?;
-    let target = free_name(&dir, name_of(&path));
-    let partial = target.with_extension("nectarlink-part");
-    let mut file = std::fs::File::create(&partial).map_err(|e| ActionError::internal(e.to_string()))?;
+    // A part file of its own, so two copies at once never share one, then
+    // saved the way received files are.
+    let partial =
+        dir.join(format!(".{}.nectarlink-part", data_encoding::HEXLOWER.encode(&rand::random::<[u8; 8]>())));
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&partial)
+        .map_err(|e| ActionError::internal(e.to_string()))?;
     let mut offset = 0u64;
     let result: Result<u64, ActionError> = async {
         loop {
@@ -510,10 +494,13 @@ handler!(storage_save, StoragePathArgs, |ctx, a| {
     .await;
     drop(file);
     match result {
-        Ok(size) => {
-            std::fs::rename(&partial, &target).map_err(|e| ActionError::internal(e.to_string()))?;
-            Ok(json!({ "saved": target.to_string_lossy(), "size": size }))
-        }
+        Ok(size) => match nectarlink_core::save_received(&dir, name_of(&path), &partial) {
+            Ok(target) => Ok(json!({ "saved": target.to_string_lossy(), "size": size })),
+            Err(e) => {
+                let _ = std::fs::remove_file(&partial);
+                Err(ActionError::internal(e.to_string()))
+            }
+        },
         Err(e) => {
             let _ = std::fs::remove_file(&partial);
             Err(e)
@@ -822,16 +809,6 @@ mod tests {
         assert!(phone_path("", false).is_err());
         assert!(phone_path("Download/../Android/data", false).is_err());
         assert!(phone_path("Download//a", false).is_err());
-    }
-
-    #[test]
-    fn saved_files_never_overwrite() {
-        let dir = tempfile::tempdir().unwrap();
-        let first = free_name(dir.path(), "a.txt");
-        assert_eq!(first, dir.path().join("a.txt"));
-        std::fs::write(&first, b"x").unwrap();
-        assert_eq!(free_name(dir.path(), "a.txt"), dir.path().join("a (2).txt"));
-        assert_eq!(free_name(dir.path(), "bad:name?.txt"), dir.path().join("bad_name_.txt"));
     }
 
     #[test]

@@ -270,6 +270,19 @@ pub(crate) fn saving() -> std::sync::MutexGuard<'static, ()> {
     SAVING.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// Moves the finished file `from` into `dir` as `name`, or `name (2)` and so
+/// on when that's taken, the way received files are saved: under a name any
+/// system can store, one save at a time, and marked as from elsewhere.
+/// Returns where it went.
+pub fn save_received(dir: &Path, name: &str, from: &Path) -> std::io::Result<PathBuf> {
+    let _saving = saving();
+    std::fs::create_dir_all(dir)?;
+    let to = unique_path(dir, &storable_name(&safe_file_name(name)));
+    move_file(from, &to)?;
+    mark_from_elsewhere(&to);
+    Ok(to)
+}
+
 /// `dir/name`, or `dir/name (2).ext` and so on if that's taken.
 pub(crate) fn unique_path(dir: &Path, name: &str) -> PathBuf {
     let first = dir.join(name);
@@ -2553,6 +2566,33 @@ mod tests {
         }
         reader.join().unwrap();
         assert!(got == data[100..], "the bytes came from where they should");
+    }
+
+    #[test]
+    fn a_saved_file_gets_a_storable_free_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let part = |data: &[u8]| {
+            let p = dir.path().join(format!(".{}.part", new_id()));
+            std::fs::write(&p, data).unwrap();
+            p
+        };
+        let first = save_received(dir.path(), "notes.txt", &part(b"one")).unwrap();
+        let second = save_received(dir.path(), "notes.txt", &part(b"two")).unwrap();
+        assert_eq!(first, dir.path().join("notes.txt"));
+        assert_eq!(second, dir.path().join("notes (2).txt"));
+        assert_eq!(std::fs::read(&first).unwrap(), b"one", "not replaced");
+        let device = save_received(dir.path(), "CON.txt", &part(b"x")).unwrap();
+        assert_eq!(device, dir.path().join("_CON.txt"));
+        let dots = save_received(dir.path(), "report.pdf. ", &part(b"x")).unwrap();
+        assert_eq!(dots, dir.path().join("report.pdf"));
+        let path = save_received(dir.path(), "../up.txt", &part(b"x")).unwrap();
+        assert_eq!(path, dir.path().join("up.txt"));
+        #[cfg(windows)]
+        {
+            let mut stream = first.into_os_string();
+            stream.push(":Zone.Identifier");
+            assert!(std::fs::read_to_string(stream).unwrap().contains("ZoneId=3"));
+        }
     }
 
     #[cfg(windows)]
