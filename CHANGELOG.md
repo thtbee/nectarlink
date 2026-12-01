@@ -809,6 +809,9 @@ Brazilian Portuguese and Indonesian.
 
 ### Fixed
 
+- **A photo deleted far down the Photos page leaves the list.** One past the first 120 stayed on
+  screen after the phone had deleted it, and deleting it again said the phone needed All files
+  access. It now goes as soon as the phone has deleted it, from the grid or the viewer.
 - **A PC's finished task stays quiet when its notifications are off.** With a PC's notifications
   turned off on the phone, a task it watched still popped up a "finished" notification when it
   ended. Now its end only takes down the "running" one.

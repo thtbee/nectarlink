@@ -1851,8 +1851,17 @@ pub fn delete_items(ids: Vec<String>) {
     let Some(device) = gallery_state(|s| s.device) else { return };
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        match node.photos_delete(device, ids).await {
-            Ok(count) if count as usize >= asked => {}
+        match node.photos_delete(device, ids.clone()).await {
+            Ok(count) if count as usize >= asked => {
+                // A refresh reads the first page again and keeps the older ones
+                // loaded: what was deleted from those leaves the list here.
+                gallery_state(|s| {
+                    if s.device == Some(device) {
+                        s.items.retain(|i| !ids.contains(&i.id));
+                    }
+                });
+                gallery_changed();
+            }
             Ok(0) => show_message(tr!(
                 "Photos",
                 "The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later)."
