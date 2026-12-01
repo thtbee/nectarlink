@@ -1482,6 +1482,7 @@
     <string name="home_section_screen">Екран, камера й введення</string>
     <string name="home_section_transfer">Швидка передача й буфер обміну</string>
     <string name="home_section_system">Система й живлення</string>
+    <string name="home_section_sound">Звук і медіа</string>
     <string name="settings_category_devices">Пристрої</string>
     <string name="settings_category_features">Функції й дані</string>
     <string name="settings_theme_artwork_color">Колір обкладинки медіа</string>

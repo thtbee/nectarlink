@@ -1468,6 +1468,7 @@
     <string name="home_section_screen">Ekran, Kamera ve Giriş</string>
     <string name="home_section_transfer">Hızlı Aktarım ve Pano</string>
     <string name="home_section_system">Sistem ve Güç</string>
+    <string name="home_section_sound">Ses ve Medya</string>
     <string name="settings_category_devices">Cihazlar</string>
     <string name="settings_category_features">Özellikler ve Veriler</string>
     <string name="settings_usb_only_title">Yalnızca USB</string>

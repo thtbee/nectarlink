@@ -1981,39 +1981,60 @@ private fun PcCard(
                     }
                 }
 
-                // 3. Live PC media, master volume, mute, and active output device bar
+                // 3. What the PC plays, its volume and microphone, and the phone's sound on
+                // the PC. A section of its own: without a title it read as part of the one
+                // above it, all the more with that one folded (#770).
                 val deckState = device.deckState
-                if (device.online) {
-                    PcAudioCardSection(
-                        pcId = device.id,
-                        pcName = device.name,
-                        deckState = deckState,
-                        ink = ink,
-                        onSetPcAudio = { vol, muted -> onSetPcAudio(device.id, vol, muted) },
-                        micAvailable = micOn || device.has("media.phone_mic"),
-                        micOn = micOn,
-                        onToggleMic = onToggleMic,
+                val pcMedia = remember(context) {
+                    (context.applicationContext as? NectarlinkApplication)?.core?.pcMedia
+                }
+                val mediaSummary = pcMedia?.let { media ->
+                    val summaries by media.summaries.collectAsStateWithLifecycle()
+                    summaries[device.id]
+                }
+                val phoneSoundButton = device.has("mirroring.sound_from_phone") || soundOnPcNow
+                if (device.online && (mediaSummary != null || deckState != null || phoneSoundButton)) {
+                    FoldableSectionTitle(
+                        title = stringResource(R.string.home_section_sound),
+                        folded = HomeFolds.SOUND in folds,
+                        color = sectionLabelColor,
+                        chevron = ChevronDownIcon,
+                        onToggle = { HomeFolds.toggle(context, HomeFolds.SOUND) },
+                        top = 2.dp,
                     )
-                    // The PC's Wi-Fi and Bluetooth (#636).
-                    PcRadioSwitches(
-                        pcName = device.name,
-                        state = deckState,
-                        onSet = { wifi, bluetooth -> onSetPcRadio(device.id, wifi, bluetooth) },
-                    )
-                    // The phone's sound on the PC, started from here (#398) and
-                    // brought back to the phone from the same button (#521).
-                    if (device.has("mirroring.sound_from_phone") || soundOnPcNow) {
-                        FilledTonalButton(
-                            contentPadding = CardButtonPadding,
-                            colors = tonal,
-                            onClick = { if (soundOnPcNow) onStopSound() else onPhoneSoundOnPc(device.id) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            ButtonLabel(
-                                stringResource(
-                                    if (soundOnPcNow) R.string.action_phone_sound_back else R.string.action_phone_sound_on_pc,
-                                ),
+                    AnimatedVisibility(
+                        visible = HomeFolds.SOUND !in folds,
+                        enter = if (reducedMotion) EnterTransition.None else expandVertically() + fadeIn(),
+                        exit = if (reducedMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            PcAudioCardSection(
+                                mediaSummary = mediaSummary,
+                                pcId = device.id,
+                                pcName = device.name,
+                                deckState = deckState,
+                                ink = ink,
+                                onSetPcAudio = { vol, muted -> onSetPcAudio(device.id, vol, muted) },
+                                micAvailable = micOn || device.has("media.phone_mic"),
+                                micOn = micOn,
+                                onToggleMic = onToggleMic,
                             )
+                            // The phone's sound on the PC, started from here (#398) and
+                            // brought back to the phone from the same button (#521).
+                            if (phoneSoundButton) {
+                                FilledTonalButton(
+                                    contentPadding = CardButtonPadding,
+                                    colors = tonal,
+                                    onClick = { if (soundOnPcNow) onStopSound() else onPhoneSoundOnPc(device.id) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    ButtonLabel(
+                                        stringResource(
+                                            if (soundOnPcNow) R.string.action_phone_sound_back else R.string.action_phone_sound_on_pc,
+                                        ),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -2033,6 +2054,14 @@ private fun PcCard(
                     exit = if (reducedMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        // The PC's Wi-Fi and Bluetooth (#636).
+                        if (device.online) {
+                            PcRadioSwitches(
+                                pcName = device.name,
+                                state = deckState,
+                                onSet = { wifi, bluetooth -> onSetPcRadio(device.id, wifi, bluetooth) },
+                            )
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -2223,6 +2252,7 @@ private fun mediaClock(ms: Long): String {
 
 @Composable
 private fun PcAudioCardSection(
+    mediaSummary: app.nectarlink.android.media.PcMedia.Summary?,
     pcId: String,
     pcName: String,
     deckState: DeckState?,
@@ -2239,12 +2269,6 @@ private fun PcAudioCardSection(
     val volumeInk = if (cardColors?.exact == true) ink else ink.copy(alpha = 0.85f)
     val pcMedia = remember(context) {
         (context.applicationContext as? NectarlinkApplication)?.core?.pcMedia
-    }
-    val mediaSummary = if (pcMedia != null) {
-        val summaries by pcMedia.summaries.collectAsStateWithLifecycle()
-        summaries[pcId]
-    } else {
-        null
     }
     if (mediaSummary == null && deckState == null) return
 

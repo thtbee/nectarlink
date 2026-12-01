@@ -1469,6 +1469,7 @@
     <string name="home_section_screen">Bildschirm, Kamera &amp; Eingabe</string>
     <string name="home_section_transfer">Schnellübertragung &amp; Zwischenablage</string>
     <string name="home_section_system">System &amp; Energie</string>
+    <string name="home_section_sound">Ton &amp; Medien</string>
     <string name="settings_category_devices">Geräte</string>
     <string name="settings_category_features">Funktionen &amp; Daten</string>
     <string name="settings_usb_only_title">Nur USB</string>

@@ -1478,6 +1478,7 @@
     <string name="home_section_screen">Pantalla, cámara y entrada</string>
     <string name="home_section_transfer">Transferencia rápida y portapapeles</string>
     <string name="home_section_system">Sistema y energía</string>
+    <string name="home_section_sound">Sonido y multimedia</string>
     <string name="settings_category_devices">Dispositivos</string>
     <string name="settings_category_features">Funciones y datos</string>
     <string name="settings_usb_only_title">Solo USB</string>

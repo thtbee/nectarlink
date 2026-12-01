@@ -1461,6 +1461,7 @@
     <string name="home_section_screen">画面・カメラ・入力</string>
     <string name="home_section_transfer">クイック転送＆クリップボード</string>
     <string name="home_section_system">システムと電源</string>
+    <string name="home_section_sound">サウンドとメディア</string>
     <string name="settings_category_devices">デバイス</string>
     <string name="settings_category_features">機能とデータ</string>
     <string name="settings_usb_only_title">USBのみ</string>

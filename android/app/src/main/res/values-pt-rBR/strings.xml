@@ -1469,6 +1469,7 @@
     <string name="home_section_screen">Tela, câmera e controle</string>
     <string name="home_section_transfer">Envio rápido e área de transferência</string>
     <string name="home_section_system">Sistema e energia</string>
+    <string name="home_section_sound">Som e mídia</string>
     <string name="settings_category_devices">Dispositivos</string>
     <string name="settings_category_features">Recursos e dados</string>
     <string name="settings_usb_only_title">Somente USB</string>

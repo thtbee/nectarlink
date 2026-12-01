@@ -1344,6 +1344,7 @@
     <string name="home_section_screen">Экран, камера и ввод</string>
     <string name="home_section_transfer">Быстрая передача и буфер обмена</string>
     <string name="home_section_system">Система и питание</string>
+    <string name="home_section_sound">Звук и медиа</string>
     <string name="settings_category_devices">Устройства</string>
     <string name="settings_category_features">Функции и данные</string>
     <string name="settings_usb_only_title">Только USB</string>

@@ -1482,6 +1482,7 @@
     <string name="home_section_screen">Ekran, kamera i sterowanie</string>
     <string name="home_section_transfer">Szybkie przesyłanie i schowek</string>
     <string name="home_section_system">System i zasilanie</string>
+    <string name="home_section_sound">Dźwięk i multimedia</string>
     <string name="settings_category_devices">Urządzenia</string>
     <string name="settings_category_features">Funkcje i dane</string>
     <string name="settings_usb_only_title">Tylko USB</string>

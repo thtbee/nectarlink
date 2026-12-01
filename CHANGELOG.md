@@ -796,6 +796,11 @@ Brazilian Portuguese and Indonesian.
 
 ### Fixed
 
+- **The PC's sound controls on the phone's Home have a section of their own.** What the PC
+  plays, its volume, the microphone and the phone's sound on the PC sat between two sections
+  with no title, so they looked like part of the one above, more so when it was folded. They're
+  now under **Sound & Media**, which folds like the others, and the PC's Wi-Fi and Bluetooth
+  switches moved to **System & Power** ([#770](https://github.com/thtbee/nectarlink/issues/770)).
 - **The phone app no longer closes when the Timeline grows while it's open.** New entries arriving,
   or **Load more**, could make the list look up a day heading that hadn't been worked out yet, and
   the app crashed ([#699](https://github.com/thtbee/nectarlink/issues/699)).

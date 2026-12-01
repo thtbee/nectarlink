@@ -1330,6 +1330,7 @@
     <string name="home_section_screen">屏幕、摄像头与输入</string>
     <string name="home_section_transfer">快速传输与剪贴板</string>
     <string name="home_section_system">系统与电源</string>
+    <string name="home_section_sound">声音与媒体</string>
     <string name="settings_category_devices">设备</string>
     <string name="settings_category_features">功能与数据</string>
     <string name="settings_usb_only_title">仅 USB</string>

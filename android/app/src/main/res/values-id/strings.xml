@@ -1614,6 +1614,7 @@
     <string name="home_section_screen">Layar, Kamera &amp; Input</string>
     <string name="home_section_transfer">Transfer Cepat &amp; Papan Klip</string>
     <string name="home_section_system">Sistem &amp; Daya</string>
+    <string name="home_section_sound">Suara &amp; Media</string>
     <string name="home_device_page">%1$s, %2$d dari %3$d. Geser untuk melihat yang lain.</string>
 
     <!-- Banking apps -->

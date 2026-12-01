@@ -1396,6 +1396,7 @@
 <string name="home_section_screen">Màn hình, Máy ảnh &amp; Nhập liệu</string>
 <string name="home_section_transfer">Chuyển nhanh &amp; Bảng nhớ tạm</string>
 <string name="home_section_system">Hệ thống &amp; Nguồn</string>
+<string name="home_section_sound">Âm thanh &amp; Phương tiện</string>
 <string name="settings_category_devices">Thiết bị</string>
 <string name="settings_category_features">Tính năng &amp; Dữ liệu</string>
 <string name="settings_usb_only_title">Chỉ USB</string>
