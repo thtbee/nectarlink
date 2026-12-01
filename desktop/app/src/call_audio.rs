@@ -130,7 +130,7 @@ pub fn start(device: DeviceId) {
 }
 
 #[cfg(any(windows, target_os = "macos"))]
-use crate::win::audio_in::MicError;
+pub(crate) use crate::win::audio_in::MicError;
 
 /// Why the PC's microphone can't be used, asking for access first (macOS asks the first
 /// time); None when it can, and off Windows and macOS, where the sound never moves here.
