@@ -49,6 +49,8 @@ import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.ScreenCorners
 import app.nectarlink.core.ScreenRect
 import app.nectarlink.core.ScreenShape
+import java.net.Inet4Address
+import java.net.NetworkInterface
 import java.util.Locale
 
 internal fun normalizeArgbSeed(argb: Int): UInt = (argb.toUInt() or 0xFF00_0000u)
@@ -727,60 +729,137 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
 /**
  * Tells the core when connectivity changes. Android doesn't let native code
  * watch the network, so iroh needs this to re-check paths quickly.
+ *
+ * Also watches the phone's own hotspot and tethering, which serve other
+ * devices and so never show up as one of the phone's networks: turning them
+ * on or off changes no default network, only a system broadcast says so.
  */
-class NetworkMonitor(context: Context, private val onChange: () -> Unit) {
+class NetworkMonitor(private val context: Context, private val onChange: (defaultNetwork: Boolean) -> Unit) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    private val main = Handler(Looper.getMainLooper())
+
+    /** The interfaces the system last reported as tethered. */
+    @Volatile private var tethered: Set<String> = emptySet()
+
+    private val recheck = Runnable { onChange(false) }
+
     private val callback = object : ConnectivityManager.NetworkCallback() {
         /** Whether the default network was confirmed working, last we heard. */
         private var validated = false
 
-        override fun onAvailable(network: Network) = onChange()
+        override fun onAvailable(network: Network) = onChange(true)
         override fun onLost(network: Network) {
             validated = false
-            onChange()
+            onChange(true)
         }
 
         // Right after boot a network is "available" before it has its
         // addresses and routes, and before it's known to work: both come
         // later, and the core has to hear of them too.
-        override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) = onChange()
+        override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) = onChange(true)
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
             val now = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
             if (now != validated) {
                 validated = now
-                onChange()
+                onChange(true)
             }
+        }
+    }
+
+    private val tetherReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == ACTION_TETHER_STATE_CHANGED) {
+                tethered = buildSet {
+                    for (extra in TETHERED_EXTRAS) intent.getStringArrayListExtra(extra)?.let(::addAll)
+                }
+            }
+            onChange(false)
+            // A tethering interface can get its address a moment after the broadcast.
+            main.removeCallbacks(recheck)
+            main.postDelayed(recheck, RECHECK_MS)
         }
     }
 
     fun start() {
         connectivity?.registerDefaultNetworkCallback(callback)
+        // Only the system sends these (protected broadcasts), and it sends
+        // them from the network stack rather than as the system itself, so the
+        // receiver has to be exported to hear them. Both are sticky: the
+        // current state arrives right away.
+        runCatching {
+            val filter = IntentFilter().apply {
+                addAction(ACTION_TETHER_STATE_CHANGED)
+                addAction(ACTION_WIFI_AP_STATE_CHANGED)
+            }
+            ContextCompat.registerReceiver(context, tetherReceiver, filter, ContextCompat.RECEIVER_EXPORTED)
+        }
     }
 
     fun stop() {
         runCatching { connectivity?.unregisterNetworkCallback(callback) }
+        runCatching { context.unregisterReceiver(tetherReceiver) }
+        main.removeCallbacks(recheck)
     }
 
     /**
-     * Whether the phone is on a network a PC could share with it: Wi-Fi,
-     * Ethernet, a USB link or a VPN such as Tailscale (#397). Mobile data
-     * alone isn't, unless Connect over mobile data is on.
+     * The links a PC could share with the phone: Wi-Fi, Ethernet, a USB link,
+     * a VPN such as Tailscale (#397), or the phone's own hotspot or
+     * tethering. Mobile data alone isn't one, unless Connect over mobile
+     * data is on.
      */
     @Suppress("DEPRECATION")
-    fun hasLocalNetwork(): Boolean {
-        val manager = connectivity ?: return true
-        val transports = buildList {
+    internal fun links(): LocalLinks {
+        val manager = connectivity ?: return LocalLinks.UNKNOWN
+        return runCatching {
+            val networkInterfaces = mutableSetOf<String>()
+            val lanAddresses = mutableListOf<String>()
+            var local = false
+            for (network in manager.allNetworks) {
+                val link = manager.getLinkProperties(network)
+                link?.interfaceName?.let(networkInterfaces::add)
+                val caps = manager.getNetworkCapabilities(network) ?: continue
+                if (LOCAL_TRANSPORTS.any(caps::hasTransport)) local = true
+                if (LAN_TRANSPORTS.any(caps::hasTransport)) {
+                    link?.linkAddresses.orEmpty().mapNotNullTo(lanAddresses) {
+                        (it.address as? Inet4Address)?.hostAddress
+                    }
+                }
+            }
+            val tether = LocalLinks.tetherAddresses(interfaces(), networkInterfaces, tethered)
+            LocalLinks(
+                local = local || tether.isNotEmpty(),
+                mdnsAddresses = LocalLinks.mdnsAddresses(tether, lanAddresses),
+            )
+        }.getOrDefault(LocalLinks.UNKNOWN)
+    }
+
+    private fun interfaces(): List<LocalLinks.Interface> = runCatching {
+        NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().map { nic ->
+            LocalLinks.Interface(
+                name = nic.name,
+                up = runCatching { nic.isUp }.getOrDefault(false),
+                loopback = runCatching { nic.isLoopback }.getOrDefault(false),
+                ipv4 = nic.inetAddresses.toList().filterIsInstance<Inet4Address>().mapNotNull { it.hostAddress },
+            )
+        }
+    }.getOrDefault(emptyList())
+
+    private companion object {
+        // Not in the SDK, but sent by every Android version since tethering came in.
+        const val ACTION_TETHER_STATE_CHANGED = "android.net.conn.TETHER_STATE_CHANGED"
+        const val ACTION_WIFI_AP_STATE_CHANGED = "android.net.wifi.WIFI_AP_STATE_CHANGED"
+
+        /** Tethered interfaces, and those of a hotspot an app started for itself (two names over the years). */
+        val TETHERED_EXTRAS = listOf("tetherArray", "android.net.extra.ACTIVE_LOCAL_ONLY", "localOnlyArray")
+
+        const val RECHECK_MS = 3_000L
+
+        val LAN_TRANSPORTS = buildList {
             add(NetworkCapabilities.TRANSPORT_WIFI)
             add(NetworkCapabilities.TRANSPORT_ETHERNET)
-            add(NetworkCapabilities.TRANSPORT_VPN)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(NetworkCapabilities.TRANSPORT_USB)
         }
-        return runCatching {
-            manager.allNetworks.any { network ->
-                val caps = manager.getNetworkCapabilities(network) ?: return@any false
-                transports.any(caps::hasTransport)
-            }
-        }.getOrDefault(true)
+        val LOCAL_TRANSPORTS = LAN_TRANSPORTS + NetworkCapabilities.TRANSPORT_VPN
     }
 }
 

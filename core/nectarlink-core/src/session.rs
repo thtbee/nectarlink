@@ -74,6 +74,47 @@ pub fn is_lan_ip(ip: std::net::IpAddr) -> bool {
     }
 }
 
+/// Returns true if `ip` is inside one of `own_nets`, this device's own
+/// networks (each interface's address and prefix), for addresses outside the
+/// private ranges: a home network with global IPv6, where hosts share their
+/// router's `/64` (a phone on mobile data gets a prefix of its own), or an
+/// office or university network numbered from a public IPv4 range. These
+/// otherwise looked like the internet and the session closed (#774, #779,
+/// #796). Implausibly wide prefixes (shorter than /16 for IPv4 or /48 for
+/// IPv6) and loopback never count.
+pub(crate) fn is_on_own_link(ip: std::net::IpAddr, own_nets: &[netdev::ipnet::IpNet]) -> bool {
+    let ip = ip.to_canonical();
+    let usable = match ip {
+        std::net::IpAddr::V4(v4) => {
+            !(v4.is_loopback() || v4.is_unspecified() || v4.is_multicast() || v4.is_broadcast())
+        }
+        std::net::IpAddr::V6(v6) => !(v6.is_loopback() || v6.is_unspecified() || v6.is_multicast()),
+    };
+    usable
+        && own_nets.iter().any(|net| {
+            let plausible = match net {
+                netdev::ipnet::IpNet::V4(n) => n.prefix_len() >= 16 && !n.addr().is_loopback(),
+                netdev::ipnet::IpNet::V6(n) => n.prefix_len() >= 48 && !n.addr().is_loopback(),
+            };
+            plausible && net.contains(&ip)
+        })
+}
+
+/// What kind of address a path goes to, for logs, without the address itself.
+pub(crate) fn address_kind(ip: std::net::IpAddr) -> &'static str {
+    match ip.to_canonical() {
+        std::net::IpAddr::V4(v4) if v4.is_loopback() => "v4-loopback",
+        std::net::IpAddr::V4(v4) if v4.is_private() || v4.is_link_local() => "v4-private",
+        ip @ std::net::IpAddr::V4(_) if is_tailnet_ip(ip) => "v4-tailnet",
+        std::net::IpAddr::V4(_) => "v4-public",
+        std::net::IpAddr::V6(v6) if v6.is_loopback() => "v6-loopback",
+        std::net::IpAddr::V6(v6) if v6.is_unicast_link_local() => "v6-link-local",
+        ip @ std::net::IpAddr::V6(_) if is_tailnet_ip(ip) => "v6-tailnet",
+        std::net::IpAddr::V6(v6) if v6.is_unique_local() => "v6-ula",
+        std::net::IpAddr::V6(_) => "v6-global",
+    }
+}
+
 /// Returns true if `ip` reaches a peer on this network: a LAN address
 /// (`is_lan_ip`), or one the peer announced over mDNS here (`announced`).
 /// mDNS doesn't cross routers, so the second covers home networks numbered
@@ -1005,7 +1046,11 @@ pub(crate) async fn probe_after_network_change(shared: &Arc<Shared>, session: &A
         return;
     }
     if !shared.is_connection_allowed(&session.conn) {
-        tracing::info!(peer = %session.peer.short(), "closing non-LAN session after network change");
+        tracing::info!(
+            peer = %session.peer.short(),
+            paths = %shared.path_kinds(&session.conn),
+            "closing non-LAN session after network change"
+        );
         session.close(CLOSE_NORMAL, b"away mode disabled");
         return;
     }
@@ -1032,7 +1077,11 @@ async fn heartbeat(session: &Arc<Session>, shared: &Weak<Shared>) {
         if let Some(shared_arc) = shared.upgrade()
             && !shared_arc.is_connection_allowed(&session.conn)
         {
-            tracing::info!(peer = %session.peer.short(), "closing session on disallowed non-LAN path");
+            tracing::info!(
+                peer = %session.peer.short(),
+                paths = %shared_arc.path_kinds(&session.conn),
+                "closing session on disallowed non-LAN path"
+            );
             session.close(CLOSE_NORMAL, b"away mode disabled");
             return;
         }
@@ -1129,8 +1178,8 @@ fn received_bytes(session: &Session) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::{
-        is_lan_ip, is_lan_peer_ip, is_private_lan_ip, is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip,
-        pcm_frame_ok,
+        address_kind, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_private_lan_ip, is_same_ipv6_subnet,
+        is_same_subnet, is_tailnet_ip, pcm_frame_ok,
     };
     use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 
@@ -1166,6 +1215,49 @@ mod tests {
             assert!(!is_private_lan_ip(no.parse().unwrap()), "expected {no} not to be private");
         }
         assert!(is_private_lan_ip("::ffff:192.168.1.2".parse().unwrap()));
+    }
+
+    #[test]
+    fn an_address_inside_this_devices_own_networks_is_on_this_network() {
+        let ip = |s: &str| -> IpAddr { s.parse().unwrap() };
+        let net = |s: &str| -> netdev::ipnet::IpNet { s.parse().unwrap() };
+        let own = [
+            net("2401:4900:1c3a:7d10::25/64"),
+            net("fe80::1/64"),
+            net("192.168.1.5/24"),
+            net("134.136.20.15/22"),
+        ];
+        // The phone's (temporary) IPv6 address on the same router.
+        assert!(is_on_own_link(ip("2401:4900:1c3a:7d10:9f3e:21aa:4b0c:77d2"), &own));
+        // The phone on mobile data: the carrier gives it another prefix.
+        assert!(!is_on_own_link(ip("2401:4900:51c2:88e1::1"), &own));
+        assert!(!is_on_own_link(ip("2401:4900:1c3a:7d11::9"), &own));
+        // A network numbered from a public IPv4 range, with its real prefix (#774).
+        assert!(is_on_own_link(ip("134.136.22.88"), &own));
+        assert!(!is_on_own_link(ip("134.136.24.88"), &own));
+        assert!(!is_on_own_link(ip("49.36.10.2"), &own));
+        assert!(is_on_own_link(ip("::ffff:134.136.21.3"), &own));
+        // Odd addresses never match.
+        assert!(!is_on_own_link(ip("::1"), &own));
+        assert!(!is_on_own_link(ip("ff02::1"), &own));
+        assert!(!is_on_own_link(ip("255.255.255.255"), &own));
+        assert!(!is_on_own_link(ip("224.0.0.251"), &own));
+        // Implausibly wide prefixes (a VPN's) don't make the internet local.
+        assert!(!is_on_own_link(ip("8.8.8.8"), &[net("10.2.0.2/1")]));
+        assert!(!is_on_own_link(ip("2a00::1"), &[net("2a00::5/16")]));
+    }
+
+    #[test]
+    fn address_kinds_say_what_a_path_is_without_the_address() {
+        let kind = |s: &str| address_kind(s.parse().unwrap());
+        assert_eq!(kind("192.168.1.9"), "v4-private");
+        assert_eq!(kind("100.101.102.103"), "v4-tailnet");
+        assert_eq!(kind("49.36.10.2"), "v4-public");
+        assert_eq!(kind("fe80::1"), "v6-link-local");
+        assert_eq!(kind("fd7a:115c:a1e0::1"), "v6-tailnet");
+        assert_eq!(kind("fd00::5"), "v6-ula");
+        assert_eq!(kind("2401:4900:1c3a:7d10::25"), "v6-global");
+        assert_eq!(kind("::ffff:10.0.0.2"), "v4-private");
     }
 
     #[test]
