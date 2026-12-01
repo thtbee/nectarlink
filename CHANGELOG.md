@@ -1255,7 +1255,8 @@ Brazilian Portuguese and Indonesian.
   ([#566](https://github.com/thtbee/nectarlink/pull/566)).
 - **The webcam on Linux sends the resolution you pick.** The virtual camera always ran at 720p,
   so 1080p and 4K were scaled down. It now uses the size chosen in Camera & Audio. A change made
-  while an app has the camera open applies once that app closes it. Thanks to
+  while an app has the camera open applies once that app closes it, and a size the camera turns
+  down is tried again half a minute later. Thanks to
   [@pa-philos](https://github.com/pa-philos) ([#830](https://github.com/thtbee/nectarlink/issues/830)).
 - **A text sent from the PC stays in the conversation** until the phone lists it. Some phones
   store a sent text late or not at all, and it vanished from the PC though it had gone out.
