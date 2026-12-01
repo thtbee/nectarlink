@@ -1404,6 +1404,96 @@ Item {
                             }
                         }
 
+                        Column {
+                            visible: Qt.platform.os !== "osx"
+                            width: parent.width
+                            spacing: 0
+
+                            Divider { width: parent.width }
+
+                            ListRow {
+                                id: trayLeftRow
+                                width: parent.width
+                                iconPath: Icons.music
+                                newKey: "tray-media"
+                                title: qsTr("Tray left-click")
+                                description: qsTr("Right-click still opens the menu, which also has Now playing.")
+                                Segmented {
+                                    maxWidth: Math.max(180, trayLeftRow.width - 32)
+                                    options: [
+                                        { value: "open", label: qsTr("Open NectarLink") },
+                                        { value: "flyout", label: qsTr("Now playing") }
+                                    ]
+                                    value: Preferences.trayLeftClick
+                                    onPicked: (val) => Preferences.trayLeftClick = val
+                                }
+                            }
+
+                            Divider { width: parent.width }
+
+                            ListRow {
+                                id: trayMiddleRow
+                                width: parent.width
+                                iconPath: Icons.play
+                                title: qsTr("Tray middle-click")
+                                description: qsTr("Acts on what's playing. The phone comes first when both play.")
+                                Segmented {
+                                    maxWidth: Math.max(180, trayMiddleRow.width - 32)
+                                    options: [
+                                        { value: "none", label: qsTr("Nothing") },
+                                        { value: "play_pause", label: qsTr("Play or pause") },
+                                        { value: "flyout", label: qsTr("Now playing") }
+                                    ]
+                                    value: Preferences.trayMiddleClick
+                                    onPicked: (val) => Preferences.trayMiddleClick = val
+                                }
+                            }
+
+                            Column {
+                                visible: Qt.platform.os === "windows"
+                                width: parent.width
+                                spacing: 0
+
+                                Divider { width: parent.width }
+
+                                ListRow {
+                                    id: trayHoverRow
+                                    width: parent.width
+                                    iconPath: Icons.window
+                                    title: qsTr("Tray hover")
+                                    description: qsTr("Rest the pointer on the tray icon to show Now playing. It replaces the icon's tooltip.")
+                                    Segmented {
+                                        maxWidth: Math.max(180, trayHoverRow.width - 32)
+                                        options: [
+                                            { value: "off", label: qsTr("Off") },
+                                            { value: "flyout", label: qsTr("Now playing") }
+                                        ]
+                                        value: Preferences.trayHover
+                                        onPicked: (val) => Preferences.trayHover = val
+                                    }
+                                }
+
+                                Divider { width: parent.width }
+
+                                ListRow {
+                                    id: trayWheelRow
+                                    width: parent.width
+                                    iconPath: Icons.volumeUp
+                                    title: qsTr("Tray mouse wheel")
+                                    description: qsTr("Scroll over the tray icon to change the volume of what's playing. The phone comes first when both play.")
+                                    Segmented {
+                                        maxWidth: Math.max(180, trayWheelRow.width - 32)
+                                        options: [
+                                            { value: "none", label: qsTr("Nothing") },
+                                            { value: "volume", label: qsTr("Volume") }
+                                        ]
+                                        value: Preferences.trayWheel
+                                        onPicked: (val) => Preferences.trayWheel = val
+                                    }
+                                }
+                            }
+                        }
+
                         Divider { width: parent.width }
 
                         // Row 2: Nectar Island | Battery alerts

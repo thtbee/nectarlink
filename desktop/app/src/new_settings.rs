@@ -16,6 +16,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("toolbar-beside", "general"),
     ("mark-read-on-phone", "general"),
     ("media-time", "general"),
+    ("tray-media", "general"),
     ("own-name", "general"),
     ("beside-this-pc", "devices"),
     ("unlock-pc", "devices"),

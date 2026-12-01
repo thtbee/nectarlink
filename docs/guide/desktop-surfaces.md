@@ -12,6 +12,7 @@ Beyond the main window, NectarLink integrates into Windows 11 with fast, low-ove
 | :--- | :--- |
 | **`Shelf` edge panel (`Ctrl+Alt+S`)** | Windows 11 app running (window open or in the system tray). |
 | **`Nectar Island`** | Turn on **Nectar Island** in PC **Settings › General** (off by default). |
+| **Now playing from the tray icon** | Right-click the tray icon and pick **Now playing**. Left-click, middle-click, hover and the mouse wheel can be set up in PC **Settings › General**. |
 | **`Timeline`** | Enabled by default on both Windows and Android (retains up to 5,000 items or 90 days by default). |
 | **`Command Palette` (`Ctrl+Alt+Space`)** | Windows 11 app running (window open or in the system tray). |
 | **Rich `Handoff` (links, maps, video timestamps, documents)** | `Standard` power level. **Files** toggle enabled in **Settings › Devices**. |
@@ -143,12 +144,26 @@ For power users who use **PowerToys Command Palette**, **AutoHotkey**, **Raycast
    - `GET /v1/timeline`: Query recent cross-device `Timeline` entries.
 5. A companion **PowerToys Command Palette** extension in `tools/powertoys-cmdpal/` connects to this API so you can invoke NectarLink actions directly from PowerToys.
 
+### 9. Now Playing from the Tray Icon
+
+Control what plays on your phone or this PC without opening the main window.
+
+1. Right-click the tray icon and pick **Now playing**. A small flyout opens beside the icon, on the screen and taskbar edge that hold the tray.
+2. It shows the same card as Home: title, artist or app, artwork, previous, play or pause, next, and the seek bar, volume and player switcher when the player has them.
+3. Click outside it, switch to another window or press **Esc** to close it. Opened by hovering, or while a full-screen app runs, it doesn't take focus until you click it.
+4. In PC **Settings › General**, pick what the tray icon does:
+   - **Tray left-click**: open NectarLink (default) or Now playing.
+   - **Tray middle-click**: nothing (default), play or pause, or Now playing.
+   - **Tray hover** (Windows): off (default) or Now playing after a short pause. It takes the place of the icon's tooltip.
+   - **Tray mouse wheel** (Windows): nothing (default) or the volume of what's playing, the phone first when both play.
+
 ## What the Options Do
 
 - **Nectar Island** and **Island triggers** (`Settings › General` on PC, default: **Off**): Enables the top-of-screen activity pill and selects which triggers (`Calls`, `Transfers`, `Media`, `Alerts`) expand it.
 - **Command palette / File shelf / Take photo / Scan document shortcuts** (`Settings › Shortcuts & Rules` on PC): Customizes the global Windows hotkeys (`Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, `Ctrl+Alt+D`), with a **Reset** button next to each.
 - **Trigger-action rules** (`Settings › Shortcuts & Rules` on PC): Manages "When X, Do Y" automation rules.
 - **Cross-device timeline** (`Settings › Storage & Privacy` on PC and `Settings › Features & Data › Data & storage` on Android, default: **90d**): Sets auto-purge retention (**30d**, **90d**, **1y**, or **All** up to 5,000 items) and provides a **Clear** button.
+- **Tray left-click / middle-click / hover / mouse wheel** (`Settings › General` on PC, defaults: **Open NectarLink**, **Nothing**, **Off**, **Nothing**): What the tray icon does besides its right-click menu.
 - **Local automation API** (`Settings › Connection & About` on PC, default: **Off**, port `53320`): Starts or stops the localhost HTTP server and configures its TCP port (`1024` to `65535`).
 
 ## Data and Privacy
@@ -160,3 +175,4 @@ For power users who use **PowerToys Command Palette**, **AutoHotkey**, **Raycast
 
 - **Global Hotkey Conflicts**: If another Windows application has already registered `Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, or `Ctrl+Alt+D` as a system-wide hotkey, you can assign any non-conflicting `Ctrl`/`Alt`/`Shift`/`Win` key combination in **Settings › Shortcuts & Rules**.
 - **No Windows Widgets board widget yet**: NectarLink doesn't offer a widget in the Windows 11 `Win+W` Widgets board. The taskbar **Jump List** works on all installs, and on Android the **PC at a glance**, **Now playing**, **Quick actions** and **From your PC** home-screen widgets work on all devices.
+- **Tray hover and mouse wheel are Windows only**: On Linux the tray icon reports clicks but not hover or scrolling, so those two settings aren't shown. The tray settings aren't on macOS yet.

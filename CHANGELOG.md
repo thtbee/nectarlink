@@ -14,6 +14,12 @@ change things that need a step from you, and its notes say so.
   [#828](https://github.com/thtbee/nectarlink/pull/828), [#831](https://github.com/thtbee/nectarlink/pull/831),
   [#833](https://github.com/thtbee/nectarlink/pull/833), [#835](https://github.com/thtbee/nectarlink/pull/835),
   [#836](https://github.com/thtbee/nectarlink/pull/836)).
+- **Now playing from the tray icon.** Right-click the tray icon and pick **Now playing** for a
+  small flyout beside it with the same track, controls and player switcher as Home's card. In
+  **Settings › General** you can also choose what left-click, middle-click, hover and the mouse wheel
+  over the icon do: open the flyout, play or pause, or change the volume. Hover and the wheel are
+  Windows only, and nothing changes until you pick something. Thanks to
+  [@jed84](https://github.com/jed84) ([#657](https://github.com/thtbee/nectarlink/issues/657)).
 - **Swipe between the PC's screens on the phone.** In the PC screen view, swipe sideways with
   three fingers to go to the PC's next or previous screen. The picture follows your fingers, the
   next screen slides in beside it, and a small bar at the top shows which screen you're on. One

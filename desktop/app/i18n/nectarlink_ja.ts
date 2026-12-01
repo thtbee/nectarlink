@@ -777,6 +777,11 @@
         <source>Your phone</source>
         <translation>お使いのスマートフォン</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="25"/>
+        <source>Now playing</source>
+        <translation>再生中</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -7527,6 +7532,35 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
 </context>
 <context>
+    <name>MediaFlyoutWindow</name>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="13"/>
+        <source>NectarLink Now playing</source>
+        <translation>NectarLink 再生中</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="269"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="386"/>
+        <source>Now playing</source>
+        <translation>再生中</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="394"/>
+        <source>Nothing playing</source>
+        <translation>再生なし</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="404"/>
+        <source>Open</source>
+        <translation>開く</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="405"/>
+        <source>Open NectarLink</source>
+        <translation>NectarLinkを開く</translation>
+    </message>
+</context>
+<context>
     <name>MirrorWindow</name>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="26"/>
@@ -8341,6 +8375,21 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/components/NowPlaying.qml" line="1"/>
         <source>Time shown: %1. Click to switch</source>
         <translation>表示中の時間: %1。クリックで切り替え</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="52"/>
+        <source>Playing</source>
+        <translation>再生中</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="52"/>
+        <source>Paused</source>
+        <translation>一時停止中</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="876"/>
+        <source>Volume</source>
+        <translation>音量</translation>
     </message>
 </context>
 <context>
@@ -12888,6 +12937,74 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>単色にすると、メニューバーに合わせて白または黒になります。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1410"/>
+        <source>Tray left-click</source>
+        <translation>トレイの左クリック</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1411"/>
+        <source>Right-click still opens the menu, which also has Now playing.</source>
+        <translation>右クリックでは引き続きメニューが開き、そこにも「再生中」があります。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1415"/>
+        <source>Open NectarLink</source>
+        <translation>NectarLinkを開く</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1416"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1435"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1458"/>
+        <source>Now playing</source>
+        <translation>再生中</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1428"/>
+        <source>Tray middle-click</source>
+        <translation>トレイの中クリック</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1429"/>
+        <source>Acts on what&apos;s playing. The phone comes first when both play.</source>
+        <translation>再生中のものに対して動作します。両方で再生中の場合はスマートフォンが優先されます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1433"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1475"/>
+        <source>Nothing</source>
+        <translation>何もしない</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1434"/>
+        <source>Play or pause</source>
+        <translation>再生または一時停止</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1452"/>
+        <source>Tray hover</source>
+        <translation>トレイのホバー</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1453"/>
+        <source>Rest the pointer on the tray icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
+        <translation>トレイアイコンにポインターを置くと「再生中」を表示します。アイコンのツールチップの代わりに表示されます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1470"/>
+        <source>Tray mouse wheel</source>
+        <translation>トレイのマウスホイール</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1471"/>
+        <source>Scroll over the tray icon to change the volume of what&apos;s playing. The phone comes first when both play.</source>
+        <translation>トレイアイコンの上でスクロールすると、再生中のものの音量を変更します。両方で再生中の場合はスマートフォンが優先されます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1476"/>
+        <source>Volume</source>
+        <translation>音量</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>

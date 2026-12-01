@@ -24,7 +24,17 @@ QtObject {
     property var doctorChecks: []
     property var commandPaletteResults: []
     property double commandPaletteOpenMs: 0
+    property bool mediaFlyoutOpen: true
+    property bool mediaFlyoutHover: false
+    property bool mediaFlyoutNoActivate: false
+    property int mediaFlyoutRevision: 0
+    property int phoneTogglesRevision: 0
+    property int closeFlyoutCalls: 0
+    property bool lastCloseFromFocusLoss: false
+    property int activateFlyoutCalls: 0
+    property var lastPositionedSize: null
     signal activateRequested()
+    signal mediaFlyoutHoverLeft()
     function workArea() { return null }
     function triggerHighlight(target) { highlightTarget = target }
     function styleShelfWindow(window) {}
@@ -40,6 +50,22 @@ QtObject {
     }
     function toggleNotificationsPaused() { notificationsPaused = !notificationsPaused }
     function openGuideDoc(doc) { openedGuideDoc = doc }
+    function closeMediaFlyout(fromFocusLoss) {
+        closeFlyoutCalls++
+        lastCloseFromFocusLoss = Boolean(fromFocusLoss)
+        // In the app's order: closed first, then the hover state cleared.
+        mediaFlyoutOpen = false
+        mediaFlyoutHover = false
+        mediaFlyoutNoActivate = false
+    }
+    function mediaFlyoutPosition(width, height) { return ({}) }
+    function positionMediaFlyout(width, height) { lastPositionedSize = { width: width, height: height } }
+    function activateMediaFlyout() {
+        activateFlyoutCalls++
+        mediaFlyoutHover = false
+        mediaFlyoutNoActivate = false
+    }
+    function phoneToggles(deviceId) { return "" }
     function closeCommandPalette() {}
     function noteCommandPaletteShown() {}
     function runCommandPalette(id) {}

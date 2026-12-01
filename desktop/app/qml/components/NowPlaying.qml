@@ -37,12 +37,24 @@ Card {
 
     // Compact by default; user can expand/collapse at any time.
     property bool expanded: false
+    // Floating surfaces (such as the tray flyout) keep rendering even when unactivated.
+    property bool alwaysActive: false
     padding: expanded ? 14 : 12
     radius: embeddedInHero ? 22 : Theme.radiusLg
 
     readonly property bool activelyRendered: card.visible
-        && Qt.application.state === Qt.ApplicationActive
+        && (alwaysActive || Qt.application.state === Qt.ApplicationActive)
     readonly property bool windowResizing: Window.window && Window.window.resizing ? true : false
+
+    readonly property string trackSummary: {
+        const track = card.title.length > 0 ? card.title : (card.app.length > 0 ? card.app : qsTr("Now playing"))
+        const by = card.artist.length > 0 ? card.artist : (card.title.length > 0 ? card.app : "")
+        const state = card.playing ? qsTr("Playing") : qsTr("Paused")
+        return by.length > 0 ? (track + ", " + by + ", " + state) : (track + ", " + state)
+    }
+
+    Accessible.role: Accessible.Grouping
+    Accessible.name: trackSummary
 
     color: embeddedInHero
         ? Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, Theme.glass ? (Theme.dark ? 0.46 : 0.56) : (Theme.dark ? 0.52 : 0.68))
@@ -309,10 +321,25 @@ Card {
                         spacing: 2
 
                         Rectangle {
+                            id: phoneSeg
                             height: 17
                             width: phoneSegRow.implicitWidth + 10
                             radius: 8.5
                             color: !card.isLocalPc ? Theme.primary : "transparent"
+                            border.width: Theme.focusVisible(phoneSeg) ? 2 : 0
+                            border.color: Theme.primary
+                            activeFocusOnTab: card.hasMultipleSources
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("Phone")
+                            Accessible.checkable: true
+                            Accessible.checked: !card.isLocalPc
+                            Accessible.onPressAction: card.switchSource("phone")
+                            Keys.onPressed: (event) => {
+                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                                    card.switchSource("phone")
+                                    event.accepted = true
+                                }
+                            }
                             Behavior on color { ColorAnimation { duration: 150 } }
                             Row {
                                 id: phoneSegRow
@@ -338,10 +365,25 @@ Card {
                         }
 
                         Rectangle {
+                            id: pcSeg
                             height: 17
                             width: pcSegRow.implicitWidth + 10
                             radius: 8.5
                             color: card.isLocalPc ? Theme.primary : "transparent"
+                            border.width: Theme.focusVisible(pcSeg) ? 2 : 0
+                            border.color: Theme.primary
+                            activeFocusOnTab: card.hasMultipleSources
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("This PC")
+                            Accessible.checkable: true
+                            Accessible.checked: card.isLocalPc
+                            Accessible.onPressAction: card.switchSource("local")
+                            Keys.onPressed: (event) => {
+                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                                    card.switchSource("local")
+                                    event.accepted = true
+                                }
+                            }
                             Behavior on color { ColorAnimation { duration: 150 } }
                             Row {
                                 id: pcSegRow
@@ -829,12 +871,31 @@ Card {
                     anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
                     height: 16
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Slider
+                    Accessible.name: qsTr("Volume")
+                    Accessible.description: card.currentVolume + "%"
+                    Keys.onPressed: (event) => {
+                        if (event.key === Qt.Key_Left || event.key === Qt.Key_Down) {
+                            const next = Math.max(0, card.currentVolume - 5)
+                            card.dragVolume = next
+                            card.send("volume", next)
+                            volSettleTimer.restart()
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Up) {
+                            const next = Math.min(100, card.currentVolume + 5)
+                            card.dragVolume = next
+                            card.send("volume", next)
+                            volSettleTimer.restart()
+                            event.accepted = true
+                        }
+                    }
                     readonly property real volFraction: card.currentMuted ? 0 : Math.max(0, Math.min(1, card.currentVolume / 100))
 
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width
-                        height: volMouse.containsMouse || volMouse.pressed ? 6 : 4
+                        height: volMouse.containsMouse || volMouse.pressed || Theme.focusVisible(volBar) ? 6 : 4
                         radius: height / 2
                         color: Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.16 : 0.12)
                         Behavior on height { NumberAnimation { duration: 120 } }
@@ -845,6 +906,16 @@ Card {
                             radius: parent.radius
                             color: Theme.primary
                         }
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: -3
+                        radius: Theme.radiusXs + 3
+                        color: "transparent"
+                        border.width: 2
+                        border.color: Theme.primary
+                        visible: Theme.focusVisible(volBar)
                     }
 
                     Timer {
@@ -881,10 +952,22 @@ Card {
                     height: 22
                     width: speakerRouteRow.implicitWidth + 12
                     radius: 11
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: Preferences.streamPcAudioToPhone ? qsTr("Phone speaker") : qsTr("PC speaker")
+                    Accessible.checkable: true
+                    Accessible.checked: Preferences.streamPcAudioToPhone
+                    Accessible.onPressAction: Preferences.streamPcAudioToPhone = !Preferences.streamPcAudioToPhone
+                    Keys.onPressed: (event) => {
+                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                            Preferences.streamPcAudioToPhone = !Preferences.streamPcAudioToPhone
+                            event.accepted = true
+                        }
+                    }
                     color: Preferences.streamPcAudioToPhone
                         ? Theme.secondaryContainer
                         : Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.10 : 0.07)
-                    border.width: Preferences.streamPcAudioToPhone ? 1 : 0
+                    border.width: Theme.focusVisible(speakerRoutePill) ? 2 : (Preferences.streamPcAudioToPhone ? 1 : 0)
                     border.color: Theme.primary
 
                     Row {

@@ -692,55 +692,9 @@ Item {
                 id: heroCard
                 width: parent.width
                 readonly property bool wide: width >= 540
-                readonly property int phoneMediaRow: MediaList.revision >= 0 ? MediaList.firstFor(home.deviceId) : -1
-                // This PC's players, and the one picked on the card (#665): kept until it
-                // closes or another player starts playing, which the card then follows.
-                readonly property var pcPlayers: MediaList.revision >= 0 ? JSON.parse(MediaList.playersFor("local")) : []
-                property string pickedLocalPlayer: ""
-                readonly property string playingLocalPlayer: {
-                    const playing = pcPlayers.find(p => p.playing)
-                    return playing ? playing.id : ""
-                }
-                onPlayingLocalPlayerChanged: {
-                    if (playingLocalPlayer !== "" && playingLocalPlayer !== pickedLocalPlayer)
-                        pickedLocalPlayer = ""
-                }
-                readonly property int localMediaRow: {
-                    if (MediaList.revision < 0)
-                        return -1
-                    const picked = pickedLocalPlayer !== "" ? MediaList.rowOf("local", pickedLocalPlayer) : -1
-                    return picked >= 0 ? picked : MediaList.firstFor("local")
-                }
-                readonly property bool hasBothMedia: phoneMediaRow >= 0 && localMediaRow >= 0
-                readonly property bool phoneMediaPlaying: phoneMediaRow >= 0 && MediaList.revision >= 0 && MediaList.isPlaying(phoneMediaRow)
-                readonly property bool localMediaPlaying: localMediaRow >= 0 && MediaList.revision >= 0 && MediaList.isPlaying(localMediaRow)
-                property string preferredMediaSource: ""
-                onPhoneMediaPlayingChanged: {
-                    if (phoneMediaPlaying && !localMediaPlaying && preferredMediaSource !== "phone")
-                        Qt.callLater(() => {
-                            if (phoneMediaPlaying && !localMediaPlaying)
-                                preferredMediaSource = "phone"
-                        })
-                }
-                onLocalMediaPlayingChanged: {
-                    if (localMediaPlaying && !phoneMediaPlaying && preferredMediaSource !== "local")
-                        Qt.callLater(() => {
-                            if (localMediaPlaying && !phoneMediaPlaying)
-                                preferredMediaSource = "local"
-                        })
-                }
-                readonly property int activeMediaRow: {
-                    if (preferredMediaSource === "local" && localMediaRow >= 0)
-                        return localMediaRow
-                    if (preferredMediaSource === "phone" && phoneMediaRow >= 0)
-                        return phoneMediaRow
-                    if (localMediaPlaying && !phoneMediaPlaying && localMediaRow >= 0)
-                        return localMediaRow
-                    if (phoneMediaPlaying && !localMediaPlaying && phoneMediaRow >= 0)
-                        return phoneMediaRow
-                    if (phoneMediaRow >= 0)
-                        return phoneMediaRow
-                    return localMediaRow
+                // Which player the Now playing card shows (shared with the tray flyout).
+                readonly property NowPlayingSelection media: NowPlayingSelection {
+                    phoneDevice: home.deviceId
                 }
                 readonly property bool hasGlanceSummary: true
                 height: wide
@@ -1258,14 +1212,14 @@ Item {
                         model: MediaList
                         delegate: NowPlaying {
                             required property int index
-                            visible: MediaList.revision >= 0 && index === heroCard.activeMediaRow
+                            visible: MediaList.revision >= 0 && index === heroCard.media.activeMediaRow
                             width: visible ? summaryPanel.width : 0
                             embeddedInHero: true
-                            hasMultipleSources: heroCard.hasBothMedia
+                            hasMultipleSources: heroCard.media.hasBothMedia
                             phoneVolume: phoneControls.state ? phoneControls.state.volume : 65
-                            onSourceSelected: (src) => heroCard.preferredMediaSource = src
-                            pcPlayers: heroCard.pcPlayers
-                            onPlayerSelected: (id) => heroCard.pickedLocalPlayer = id
+                            onSourceSelected: (src) => heroCard.media.preferredMediaSource = src
+                            pcPlayers: heroCard.media.pcPlayers
+                            onPlayerSelected: (id) => heroCard.media.pickedLocalPlayer = id
                         }
                     }
 
@@ -1273,7 +1227,7 @@ Item {
                     Rectangle {
                         width: parent.width
                         height: idleMediaCol.implicitHeight + 24
-                        visible: heroCard.activeMediaRow < 0
+                        visible: heroCard.media.activeMediaRow < 0
                         radius: Theme.radiusLg
                         color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, Theme.glass ? (Theme.dark ? 0.42 : 0.52) : (Theme.dark ? 0.44 : 0.58))
                         border.width: 1
