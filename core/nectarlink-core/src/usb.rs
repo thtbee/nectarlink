@@ -492,12 +492,21 @@ pub(crate) async fn connect_usb_tunnel(
     Ok(phone_id)
 }
 
+async fn wait_retry_or_poke(cancel: &CancellationToken, poke: &tokio::sync::Notify, delay: Duration) -> bool {
+    tokio::select! {
+        _ = cancel.cancelled() => false,
+        _ = poke.notified() => true,
+        _ = tokio::time::sleep(delay) => true,
+    }
+}
+
 /// Starts the PC-side ADB watcher that tracks USB-connected Android devices,
 /// sets up `adb forward tcp:0 tcp:53319` (and the other profile ports), and
 /// maintains a USB tunnel to each NectarLink profile that answers.
 pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
     let weak = Arc::downgrade(shared);
     let cancel = shared.cancel.clone();
+    let poke = Arc::clone(&shared.usb_poke);
     tokio::spawn(async move {
         let mut active: HashMap<String, CancellationToken> = HashMap::new();
         let mut started_adb: Option<Instant> = None;
@@ -511,7 +520,12 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
             // A thread, not spawn_blocking, so a slow adb never holds up the runtime's shutdown.
             if started_adb.is_none_or(|at| at.elapsed() >= ADB_START_EVERY) {
                 started_adb = Some(Instant::now());
-                std::thread::spawn(move || nectarlink_adb::start_server(adb_addr));
+                let poke_thread = Arc::clone(&poke);
+                std::thread::spawn(move || {
+                    if nectarlink_adb::start_server(adb_addr) && nectarlink_adb::server_answers(adb_addr) {
+                        poke_thread.notify_one();
+                    }
+                });
             }
             let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
             tracing::debug!("watching adb for USB phones");
@@ -542,9 +556,8 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
             track_cancel.cancel();
             drop(node);
             tracing::debug!("lost the adb watch; starting it again");
-            tokio::select! {
-                _ = cancel.cancelled() => break,
-                _ = tokio::time::sleep(ADB_RETRY_DELAY) => {}
+            if !wait_retry_or_poke(&cancel, &poke, ADB_RETRY_DELAY).await {
+                break;
             }
         }
         for (_, token) in active.drain() {
@@ -1366,5 +1379,22 @@ mod tests {
             "a tunnel that is being answered must not be closed"
         );
         relay.abort();
+    }
+
+    #[tokio::test]
+    async fn usb_poke_wakes_adb_retry_sleep_immediately() {
+        let cancel = CancellationToken::new();
+        let poke = tokio::sync::Notify::new();
+        poke.notify_one();
+        let woke = tokio::time::timeout(
+            Duration::from_millis(200),
+            wait_retry_or_poke(&cancel, &poke, Duration::from_secs(30)),
+        )
+        .await
+        .expect("poke must wake retry sleep without waiting the full delay");
+        assert!(woke);
+
+        cancel.cancel();
+        assert!(!wait_retry_or_poke(&cancel, &poke, Duration::from_secs(30)).await);
     }
 }

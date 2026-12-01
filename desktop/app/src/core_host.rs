@@ -280,7 +280,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         refresh_downloads_dir();
         let mut config = NodeConfig::new(&data_dir, this_device(), env!("CARGO_PKG_VERSION"));
         config.downloads_dir = Some(downloads_dir());
-        config.adb_server = adb_enabled().then_some(nectarlink_core::DEFAULT_ADB_ADDR);
+        config.adb_server = adb_enabled().then(nectarlink_core::configured_adb_server);
         config.away_mode = settings.away_mode;
         #[cfg(target_os = "linux")]
         {

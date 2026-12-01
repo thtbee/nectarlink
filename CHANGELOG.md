@@ -750,6 +750,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **USB with adb on another port.** When `ANDROID_ADB_SERVER_PORT` is set, the PC now looks for
+  phones on that port everywhere, Connection Doctor included, instead of only on 5037. After it
+  starts adb, it looks for a phone right away instead of up to 2 seconds later. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#843](https://github.com/thtbee/nectarlink/pull/843)).
 - **Another phone crash when one of the app's answers to the core failed.** The answers that
   protect the phone's key could still turn an unexpected error into a crash; now the core
   gets an error it handles, like the other answers
