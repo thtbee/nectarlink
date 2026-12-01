@@ -285,18 +285,79 @@ pub fn adjust_volume_current(steps: i32) {
         }
         return;
     }
-    // The audio endpoint calls can block for a moment, so they stay off the tray thread.
-    std::thread::spawn(move || {
-        let Some((current, muted)) = crate::win::audio::speaker_state() else { return };
-        let next = step_volume(current, steps, 5);
-        if next != current {
-            set_volume(LOCAL_DEVICE, next);
+    // The audio endpoint calls can block for a moment, so they stay off the tray
+    // thread. One worker at a time applies the notches in order: two reading the
+    // same level at once would drop a notch, or set an older level last.
+    if PC_WHEEL.push(steps) {
+        std::thread::spawn(|| PC_WHEEL.drain(step_speaker_volume));
+    }
+}
+
+/// Moves this PC's speaker volume by `steps` notches of 5%, unmuting on the way up.
+fn step_speaker_volume(steps: i32) {
+    let Some((current, muted)) = crate::win::audio::speaker_state() else { return };
+    let next = step_volume(current, steps, 5);
+    if next != current {
+        set_volume(LOCAL_DEVICE, next);
+    }
+    if steps > 0 && muted {
+        let _ = crate::win::audio::set_speaker_mute(false);
+        crate::deck::broadcast_live_state();
+    }
+}
+
+/// Wheel notches for this PC's volume that no worker has applied yet.
+static PC_WHEEL: WheelQueue = WheelQueue::new();
+
+/// Wheel notches waiting for the one worker that applies them, so they're
+/// applied one batch at a time, in order, and none is lost.
+struct WheelQueue {
+    state: Mutex<WheelState>,
+}
+
+struct WheelState {
+    steps: i32,
+    working: bool,
+}
+
+impl WheelQueue {
+    const fn new() -> Self {
+        Self { state: Mutex::new(WheelState { steps: 0, working: false }) }
+    }
+
+    /// Adds notches. True when no worker is running, so the caller starts one.
+    fn push(&self, steps: i32) -> bool {
+        let mut state = lock(&self.state);
+        state.steps = state.steps.saturating_add(steps);
+        !std::mem::replace(&mut state.working, true)
+    }
+
+    /// The worker's loop: applies everything added since the last batch until
+    /// nothing is left. Notches added while `apply` runs go in the next batch.
+    fn drain(&self, mut apply: impl FnMut(i32)) {
+        // If `apply` panics, the next notch starts a new worker.
+        struct OnPanic<'a>(&'a WheelQueue);
+        impl Drop for OnPanic<'_> {
+            fn drop(&mut self) {
+                if std::thread::panicking() {
+                    lock(&self.0.state).working = false;
+                }
+            }
         }
-        if steps > 0 && muted {
-            let _ = crate::win::audio::set_speaker_mute(false);
-            crate::deck::broadcast_live_state();
+        let _on_panic = OnPanic(self);
+        loop {
+            let steps = {
+                let mut state = lock(&self.state);
+                if state.steps == 0 {
+                    // Still under the lock: a push after this starts a new worker.
+                    state.working = false;
+                    return;
+                }
+                std::mem::take(&mut state.steps)
+            };
+            apply(steps);
         }
-    });
+    }
 }
 
 fn send(device: DeviceId, player: String, action: MediaAction, position: Option<u64>, tell: bool) {
@@ -438,6 +499,76 @@ pub fn local_changed(players: Vec<nectarlink_core::MediaPlayer>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wheel_notches_queue_for_one_worker() {
+        let queue = WheelQueue::new();
+        assert!(queue.push(1), "the first notch starts a worker");
+        assert!(!queue.push(2), "later ones join it");
+        let mut applied = Vec::new();
+        queue.drain(|steps| {
+            applied.push(steps);
+            // Added while a batch is applied: comes in the next one.
+            if applied.len() == 1 {
+                assert!(!queue.push(-1));
+            }
+        });
+        assert_eq!(applied, [3, -1]);
+        assert!(queue.push(1), "once drained, the next notch starts a worker again");
+    }
+
+    #[test]
+    fn wheel_notches_from_many_threads_all_land_in_order() {
+        use std::sync::{
+            Arc,
+            atomic::{AtomicBool, AtomicI32, Ordering},
+        };
+        let queue = Arc::new(WheelQueue::new());
+        let level = Arc::new(AtomicI32::new(0));
+        let busy = Arc::new(AtomicBool::new(false));
+        let workers: Vec<_> = (0..8)
+            .map(|i| {
+                let (queue, level, busy) = (queue.clone(), level.clone(), busy.clone());
+                std::thread::spawn(move || {
+                    let mut started = Vec::new();
+                    for _ in 0..200 {
+                        let steps = if i % 2 == 0 { 2 } else { -1 };
+                        if queue.push(steps) {
+                            let (queue, level, busy) = (queue.clone(), level.clone(), busy.clone());
+                            started.push(std::thread::spawn(move || {
+                                queue.drain(|steps| {
+                                    assert!(!busy.swap(true, Ordering::SeqCst), "one worker at a time");
+                                    // Read, then set, like the speaker volume.
+                                    let current = level.load(Ordering::SeqCst);
+                                    std::thread::yield_now();
+                                    level.store(current + steps, Ordering::SeqCst);
+                                    busy.store(false, Ordering::SeqCst);
+                                })
+                            }));
+                        }
+                    }
+                    started
+                })
+            })
+            .collect();
+        for worker in workers {
+            for started in worker.join().unwrap() {
+                started.join().unwrap();
+            }
+        }
+        // 4 threads x 200 x +2 and 4 threads x 200 x -1.
+        assert_eq!(level.load(Ordering::SeqCst), 800);
+    }
+
+    #[test]
+    fn a_panicking_worker_does_not_block_the_wheel() {
+        let queue = WheelQueue::new();
+        assert!(queue.push(1));
+        let caught =
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| queue.drain(|_| panic!("audio"))));
+        assert!(caught.is_err());
+        assert!(queue.push(1), "the next notch starts a new worker");
+    }
 
     #[test]
     fn this_pcs_old_artwork_goes_and_the_rest_stays() {
