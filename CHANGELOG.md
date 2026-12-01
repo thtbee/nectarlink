@@ -721,6 +721,39 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Sound between the phone and the PC stutters less on a busy Wi-Fi.** The phone's sound on the PC
+  played a gap at every Wi-Fi delay longer than its buffer, again and again; when it keeps
+  stalling, the PC now waits for more sound before playing on, up to 300 ms, and goes back to the
+  buffer setting once it's steady. The phone as the PC's speaker threw away the sound that arrived
+  in a burst after a delay and then ran dry at the next one; it now keeps up to three buffers and
+  gathers a whole buffer again after running dry. Both say in their logs how often it happened.
+  Thanks to [@crazyfinger](https://github.com/crazyfinger) ([#624](https://github.com/thtbee/nectarlink/issues/624),
+  [#600](https://github.com/thtbee/nectarlink/issues/600)).
+- **Updates keep your answers to Windows Firewall's prompt.** Setup replaced its own firewall rule by
+  the name Nectarlink, and the rules Windows makes when you answer its prompt are named NectarLink,
+  so an update could take those with it and the prompt came back. Setup's rule now has a name of its
+  own, NectarLink phone connections, and only uninstalling removes the prompt's rules. Thanks to
+  [@jed84](https://github.com/jed84) ([#782](https://github.com/thtbee/nectarlink/issues/782)).
+- **File Explorer no longer waits on a phone folder with an odd file name, and NectarLink always
+  quits.** Android allows names Windows can't store, such as `aux.c` or `a:b.txt`; one of them made
+  the whole folder's listing fail, and Explorer waited about a minute for an answer that never came.
+  Those names are left out now, and a listing that still fails is answered at once. If quitting
+  hangs, NectarLink now ends after 10 seconds instead of staying open, which kept the next start
+  out and could hold up Explorer, and the log says which step hung. Thanks to
+  [@marceleno1717](https://github.com/marceleno1717) ([#463](https://github.com/thtbee/nectarlink/issues/463)).
+- **Unlock with phone sets up on more phones, and says when the phone can't.** On some phones the
+  secure key storage refuses keys kept in StrongBox in an unexpected way, and setup ended with
+  "turn it on on the phone" though it was on. The phone now makes the key in its regular secure
+  storage instead, and when that refuses too, the phone says so in a notification
+  ([#578](https://github.com/thtbee/nectarlink/issues/578)).
+- **Zoom in a full screen mirror can't change the phone's own scaling.** A zoom change meant for an
+  app window's display could have reached the phone's screen during a full screen mirror, and that
+  scaling stays after a restart. Only app windows' own displays are ever scaled now. Thanks to
+  [@Tuna321](https://github.com/Tuna321) ([#660](https://github.com/thtbee/nectarlink/issues/660)).
+- **A call's sound stays on the PC.** On some phones, such as TECNO's, it moved to the PC for about
+  a second and then went back to the phone: once the sound was redirected, the phone reported the
+  call differently and the PC took that for the call ending. The sound now stays on the PC until
+  you hang up. Thanks to [@Tuna321](https://github.com/Tuna321) ([#663](https://github.com/thtbee/nectarlink/issues/663)).
 - **The Nix flake builds `nectarlink-agent` too**, so the AI agent command comes with the package.
   Thanks to [@m-uvex](https://github.com/m-uvex) ([#787](https://github.com/thtbee/nectarlink/pull/787)).
 - **Folders in the phone's folder in File Explorer can be deleted.** Explorer moves a folder to the

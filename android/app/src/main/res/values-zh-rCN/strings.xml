@@ -480,6 +480,8 @@
     <string name="unlock_pc_toggle_hint">在这里和电脑上都打开。每次解锁都需要你的指纹。</string>
     <string name="unlock_prompt_directly_hint">要直接弹出指纹验证而不是先点通知，请允许 NectarLink 显示在其他应用上层。</string>
     <string name="unlock_prompt_directly_action">允许</string>
+    <string name="unlock_key_refused_title">无法设置解锁 %1$s</string>
+    <string name="unlock_key_refused_text">此手机的安全密钥存储拒绝了该密钥，因此无法解锁你的电脑。请在 NectarLink 中发送报告，以便我们排查。</string>
     <string name="mic_pc_toggle_hint_auto">默认开启。此电脑可以请求使用麦克风，请求后会立即开启。</string>
     <string name="start_without_asking_toggle">无需询问即可启动相机和麦克风</string>
     <string name="start_without_asking_hint">此电脑请求时，相机或麦克风会立即开启，无需在手机上轻触。需要 Elevated。没有 Elevated 时，手机会照常询问。</string>

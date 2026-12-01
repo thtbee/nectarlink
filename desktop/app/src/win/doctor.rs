@@ -233,6 +233,11 @@ pub fn adapters() -> Adapters {
     found
 }
 
+/// NectarLink's own firewall rule, named as setup names it
+/// (desktop/installer/nectarlink.nsi). Never NectarLink itself: that's what
+/// Windows names the rules it makes from its "allow access" prompt.
+const FIREWALL_RULE: &str = "NectarLink phone connections";
+
 /// Lets `exe` through the firewall on all network profiles, removing any
 /// rules that block it. Asks for administrator rights (the UAC prompt) and
 /// waits until it's done; `Ok(false)` if the user said no.
@@ -241,8 +246,8 @@ pub fn fix_firewall(exe: &Path) -> windows::core::Result<bool> {
     let clean_exe = raw_exe.strip_prefix(r"\\?\").unwrap_or(&raw_exe);
     let script = format!(
         "/c netsh advfirewall firewall delete rule name=all dir=in program=\"{clean_exe}\" & \
-         netsh advfirewall firewall delete rule name=\"Nectarlink\" dir=in & \
-         netsh advfirewall firewall add rule name=\"Nectarlink\" dir=in action=allow program=\"{clean_exe}\" \
+         netsh advfirewall firewall delete rule name=\"{FIREWALL_RULE}\" dir=in & \
+         netsh advfirewall firewall add rule name=\"{FIREWALL_RULE}\" dir=in action=allow program=\"{clean_exe}\" \
          enable=yes profile=any"
     );
     let parameters = HSTRING::from(script);

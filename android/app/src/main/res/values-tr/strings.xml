@@ -497,6 +497,8 @@
     <string name="unlock_pc_toggle_hint">Burada ve bilgisayarda açın. Her kilit açma parmak izinizi ister.</string>
     <string name="unlock_prompt_directly_hint">Dokunulacak bir bildirim yerine parmak izi isteminin hemen açılması için NectarLink\'in diğer uygulamaların üzerinde gösterilmesine izin verin.</string>
     <string name="unlock_prompt_directly_action">İzin ver</string>
+    <string name="unlock_key_refused_title">%1$s kilidini açma ayarlanamıyor</string>
+    <string name="unlock_key_refused_text">Bu telefonun güvenli anahtar deposu anahtarı reddetti, bu yüzden telefon bilgisayarınızın kilidini açamaz. İnceleyebilmemiz için NectarLink üzerinden bir rapor gönderin.</string>
     <string name="mic_pc_toggle_hint_auto">Varsayılan olarak açık. Bu bilgisayar mikrofonu isteyebilir ve mikrofon hemen açılır.</string>
     <string name="start_without_asking_toggle">Kamerayı ve mikrofonu sormadan başlat</string>
     <string name="start_without_asking_hint">Bu bilgisayar istediğinde telefona dokunmadan hemen açılırlar. Elevated gerekir. Elevated olmadan telefon her zamanki gibi sorar.</string>

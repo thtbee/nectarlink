@@ -72,6 +72,7 @@ internal suspend fun <T> awaitUnlockResult(
 object UnlockPrompts {
     private const val CHANNEL = "unlock_requests"
     private const val TAG = "unlock_req"
+    private const val REFUSED_TAG = "unlock_refused"
 
     @RequiresApi(Build.VERSION_CODES.R)
     internal class Pending(
@@ -172,6 +173,34 @@ object UnlockPrompts {
         }
     }
 
+    /**
+     * Says on the phone that its key storage refused the key for [pcName], so
+     * unlocking can't be set up there. The PC only hears that the phone can't.
+     */
+    fun keyRefused(context: Context, pcName: String) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        createChannel(context)
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.unlock_key_refused_title, pcName))
+            .setContentText(context.getString(R.string.unlock_key_refused_text))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.unlock_key_refused_text)))
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_ERROR)
+            .build()
+        runCatching { NotificationManagerCompat.from(context).notify(REFUSED_TAG, pcName.hashCode(), notification) }
+    }
+
+    private fun createChannel(context: Context) {
+        context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
+            NotificationChannel(CHANNEL, context.getString(R.string.channel_unlock_requests), NotificationManager.IMPORTANCE_HIGH),
+        )
+    }
+
     @RequiresApi(Build.VERSION_CODES.R)
     private fun notify(context: Context, id: Int, request: Pending, open: Intent) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -179,9 +208,7 @@ object UnlockPrompts {
         ) {
             return
         }
-        context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.channel_unlock_requests), NotificationManager.IMPORTANCE_HIGH),
-        )
+        createChannel(context)
         val tap = PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val title = if (request.enroll) {
             context.getString(R.string.unlock_enroll_title, request.pcName)

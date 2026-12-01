@@ -488,6 +488,14 @@ mod imp {
         }
     }
 
+    /// Whether Windows can store a name from the phone as is. It can't show
+    /// one with `:`, `CON` or a trailing dot, and `C:x` would even join to a
+    /// path outside the folder.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    fn windows_can_store(name: &str) -> bool {
+        nectarlink_core::storable_name(name) == name
+    }
+
     /// Converts a Unix timestamp in milliseconds to Windows FILETIME 100ns ticks
     /// since 1601-01-01.
     #[cfg_attr(not(windows), allow(dead_code))]
@@ -935,9 +943,12 @@ mod imp {
         parent_rel: &str,
         entries: &[StorageEntry],
     ) {
+        // One name Windows can't store fails the whole listing, and the
+        // folder would stay empty.
+        let entries: Vec<&StorageEntry> = entries.iter().filter(|e| windows_can_store(&e.name)).collect();
         let mut wide_names: Vec<Vec<u16>> = Vec::with_capacity(entries.len());
         let mut identities: Vec<Vec<u8>> = Vec::with_capacity(entries.len());
-        for entry in entries {
+        for entry in &entries {
             wide_names.push(to_wide_null(&entry.name));
             let rel = if parent_rel.is_empty() {
                 entry.name.clone()
@@ -973,7 +984,12 @@ mod imp {
             },
         };
         // SAFETY: op_info and op_params point to valid stack structures and buffers.
-        let _ = unsafe { CfExecute(&op_info, &mut op_params) };
+        if let Err(error) = unsafe { CfExecute(&op_info, &mut op_params) } {
+            // The request stays open until it's answered, and Explorer waits
+            // on it for a minute: answer it as failed instead.
+            tracing::warn!(%error, count = entries.len(), "listing a phone folder failed");
+            ack_placeholders_failed(connection_key, transfer_key, request_key, STATUS_CLOUD_UNSUCCESSFUL);
+        }
     }
 
     /// What Explorer is told when the phone couldn't list or read something.
@@ -1930,9 +1946,7 @@ mod imp {
 
         let mut missing: Vec<StorageEntry> = Vec::new();
         for entry in entries {
-            // Windows can't show a name it can't store (`:`, `CON`, a trailing
-            // dot), and `C:x` would even join to a path outside the folder.
-            if nectarlink_core::storable_name(&entry.name) != entry.name {
+            if !windows_can_store(&entry.name) {
                 continue;
             }
             let child_path = local_dir.join(&entry.name);
@@ -2277,6 +2291,17 @@ mod imp {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        #[test]
+        fn names_windows_cant_store_are_left_out() {
+            for name in ["photo.jpg", "Notes", ".nomedia", "a b.txt", "café.png"] {
+                assert!(windows_can_store(name), "{name}");
+            }
+            // #463: Android allows these, and one of them failed the whole listing.
+            for name in ["aux.c", "AUX", "a:b.txt", "trailing.", "space ", "C:x", "what?", "com1.log"] {
+                assert!(!windows_can_store(name), "{name}");
+            }
+        }
 
         #[test]
         fn a_failed_folder_waits_longer_each_time_up_to_half_an_hour() {
