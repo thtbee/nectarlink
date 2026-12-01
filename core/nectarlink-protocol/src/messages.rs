@@ -4805,6 +4805,11 @@ pub struct PcAudioSet {
     /// The `id` of one of the PC's `output_devices` to make its default output.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output: Option<String>,
+    /// The phone's volume buttons asked for `volume` or `muted` (#643): the PC
+    /// may press its own volume keys instead, so its volume pop-up shows.
+    /// PCs from before it ignore it and set the level.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keys: bool,
 }
 
 /// Never prints the output device's system ID in logs (protocol v0 §11).
@@ -4814,6 +4819,7 @@ impl std::fmt::Debug for PcAudioSet {
             .field("volume", &self.volume)
             .field("muted", &self.muted)
             .field("output", &self.output.as_ref().map(|_| "…"))
+            .field("keys", &self.keys)
             .finish()
     }
 }
@@ -6952,10 +6958,25 @@ name"
         assert_eq!(back, state);
 
         // PC audio set validation and round-trip.
-        let audio_set = PcAudioSet { volume: Some(65), muted: Some(false), output: None };
+        let audio_set = PcAudioSet { volume: Some(65), muted: Some(false), output: None, keys: false };
         assert!(audio_set.is_valid());
         let env = Envelope::new(types::PC_AUDIO_SET, &audio_set).unwrap();
         assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<PcAudioSet>().unwrap(), audio_set);
+        // The volume buttons' flag goes over the wire, and only when set: a PC
+        // from before it reads the same level.
+        let from_keys = PcAudioSet { keys: true, ..audio_set.clone() };
+        let env = Envelope::new(types::PC_AUDIO_SET, &from_keys).unwrap();
+        assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<PcAudioSet>().unwrap(), from_keys);
+        #[derive(Deserialize)]
+        struct BeforeKeys {
+            volume: Option<u8>,
+        }
+        assert_eq!(
+            Envelope::from_cbor(&env.to_cbor()).unwrap().body::<BeforeKeys>().unwrap().volume,
+            Some(65)
+        );
+        let env = Envelope::new(types::PC_AUDIO_SET, &audio_set).unwrap();
+        assert!(!env.to_cbor().windows(4).any(|w| w == b"keys"), "left out unless set");
         assert!(!PcAudioSet::default().is_valid());
         assert!(!PcAudioSet { volume: Some(101), ..Default::default() }.is_valid());
 

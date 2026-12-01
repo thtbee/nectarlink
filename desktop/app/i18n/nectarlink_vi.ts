@@ -7604,9 +7604,24 @@ Nó cần gì
         <translation>Giữ trên cùng</translation>
     </message>
     <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Enter fullscreen (F11)</source>
+        <translation>Vào chế độ toàn màn hình (F11)</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Exit fullscreen (F11)</source>
+        <translation>Thoát chế độ toàn màn hình (F11)</translation>
+    </message>
+    <message>
         <location filename="../qml/MirrorWindow.qml" line="884"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>Ẩn thanh công cụ (Ctrl+Shift+T)</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1080"/>
+        <source>Back</source>
+        <translation>Quay lại</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="922"/>
@@ -7687,6 +7702,36 @@ Nó cần gì
         <location filename="../qml/MirrorWindow.qml" line="1118"/>
         <source>Try again</source>
         <translation>Thử lại</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>More</source>
+        <translation>Thêm</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>Bố cục thanh công cụ</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>Thanh trên cùng</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>Thanh bên</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Compact</source>
+        <translation>Gọn</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar beside the picture</source>
+        <translation>Thanh công cụ bên cạnh hình</translation>
     </message>
 </context>
 <context>
@@ -9606,6 +9651,76 @@ Nó cần gì
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Copy</source>
+        <translation>Sao chép</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Detailed log</source>
+        <translation>Nhật ký chi tiết</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Live</source>
+        <translation>Trực tiếp</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Log</source>
+        <translation>Nhật ký</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Logs more about the USB cable, the connection and calls&apos; sound, to find what went wrong. Names, numbers and messages are never logged.</source>
+        <translation>Ghi thêm về cáp USB, kết nối và âm thanh cuộc gọi để tìm lỗi. Tên, số điện thoại và tin nhắn không bao giờ được ghi.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Nothing logged that matches.</source>
+        <translation>Không có dòng nào khớp.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Only lines with…</source>
+        <translation>Chỉ các dòng có…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Open folder</source>
+        <translation>Mở thư mục</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Show only lines with</source>
+        <translation>Chỉ hiện các dòng có</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
+        <translation>Phần cuối nhật ký của ứng dụng này, cập nhật liên tục. Nhập một từ để chỉ xem các dòng có từ đó, ví dụ usb.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View the log</source>
+        <translation>Xem nhật ký</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View</source>
+        <translation>Xem</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3789"/>
+        <source>Hide from screen sharing</source>
+        <translation>Ẩn khi chia sẻ màn hình</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3790"/>
+        <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
+        <translation>Cửa sổ NectarLink, màn hình phản chiếu và cửa sổ bật lên không xuất hiện khi chia sẻ màn hình hay trong ảnh chụp màn hình.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="96"/>
         <source>Appearance</source>
         <translation>Giao diện</translation>
@@ -9893,6 +10008,16 @@ Nó cần gì
         <location filename="../qml/pages/SettingsPage.qml" line="299"/>
         <source>Only enable for a phone you trust.</source>
         <translation>Chỉ bật cho điện thoại bạn tin tưởng.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="278"/>
+        <source>Open links from this phone</source>
+        <translation>Mở liên kết từ điện thoại này</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="325"/>
+        <source>Links sent from this phone open in your browser.</source>
+        <translation>Liên kết gửi từ điện thoại này sẽ mở trong trình duyệt của bạn.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="306"/>
@@ -10701,8 +10826,8 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
-        <source>Gives the toolbar a strip of the window above or below the phone&apos;s picture, so it never covers the app. The window grows by its height.</source>
-        <translation>Dành cho thanh công cụ một dải riêng phía trên hoặc dưới hình của điện thoại, để nó không bao giờ che ứng dụng. Cửa sổ cao thêm đúng bằng dải đó.</translation>
+        <source>Gives the toolbar a strip of the window beside the phone&apos;s picture, so it never covers the app. The window grows to make room for it.</source>
+        <translation>Dành cho thanh công cụ một dải riêng bên cạnh hình của điện thoại, để nó không bao giờ che ứng dụng. Cửa sổ lớn thêm để chừa chỗ cho nó.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1557"/>
@@ -12171,6 +12296,31 @@ Nó cần gì
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>Một màu sẽ chuyển sang trắng hoặc đen cho hợp với thanh menu.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>Bố cục thanh công cụ</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>Thanh trên cùng</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>Thanh bên</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Compact</source>
+        <translation>Gọn</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
+        <translation>Thanh trên cùng đặt mọi nút trên một hàng. Thanh bên xếp chúng dọc theo cạnh trái hoặc phải của cửa sổ. Gọn chỉ hiện các nút dùng nhiều nhất và để phần còn lại trong Thêm. Bấm chuột phải vào thanh công cụ cũng đổi được.</translation>
     </message>
 </context>
 <context>

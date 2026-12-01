@@ -112,6 +112,45 @@ impl RecordingFormat {
     }
 }
 
+/// How the toolbar of mirroring and app windows lays out its buttons (#729).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum MirrorToolbarLayout {
+    /// Every button in a row along the top or bottom.
+    #[default]
+    Top,
+    /// The buttons down the window's left or right edge.
+    Side,
+    /// The most used buttons, and the rest behind More.
+    Compact,
+}
+
+impl MirrorToolbarLayout {
+    /// The name QML and the settings file use.
+    pub fn name(self) -> &'static str {
+        match self {
+            MirrorToolbarLayout::Top => "top",
+            MirrorToolbarLayout::Side => "side",
+            MirrorToolbarLayout::Compact => "compact",
+        }
+    }
+
+    /// A layout by name; anything unknown is the top bar, as before there was a choice.
+    pub fn parse(name: &str) -> MirrorToolbarLayout {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "side" => MirrorToolbarLayout::Side,
+            "compact" => MirrorToolbarLayout::Compact,
+            _ => MirrorToolbarLayout::Top,
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for MirrorToolbarLayout {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Ok(MirrorToolbarLayout::parse(&String::deserialize(deserializer).unwrap_or_default()))
+    }
+}
+
 pub const DEFAULT_LOCAL_API_PORT: u16 = 53320;
 pub const DEFAULT_WINDOW_WIDTH: u32 = 1120;
 pub const DEFAULT_WINDOW_HEIGHT: u32 = 740;
@@ -655,6 +694,9 @@ pub struct Settings {
     /// predates it, which holds `trayOneColour: false` only because every field is saved.
     #[serde(default)]
     pub tray_icon_default_applied: bool,
+    /// Log more: the USB cable, the connection and the call's sound, for chasing a problem.
+    #[serde(default, alias = "detailed_log")]
+    pub detailed_log: bool,
     /// Send what's copied on this PC to connected phones.
     #[serde(alias = "auto_clipboard", alias = "clipboard_sync")]
     pub auto_clipboard: bool,
@@ -707,6 +749,9 @@ pub struct Settings {
     /// picture, instead of floating over it (#549).
     #[serde(default)]
     pub mirror_toolbar_outside: bool,
+    /// That toolbar as a row, a side bar, or a compact row with More (#729).
+    #[serde(default)]
+    pub mirror_toolbar_layout: MirrorToolbarLayout,
     /// No pop-ups for phone notifications while this PC is locked.
     #[serde(default, alias = "quiet_when_locked")]
     pub quiet_when_locked: bool,
@@ -983,6 +1028,9 @@ pub struct Settings {
     /// Whether the main window was maximized when last open.
     #[serde(default, alias = "window_maximized")]
     pub window_maximized: bool,
+    /// Exclude NectarLink windows from screen sharing and screenshots (Windows 10 2004+).
+    #[serde(default, alias = "hide_from_screen_capture")]
+    pub hide_from_screen_capture: bool,
 }
 
 /// The ask to join Discord comes at most once in this long.
@@ -1030,6 +1078,7 @@ impl Default for Settings {
             close_to_tray: default_close_to_tray(),
             tray_one_colour: default_tray_one_colour(),
             tray_icon_default_applied: true,
+            detailed_log: false,
             auto_clipboard: true,
             clipboard_history: true,
             suggest_clipboard_actions: true,
@@ -1047,6 +1096,7 @@ impl Default for Settings {
             mirror_toolbar_bottom: false,
             mirror_toolbar_left: false,
             mirror_toolbar_outside: false,
+            mirror_toolbar_layout: MirrorToolbarLayout::Top,
             quiet_when_locked: false,
             hold_when_locked: false,
             send_to_menu: true,
@@ -1134,6 +1184,7 @@ impl Default for Settings {
             window_width: DEFAULT_WINDOW_WIDTH,
             window_height: DEFAULT_WINDOW_HEIGHT,
             window_maximized: false,
+            hide_from_screen_capture: false,
         }
     }
 }
@@ -1214,6 +1265,7 @@ impl Settings {
             self.window_height,
             self.window_maximized,
         );
+        crate::bridge::native::ffi::set_hide_from_screen_capture(self.hide_from_screen_capture);
     }
 
     /// Loads the settings, falling back to defaults if the file is missing.
@@ -1348,6 +1400,23 @@ mod tests {
     }
 
     #[test]
+    fn the_mirror_toolbar_keeps_its_row_unless_another_layout_was_picked() {
+        assert_eq!(Settings::default().mirror_toolbar_layout, MirrorToolbarLayout::Top);
+        for layout in [MirrorToolbarLayout::Top, MirrorToolbarLayout::Side, MirrorToolbarLayout::Compact] {
+            assert_eq!(MirrorToolbarLayout::parse(layout.name()), layout);
+        }
+        assert_eq!(MirrorToolbarLayout::parse(" Side"), MirrorToolbarLayout::Side);
+        assert_eq!(MirrorToolbarLayout::parse("sidebar"), MirrorToolbarLayout::Top);
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mirrorToolbarOutside": true }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).mirror_toolbar_layout, MirrorToolbarLayout::Top);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mirrorToolbarLayout": "compact" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).mirror_toolbar_layout, MirrorToolbarLayout::Compact);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mirrorToolbarLayout": 3 }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).mirror_toolbar_layout, MirrorToolbarLayout::Top);
+    }
+
+    #[test]
     fn an_update_asks_for_a_star_unless_it_was_answered() {
         let mut new = Settings::default();
         assert!(new.ask_for_star_after_update());
@@ -1401,6 +1470,7 @@ mod tests {
         assert!(!def.local_api_enabled);
         assert!(!def.local_api_private);
         assert_eq!(def.local_api_port, 53320);
+        assert!(!def.hide_from_screen_capture);
         def.apply_runtime();
         assert!(flow_follow_clipboard());
         assert!(!nectar_island());
@@ -1416,6 +1486,7 @@ mod tests {
             close_to_tray: false,
             tray_one_colour: true,
             tray_icon_default_applied: true,
+            detailed_log: true,
             auto_clipboard: false,
             clipboard_history: false,
             suggest_clipboard_actions: false,
@@ -1433,6 +1504,7 @@ mod tests {
             mirror_toolbar_bottom: true,
             mirror_toolbar_left: true,
             mirror_toolbar_outside: true,
+            mirror_toolbar_layout: MirrorToolbarLayout::Side,
             quiet_when_locked: true,
             hold_when_locked: true,
             send_to_menu: false,
@@ -1523,9 +1595,22 @@ mod tests {
             window_width: 1280,
             window_height: 820,
             window_maximized: true,
+            hide_from_screen_capture: true,
         };
         settings.save(dir.path()).unwrap();
         assert_eq!(Settings::load(dir.path()), settings);
+    }
+
+    #[test]
+    fn hide_from_screen_capture_defaults_to_false_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().hide_from_screen_capture);
+        assert!(!Settings::load(dir.path()).hide_from_screen_capture);
+
+        let settings = Settings { hide_from_screen_capture: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        let loaded = Settings::load(dir.path());
+        assert!(loaded.hide_from_screen_capture);
     }
 
     #[test]

@@ -15,6 +15,8 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import app.nectarlink.android.NectarlinkApplication
+import app.nectarlink.android.media.ACTION_VOLUME_CHANGED
+import app.nectarlink.android.media.EXTRA_VOLUME_STREAM_TYPE
 import kotlin.math.roundToInt
 
 /**
@@ -36,8 +38,6 @@ object PcSoundVolume {
     /** Steps in the phone's volume panel, 5% each. */
     private const val STEPS = 20
 
-    private const val VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
-    private const val EXTRA_STREAM = "android.media.EXTRA_VOLUME_STREAM_TYPE"
     private const val EXTRA_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE"
 
     private val main = Handler(Looper.getMainLooper())
@@ -92,7 +92,7 @@ object PcSoundVolume {
 
         val keysWentLocal = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                if (intent.getIntExtra(EXTRA_STREAM, -1) != AudioManager.STREAM_MUSIC) return
+                if (intent.getIntExtra(EXTRA_VOLUME_STREAM_TYPE, -1) != AudioManager.STREAM_MUSIC) return
                 if (intent.getIntExtra(EXTRA_VALUE, 0) <= 0 || !PhoneQuiet.quiet(context)) return
                 val audio = context.getSystemService(AudioManager::class.java) ?: return
                 runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0) }
@@ -101,7 +101,7 @@ object PcSoundVolume {
             }
         }
         receiver = keysWentLocal
-        ContextCompat.registerReceiver(app, keysWentLocal, IntentFilter(VOLUME_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(app, keysWentLocal, IntentFilter(ACTION_VOLUME_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     private fun stopNow() {

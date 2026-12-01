@@ -35,6 +35,8 @@ class NativeWindow : public QQuickWindow
     // Whether Windows can draw Mica/Acrylic behind the window (Windows 11,
     // build 22000 and later). Elsewhere the window must stay opaque.
     Q_PROPERTY(bool systemBackdropSupported READ systemBackdropSupported CONSTANT)
+    // Whether this OS build supports excluding windows from screen capture.
+    Q_PROPERTY(bool hideFromScreenCaptureSupported READ hideFromScreenCaptureSupported CONSTANT)
     // Windows draws with its software renderer (no working graphics driver):
     // every frame costs CPU, so motion and blur should stay off.
     Q_PROPERTY(bool softwareRendering READ softwareRendering NOTIFY softwareRenderingChanged)
@@ -56,6 +58,7 @@ public:
     bool maximizeHovered() const { return m_maximizeHovered; }
     bool maximizePressed() const { return m_maximizePressed; }
     static bool systemBackdropSupported();
+    static bool hideFromScreenCaptureSupported();
 
     // Interactive items inside the title strip (buttons, search fields):
     // clicks there go to the item instead of dragging the window.

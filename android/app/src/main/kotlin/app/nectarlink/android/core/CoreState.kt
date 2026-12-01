@@ -149,6 +149,8 @@ data class Device(
     val storageEnabled: Boolean = false,
     /** Whether this PC may ask for this phone's microphone (on by default). */
     val micEnabled: Boolean = true,
+    /** Whether links this device sends open in this phone's browser (on by default). */
+    val linksAllowed: Boolean = true,
     /** Whether this PC may ask this phone to unlock it (off by default). */
     val unlockEnabled: Boolean = false,
     /** Whether this device may use this one as its touchpad and keyboard target (#651, off by default). */
@@ -308,6 +310,7 @@ data class CoreState(
         micOff: Set<String> = emptySet(),
         unlockAllowed: Set<String> = emptySet(),
         controlAllowed: Set<String> = emptySet(),
+        linksOff: Set<String> = emptySet(),
     ): CoreState {
         val prevById = devices.associateBy { it.id }
         return copy(
@@ -318,6 +321,7 @@ data class CoreState(
                     deckState = prev?.deckState,
                     storageEnabled = if (p.id in storageAllowed) true else prev?.storageEnabled ?: false,
                     micEnabled = p.id !in micOff,
+                    linksAllowed = p.id !in linksOff,
                     unlockEnabled = p.id in unlockAllowed,
                     controlAllowed = p.id in controlAllowed,
                 )
@@ -332,6 +336,9 @@ data class CoreState(
         update(id) { it.copy(micEnabled = enabled) }.copy(
             micRequestFrom = if (!enabled && micRequestFrom == id) null else micRequestFrom,
         )
+
+    fun withLinksAllowed(id: String, allowed: Boolean): CoreState =
+        update(id) { it.copy(linksAllowed = allowed) }
 
     fun withUnlockEnabled(id: String, enabled: Boolean): CoreState =
         update(id) { it.copy(unlockEnabled = enabled) }

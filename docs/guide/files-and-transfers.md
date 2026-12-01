@@ -74,7 +74,7 @@ You can browse your phone's internal storage or selected folders directly inside
 2. Still on your phone, open **Settings › Devices** and turn on **Browse this phone's storage in File Explorer** for your PC.
 3. On your PC, open **Settings › Devices**, select your phone, and turn on **File Explorer integration** (or click **Open** next to it). The first time your PC connects to phone storage, your phone also shows a confirmation prompt if storage access was not enabled yet.
 4. Windows mounts your phone under `%USERPROFILE%\Nectarlink\<Phone name>` using the native Windows Cloud Files API (`cfapi`).
-5. Browse folders at local speed using lightweight file placeholders. When you double-click a file to open it, Windows downloads its contents on demand with native progress bars and sync status icons. You can drag new files into the folder to upload them to your phone, create folders, rename files, and delete files (on Android 11+, deleted media files move to the phone's trash rather than being permanently erased).
+5. Browse folders at local speed using lightweight file placeholders. When you double-click a file to open it, Windows downloads its contents on demand with native progress bars and sync status icons. You can drag new files into the folder to upload them to your phone, create folders, rename files, and delete files and folders (on Android 11+, deleted media files move to the phone's trash rather than being permanently erased). On the PC, what you delete that was already downloaded goes to the Recycle Bin as ordinary files, and restoring it sends it back to the phone. Files that were only on the phone don't go to the Recycle Bin.
 6. With **All files access**, an SD card or USB drive in the phone shows as a folder of its own (such as **SD card**) next to the internal storage's folders. Before Android 11, Android lets apps only read SD cards, so files there can be opened but not changed. With **Selected folders only**, pick a folder on the SD card in Android's picker instead.
 
 ### Mounting Phone Storage on Linux
@@ -106,7 +106,8 @@ To keep a phone folder (such as `DCIM/Camera` or a notes directory) synchronized
 2. Click **Add folder**, pick the folder on the phone (DCIM/Camera, Screenshots, Download and others are one tap away, or type any path such as `WhatsApp/Media`), choose where it goes on the PC, and choose between:
    - **One-way (phone to PC)**: Mirrors new and updated files from the phone folder (and subfolders up to 3 levels deep) into the PC folder without pushing PC changes back to the phone.
    - **Two-way sync**: Synchronizes additions and updates in both directions. If the same file is modified on both devices between syncs, NectarLink preserves both versions by saving a conflict copy rather than overwriting your work.
-3. Every synced file streams to a temporary `.nectarlink.part` file and verifies its byte length and **BLAKE3** hash before replacing the destination file. Click **Sync now** to run all enabled rules immediately, or toggle individual rules on and off.
+3. Deleting a file doesn't carry across unless you turn on **Also remove deleted files** (two-way) or **Also remove from the PC** (phone to PC) for the folder. Then a synced file deleted on one side leaves the other too: the PC's goes to the Recycle Bin, the phone's to its trash where Android has one.
+4. Every synced file streams to a temporary `.nectarlink.part` file and verifies its byte length and **BLAKE3** hash before replacing the destination file. Rules run once a minute. Click **Sync now** to run all enabled rules immediately, or toggle individual rules on and off.
 
 ### LocalSend Compatibility
 

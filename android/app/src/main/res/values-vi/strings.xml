@@ -104,8 +104,6 @@
 <string name="elevated_not_paired">Điện thoại đã quên ghép nối của NectarLink. Hãy thiết lập lại.</string>
 <string name="elevated_start_with">Khởi động bằng</string>
 <string name="elevated_method_wireless">Không dây</string>
-<string name="elevated_method_shizuku" translatable="false">Shizuku</string>
-<string name="elevated_method_root" translatable="false">Root</string>
 <string name="elevated_set_up">Thiết lập</string>
 <string name="elevated_root_hint">Điện thoại này đã root, nên Elevated có thể khởi động qua root: không cần ghép nối, và nó tự quay lại sau khi khởi động lại hoặc rời Wi-Fi. Nó có cùng quyền như khi dùng Gỡ lỗi không dây.</string>
 <string name="elevated_running_root">Bật, qua root: chuột và bàn phím của PC hoạt động như màn hình cảm ứng và bàn phím thật.</string>
@@ -880,7 +878,6 @@
 <string name="walkthrough_perm_action_manage">Quản lý</string>
 <string name="walkthrough_perm_action_next">Tiếp</string>
 <string name="walkthrough_perm_dot_desc">%1$s, %2$s</string>
-<string name="walkthrough_perm_pill_number" translatable="false">%1$d</string>
 <string name="walkthrough_perm_notif_title">Thông báo</string>
 <string name="walkthrough_perm_notif_does">Xem, bỏ qua và trả lời thông báo điện thoại, và điều khiển media trên PC của bạn.</string>
 <string name="walkthrough_perm_notif_requires">Android yêu cầu quyền Truy cập thông báo và quyền thông báo.</string>
@@ -1563,6 +1560,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Màn hình %1$d</string>
     <string name="pc_mirror_screen_desc">Đang hiện màn hình %1$d trên %2$d. Nhấn để chuyển sang màn hình tiếp theo.</string>
+    <string name="pc_mirror_screen_of">Màn hình %1$d trên %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Vuốt bằng ba ngón tay để chuyển màn hình</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Cộng đồng</string>
     <string name="community_discord_title">Discord</string>
@@ -1664,4 +1663,12 @@
     <string name="chat_file_missing">Không có trên thiết bị này</string>
     <string name="chat_file_options">Tùy chọn tệp</string>
     <string name="timeline_filter_notes">Ghi chú</string>
+    <string name="links_device_toggle">Mở liên kết của thiết bị đó tại đây</string>
+    <string name="links_device_toggle_hint">Liên kết gửi từ %1$s sẽ mở trong trình duyệt của điện thoại này.</string>
+    <string name="links_off_on_pc">Việc mở liên kết từ điện thoại này đã tắt trên %1$s.</string>
+    <string name="share_confirm_link">Mở liên kết này trên %1$s?</string>
+    <string name="share_confirm_text">Sao chép văn bản này sang %1$s?</string>
+    <string name="share_confirm_send">Gửi</string>
+    <string name="settings_open_shared_files">Mở tệp được chia sẻ từ PC</string>
+    <string name="settings_open_shared_files_hint">Ảnh hoặc tài liệu PC chuyển sang sẽ mở ngay khi đến. Khi tắt, chạm vào thông báo để mở.</string>
 </resources>

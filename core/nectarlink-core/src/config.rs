@@ -666,6 +666,18 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no PC audio controls".into())
     }
 
+    /// The same for the phone's volume buttons (`pc.audio.set` with `keys`,
+    /// #643). A PC can press its own volume keys instead, so its volume
+    /// pop-up shows; by default it's [`Self::set_pc_audio`].
+    fn set_pc_audio_by_keys(
+        &self,
+        from: &nectarlink_protocol::DeviceId,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<(), String> {
+        self.set_pc_audio(from, volume, muted)
+    }
+
     /// Turn this PC's Wi-Fi and/or Bluetooth on or off (`pc.radio.set`,
     /// #636). The per-device permission has been checked.
     fn set_pc_radio(

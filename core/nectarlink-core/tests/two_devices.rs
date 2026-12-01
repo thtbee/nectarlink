@@ -102,6 +102,7 @@ struct RecordingPlatform {
     phone_toggles: Mutex<Vec<(String, nectarlink_core::PhoneToggleValue)>>,
     deck_presses: Mutex<Vec<String>>,
     pc_audio_changes: Mutex<Vec<(Option<u8>, Option<bool>)>>,
+    pc_audio_by_keys: Mutex<Vec<(Option<u8>, Option<bool>)>>,
     pc_audio_outputs: Mutex<Vec<String>>,
     tasks: Mutex<Vec<nectarlink_core::TaskNotify>>,
     storage: Mutex<Option<nectarlink_core::FolderStorage>>,
@@ -767,6 +768,15 @@ impl Platform for RecordingPlatform {
         muted: Option<bool>,
     ) -> Result<(), String> {
         self.pc_audio_changes.lock().unwrap().push((volume, muted));
+        Ok(())
+    }
+    fn set_pc_audio_by_keys(
+        &self,
+        _from: &nectarlink_core::DeviceId,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<(), String> {
+        self.pc_audio_by_keys.lock().unwrap().push((volume, muted));
         Ok(())
     }
     fn set_pc_audio_output(&self, _from: &nectarlink_core::DeviceId, id: &str) -> Result<(), String> {
@@ -2737,6 +2747,22 @@ async fn phones_lock_pcs_and_links_open_on_either_side() {
     let script = pc.node.open_link(phone_id, "javascript:alert(1)".into()).await;
     assert!(script.is_err());
     assert_eq!(phone.platform.links.lock().unwrap().len(), 1);
+
+    // The PC's user turned links off for the phone: nothing opens, and the phone hears why.
+    pc.node.set_device_toggle(phone_id, "links", false).unwrap();
+    let refused = with_timeout("refused", phone.node.open_link(pc_id, "https://example.com/b".into())).await;
+    assert!(matches!(refused, Err(Error::Denied)), "{refused:?}");
+    assert_eq!(*pc.platform.links.lock().unwrap(), ["https://example.com/a"]);
+    // Each side decides for itself: the phone still opens what the PC sends.
+    with_timeout("to phone", pc.node.open_link(phone_id, "https://example.org/c".into()))
+        .await
+        .expect("opened");
+    assert_eq!(phone.platform.links.lock().unwrap().len(), 2);
+    pc.node.set_device_toggle(phone_id, "links", true).unwrap();
+    with_timeout("on again", phone.node.open_link(pc_id, "https://example.com/d".into()))
+        .await
+        .expect("opened");
+    assert_eq!(pc.platform.links.lock().unwrap().len(), 2);
 }
 
 /// Deterministic, incompressible-looking test data.
@@ -5732,6 +5758,20 @@ async fn pc_audio_volume_mute_output_devices_and_smart_clipboard_context_chips_f
     .await;
     assert!(after_mute.muted);
     assert_eq!(*pc.platform.pc_audio_changes.lock().unwrap(), vec![(Some(40), None), (None, Some(true))]);
+
+    // The phone's volume buttons reach the PC as such, so it can press its own keys (#643).
+    with_timeout("volume buttons up", phone.node.set_pc_audio_by_keys(pc_id, Some(44), Some(false)))
+        .await
+        .unwrap();
+    wait_for(&mut phone, "deck state volume 44", |e| match e {
+        NodeEvent::DeckState { device, state } if *device == pc_id && state.volume == 44 && !state.muted => {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(*pc.platform.pc_audio_by_keys.lock().unwrap(), vec![(Some(44), Some(false))]);
+    assert_eq!(pc.platform.pc_audio_changes.lock().unwrap().len(), 2, "not as a level");
 
     // Out-of-range volume or empty request is rejected as a protocol error.
     assert!(matches!(phone.node.set_pc_audio(pc_id, Some(101), None).await, Err(Error::Protocol(_))));
@@ -9795,4 +9835,54 @@ async fn a_bluetooth_link_from_an_unpaired_pc_goes_nowhere() {
     assert!(phone.node.paired_devices().unwrap().is_empty());
     pc.node.shutdown().await;
     phone.node.shutdown().await;
+}
+
+/// Waits up to 10 s for `check` to hold.
+async fn until(what: &str, mut check: impl FnMut() -> bool) {
+    for _ in 0..200 {
+        if check() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("timed out waiting for {what}");
+}
+
+/// The PC's Bluetooth beacon: only while a paired phone asks for it, in a form
+/// only paired phones recognise, and with a new secret once a phone is removed.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_beacon_is_for_paired_phones_that_ask_for_it() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut quiet = device_with("Quiet", DeviceKind::Phone, &[]).await;
+    pair_qr(&mut pc, &mut quiet).await;
+    let pc_id = pc.node.device_id();
+    let quiet_id = quiet.node.device_id();
+
+    // This phone takes the secret but doesn't ask for the beacon: none.
+    until("the quiet phone's secret", || !quiet.node.peer_beacon_frames(pc_id).is_empty()).await;
+    assert_eq!(pc.node.beacon_frame(), None);
+
+    let mut waker = device_with("Waker", DeviceKind::Phone, &[nectarlink_core::beacon::WAKE]).await;
+    pair_qr(&mut pc, &mut waker).await;
+    let waker_id = waker.node.device_id();
+    until("the PC knows the phone wants it", || pc.node.peer_offers(waker_id, nectarlink_core::beacon::WAKE))
+        .await;
+    let frame = pc.node.beacon_frame().expect("a phone asks for it");
+    assert_eq!(&frame[..5], nectarlink_core::beacon::MAGIC);
+    // Nothing of the PC's device ID is in it.
+    assert!(!frame.windows(4).any(|w| pc_id.as_bytes().windows(4).any(|id| id == w)));
+    // Both phones recognise it.
+    until("the waker's secret", || waker.node.peer_beacon_frames(pc_id).contains(&frame)).await;
+    assert!(quiet.node.peer_beacon_frames(pc_id).contains(&frame));
+
+    // The quiet phone is removed: a new secret, which only the waker gets.
+    with_timeout("unpair", pc.node.unpair(quiet_id)).await.unwrap();
+    let renewed = pc.node.beacon_frame().expect("the waker still asks for it");
+    assert_ne!(renewed, frame);
+    until("the waker's new secret", || waker.node.peer_beacon_frames(pc_id).contains(&renewed)).await;
+    until("the removed phone forgets", || quiet.node.peer_beacon_frames(pc_id).is_empty()).await;
+
+    // With the last phone that asked removed, it stops.
+    with_timeout("unpair", pc.node.unpair(waker_id)).await.unwrap();
+    assert_eq!(pc.node.beacon_frame(), None);
 }

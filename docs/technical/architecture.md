@@ -81,9 +81,9 @@ UniFFI `0.32` bridge (`src/lib.rs`) compiled via `cargo-ndk` into `libnectarlink
 - Marshals async Rust events into Kotlin `EventCallback` interfaces (`NodeEvent`) and exposes synchronous/asynchronous methods for pairing, messaging, file transfers, send queue inspection, media sessions, and stream creation.
 - Accepts a Kotlin-implemented `ForeignKeyProtector` so Android's `KeystoreKeyProtector` (AES-256-GCM inside `AndroidKeyStore`, hardware-backed when supported by the device) seals `identity.key` and `clipboard_history.enc` inside Rust.
 
-### 4. `cli` (`nectarlink-cli`)
+### 4. `core/nectarlink-cli` (`nectarlink-cli`)
 
-Command-line binary (`nectarlink`) in top-level `cli/` for headless operation, scripted integration testing, `notify-when` task completion alerts, and diagnostic commands (`id`, `pair`, `qr-host`, `send`, `status`).
+Command-line binary (`nectarlink`) in `core/nectarlink-cli/` for headless operation, scripted integration testing, `notify-when` task completion alerts, and diagnostic commands (`id`, `pair`, `qr-host`, `send`, `status`).
 
 ### 5. `desktop/app` (`nectarlink-desktop`)
 

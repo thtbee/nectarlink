@@ -1647,6 +1647,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Екран %1$d</string>
     <string name="pc_mirror_screen_desc">Показано екран %1$d з %2$d. Торкніться для наступного.</string>
+    <string name="pc_mirror_screen_of">Екран %1$d з %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Проведіть трьома пальцями, щоб змінити екран</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Спільнота</string>
     <string name="community_discord_title">Discord</string>
@@ -1751,7 +1753,12 @@
     <string name="chat_file_missing">Немає на цьому пристрої</string>
     <string name="chat_file_options">Дії з файлом</string>
     <string name="timeline_filter_notes">Нотатки</string>
+    <string name="links_device_toggle">Відкривати його посилання тут</string>
+    <string name="links_device_toggle_hint">Посилання з %1$s відкриваються в браузері цього телефона.</string>
+    <string name="links_off_on_pc">Відкриття посилань з цього телефона вимкнено на %1$s.</string>
+    <string name="share_confirm_link">Відкрити це посилання на %1$s?</string>
+    <string name="share_confirm_text">Скопіювати цей текст на %1$s?</string>
+    <string name="share_confirm_send">Надіслати</string>
+    <string name="settings_open_shared_files">Відкривати файли, надіслані з ПК</string>
+    <string name="settings_open_shared_files_hint">Фото чи документ, передані з ПК, відкриваються, щойно надійдуть. Коли вимкнено, торкніться сповіщення, щоб відкрити.</string>
 </resources>
-
-
-

@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.home
 
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.AudioManager
-import android.media.MediaRouter2
 import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
@@ -32,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -51,7 +53,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
+import app.nectarlink.android.media.ACTION_STREAM_DEVICES_CHANGED
+import app.nectarlink.android.media.ACTION_VOLUME_CHANGED
+import app.nectarlink.android.media.EXTRA_VOLUME_STREAM_TYPE
 import app.nectarlink.android.media.PcMedia
 import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.core.DeckState
@@ -253,7 +259,7 @@ private fun MediaPage(
         }
         when (entry) {
             is MediaEntry.OnPc -> PcVolume(entry, onSetPcAudio, onPickPcOutput)
-            is MediaEntry.OnPhone -> PhoneVolume()
+            is MediaEntry.OnPhone -> PhoneVolume(playerPackage(entry.player.id))
         }
     }
 }
@@ -342,18 +348,38 @@ private fun PcVolume(
     }
 }
 
-/** This phone's media volume, and Android's own choice of where it plays. */
+/** This phone's media volume, and Android's own choice of where [appPackage] plays. */
 @Composable
-private fun PhoneVolume() {
+private fun PhoneVolume(appPackage: String) {
     val context = LocalContext.current
-    val audio = remember { context.getSystemService(AudioManager::class.java) }
-    val max = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
-    var volume by remember { mutableFloatStateOf(audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()) }
-    // Picks up the volume keys and other apps between recompositions.
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1_000)
-            volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()
+    val audio = remember(context) { context.getSystemService(AudioManager::class.java) }
+    val max = remember(audio) { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
+    var volume by remember(audio) { mutableFloatStateOf(audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()) }
+    // Picks up the volume keys and other apps without polling.
+    DisposableEffect(context, audio) {
+        volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context, intent: Intent) {
+                val stream = intent.getIntExtra(EXTRA_VOLUME_STREAM_TYPE, -1)
+                if (isMusicVolumeOrDeviceChange(intent.action, stream)) {
+                    volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()
+                }
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(ACTION_VOLUME_CHANGED)
+            addAction(ACTION_STREAM_DEVICES_CHANGED)
+        }
+        val registered = runCatching {
+            ContextCompat.registerReceiver(
+                context,
+                receiver,
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }.isSuccess
+        onDispose {
+            if (registered) runCatching { context.unregisterReceiver(receiver) }
         }
     }
     val label = stringResource(R.string.media_center_phone_volume)
@@ -368,22 +394,36 @@ private fun PhoneVolume() {
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
     )
     if (canPickOutput()) {
-        TextButton(onClick = { pickOutput(context) }) { Text(stringResource(R.string.media_center_output)) }
+        TextButton(onClick = { pickOutput(context, appPackage) }) { Text(stringResource(R.string.media_center_output)) }
     }
 }
 
 private fun canPickOutput(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
-/** Android's own output switcher (14+), or its volume panel, which has it on earlier versions. */
-private fun pickOutput(context: Context) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-        runCatching { MediaRouter2.getInstance(context).showSystemOutputSwitcher() }.getOrDefault(false)
-    ) {
-        return
-    }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        runCatching {
-            context.startActivity(Intent(Settings.Panel.ACTION_VOLUME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
+/** The package of a phone player, from its ID (the package, with "#2" and so on for a second session). */
+internal fun playerPackage(playerId: String): String = playerId.substringBefore('#')
+
+/**
+ * Android's own output switcher for [appPackage], the app that plays. Not
+ * MediaRouter2's showSystemOutputSwitcher: that one is for NectarLink's own
+ * sound, so picking a device there moved nothing and its slider did nothing.
+ * Settings' media output panel takes the package; the volume panel, which has
+ * the switcher too, is the fallback.
+ */
+private fun pickOutput(context: Context, appPackage: String) {
+    val output = Intent(ACTION_MEDIA_OUTPUT)
+        .putExtra(EXTRA_PANEL_PACKAGE, appPackage)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (runCatching { context.startActivity(output) }.isSuccess) return
+    runCatching {
+        context.startActivity(Intent(Settings.Panel.ACTION_VOLUME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
+
+/** Settings' media output panel (Settings.Panel.ACTION_MEDIA_OUTPUT, hidden) and its package extra. */
+private const val ACTION_MEDIA_OUTPUT = "com.android.settings.panel.action.MEDIA_OUTPUT"
+private const val EXTRA_PANEL_PACKAGE = "com.android.settings.panel.extra.PACKAGE_NAME"
+
+internal fun isMusicVolumeOrDeviceChange(action: String?, streamType: Int): Boolean =
+    (action == ACTION_VOLUME_CHANGED || action == ACTION_STREAM_DEVICES_CHANGED) &&
+        (streamType == -1 || streamType == AudioManager.STREAM_MUSIC)

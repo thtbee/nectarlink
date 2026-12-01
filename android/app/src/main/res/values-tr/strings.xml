@@ -1634,6 +1634,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Ekran %1$d</string>
     <string name="pc_mirror_screen_desc">%2$d ekrandan %1$d. gösteriliyor. Sonraki için dokun.</string>
+    <string name="pc_mirror_screen_of">Ekran %1$d / %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Ekran değiştirmek için üç parmakla kaydır</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Topluluk</string>
     <string name="community_discord_title">Discord</string>
@@ -1735,7 +1737,12 @@
     <string name="chat_file_missing">Bu cihazda yok</string>
     <string name="chat_file_options">Dosya seçenekleri</string>
     <string name="timeline_filter_notes">Notlar</string>
+    <string name="links_device_toggle">Onun bağlantılarını burada aç</string>
+    <string name="links_device_toggle_hint">%1$s cihazından gönderilen bağlantılar bu telefonun tarayıcısında açılır.</string>
+    <string name="links_off_on_pc">%1$s üzerinde bu telefondan gelen bağlantıları açma kapalı.</string>
+    <string name="share_confirm_link">Bu bağlantı %1$s üzerinde açılsın mı?</string>
+    <string name="share_confirm_text">Bu metin %1$s cihazına kopyalansın mı?</string>
+    <string name="share_confirm_send">Gönder</string>
+    <string name="settings_open_shared_files">Bilgisayardan paylaşılan dosyaları aç</string>
+    <string name="settings_open_shared_files_hint">Bilgisayarın aktardığı fotoğraf veya belge gelir gelmez açılır. Kapalıyken açmak için bildirimine dokunun.</string>
 </resources>
-
-
-

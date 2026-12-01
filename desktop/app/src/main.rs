@@ -78,6 +78,8 @@ mod transfers;
 mod update_relay;
 mod updater;
 mod version;
+#[cfg(any(windows, test))]
+mod volume_keys;
 mod webcam;
 #[cfg(windows)]
 mod win;
@@ -290,6 +292,14 @@ impl Platform for DesktopPlatform {
         muted: Option<bool>,
     ) -> Result<(), String> {
         deck::handle_set_audio(peer, volume, muted)
+    }
+    fn set_pc_audio_by_keys(
+        &self,
+        peer: &nectarlink_core::DeviceId,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<(), String> {
+        deck::handle_set_audio_by_keys(peer, volume, muted)
     }
     fn set_pc_audio_output(&self, _peer: &nectarlink_core::DeviceId, id: &str) -> Result<(), String> {
         deck::handle_set_output(id)
@@ -893,11 +903,11 @@ fn main() -> ExitCode {
             Err(error) => tracing::warn!(%error, "couldn't start phone unlock socket"),
         }
     }
-    // The node starts in the background, so wait for it: the beacon carries
-    // its device ID.
+    // The node starts in the background, so wait for it: it says whether a
+    // paired phone needs the beacon, and what it carries.
     core_host::spawn(async {
         if let Some(node) = core_host::wait_for_node().await {
-            win::ble_beacon::start(node.device_id());
+            win::ble_beacon::start(node.clone());
             win::bluetooth_link::start(node);
         }
     });
@@ -985,6 +995,7 @@ fn main() -> ExitCode {
         startup::start(settings.start_with_windows);
         updater::set_auto(settings.auto_update);
         updater::set_auto_install(settings.install_updates);
+        updater::set_machine_auto(settings.auto_update && settings.install_updates, false);
         // Kept from the first run: going by the version alone, a nightly install
         // would leave Nightly as soon as it took a release. Where the update
         // task installs for everyone on this PC, it follows one channel, the
@@ -1009,12 +1020,15 @@ fn main() -> ExitCode {
         updater::start();
         match (updated_from, options.updated) {
             (Some(previous), _) => {
-                // A new version invites to try Hive again, once.
-                let mut saved = settings::Settings::load(&data_dir);
-                if std::mem::take(&mut saved.hive_invite_dismissed)
-                    && let Err(e) = saved.save(&data_dir)
-                {
-                    tracing::warn!(error = %e, "can't save settings");
+                // A new release line (0.1 to 0.2) invites to try Hive again,
+                // once; every nightly and patch would ask every few days.
+                if updater::new_release_line(&previous, env!("CARGO_PKG_VERSION")) {
+                    let mut saved = settings::Settings::load(&data_dir);
+                    if std::mem::take(&mut saved.hive_invite_dismissed)
+                        && let Err(e) = saved.save(&data_dir)
+                    {
+                        tracing::warn!(error = %e, "can't save settings");
+                    }
                 }
                 updater::announce_update(previous, !options.minimized);
             }
