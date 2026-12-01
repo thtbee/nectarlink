@@ -741,6 +741,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                             signal.stop()
                             toggles.stop()
                             photos.stop()
+                            NotificationListener.setPcActive(false)
                         }
                     }
             }
@@ -805,6 +806,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     signal.stop()
                     toggles.stop()
                     photos.stop()
+                    NotificationListener.setPcActive(false)
                     phoneMedia.stop()
                     pcSpeakerPlayer.stop()
                     ringer.stopRinging()
@@ -862,6 +864,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private val refreshAccessRunning = java.util.concurrent.atomic.AtomicBoolean(false)
     private val refreshAccessPending = java.util.concurrent.atomic.AtomicBoolean(false)
     private val lastTransferUiEmitMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** Pushes the phone's current capability list to connected PCs after a setting change. */
+    fun refreshCapabilities() {
+        enqueueNotificationOp { it.updatePower(powerLevel(), capabilities(_state.value.notificationAccess)) }
+    }
 
     /**
      * Re-checks notification access and background restrictions (the user

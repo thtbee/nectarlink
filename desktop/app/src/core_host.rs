@@ -385,8 +385,8 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     host.started.notify_waiters();
 
     host.runtime.spawn(async {
-        let mut was_active = false;
-        let mut last_sent_at = std::time::Instant::now() - std::time::Duration::from_secs(60);
+        let mut sent_by_peer: std::collections::HashMap<nectarlink_core::DeviceId, PcActiveSent> =
+            std::collections::HashMap::new();
         loop {
             tokio::time::sleep(std::time::Duration::from_secs(15)).await;
             let Some(node) = self::node() else { continue };
@@ -398,30 +398,50 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
                     .collect()
             });
             if online_peers.is_empty() {
-                was_active = false;
+                sent_by_peer.clear();
                 continue;
             }
+            sent_by_peer.retain(|id, _| online_peers.contains(id));
+
+            // Check whether any online peer actually needs activity sampled:
+            // opt-in phones with quiet mode off and no prior `true` need nothing.
+            let peer_modes: Vec<_> = online_peers
+                .into_iter()
+                .map(|peer| {
+                    let opt_in = node.peer_offers(peer, nectarlink_core::TOGGLES_PC_ACTIVE_OPT_IN);
+                    let want = opt_in && node.peer_offers(peer, nectarlink_core::TOGGLES_PC_ACTIVE_WANT);
+                    (peer, opt_in, want)
+                })
+                .collect();
+            let needs_activity_sample = peer_modes.iter().any(|(peer, opt_in, want)| {
+                !*opt_in || *want || sent_by_peer.get(peer).is_some_and(|prev| prev.active)
+            });
+            if !needs_activity_sample {
+                continue;
+            }
+
             // Active quiets the phone's own notification sounds, since this PC
             // shows them: not while its pop-ups are paused (#384).
             let active =
                 crate::win::input::is_user_active_within_ms(30_000) && !crate::notifications::paused();
-            let should_send = active != was_active
-                || (active && last_sent_at.elapsed() >= std::time::Duration::from_secs(30));
-            if should_send {
-                was_active = active;
-                last_sent_at = std::time::Instant::now();
-                for peer in online_peers {
-                    let node = node.clone();
-                    tokio::spawn(async move {
-                        let _ = node
-                            .set_phone_toggle(
-                                peer,
-                                "pc_active".into(),
-                                nectarlink_core::PhoneToggleValue::Bool(active),
-                            )
-                            .await;
-                    });
-                }
+            let now = std::time::Instant::now();
+            for (peer, opt_in, want) in peer_modes {
+                let Some(next) =
+                    next_pc_active_send(active, opt_in, want, sent_by_peer.get(&peer).copied(), now)
+                else {
+                    continue;
+                };
+                sent_by_peer.insert(peer, PcActiveSent { active: next, at: now });
+                let node = node.clone();
+                tokio::spawn(async move {
+                    let _ = node
+                        .set_phone_toggle(
+                            peer,
+                            "pc_active".into(),
+                            nectarlink_core::PhoneToggleValue::Bool(next),
+                        )
+                        .await;
+                });
             }
         }
     });
@@ -700,6 +720,49 @@ pub async fn refresh_wake() {
     }
 }
 
+/// Last `pc_active` toggle value sent to one peer and when.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct PcActiveSent {
+    active: bool,
+    at: std::time::Instant,
+}
+
+const PC_ACTIVE_LEGACY_REFRESH: Duration = Duration::from_secs(30);
+
+/// Decides what `pc_active` value (if any) to send to one online peer.
+///
+/// - Phones advertising `toggles.pc_active.opt_in` receive nothing while
+///   `toggles.pc_active.want` is absent (or a single `false` if `true` was
+///   previously sent), and transition-only updates while `want` is present.
+/// - Older phones without `opt_in` keep the legacy 30 s lease refresh so their
+///   65 s expiry timer does not lapse while the user is at the PC.
+fn next_pc_active_send(
+    active: bool,
+    opt_in: bool,
+    want: bool,
+    last: Option<PcActiveSent>,
+    now: std::time::Instant,
+) -> Option<bool> {
+    if opt_in {
+        if !want {
+            return matches!(last, Some(prev) if prev.active).then_some(false);
+        }
+        return match last {
+            None => active.then_some(true),
+            Some(prev) if prev.active != active => Some(active),
+            Some(_) => None,
+        };
+    }
+    match last {
+        None => active.then_some(true),
+        Some(prev) if prev.active != active => Some(active),
+        Some(prev) if active && now.saturating_duration_since(prev.at) >= PC_ACTIVE_LEGACY_REFRESH => {
+            Some(true)
+        }
+        _ => None,
+    }
+}
+
 /// Stops the node (telling connected devices) and the runtime.
 pub fn shutdown() {
     let Some(host) = HOST.get() else { return };
@@ -709,6 +772,61 @@ pub fn shutdown() {
         if done.is_err() {
             tracing::warn!("core shutdown timed out");
         }
+    }
+}
+
+#[cfg(test)]
+mod pc_active_tests {
+    use super::*;
+
+    #[test]
+    fn opt_in_phone_with_quiet_off_gets_no_heartbeats() {
+        let t0 = std::time::Instant::now();
+        assert_eq!(next_pc_active_send(true, true, false, None, t0), None);
+        assert_eq!(next_pc_active_send(false, true, false, None, t0), None);
+        // Turning quiet off after `true` was sent sends one `false`, then stops.
+        let prev = Some(PcActiveSent { active: true, at: t0 });
+        assert_eq!(next_pc_active_send(true, true, false, prev, t0 + Duration::from_secs(60)), Some(false));
+        let cleared = Some(PcActiveSent { active: false, at: t0 + Duration::from_secs(60) });
+        assert_eq!(next_pc_active_send(true, true, false, cleared, t0 + Duration::from_secs(120)), None);
+    }
+
+    #[test]
+    fn opt_in_phone_with_quiet_on_gets_transitions_only() {
+        let t0 = std::time::Instant::now();
+        assert_eq!(next_pc_active_send(false, true, true, None, t0), None);
+        assert_eq!(next_pc_active_send(true, true, true, None, t0), Some(true));
+        let sent_true = Some(PcActiveSent { active: true, at: t0 });
+        // Still active an hour later: no 30 s wakeups.
+        assert_eq!(next_pc_active_send(true, true, true, sent_true, t0 + Duration::from_secs(3600)), None);
+        // Going idle sends `false` once.
+        assert_eq!(
+            next_pc_active_send(false, true, true, sent_true, t0 + Duration::from_secs(3600)),
+            Some(false)
+        );
+        let sent_false = Some(PcActiveSent { active: false, at: t0 + Duration::from_secs(3600) });
+        assert_eq!(next_pc_active_send(false, true, true, sent_false, t0 + Duration::from_secs(7200)), None);
+        assert_eq!(
+            next_pc_active_send(true, true, true, sent_false, t0 + Duration::from_secs(7200)),
+            Some(true)
+        );
+    }
+
+    #[test]
+    fn legacy_phone_keeps_30s_lease_refresh() {
+        let t0 = std::time::Instant::now();
+        assert_eq!(next_pc_active_send(false, false, false, None, t0), None);
+        assert_eq!(next_pc_active_send(true, false, false, None, t0), Some(true));
+        let sent_true = Some(PcActiveSent { active: true, at: t0 });
+        assert_eq!(next_pc_active_send(true, false, false, sent_true, t0 + Duration::from_secs(15)), None);
+        assert_eq!(
+            next_pc_active_send(true, false, false, sent_true, t0 + Duration::from_secs(30)),
+            Some(true)
+        );
+        assert_eq!(
+            next_pc_active_send(false, false, false, sent_true, t0 + Duration::from_secs(15)),
+            Some(false)
+        );
     }
 }
 
