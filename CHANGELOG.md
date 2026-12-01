@@ -687,6 +687,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Folders in the phone's folder in File Explorer can be deleted.** Explorer moves a folder to the
+  Recycle Bin, and NectarLink turned that down, so the folder stayed. Now it leaves the phone and
+  goes to the Recycle Bin as plain files you can open or restore, which go back to the phone.
+  Files only on the phone are deleted for good, as before. Explorer's test before a move to the
+  Recycle Bin no longer deletes a folder's files on the phone when the move then fails. Thanks to
+  the reporter of [#786](https://github.com/thtbee/nectarlink/issues/786).
 - **The mirror keeps moving with the phone's screen off on Android 15 and newer.** With Elevated,
   Turn phone screen off turned the built-in display itself off, so the mirror stopped on its last
   picture. Now only the panel goes dark and the display keeps running behind it, as scrcpy does
