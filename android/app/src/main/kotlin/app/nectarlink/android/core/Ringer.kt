@@ -31,6 +31,9 @@ class Ringer(context: Context) {
     /** A picked sound Android plays for the app, when the app can't open it itself. */
     private var ringtone: Ringtone? = null
     private val timeout = Runnable { stopRingingNow() }
+    /** The sounds still to try while ringing, when the one playing fails later. */
+    private var fallback: RingSound.Fallback? = null
+    private val checkRingtone = Runnable { checkRingtoneNow() }
     private val tracker = RingPolicy.OverrideTracker()
 
     private val audio: AudioManager? get() = context.getSystemService(AudioManager::class.java)
@@ -63,10 +66,8 @@ class Ringer(context: Context) {
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
             )?.toString()
         val systemCanLoop = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-        for (attempt in RingSound.attempts(ringSound(context), default, systemCanLoop)) {
-            val started = if (attempt.throughSystem) startSystemRingtone(attempt.uri) else startPlayer(attempt.uri)
-            if (started) break
-        }
+        fallback = RingSound.Fallback(RingSound.attempts(ringSound(context), default, systemCanLoop))
+        startNextSound()
         runCatching { vibrator()?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0)) }
         // Vibration must also stop on the bound when the audio player fails.
         main.postDelayed(timeout, MAX_RING_MS)
@@ -77,6 +78,32 @@ class Ringer(context: Context) {
         }
     }
 
+    /** Starts the next sound that will start; false when none is left. */
+    private fun startNextSound(): Boolean =
+        fallback?.startNext { if (it.throughSystem) startSystemRingtone(it.uri) else startPlayer(it.uri) } != null
+
+    /** The sound that was playing stopped working: the next one plays, or the volume goes back. */
+    private fun soundFailed() {
+        if (!startNextSound()) {
+            Log.w(TAG, "no alarm player could keep playing; restoring the alarm volume")
+            restoreOverride()
+        }
+    }
+
+    /**
+     * Android's ringtone player plays in another process and says nothing
+     * when it can't (a picked sound that's been deleted): if it isn't playing
+     * by now, the next sound takes over.
+     */
+    private fun checkRingtoneNow() {
+        val current = ringtone ?: return
+        if (runCatching { current.isPlaying }.getOrDefault(false)) return
+        Log.w(TAG, "ringtone player isn't playing; trying the next sound")
+        runCatching { current.stop() }
+        ringtone = null
+        soundFailed()
+    }
+
     /** Loops [uri] in the app's own player on the alarm stream. False when it can't. */
     private fun startPlayer(uri: String): Boolean {
         player = runCatching { MediaPlayer() }.getOrNull()?.let { candidate ->
@@ -85,6 +112,16 @@ class Ringer(context: Context) {
                     setAudioAttributes(alarmAttributes())
                     setDataSource(context, uri.toUri())
                     isLooping = true
+                    // Called on this (main) thread, for a file that breaks once playing.
+                    setOnErrorListener { failed, what, extra ->
+                        if (player === failed) {
+                            Log.w(TAG, "alarm player failed while playing ($what, $extra)")
+                            runCatching { failed.release() }
+                            player = null
+                            soundFailed()
+                        }
+                        true
+                    }
                     prepare()
                     start()
                 }
@@ -109,6 +146,7 @@ class Ringer(context: Context) {
                 play()
             }
         }.onFailure { Log.w(TAG, "ringtone player failed to start", it) }.getOrNull()
+        if (ringtone != null) main.postDelayed(checkRingtone, RINGTONE_CHECK_MS)
         return ringtone != null
     }
 
@@ -120,6 +158,8 @@ class Ringer(context: Context) {
 
     private fun stopRingingNow() {
         main.removeCallbacks(timeout)
+        main.removeCallbacks(checkRingtone)
+        fallback = null
         player?.let { current ->
             runCatching { current.stop() }
             runCatching { current.release() }
@@ -214,6 +254,8 @@ class Ringer(context: Context) {
     companion object {
         private const val TAG = "Ringer"
         private const val MAX_RING_MS = 60_000L
+        /** Long enough for Android's ringtone player to be playing a sound it can open. */
+        private const val RINGTONE_CHECK_MS = 1_500L
         private const val PREFS = "ringer"
         private const val KEY_SAVED_ALARM_VOLUME = "saved_alarm_volume"
         private const val KEY_RING_SOUND = "ring_sound"

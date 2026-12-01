@@ -27,6 +27,24 @@ object RingSound {
     }
 
     /**
+     * The [attempts] played in order: one that won't start, or that stops
+     * working once started (Android's ringtone player can fail without
+     * saying so), gives way to the next.
+     */
+    class Fallback(private val attempts: List<Attempt>) {
+        private var next = 0
+
+        /** Starts the next attempt [start] can start, or gives null when none is left. */
+        fun startNext(start: (Attempt) -> Boolean): Attempt? {
+            while (next < attempts.size) {
+                val attempt = attempts[next++]
+                if (start(attempt)) return attempt
+            }
+            return null
+        }
+    }
+
+    /**
      * What to keep from the ringtone picker: `null` (the default sound) for
      * "Default", for no answer, or for one of Android's default-sound
      * addresses, which follow whatever the system's default is.
