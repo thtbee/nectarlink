@@ -14,11 +14,15 @@ and frame rate choices, uses much less CPU on Windows, and app windows keep runn
 sleeps. Calls can move to the PC's speakers and microphone (with a test for the sound), Messages on
 the PC can delete, mark unread and select, and notifications get a page of their own. The phone gets
 a Now playing card and new widgets, and Report a problem, AI agents and Bluetooth when there's no
-network arrive. NectarLink now also speaks Spanish, Russian, Japanese, Polish, Vietnamese, Ukrainian,
+network arrive. The headless CLI is also available on Linux ARM64.
+NectarLink now speaks Spanish, Russian, Japanese, Polish, Vietnamese, Ukrainian,
 Brazilian Portuguese and Indonesian.
 
 ### New
 
+- **Headless CLI on Linux ARM64.** The `nectarlink` command ships as a
+  release tarball for 64-bit ARM Linux with glibc 2.39 or newer. It does not
+  include the desktop app.
 - **Chat between your devices.** Type a note on the PC and it shows on the phone, and the other
   way round: a Chat card on the PC's Home and a Chat button on each device's card on the phone open
   it. The files, photos and recordings the two send each other show in it too, and its attach

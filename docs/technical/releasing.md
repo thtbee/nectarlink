@@ -14,6 +14,7 @@ by the `Release` workflow's draft job:
 | `Nectarlink-<version>-arm64-setup.exe` | The `windows-arm64` job: cross-compiled and packaged via `scripts/package.ps1 -Arch arm64` |
 | `Nectarlink-<version>-macos-arm64.dmg` | The `macos` job: `desktop/packaging/macos/build-dmg.sh`, for Apple silicon, then checks that it launches |
 | `nectarlink_<version>_amd64.deb`, `nectarlink-<version>-1.x86_64.rpm`, `Nectarlink-<version>-x86_64.AppImage`, its `.AppImage.zsync`, `Nectarlink-<version>-linux-x86_64.tar.gz` | The `linux` job, which checks that each package starts and that `install.sh` installs and removes it |
+| `Nectarlink-<version>-linux-aarch64-cli.tar.gz` | The `linux-arm64-cli` job runs `desktop/packaging/linux/build-cli-tarball.sh` on Ubuntu 24.04 ARM, checks the extracted binary, and includes its GPL-3.0-or-later license |
 | `install.sh` | The one-line Linux install, from `desktop/packaging/linux/install.sh` |
 | `Nectarlink-<version>-android.apk` | The `android` job: a release build for 64-bit and 32-bit ARM, signed with the release key and checked with `apksigner verify` |
 | `Nectarlink-<version>-windows-x64-symbols.zip`, `-windows-arm64-symbols.zip`, `-android-symbols.zip` | The Windows and Android jobs: debug symbols and the R8 mapping, so crash dumps and stack traces can be read |
@@ -53,7 +54,8 @@ Linux install takes its own kind of package.
    within half a day, sooner when a paired PC tells its phone.
 6. **README.** Once the release is out, point its download table at the
    new files. It links straight to each one: the two Windows installers,
-   the four Linux packages, the APK, and the Mac DMG on a row of its own.
+   the four Linux desktop packages, the ARM64 CLI archive, the APK, and the
+   Mac DMG on a row of its own.
    Change the version in every link.
 
 ## Channels and nightlies
