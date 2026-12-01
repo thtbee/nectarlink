@@ -109,6 +109,12 @@ The same works between two paired PCs, with no phone needed: your mouse goes ove
 
 The other PC can be on Windows or Linux; a Mac can't take another PC's mouse yet. One device at a time can be beside a PC, a phone or another PC. Keys are sent as they're pressed, not held, so it's for working across two PCs rather than for games.
 
+#### The phone as a touchpad and keyboard for a tablet
+
+A paired tablet (or another phone) with Elevated shows **Control** on its card on the phone's Home: the touchpad moves a pointer on the tablet, clicks and scrolls, and the keyboard types there. The tablet asks the first time; **Let it control this device** in its **Settings › Devices** turns it off again.
+
+The pointer crosses the tablet's screen about as fast as it crosses a PC's. Both speed settings count: **Touchpad speed** on the phone, and the tablet's own pointer speed in its Android settings.
+
 ### 3. `Deck`: Customizable Macro Pad and PC Audio Controller
 
 `Deck` turns your phone into a tactile, multi-page button grid and live audio controller for your PC:

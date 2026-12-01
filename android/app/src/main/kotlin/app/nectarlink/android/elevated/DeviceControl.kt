@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.elevated
 
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.view.KeyEvent
 import app.nectarlink.core.DeviceInput
 import app.nectarlink.core.MirrorInputEvent
@@ -19,11 +21,24 @@ import kotlin.math.roundToInt
 object DeviceControl {
     private const val IDLE_MS = 60_000L
 
+    /**
+     * The long side, in logical pixels, of the PC screen the phone's touchpad
+     * was tuned on: a move crosses the same share of a bigger screen here.
+     */
+    private const val PC_SCREEN_PX = 1920f
+
+    /**
+     * Windows' pointer acceleration, on by default, takes a touchpad-speed
+     * move about half again as far as its counts; Android's is off while
+     * the helper's pointer shows (and the phone's touchpad has its own).
+     */
+    private const val PC_ACCELERATION = 1.5f
+
     // Lazy, so the key table can be used (and unit tested) without a main looper.
     private val main by lazy { Handler(Looper.getMainLooper()) }
     private val lock = Any()
 
-    /** Logical pixels per pointer count, once the pointer shows. */
+    /** Pointer counts per unit of the phone's motion, once the pointer shows. */
     private var scale = 0f
     private var carryX = 0f
     private var carryY = 0f
@@ -34,13 +49,13 @@ object DeviceControl {
     private val idle = Runnable { stop() }
 
     /** Handles [input]; false when Elevated can't take it now. Not on the main thread. */
-    fun handle(input: DeviceInput): Boolean {
+    fun handle(context: Context, input: DeviceInput): Boolean {
         main.removeCallbacks(idle)
         main.postDelayed(idle, IDLE_MS)
         return when (input) {
-            is DeviceInput.Move -> move(input.dx, input.dy)
-            is DeviceInput.Button -> button(input.button, input.action)
-            is DeviceInput.Scroll -> scroll(input.dy)
+            is DeviceInput.Move -> move(context, input.dx, input.dy)
+            is DeviceInput.Button -> button(context, input.button, input.action)
+            is DeviceInput.Scroll -> scroll(context, input.dy)
             is DeviceInput.Text -> typedPieces(input.text).all { Elevated.handle(MirrorInputEvent.Text(it)) }
             is DeviceInput.Key -> key(input.key, input.mods)
         }
@@ -56,11 +71,33 @@ object DeviceControl {
     internal fun typedPieces(text: String): List<String> =
         if (text.length > 1 && text.all { it.code in 32..126 }) text.map { it.toString() } else listOf(text)
 
-    /** The pointer's scale, showing it first when it isn't there yet. */
-    private fun ensurePointer(): Float? = synchronized(lock) {
+    /**
+     * Pointer counts for one unit of the phone's motion (#651). The phone
+     * sends what would move a PC's cursor that many pixels, its own touchpad
+     * speed already in it; a PC then adds its pointer speed and acceleration.
+     * Here the same move goes as far across the screen as on a
+     * [PC_SCREEN_PX] one, scaled by this tablet's own pointer speed setting
+     * ([speed], -7 to 7, as Android scales a mouse: 2^(speed / 4)) and
+     * [PC_ACCELERATION]. [pixelsPerCount] is the helper's measure of how far
+     * one count moves the pointer here, which already holds the speed
+     * setting, so it's divided out.
+     */
+    internal fun countsPerUnit(pixelsPerCount: Float, width: Int, height: Int, speed: Int): Float {
+        if (pixelsPerCount <= 0f) return 0f
+        val screen = (maxOf(width, height) / PC_SCREEN_PX).coerceAtLeast(1f)
+        val tabletSpeed = Math.pow(2.0, speed.coerceIn(-7, 7) / 4.0).toFloat()
+        return screen * tabletSpeed * PC_ACCELERATION / pixelsPerCount
+    }
+
+    /** Android's pointer speed setting, -7 to 7 (0, the default, when it can't be read). */
+    private fun pointerSpeed(context: Context): Int =
+        runCatching { Settings.System.getInt(context.contentResolver, "pointer_speed", 0) }.getOrDefault(0)
+
+    /** Counts per unit of motion, showing the pointer first when it isn't there yet. */
+    private fun ensurePointer(context: Context): Float? = synchronized(lock) {
         if (scale > 0f) return scale
         val info = Elevated.pointerStart("left", 0.5f) ?: return null
-        scale = info.scale
+        scale = countsPerUnit(info.scale, info.width, info.height, pointerSpeed(context)).takeIf { it > 0f } ?: return null
         carryX = 0f
         carryY = 0f
         carryWheel = 0f
@@ -68,11 +105,11 @@ object DeviceControl {
         scale
     }
 
-    private fun move(dx: Float, dy: Float): Boolean {
-        val scale = ensurePointer() ?: return false
+    private fun move(context: Context, dx: Float, dy: Float): Boolean {
+        val scale = ensurePointer(context) ?: return false
         val (cx, cy) = synchronized(lock) {
-            val wantX = dx / scale + carryX
-            val wantY = dy / scale + carryY
+            val wantX = dx * scale + carryX
+            val wantY = dy * scale + carryY
             val countX = wantX.toInt()
             val countY = wantY.toInt()
             carryX = wantX - countX
@@ -83,8 +120,8 @@ object DeviceControl {
         return Elevated.pointerMove(cx, cy, buttons, 0)
     }
 
-    private fun button(name: String, action: String): Boolean {
-        ensurePointer() ?: return false
+    private fun button(context: Context, name: String, action: String): Boolean {
+        ensurePointer(context) ?: return false
         val bit = when (name) {
             "left" -> 1
             "right" -> 2
@@ -103,8 +140,8 @@ object DeviceControl {
     }
 
     /** Wheel notches; positive [dy] scrolls down, and Android's wheel up is positive. */
-    private fun scroll(dy: Float): Boolean {
-        ensurePointer() ?: return false
+    private fun scroll(context: Context, dy: Float): Boolean {
+        ensurePointer(context) ?: return false
         val notches = synchronized(lock) {
             val want = -dy + carryWheel
             val whole = want.roundToInt().coerceIn(-Byte.MAX_VALUE.toInt(), Byte.MAX_VALUE.toInt())

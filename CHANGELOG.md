@@ -798,6 +798,11 @@ Brazilian Portuguese and Indonesian.
 
 ### Fixed
 
+- **The touchpad moves a tablet's pointer as fast as a PC's.** The phone's moves were turned into
+  the same number of pixels on the tablet, so on a bigger screen they covered less of it, and the
+  tablet's own pointer speed setting was cancelled out. A move now crosses as much of the tablet's
+  screen as of a PC's, and both the phone's **Touchpad speed** and the tablet's pointer speed
+  count. Thanks to [@kedar284](https://github.com/kedar284) ([#651](https://github.com/thtbee/nectarlink/issues/651)).
 - **The Keep phone screen off switch in Settings shows what's set and turns off again.** It
   always looked off and didn't move when clicked, while each click still saved it as on, so the
   phone's screen kept going off for mirroring and app windows with no way to undo it there. Thanks
