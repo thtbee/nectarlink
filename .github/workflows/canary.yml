@@ -101,7 +101,9 @@ jobs:
           fi
 
           # The last nightly's version, as nightly.yml counts them, with this
-          # commit as build metadata.
+          # commit as build metadata. Before the first nightly after a release
+          # it's nightly.0: after that release, before Nightly 1, which then
+          # updates it.
           current=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
           if gh release view "v$current" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null | grep -qx false; then
             IFS=. read -r major minor patch <<< "$current"
@@ -111,7 +113,6 @@ jobs:
           fi
           last=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName \
             --jq "[.[].tagName | select(startswith(\"v$base-nightly.\")) | ltrimstr(\"v$base-nightly.\") | tonumber] | max // 0")
-          [ "$last" -ge 1 ] || last=1
           version="$base-nightly.$last+canary.${commit:0:7}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "due=true" >> "$GITHUB_OUTPUT"
