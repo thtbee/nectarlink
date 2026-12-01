@@ -6056,6 +6056,16 @@ async fn live_notifications_and_task_notify_flow_end_to_end() {
         assert!(update.active && update.exit_code.is_none());
         assert!(update.elapsed_ms >= running.elapsed_ms);
     }
+
+    // With the PC's notifications off on the phone, a task's end only takes
+    // down what was shown: no "finished" notification.
+    phone.node.set_device_toggle(pc.node.device_id(), "notifications", false).unwrap();
+    let failed = TaskNotify { id: "task-build-2".into(), exit_code: Some(1), ..done.clone() };
+    with_timeout("task_notify done while off", pc.node.task_notify(Some(phone_id), failed.clone()))
+        .await
+        .expect("a task's end still goes through");
+    let last = phone.platform.tasks.lock().unwrap().last().cloned().expect("recorded");
+    assert_eq!(last, TaskNotify { exit_code: None, ..failed });
 }
 
 #[tokio::test(flavor = "multi_thread")]

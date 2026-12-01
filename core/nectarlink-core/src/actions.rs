@@ -561,6 +561,9 @@ mod tests {
     fn only_web_links_go() {
         assert!(valid_link("https://example.com/a?b=c#d"));
         assert!(valid_link("HTTP://EXAMPLE.COM"));
+        assert!(valid_link("http://bücher.de/"));
+        assert!(valid_link("https://bücher.de"));
+        assert!(valid_link("http://ü"));
         assert!(valid_link("geo:48.8584,2.2945?q=Eiffel%20Tower"));
         for bad in [
             "javascript:alert(1)",
