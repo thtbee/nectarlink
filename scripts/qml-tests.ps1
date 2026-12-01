@@ -41,6 +41,7 @@ Copy-Item (Join-Path $qml 'IslandWindow.qml') $module
 Copy-Item (Join-Path $qml 'pages\NotificationsPage.qml') $module
 Copy-Item (Join-Path $qml 'MediaFlyoutWindow.qml') $module
 Copy-Item (Join-Path $qml 'pages\MessagesPage.qml') $module
+Copy-Item (Join-Path $qml 'pages\PhotosPage.qml') $module
 Copy-Item (Join-Path $qml 'MirrorWindow.qml') $module
 $stubs = Get-ChildItem (Join-Path $tests 'stubs') -Filter *.qml
 $stubs | Copy-Item -Destination $module
@@ -62,6 +63,7 @@ $lines += 'IslandWindow 1.0 IslandWindow.qml'
 $lines += 'NotificationsPage 1.0 NotificationsPage.qml'
 $lines += 'MediaFlyoutWindow 1.0 MediaFlyoutWindow.qml'
 $lines += 'MessagesPage 1.0 MessagesPage.qml'
+$lines += 'PhotosPage 1.0 PhotosPage.qml'
 $lines += 'MirrorWindow 1.0 MirrorWindow.qml'
 [System.IO.File]::WriteAllLines((Join-Path $module 'qmldir'), $lines)
 

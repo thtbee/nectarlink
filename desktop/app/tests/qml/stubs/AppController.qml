@@ -20,6 +20,8 @@ QtObject {
     property int notificationsBadge: 0
     property string openedGuideDoc: ""
     property var featureStates: ({})
+    property bool continuityCameraBusy: false
+    property string continuityCameraStatus: ""
     property bool doctorBusy: false
     property var doctorChecks: []
     property var commandPaletteResults: []
@@ -36,6 +38,8 @@ QtObject {
     signal activateRequested()
     signal mediaFlyoutHoverLeft()
     function workArea() { return null }
+    function startContinuityCamera(kind) {}
+    function cancelContinuityCamera() {}
     function triggerHighlight(target) { highlightTarget = target }
     function styleShelfWindow(window) {}
     function featureState(device, feature) {

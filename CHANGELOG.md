@@ -584,6 +584,10 @@ Brazilian Portuguese and Indonesian.
   to draw a box: everything it covers is added, and the grid scrolls when you reach its edge.
   Ctrl or Shift and a drag does it any time; dragging a selected photo still drags it out
   ([#587](https://github.com/thtbee/nectarlink/issues/587)).
+- **Delete a photo from the viewer.** On the PC, the opened photo or video has a **Delete**
+  button, and the Delete key works too. It asks first, like Delete in the grid, moves the photo
+  to the phone's trash and shows the next one, so you can look closely before deciding
+  ([#734](https://github.com/thtbee/nectarlink/issues/734)).
 - **Zoom into a photo on the PC.** In the Photos viewer the mouse wheel zooms around the
   pointer, a double click goes between fitting the window and a close look, and a zoomed photo
   can be dragged around. It shows the full photo, so screenshots stay sharp up close

@@ -61,6 +61,9 @@ Item {
         function onMoreChanged() { grid.maybeLoadOlder() }
     }
     onViewerIndexChanged: if (viewerIndex < 0) viewerId = ""
+    // The viewer's Delete asks once more too, for the photo it shows (#734).
+    property bool confirmViewerDelete: false
+    onViewerIdChanged: confirmViewerDelete = false
     readonly property var viewedItem: {
         if (Photos.revision < 0 || viewerIndex < 0 || viewerIndex >= Photos.count)
             return null
@@ -302,6 +305,33 @@ Item {
         }
     }
 
+    // The viewer's Delete: the first press asks, the next moves the photo to
+    // the phone's trash, as the grid's does. The viewer goes on to the next
+    // photo (the one before at the end), or closes on the last one.
+    function deleteViewed() {
+        if (!viewedItem || Photos.saving)
+            return
+        if (!confirmViewerDelete) {
+            confirmViewerDelete = true
+            return
+        }
+        const id = viewedItem.id
+        let next = viewerStep(1)
+        if (next < 0)
+            next = viewerStep(-1)
+        if (selectedMap[id]) {
+            const map = Object.assign({}, selectedMap)
+            delete map[id]
+            selectedMap = map
+            selectedIds = selectedIds.filter(s => s !== id)
+        }
+        Photos.deleteItems([id])
+        if (next >= 0)
+            openViewer(next)
+        else
+            viewerIndex = -1
+    }
+
     function load() {
         if (active && deviceId.length > 0)
             Photos.open(deviceId)
@@ -337,6 +367,11 @@ Item {
             else
                 page.clearSelection()
         }
+    }
+    Shortcut {
+        sequences: [StandardKey.Delete]
+        enabled: page.active && viewer.opened && !Photos.saving
+        onActivated: page.deleteViewed()
     }
     Shortcut {
         sequences: [StandardKey.Copy]
@@ -1091,6 +1126,18 @@ Item {
                     text: page.viewedItem && page.viewedItem.isVideo ? qsTr("Play video") : qsTr("Open in Photos")
                     enabled: !Photos.saving
                     onClicked: if (page.viewedItem) Photos.openItem(page.viewedItem.id)
+                }
+
+                Button {
+                    objectName: "viewerDelete"
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: page.viewedItem !== null
+                    variant: page.confirmViewerDelete ? "fill" : "tonal"
+                    size: "sm"
+                    iconPath: Icons.trash
+                    text: page.confirmViewerDelete ? qsTr("Move to the phone's trash?") : qsTr("Delete")
+                    enabled: !Photos.saving
+                    onClicked: page.deleteViewed()
                 }
 
                 Button {

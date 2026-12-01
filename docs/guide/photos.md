@@ -34,6 +34,7 @@ The **Photos** page on your PC gives you instant access to your phone's camera r
    - Click **Save** (`Ctrl+S`) to save the original file to the folder chosen in **Settings › Files & Sync › Save received files in** (`Downloads\Nectarlink` by default), or pick another folder.
    - Click **Open in Photos** to open the downloaded original in the default Windows photo viewer.
    - Click **Share** to send it on with the system's share sheet (Windows and macOS).
+   - Click **Delete** (or press `Delete`), then **Move to the phone's trash?** (or `Delete` again) to delete the photo you're looking at. The viewer goes on to the next one.
 
 ### Dragging Photos Out to File Explorer or Apps
 
@@ -52,6 +53,8 @@ You do not need to click Save before using a photo in another Windows program:
 
 1. Select one or more photos or videos as above.
 2. Click **Delete**, then click **Move to the phone's trash?** to confirm.
+
+Or delete the one open in the viewer with its **Delete** button or the `Delete` key, which asks the same way.
 
 They go to the phone's trash, where you can still restore them, and leave your PC's view. This needs Android 11 or newer and **All files access** for NectarLink, since otherwise Android asks on the phone for each batch.
 
