@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Indonesian on the phone.** The Android app now speaks Indonesian (Bahasa Indonesia). Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#811](https://github.com/thtbee/nectarlink/pull/811),
+  [#823](https://github.com/thtbee/nectarlink/pull/823), [#824](https://github.com/thtbee/nectarlink/pull/824),
+  [#828](https://github.com/thtbee/nectarlink/pull/828), [#831](https://github.com/thtbee/nectarlink/pull/831),
+  [#833](https://github.com/thtbee/nectarlink/pull/833), [#835](https://github.com/thtbee/nectarlink/pull/835),
+  [#836](https://github.com/thtbee/nectarlink/pull/836)).
 - **Swipe between the PC's screens on the phone.** In the PC screen view, swipe sideways with
   three fingers to go to the PC's next or previous screen. The picture follows your fingers, the
   next screen slides in beside it, and a small bar at the top shows which screen you're on. One

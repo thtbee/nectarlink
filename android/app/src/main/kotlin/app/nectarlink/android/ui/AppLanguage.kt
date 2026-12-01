@@ -26,6 +26,7 @@ object AppLanguage {
         "ru" to "Русский",
         "pl" to "Polski",
         "uk" to "Українська",
+        "id" to "Bahasa Indonesia",
     )
 
     /** Whether the phone lets the app pick its own language. */
@@ -65,6 +66,8 @@ object AppLanguage {
             lower == "ru" || lower.startsWith("ru-") -> "ru"
             lower == "pl" || lower.startsWith("pl-") -> "pl"
             lower == "uk" || lower.startsWith("uk-") -> "uk"
+            // Android and older Java name Indonesian "in" as well as "id".
+            lower == "id" || lower == "in" || lower.startsWith("id-") || lower.startsWith("in-") -> "id"
             else -> ""
         }
     }

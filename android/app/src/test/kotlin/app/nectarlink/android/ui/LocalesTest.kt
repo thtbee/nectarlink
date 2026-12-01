@@ -70,6 +70,11 @@ class LocalesTest {
         assertEquals("pt-BR", AppLanguage.normalize("pt"))
         assertEquals("pt-BR", AppLanguage.normalize("pt-Latn-BR"))
         assertEquals("", AppLanguage.normalize("pt-PT"))
+        // Indonesian goes by "in" too on Android and older Java.
+        assertEquals("id", AppLanguage.normalize("id"))
+        assertEquals("id", AppLanguage.normalize("id-ID"))
+        assertEquals("id", AppLanguage.normalize("in"))
+        assertEquals("id", AppLanguage.normalize("in-ID"))
     }
 
     @Test
