@@ -13,6 +13,20 @@ change things that need a step from you, and its notes say so.
   plays on silent, as before. When the phone rings a PC, the PC can play a sound file you pick:
   **Ring sound** in Settings › Camera & Audio, with a button to hear it. Both go back to the
   default sound if the one you picked is gone.
+- **Swipe between the PC's screens on the phone.** In the PC screen view, swipe sideways with
+  three fingers to go to the PC's next or previous screen. The picture follows your fingers, the
+  next screen slides in beside it, and a small bar at the top shows which screen you're on. One
+  finger still points and two fingers still scroll, zoom and right-click; a quick tap with three
+  fingers no longer right-clicks. The **Screen** button works as before, and in touchpad mode
+  three fingers stay with Windows. Thanks to [@vladikchi](https://github.com/vladikchi) for the idea.
+- **Pictures and videos open inside the chat.** Tap or click a picture in the chat with a device
+  and it opens over the chat, where it zooms and goes through the chat's other pictures; it shows
+  larger in the chat too. On the phone a video plays right there; on the PC it shows a play button
+  and opens in your video player. Thanks to the reporter of [#766](https://github.com/thtbee/nectarlink/issues/766).
+- **Choose where the PC saves received files.** **Save received files in** under Settings › Files &
+  Sync picks the folder, `Downloads\Nectarlink` by default. If it isn't there when a file comes in,
+  the file goes to `Downloads\Nectarlink` and NectarLink says so once. Thanks to the reporter of
+  [#766](https://github.com/thtbee/nectarlink/issues/766).
 - **Nectar Island on the Mac.** The pill for calls, transfers and new notifications sits just
   below the menu bar, on every Space, and stays when another app is in front or NectarLink has no
   window open. It doesn't show over full-screen apps. Thanks to
@@ -24,6 +38,12 @@ change things that need a step from you, and its notes say so.
   the bars around the picture; Esc leaves it and puts the window back as it was. In fullscreen the
   toolbar shows when the pointer reaches the top edge. Thanks to
   [@UmarAlMukhtar](https://github.com/UmarAlMukhtar) ([#724](https://github.com/thtbee/nectarlink/issues/724), [#765](https://github.com/thtbee/nectarlink/pull/765)).
+- **A side bar or a compact toolbar for mirror windows.** Right-click the toolbar, or go to
+  Settings › General › Toolbar layout, and pick **Side bar** to put its buttons down the window's
+  left or right edge, or **Compact** to keep the ones used most and the rest behind **More**. Back,
+  Home and Recent apps stay where they were. With **Toolbar beside the picture** on, the side bar
+  gets a strip of its own and the window is wider instead of taller. Thanks to the reporter of
+  [#729](https://github.com/thtbee/nectarlink/issues/729).
 - **Talk on a phone call through the Mac.** The **On PC** button on a call now works on macOS as
   on Windows: the other party plays on the Mac's sound output, headphones included, and the Mac's
   microphone goes into the call. macOS asks once to let NectarLink use the microphone. Pick the
@@ -686,6 +706,18 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The Nix flake builds `nectarlink-agent` too**, so the AI agent command comes with the package.
+  Thanks to [@m-uvex](https://github.com/m-uvex) ([#787](https://github.com/thtbee/nectarlink/pull/787)).
+- **Folders in the phone's folder in File Explorer can be deleted.** Explorer moves a folder to the
+  Recycle Bin, and NectarLink turned that down, so the folder stayed. Now it leaves the phone and
+  goes to the Recycle Bin as plain files you can open or restore, which go back to the phone.
+  Files only on the phone are deleted for good, as before. Explorer's test before a move to the
+  Recycle Bin no longer deletes a folder's files on the phone when the move then fails. Thanks to
+  the reporter of [#786](https://github.com/thtbee/nectarlink/issues/786).
+- **The mirror keeps moving with the phone's screen off on Android 15 and newer.** With Elevated,
+  Turn phone screen off turned the built-in display itself off, so the mirror stopped on its last
+  picture. Now only the panel goes dark and the display keeps running behind it, as scrcpy does
+  ([#683](https://github.com/thtbee/nectarlink/issues/683), [#520](https://github.com/thtbee/nectarlink/issues/520)).
 - **The invitation to try Hive comes back less often.** It returned after every update, so every
   few days on Nightly; now only when a new release line arrives, such as 0.2.
 - **Received files open on the Mac.** Opening a received file or a recording tried Windows'
@@ -713,6 +745,17 @@ change things that need a step from you, and its notes say so.
 - **Problem reports leave out crashes from Android restarting itself.** When the phone's own system
   process dies, every app's calls fail at once; those records said nothing about NectarLink and are
   no longer kept ([#788](https://github.com/thtbee/nectarlink/issues/788)).
+- **Folder sync stops copying the same files every minute.** A folder pair that nothing had
+  changed could keep showing "Syncing with your phone" while the app said the folders were up to
+  date. A phone that can't keep a copy's date, a folder or name spelled with other capitals or
+  accents on one side, and a copy that kept failing each made the same files look new on every
+  pass. Sync now remembers each side's own date, matches names the way both file systems do, and
+  waits longer before trying a failing copy again. The notification only shows once a file has
+  gone across, and Sync now says when files couldn't be copied. Files Windows keeps for itself,
+  such as `desktop.ini` and a music player's hidden album art, stay on the PC. Two files on one
+  side whose names differ only that way are left alone, so removing a deleted file can't take the
+  other with it. An edit made on the phone just as a pass finishes still comes to the PC, and the
+  PC's version of a file edited on both sides is never replaced unless its conflict copy was made.
 - **Viewing the PC's screen on the phone starts cleanly every time.** Reopening the viewer, or coming
   back to it, could reuse a screen picked in an earlier session that the PC no longer has, and a
   stop could arrive after the next start. Thanks to [@vladikchi](https://github.com/vladikchi) ([#778](https://github.com/thtbee/nectarlink/pull/778)).
@@ -720,6 +763,10 @@ change things that need a step from you, and its notes say so.
   capture left it out of the picture, so you couldn't see where you pointed. It now follows the
   mouse even when nothing else on the screen moves, and points from the right spot of a text or
   resize pointer ([#781](https://github.com/thtbee/nectarlink/issues/781)).
+- **Windows shows its volume pop-up when the phone's volume buttons change the PC's volume.** With
+  **Volume buttons control your PC** on, the buttons now press the PC's own volume keys, so the
+  volume shows on screen as it does for a key on the PC. The volume slider on the phone still sets
+  the level quietly. Thanks to [@Deliond](https://github.com/Deliond) ([#643](https://github.com/thtbee/nectarlink/issues/643)).
 - **Sharing a link or text to the PC from another app asks first.** The phone shows what's shared
   and which PC it goes to, and sends it once you tap **Open** or **Send**. Files you share still go
   at once. Each device also has its own switch for opening links from the other, in

@@ -1513,6 +1513,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Экран %1$d</string>
     <string name="pc_mirror_screen_desc">Экран %1$d из %2$d. Нажмите, чтобы перейти к следующему.</string>
+    <string name="pc_mirror_screen_of">Экран %1$d из %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Проведите тремя пальцами, чтобы сменить экран</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Сообщество</string>
     <string name="community_discord_title">Discord</string>
@@ -1613,6 +1615,13 @@
     <string name="chat_action_remove">Убрать из чата</string>
     <string name="chat_file_missing">Нет на этом устройстве</string>
     <string name="chat_file_options">Действия с файлом</string>
+    <string name="chat_view_picture">Открыть изображение</string>
+    <string name="chat_play_video">Воспроизвести видео</string>
+    <string name="chat_viewer_position">%1$d из %2$d</string>
+    <string name="chat_viewer_from">От %1$s</string>
+    <string name="chat_action_open_with">Открыть в приложении</string>
+    <string name="chat_viewer_cant_show">Это изображение нельзя показать здесь. Откройте его в другом приложении.</string>
+    <string name="chat_video_cant_play">Это видео нельзя воспроизвести здесь. Откройте его в другом приложении.</string>
     <string name="timeline_filter_notes">Заметки</string>
     <string name="links_device_toggle">Открывать его ссылки здесь</string>
     <string name="links_device_toggle_hint">Ссылки с %1$s открываются в браузере этого телефона.</string>

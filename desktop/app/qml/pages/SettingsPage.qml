@@ -416,6 +416,12 @@ Item {
         Preferences.stopRingSoundPreview()
     }
 
+    FolderDialog {
+        id: receivedFolderPicker
+        title: qsTr("Save received files in")
+        onAccepted: Preferences.chooseReceivedFolder(selectedFolder.toString())
+    }
+
     // ---- Left Category Navigation Rail (wide windows >= 680px) ----
     Flickable {
         id: categoryRail
@@ -1706,13 +1712,34 @@ Item {
                                 onToggled: (on) => Preferences.hideMirrorToolbar = !on
                             }
                         }
+                        // #729: a row, a side bar, or a compact row with More.
+                        ListRow {
+                            id: toolbarLayoutRow
+                            width: parent.width
+                            visible: !Preferences.hideMirrorToolbar
+                            iconPath: Icons.more
+                            title: qsTr("Toolbar layout")
+                            newKey: "toolbar-layout"
+                            description: qsTr("Top bar keeps every button in one row. Side bar puts them down the window's left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.")
+                            Segmented {
+                                maxWidth: toolbarLayoutRow.width
+                                options: [
+                                    { value: "top", label: qsTr("Top bar") },
+                                    { value: "side", label: qsTr("Side bar") },
+                                    { value: "compact", label: qsTr("Compact") }
+                                ]
+                                value: Preferences.mirrorToolbarLayout === "side" || Preferences.mirrorToolbarLayout === "compact"
+                                    ? Preferences.mirrorToolbarLayout : "top"
+                                onPicked: (val) => Preferences.mirrorToolbarLayout = val
+                            }
+                        }
                         ListRow {
                             width: parent.width
                             visible: !Preferences.hideMirrorToolbar
                             iconPath: Icons.window
                             title: qsTr("Toolbar beside the picture")
                             newKey: "toolbar-beside"
-                            description: qsTr("Gives the toolbar a strip of the window above or below the phone's picture, so it never covers the app. The window grows by its height.")
+                            description: qsTr("Gives the toolbar a strip of the window beside the phone's picture, so it never covers the app. The window grows to make room for it.")
                             Toggle {
                                 label: qsTr("Toolbar beside the picture")
                                 checked: Preferences.mirrorToolbarOutside
@@ -3118,6 +3145,38 @@ Item {
                                 label: qsTr("Open files shared from the phone")
                                 checked: Preferences.openSharedFiles
                                 onToggled: (on) => Preferences.openSharedFiles = on
+                            }
+                        }
+
+                        Divider { width: parent.width }
+                        ListRow {
+                            objectName: "receivedFolderRow"
+                            width: parent.width
+                            newKey: "received-folder"
+                            stackBelow: true
+                            iconPath: Icons.download
+                            title: qsTr("Save received files in")
+                            description: Preferences.receivedFolderUnavailable
+                                ? qsTr("The folder you chose isn't available, so files are saved in %1 for now.").arg(Preferences.receivedFolder)
+                                : Preferences.receivedFolder
+                            Row {
+                                spacing: 8
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: !Preferences.receivedFolderIsDefault
+                                    variant: "text"
+                                    size: "sm"
+                                    text: qsTr("Reset to default")
+                                    onClicked: Preferences.resetReceivedFolder()
+                                }
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "tonal"
+                                    size: "sm"
+                                    text: qsTr("Choose folder")
+                                    Accessible.name: qsTr("Choose where received files are saved")
+                                    onClicked: receivedFolderPicker.open()
+                                }
                             }
                         }
 

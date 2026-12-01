@@ -1641,6 +1641,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Tela %1$d</string>
     <string name="pc_mirror_screen_desc">Mostrando a tela %1$d de %2$d. Toque para ver a próxima.</string>
+    <string name="pc_mirror_screen_of">Tela %1$d de %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Deslize com três dedos para trocar de tela</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Comunidade</string>
     <string name="community_discord_title">Discord</string>
@@ -1741,6 +1743,13 @@
     <string name="chat_action_remove">Remover do chat</string>
     <string name="chat_file_missing">Não está neste dispositivo</string>
     <string name="chat_file_options">Opções do arquivo</string>
+    <string name="chat_view_picture">Ver imagem</string>
+    <string name="chat_play_video">Reproduzir vídeo</string>
+    <string name="chat_viewer_position">%1$d de %2$d</string>
+    <string name="chat_viewer_from">De %1$s</string>
+    <string name="chat_action_open_with">Abrir com</string>
+    <string name="chat_viewer_cant_show">Esta imagem não pode ser mostrada aqui. Use Abrir com para ver em outro app.</string>
+    <string name="chat_video_cant_play">Este vídeo não pode ser reproduzido aqui. Use Abrir com para assistir em outro app.</string>
     <string name="timeline_filter_notes">Notas</string>
     <string name="links_device_toggle">Abrir os links dele aqui</string>
     <string name="links_device_toggle_hint">Os links enviados de %1$s abrem no navegador deste celular.</string>

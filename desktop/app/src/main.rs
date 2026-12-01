@@ -78,6 +78,8 @@ mod transfers;
 mod update_relay;
 mod updater;
 mod version;
+#[cfg(any(windows, test))]
+mod volume_keys;
 mod webcam;
 #[cfg(windows)]
 mod win;
@@ -284,6 +286,14 @@ impl Platform for DesktopPlatform {
         muted: Option<bool>,
     ) -> Result<(), String> {
         deck::handle_set_audio(peer, volume, muted)
+    }
+    fn set_pc_audio_by_keys(
+        &self,
+        peer: &nectarlink_core::DeviceId,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<(), String> {
+        deck::handle_set_audio_by_keys(peer, volume, muted)
     }
     fn set_pc_audio_output(&self, _peer: &nectarlink_core::DeviceId, id: &str) -> Result<(), String> {
         deck::handle_set_output(id)

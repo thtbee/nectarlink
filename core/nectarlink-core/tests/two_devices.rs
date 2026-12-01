@@ -100,6 +100,7 @@ struct RecordingPlatform {
     phone_toggles: Mutex<Vec<(String, nectarlink_core::PhoneToggleValue)>>,
     deck_presses: Mutex<Vec<String>>,
     pc_audio_changes: Mutex<Vec<(Option<u8>, Option<bool>)>>,
+    pc_audio_by_keys: Mutex<Vec<(Option<u8>, Option<bool>)>>,
     pc_audio_outputs: Mutex<Vec<String>>,
     tasks: Mutex<Vec<nectarlink_core::TaskNotify>>,
     storage: Mutex<Option<nectarlink_core::FolderStorage>>,
@@ -759,6 +760,15 @@ impl Platform for RecordingPlatform {
         muted: Option<bool>,
     ) -> Result<(), String> {
         self.pc_audio_changes.lock().unwrap().push((volume, muted));
+        Ok(())
+    }
+    fn set_pc_audio_by_keys(
+        &self,
+        _from: &nectarlink_core::DeviceId,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<(), String> {
+        self.pc_audio_by_keys.lock().unwrap().push((volume, muted));
         Ok(())
     }
     fn set_pc_audio_output(&self, _from: &nectarlink_core::DeviceId, id: &str) -> Result<(), String> {
@@ -5469,6 +5479,11 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
     .unwrap();
     assert_eq!(done.size, payload.len() as u64);
     assert_eq!(std::fs::read(storage_root.path().join("Documents/upload.bin")).unwrap(), payload);
+    // The answer carries the date the file has now, and says so.
+    let kept =
+        std::fs::metadata(storage_root.path().join("Documents/upload.bin")).unwrap().modified().unwrap();
+    assert!(done.actual);
+    assert_eq!(done.modified, kept.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64);
 
     // If a partial upload is interrupted and the source file's content changes (same size and ID),
     // the second upload does not splice the stale prefix into the new content.
@@ -5720,6 +5735,20 @@ async fn pc_audio_volume_mute_output_devices_and_smart_clipboard_context_chips_f
     .await;
     assert!(after_mute.muted);
     assert_eq!(*pc.platform.pc_audio_changes.lock().unwrap(), vec![(Some(40), None), (None, Some(true))]);
+
+    // The phone's volume buttons reach the PC as such, so it can press its own keys (#643).
+    with_timeout("volume buttons up", phone.node.set_pc_audio_by_keys(pc_id, Some(44), Some(false)))
+        .await
+        .unwrap();
+    wait_for(&mut phone, "deck state volume 44", |e| match e {
+        NodeEvent::DeckState { device, state } if *device == pc_id && state.volume == 44 && !state.muted => {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(*pc.platform.pc_audio_by_keys.lock().unwrap(), vec![(Some(44), Some(false))]);
+    assert_eq!(pc.platform.pc_audio_changes.lock().unwrap().len(), 2, "not as a level");
 
     // Out-of-range volume or empty request is rejected as a protocol error.
     assert!(matches!(phone.node.set_pc_audio(pc_id, Some(101), None).await, Err(Error::Protocol(_))));
