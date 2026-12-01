@@ -809,6 +809,11 @@ Brazilian Portuguese and Indonesian.
 
 ### Fixed
 
+- **The phone wakes up less while it sits idle.** A PC no longer tells the phone every 30 seconds
+  that you're using it unless the phone's **Quiet while you use the PC** is on, and then only
+  when that changes; the phone also stops being quiet when every PC disconnects. While the
+  phone's screen is off, LocalSend announces it every 5 minutes instead of every 10 seconds
+  ([#852](https://github.com/thtbee/nectarlink/issues/852)).
 - **The PC's call notification is in the app's language.** Its buttons (Answer, Decline, Silence,
   Mute, Speaker, End) and the line under the caller stayed in English. So did a few other
   notification buttons and lines, such as Accept and Decline on a file someone wants to send, Save
