@@ -352,7 +352,9 @@ Brazilian Portuguese and Indonesian.
   issue and copies the report to paste into it. The phone has its own **Report a problem** in
   Settings, and each app asks the other for its details; the other device's log is added only
   when you tap **Share** on it. Crashes from Android restarting itself, which say nothing about
-  NectarLink, are left out ([#788](https://github.com/thtbee/nectarlink/issues/788)).
+  NectarLink, are left out ([#788](https://github.com/thtbee/nectarlink/issues/788)). The
+  phone's checks say whether Assist and Elevated are on, which decides whether the PC can tap
+  and type on it ([#696](https://github.com/thtbee/nectarlink/issues/696)).
 - **Read and answer replies to your reports in the app.** When someone answers a problem report
   you sent, or closes it, a notification shows what they wrote, and you can reply right in it.
   **Your reports**, in Settings under Report a problem on the PC and on the phone's Report a
