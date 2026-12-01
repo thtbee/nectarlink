@@ -12376,6 +12376,17 @@ What it needs
         <source>Choose where received files are saved</source>
         <translation>Вибрати папку для отриманих файлів</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2798"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2801"/>
+        <source>Also use the Mac&apos;s Contacts</source>
+        <translation>Також використовувати контакти Mac</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2799"/>
+        <source>The phone&apos;s contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.</source>
+        <translation>Контакти телефона використовуються завжди, такими, як вони є на телефоні. Це додає людей, яких знає лише цей Mac: їхні імена й фото в дзвінках і повідомленнях та в підказках для нового повідомлення. macOS спитає один раз.</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>

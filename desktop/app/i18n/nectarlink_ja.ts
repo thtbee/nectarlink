@@ -12411,6 +12411,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>Choose where received files are saved</source>
         <translation>受信したファイルの保存先を選択</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2798"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2801"/>
+        <source>Also use the Mac&apos;s Contacts</source>
+        <translation>Mac の連絡先も使う</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2799"/>
+        <source>The phone&apos;s contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.</source>
+        <translation>スマートフォンの連絡先は常にスマートフォン上のとおりに使われます。これをオンにすると、この Mac だけが知っている人が加わり、通話やメッセージの名前と写真、新しいメッセージの候補に使われます。macOS が一度だけ確認します。</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>

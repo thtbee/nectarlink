@@ -12450,6 +12450,17 @@ O que precisa
         <source>Choose where received files are saved</source>
         <translation>Escolher onde salvar os arquivos recebidos</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2798"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2801"/>
+        <source>Also use the Mac&apos;s Contacts</source>
+        <translation>Usar também os contatos do Mac</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2799"/>
+        <source>The phone&apos;s contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.</source>
+        <translation>Os contatos do celular são sempre usados, como estão no celular. Isto adiciona as pessoas que só este Mac conhece, para nomes e fotos em chamadas e mensagens e para sugestões de nova mensagem. O macOS pergunta uma vez.</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>

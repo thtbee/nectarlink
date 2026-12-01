@@ -12481,6 +12481,17 @@ Voraussetzungen
         <source>Choose where received files are saved</source>
         <translation>Ordner für empfangene Dateien auswählen</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2798"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2801"/>
+        <source>Also use the Mac&apos;s Contacts</source>
+        <translation>Auch die Kontakte des Mac verwenden</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2799"/>
+        <source>The phone&apos;s contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.</source>
+        <translation>Die Kontakte des Telefons werden immer so verwendet, wie sie auf dem Telefon sind. Damit kommen die Personen hinzu, die nur dieser Mac kennt, für Namen und Bilder bei Anrufen und Nachrichten und für Vorschläge bei neuen Nachrichten. macOS fragt einmal nach.</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
