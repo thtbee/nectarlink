@@ -52,6 +52,20 @@ function Test-OthersMayWrite($sd) {
         $_.SecurityIdentifier.Value -notin @('S-1-5-18', 'S-1-5-32-544') -and
         ($_.AccessMask -band $write) -ne 0 })
 }
+# Whether anyone but SYSTEM and administrators may delete or re-permission the
+# folder itself, or delete what's in it whatever its own rights (users may still
+# add to it and change its files: what it hands on to children doesn't count).
+function Test-OthersMayReplace($path) {
+    $acl = Get-Acl $path
+    $sd = New-Object System.Security.AccessControl.RawSecurityDescriptor $acl.Sddl
+    # FILE_DELETE_CHILD, DELETE, WRITE_DAC, WRITE_OWNER, GENERIC_ALL.
+    $replace = 0x40 -bor 0x10000 -bor 0x40000 -bor 0x80000 -bor 0x10000000
+    $acl.Owner -ne 'BUILTIN\Administrators' -or [bool]($sd.DiscretionaryAcl | Where-Object {
+        $_.AceQualifier -eq 'AccessAllowed' -and
+        ([int]$_.AceFlags -band 0x08) -eq 0 -and
+        $_.SecurityIdentifier.Value -notin @('S-1-5-18', 'S-1-5-32-544') -and
+        ($_.AccessMask -band $replace) -ne 0 })
+}
 function UpdateTask {
     $scheduler = New-Object -ComObject Schedule.Service
     $scheduler.Connect()
@@ -90,6 +104,9 @@ Check "SYSTEM and administrators may change the update task" (
 Check "signed-in users may start the update task" (
     (Test-TaskRights $sd 'S-1-5-11' 0x20) -or (Test-TaskRights $sd 'S-1-5-11' 0x20000000))
 Check "nobody else may change or delete the update task" (-not (Test-OthersMayWrite $sd))
+$shared = Join-Path $env:ProgramData 'Nectarlink'
+Check "users can't replace the shared update folder" (-not (Test-OthersMayReplace $shared))
+Check "users can't replace the downloads folder in it" (-not (Test-OthersMayReplace (Join-Path $shared 'updates')))
 
 # What Windows makes from its "allow access" prompt, named after the app (#782):
 # an update leaves it, and uninstalling removes it with the app.

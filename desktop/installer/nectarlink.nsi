@@ -439,6 +439,10 @@ Section "Install"
   nsExec::Exec 'icacls "$APPDATA\${APP}" /L /setowner *S-1-5-32-544'
   nsExec::Exec 'icacls "$APPDATA\${APP}" /L /reset'
   nsExec::Exec 'icacls "$APPDATA\${APP}" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(RX,WD,AD) *S-1-5-32-545:(OI)(CI)(IO)M'
+  ; The downloads folder in it the same way: users change what's in it, but
+  ; can't delete it and put a junction in its place.
+  nsExec::Exec 'icacls "$APPDATA\${APP}\updates" /L /setowner *S-1-5-32-544'
+  nsExec::Exec 'icacls "$APPDATA\${APP}\updates" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(RX,WD,AD) *S-1-5-32-545:(OI)(CI)(IO)M'
   ${If} $AdminOnly != 1
     ; Updates ask for permission in this folder (see the top of this file).
     nsExec::Exec 'schtasks /Delete /TN "Nectarlink Update" /F'

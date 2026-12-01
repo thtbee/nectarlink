@@ -1423,8 +1423,8 @@ Brazilian Portuguese and Indonesian.
 - **Windows updates that ask for administrator rights check the download more safely.**
 - **The shared update folder can't be turned against the PC.** On an install for all users, a
   standard user could swap `C:\ProgramData\Nectarlink` for a link to another folder, and the next
-  update would give every user write access there. The folder can no longer be replaced, and setup
-  and uninstall never follow a link in its place.
+  update would give every user write access there. The folder, and the downloads folder in it, can
+  no longer be replaced, and setup and uninstall never follow a link in their place.
 - **Security fixes from a review:** the shared Windows update folder is used only for NectarLink's
   own installers, crash records leave out text a panic quoted, a Deck command tile is checked
   against the phone's permission as it runs, and on Linux, sms: and mms: links are no longer sent
