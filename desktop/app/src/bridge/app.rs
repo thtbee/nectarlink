@@ -3499,10 +3499,15 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
         }
     }
 
-    // 3. Scan Downloads\Nectarlink for mirror screenshots ("Screenshot ...") and saved photos.
-    let dl_dir = core_host::downloads_dir();
+    // 3. Scan Downloads\Nectarlink for mirror screenshots ("Screenshot ...")
+    // and saved photos, and the folder chosen for received files.
+    let mut dl_dirs = vec![core_host::default_downloads_dir()];
+    let received = core_host::downloads_dir();
+    if !dl_dirs.contains(&received) {
+        dl_dirs.push(received);
+    }
     let mut dl_files: Vec<(i64, u64, std::path::PathBuf, String)> = Vec::new();
-    if let Ok(entries) = std::fs::read_dir(&dl_dir) {
+    for entries in dl_dirs.iter().filter_map(|dir| std::fs::read_dir(dir).ok()) {
         for e in entries.flatten() {
             let p = e.path();
             let Ok(meta) = e.metadata() else { continue };

@@ -93,6 +93,8 @@ pub mod qobject {
         #[qproperty(bool, mirror_toolbar_bottom)]
         #[qproperty(bool, mirror_toolbar_left)]
         #[qproperty(bool, mirror_toolbar_outside)]
+        /// How that toolbar lays out its buttons: "top", "side" or "compact" (#729).
+        #[qproperty(QString, mirror_toolbar_layout, cxx_name = "mirrorToolbarLayout")]
         /// No pop-ups for phone notifications while this PC is locked.
         #[qproperty(bool, quiet_when_locked)]
         #[qproperty(bool, hold_when_locked)]
@@ -129,6 +131,13 @@ pub mod qobject {
         #[qproperty(bool, recordings_folder_is_default)]
         /// "m4a", "mp3", "wav" or "flac".
         #[qproperty(QString, recordings_format)]
+        /// Folder where files received from devices are saved now.
+        #[qproperty(QString, received_folder)]
+        /// Whether no folder was chosen for received files (`Downloads\Nectarlink`).
+        #[qproperty(bool, received_folder_is_default)]
+        /// The folder chosen for received files can't take files, so they
+        /// go to `Downloads\Nectarlink` for now.
+        #[qproperty(bool, received_folder_unavailable)]
         /// Timeline retention in days (`0` means keep up to 5,000 entries regardless of age).
         #[qproperty(i32, timeline_retention_days)]
         /// Global hotkey for "Take photo with phone" (e.g. `"Ctrl+Alt+C"`).
@@ -298,6 +307,12 @@ pub mod qobject {
         /// Resets the recordings folder to `Documents\Nectarlink Recordings`.
         #[qinvokable]
         fn reset_recordings_folder(self: Pin<&mut Preferences>);
+        /// Sets the folder where received files are saved (from a `file:` URL or path).
+        #[qinvokable]
+        fn choose_received_folder(self: Pin<&mut Preferences>, url: &QString);
+        /// Saves received files in `Downloads\Nectarlink` again.
+        #[qinvokable]
+        fn reset_received_folder(self: Pin<&mut Preferences>);
         /// Adds a folder sync rule between a phone folder and a PC folder.
         #[qinvokable]
         fn add_folder_sync_rule(
@@ -470,6 +485,7 @@ pub struct PreferencesRust {
     mirror_toolbar_bottom: bool,
     mirror_toolbar_left: bool,
     mirror_toolbar_outside: bool,
+    mirror_toolbar_layout: QString,
     quiet_when_locked: bool,
     hold_when_locked: bool,
     send_to_menu: bool,
@@ -488,6 +504,9 @@ pub struct PreferencesRust {
     recordings_folder: QString,
     recordings_folder_is_default: bool,
     recordings_format: QString,
+    received_folder: QString,
+    received_folder_is_default: bool,
+    received_folder_unavailable: bool,
     timeline_retention_days: i32,
     continuity_photo_hotkey: QString,
     continuity_scan_hotkey: QString,
@@ -602,6 +621,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_mirror_toolbar_bottom(settings.mirror_toolbar_bottom);
         self.as_mut().set_mirror_toolbar_left(settings.mirror_toolbar_left);
         self.as_mut().set_mirror_toolbar_outside(settings.mirror_toolbar_outside);
+        self.as_mut().set_mirror_toolbar_layout(QString::from(settings.mirror_toolbar_layout.name()));
         self.as_mut().set_quiet_when_locked(settings.quiet_when_locked);
         crate::notifications::set_quiet_when_locked(settings.quiet_when_locked);
         self.as_mut().set_hold_when_locked(settings.hold_when_locked);
@@ -628,6 +648,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_recordings_folder_is_default(settings.recordings_folder.is_none());
         self.as_mut().rust_mut().custom_recordings_folder = settings.recordings_folder.clone();
         self.as_mut().set_recordings_format(QString::from(settings.recordings_format.as_str()));
+        core_host::refresh_downloads_dir();
+        self.as_mut().show_received_folder();
         self.as_mut()
             .set_timeline_retention_days(i32::try_from(settings.timeline_retention_days).unwrap_or(i32::MAX));
         self.as_mut().set_continuity_photo_hotkey(QString::from(&settings.continuity_photo_hotkey));
@@ -827,6 +849,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_mirror_toolbar_bottom_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_left_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_outside_changed(|p| p.save()).release();
+        self.as_mut().on_mirror_toolbar_layout_changed(|p| p.save()).release();
         self.as_mut()
             .on_sync_dnd_changed(|p| {
                 crate::notifications::set_sync_dnd(p.sync_dnd);
@@ -1175,6 +1198,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
 
 impl qobject::Preferences {
     fn refresh_runtime_flags(mut self: Pin<&mut Self>) {
+        // The folder for received files may have gone away or come back.
+        self.as_mut().show_received_folder();
         let on = crate::pc_audio_stream::is_enabled();
         if *self.stream_pc_audio_to_phone() != on {
             self.as_mut().set_stream_pc_audio_to_phone(on);
@@ -1348,6 +1373,38 @@ impl qobject::Preferences {
         self.as_mut().set_recordings_folder_is_default(false);
         crate::recordings::set_folder(Some(path));
         self.save();
+    }
+
+    pub fn choose_received_folder(mut self: Pin<&mut Self>, url: &QString) {
+        let Some(path) = folder_from_url(url) else {
+            return;
+        };
+        if !crate::settings::folder_is_writable(&path) {
+            crate::bridge::app::show_message(tr!(
+                "Prefs",
+                "Files can't be saved in that folder. Choose another one."
+            ));
+            return;
+        }
+        crate::settings::set_received_folder(Some(path));
+        core_host::refresh_downloads_dir();
+        self.as_mut().show_received_folder();
+        self.save();
+    }
+
+    pub fn reset_received_folder(mut self: Pin<&mut Self>) {
+        crate::settings::set_received_folder(None);
+        core_host::refresh_downloads_dir();
+        self.as_mut().show_received_folder();
+        self.save();
+    }
+
+    /// Shows where received files go now.
+    fn show_received_folder(mut self: Pin<&mut Self>) {
+        let dir = core_host::downloads_dir();
+        self.as_mut().set_received_folder(QString::from(&dir.to_string_lossy().into_owned()));
+        self.as_mut().set_received_folder_is_default(crate::settings::received_folder().is_none());
+        self.as_mut().set_received_folder_unavailable(core_host::downloads_dir_passed_over());
     }
 
     pub fn reset_recordings_folder(mut self: Pin<&mut Self>) {
@@ -1588,6 +1645,9 @@ impl qobject::Preferences {
             mirror_toolbar_bottom: p.mirror_toolbar_bottom,
             mirror_toolbar_left: p.mirror_toolbar_left,
             mirror_toolbar_outside: p.mirror_toolbar_outside,
+            mirror_toolbar_layout: crate::settings::MirrorToolbarLayout::parse(&String::from(
+                &p.mirror_toolbar_layout,
+            )),
             quiet_when_locked: p.quiet_when_locked,
             hold_when_locked: p.hold_when_locked,
             send_to_menu: p.send_to_menu,
@@ -1630,6 +1690,7 @@ impl qobject::Preferences {
             local_api_private: p.local_api_private,
             clipboard_auto_copy_received_files: p.clipboard_auto_copy_received_files,
             open_shared_files: p.open_shared_files,
+            received_folder: crate::settings::received_folder(),
             sync_wifi_only: p.sync_wifi_only,
             sync_passwords: p.sync_passwords,
             keep_popups_paused: p.keep_popups_paused,

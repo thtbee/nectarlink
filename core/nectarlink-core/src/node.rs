@@ -321,8 +321,9 @@ pub(crate) struct Shared {
     /// Number of wake-up ticks executed by `run_queue_coordinator`.
     pub(crate) queue_coordinator_ticks: std::sync::atomic::AtomicUsize,
     pub data_dir: std::path::PathBuf,
-    /// Where received files go.
-    pub downloads_dir: std::path::PathBuf,
+    /// Where received files go. It can change while the node runs; each
+    /// transfer reads it once, so files already coming in keep their folder.
+    downloads_dir: std::sync::RwLock<std::path::PathBuf>,
     /// Running or paused transfers, to pause, resume, or cancel them.
     transfers: Mutex<HashMap<String, TransferControl>>,
     /// The node's runtime, for work started from non-async callers.
@@ -450,6 +451,11 @@ impl Shared {
         for supervisor in lock(&self.supervisors).values() {
             supervisor.wake.notify_one();
         }
+    }
+
+    /// Where received files go now.
+    pub fn downloads_dir(&self) -> std::path::PathBuf {
+        self.downloads_dir.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     /// Where partly received files wait until complete.
@@ -2305,7 +2311,9 @@ impl Node {
             queue_active_peers: Mutex::new(std::collections::HashSet::new()),
             queue_coordinator_ticks: std::sync::atomic::AtomicUsize::new(0),
             data_dir: config.data_dir.clone(),
-            downloads_dir: config.downloads_dir.clone().unwrap_or_else(|| config.data_dir.join("received")),
+            downloads_dir: std::sync::RwLock::new(
+                config.downloads_dir.clone().unwrap_or_else(|| config.data_dir.join("received")),
+            ),
             transfers: Mutex::new(HashMap::new()),
             runtime: tokio::runtime::Handle::current(),
             away_switch: tokio::sync::Mutex::new(()),
@@ -2446,6 +2454,17 @@ impl Node {
                 self.shared.nudge_reconnect();
             }
         }
+    }
+
+    /// Where received files go from now on. Transfers already under way keep
+    /// the folder they started with.
+    pub fn set_downloads_dir(&self, dir: std::path::PathBuf) {
+        *self.shared.downloads_dir.write().unwrap_or_else(|e| e.into_inner()) = dir;
+    }
+
+    /// Where received files go now.
+    pub fn downloads_dir(&self) -> std::path::PathBuf {
+        self.shared.downloads_dir()
     }
 
     /// Names the IPv4 addresses mDNS runs on (Android): the phone's hotspot
@@ -4744,7 +4763,19 @@ impl Node {
     /// mute state (`pc.audio.set`).
     pub async fn set_pc_audio(&self, peer: DeviceId, volume: Option<u8>, muted: Option<bool>) -> Result<()> {
         let session = self.connected(&peer)?;
-        crate::deck::set_pc_audio(&self.shared, &session, volume, muted).await
+        crate::deck::set_pc_audio(&self.shared, &session, volume, muted, false).await
+    }
+
+    /// The same for this phone's volume buttons (#643): the PC may press its
+    /// own volume keys, so its volume pop-up shows.
+    pub async fn set_pc_audio_by_keys(
+        &self,
+        peer: DeviceId,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::deck::set_pc_audio(&self.shared, &session, volume, muted, true).await
     }
 
     /// Asks a paired PC to make one of its `output_devices` (by `id`) its

@@ -32,6 +32,8 @@ const QML: &[&str] = &[
     "qml/components/CallCard.qml",
     "qml/components/ChatAttachment.qml",
     "qml/components/ChatNote.qml",
+    "qml/components/PictureViewer.qml",
+    "qml/components/ZoomImage.qml",
     "qml/components/CaptionButtons.qml",
     "qml/components/Card.qml",
     "qml/components/Chip.qml",

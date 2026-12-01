@@ -12,6 +12,13 @@ import java.nio.file.Files
 
 class PhoneStorageTest {
     @Test
+    fun namesMatchWhateverTheirCaseAndAccentEncoding() {
+        assertEquals(PhoneStorage.nameKey("rock"), PhoneStorage.nameKey("Rock"))
+        assertEquals(PhoneStorage.nameKey("Canción.mp3"), PhoneStorage.nameKey("canción.MP3"))
+        assertFalse(PhoneStorage.nameKey("Cancion.mp3") == PhoneStorage.nameKey("Canción.mp3"))
+    }
+
+    @Test
     fun validatesRelativeNamesAndPaths() {
         assertTrue(PhoneStorage.isValidName("notes.txt"))
         assertTrue(PhoneStorage.isValidName(".hidden"))

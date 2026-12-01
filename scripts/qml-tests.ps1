@@ -39,8 +39,12 @@ $components = Get-ChildItem (Join-Path $qml 'components') -Filter *.qml
 $components | Copy-Item -Destination $module
 Copy-Item (Join-Path $qml 'IslandWindow.qml') $module
 Copy-Item (Join-Path $qml 'MediaFlyoutWindow.qml') $module
+Copy-Item (Join-Path $qml 'MirrorWindow.qml') $module
 $stubs = Get-ChildItem (Join-Path $tests 'stubs') -Filter *.qml
 $stubs | Copy-Item -Destination $module
+# Stand-ins for the app's C++ items, such as the mirror window's VideoView.
+$itemStubs = Get-ChildItem (Join-Path $tests 'stubs\items') -Filter *.qml
+$itemStubs | Copy-Item -Destination $module
 
 $lines = @('module app.nectarlink')
 foreach ($name in $singletons + @($stubs | ForEach-Object BaseName)) {
@@ -49,8 +53,12 @@ foreach ($name in $singletons + @($stubs | ForEach-Object BaseName)) {
 foreach ($component in $components) {
     $lines += "$($component.BaseName) 1.0 $($component.Name)"
 }
+foreach ($item in $itemStubs) {
+    $lines += "$($item.BaseName) 1.0 $($item.Name)"
+}
 $lines += 'IslandWindow 1.0 IslandWindow.qml'
 $lines += 'MediaFlyoutWindow 1.0 MediaFlyoutWindow.qml'
+$lines += 'MirrorWindow 1.0 MirrorWindow.qml'
 [System.IO.File]::WriteAllLines((Join-Path $module 'qmldir'), $lines)
 
 $env:PATH = "$(Join-Path $QtRoot 'bin');$env:PATH"
