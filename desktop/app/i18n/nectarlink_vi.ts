@@ -6952,6 +6952,36 @@ Nó cần gì
         <source>%1 asked to play everything this PC plays, calls included, on itself.</source>
         <translation>%1 muốn phát mọi âm thanh của PC này, kể cả cuộc gọi, trên chính nó.</translation>
     </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1055"/>
+        <source>Quit app</source>
+        <translation>Thoát ứng dụng</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1056"/>
+        <source>Quit NectarLink and stop background services</source>
+        <translation>Thoát NectarLink và dừng các dịch vụ chạy nền</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1313"/>
+        <source>Quit NectarLink?</source>
+        <translation>Thoát NectarLink?</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1317"/>
+        <source>This closes the app and stops its background activity.</source>
+        <translation>Thao tác này đóng ứng dụng và dừng hoạt động chạy nền.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1322"/>
+        <source>Cancel</source>
+        <translation>Hủy</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1323"/>
+        <source>Quit</source>
+        <translation>Thoát</translation>
+    </message>
 </context>
 <context>
     <name>Media</name>

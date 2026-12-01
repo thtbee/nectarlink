@@ -6991,6 +6991,36 @@ Wymagania
         <source>%1 asked to play everything this PC plays, calls included, on itself.</source>
         <translation>%1 prosi o odtwarzanie u siebie wszystkiego, co gra ten komputer, także rozmów.</translation>
     </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1055"/>
+        <source>Quit app</source>
+        <translation>Zamknij aplikację</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1056"/>
+        <source>Quit NectarLink and stop background services</source>
+        <translation>Zamknij NectarLink i zatrzymaj usługi działające w tle</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1313"/>
+        <source>Quit NectarLink?</source>
+        <translation>Zamknąć NectarLink?</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1317"/>
+        <source>This closes the app and stops its background activity.</source>
+        <translation>Spowoduje to zamknięcie aplikacji i zatrzymanie jej działania w tle.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1322"/>
+        <source>Cancel</source>
+        <translation>Anuluj</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1323"/>
+        <source>Quit</source>
+        <translation>Zamknij</translation>
+    </message>
 </context>
 <context>
     <name>Media</name>

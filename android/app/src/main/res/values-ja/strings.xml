@@ -1726,6 +1726,11 @@
     <string name="chat_file_missing">このデバイスにはありません</string>
     <string name="chat_file_options">ファイルのオプション</string>
     <string name="timeline_filter_notes">メモ</string>
+    <string name="app_menu">アプリのオプション</string>
+    <string name="app_quit">NectarLink を終了</string>
+    <string name="app_quit_confirm_title">NectarLink を終了しますか？</string>
+    <string name="app_quit_confirm_text">アプリを閉じ、バックグラウンドでの動作を停止します。</string>
+    <string name="app_quit_confirm_action">終了</string>
 </resources>
 
 

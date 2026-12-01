@@ -6618,6 +6618,36 @@ What it needs
         <source>%1 asked to play everything this PC plays, calls included, on itself.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="1055"/>
+        <source>Quit app</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="1056"/>
+        <source>Quit NectarLink and stop background services</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="1313"/>
+        <source>Quit NectarLink?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="1317"/>
+        <source>This closes the app and stops its background activity.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="1322"/>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="1323"/>
+        <source>Quit</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Media</name>

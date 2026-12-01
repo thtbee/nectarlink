@@ -1594,4 +1594,9 @@
     <string name="chat_file_missing">不在此设备上</string>
     <string name="chat_file_options">文件选项</string>
     <string name="timeline_filter_notes">笔记</string>
+    <string name="app_menu">应用选项</string>
+    <string name="app_quit">退出 NectarLink</string>
+    <string name="app_quit_confirm_title">要退出 NectarLink 吗？</string>
+    <string name="app_quit_confirm_text">这将关闭应用并停止其后台活动。</string>
+    <string name="app_quit_confirm_action">退出</string>
 </resources>

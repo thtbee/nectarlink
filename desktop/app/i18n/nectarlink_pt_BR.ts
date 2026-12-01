@@ -6968,6 +6968,36 @@ O que precisa
         <source>%1 asked to play everything this PC plays, calls included, on itself.</source>
         <translation>%1 pediu para tocar nele tudo o que este PC toca, inclusive chamadas.</translation>
     </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1055"/>
+        <source>Quit app</source>
+        <translation>Sair do aplicativo</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1056"/>
+        <source>Quit NectarLink and stop background services</source>
+        <translation>Sair do NectarLink e interromper os serviços em segundo plano</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1313"/>
+        <source>Quit NectarLink?</source>
+        <translation>Sair do NectarLink?</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1317"/>
+        <source>This closes the app and stops its background activity.</source>
+        <translation>Isso fecha o aplicativo e interrompe sua atividade em segundo plano.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1322"/>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1323"/>
+        <source>Quit</source>
+        <translation>Sair</translation>
+    </message>
 </context>
 <context>
     <name>Media</name>

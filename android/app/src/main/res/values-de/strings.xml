@@ -1736,4 +1736,9 @@
     <string name="chat_file_missing">Nicht auf diesem Gerät</string>
     <string name="chat_file_options">Optionen für die Datei</string>
     <string name="timeline_filter_notes">Notizen</string>
+    <string name="app_menu">App-Optionen</string>
+    <string name="app_quit">NectarLink beenden</string>
+    <string name="app_quit_confirm_title">Möchtest du NectarLink beenden?</string>
+    <string name="app_quit_confirm_text">Die App wird geschlossen und ihre Hintergrundaktivität beendet.</string>
+    <string name="app_quit_confirm_action">Beenden</string>
 </resources>

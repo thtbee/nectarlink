@@ -1661,4 +1661,9 @@
     <string name="chat_file_missing">Không có trên thiết bị này</string>
     <string name="chat_file_options">Tùy chọn tệp</string>
     <string name="timeline_filter_notes">Ghi chú</string>
+    <string name="app_menu">Tùy chọn ứng dụng</string>
+    <string name="app_quit">Thoát NectarLink</string>
+    <string name="app_quit_confirm_title">Thoát NectarLink?</string>
+    <string name="app_quit_confirm_text">Thao tác này đóng ứng dụng và dừng hoạt động chạy nền.</string>
+    <string name="app_quit_confirm_action">Thoát</string>
 </resources>

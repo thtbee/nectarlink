@@ -1608,4 +1608,9 @@
     <string name="chat_file_missing">Нет на этом устройстве</string>
     <string name="chat_file_options">Действия с файлом</string>
     <string name="timeline_filter_notes">Заметки</string>
+    <string name="app_menu">Параметры приложения</string>
+    <string name="app_quit">Выйти из NectarLink</string>
+    <string name="app_quit_confirm_title">Выйти из NectarLink?</string>
+    <string name="app_quit_confirm_text">Приложение закроется, и его работа в фоновом режиме прекратится.</string>
+    <string name="app_quit_confirm_action">Выйти</string>
 </resources>

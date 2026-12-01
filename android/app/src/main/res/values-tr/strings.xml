@@ -1735,6 +1735,11 @@
     <string name="chat_file_missing">Bu cihazda yok</string>
     <string name="chat_file_options">Dosya seçenekleri</string>
     <string name="timeline_filter_notes">Notlar</string>
+    <string name="app_menu">Uygulama seçenekleri</string>
+    <string name="app_quit">NectarLink uygulamasından çık</string>
+    <string name="app_quit_confirm_title">NectarLink uygulamasından çıkılsın mı?</string>
+    <string name="app_quit_confirm_text">Bu işlem uygulamayı kapatır ve arka plandaki etkinliğini durdurur.</string>
+    <string name="app_quit_confirm_action">Çık</string>
 </resources>
 
 
