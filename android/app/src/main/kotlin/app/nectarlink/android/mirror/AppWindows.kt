@@ -17,6 +17,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.elevated.AppDisplay
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.elevated.ElevatedDisplayStream
+import app.nectarlink.android.elevated.InputServer
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.MirrorOptions
 import app.nectarlink.core.MirrorSendResult
@@ -84,9 +85,10 @@ class AppWindows(
         if (userId !in 0..MAX_APP_USER) return false
         if (userId > 0) {
             if (!Elevated.supportsAppProfiles) return false
-            val allowlist = lastListedSecondary ?: run {
+            val gen = Elevated.helperGeneration
+            val allowlist = lastListedSecondary?.takeIf { it.first == gen }?.second ?: run {
                 list(context)
-                lastListedSecondary.orEmpty()
+                lastListedSecondary?.takeIf { it.first == Elevated.helperGeneration }?.second.orEmpty()
             }
             if ((pkg to userId) !in allowlist) return false
         }
@@ -297,7 +299,7 @@ class AppWindows(
         private const val MAX_PACKET = 8 shl 20
 
         @Volatile private var instance: AppWindows? = null
-        @Volatile private var lastListedSecondary: Set<Pair<String, Int>>? = null
+        @Volatile private var lastListedSecondary: Pair<Long, Set<Pair<String, Int>>>? = null
 
         fun closeAllCurrent() {
             instance?.closeAll()
@@ -328,7 +330,9 @@ class AppWindows(
                 apps += PhoneApp(pkg = pkg, label = label, icon = png, userId = null, profileKind = null)
             }
 
+            var helperGen = 0L
             if (Elevated.supportsAppProfiles) {
+                helperGen = Elevated.helperGeneration
                 val myUser = android.os.Process.myUserHandle()
                 val myUserId = userIdOf(myUser)
                 val secondaryEntries = Elevated.listSecondaryUserApps(myUserId)
@@ -354,7 +358,8 @@ class AppWindows(
                     }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
                         runCatching {
-                            launcherApps.getLauncherUserInfo(profile)?.userType == "android.os.usertype.profile.PRIVATE"
+                            val userType = launcherApps.getLauncherUserInfo(profile)?.userType.orEmpty()
+                            InputServer.isExcludedProfileType(userType)
                         }.getOrDefault(false)
                     ) {
                         continue
@@ -402,9 +407,14 @@ class AppWindows(
                 }
             }
 
-            lastListedSecondary = apps
+            val listedSecondary = apps
                 .mapNotNull { a -> a.userId?.let { a.pkg to it.toInt() } }
                 .toSet()
+            lastListedSecondary = if (Elevated.supportsAppProfiles && helperGen > 0L && helperGen == Elevated.helperGeneration) {
+                helperGen to listedSecondary
+            } else {
+                null
+            }
             apps.sortWith(compareBy<PhoneApp>({ it.label.lowercase() }, { it.userId ?: 0u }))
             // Forget uninstalled and updated apps' icons.
             icons.keys.retainAll(used)

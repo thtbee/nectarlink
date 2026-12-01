@@ -119,6 +119,7 @@ object Elevated {
     private var socket: java.net.Socket? = null
     /** Where the helper listens, and the token it wants, while it runs. */
     @Volatile private var helper: Pair<Int, String>? = null
+    private val _helperGeneration = java.util.concurrent.atomic.AtomicLong(0)
     @Volatile private var screenOffRequested = false
 
     /**
@@ -883,6 +884,7 @@ object Elevated {
     private fun connectSocketLocked(port: Int, token: String) {
         val local = HelperProof.open(port, token, "H", PROOF_MS)
         helper = port to token
+        _helperGeneration.incrementAndGet()
         socket = local
         val writer = OutputStreamWriter(local.outputStream, Charsets.UTF_8)
         input = writer
@@ -1529,6 +1531,9 @@ object Elevated {
 
     /** True when the shell helper is running and can list/open owned secondary app profiles. */
     val supportsAppProfiles: Boolean get() = helper != null
+
+    /** Monotonic counter incremented each time a helper process connects. */
+    val helperGeneration: Long get() = _helperGeneration.get()
 
     data class SecondaryUserApp(val userId: Int, val profileKind: String, val pkg: String, val label: String)
 

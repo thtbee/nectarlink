@@ -936,6 +936,24 @@ object InputServer {
     internal fun parseAppWindowUser(arg: String?): Int? =
         arg?.toIntOrNull()?.takeIf { it in 0..MAX_APP_USER }
 
+    internal fun isExcludedProfileType(userType: String): Boolean {
+        if (userType.isEmpty()) return false
+        if (userType.startsWith("android.os.usertype.full.")) return true
+        val upper = userType.uppercase(java.util.Locale.ROOT)
+        return upper == "PRIVATE" ||
+            upper.endsWith(".PRIVATE") ||
+            "SECURE_FOLDER" in upper ||
+            "SECUREFOLDER" in upper ||
+            "KNOX" in upper
+    }
+
+    @android.annotation.SuppressLint("PrivateApi")
+    private fun isSamsungSecureFolder(userId: Int): Boolean = runCatching {
+        Class.forName("com.samsung.android.knox.SemPersonaManager")
+            .getMethod("isSecureFolderId", Int::class.javaPrimitiveType)
+            .invoke(null, userId) as? Boolean == true
+    }.getOrDefault(false)
+
     internal fun parseOwnedSecondaryProfiles(dumpsysUserOutput: String, ownerUserId: Int = 0): List<OwnedProfile> {
         val header = Regex("""UserInfo\{(\d+):[^:]*:([0-9a-fA-F]+)\}""")
         val parentRegex = Regex("""\bparentId=(-?\d+)\b""")
@@ -975,11 +993,10 @@ object InputServer {
 
             val text = block.joinToString("\n")
             val userType = typeRegex.find(text)?.groupValues?.get(1).orEmpty()
-            if (userType.endsWith(".PRIVATE") || userType.equals("PRIVATE", ignoreCase = true)) continue
-            if (userType.startsWith("android.os.usertype.full.")) continue
+            if (isExcludedProfileType(userType)) continue
 
             val flagsNames = flagsLineRegex.find(text)?.groupValues?.get(1).orEmpty()
-            if (Regex("""\b(GUEST|DISABLED|QUIET_MODE|PRIVATE_PROFILE)\b""").containsMatchIn(flagsNames)) continue
+            if (Regex("""\b(GUEST|DISABLED|QUIET_MODE|PRIVATE_PROFILE|SECURE_FOLDER|KNOX|KNOX_WORKSPACE)\b""").containsMatchIn(flagsNames)) continue
 
             val state = stateRegex.find(text)?.groupValues?.get(1)
             if (state != "RUNNING_UNLOCKED") continue
@@ -1017,6 +1034,7 @@ object InputServer {
         val allow = HashSet<Pair<Int, String>>()
         val writer = java.io.OutputStreamWriter(out, Charsets.UTF_8)
         for (profile in parseOwnedSecondaryProfiles(usersText, ownerUserId)) {
+            if (isSamsungSecureFolder(profile.userId)) continue
             val apps = querySecondaryUserAppsViaBinder(profile.userId) ?: querySecondaryUserAppsViaCmd(profile.userId)
             val seen = HashSet<String>()
             for ((pkg, label) in apps) {

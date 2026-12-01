@@ -165,6 +165,18 @@ class InputServerCommandsTest {
                 Type: android.os.usertype.profile.MANAGED
                 Flags: 4144 (INITIALIZED|MANAGED_PROFILE|PROFILE)
                 State: RUNNING_UNLOCKED
+              UserInfo{150:Secure Folder:10021030} serialNo=150 isPrimary=false parentId=0
+                Type: com.samsung.android.knox.usertype.SECURE_FOLDER
+                Flags: 268570672 (INITIALIZED|MANAGED_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{151:Secure Folder Legacy:10021030} serialNo=151 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 268570672 (INITIALIZED|MANAGED_PROFILE|PROFILE|SECURE_FOLDER)
+                State: RUNNING_UNLOCKED
+              UserInfo{152:Knox Workspace:10021030} serialNo=152 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.SECURE_FOLDER
+                Flags: 268570672 (INITIALIZED|PROFILE|KNOX)
+                State: RUNNING_UNLOCKED
               UserInfo{16:Alice:412} serialNo=16 isPrimary=false
                 Type: android.os.usertype.full.SECONDARY
                 Flags: 1042 (ADMIN|FULL|INITIALIZED)
@@ -185,6 +197,11 @@ class InputServerCommandsTest {
             ),
             InputServer.parseOwnedSecondaryProfiles(aospDumpsys, ownerUserId = 0),
         )
+        assertTrue(InputServer.isExcludedProfileType("android.os.usertype.profile.PRIVATE"))
+        assertTrue(InputServer.isExcludedProfileType("com.samsung.android.knox.usertype.SECURE_FOLDER"))
+        assertTrue(InputServer.isExcludedProfileType("android.os.usertype.profile.SECURE_FOLDER"))
+        assertFalse(InputServer.isExcludedProfileType("android.os.usertype.profile.MANAGED"))
+        assertFalse(InputServer.isExcludedProfileType("android.os.usertype.profile.CLONE"))
         assertEquals(
             emptyList<InputServer.OwnedProfile>(),
             InputServer.parseOwnedSecondaryProfiles("  UserInfo{0:Owner:c13} serialNo=0 isPrimary=true\n    State: RUNNING_UNLOCKED"),
