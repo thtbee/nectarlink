@@ -4,7 +4,7 @@ All notable changes to NectarLink. Versions follow
 [semantic versioning](https://semver.org); before 1.0, a minor version may
 change things that need a step from you, and its notes say so.
 
-## 0.1.6 (unreleased)
+## 0.1.6 (2026-12-01)
 
 Your devices can now chat with each other, two PCs can pair and share one mouse and keyboard, and
 the phone's fingerprint can unlock a Windows or Linux PC. The Mac app comes as a DMG for Apple
@@ -16,6 +16,23 @@ the PC can delete, mark unread and select, and notifications get a page of their
 a Now playing card and new widgets, and Report a problem, AI agents and Bluetooth when there's no
 network arrive. NectarLink now also speaks Spanish, Russian, Japanese, Polish, Vietnamese, Ukrainian,
 Brazilian Portuguese and Indonesian.
+
+### Downloads
+
+| Download | For | Needs |
+|---|---|---|
+| [Nectarlink-0.1.6-x64-setup.exe](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x64-setup.exe) | Windows | Windows 10 (2004+) or 11, 64-bit Intel or AMD (Phone as webcam needs Windows 11) |
+| [Nectarlink-0.1.6-arm64-setup.exe](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-arm64-setup.exe) | Windows on ARM | Windows 11 on ARM (Snapdragon) |
+| [Nectarlink-0.1.6-macos-arm64.dmg](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-macos-arm64.dmg) | Mac (preview) | macOS 14 or newer, Apple silicon |
+| [nectarlink_0.1.6_amd64.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/nectarlink_0.1.6_amd64.deb) | Ubuntu, Debian | Ubuntu 24.04 or newer, Debian 13, 64-bit Intel or AMD |
+| [nectarlink-0.1.6-1.x86_64.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/nectarlink-0.1.6-1.x86_64.rpm) | Fedora, openSUSE | Fedora 40 or newer, 64-bit Intel or AMD |
+| [Nectarlink-0.1.6-x86_64.AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x86_64.AppImage) | Other Linux | A distribution from 2024 or newer, 64-bit Intel or AMD |
+| [Nectarlink-0.1.6-linux-x86_64.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-linux-x86_64.tar.gz) | Other Linux | As the AppImage |
+| [Nectarlink-0.1.6-android.apk](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-android.apk) | Android | Android 8.0 or newer |
+
+All are listed with their SHA-256 hashes in [SHA256SUMS.txt](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/SHA256SUMS.txt).
+On Linux, `curl -fsSL https://github.com/thtbee/nectarlink/releases/latest/download/install.sh | sh`
+picks the right one. Installed copies update themselves; the Mac app doesn't yet.
 
 ### New
 
