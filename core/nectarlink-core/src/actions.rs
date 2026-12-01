@@ -214,8 +214,12 @@ pub(crate) fn valid_link(url: &str) -> bool {
     {
         return false;
     }
-    let lower = url.get(..8).map(str::to_ascii_lowercase).unwrap_or_default();
-    if lower.starts_with("http://") || lower.starts_with("https://") {
+    // Compared as bytes: `http://` is 7, so a host like `bücher.de` puts
+    // byte 8 inside a character.
+    let starts = |prefix: &str| {
+        url.as_bytes().get(..prefix.len()).is_some_and(|p| p.eq_ignore_ascii_case(prefix.as_bytes()))
+    };
+    if starts("http://") || starts("https://") {
         url.split("://").nth(1).is_some_and(|rest| !rest.is_empty())
     } else if url.get(..4).is_some_and(|p| p.eq_ignore_ascii_case("geo:")) {
         !url[4..].is_empty()
@@ -528,7 +532,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Some(task) if task.active && !shared.notifications_allowed(&peer) => {
                     Envelope::error(ErrorCode::Denied, "notifications are off for this device")
                 }
-                Some(task) => {
+                Some(mut task) => {
+                    // With notifications off, an end only takes down a running
+                    // one shown before: no "finished" notification.
+                    if !shared.notifications_allowed(&peer) {
+                        task.exit_code = None;
+                    }
                     let platform = shared.platform.clone();
                     match tokio::task::spawn_blocking(move || platform.task_notify(&peer, &task))
                         .await

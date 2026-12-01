@@ -780,7 +780,7 @@ fn describe_entry(
             } else if !url.is_empty() && url != title {
                 parts.push(url.clone());
             }
-            let lower = url.get(..8).map(str::to_ascii_lowercase).unwrap_or_default();
+            let lower = url.chars().take(8).collect::<String>().to_ascii_lowercase();
             let valid =
                 lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("geo:");
             (title, parts.join(" · "), String::new(), String::new(), 1, valid, false, !url.is_empty(), valid)

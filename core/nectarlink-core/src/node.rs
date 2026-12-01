@@ -5359,13 +5359,13 @@ impl Node {
         } else {
             return;
         };
-        let lower = raw_url.get(..8).map(str::to_ascii_lowercase).unwrap_or_default();
+        let lower = raw_url.chars().take(8).collect::<String>().to_ascii_lowercase();
         let is_uri =
             lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("geo:");
         if !is_uri {
             return;
         }
-        let title_lower = entry.title.get(..8).map(str::to_ascii_lowercase).unwrap_or_default();
+        let title_lower = entry.title.chars().take(8).collect::<String>().to_ascii_lowercase();
         let title_is_raw_uri = entry.title.is_empty()
             || entry.title == raw_url
             || title_lower.starts_with("http://")
