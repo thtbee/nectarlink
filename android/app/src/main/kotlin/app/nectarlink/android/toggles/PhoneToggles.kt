@@ -158,6 +158,7 @@ class PhoneToggles(
         }
         // Through the helper's shell only: a ROM's service has no location call (#746).
         if (Elevated.helperRunning) add("toggles.location")
+        addAll(pcActiveCapabilities(app.nectarlink.android.ui.Preferences.isQuietWhileUsingPc(context)))
     }
 
     /** Reads the current state of all phone quick settings. */
@@ -425,6 +426,15 @@ class PhoneToggles(
         private const val TAG = "PhoneToggles"
         private const val DEBOUNCE_MS = 120L
         private const val FOLLOW_UP_MS = 450L
+        internal const val CAP_PC_ACTIVE_OPT_IN = "toggles.pc_active.opt_in"
+        internal const val CAP_PC_ACTIVE_WANT = "toggles.pc_active.want"
+
+        internal fun pcActiveCapabilities(quietWhileUsingPc: Boolean): List<String> =
+            if (quietWhileUsingPc) {
+                listOf(CAP_PC_ACTIVE_OPT_IN, CAP_PC_ACTIVE_WANT)
+            } else {
+                listOf(CAP_PC_ACTIVE_OPT_IN)
+            }
 
         fun hasDndAccess(context: Context): Boolean =
             context.getSystemService(NotificationManager::class.java)?.isNotificationPolicyAccessGranted == true

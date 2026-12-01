@@ -180,6 +180,7 @@ class Preferences(context: Context) {
         prefs.edit { putBoolean(QUIET_WHILE_USING_PC, enabled) }
         _quietWhileUsingPc.value = enabled
         app.nectarlink.android.notifications.NotificationListener.refreshHostHints()
+        (appContext as? app.nectarlink.android.NectarlinkApplication)?.core?.refreshCapabilities()
     }
 
     fun updateHideFromRecents(hide: Boolean) {

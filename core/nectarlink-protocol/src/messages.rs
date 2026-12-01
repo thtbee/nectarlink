@@ -4086,6 +4086,12 @@ pub mod toggles {
     /// Turns location on or off (#746). Newer phones only: a PC shows the
     /// switch only when the phone offers it.
     pub const LOCATION: &str = "toggles.location";
+    /// Phone advertises `PC_ACTIVE_WANT` when "Quiet while you use the PC" is on,
+    /// and clears `pc_active` itself on disconnect so PCs only send transitions
+    /// instead of refreshing `pc_active` every 30 s (#852).
+    pub const PC_ACTIVE_OPT_IN: &str = "toggles.pc_active.opt_in";
+    /// Phone wants `pc_active` updates right now ("Quiet while you use the PC" is on).
+    pub const PC_ACTIVE_WANT: &str = "toggles.pc_active.want";
     pub const SHOW: &str = "toggles.show";
 }
 
