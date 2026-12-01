@@ -1104,7 +1104,9 @@ Brazilian Portuguese and Indonesian.
   differ, so pairing folders that already match makes none, and a second conflict on the same day
   no longer replaces the first one's copy. Once only one file is left under a name that was shared,
   it's compared byte for byte with the other side before anything is removed or replaced, and a
-  file edited on the PC while it's being compared waits for the next pass.
+  file edited on the PC while it's being compared waits for the next pass. Syncing one way to the
+  phone, the PC's copy is sent across once instead, so an edit that kept the file's size isn't
+  missed.
 - **Switches under Photo backup could miss a click** while photos were copying.
   Each copied file rebuilt the row.
 - **Photos load faster.** The phone makes thumbnails several at a time and only reads one page
