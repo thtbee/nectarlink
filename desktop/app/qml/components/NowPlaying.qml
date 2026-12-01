@@ -656,13 +656,18 @@ Card {
         }
 
         // ---- Animated Seek bar with traveling shimmer & glowing playhead ----
+        // A player with no length (a movie player, a live stream) shows no bar,
+        // but the row keeps its room so the buttons stay put between sources (#864).
         Column {
+            id: progressRow
+            readonly property bool shown: card.duration > 0
             width: parent.width
+            height: bar.height + spacing + timeRow.height
             spacing: 2
-            visible: card.duration > 0
 
             Item {
                 id: bar
+                visible: progressRow.shown
                 width: parent.width
                 height: card.expanded ? 16 : 13
                 activeFocusOnTab: card.canSeek
@@ -753,6 +758,8 @@ Card {
             }
 
             Item {
+                id: timeRow
+                visible: progressRow.shown
                 width: parent.width
                 height: elapsedText.height
                 Txt { id: elapsedText; role: "caption"; size: 10; muted: true; text: card.clockFromSec(card.shownSeconds) }

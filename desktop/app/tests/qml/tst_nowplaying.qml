@@ -53,6 +53,46 @@ Item {
             picked.clear()
             card.deviceId = "local"
             card.pcPlayers = []
+            card.duration = -1
+            card.position = -1
+            card.expanded = false
+        }
+
+        // The card's height animates; give it time to settle.
+        function settledHeight() {
+            waitForRendering(card)
+            wait(400)
+            return card.height
+        }
+
+        function findSlider(item) {
+            for (let i = 0; i < item.children.length; i++) {
+                const child = item.children[i]
+                if (child.Accessible.role === Accessible.Slider && child.Accessible.name === "Playback position")
+                    return child
+                const found = findSlider(child)
+                if (found)
+                    return found
+            }
+            return null
+        }
+
+        // A source with no progress bar keeps the same height as one with it,
+        // so the buttons don't move when switching between them (#864).
+        function test_no_progress_bar_keeps_the_layout_data() {
+            return [{ tag: "compact", expanded: false }, { tag: "expanded", expanded: true }]
+        }
+        function test_no_progress_bar_keeps_the_layout(data) {
+            card.expanded = data.expanded
+            const slider = findSlider(card)
+            verify(slider !== null)
+            const without = settledHeight()
+            verify(!slider.visible, "no bar without a length")
+            card.duration = 200000
+            card.position = 1000
+            const withBar = settledHeight()
+            verify(slider.visible, "the bar shows with a length")
+            compare(withBar, without)
         }
 
         function test_one_player_has_no_picker() {

@@ -53,6 +53,12 @@ change things that need a step from you, and its notes say so.
   windows keep working while they sleep aren't woken for them. Thanks to
   [@MedAICodes](https://github.com/MedAICodes) ([#528](https://github.com/thtbee/nectarlink/issues/528),
   [#801](https://github.com/thtbee/nectarlink/pull/801)).
+- **Now playing's buttons stay put between players.** A player that shows no progress bar, such
+  as some movie players, made the card shorter, so in the tray's flyout and on Home the buttons
+  moved when you switched between it and, say, Spotify. The card now keeps the bar's room either
+  way. Thanks to [@jed84](https://github.com/jed84) and
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#864](https://github.com/thtbee/nectarlink/issues/864),
+  [#872](https://github.com/thtbee/nectarlink/pull/872)).
 - **An idle phone with Connect over mobile data on uses less battery at home.** It checked its
   internet connection against every relay every 20 to 26 seconds, with a new connection to each
   one, even while its PCs were connected over Wi-Fi. While every PC it keeps connected is on the
