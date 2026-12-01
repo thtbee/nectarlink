@@ -809,9 +809,9 @@ Brazilian Portuguese and Indonesian.
 
 ### Fixed
 
-- **A phone crash when a call ended on some phones.** On some phones (an Honor with Android 16
-  among them) Android's call service failed while letting go of the call, and NectarLink closed;
-  it now treats that as no call ([#861](https://github.com/thtbee/nectarlink/issues/861)).
+- **A phone crash around calls on some phones.** On some phones (an Honor with Android 16 among
+  them) Android's list of calls could fail when NectarLink read it, and the app closed; it now
+  treats that as no call ([#861](https://github.com/thtbee/nectarlink/issues/861)).
 - **Typing on a mirrored phone stays in the field it's meant for.** Letters typed right after Tab
   or Enter could bring the last field's text along, so a user name landed in the password box or
   a sent chat message came back, and with Elevated on, an accented letter could erase the letters
