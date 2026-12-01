@@ -26,6 +26,12 @@ change things that need a step from you, and its notes say so.
   windows keep working while they sleep aren't woken for them. Thanks to
   [@MedAICodes](https://github.com/MedAICodes) ([#528](https://github.com/thtbee/nectarlink/issues/528),
   [#801](https://github.com/thtbee/nectarlink/pull/801)).
+- **An idle phone with Connect over mobile data on uses less battery at home.** It checked its
+  internet connection against every relay every 20 to 26 seconds, with a new connection to each
+  one, even while its PCs were connected over Wi-Fi. While every PC it keeps connected is on the
+  local network, it now checks only against the relay it uses, which stays ready for when you
+  leave. The "authentication failed" lines in the phone's log came from these checks and go
+  away with them ([#852](https://github.com/thtbee/nectarlink/issues/852)).
 
 ## 0.1.6 (2026-12-02)
 

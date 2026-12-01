@@ -230,6 +230,9 @@ pub(crate) struct Shared {
     own_nets: Mutex<Option<(std::time::Instant, Vec<netdev::ipnet::IpNet>)>>,
     relay_settings: Mutex<RelaySettings>,
     relay_map: RelayMap,
+    /// Wakes the task that keeps the relays iroh checks against in line with
+    /// how the paired devices are connected (`watch_relay_scope`).
+    relay_scope: Arc<Notify>,
     #[cfg(target_os = "linux")]
     relay_connector: Option<crate::direct_network::RelayConnector>,
     memory: MemoryLookup,
@@ -783,8 +786,16 @@ impl Shared {
     }
 
     fn set_link(&self, peer: DeviceId, link: LinkState) {
-        let changed = lock(&self.links).insert(peer, link.clone()).as_ref() != Some(&link);
-        if changed {
+        let before = lock(&self.links).insert(peer, link.clone());
+        if before.as_ref() != Some(&link) {
+            // The way a device is connected changed, not just its round trip.
+            let route = |link: &LinkState| match link {
+                LinkState::Online { path, .. } => Some(*path),
+                _ => None,
+            };
+            if before.as_ref().map(route) != Some(route(&link)) {
+                self.relay_scope.notify_one();
+            }
             self.emit(NodeEvent::LinkChanged { device: peer, link });
         }
     }
@@ -820,6 +831,41 @@ impl Shared {
     /// Whether relays and internet lookups run: Away mode, unless only the cable is wanted.
     pub(crate) fn internet_on(&self) -> bool {
         self.away_mode() && !self.usb_only()
+    }
+
+    /// Whether iroh's network checks can leave out every relay but the home
+    /// relay: this is a phone or tablet, no pairing screen is open, and every
+    /// auto-reconnecting paired device is connected over a local path.
+    pub(crate) fn trims_relays(&self) -> bool {
+        let mobile = matches!(
+            self.local.read().unwrap_or_else(|e| e.into_inner()).device.kind,
+            DeviceKind::Phone | DeviceKind::Tablet
+        );
+        if !mobile
+            || self.discovery_fast.load(std::sync::atomic::Ordering::Relaxed)
+            || self.pairing.is_hosting()
+        {
+            return false;
+        }
+        let Ok(peers) = self.store.list_peers() else { return false };
+        let kept: Vec<DeviceId> = peers.into_iter().map(|p| p.id).filter(|id| self.reconnects(id)).collect();
+        let paths: Vec<Option<ConnectionPath>> = {
+            let sessions = lock(&self.sessions);
+            kept.iter().map(|id| sessions.get(id).filter(|s| s.is_alive()).map(|s| s.path())).collect()
+        };
+        all_local(&paths)
+    }
+
+    /// The relays iroh checks the network against: the enabled ones, or only
+    /// the home relay while [`Self::trims_relays`] (see
+    /// [`RelaySettings::probe_scope`]).
+    fn relays_to_check(&self) -> RelayMap {
+        let full = lock(&self.relay_settings).enabled_map(self.internet_on());
+        if full.len() < 2 || !self.trims_relays() {
+            return full;
+        }
+        let home = self.endpoint.home_relay_status().get().first().map(|relay| relay.url().clone());
+        RelaySettings::probe_scope(full, home.as_ref())
     }
 
     pub(crate) fn is_allowed_peer_ip(&self, peer: &DeviceId, ip: std::net::IpAddr) -> bool {
@@ -2270,6 +2316,7 @@ impl Node {
             own_nets: Mutex::new(None),
             relay_settings: Mutex::new(relay_settings),
             relay_map,
+            relay_scope: Arc::new(Notify::new()),
             #[cfg(target_os = "linux")]
             relay_connector,
             memory,
@@ -2363,6 +2410,7 @@ impl Node {
             shared.start_supervisor(peer.id);
         }
         run_queue_coordinator(Arc::downgrade(&shared), shared.cancel.child_token());
+        watch_relay_scope(&shared);
         tracing::info!(device = %id.short(), lan = config.lan_discovery, away = config.away_mode, "node started");
         Ok(Node { shared, router: Arc::new(router) })
     }
@@ -2419,7 +2467,7 @@ impl Node {
         let shared = self.shared.clone();
         self.shared.runtime.spawn(async move {
             let _one_at_a_time = shared.away_switch.lock().await;
-            if apply_relays(&shared, shared.internet_on()).await {
+            if apply_relays(&shared).await {
                 shared.endpoint.network_change().await;
                 shared.nudge_reconnect();
             }
@@ -2782,6 +2830,7 @@ impl Node {
     /// No-op without LAN discovery.
     pub fn set_discovery_fast(&self, fast: bool) {
         self.shared.discovery_fast.store(fast, std::sync::atomic::Ordering::Relaxed);
+        self.shared.relay_scope.notify_one();
         if let Err(e) = apply_mdns_cadence(&self.shared, fast) {
             tracing::warn!(error = %e, fast, "can't change how often mDNS asks");
         }
@@ -2978,6 +3027,7 @@ impl Node {
             session.close(CLOSE_NORMAL, b"reconnect off");
         }
         self.shared.emit(NodeEvent::ReconnectChanged { device: peer, on });
+        self.shared.relay_scope.notify_one();
         Ok(())
     }
 
@@ -5542,9 +5592,19 @@ async fn bind_endpoint(
     Ok(endpoint)
 }
 
-/// Reconciles the live relay map. The caller holds `away_switch`.
-async fn apply_relays(shared: &Shared, away: bool) -> bool {
-    let desired = lock(&shared.relay_settings).enabled_map(away);
+/// Whether every device in `paths` (one entry per auto-reconnecting paired
+/// device, `None` while it's offline) is connected over a local path.
+fn all_local(paths: &[Option<ConnectionPath>]) -> bool {
+    !paths.is_empty()
+        && paths.iter().all(|path| {
+            matches!(path, Some(ConnectionPath::Lan | ConnectionPath::Usb | ConnectionPath::Bluetooth))
+        })
+}
+
+/// Reconciles the live relay map with [`Shared::relays_to_check`]. The
+/// caller holds `away_switch`.
+async fn apply_relays(shared: &Shared) -> bool {
+    let desired = shared.relays_to_check();
     let mut changed = false;
     for config in desired.relays::<Vec<_>>() {
         if !shared.relay_map.contains(&config.url) {
@@ -5561,6 +5621,31 @@ async fn apply_relays(shared: &Shared, away: bool) -> bool {
     changed
 }
 
+/// Keeps the relay map in line with [`Shared::relays_to_check`] as devices
+/// connect, move between paths or drop, and as iroh picks a home relay.
+/// Changing the map only changes what iroh's network checks probe: sessions
+/// and their paths stay as they are.
+fn watch_relay_scope(shared: &Arc<Shared>) {
+    let weak = Arc::downgrade(shared);
+    let wake = shared.relay_scope.clone();
+    let cancel = shared.cancel.child_token();
+    let mut home = shared.endpoint.home_relay_status();
+    tokio::spawn(async move {
+        loop {
+            tokio::select! {
+                _ = wake.notified() => {}
+                changed = home.updated() => if changed.is_err() { return },
+                _ = cancel.cancelled() => return,
+            }
+            let Some(shared) = weak.upgrade() else { return };
+            let _one_at_a_time = shared.away_switch.lock().await;
+            if apply_relays(&shared).await {
+                tracing::debug!(relays = shared.relay_map.len(), "relays to check updated");
+            }
+        }
+    });
+}
+
 /// Brings relays and internet lookups in line with Away mode, while running.
 /// Off, nothing is published or looked up and no relay is picked or used. iroh
 /// keeps its idle connection to the current home relay until the endpoint
@@ -5568,7 +5653,7 @@ async fn apply_relays(shared: &Shared, away: bool) -> bool {
 async fn apply_internet_services(shared: &Arc<Shared>) {
     let _one_at_a_time = shared.away_switch.lock().await;
     let on = shared.internet_on();
-    apply_relays(shared, on).await;
+    apply_relays(shared).await;
     if shared.usb_only() {
         stop_lan_discovery(shared);
     } else if shared.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)
@@ -6212,6 +6297,78 @@ mod away_tests {
         node.shared.relay_map.urls::<Vec<_>>().len()
     }
 
+    #[test]
+    fn only_local_paths_let_relays_be_trimmed() {
+        use ConnectionPath::*;
+        assert!(all_local(&[Some(Lan)]));
+        assert!(all_local(&[Some(Lan), Some(Usb), Some(Bluetooth)]));
+        assert!(!all_local(&[]), "nothing connected to keep");
+        assert!(!all_local(&[Some(Lan), None]), "a device still to reach");
+        assert!(!all_local(&[Some(Relay)]), "a device reached through a relay");
+    }
+
+    /// A phone with Connect over mobile data on.
+    async fn away_phone(dir: &tempfile::TempDir) -> Node {
+        let mut config = NodeConfig::new(
+            dir.path().to_path_buf(),
+            DeviceInfo {
+                name: "Phone".into(),
+                kind: DeviceKind::Phone,
+                os: "android".into(),
+                os_ver: "16".into(),
+                model: None,
+                accent: None,
+                screen: None,
+                install_id: None,
+            },
+            "0.0.0-test",
+        );
+        config.lan_discovery = false;
+        config.away_mode = true;
+        config.localsend_port = 0;
+        Node::start(config, Arc::new(NoopPlatform)).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_phone_trims_relays_only_while_its_pc_is_on_the_lan() {
+        let (phone_dir, pc_dir) = (tempfile::TempDir::new().unwrap(), tempfile::TempDir::new().unwrap());
+        let phone = away_phone(&phone_dir).await;
+        let pc = node(&pc_dir, false).await;
+        assert!(!phone.shared.trims_relays(), "nothing paired yet");
+
+        let uri = pc.pairing_start_qr().await.unwrap();
+        phone.pairing_join(&uri.to_uri()).await.unwrap();
+        let pc_id = pc.shared.id;
+        let until = |want: bool| {
+            let phone = &phone;
+            async move {
+                for _ in 0..400 {
+                    if phone.shared.trims_relays() == want {
+                        return true;
+                    }
+                    tokio::time::sleep(Duration::from_millis(25)).await;
+                }
+                false
+            }
+        };
+        assert!(until(true).await, "the PC is connected over the LAN");
+        assert_eq!(phone.shared.session(&pc_id).map(|s| s.path()), Some(ConnectionPath::Lan));
+
+        phone.set_discovery_fast(true);
+        assert!(!phone.shared.trims_relays(), "a pairing screen checks every relay");
+        phone.set_discovery_fast(false);
+        assert!(phone.shared.trims_relays());
+
+        phone.set_reconnect(pc_id, false).unwrap();
+        assert!(until(false).await, "no device left to keep connected");
+        phone.set_reconnect(pc_id, true).unwrap();
+        assert!(until(true).await, "connected again");
+
+        pc.shutdown().await;
+        assert!(until(false).await, "the PC dropped off");
+        phone.shutdown().await;
+    }
+
     #[tokio::test]
     async fn turning_away_off_stops_internet_services_without_a_restart() {
         let dir = tempfile::TempDir::new().unwrap();
@@ -6415,6 +6572,48 @@ mod away_tests {
         }
         assert!(connected, "turning it on while running reaches a relay");
         node.shutdown().await;
+    }
+
+    /// Needs the internet: `cargo test -p nectarlink-core --lib -- --ignored home_relay`.
+    #[tokio::test]
+    #[ignore = "reaches the real relays"]
+    async fn a_phone_on_the_lan_checks_only_its_home_relay() {
+        let (phone_dir, pc_dir) = (tempfile::TempDir::new().unwrap(), tempfile::TempDir::new().unwrap());
+        let phone = away_phone(&phone_dir).await;
+        let pc = node(&pc_dir, false).await;
+        let all = relay_urls(&phone);
+        assert!(all > 1, "starts with every enabled relay");
+        let wait_for = |want: usize| {
+            let phone = &phone;
+            async move {
+                for _ in 0..120 {
+                    if relay_urls(phone) == want {
+                        return true;
+                    }
+                    tokio::time::sleep(Duration::from_millis(250)).await;
+                }
+                false
+            }
+        };
+        // A home relay first, then the PC on the LAN.
+        for _ in 0..60 {
+            if relays(&phone) > 0 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+        let home = phone.shared.endpoint.home_relay_status().get().first().map(|r| r.url().clone());
+        assert!(home.is_some(), "a home relay was picked");
+        let uri = pc.pairing_start_qr().await.unwrap();
+        phone.pairing_join(&uri.to_uri()).await.unwrap();
+
+        assert!(wait_for(1).await, "only the home relay is checked while the PC is on the LAN");
+        assert_eq!(phone.shared.relay_map.urls::<Vec<_>>().first(), home.as_ref());
+        assert!(relays(&phone) > 0, "the home relay stays connected");
+
+        pc.shutdown().await;
+        assert!(wait_for(all).await, "every relay again once the PC is gone");
+        phone.shutdown().await;
     }
 
     #[tokio::test]
