@@ -162,6 +162,20 @@ pub fn draft(key: &str) -> String {
         .unwrap_or_default()
 }
 
+/// What the open chat `thread` shows of `messages`, oldest first: what came
+/// before the conversation was deleted here stays hidden, also when a later
+/// notification brings the same messages back into the store.
+fn shown_chat_messages<'a>(
+    messages: &'a [ChatMessageRecord],
+    local: &messages_local::Local,
+    thread: &str,
+) -> Vec<&'a ChatMessageRecord> {
+    let mut shown: Vec<&ChatMessageRecord> =
+        messages.iter().filter(|m| !local.thread_hidden(thread, m.time_ms)).collect();
+    shown.sort_by(|a, b| a.time_ms.cmp(&b.time_ms).then_with(|| a.id.cmp(&b.id)));
+    shown
+}
+
 /// Shows `messages` read for `thread`, with the replies to it that didn't go out.
 fn set_chat_messages(s: &mut State, thread: &str, mut messages: Vec<ChatMessageRecord>) {
     messages.extend(s.failed_replies.iter().filter(|m| m.thread_id == thread).cloned());
@@ -520,11 +534,10 @@ pub fn view() -> View {
         };
 
         let messages = if current_is_chat {
-            let mut ordered = s.chat_messages.clone();
-            ordered.sort_by(|a, b| a.time_ms.cmp(&b.time_ms).then_with(|| a.id.cmp(&b.id)));
+            let open = open_id.unwrap_or_default();
             Value::Array(
-                ordered
-                    .iter()
+                shown_chat_messages(&s.chat_messages, &local, open)
+                    .into_iter()
                     .map(|m| chat_message_json(m, s.failed_replies.iter().any(|f| f.id == m.id)))
                     .collect(),
             )
@@ -875,10 +888,9 @@ pub fn delete_messages(device: DeviceId, thread: String, ids: Vec<String>) {
         if thread.starts_with("chat:") {
             let rows: Vec<i64> =
                 s.chat_messages.iter().filter(|m| ids.contains(&m.id.to_string())).map(|m| m.id).collect();
-            let newest = s
-                .chat_messages
-                .iter()
-                .max_by_key(|m| (m.time_ms, m.id))
+            let local = messages_local::read(device);
+            let newest = shown_chat_messages(&s.chat_messages, &local, &thread)
+                .last()
                 .is_some_and(|m| rows.contains(&m.id));
             Some((newest, Vec::new(), rows, date))
         } else {
@@ -2504,6 +2516,28 @@ mod tests {
         assert_eq!(chat_message_json(&record(-6, "x"), false)["status"], "pending");
         set_chat_messages(&mut s, "chat:b", Vec::new());
         assert!(s.chat_messages.is_empty(), "only in its own conversation");
+    }
+
+    #[test]
+    fn a_deleted_chat_stays_hidden_when_a_notification_brings_its_messages_back() {
+        let record = |id: i64, time_ms: i64| ChatMessageRecord {
+            id,
+            peer: DeviceId([1; 32]),
+            thread_id: "chat:a".into(),
+            sender: Some("Ana".into()),
+            text: format!("message {id}"),
+            time_ms,
+            self_sent: false,
+            avatar: None,
+        };
+        let mut local = crate::messages_local::Local::default();
+        local.delete_thread("chat:a", 200);
+        // The store has them again (stored anew, so with new row IDs) next to a new one.
+        let stored = [record(9, 300), record(7, 100), record(8, 200)];
+        let shown = shown_chat_messages(&stored, &local, "chat:a");
+        assert_eq!(shown.iter().map(|m| m.id).collect::<Vec<_>>(), [9], "only what came after");
+        let shown = shown_chat_messages(&stored, &crate::messages_local::Local::default(), "chat:a");
+        assert_eq!(shown.iter().map(|m| m.id).collect::<Vec<_>>(), [7, 8, 9], "oldest first otherwise");
     }
 
     #[test]
