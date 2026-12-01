@@ -4,14 +4,24 @@
 //! won't play falls back to Ping.
 
 use std::{
-    sync::atomic::{AtomicU32, AtomicU64, Ordering},
+    sync::{
+        Mutex, MutexGuard,
+        atomic::{AtomicU64, Ordering},
+    },
     time::Duration,
 };
 
 const MAX_RING: Duration = Duration::from_secs(60);
 const DEFAULT_SOUND: &str = "/System/Library/Sounds/Ping.aiff";
 static GENERATION: AtomicU64 = AtomicU64::new(0);
-static CURRENT_PID: AtomicU32 = AtomicU32::new(0);
+/// The `afplay` playing now: its ring's generation and its PID. Changed only
+/// under this lock, where a stop also moves the generation on, so a ring's
+/// worker never stores or clears another ring's player.
+static PLAYER: Mutex<Option<(u64, u32)>> = Mutex::new(None);
+
+fn player() -> MutexGuard<'static, Option<(u64, u32)>> {
+    PLAYER.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 pub fn start_ringing() {
     ring_for(MAX_RING);
@@ -28,15 +38,24 @@ pub fn ring_for(duration: Duration) {
             let sound = custom.clone().unwrap_or_else(|| DEFAULT_SOUND.into());
             let failed = match std::process::Command::new("afplay").arg(&sound).spawn() {
                 Ok(mut child) => {
-                    CURRENT_PID.store(child.id(), Ordering::SeqCst);
-                    // A stop that came before the line above found no player
-                    // to kill, and a long file would play to its end.
-                    if GENERATION.load(Ordering::SeqCst) != generation {
-                        let _ = child.kill();
+                    let pid = child.id();
+                    {
+                        let mut current = player();
+                        if GENERATION.load(Ordering::SeqCst) == generation {
+                            *current = Some((generation, pid));
+                        } else {
+                            // Stopped since: no stop will find this one.
+                            let _ = child.kill();
+                        }
                     }
                     // A stop kills the player; only a failure on its own counts.
                     let status = child.wait();
-                    CURRENT_PID.store(0, Ordering::SeqCst);
+                    {
+                        let mut current = player();
+                        if *current == Some((generation, pid)) {
+                            *current = None;
+                        }
+                    }
                     GENERATION.load(Ordering::SeqCst) == generation
                         && !status.is_ok_and(|status| status.success())
                 }
@@ -53,16 +72,26 @@ pub fn ring_for(duration: Duration) {
     // A long sound file still stops on time.
     let _ = std::thread::Builder::new().name("mac-ring-timeout".into()).spawn(move || {
         std::thread::sleep(duration);
-        if GENERATION.load(Ordering::SeqCst) == generation {
-            stop_ringing();
-        }
+        stop(Some(generation));
     });
 }
 
 pub fn stop_ringing() {
-    GENERATION.fetch_add(1, Ordering::SeqCst);
-    let pid = CURRENT_PID.swap(0, Ordering::SeqCst);
-    if pid != 0 {
+    stop(None);
+}
+
+/// Stops the ring sounding now, or only ring `generation` when given (a newer
+/// ring keeps playing), and kills its player, whichever ring it belongs to.
+fn stop(generation: Option<u64>) {
+    let pid = {
+        let mut current = player();
+        if generation.is_some_and(|g| GENERATION.load(Ordering::SeqCst) != g) {
+            return;
+        }
+        GENERATION.fetch_add(1, Ordering::SeqCst);
+        current.take().map(|(_, pid)| pid)
+    };
+    if let Some(pid) = pid {
         let _ = std::process::Command::new("kill").arg("-9").arg(pid.to_string()).output();
     }
 }
