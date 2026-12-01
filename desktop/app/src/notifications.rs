@@ -236,6 +236,11 @@ pub(crate) fn images_dir() -> std::path::PathBuf {
     core_host::host().data_dir.join("cache").join("images")
 }
 
+/// [`images_dir`], when the host has been started (unit tests run without one).
+pub(crate) fn try_images_dir() -> Option<std::path::PathBuf> {
+    core_host::try_host().map(|h| h.data_dir.join("cache").join("images"))
+}
+
 /// Saves the pictures an event's notifications carry; returns where each
 /// went by device and key, or `None` for a notification without one.
 fn save_images(event: &NodeEvent) -> Vec<((DeviceId, String), Option<std::path::PathBuf>)> {
