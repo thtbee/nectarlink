@@ -292,11 +292,12 @@ object InputServer {
         )
     }
 
-    internal class SmsDeleteRequest(val seq: Long, val thread: Long, val ids: SmsIds?)
+    internal class SmsDeleteRequest(val seq: Long, val thread: Long, val ids: SmsIds?, val before: Long?)
 
     /**
-     * `<seq> <thread>` (a whole conversation) or `<seq> <thread> <sms:1,mms:2>` (some of its
-     * messages), or null when it's anything else. A list that doesn't parse is nothing, not a
+     * `<seq> <thread>` (a whole conversation), `<seq> <thread> @<ms>` (a whole conversation, only
+     * what is dated up to then: the newest the PC showed) or `<seq> <thread> <sms:1,mms:2>` (some of
+     * its messages), or null when it's anything else. A list that doesn't parse is nothing, not a
      * whole conversation.
      */
     internal fun parseSmsDeleteRequest(rest: String): SmsDeleteRequest? {
@@ -304,8 +305,13 @@ object InputServer {
         if (parts.size !in 2..3) return null
         val seq = digitsToLong(parts[0]) ?: return null
         val thread = digitsToLong(parts[1])?.takeIf { it > 0 } ?: return null
-        val ids = parts.getOrNull(2)?.let { parseSmsIds(it)?.takeIf { ids -> !ids.isEmpty } ?: return null }
-        return SmsDeleteRequest(seq, thread, ids)
+        val last = parts.getOrNull(2) ?: return SmsDeleteRequest(seq, thread, null, null)
+        if (last.startsWith("@")) {
+            val before = digitsToLong(last.substring(1))?.takeIf { it > 0 } ?: return null
+            return SmsDeleteRequest(seq, thread, null, before)
+        }
+        val ids = parseSmsIds(last)?.takeIf { !it.isEmpty } ?: return null
+        return SmsDeleteRequest(seq, thread, ids, null)
     }
 
     /**
@@ -329,16 +335,28 @@ object InputServer {
     internal fun parseReadFlag(output: String): Int? =
         Regex("""\bread=(\d+)""").find(output)?.groupValues?.get(1)?.toIntOrNull()
 
-    /** The selection of a deletion: a whole conversation, or only the messages `ids` of it. */
-    private fun smsDeleteWhere(thread: Long, ids: List<Long>?): String =
-        if (ids == null) "thread_id=$thread" else "thread_id=$thread AND _id IN (${ids.joinToString(",")})"
+    /**
+     * The selection of a deletion in a store: a whole conversation, or only the messages `ids` of
+     * it. A whole conversation is bounded by [before] (ms) when given, which keeps the texts that
+     * came after the PC last showed it; the picture messages' dates are in seconds.
+     */
+    private fun smsDeleteWhere(store: String, thread: Long, ids: List<Long>?, before: Long?): String = when {
+        ids != null -> "thread_id=$thread AND _id IN (${ids.joinToString(",")})"
+        before != null -> "thread_id=$thread AND date<=${if (store == "mms") before / 1000 else before}"
+        else -> "thread_id=$thread"
+    }
 
     /**
      * The commands that delete a conversation (no [ids]), or only those of its messages: the same
      * allow, change and put back as [smsReadCommands]. Texts and picture messages are two stores;
      * the thread's number scopes every deletion to it.
      */
-    internal fun smsDeleteCommands(thread: Long, ids: SmsIds?, previousMode: String): List<Array<String>> {
+    internal fun smsDeleteCommands(
+        thread: Long,
+        ids: SmsIds?,
+        previousMode: String,
+        before: Long? = null,
+    ): List<Array<String>> {
         val stores = if (ids == null) {
             listOf("sms" to null, "mms" to null)
         } else {
@@ -346,20 +364,23 @@ object InputServer {
         }
         return listOf(arrayOf("appops", "set", "com.android.shell", "WRITE_SMS", "allow")) +
             stores.map { (store, list) ->
-                arrayOf("content", "delete", "--uri", "content://$store", "--where", smsDeleteWhere(thread, list))
+                arrayOf("content", "delete", "--uri", "content://$store", "--where", smsDeleteWhere(store, thread, list, before))
             } +
             listOf(arrayOf("appops", "set", "com.android.shell", "WRITE_SMS", previousMode))
     }
 
     /** What lists the messages a deletion should have removed (see [parseRowCount]), per store. */
-    internal fun smsDeleteChecks(thread: Long, ids: SmsIds?): List<Array<String>> {
+    internal fun smsDeleteChecks(thread: Long, ids: SmsIds?, before: Long? = null): List<Array<String>> {
         val stores = if (ids == null) {
             listOf("sms" to null, "mms" to null)
         } else {
             listOf("sms" to ids.sms, "mms" to ids.mms).filter { it.second!!.isNotEmpty() }
         }
         return stores.map { (store, list) ->
-            arrayOf("content", "query", "--uri", "content://$store", "--projection", "_id", "--where", smsDeleteWhere(thread, list))
+            arrayOf(
+                "content", "query", "--uri", "content://$store", "--projection", "_id",
+                "--where", smsDeleteWhere(store, thread, list, before),
+            )
         }
     }
 
@@ -1548,8 +1569,8 @@ object InputServer {
                 "R" -> if (display < 0) rest.trim().toLongOrNull()?.takeIf { it > 0 }?.let { markSmsRead(it) }
                 // `SU <seq> sms|mms <id>`: mark a received message unread.
                 "SU" -> if (display < 0) parseSmsUnreadRequest(rest)?.let { markSmsUnread(it.seq, it.mms, it.id) }
-                // `SD <seq> <thread> [<sms:1,mms:2...>]`: delete a conversation, or some of its messages.
-                "SD" -> if (display < 0) parseSmsDeleteRequest(rest)?.let { deleteSms(it.seq, it.thread, it.ids) }
+                // `SD <seq> <thread> [@<ms>|<sms:1,mms:2...>]`: delete a conversation (up to a date), or some of its messages.
+                "SD" -> if (display < 0) parseSmsDeleteRequest(rest)?.let { deleteSms(it.seq, it.thread, it.ids, it.before) }
                 "P" -> if (display < 0) setDisplayPower(rest.trim() != "0")
                 "B" -> if (display < 0) {
                     setClipboard(rest)
@@ -1837,10 +1858,10 @@ object InputServer {
          * Deletes a conversation (no [ids]) or some of its messages, and tells the app how it
          * went (`SW <seq> ok|fail`): ok only when nothing of it reads back.
          */
-        private fun deleteSms(seq: Long, thread: Long, ids: SmsIds?) {
+        private fun deleteSms(seq: Long, thread: Long, ids: SmsIds?, before: Long?) {
             Thread {
-                val ok = writeSms { previous -> smsDeleteCommands(thread, ids, previous) } &&
-                    smsDeleteChecks(thread, ids).all { capture(it)?.let(::parseRowCount) == 0 }
+                val ok = writeSms { previous -> smsDeleteCommands(thread, ids, previous, before) } &&
+                    smsDeleteChecks(thread, ids, before).all { capture(it)?.let(::parseRowCount) == 0 }
                 reply("SW $seq ${if (ok) "ok" else "fail"}")
             }.start()
         }

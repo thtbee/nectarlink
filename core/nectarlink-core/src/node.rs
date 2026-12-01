@@ -4444,10 +4444,18 @@ impl Node {
 
     /// Asks a paired phone to delete a conversation (`messages` empty) or just
     /// those messages from its own messages. Not undoable: only after the
-    /// user chose it. `Unsupported` from a phone that doesn't offer it.
-    pub async fn sms_delete(&self, peer: DeviceId, thread: String, messages: Vec<String>) -> Result<()> {
+    /// user chose it. For a whole conversation, `before` is the date (ms) of its
+    /// newest message the user saw: a text that came after isn't deleted.
+    /// `Unsupported` from a phone that doesn't offer it.
+    pub async fn sms_delete(
+        &self,
+        peer: DeviceId,
+        thread: String,
+        messages: Vec<String>,
+        before: Option<i64>,
+    ) -> Result<()> {
         let session = self.connected(&peer)?;
-        crate::sms::delete(&self.shared, &session, thread, messages).await
+        crate::sms::delete(&self.shared, &session, thread, messages, before).await
     }
 
     /// Sends a text or MMS through a paired phone on the SIM `sim` (an id

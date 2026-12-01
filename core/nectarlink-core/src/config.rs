@@ -534,8 +534,10 @@ pub trait Platform: Send + Sync + 'static {
 
     /// Deletes the conversation `thread`, or only the messages `messages`
     /// (ids from `sms_messages`) of it, from the phone's own messages (a PC
-    /// asked, after its user chose to; offered as `sms.delete`).
-    fn sms_delete(&self, _thread: &str, _messages: &[String]) -> Result<(), String> {
+    /// asked, after its user chose to; offered as `sms.delete`). `before` (ms),
+    /// for a whole conversation: only what's dated up to then, so a text that
+    /// arrived after the PC last looked stays.
+    fn sms_delete(&self, _thread: &str, _messages: &[String], _before: Option<i64>) -> Result<(), String> {
         Err("this device can't delete texts".into())
     }
 

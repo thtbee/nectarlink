@@ -20,6 +20,11 @@ use crate::{Error, Result, events::NodeEvent, node::Shared, session::Session};
 pub(crate) const TOGGLE: &str = "messages";
 /// Room left in a frame for the envelope around a list.
 const FRAME_MARGIN: usize = 4 * 1024;
+/// How long a PC waits for a phone to change its messages (`sms.mark_unread`, `sms.delete`).
+/// The phone gives its shell up to 30 s per write (`SMS_WRITE_MS`) and then reads the result
+/// back, so an answer can take longer than an ordinary request's: giving up before it would
+/// tell the user the phone isn't connected after it deleted.
+const CHANGE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(45);
 
 impl Shared {
     fn sms_target(&self, session: &Session) -> bool {
@@ -127,29 +132,31 @@ pub(crate) async fn mark_unread(
         return Err(Error::Protocol("invalid conversation".into()));
     }
     let env = Envelope::new(types::SMS_MARK_UNREAD, &body)?;
-    session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
+    session.request(env, CHANGE_TIMEOUT).await?.expect(types::OK)?;
     Ok(())
 }
 
 /// Asks a phone to delete a conversation (`messages` empty) or those of its
-/// messages from its own messages. Not undoable. `Unsupported` from a phone
+/// messages from its own messages. Not undoable. `before` (ms) keeps a whole
+/// conversation's newer texts: only what the PC showed is deleted. `Unsupported` from a phone
 /// that doesn't offer it.
 pub(crate) async fn delete(
     shared: &Shared,
     session: &Session,
     thread: String,
     messages: Vec<String>,
+    before: Option<i64>,
 ) -> Result<()> {
     allowed(shared, &session.peer)?;
     if !peer_offers(shared, session, sms::DELETE) {
         return Err(Error::Unsupported);
     }
-    let body = SmsDelete { thread, messages };
+    let body = SmsDelete { thread, messages, before };
     if !body.is_valid() {
         return Err(Error::Protocol("invalid conversation".into()));
     }
     let env = Envelope::new(types::SMS_DELETE, &body)?;
-    session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
+    session.request(env, CHANGE_TIMEOUT).await?.expect(types::OK)?;
     Ok(())
 }
 
@@ -341,7 +348,9 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
                 return Ok(Envelope::error(ErrorCode::BadMessage, "invalid conversation"));
             }
             blocking(Box::new(move || {
-                platform.sms_delete(&request.thread, &request.messages).map(|()| Envelope::empty(types::OK))
+                platform
+                    .sms_delete(&request.thread, &request.messages, request.before)
+                    .map(|()| Envelope::empty(types::OK))
             }))
             .await
         }
