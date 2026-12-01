@@ -52,8 +52,10 @@ mod mixer {
     /// (FxSound, Sonar, Voicemeeter, etc.) neither double desktop audio nor feed
     /// NectarLink's phone audio back to the phone (#281).
     ///
-    /// Skips NectarLink itself and its descendants (already excluded), and
-    /// deduplicates nested candidates so a subtree is never subtracted twice.
+    /// Skips NectarLink itself, its descendants (already excluded), and its
+    /// ancestors (subtracting a parent like `explorer.exe` or a shell/terminal
+    /// process tree would subtract NectarLink itself via process-tree loopback),
+    /// and deduplicates nested candidates so a subtree is never subtracted twice.
     /// Does not filter out PIDs that also appear in the default endpoint's
     /// session list: Windows Core Audio reports WASAPI loopback capture sessions
     /// (`AUDCLNT_STREAMFLAGS_LOOPBACK`, which routers like FxSound open on their
@@ -70,7 +72,8 @@ mod mixer {
             if pid == 0 || unique.contains(&pid) {
                 continue;
             }
-            if is_self_or_descendant(pid, self_pid, parents) {
+            if is_self_or_descendant(pid, self_pid, parents) || is_self_or_descendant(self_pid, pid, parents)
+            {
                 continue;
             }
             unique.push(pid);
@@ -206,10 +209,11 @@ mod tests {
         // explorer (100) launches both NectarLink (200 -> child 201) and FxSound (400 -> helper 401).
         let parents = HashMap::from([(200, 100), (201, 200), (400, 100), (401, 400)]);
 
-        // NectarLink self (200) and its child (201) are already excluded so skipped;
+        // NectarLink ancestor/parent (100), self (200), and child (201) are skipped
+        // so process-tree loopback never subtracts NectarLink itself;
         // duplicate PIDs (400) and PID 0 are skipped;
         // nested FxSound helper (401) deduplicates under FxSound (400).
-        let selected = select_subtraction_pids(200, &[200, 201, 400, 401, 400, 0], &parents);
+        let selected = select_subtraction_pids(200, &[100, 200, 201, 400, 401, 400, 0], &parents);
         assert_eq!(selected, vec![400]);
     }
 
@@ -1182,7 +1186,7 @@ mod imp {
     struct SessionWatcher {
         enumerator: Option<IMMDeviceEnumerator>,
         default_id: Option<String>,
-        managers: Vec<(String, windows::Win32::Media::Audio::IAudioSessionManager2)>,
+        managers: std::collections::HashMap<String, windows::Win32::Media::Audio::IAudioSessionManager2>,
         subtractors: std::collections::HashMap<u32, Subtractor>,
         failed_pids: std::collections::HashSet<u32>,
         mixer: super::mixer::QuantumMixer,
@@ -1200,7 +1204,7 @@ mod imp {
             let mut watcher = Self {
                 enumerator,
                 default_id: None,
-                managers: Vec::new(),
+                managers: std::collections::HashMap::new(),
                 subtractors: std::collections::HashMap::new(),
                 failed_pids: std::collections::HashSet::new(),
                 mixer: super::mixer::QuantumMixer::new(),
@@ -1229,15 +1233,18 @@ mod imp {
                     return;
                 };
                 let count = collection.GetCount().unwrap_or(0);
-                let mut managers = Vec::with_capacity(count as usize);
+                let mut active_ids = std::collections::HashSet::with_capacity(count as usize);
                 for i in 0..count {
                     let Ok(dev) = collection.Item(i) else { continue };
                     let Some(id) = device_id_string(&dev) else { continue };
-                    if let Ok(mgr) = dev.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None) {
-                        managers.push((id, mgr));
+                    active_ids.insert(id.clone());
+                    if !self.managers.contains_key(&id)
+                        && let Ok(mgr) = dev.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None)
+                    {
+                        self.managers.insert(id, mgr);
                     }
                 }
-                self.managers = managers;
+                self.managers.retain(|id, _| active_ids.contains(id));
             }
         }
 
