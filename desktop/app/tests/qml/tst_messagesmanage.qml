@@ -136,6 +136,7 @@ Item {
             compare(Messages.lastAsk("deleteThreads"), undefined)
             click(root.find(page, "confirmDelete"))
             compare(Messages.lastAsk("deleteThreads"), '["t5","t6"]')
+            compare(Messages.askedDevice, "phone")
             verify(!sheet.opened)
             compare(page.selectedThreads.length, 0)
         }
@@ -150,7 +151,8 @@ Item {
             const labels = page.messageEntries(page.selectedMessages, true).map(e => e.label)
             verify(labels.some(l => l.indexOf("unread") >= 0 && l.indexOf("conversation") < 0), labels.join("|"))
             click(root.find(page, "unreadSelectedMessages"))
-            verify(Messages.lastAsk("markOpenUnread") !== undefined)
+            compare(Messages.lastAsk("markOpenUnread"), "t1")
+            compare(Messages.askedDevice, "phone")
             compare(page.selectedMessages.length, 0)
         }
 
@@ -214,6 +216,43 @@ Item {
             verify(root.find(page, "deleteSheet").opened)
             click(root.find(page, "confirmDelete"))
             compare(Messages.lastAsk("deleteMessages"), '["m1","m7"]')
+            compare(Messages.askedDevice, "phone")
+            compare(Messages.askedThread, "t1")
+        }
+
+        // Conversation IDs repeat from phone to phone: what was asked about one
+        // phone is dropped when another is shown.
+        function test_another_phone_closes_the_menu_and_the_question() {
+            click(row(1), Qt.LeftButton, Qt.ControlModifier)
+            click(root.find(page, "deleteSelected"))
+            const sheet = root.find(page, "deleteSheet")
+            verify(sheet.opened)
+            page.deviceId = "tablet"
+            verify(!sheet.opened, "the question goes")
+            compare(page.pendingDelete.ids.length, 0)
+            page.confirmDelete()
+            compare(Messages.lastAsk("deleteThreads"), undefined, "nothing deleted on either phone")
+
+            click(row(2), Qt.RightButton)
+            const menu = root.find(page, "contextMenu")
+            verify(menu.opened)
+            page.deviceId = "phone"
+            verify(!menu.opened, "the menu goes")
+        }
+
+        // Asked about messages of one conversation, the question goes with it.
+        function test_another_conversation_closes_a_question_about_messages() {
+            Messages.messages = JSON.stringify(root.messageRows(4))
+            Messages.thread = "t1"
+            wait(100)
+            click(bubbleOf("m1"), Qt.RightButton)
+            page.menuChosen("delete")
+            const sheet = root.find(page, "deleteSheet")
+            verify(sheet.opened)
+            Messages.thread = "t2"
+            verify(!sheet.opened)
+            page.confirmDelete()
+            compare(Messages.lastAsk("deleteMessages"), undefined)
         }
 
         function test_right_click_on_a_message_opens_its_menu() {
@@ -235,7 +274,7 @@ Item {
             wait(100)
             click(bubbleOf("m1"), Qt.RightButton)
             page.menuChosen("unread")
-            verify(Messages.lastAsk("markOpenUnread") !== undefined)
+            compare(Messages.lastAsk("markOpenUnread"), "t1")
             root.find(page, "contextMenu").close()
         }
 

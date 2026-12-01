@@ -131,29 +131,49 @@ Item {
 
     // ---- What can be done with conversations and messages ----
     function markThreadsUnread(ids) {
-        Messages.markThreadsUnread(JSON.stringify(ids))
+        Messages.markThreadsUnread(deviceId, JSON.stringify(ids))
         threadSel.clear()
+    }
+    // Marks the open conversation unread, all of it, and leaves it.
+    function markOpenUnread() {
+        msgSel.clear()
+        Messages.markOpenUnread(deviceId, Messages.thread)
     }
     // The text of the selected messages, oldest first.
     function textOf(ids) {
         return messages.filter(m => ids.indexOf(m.id) >= 0 && m.body.length > 0).map(m => m.body).join("\n")
     }
-    // Deleting asks first.
-    property var pendingDelete: ({ kind: "threads", ids: [] })
+    // Deleting asks first. What is asked about is kept with the phone (and the
+    // conversation) it's on: IDs repeat from phone to phone.
+    property var pendingDelete: ({ kind: "threads", ids: [], device: "", thread: "" })
     function askDelete(kind, ids) {
-        pendingDelete = { kind: kind, ids: ids }
+        pendingDelete = { kind: kind, ids: ids, device: deviceId, thread: Messages.thread }
         deleteSheet.open()
     }
     function confirmDelete() {
         deleteSheet.close()
-        const ids = JSON.stringify(pendingDelete.ids)
-        if (pendingDelete.kind === "threads") {
-            Messages.deleteThreads(ids)
+        const pending = pendingDelete
+        pendingDelete = { kind: "threads", ids: [], device: "", thread: "" }
+        if (pending.device !== deviceId || pending.ids.length === 0)
+            return
+        const ids = JSON.stringify(pending.ids)
+        if (pending.kind === "threads") {
+            Messages.deleteThreads(pending.device, ids)
             threadSel.clear()
         } else {
-            Messages.deleteMessages(ids)
+            Messages.deleteMessages(pending.device, pending.thread, ids)
             msgSel.clear()
         }
+    }
+    // Another phone, or another conversation for what is about messages: the
+    // menu and the question about deleting no longer apply.
+    function dropPending(phoneChanged) {
+        if (menu.opened && (phoneChanged || menuKind !== "thread"))
+            menu.close()
+        if (deleteSheet.opened && (phoneChanged || pendingDelete.kind === "messages"))
+            deleteSheet.close()
+        if (phoneChanged || pendingDelete.kind === "messages")
+            pendingDelete = { kind: "threads", ids: [], device: "", thread: "" }
     }
 
     // The menus: what applies to the item under the pointer, or to the whole
@@ -218,7 +238,7 @@ Item {
         } else if (menuKind === "message") {
             if (key === "select") msgSel.toggle(ids[0])
             else if (key === "copy") Messages.copy(textOf(ids))
-            else if (key === "unread") { msgSel.clear(); Messages.markOpenUnread() }
+            else if (key === "unread") markOpenUnread()
             else if (key === "delete") askDelete("messages", ids)
         } else if (menuKind === "conversation") {
             if (key === "select") msgSel.start()
@@ -298,6 +318,7 @@ Item {
         function onComposeToChanged() { page.applyComposeTarget() }
         function onThreadChanged() {
             page.switchDraft()
+            page.dropPending(false)
             msgSel.clear()
             page.resetMessages()
             if (Messages.thread.length > 0) {
@@ -404,7 +425,7 @@ Item {
         toField.text = ""
         toField.forceActiveFocus()
     }
-    onDeviceIdChanged: { composing = false; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
+    onDeviceIdChanged: { dropPending(true); composing = false; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
 
     // What was typed in each conversation, so text written for one is never
     // sent to another and comes back when you return to it. Kept by the app,
@@ -905,10 +926,7 @@ Item {
                     enabled: msgSel.count > 0
                     iconPath: Icons.mail
                     label: msgSel.count > 1 ? qsTr("Mark %n messages as unread", "", msgSel.count) : qsTr("Mark as unread")
-                    onClicked: {
-                        msgSel.clear()
-                        Messages.markOpenUnread()
-                    }
+                    onClicked: page.markOpenUnread()
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter

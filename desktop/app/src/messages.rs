@@ -784,9 +784,22 @@ fn managed(device: DeviceId) {
     crate::badges::publish();
 }
 
-/// Marks conversations unread, until they're opened. Only on this PC.
-pub fn mark_threads_unread(ids: Vec<String>) {
-    let Some(device) = state(|s| s.device) else { return };
+/// Whether `device` is the phone shown. What the page asks is about the phone
+/// it showed then: conversation IDs repeat from phone to phone, so a request
+/// for another one is dropped.
+fn is_shown(device: DeviceId) -> bool {
+    let shown = state(|s| s.device == Some(device));
+    if !shown {
+        tracing::debug!("a request about conversations of a phone no longer shown");
+    }
+    shown
+}
+
+/// Marks `device`'s conversations unread, until they're opened. Only on this PC.
+pub fn mark_threads_unread(device: DeviceId, ids: Vec<String>) {
+    if !is_shown(device) {
+        return;
+    }
     messages_local::update(device, |l| {
         for id in &ids {
             l.mark_unread(id);
@@ -796,25 +809,23 @@ pub fn mark_threads_unread(ids: Vec<String>) {
     managed(device);
 }
 
-/// Marks the open conversation unread from here (all of it, as one unread
-/// text), and leaves it. Only on this PC.
-pub fn mark_open_unread() {
-    if let Some(thread) = state(|s| s.thread.clone()) {
-        mark_threads_unread(vec![thread]);
+/// Marks `thread` unread from here (all of it, as one unread text), and leaves
+/// it, when it's still the one open. Only on this PC.
+pub fn mark_open_unread(device: DeviceId, thread: String) {
+    if state(|s| s.thread.as_ref() == Some(&thread)) {
+        mark_threads_unread(device, vec![thread]);
     }
 }
 
-/// Deletes conversations from this PC. A text conversation stays on the phone
-/// and shows again, with only the newer texts, when one arrives; a chat read
-/// from notifications is removed from the PC's own store.
-pub fn delete_threads(ids: Vec<String>) {
-    let Some((device, dates)) = state(|s| {
-        let dates: Vec<(String, i64)> =
-            ids.iter().filter_map(|id| Some((id.clone(), thread_date(s, id)?))).collect();
-        Some((s.device?, dates))
-    }) else {
+/// Deletes `device`'s conversations from this PC. A text conversation stays on
+/// the phone and shows again, with only the newer texts, when one arrives; a
+/// chat read from notifications is removed from the PC's own store.
+pub fn delete_threads(device: DeviceId, ids: Vec<String>) {
+    if !is_shown(device) {
         return;
-    };
+    }
+    let dates: Vec<(String, i64)> =
+        state(|s| ids.iter().filter_map(|id| Some((id.clone(), thread_date(s, id)?))).collect());
     if let Some(node) = core_host::node() {
         for (id, _) in dates.iter().filter(|(id, _)| id.starts_with("chat:")) {
             node.delete_chat_thread(device, id);
@@ -833,14 +844,15 @@ pub fn delete_threads(ids: Vec<String>) {
     managed(device);
 }
 
-/// Deletes messages of the open conversation from this PC, by the IDs the page
-/// shows. Texts stay on the phone and stay hidden here, by ID and date; chat
-/// messages are hidden in the PC's own store, which keeps them from coming
-/// back with the next notification.
-pub fn delete_messages(ids: Vec<String>) {
-    let Some((device, thread, newest, texts, rows, date)) = state(|s| {
-        let device = s.device?;
-        let thread = s.thread.clone()?;
+/// Deletes messages of `thread`, open on `device`, from this PC, by the IDs the
+/// page shows. Texts stay on the phone and stay hidden here, by ID and date;
+/// chat messages are hidden in the PC's own store, which keeps them from
+/// coming back with the next notification.
+pub fn delete_messages(device: DeviceId, thread: String, ids: Vec<String>) {
+    let Some((newest, texts, rows, date)) = state(|s| {
+        if s.device != Some(device) || s.thread.as_ref() != Some(&thread) {
+            return None;
+        }
         let date = thread_date(s, &thread)?;
         if thread.starts_with("chat:") {
             let rows: Vec<i64> =
@@ -850,7 +862,7 @@ pub fn delete_messages(ids: Vec<String>) {
                 .iter()
                 .max_by_key(|m| (m.time_ms, m.id))
                 .is_some_and(|m| rows.contains(&m.id));
-            Some((device, thread, newest, Vec::new(), rows, date))
+            Some((newest, Vec::new(), rows, date))
         } else {
             let local = messages_local::read(device);
             let newest = s
@@ -860,7 +872,7 @@ pub fn delete_messages(ids: Vec<String>) {
                 .is_some_and(|m| ids.contains(&m.id));
             let texts: Vec<(String, i64)> =
                 s.messages.iter().filter(|m| ids.contains(&m.id)).map(|m| (m.id.clone(), m.date)).collect();
-            Some((device, thread, newest, texts, Vec::new(), date))
+            Some((newest, texts, Vec::new(), date))
         }
     }) else {
         tracing::debug!("messages to delete aren't in the conversation open");
@@ -2512,6 +2524,32 @@ mod tests {
         assert_eq!(unread_after(4, 100, [300, 90, 80, 70]), 1);
         assert_eq!(unread_after(4, 100, [300, 200, 150, 120, 110]), 4, "never more than the phone says");
         assert_eq!(unread_after(2, 100, []), 0);
+    }
+
+    /// What the page asks about a phone no longer shown, or a conversation no
+    /// longer open, is dropped: IDs repeat from phone to phone.
+    #[test]
+    fn a_request_for_another_phone_changes_nothing() {
+        let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+        let shown = DeviceId([10; 32]);
+        let before = DeviceId([11; 32]);
+        let threads = ["1", "2"].map(|id| sms_thread(id, "Person", "+15550", "hello", 100));
+        state(|s| {
+            *s = State {
+                device: Some(shown),
+                threads: threads.to_vec(),
+                thread: Some("1".into()),
+                ..State::default()
+            };
+        });
+        delete_threads(before, vec!["1".into()]);
+        mark_threads_unread(before, vec!["2".into()]);
+        delete_messages(before, "1".into(), vec!["sms:1".into()]);
+        delete_messages(shown, "2".into(), vec!["sms:1".into()]);
+        assert_eq!(messages_local::read(before), messages_local::Local::default());
+        assert_eq!(messages_local::read(shown), messages_local::Local::default());
+        assert_eq!(state(|s| s.thread.clone()).as_deref(), Some("1"), "still open");
+        state(|s| *s = State::default());
     }
 
     #[test]
