@@ -141,8 +141,13 @@ u64 time      // capture time in microseconds, big-endian (only differences mean
 ```
 
 - **config**: the stream's format, CBOR `{ codec: "h264" | "h265", width: uint,
-  height: uint, ? session: uint, ? app_name: text }`. First, and again whenever
-  it changes (the phone turned).
+  height: uint, ? session: uint, ? app_name: text, ? display: uint }`. First, and
+  again whenever it changes (the phone turned). A PC sharing its screen puts in
+  `display`, the screen it shows (an `id` from `mirror.displays`): after the
+  phone asks for another screen, it drops frames whose format names a
+  different one, even if that format came after it asked. Without `display`
+  (an older PC) the phone takes the first format sent after it asked. Older
+  phones ignore it.
 - **frame**: one H.264 or H.265 access unit (Annex B) that depends on earlier ones.
 - **keyframe**: an access unit that starts fresh (an IDR/IRAP picture), with
   the codec's parameter sets before it (SPS/PPS for H.264; VPS/SPS/PPS for H.265).

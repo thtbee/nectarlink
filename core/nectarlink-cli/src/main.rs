@@ -5498,7 +5498,9 @@ fn stream_screen(
     pending: &std::sync::Mutex<Option<(u32, u32)>>,
 ) {
     use nectarlink_core::{MirrorSend, PacketKind};
-    let config = nectarlink_core::MirrorConfig { codec: "h264".into(), width, height, session }.to_cbor();
+    let config =
+        nectarlink_core::MirrorConfig { codec: "h264".into(), width, height, session, display: None }
+            .to_cbor();
     if mirror.send(PacketKind::Config, 0, config) == MirrorSend::Closed {
         return;
     }
@@ -5513,8 +5515,14 @@ fn stream_screen(
         }
         let time = started.elapsed().as_micros() as u64;
         if let Some((w, h)) = pending.lock().unwrap().take() {
-            let cfg = nectarlink_core::MirrorConfig { codec: "h264".into(), width: w, height: h, session }
-                .to_cbor();
+            let cfg = nectarlink_core::MirrorConfig {
+                codec: "h264".into(),
+                width: w,
+                height: h,
+                session,
+                display: None,
+            }
+            .to_cbor();
             if mirror.send(PacketKind::Config, time, cfg) == MirrorSend::Closed {
                 break;
             }

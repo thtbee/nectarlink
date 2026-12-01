@@ -2037,6 +2037,12 @@ pub struct MirrorConfig {
     /// Which mirroring this stream is (see [`MirrorStart::session`]).
     #[serde(default)]
     pub session: u32,
+    /// A PC sharing its screen: which of its screens this stream shows
+    /// (`MirrorDisplay::id`), so a phone that swiped on past it can tell its
+    /// frames from the next one's. Older PCs leave it out; older phones
+    /// ignore it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display: Option<u32>,
 }
 
 impl MirrorConfig {
@@ -7779,6 +7785,36 @@ name"
         let env = crate::Envelope::new(types::AUDIO_PCM, &frame).unwrap();
         let decoded: AudioPcmFrame = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(decoded, frame);
+    }
+
+    #[test]
+    fn mirror_config_display_is_optional_both_ways() {
+        let config =
+            MirrorConfig { codec: "h264".into(), width: 1920, height: 1080, session: 0, display: Some(2) };
+        assert_eq!(MirrorConfig::from_cbor(&config.to_cbor()).unwrap(), config);
+        // An older PC's format names no screen.
+        #[derive(Serialize)]
+        struct Old {
+            codec: String,
+            width: u32,
+            height: u32,
+            session: u32,
+        }
+        let mut old = Vec::new();
+        ciborium::into_writer(&Old { codec: "h264".into(), width: 1280, height: 720, session: 0 }, &mut old)
+            .unwrap();
+        assert_eq!(MirrorConfig::from_cbor(&old).unwrap().display, None);
+        // And leaving it out writes nothing for it, as before.
+        let none = MirrorConfig { display: None, ..config };
+        assert_eq!(none.to_cbor(), {
+            let mut v = Vec::new();
+            ciborium::into_writer(
+                &Old { codec: "h264".into(), width: 1920, height: 1080, session: 0 },
+                &mut v,
+            )
+            .unwrap();
+            v
+        });
     }
 
     #[test]

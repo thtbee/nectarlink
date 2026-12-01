@@ -1790,7 +1790,13 @@ async fn a_video_stream_outlasts_its_reports() {
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
-    let config = nectarlink_core::MirrorConfig { codec: "h264".into(), width: 1280, height: 720, session: 0 };
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 1280,
+        height: 720,
+        session: 0,
+        display: None,
+    };
     let sender = stream.clone();
     tokio::task::spawn_blocking(move || {
         assert_eq!(sender.send(PacketKind::Config, 0, config.to_cbor()), MirrorSend::Queued);
@@ -3074,8 +3080,13 @@ async fn the_phone_screen_streams_to_the_pc() {
 
     // The user agreed: the phone streams.
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
-    let config =
-        nectarlink_core::MirrorConfig { codec: "h264".into(), width: 1080, height: 2400, session: 0 };
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 1080,
+        height: 2400,
+        session: 0,
+        display: None,
+    };
     let sender = stream.clone();
     let sent = tokio::task::spawn_blocking(move || {
         [
@@ -3354,7 +3365,13 @@ async fn phone_apps_open_in_windows_of_their_own() {
     assert!(pc.node.mirror_start(phone_id, app(0)).await.is_err());
     with_timeout("start", pc.node.mirror_start(phone_id, app(7))).await.unwrap();
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
-    let config = nectarlink_core::MirrorConfig { codec: "h264".into(), width: 720, height: 1280, session: 7 };
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 720,
+        height: 1280,
+        session: 7,
+        display: None,
+    };
     let sender = stream.clone();
     let sent = tokio::task::spawn_blocking(move || {
         [
@@ -3402,7 +3419,13 @@ async fn phone_apps_open_in_windows_of_their_own() {
     // with no more pictures to send.
     with_timeout("start again", pc.node.mirror_start(phone_id, app(8))).await.unwrap();
     let stream = Arc::new(with_timeout("open again", phone.node.mirror_open(pc_id)).await.unwrap());
-    let config = nectarlink_core::MirrorConfig { codec: "h264".into(), width: 720, height: 1280, session: 8 };
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 720,
+        height: 1280,
+        session: 8,
+        display: None,
+    };
     let sender = stream.clone();
     tokio::task::spawn_blocking(move || sender.send(PacketKind::Config, 0, config.to_cbor())).await.unwrap();
     wait_for(&mut pc, "showing 8", |e| {
@@ -3419,7 +3442,13 @@ async fn phone_apps_open_in_windows_of_their_own() {
     // the window ends (#760).
     with_timeout("start a third", pc.node.mirror_start(phone_id, app(9))).await.unwrap();
     let stream = Arc::new(with_timeout("open a third", phone.node.mirror_open(pc_id)).await.unwrap());
-    let config = nectarlink_core::MirrorConfig { codec: "h264".into(), width: 720, height: 1280, session: 9 };
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 720,
+        height: 1280,
+        session: 9,
+        display: None,
+    };
     let sender = stream.clone();
     tokio::task::spawn_blocking(move || sender.send(PacketKind::Config, 0, config.to_cbor())).await.unwrap();
     wait_for(&mut pc, "showing 9", |e| {
@@ -6152,7 +6181,8 @@ async fn timeline_records_files_clips_links_photos_recordings_and_sessions_witho
 
     // 6. Screen mirroring session & webcam session (start/end recorded as one line with duration).
     let mstream = phone.node.mirror_open(pc_id).await.unwrap();
-    let mcfg = MirrorConfig { codec: "h264".into(), width: 1080, height: 2400, session: 0 }.to_cbor();
+    let mcfg =
+        MirrorConfig { codec: "h264".into(), width: 1080, height: 2400, session: 0, display: None }.to_cbor();
     let _ = tokio::task::block_in_place(|| mstream.send(PacketKind::Config, 0, mcfg));
     wait_for(&mut pc, "mirroring started", |e| match e {
         NodeEvent::Mirroring { device, on: true, .. } if *device == phone_id => Some(()),
@@ -8049,8 +8079,13 @@ async fn usb_transport_carries_features_when_wifi_unavailable() {
     };
     with_timeout("start mirror over USB", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open mirror over USB", phone.node.mirror_open(pc_id)).await.unwrap());
-    let mirror_cfg =
-        nectarlink_core::MirrorConfig { codec: "h264".into(), width: 1080, height: 2400, session: 0 };
+    let mirror_cfg = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 1080,
+        height: 2400,
+        session: 0,
+        display: None,
+    };
     let sender = stream.clone();
     let sent = tokio::task::spawn_blocking(move || {
         [
@@ -8190,7 +8225,13 @@ async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
     assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280"]);
 
     let stream = Arc::new(with_timeout("pc mirror_open", pc.node.mirror_open(phone_id)).await.unwrap());
-    let cfg = MirrorConfig { codec: "h264".into(), width: 1280, height: 720, session: MIRROR_SCREEN };
+    let cfg = MirrorConfig {
+        codec: "h264".into(),
+        width: 1280,
+        height: 720,
+        session: MIRROR_SCREEN,
+        display: None,
+    };
     let sender = stream.clone();
     let sent = tokio::task::spawn_blocking(move || {
         [

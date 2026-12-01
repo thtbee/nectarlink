@@ -461,8 +461,9 @@ Brazilian Portuguese and Indonesian.
   next screen slides in beside it, and a small bar at the top shows which screen you're on. One
   finger still points and two fingers still scroll, zoom and right-click; a quick tap with three
   fingers no longer right-clicks. The **Screen** button works as before, and in touchpad mode
-  three fingers stay with Windows. Like the Screen button, it's Windows only for now. Thanks to
-  [@vladikchi](https://github.com/vladikchi) for the idea.
+  three fingers stay with Windows. Two quick swipes in a row go straight to the screen they end
+  on, without a glimpse of the one passed. Like the Screen button, it's Windows only for now.
+  Thanks to [@vladikchi](https://github.com/vladikchi) for the idea.
 - **Pinch to zoom on the PC's screen.** In Control PC › Screen, two fingers zoom in up
   to 5x and move around while zoomed, and a tap still lands where you see it. Two fingers
   moving together still scroll, and a double tap shows the whole screen again

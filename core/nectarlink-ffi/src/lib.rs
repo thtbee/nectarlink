@@ -805,6 +805,8 @@ pub enum Event {
         codec: String,
         width: u32,
         height: u32,
+        /// Which of the PC's screens it shows (`PcDisplay::id`), when the PC says.
+        display: Option<u32>,
     },
     /// An encoded video frame arrived from a paired PC's screen stream.
     PcMirrorFrame {
@@ -1306,13 +1308,13 @@ impl MirrorStream {
 /// screen (session 0) or an app window.
 #[uniffi::export]
 pub fn mirror_config(width: u32, height: u32, session: u32) -> Vec<u8> {
-    core::MirrorConfig { codec: "h264".into(), width, height, session }.to_cbor()
+    core::MirrorConfig { codec: "h264".into(), width, height, session, display: None }.to_cbor()
 }
 
 /// The bytes of a config packet for a stream of `codec` (`"h264"`, `"h265"`, or `"av1"`).
 #[uniffi::export]
 pub fn mirror_config_codec(codec: String, width: u32, height: u32, session: u32) -> Vec<u8> {
-    core::MirrorConfig { codec, width, height, session }.to_cbor()
+    core::MirrorConfig { codec, width, height, session, display: None }.to_cbor()
 }
 
 /// What a PC asked to mirror, and how (docs/protocol/mirror.md).
@@ -3194,6 +3196,7 @@ impl core::MirrorSink for FfiMirrorSink {
             codec: config.codec,
             width: config.width,
             height: config.height,
+            display: config.display,
         });
     }
 
