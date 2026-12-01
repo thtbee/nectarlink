@@ -112,6 +112,45 @@ impl RecordingFormat {
     }
 }
 
+/// How the toolbar of mirroring and app windows lays out its buttons (#729).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum MirrorToolbarLayout {
+    /// Every button in a row along the top or bottom.
+    #[default]
+    Top,
+    /// The buttons down the window's left or right edge.
+    Side,
+    /// The most used buttons, and the rest behind More.
+    Compact,
+}
+
+impl MirrorToolbarLayout {
+    /// The name QML and the settings file use.
+    pub fn name(self) -> &'static str {
+        match self {
+            MirrorToolbarLayout::Top => "top",
+            MirrorToolbarLayout::Side => "side",
+            MirrorToolbarLayout::Compact => "compact",
+        }
+    }
+
+    /// A layout by name; anything unknown is the top bar, as before there was a choice.
+    pub fn parse(name: &str) -> MirrorToolbarLayout {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "side" => MirrorToolbarLayout::Side,
+            "compact" => MirrorToolbarLayout::Compact,
+            _ => MirrorToolbarLayout::Top,
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for MirrorToolbarLayout {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Ok(MirrorToolbarLayout::parse(&String::deserialize(deserializer).unwrap_or_default()))
+    }
+}
+
 pub const DEFAULT_LOCAL_API_PORT: u16 = 53320;
 pub const DEFAULT_WINDOW_WIDTH: u32 = 1120;
 pub const DEFAULT_WINDOW_HEIGHT: u32 = 740;
@@ -169,6 +208,116 @@ fn default_tray_one_colour() -> bool {
     cfg!(target_os = "macos")
 }
 
+/// Declares a tray action setting: its choices as saved in settings.json (the first
+/// is the default, which keeps how the tray behaved before #657), a parser that
+/// falls back to the default, and the live value the tray reads.
+macro_rules! tray_action {
+    ($(#[$doc:meta])* $name:ident, $cell:ident, $get:ident, $set:ident, $default:ident, $normalize:ident,
+     [$($variant:ident = $key:literal),+ $(,)?]) => {
+        $(#[$doc])*
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u8)]
+        pub enum $name {
+            $($variant),+
+        }
+
+        impl $name {
+            const ALL: &[Self] = &[$(Self::$variant),+];
+
+            fn key(self) -> &'static str {
+                match self {
+                    $(Self::$variant => $key),+
+                }
+            }
+
+            fn parse(value: &str) -> Self {
+                let value = value.trim();
+                Self::ALL.iter().copied().find(|a| a.key().eq_ignore_ascii_case(value)).unwrap_or(Self::ALL[0])
+            }
+        }
+
+        static $cell: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+        fn $default() -> String {
+            $name::ALL[0].key().to_owned()
+        }
+
+        pub fn $normalize(value: &str) -> String {
+            $name::parse(value).key().to_owned()
+        }
+
+        pub fn $get() -> $name {
+            let raw = $cell.load(std::sync::atomic::Ordering::Relaxed);
+            $name::ALL.get(usize::from(raw)).copied().unwrap_or($name::ALL[0])
+        }
+
+        fn $set(value: &str) -> $name {
+            let action = $name::parse(value);
+            $cell.store(action as u8, std::sync::atomic::Ordering::Relaxed);
+            action
+        }
+    };
+}
+
+tray_action!(
+    /// What a left-click on the tray icon does.
+    TrayLeftAction,
+    TRAY_LEFT_CLICK,
+    tray_left_click,
+    store_tray_left_click,
+    default_tray_left_click,
+    normalize_tray_left_click,
+    [Open = "open", Flyout = "flyout"]
+);
+tray_action!(
+    /// What a middle-click on the tray icon does.
+    TrayMiddleAction,
+    TRAY_MIDDLE_CLICK,
+    tray_middle_click,
+    store_tray_middle_click,
+    default_tray_middle_click,
+    normalize_tray_middle_click,
+    [None = "none", PlayPause = "play_pause", Flyout = "flyout"]
+);
+tray_action!(
+    /// What scrolling over the tray icon does.
+    TrayWheelAction,
+    TRAY_WHEEL,
+    tray_wheel,
+    store_tray_wheel,
+    default_tray_wheel,
+    normalize_tray_wheel,
+    [None = "none", Volume = "volume"]
+);
+tray_action!(
+    /// What resting the pointer on the tray icon does.
+    TrayHoverAction,
+    TRAY_HOVER,
+    tray_hover,
+    store_tray_hover,
+    default_tray_hover,
+    normalize_tray_hover,
+    [Off = "off", Flyout = "flyout"]
+);
+
+pub fn set_tray_left_click(action: &str) {
+    store_tray_left_click(action);
+}
+
+pub fn set_tray_middle_click(action: &str) {
+    store_tray_middle_click(action);
+}
+
+pub fn set_tray_wheel(action: &str) {
+    let on = store_tray_wheel(action) == TrayWheelAction::Volume;
+    crate::win::tray::set_wheel_enabled(on);
+}
+
+pub fn set_tray_hover(action: &str) {
+    let on = store_tray_hover(action) == TrayHoverAction::Flyout;
+    crate::win::tray::set_hover_flyout(on);
+}
+
 fn default_webcam_camera() -> String {
     "back".to_owned()
 }
@@ -193,6 +342,8 @@ static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static USB_DEBUGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static SYNC_WIFI_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static OPEN_SHARED_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The folder the user chose for received files (`None` = `Downloads\Nectarlink`).
+static RECEIVED_FOLDER: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 
 static FOLDER_SYNC_RULES: std::sync::OnceLock<std::sync::Mutex<Vec<crate::folder_sync::FolderSyncRule>>> =
     std::sync::OnceLock::new();
@@ -286,6 +437,48 @@ pub fn open_shared_files() -> bool {
 
 pub fn set_open_shared_files(on: bool) {
     OPEN_SHARED_FILES.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The folder the user chose for received files, if they chose one.
+pub fn received_folder() -> Option<PathBuf> {
+    RECEIVED_FOLDER.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub fn set_received_folder(folder: Option<PathBuf>) {
+    *RECEIVED_FOLDER.lock().unwrap_or_else(|e| e.into_inner()) = folder.filter(|p| !p.as_os_str().is_empty());
+}
+
+/// Whether files can be saved in `dir`: it's a folder that's there, and a
+/// file can be made in it.
+pub fn folder_is_writable(dir: &Path) -> bool {
+    if !dir.is_dir() {
+        return false;
+    }
+    let probe = dir.join(format!(".nectarlink-write-check-{}", std::process::id()));
+    match fs::OpenOptions::new().write(true).create_new(true).open(&probe) {
+        Ok(file) => {
+            drop(file);
+            let _ = fs::remove_file(&probe);
+            true
+        }
+        // Left behind by a check that was cut short: the folder takes files.
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            let _ = fs::remove_file(&probe);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
+/// Where received files go: the folder the user chose while it's there and
+/// can be written to, else `default`. The flag is true when a chosen folder
+/// was passed over.
+pub fn pick_received_folder(chosen: Option<&Path>, default: PathBuf) -> (PathBuf, bool) {
+    match chosen.filter(|p| !p.as_os_str().is_empty()) {
+        Some(dir) if folder_is_writable(dir) => (dir.to_path_buf(), false),
+        Some(_) => (default, true),
+        None => (default, false),
+    }
 }
 
 #[allow(dead_code)]
@@ -655,6 +848,18 @@ pub struct Settings {
     /// predates it, which holds `trayOneColour: false` only because every field is saved.
     #[serde(default)]
     pub tray_icon_default_applied: bool,
+    /// What left-clicking the tray icon does: "open" (default) or "flyout".
+    #[serde(default = "default_tray_left_click", alias = "tray_left_click")]
+    pub tray_left_click: String,
+    /// What middle-clicking the tray icon does: "none" (default), "play_pause", or "flyout".
+    #[serde(default = "default_tray_middle_click", alias = "tray_middle_click")]
+    pub tray_middle_click: String,
+    /// What scrolling the mouse wheel over the tray icon does: "none" (default) or "volume".
+    #[serde(default = "default_tray_wheel", alias = "tray_wheel")]
+    pub tray_wheel: String,
+    /// What hovering over the tray icon does: "off" (default) or "flyout".
+    #[serde(default = "default_tray_hover", alias = "tray_hover")]
+    pub tray_hover: String,
     /// Log more: the USB cable, the connection and the call's sound, for chasing a problem.
     #[serde(default, alias = "detailed_log")]
     pub detailed_log: bool,
@@ -710,6 +915,9 @@ pub struct Settings {
     /// picture, instead of floating over it (#549).
     #[serde(default)]
     pub mirror_toolbar_outside: bool,
+    /// That toolbar as a row, a side bar, or a compact row with More (#729).
+    #[serde(default)]
+    pub mirror_toolbar_layout: MirrorToolbarLayout,
     /// No pop-ups for phone notifications while this PC is locked.
     #[serde(default, alias = "quiet_when_locked")]
     pub quiet_when_locked: bool,
@@ -839,6 +1047,9 @@ pub struct Settings {
     /// arrives. Off by default: it's saved in Downloads\Nectarlink either way.
     #[serde(default, alias = "open_shared_files")]
     pub open_shared_files: bool,
+    /// Where files received from devices are saved (`None` = `Downloads\Nectarlink`).
+    #[serde(skip_serializing_if = "Option::is_none", alias = "received_folder")]
+    pub received_folder: Option<PathBuf>,
     /// Folder sync and photo backup wait while the phone is only reachable
     /// through the relay, which may be using its mobile data.
     #[serde(default, alias = "sync_wifi_only")]
@@ -1036,6 +1247,10 @@ impl Default for Settings {
             close_to_tray: default_close_to_tray(),
             tray_one_colour: default_tray_one_colour(),
             tray_icon_default_applied: true,
+            tray_left_click: default_tray_left_click(),
+            tray_middle_click: default_tray_middle_click(),
+            tray_wheel: default_tray_wheel(),
+            tray_hover: default_tray_hover(),
             detailed_log: false,
             auto_clipboard: true,
             clipboard_history: true,
@@ -1054,6 +1269,7 @@ impl Default for Settings {
             mirror_toolbar_bottom: false,
             mirror_toolbar_left: false,
             mirror_toolbar_outside: false,
+            mirror_toolbar_layout: MirrorToolbarLayout::Top,
             quiet_when_locked: false,
             hold_when_locked: false,
             send_to_menu: true,
@@ -1093,6 +1309,7 @@ impl Default for Settings {
             agent_read_only: false,
             clipboard_auto_copy_received_files: true,
             open_shared_files: false,
+            received_folder: None,
             sync_wifi_only: false,
             sync_passwords: false,
             keep_popups_paused: false,
@@ -1155,6 +1372,10 @@ impl Settings {
         if !UI_SCALES.contains(&self.ui_scale) {
             self.ui_scale = default_ui_scale();
         }
+        self.tray_left_click = normalize_tray_left_click(&self.tray_left_click);
+        self.tray_middle_click = normalize_tray_middle_click(&self.tray_middle_click);
+        self.tray_wheel = normalize_tray_wheel(&self.tray_wheel);
+        self.tray_hover = normalize_tray_hover(&self.tray_hover);
         self.webcam_camera = normalize_webcam_camera(&self.webcam_camera);
         self.walkthrough_step = self.walkthrough_step.min(6);
         self.window_screen = self.window_screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
@@ -1182,8 +1403,13 @@ impl Settings {
     pub fn apply_runtime(&self) {
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
         crate::win::tray::set_one_colour(self.tray_one_colour);
+        set_tray_left_click(&self.tray_left_click);
+        set_tray_middle_click(&self.tray_middle_click);
+        set_tray_wheel(&self.tray_wheel);
+        set_tray_hover(&self.tray_hover);
         set_clipboard_auto_copy_received_files(self.clipboard_auto_copy_received_files);
         set_open_shared_files(self.open_shared_files);
+        set_received_folder(self.received_folder.clone());
         set_sync_wifi_only(self.sync_wifi_only);
         set_sync_passwords(self.sync_passwords);
         set_keep_popups_paused(self.keep_popups_paused);
@@ -1357,6 +1583,23 @@ mod tests {
     }
 
     #[test]
+    fn the_mirror_toolbar_keeps_its_row_unless_another_layout_was_picked() {
+        assert_eq!(Settings::default().mirror_toolbar_layout, MirrorToolbarLayout::Top);
+        for layout in [MirrorToolbarLayout::Top, MirrorToolbarLayout::Side, MirrorToolbarLayout::Compact] {
+            assert_eq!(MirrorToolbarLayout::parse(layout.name()), layout);
+        }
+        assert_eq!(MirrorToolbarLayout::parse(" Side"), MirrorToolbarLayout::Side);
+        assert_eq!(MirrorToolbarLayout::parse("sidebar"), MirrorToolbarLayout::Top);
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mirrorToolbarOutside": true }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).mirror_toolbar_layout, MirrorToolbarLayout::Top);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mirrorToolbarLayout": "compact" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).mirror_toolbar_layout, MirrorToolbarLayout::Compact);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mirrorToolbarLayout": 3 }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).mirror_toolbar_layout, MirrorToolbarLayout::Top);
+    }
+
+    #[test]
     fn an_update_asks_for_a_star_unless_it_was_answered() {
         let mut new = Settings::default();
         assert!(new.ask_for_star_after_update());
@@ -1426,6 +1669,10 @@ mod tests {
             close_to_tray: false,
             tray_one_colour: true,
             tray_icon_default_applied: true,
+            tray_left_click: "flyout".into(),
+            tray_middle_click: "play_pause".into(),
+            tray_wheel: "volume".into(),
+            tray_hover: "flyout".into(),
             detailed_log: true,
             auto_clipboard: false,
             clipboard_history: false,
@@ -1444,6 +1691,7 @@ mod tests {
             mirror_toolbar_bottom: true,
             mirror_toolbar_left: true,
             mirror_toolbar_outside: true,
+            mirror_toolbar_layout: MirrorToolbarLayout::Side,
             quiet_when_locked: true,
             hold_when_locked: true,
             send_to_menu: false,
@@ -1486,6 +1734,7 @@ mod tests {
             agent_read_only: true,
             clipboard_auto_copy_received_files: false,
             open_shared_files: true,
+            received_folder: Some(PathBuf::from(r"D:\Phone")),
             sync_wifi_only: true,
             sync_passwords: true,
             keep_popups_paused: true,
@@ -1911,5 +2160,100 @@ mod tests {
         assert_eq!(partial.window_screen.as_deref(), Some("DP-2"));
         assert_eq!(partial.window_x, None);
         assert_eq!(partial.window_y, None);
+    }
+
+    #[test]
+    fn tray_action_defaults_keep_existing_behavior() {
+        let dir = tempfile::tempdir().unwrap();
+        // Legacy settings file without any tray action keys.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        let loaded = Settings::load(dir.path());
+        assert_eq!(loaded.tray_left_click, "open");
+        assert_eq!(loaded.tray_middle_click, "none");
+        assert_eq!(loaded.tray_wheel, "none");
+        assert_eq!(loaded.tray_hover, "off");
+
+        // Unknown values sanitize back to the safe defaults.
+        fs::write(
+            dir.path().join(FILE_NAME),
+            r#"{ "trayLeftClick": "bogus", "trayMiddleClick": "bogus", "trayWheel": "bogus", "trayHover": "bogus" }"#,
+        )
+        .unwrap();
+        let sanitized = Settings::load(dir.path());
+        assert_eq!(sanitized.tray_left_click, "open");
+        assert_eq!(sanitized.tray_middle_click, "none");
+        assert_eq!(sanitized.tray_wheel, "none");
+        assert_eq!(sanitized.tray_hover, "off");
+
+        // Valid values round-trip cleanly.
+        let custom = Settings {
+            tray_left_click: "flyout".into(),
+            tray_middle_click: "play_pause".into(),
+            tray_wheel: "volume".into(),
+            tray_hover: "flyout".into(),
+            ..Default::default()
+        };
+        custom.save(dir.path()).unwrap();
+        let reloaded = Settings::load(dir.path());
+        assert_eq!(reloaded.tray_left_click, "flyout");
+        assert_eq!(reloaded.tray_middle_click, "play_pause");
+        assert_eq!(reloaded.tray_wheel, "volume");
+        assert_eq!(reloaded.tray_hover, "flyout");
+    }
+
+    #[test]
+    fn received_files_go_to_the_default_until_a_folder_is_chosen() {
+        let default = PathBuf::from("Downloads").join("Nectarlink");
+        assert_eq!(pick_received_folder(None, default.clone()), (default.clone(), false));
+        assert_eq!(
+            pick_received_folder(Some(Path::new("")), default.clone()),
+            (default, false),
+            "an empty path is no choice"
+        );
+    }
+
+    #[test]
+    fn received_files_go_to_the_chosen_folder_while_it_takes_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let default = dir.path().join("default");
+        let (picked, passed_over) = pick_received_folder(Some(dir.path()), default);
+        assert_eq!(picked, dir.path());
+        assert!(!passed_over);
+        let left: Vec<_> = fs::read_dir(dir.path()).unwrap().collect();
+        assert!(left.is_empty(), "the check leaves nothing behind");
+    }
+
+    #[test]
+    fn a_missing_or_unusable_folder_falls_back_to_the_default() {
+        let dir = tempfile::tempdir().unwrap();
+        let default = dir.path().join("default");
+        let missing = dir.path().join("unplugged drive");
+        assert_eq!(pick_received_folder(Some(&missing), default.clone()), (default.clone(), true));
+
+        let file = dir.path().join("notes.txt");
+        fs::write(&file, b"not a folder").unwrap();
+        assert_eq!(pick_received_folder(Some(&file), default.clone()), (default.clone(), true));
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let locked = dir.path().join("locked");
+            fs::create_dir(&locked).unwrap();
+            fs::set_permissions(&locked, fs::Permissions::from_mode(0o555)).unwrap();
+            // Root writes anywhere; the check only means something for others.
+            if fs::write(locked.join("probe"), b"").is_err() {
+                assert_eq!(pick_received_folder(Some(&locked), default.clone()), (default, true));
+            }
+            fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+    }
+
+    #[test]
+    fn the_received_folder_is_kept_only_when_chosen() {
+        let chosen: Settings = serde_json::from_str(r#"{ "receivedFolder": "D:\\Phone" }"#).unwrap();
+        assert_eq!(chosen.received_folder, Some(PathBuf::from(r"D:\Phone")));
+        let json = serde_json::to_string(&Settings::default()).unwrap();
+        assert!(!json.contains("receivedFolder"), "the default isn't written");
+        assert_eq!(serde_json::from_str::<Settings>("{}").unwrap().received_folder, None);
     }
 }

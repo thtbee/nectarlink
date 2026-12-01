@@ -54,6 +54,9 @@ enum Intent {
     GallerySave { ids: Vec<String>, folder: Option<PathBuf> },
     /// Handed to the system's share sheet; not kept in Downloads.
     Share,
+    /// Picked in the Messages composer's phone picker: staged as the
+    /// attachment (`crate::phone_picker`), not kept.
+    Attach { token: u64 },
 }
 
 #[derive(Debug, Default)]
@@ -244,8 +247,14 @@ pub fn on_toast(key: &str, action: Option<&str>) {
     });
 }
 
+/// A photo picked for a message (`crate::phone_picker`) is coming as `transfer`.
+pub(crate) fn attach_requested(transfer: String, token: u64) {
+    asked(transfer, Intent::Attach { token });
+}
+
 fn asked(transfer: String, intent: Intent) {
-    let private = matches!(intent, Intent::View { .. } | Intent::Copy { .. } | Intent::Share);
+    let private =
+        matches!(intent, Intent::View { .. } | Intent::Copy { .. } | Intent::Share | Intent::Attach { .. });
     let id = transfer.clone();
     let done = state(|s| {
         let now = Instant::now();
@@ -287,7 +296,9 @@ fn finished(t: &Transfer) {
         TransferState::Done { saved } => saved.clone(),
         TransferState::Failed(_) | TransferState::Cancelled => {
             let removed = state(|s| s.pending.remove(&t.id));
-            if removed.is_some() {
+            if let Some(Intent::Attach { token }) = removed {
+                crate::phone_picker::failed(token, &nectarlink_core::Error::Internal(String::new()));
+            } else if removed.is_some() {
                 gallery_state(|g| {
                     g.saving = false;
                     g.busy_item = None;
@@ -321,6 +332,9 @@ fn finished(t: &Transfer) {
 
 fn deliver(transfer_id: &str, intent: Intent, saved: &[PathBuf]) {
     let Some(first) = saved.first() else {
+        if let Intent::Attach { token } = intent {
+            crate::phone_picker::failed(token, &nectarlink_core::Error::NotFound);
+        }
         gallery_state(|g| {
             g.saving = false;
             g.busy_item = None;
@@ -375,6 +389,12 @@ fn deliver(transfer_id: &str, intent: Intent, saved: &[PathBuf]) {
             });
             gallery_changed();
         }
+        Intent::Attach { token } => {
+            if let Some(node) = core_host::node() {
+                node.delete_timeline_by_ref(transfer_id);
+            }
+            crate::phone_picker::downloaded(token, first.clone());
+        }
         Intent::Share => {
             if let Some(node) = core_host::node() {
                 node.delete_timeline_by_ref(transfer_id);
@@ -384,8 +404,15 @@ fn deliver(transfer_id: &str, intent: Intent, saved: &[PathBuf]) {
         }
         Intent::GallerySave { ids, folder } => {
             let mut final_paths = Vec::with_capacity(saved.len());
-            // Ones that couldn't be moved to the chosen folder stay in Downloads.
+            // Ones that couldn't be moved to the chosen folder stay where they came in.
             let mut not_moved = 0usize;
+            let received_in = core_host::folder_label(
+                saved
+                    .first()
+                    .and_then(|p| p.parent())
+                    .map_or_else(core_host::downloads_dir, Path::to_path_buf)
+                    .as_path(),
+            );
             let dest_label = match &folder {
                 Some(dir) => {
                     let _ = std::fs::create_dir_all(dir);
@@ -399,11 +426,11 @@ fn deliver(transfer_id: &str, intent: Intent, saved: &[PathBuf]) {
                             final_paths.push(src.clone());
                         }
                     }
-                    folder_display_name(dir)
+                    core_host::folder_label(dir)
                 }
                 None => {
                     final_paths.extend(saved.iter().cloned());
-                    r"Downloads\Nectarlink".to_owned()
+                    received_in.clone()
                 }
             };
             if let Some(node) = core_host::node() {
@@ -440,10 +467,11 @@ fn deliver(transfer_id: &str, intent: Intent, saved: &[PathBuf]) {
             match final_paths.as_slice() {
                 _ if not_moved > 0 => show_message(tr!(
                     "Photos",
-                    "%1 of %2 couldn't be moved to %3. They're in Downloads\\Nectarlink.",
+                    "%1 of %2 couldn't be moved to %3. They're in %4.",
                     not_moved,
                     final_paths.len(),
-                    dest_label
+                    dest_label,
+                    received_in
                 )),
                 [one] => {
                     let name = one.file_name().and_then(|n| n.to_str()).unwrap_or("Photo");
@@ -516,7 +544,12 @@ fn copy_file_to_clipboard(path: &Path, remove_after: bool, notify_ui: bool) {
         Err(reason) => {
             tracing::warn!(reason, "can't copy a photo");
             if remove_after {
-                show_message(tr!("Photos", "The photo couldn't be copied. It's in Downloads\\Nectarlink."));
+                let folder = path.parent().map_or_else(core_host::downloads_dir, Path::to_path_buf);
+                show_message(tr!(
+                    "Photos",
+                    "The photo couldn't be copied. It's in %1.",
+                    core_host::folder_label(&folder)
+                ));
             } else {
                 show_message(tr!("Photos", "The photo couldn't be copied to the clipboard."));
             }
@@ -832,16 +865,6 @@ fn populate_disk_thumbs(device: DeviceId, ids: impl IntoIterator<Item = String>)
     }
 }
 
-fn folder_display_name(dir: &Path) -> String {
-    if let Some(home) = dirs::home_dir()
-        && let Ok(rel) = dir.strip_prefix(&home)
-        && !rel.as_os_str().is_empty()
-    {
-        return rel.to_string_lossy().into_owned();
-    }
-    dir.to_string_lossy().into_owned()
-}
-
 /// The whole gallery as rows, for a page showing nothing yet.
 #[cfg(test)]
 pub fn view() -> View {
@@ -888,15 +911,11 @@ pub fn view_since(shown: &[ItemRow]) -> View {
                 })
                 .collect(),
         );
-        #[cfg(windows)]
-        const DEFAULT_SAVE_FOLDER: &str = r"Downloads\Nectarlink";
-        #[cfg(not(windows))]
-        const DEFAULT_SAVE_FOLDER: &str = "Downloads/Nectarlink";
         let save_folder = s
             .save_folder
             .as_deref()
-            .map(folder_display_name)
-            .unwrap_or_else(|| DEFAULT_SAVE_FOLDER.to_owned());
+            .map(core_host::folder_label)
+            .unwrap_or_else(|| core_host::folder_label(&core_host::downloads_dir()));
         View {
             device: s.device,
             status: s.status,

@@ -674,7 +674,8 @@ pub fn screenshot_file(window: Window) {
         }
     };
     let base_name = local_timestamp_filename("Screenshot", "png");
-    let dir = core_host::downloads_dir();
+    // Not a received file: it stays where its messages say.
+    let dir = core_host::default_downloads_dir();
     if let Err(e) = std::fs::create_dir_all(&dir) {
         let subdir = if cfg!(windows) { "Downloads\\Nectarlink" } else { "Downloads/Nectarlink" };
         tracing::warn!(error = %e, path = %subdir, "can't create the folder");
@@ -771,7 +772,8 @@ pub fn toggle_recording(window: Window) {
         return;
     }
     let base_name = local_timestamp_filename("Mirror", "mp4");
-    let dir = core_host::downloads_dir();
+    // Not a received file: it stays where its messages say.
+    let dir = core_host::default_downloads_dir();
     if let Err(e) = std::fs::create_dir_all(&dir) {
         let subdir = if cfg!(windows) { "Downloads\\Nectarlink" } else { "Downloads/Nectarlink" };
         tracing::warn!(error = %e, path = %subdir, "can't create the folder");

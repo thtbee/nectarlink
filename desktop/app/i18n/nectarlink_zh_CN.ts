@@ -777,6 +777,11 @@
         <source>Your phone</source>
         <translation>你的手机</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="25"/>
+        <source>Now playing</source>
+        <translation>正在播放</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -1544,6 +1549,21 @@
         <source>Update NectarLink on the device to chat.</source>
         <translation>请更新设备上的 NectarLink 以使用聊天。</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="71"/>
+        <source>Saved %1.</source>
+        <translation>已保存 %1。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="72"/>
+        <source>That file was moved or deleted.</source>
+        <translation>该文件已被移动或删除。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="74"/>
+        <source>The file couldn&apos;t be saved there. Choose another folder.</source>
+        <translation>无法将文件保存到那里。请选择其他文件夹。</translation>
+    </message>
 </context>
 <context>
     <name>ChatAttachment</name>
@@ -1571,6 +1591,16 @@
         <location filename="../qml/components/ChatAttachment.qml" line="220"/>
         <source>Remove from chat</source>
         <translation>从聊天中移除</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ChatAttachment.qml" line="127"/>
+        <source>Picture</source>
+        <translation>图片</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ChatAttachment.qml" line="129"/>
+        <source>Video</source>
+        <translation>视频</translation>
     </message>
 </context>
 <context>
@@ -1689,6 +1719,11 @@
         <location filename="../qml/pages/ChatPage.qml" line="482"/>
         <source>Drop to send to %1</source>
         <translation>拖放到此处发送到 %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ChatPage.qml" line="486"/>
+        <source>Save picture as</source>
+        <translation>图片另存为</translation>
     </message>
 </context>
 <context>
@@ -3893,8 +3928,8 @@
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="116"/>
-        <source>Home › Notifications</source>
-        <translation>主页 › 通知</translation>
+        <source>Left rail › Notifications</source>
+        <translation>左侧栏 › 通知</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="117"/>
@@ -4449,6 +4484,11 @@
         <location filename="rust_strings.h" line="285"/>
         <source>%1 of %2 files</source>
         <translation>%1 / %2 个文件</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="286"/>
+        <source>Couldn&apos;t copy %1 of %2 file(s).</source>
+        <translation>%2 个文件中有 %1 个无法复制。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="286"/>
@@ -6411,6 +6451,16 @@ What it needs
         <source>Bluetooth: notifications, texts and calls</source>
         <translation>蓝牙：通知、短信和通话</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1681"/>
+        <source>See all</source>
+        <translation>查看全部</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1682"/>
+        <source>See all notifications</source>
+        <translation>查看全部通知</translation>
+    </message>
 </context>
 <context>
     <name>Hotspot</name>
@@ -6984,32 +7034,43 @@ What it needs
         <translation>%1 请求在自身播放这台电脑播放的所有声音，包括通话。</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1055"/>
+        <location filename="../qml/MainWindow.qml" line="952"/>
+        <source>Notifications</source>
+        <translation>通知</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="724"/>
+        <source>Notifications</source>
+        <comment>Side rail label; keep it short</comment>
+        <translation>通知</translation>
+    </message>
+    <message>
+        <location filename="../qml/MainWindow.qml" line="1074"/>
         <source>Quit app</source>
         <translation>退出应用</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1056"/>
+        <location filename="../qml/MainWindow.qml" line="1075"/>
         <source>Quit NectarLink and stop background services</source>
         <translation>退出 NectarLink 并停止后台服务</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1313"/>
+        <location filename="../qml/MainWindow.qml" line="1333"/>
         <source>Quit NectarLink?</source>
         <translation>要退出 NectarLink 吗？</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1317"/>
+        <location filename="../qml/MainWindow.qml" line="1337"/>
         <source>This closes the app and stops its background activity.</source>
         <translation>这将关闭应用并停止其后台活动。</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1322"/>
+        <location filename="../qml/MainWindow.qml" line="1342"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1323"/>
+        <location filename="../qml/MainWindow.qml" line="1343"/>
         <source>Quit</source>
         <translation>退出</translation>
     </message>
@@ -7372,6 +7433,21 @@ What it needs
         <source>Done</source>
         <translation>完成</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1664"/>
+        <source>Attach from</source>
+        <translation>附加自</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1677"/>
+        <source>From this computer</source>
+        <translation>从这台电脑</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1678"/>
+        <source>From the phone</source>
+        <translation>从手机</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>
@@ -7519,6 +7595,35 @@ What it needs
         <location filename="rust_strings.h" line="1"/>
         <source>Open</source>
         <translation>打开</translation>
+    </message>
+</context>
+<context>
+    <name>MediaFlyoutWindow</name>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="13"/>
+        <source>NectarLink Now playing</source>
+        <translation>NectarLink 正在播放</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="269"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="386"/>
+        <source>Now playing</source>
+        <translation>正在播放</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="394"/>
+        <source>Nothing playing</source>
+        <translation>没有正在播放的内容</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="404"/>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="405"/>
+        <source>Open NectarLink</source>
+        <translation>打开 NectarLink</translation>
     </message>
 </context>
 <context>
@@ -7768,6 +7873,36 @@ What it needs
         <source>Try again</source>
         <translation>重试</translation>
     </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>More</source>
+        <translation>更多</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>工具栏布局</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>顶栏</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>侧栏</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Compact</source>
+        <translation>紧凑</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar beside the picture</source>
+        <translation>工具栏放在画面旁边</translation>
+    </message>
 </context>
 <context>
     <name>Mp4</name>
@@ -7775,6 +7910,87 @@ What it needs
         <location filename="rust_strings.h" line="411"/>
         <source>No video frames were recorded yet.</source>
         <translation>尚未录制任何视频帧。</translation>
+    </message>
+</context>
+<context>
+    <name>NotificationAppSheet</name>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="29"/>
+        <source>%1 notifications</source>
+        <translation>%1 通知</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="74"/>
+        <source>Copy text</source>
+        <translation>复制文本</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="82"/>
+        <source>Copy title and text</source>
+        <translation>复制标题和文本</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="88"/>
+        <source>Show</source>
+        <translation>显示</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="89"/>
+        <source>No pop-ups</source>
+        <translation>不弹出提示</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="90"/>
+        <source>Hide</source>
+        <translation>隐藏</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="104"/>
+        <source>Hidden on this PC.</source>
+        <translation>已在本机隐藏。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="106"/>
+        <source>Shown in feed without pop-ups.</source>
+        <translation>在信息流中显示，但不弹出提示。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="108"/>
+        <source>Shown in feed and as Windows pop-ups.</source>
+        <translation>在信息流中显示，并作为 Windows 弹窗提示。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="109"/>
+        <source>Shown in feed and as desktop pop-ups.</source>
+        <translation>在信息流中显示，并作为桌面弹窗提示。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="113"/>
+        <source>Done</source>
+        <translation>完成</translation>
+    </message>
+</context>
+<context>
+    <name>NotificationImageSheet</name>
+    <message>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="33"/>
+        <source>Image preview</source>
+        <translation>图片预览</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="40"/>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="68"/>
+        <source>Open externally</source>
+        <translation>用外部程序打开</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationImageSheet.qml" line="72"/>
+        <source>Done</source>
+        <translation>完成</translation>
     </message>
 </context>
 <context>
@@ -7862,6 +8078,11 @@ What it needs
         <source>Dismiss</source>
         <translation>忽略</translation>
     </message>
+    <message>
+        <location filename="../qml/components/NotificationItem.qml" line="678"/>
+        <source>Copy text</source>
+        <translation>复制文本</translation>
+    </message>
 </context>
 <context>
     <name>Notifications</name>
@@ -7914,6 +8135,203 @@ What it needs
         <location filename="rust_strings.h" line="421"/>
         <source>That notification is gone from the phone.</source>
         <translation>该通知已不在手机上。</translation>
+    </message>
+</context>
+<context>
+    <name>NotificationsPage</name>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="31"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="328"/>
+        <source>All phones</source>
+        <translation>所有手机</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="218"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="606"/>
+        <source>Notifications</source>
+        <translation>通知</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="236"/>
+        <source>Resume pop-ups</source>
+        <translation>恢复弹窗</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="236"/>
+        <source>Pause pop-ups</source>
+        <translation>暂停弹窗</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="248"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="401"/>
+        <source>Clear all</source>
+        <translation>全部清除</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="249"/>
+        <source>Clear all notifications</source>
+        <translation>清除全部通知</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="289"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="301"/>
+        <source>Search notifications</source>
+        <translation>搜索通知</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="312"/>
+        <source>Clear search</source>
+        <translation>清除搜索</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="376"/>
+        <source>Clear all notifications from %1? They will also be cleared on the phone.</source>
+        <translation>清除来自 %1 的全部通知？手机上的通知也会同步清除。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="378"/>
+        <source>Clear all notifications? They will also be cleared on your phones.</source>
+        <translation>清除全部通知？你各台手机上的通知也会同步清除。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="379"/>
+        <source>Clear all notifications? They will also be cleared on your phone.</source>
+        <translation>清除全部通知？手机上的通知也会同步清除。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="391"/>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="392"/>
+        <source>Cancel clearing notifications</source>
+        <translation>取消清除通知</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="402"/>
+        <source>Confirm clear all notifications</source>
+        <translation>确认清除全部通知</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="442"/>
+        <source>Windows notifications are off.</source>
+        <translation>Windows 通知已关闭。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="443"/>
+        <source>Desktop notifications are off. Turn them on in your system's notification settings.</source>
+        <translation>桌面通知已关闭。请在系统的通知设置中开启。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="450"/>
+        <source>Turn on</source>
+        <translation>开启</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="451"/>
+        <source>Turn on Windows notifications</source>
+        <translation>开启 Windows 通知</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="490"/>
+        <source>No matching notifications</source>
+        <translation>没有匹配的通知</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="492"/>
+        <source>Notification access is off</source>
+        <translation>通知使用权未开启</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="494"/>
+        <source>Notifications are turned off</source>
+        <translation>通知已关闭</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="495"/>
+        <source>No notifications yet</source>
+        <translation>暂无通知</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="507"/>
+        <source>Clear the search or filter to see your notifications.</source>
+        <translation>清除搜索词或筛选条件以查看通知。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="509"/>
+        <source>Pair your phone to view and dismiss notifications here.</source>
+        <translation>配对手机即可在此查看和清除通知。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="511"/>
+        <source>Turn on Notification access in NectarLink on your phone to see alerts here.</source>
+        <translation>在手机上的 NectarLink 中开启通知使用权即可在此查看通知。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="513"/>
+        <source>Turn on Notifications for this phone in Settings.</source>
+        <translation>在设置中为此手机开启通知。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="516"/>
+        <source>New alerts from your phones appear here as they arrive.</source>
+        <translation>你的手机收到新通知后会显示在这里。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="517"/>
+        <source>New alerts from your phone appear here as they arrive.</source>
+        <translation>手机收到新通知后会显示在这里。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="518"/>
+        <source>Connect your phone to view notifications here.</source>
+        <translation>连接手机即可在此查看通知。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="534"/>
+        <source>Clear filters</source>
+        <translation>清除筛选</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="535"/>
+        <source>Clear search and phone filters</source>
+        <translation>清除搜索和手机筛选</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="549"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="550"/>
+        <source>Pair a phone</source>
+        <translation>配对手机</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="562"/>
+        <source>How to turn on</source>
+        <translation>如何开启</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="563"/>
+        <source>Open notification access guide</source>
+        <translation>打开通知使用权指南</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/NotificationsPage.qml" line="575"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="576"/>
+        <source>Open device settings</source>
+        <translation>打开设备设置</translation>
+    </message>
+</context>
+<context>
+    <name>NotificationUndoBar</name>
+    <message>
+        <location filename="../qml/components/NotificationUndoBar.qml" line="46"/>
+        <source>Undo</source>
+        <translation>撤销</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationUndoBar.qml" line="53"/>
+        <source>Dismiss</source>
+        <translation>关闭</translation>
     </message>
 </context>
 <context>
@@ -8027,6 +8445,21 @@ What it needs
         <location filename="../qml/components/NowPlaying.qml" line="1"/>
         <source>Time shown: %1. Click to switch</source>
         <translation>显示的时间：%1。点击切换</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="52"/>
+        <source>Playing</source>
+        <translation>播放中</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="52"/>
+        <source>Paused</source>
+        <translation>已暂停</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="876"/>
+        <source>Volume</source>
+        <translation>音量</translation>
     </message>
 </context>
 <context>
@@ -8623,6 +9056,208 @@ What it needs
     </message>
 </context>
 <context>
+    <name>PhonePicker</name>
+    <message>
+        <location filename="rust_strings.h" line="484"/>
+        <source>That file can&apos;t be attached.</source>
+        <translation>无法附加该文件。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="485"/>
+        <source>That file is gone from the phone.</source>
+        <translation>该文件已不在手机上。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="486"/>
+        <source>That file is too large to attach.</source>
+        <translation>该文件太大，无法附加。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="487"/>
+        <source>The phone couldn&apos;t send that file.</source>
+        <translation>手机无法发送该文件。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="488"/>
+        <source>The phone doesn&apos;t share that with this PC. Allow it in the NectarLink app on the phone.</source>
+        <translation>手机未与此电脑共享该内容。请在手机上的 NectarLink 应用中允许。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="489"/>
+        <source>The phone isn&apos;t connected.</source>
+        <translation>手机未连接。</translation>
+    </message>
+</context>
+<context>
+    <name>PhonePickerSheet</name>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="38"/>
+        <source>Photos</source>
+        <translation>照片</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="39"/>
+        <source>Files</source>
+        <translation>文件</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="131"/>
+        <source>Try again</source>
+        <translation>重试</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="148"/>
+        <source>Attach from %1</source>
+        <translation>从 %1 附加</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="156"/>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="213"/>
+        <source>Photos aren&apos;t available</source>
+        <translation>照片不可用</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="214"/>
+        <source>Photos are off for %1</source>
+        <translation>%1 的照片已关闭</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="215"/>
+        <source>Allow photos on %1</source>
+        <translation>在 %1 上允许照片</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="216"/>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="421"/>
+        <source>%1 isn&apos;t connected</source>
+        <translation>%1 未连接</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="217"/>
+        <source>Couldn&apos;t load photos</source>
+        <translation>无法加载照片</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="218"/>
+        <source>Turn on photos and file transfers for this phone first.</source>
+        <translation>请先为这部手机开启照片和文件传输。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="219"/>
+        <source>Enable Photos in Settings.</source>
+        <translation>请在设置中开启照片。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="220"/>
+        <source>Grant photos permission on %1.</source>
+        <translation>请在 %1 上授予照片权限。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="221"/>
+        <source>Connect %1 to choose a photo.</source>
+        <translation>连接 %1 以选择照片。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="222"/>
+        <source>Unable to load photos.</source>
+        <translation>无法加载照片。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="230"/>
+        <source>No photos</source>
+        <translation>没有照片</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="231"/>
+        <source>Videos can&apos;t be attached to a message.</source>
+        <translation>视频无法附加到消息。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="270"/>
+        <source>%1, %2</source>
+        <translation>%1，%2</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="357"/>
+        <source>Up one folder</source>
+        <translation>上一级文件夹</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="393"/>
+        <source>Phone</source>
+        <translation>手机</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="418"/>
+        <source>Phone files aren&apos;t available</source>
+        <translation>手机文件不可用</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="419"/>
+        <source>Files are off for this PC</source>
+        <translation>此电脑的文件已关闭</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="420"/>
+        <source>Allow files on %1</source>
+        <translation>在 %1 上允许文件</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="422"/>
+        <source>Couldn&apos;t open the folder</source>
+        <translation>无法打开文件夹</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="423"/>
+        <source>Turn on Phone storage for this phone in Settings first.</source>
+        <translation>请先在设置中为这部手机开启手机存储。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="424"/>
+        <source>Allow this PC to browse files in the NectarLink app on the phone, then try again.</source>
+        <translation>请在手机上的 NectarLink 应用中允许此电脑浏览文件，然后重试。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="425"/>
+        <source>Grant access to files in the NectarLink app on %1.</source>
+        <translation>请在 %1 上的 NectarLink 应用中授予文件访问权限。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="426"/>
+        <source>Connect %1 to choose a file.</source>
+        <translation>连接 %1 以选择文件。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="427"/>
+        <source>Unable to list that folder.</source>
+        <translation>无法列出该文件夹的内容。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="435"/>
+        <source>This folder is empty</source>
+        <translation>此文件夹为空</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="459"/>
+        <source>Pictures and voice notes can be attached to a message.</source>
+        <translation>可以附加到消息的是图片和语音备忘。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="472"/>
+        <source>Folder %1</source>
+        <translation>文件夹 %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="473"/>
+        <source>%1, can&apos;t be attached</source>
+        <translation>%1，无法附加</translation>
+    </message>
+</context>
+<context>
     <name>PhoneSound</name>
     <message>
         <location filename="rust_strings.h" line="449"/>
@@ -8712,8 +9347,8 @@ What it needs
     <name>Photos</name>
     <message>
         <location filename="rust_strings.h" line="465"/>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in Downloads\Nectarlink.</source>
-        <translation>%2 项中有 %1 项无法移动到 %3。它们在 Downloads\Nectarlink 中。</translation>
+        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
+        <translation>%2 项中有 %1 项无法移动到 %3。它们在 %4 中。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="466"/>
@@ -8792,8 +9427,8 @@ What it needs
     </message>
     <message>
         <location filename="rust_strings.h" line="481"/>
-        <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
-        <translation>无法复制照片。它在 Downloads\Nectarlink 中。</translation>
+        <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
+        <translation>无法复制照片。它在 %1 中。</translation>
     </message>
 </context>
 <context>
@@ -9095,6 +9730,54 @@ What it needs
     </message>
 </context>
 <context>
+    <name>PictureViewer</name>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="105"/>
+        <source>Back to chat</source>
+        <translation>返回聊天</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="135"/>
+        <source>%1 of %2</source>
+        <translation>第 %1 张，共 %2 张</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="137"/>
+        <source>From %1</source>
+        <translation>来自 %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="163"/>
+        <source>Copy</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="172"/>
+        <source>Open in app</source>
+        <translation>用应用打开</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="180"/>
+        <source>Save as…</source>
+        <translation>另存为…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="216"/>
+        <source>This picture can&apos;t be shown here. Open in app shows it.</source>
+        <translation>此图片无法在这里显示。用应用打开即可查看。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="229"/>
+        <source>Previous picture</source>
+        <translation>上一张图片</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="241"/>
+        <source>Next picture</source>
+        <translation>下一张图片</translation>
+    </message>
+</context>
+<context>
     <name>PlayOnPhone</name>
     <message>
         <location filename="rust_strings.h" line="482"/>
@@ -9133,6 +9816,11 @@ What it needs
         <location filename="rust_strings.h" line="488"/>
         <source>Connected to OBS.</source>
         <translation>已连接到 OBS。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="553"/>
+        <source>Files can&apos;t be saved in that folder. Choose another one.</source>
+        <translation>无法在该文件夹中保存文件。请选择其他文件夹。</translation>
     </message>
 </context>
 <context>
@@ -10095,6 +10783,16 @@ What it needs
         <translation>仅对信任的手机启用。</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="278"/>
+        <source>Open links from this phone</source>
+        <translation>打开来自这部手机的链接</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="325"/>
+        <source>Links sent from this phone open in your browser.</source>
+        <translation>从这部手机发送的链接会在你的浏览器中打开。</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="300"/>
         <source>Allow this phone to browse and download shared PC files over mobile data.</source>
         <translation>允许此手机通过移动数据浏览和下载本机共享的文件。</translation>
@@ -10846,8 +11544,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
-        <source>Gives the toolbar a strip of the window above or below the phone&apos;s picture, so it never covers the app. The window grows by its height.</source>
-        <translation>给工具栏在手机画面上方或下方留出一条专属区域，让它不会遮住应用。窗口会相应变高。</translation>
+        <source>Gives the toolbar a strip of the window beside the phone&apos;s picture, so it never covers the app. The window grows to make room for it.</source>
+        <translation>给工具栏在手机画面旁边留出一条专属区域，让它不会遮住应用。窗口会相应变大。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1557"/>
@@ -12334,6 +13032,119 @@ What it needs
         <source>One color turns white or black to match the menu bar.</source>
         <translation>单色图标会随菜单栏变为白色或黑色。</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1410"/>
+        <source>Tray left-click</source>
+        <translation>左键点击托盘图标</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1411"/>
+        <source>Right-click still opens the menu, which also has Now playing.</source>
+        <translation>右键仍会打开菜单，其中也有“正在播放”。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1415"/>
+        <source>Open NectarLink</source>
+        <translation>打开 NectarLink</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1416"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1435"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1458"/>
+        <source>Now playing</source>
+        <translation>正在播放</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1428"/>
+        <source>Tray middle-click</source>
+        <translation>中键点击托盘图标</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1429"/>
+        <source>Acts on what&apos;s playing. The phone comes first when both play.</source>
+        <translation>作用于正在播放的内容。两者都在播放时优先手机。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1433"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1475"/>
+        <source>Nothing</source>
+        <translation>无操作</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1434"/>
+        <source>Play or pause</source>
+        <translation>播放或暂停</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1452"/>
+        <source>Tray hover</source>
+        <translation>悬停在托盘图标上</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1453"/>
+        <source>Rest the pointer on the tray icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
+        <translation>将指针停留在托盘图标上即可显示“正在播放”。它会取代图标的工具提示。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1470"/>
+        <source>Tray mouse wheel</source>
+        <translation>在托盘图标上滚动滚轮</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1471"/>
+        <source>Scroll over the tray icon to change the volume of what&apos;s playing. The phone comes first when both play.</source>
+        <translation>在托盘图标上滚动可调节正在播放内容的音量。两者都在播放时优先手机。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1476"/>
+        <source>Volume</source>
+        <translation>音量</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>工具栏布局</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>顶栏</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>侧栏</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Compact</source>
+        <translation>紧凑</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
+        <translation>顶栏把所有按钮排成一行。侧栏把它们沿窗口左边或右边竖着排列。紧凑只显示最常用的按钮，其余放进“更多”。右键点击工具栏也能更改。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="394"/>
+        <source>Save received files in</source>
+        <translation>接收的文件保存到</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3059"/>
+        <source>The folder you chose isn&apos;t available, so files are saved in %1 for now.</source>
+        <translation>你选择的文件夹不可用，文件暂时保存到 %1。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3068"/>
+        <source>Reset to default</source>
+        <translation>恢复默认</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3076"/>
+        <source>Choose where received files are saved</source>
+        <translation>选择接收文件的保存位置</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -13353,8 +14164,8 @@ What it needs
     <name>Transfers</name>
     <message>
         <location filename="rust_strings.h" line="555"/>
-        <source>Accept in NectarLink to save to Downloads\Nectarlink</source>
-        <translation>在 NectarLink 中接受即可保存到 Downloads\Nectarlink</translation>
+        <source>Accept in NectarLink to save to %1</source>
+        <translation>在 NectarLink 中接受即可保存到 %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="556"/>
@@ -13363,13 +14174,13 @@ What it needs
     </message>
     <message>
         <location filename="rust_strings.h" line="557"/>
-        <source>From %1, opened from Downloads\Nectarlink</source>
-        <translation>来自 %1，已从 Downloads\Nectarlink 打开</translation>
+        <source>From %1, opened from %2</source>
+        <translation>来自 %1，已从 %2 打开</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="558"/>
-        <source>From %1, saved in Downloads\Nectarlink</source>
-        <translation>来自 %1，已保存到 Downloads\Nectarlink</translation>
+        <source>From %1, saved in %2</source>
+        <translation>来自 %1，已保存到 %2</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="559"/>
@@ -13395,6 +14206,11 @@ What it needs
         <location filename="rust_strings.h" line="1"/>
         <source>Show in folder</source>
         <translation>在文件夹中显示</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="609"/>
+        <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</source>
+        <translation>为接收文件选择的文件夹不可用，因此保存到 %1。请检查 设置 › 文件与同步。</translation>
     </message>
 </context>
 <context>

@@ -14,6 +14,8 @@ NectarLink includes a built-in diagnostic tool on Windows that automatically det
    - **Active VPN Interfaces**: Full-tunnel corporate or privacy VPNs often route local subnet traffic (`192.168.x.x` / `10.x.x.x`) into the VPN tunnel so your PC and phone cannot reach each other directly. Enable **Split tunneling** (or "Allow LAN traffic") in your VPN client's settings, or connect your phone over a USB cable (`On USB`), or turn on **Connect over mobile data** on both devices.
    - **Suspected Wi-Fi AP Isolation (Guest / Campus Wi-Fi)**: If your PC can hear your phone's multicast mDNS broadcasts (seen within the last 2 minutes) but every direct QUIC connection attempt times out, your Wi-Fi router has **AP Isolation** (Client Isolation) turned on. AP Isolation is common on hotel, campus, cafe, and "Guest" Wi-Fi networks. To connect on an isolated Wi-Fi network, either switch both devices to your main home Wi-Fi SSID, plug in a USB cable, or turn on **Connect over mobile data** on both devices.
 
+No shared Wi-Fi at all? Connect the PC to the phone's hotspot or USB tethering. The phone looks for paired PCs there even with only mobile data, and the connection stays between the two devices.
+
 ## 2. Phone Disconnects When Its Screen Is Off (Per-OEM Battery Guides)
 
 If NectarLink stays connected while the Android app is open on screen, but drops its connection a few minutes after you lock your phone (causing inline replies, notifications, or file transfers from your PC to wait or time out), Android or your phone manufacturer's battery manager is putting NectarLink to sleep.
@@ -68,7 +70,7 @@ On Android 13 and newer, if you install an APK downloaded from a browser or GitH
 
 ### `Elevated` Stops After Turning Developer Options Off
 
-- If you turn the master **Developer options** switch off in Android Settings, Android stops Wireless Debugging and terminates the `Elevated` shell helper. Keep **Developer options** turned on if you use `Elevated` features. (When you reboot your phone or reconnect to Wi-Fi with Developer options on, NectarLink automatically re-enables Wireless Debugging and restarts `Elevated` by itself.)
+- If you turn the master **Developer options** switch off in Android Settings, Android stops Wireless Debugging and terminates the `Elevated` shell helper. Keep **Developer options** turned on if you use `Elevated` features. When you reboot your phone or reconnect to Wi-Fi with Developer options on, NectarLink turns Wireless debugging back on and restarts `Elevated` by itself, as long as **Turn on Wireless debugging by itself** is on (the default) in **Settings › Permissions › Control from your PC**. With it off, turn Wireless debugging on yourself in Developer options.
 
 ### A Banking App Won't Open
 

@@ -497,6 +497,8 @@
     <string name="unlock_pc_toggle_hint">Hier und am PC einschalten. Jedes Entsperren fragt nach deinem Fingerabdruck.</string>
     <string name="unlock_prompt_directly_hint">Damit die Fingerabdruck-Abfrage sofort erscheint statt einer Benachrichtigung zum Antippen, erlaube NectarLink, über anderen Apps einzublenden.</string>
     <string name="unlock_prompt_directly_action">Erlauben</string>
+    <string name="unlock_key_refused_title">Entsperren von %1$s lässt sich nicht einrichten</string>
+    <string name="unlock_key_refused_text">Der sichere Schlüsselspeicher dieses Telefons hat den Schlüssel abgelehnt, daher kann es deinen PC nicht entsperren. Sende einen Bericht aus NectarLink, damit wir uns das ansehen können.</string>
     <string name="mic_pc_toggle_hint_auto">Standardmäßig ein. Dieser PC kann das Mikrofon anfordern, und es schaltet sich sofort ein.</string>
     <string name="start_without_asking_toggle">Kamera und Mikrofon ohne Nachfrage starten</string>
     <string name="start_without_asking_hint">Wenn dieser PC fragt, schalten sie sich sofort ein, ohne Tippen auf dem Telefon. Braucht Elevated. Ohne Elevated fragt das Telefon wie gewohnt.</string>
@@ -1398,7 +1400,7 @@
     <string name="guide_quick_need_1">„PC klingeln lassen“, „PC sperren“, „Energiesparmodus“ und die Gerätetaschenlampe funktionieren ohne zusätzliche Berechtigungen.</string>
     <string name="guide_quick_need_2">„Bitte nicht stören“ und der Lautlos-Modus erfordern den Zugriff auf „Bitte nicht stören“.</string>
     <string name="guide_quick_need_3">Die Steuerung der Gerätehelligkeit erfordert die Berechtigung „Bildschirmhelligkeit“ oder Elevated.</string>
-    <string name="guide_quick_phone_1">Nutze „PC klingeln lassen“, „PC sperren“ und „Energiesparmodus“ auf der Karte deines gekoppelten PCs auf der Startseite oder füge das Widget „PC-Schnellaktionen“ hinzu.</string>
+    <string name="guide_quick_phone_1">Nutze „PC klingeln lassen“, „PC sperren“ und „Energiesparmodus“ auf der Karte deines gekoppelten PCs auf der Startseite oder füge das Widget „PC auf einen Blick“ oder „Schnellaktionen“ hinzu.</string>
     <string name="guide_quick_pc_1">Schalte „Bitte nicht stören“, Klingelton, Taschenlampe, Lautstärke und Helligkeit deines Geräts in NectarLink auf deinem PC um.</string>
     <string name="guide_quick_opt_1">Bitte nicht stören / Bildschirmhelligkeit: Erteile die Berechtigung unter Einstellungen › Berechtigungen › Steuerung vom PC.</string>
     <string name="guide_quick_privacy">Befehle werden pro Gerät über TLS 1.3 authentifiziert.</string>
@@ -1635,6 +1637,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Bildschirm %1$d</string>
     <string name="pc_mirror_screen_desc">Bildschirm %1$d von %2$d. Tippen für den nächsten.</string>
+    <string name="pc_mirror_screen_of">Bildschirm %1$d von %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Mit drei Fingern wischen, um den Bildschirm zu wechseln</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Community</string>
     <string name="community_discord_title">Discord</string>
@@ -1735,7 +1739,22 @@
     <string name="chat_action_remove">Aus dem Chat entfernen</string>
     <string name="chat_file_missing">Nicht auf diesem Gerät</string>
     <string name="chat_file_options">Optionen für die Datei</string>
+    <string name="chat_view_picture">Bild ansehen</string>
+    <string name="chat_play_video">Video abspielen</string>
+    <string name="chat_viewer_position">%1$d von %2$d</string>
+    <string name="chat_viewer_from">Von %1$s</string>
+    <string name="chat_action_open_with">Öffnen mit</string>
+    <string name="chat_viewer_cant_show">Dieses Bild kann hier nicht angezeigt werden. Über „Öffnen mit“ siehst du es in einer anderen App.</string>
+    <string name="chat_video_cant_play">Dieses Video kann hier nicht abgespielt werden. Über „Öffnen mit“ spielst du es in einer anderen App ab.</string>
     <string name="timeline_filter_notes">Notizen</string>
+    <string name="links_device_toggle">Seine Links hier öffnen</string>
+    <string name="links_device_toggle_hint">Von %1$s gesendete Links öffnen sich im Browser dieses Telefons.</string>
+    <string name="links_off_on_pc">Das Öffnen von Links ist für dieses Telefon auf %1$s deaktiviert.</string>
+    <string name="share_confirm_link">Diesen Link auf %1$s öffnen?</string>
+    <string name="share_confirm_text">Diesen Text nach %1$s kopieren?</string>
+    <string name="share_confirm_send">Senden</string>
+    <string name="settings_open_shared_files">Vom PC geteilte Dateien öffnen</string>
+    <string name="settings_open_shared_files_hint">Ein Foto oder Dokument, das der PC übergibt, öffnet sich sofort nach dem Empfang. Wenn aus, tippe zum Öffnen auf die Benachrichtigung.</string>
     <string name="app_menu">App-Optionen</string>
     <string name="app_quit">NectarLink beenden</string>
     <string name="app_quit_confirm_title">Möchtest du NectarLink beenden?</string>

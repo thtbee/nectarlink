@@ -140,10 +140,12 @@ pub mod qobject {
         /// Bumped whenever the Home card's summary (unread messages, missed calls,
         /// latest photo) changes for the watched phone.
         #[qproperty(i32, home_summary_revision)]
-        /// What the rail's badges show for the phone shown: texts not read
-        /// here, and missed calls not looked at.
+        /// What the rail's badges show: texts not read here and missed calls
+        /// not looked at (for the phone shown), plus active notifications across
+        /// all paired phones.
         #[qproperty(i32, unread_messages_badge)]
         #[qproperty(i32, missed_calls_badge)]
+        #[qproperty(i32, notifications_badge)]
         /// What's waiting on each device, texts and missed calls together:
         /// `{ "<device ID>": count }`, left out when none.
         #[qproperty(QString, device_badges)]
@@ -168,6 +170,11 @@ pub mod qobject {
         /// Slide-out edge Shelf state and JSON items (`""` while closed so nothing runs while hidden).
         #[qproperty(bool, shelf_open)]
         #[qproperty(QString, shelf_items)]
+        /// Compact tray media flyout state.
+        #[qproperty(bool, media_flyout_open, cxx_name = "mediaFlyoutOpen")]
+        #[qproperty(bool, media_flyout_hover, cxx_name = "mediaFlyoutHover")]
+        #[qproperty(bool, media_flyout_no_activate, cxx_name = "mediaFlyoutNoActivate")]
+        #[qproperty(i32, media_flyout_revision, cxx_name = "mediaFlyoutRevision")]
         /// Pre-encoded QR code path and module size for the Android release APK link.
         #[qproperty(QString, apk_qr_path)]
         #[qproperty(i32, apk_qr_size)]
@@ -207,6 +214,25 @@ pub mod qobject {
         /// Applies Win32 `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST` to the Shelf window.
         #[qinvokable]
         fn style_shelf_window(self: &AppController);
+        /// Closes the tray media flyout. `from_focus_loss` prevents an immediate
+        /// tray click from reopening the flyout that focus loss just closed.
+        #[qinvokable]
+        #[cxx_name = "closeMediaFlyout"]
+        fn close_media_flyout(self: Pin<&mut AppController>, from_focus_loss: bool);
+        /// Where a `width` x `height` media flyout goes next to the tray icon, as
+        /// `{x, y}` in logical pixels (an empty map when the tray's place is unknown).
+        #[qinvokable]
+        #[cxx_name = "mediaFlyoutPosition"]
+        fn media_flyout_position(self: &AppController, width: i32, height: i32) -> QMap_QString_QVariant;
+        /// Moves the native media flyout window next to the tray icon on the
+        /// tray's monitor (Windows; elsewhere the logical position is enough).
+        #[qinvokable]
+        #[cxx_name = "positionMediaFlyout"]
+        fn position_media_flyout(self: &AppController, width: i32, height: i32);
+        /// Promotes a no-activate media flyout to focused after the user clicks it.
+        #[qinvokable]
+        #[cxx_name = "activateMediaFlyout"]
+        fn activate_media_flyout(self: Pin<&mut AppController>);
         /// Starts a native OS drag-out operation for a Shelf item (photo, screenshot, clip, or file).
         #[qinvokable]
         fn start_shelf_drag(
@@ -514,6 +540,10 @@ pub mod qobject {
         /// Open the Handoff document picker on the Home page.
         #[qsignal]
         fn handoff_file_picker_requested(self: Pin<&mut AppController>);
+        /// Pointer left the tray icon while the flyout was opened on hover.
+        #[qsignal]
+        #[cxx_name = "mediaFlyoutHoverLeft"]
+        fn media_flyout_hover_left(self: Pin<&mut AppController>);
     }
 
     impl cxx_qt::Threading for AppController {}
@@ -574,6 +604,7 @@ pub struct AppControllerRust {
     home_summary_revision: i32,
     unread_messages_badge: i32,
     missed_calls_badge: i32,
+    notifications_badge: i32,
     device_badges: QString,
     continuity_camera_busy: bool,
     continuity_camera_status: QString,
@@ -595,6 +626,11 @@ pub struct AppControllerRust {
     localsend_peers_json: QString,
     shelf_open: bool,
     shelf_items: QString,
+    media_flyout_open: bool,
+    media_flyout_hover: bool,
+    media_flyout_no_activate: bool,
+    media_flyout_revision: i32,
+    media_flyout_closed_at: Option<std::time::Instant>,
     apk_qr_path: QString,
     apk_qr_size: i32,
     apk_qr_svg: QString,
@@ -782,13 +818,14 @@ pub(crate) fn show_chat(device: DeviceId) {
 }
 
 /// Sets the rail's badges (from any thread).
-pub(crate) fn show_badges(texts: u32, missed: u32, devices: &str) {
+pub(crate) fn show_badges(texts: u32, missed: u32, notifications: u32, devices: &str) {
     let devices = devices.to_owned();
     if let Some(qt) = controller() {
         let _ = qt.queue(move |mut object| {
             object.as_mut().set_device_badges(QString::from(&devices));
             object.as_mut().set_unread_messages_badge(texts as i32);
             object.as_mut().set_missed_calls_badge(missed as i32);
+            object.as_mut().set_notifications_badge(notifications as i32);
         });
     }
 }
@@ -1053,6 +1090,7 @@ impl cxx_qt::Initialize for qobject::AppController {
 
         let labels = tray::MenuLabels {
             open: tr!("App", "Open NectarLink"),
+            now_playing: tr!("App", "Now playing"),
             command_palette: tr!("App", "Command palette"),
             shelf: tr!("App", "Toggle Shelf"),
             take_photo: tr!("App", "Take photo with phone"),
@@ -1240,6 +1278,48 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
     match event {
         tray::TrayEvent::Open => {
             let _ = qt.queue(|object| object.activate_requested());
+        }
+        tray::TrayEvent::LeftClick => match crate::settings::tray_left_click() {
+            crate::settings::TrayLeftAction::Open => {
+                let _ = qt.queue(|object| object.activate_requested());
+            }
+            crate::settings::TrayLeftAction::Flyout => {
+                let _ = qt.queue(|object| object.toggle_media_flyout());
+            }
+        },
+        tray::TrayEvent::MiddleClick => match crate::settings::tray_middle_click() {
+            crate::settings::TrayMiddleAction::None => {}
+            crate::settings::TrayMiddleAction::PlayPause => crate::media::toggle_play_pause_current(),
+            crate::settings::TrayMiddleAction::Flyout => {
+                let _ = qt.queue(|object| object.toggle_media_flyout());
+            }
+        },
+        tray::TrayEvent::HoverOpen => {
+            if crate::settings::tray_hover() == crate::settings::TrayHoverAction::Flyout {
+                let _ = qt.queue(|object| object.open_media_flyout(true));
+            }
+        }
+        tray::TrayEvent::HoverClose => {
+            let _ = qt.queue(|object| {
+                if object.media_flyout_open && object.media_flyout_hover {
+                    object.media_flyout_hover_left();
+                }
+            });
+        }
+        tray::TrayEvent::Wheel(steps) => {
+            if crate::settings::tray_wheel() == crate::settings::TrayWheelAction::Volume {
+                crate::media::adjust_volume_current(steps);
+            }
+        }
+        tray::TrayEvent::NowPlaying => {
+            let _ = qt.queue(|object| object.open_media_flyout(false));
+        }
+        tray::TrayEvent::FlyoutDismiss => {
+            let _ = qt.queue(|object| {
+                if object.media_flyout_open {
+                    object.close_media_flyout(true);
+                }
+            });
         }
         tray::TrayEvent::CommandPalette => {
             let results = crate::command_palette::open();
@@ -2440,6 +2520,99 @@ impl qobject::AppController {
         win::tray::apply_no_activate_style_by_title(&crate::i18n::translate("IslandWindow", "Nectar Island"));
     }
 
+    fn toggle_media_flyout(self: Pin<&mut Self>) {
+        if self.media_flyout_open {
+            self.close_media_flyout(false);
+            return;
+        }
+        // Clicking the tray icon while the flyout is open drops focus on mouse-down,
+        // closing the flyout right before click-up arrives. Avoid immediately reopening.
+        if self
+            .rust()
+            .media_flyout_closed_at
+            .is_some_and(|at| at.elapsed() < std::time::Duration::from_millis(260))
+        {
+            return;
+        }
+        self.open_media_flyout(false);
+    }
+
+    fn open_media_flyout(mut self: Pin<&mut Self>, from_hover: bool) {
+        let no_activate = from_hover || win::tray::is_fullscreen_app_active();
+        if self.media_flyout_open {
+            if !from_hover && self.media_flyout_hover {
+                self.as_mut().set_media_flyout_hover(false);
+                if !no_activate && self.media_flyout_no_activate {
+                    self.as_mut().set_media_flyout_no_activate(false);
+                    win::tray::activate_flyout_window(&media_flyout_title());
+                }
+            }
+            let rev = self.media_flyout_revision.wrapping_add(1);
+            self.as_mut().set_media_flyout_revision(rev);
+            return;
+        }
+        self.as_mut().rust_mut().media_flyout_closed_at = None;
+        self.as_mut().set_media_flyout_hover(from_hover);
+        self.as_mut().set_media_flyout_no_activate(no_activate);
+        let rev = self.media_flyout_revision.wrapping_add(1);
+        self.as_mut().set_media_flyout_revision(rev);
+        self.as_mut().set_media_flyout_open(true);
+    }
+
+    pub fn close_media_flyout(mut self: Pin<&mut Self>, from_focus_loss: bool) {
+        win::tray::set_flyout_watching(false);
+        if from_focus_loss {
+            self.as_mut().rust_mut().media_flyout_closed_at = Some(std::time::Instant::now());
+        } else {
+            self.as_mut().rust_mut().media_flyout_closed_at = None;
+        }
+        // Closed first: the window activates itself when no-activate turns off
+        // while it's open, which must not happen on the way out.
+        self.as_mut().set_media_flyout_open(false);
+        self.as_mut().set_media_flyout_hover(false);
+        self.as_mut().set_media_flyout_no_activate(false);
+    }
+
+    pub fn media_flyout_position(&self, width: i32, height: i32) -> QMap<QMapPair_QString_QVariant> {
+        let mut map = QMap::<QMapPair_QString_QVariant>::default();
+        if width <= 0 || height <= 0 {
+            return map;
+        }
+        if let Some(info) = win::tray::tray_anchor() {
+            let ratio = flyout_pixel_ratio(info.dpr, qt_scale_factor());
+            let scale = |v: i32| (f64::from(v) / ratio).round() as i32;
+            let logical = |(x, y, w, h): (i32, i32, i32, i32)| (scale(x), scale(y), scale(w), scale(h));
+            let (x, y) = compute_flyout_position(
+                logical(info.anchor),
+                logical(info.monitor),
+                logical(info.work),
+                (width, height),
+                FLYOUT_GAP,
+            );
+            map.insert(QString::from("x"), QVariant::from(&x));
+            map.insert(QString::from("y"), QVariant::from(&y));
+        }
+        map
+    }
+
+    pub fn position_media_flyout(&self, width: i32, height: i32) {
+        if width <= 0 || height <= 0 {
+            return;
+        }
+        if let Some(info) = win::tray::tray_anchor() {
+            let ratio = flyout_pixel_ratio(info.dpr, qt_scale_factor());
+            let (px, py) =
+                native_flyout_position(info.anchor, info.monitor, info.work, (width, height), ratio);
+            win::tray::position_flyout_window(&media_flyout_title(), px, py, self.media_flyout_no_activate);
+        }
+    }
+
+    pub fn activate_media_flyout(mut self: Pin<&mut Self>) {
+        self.as_mut().set_media_flyout_hover(false);
+        self.as_mut().set_media_flyout_no_activate(false);
+        win::tray::activate_flyout_window(&media_flyout_title());
+    }
+
     pub fn start_shelf_drag(&self, kind: &QString, id_or_path: &QString, text: &QString) -> bool {
         let kind_str = String::from(kind);
         let s = String::from(id_or_path).trim().to_owned();
@@ -3337,10 +3510,15 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
         }
     }
 
-    // 3. Scan Downloads\Nectarlink for mirror screenshots ("Screenshot ...") and saved photos.
-    let dl_dir = core_host::downloads_dir();
+    // 3. Scan Downloads\Nectarlink for mirror screenshots ("Screenshot ...")
+    // and saved photos, and the folder chosen for received files.
+    let mut dl_dirs = vec![core_host::default_downloads_dir()];
+    let received = core_host::downloads_dir();
+    if !dl_dirs.contains(&received) {
+        dl_dirs.push(received);
+    }
     let mut dl_files: Vec<(i64, u64, std::path::PathBuf, String)> = Vec::new();
-    if let Ok(entries) = std::fs::read_dir(&dl_dir) {
+    for entries in dl_dirs.iter().filter_map(|dir| std::fs::read_dir(dir).ok()) {
         for e in entries.flatten() {
             let p = e.path();
             let Ok(meta) = e.metadata() else { continue };
@@ -3879,6 +4057,148 @@ fn shelf_title() -> String {
     crate::i18n::translate("ShelfWindow", "NectarLink Shelf")
 }
 
+/// Space between the tray media flyout and the taskbar, in logical pixels.
+const FLYOUT_GAP: i32 = 10;
+
+/// The scale Qt adds on top of the monitor's: the app's UI size (set as
+/// `QT_SCALE_FACTOR` by `set_ui_scale` in app_helpers.cpp before Qt starts),
+/// or a `QT_SCALE_FACTOR` set by hand.
+fn qt_scale_factor() -> f64 {
+    parse_scale_factor(std::env::var("QT_SCALE_FACTOR").ok().as_deref())
+}
+
+/// `QT_SCALE_FACTOR` as a number, 1 when it's unset or not a positive number.
+fn parse_scale_factor(value: Option<&str>) -> f64 {
+    value.and_then(|v| v.trim().parse::<f64>().ok()).filter(|f| f.is_finite() && *f > 0.0).unwrap_or(1.0)
+}
+
+/// Native pixels per QML pixel on the tray's monitor: its DPI scale times Qt's own.
+fn flyout_pixel_ratio(monitor_dpr: f64, qt_scale: f64) -> f64 {
+    let dpr = if monitor_dpr.is_finite() && monitor_dpr > 0.0 { monitor_dpr } else { 1.0 };
+    dpr * qt_scale
+}
+
+/// The flyout's native top-left for a window of `size` QML pixels, given the
+/// tray's native rectangles and the native pixels per QML pixel.
+fn native_flyout_position(
+    anchor: (i32, i32, i32, i32),
+    monitor: (i32, i32, i32, i32),
+    work: (i32, i32, i32, i32),
+    size: (i32, i32),
+    ratio: f64,
+) -> (i32, i32) {
+    let native = |v: i32| (f64::from(v) * ratio).round() as i32;
+    compute_flyout_position(anchor, monitor, work, (native(size.0), native(size.1)), native(FLYOUT_GAP))
+}
+
+fn media_flyout_title() -> String {
+    crate::i18n::translate("MediaFlyoutWindow", "NectarLink Now playing")
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TaskbarEdge {
+    Bottom,
+    Top,
+    Left,
+    Right,
+}
+
+fn detect_taskbar_edge(
+    anchor: (i32, i32, i32, i32),
+    monitor: (i32, i32, i32, i32),
+    work: (i32, i32, i32, i32),
+) -> TaskbarEdge {
+    let (mx, my, mw, mh) = monitor;
+    let (wx, wy, ww, wh) = work;
+    let bottom = (my + mh) - (wy + wh);
+    let top = wy - my;
+    let left = wx - mx;
+    let right = (mx + mw) - (wx + ww);
+    let max_bar = bottom.max(top).max(left).max(right);
+    if max_bar > 0 {
+        if bottom == max_bar {
+            return TaskbarEdge::Bottom;
+        }
+        if top == max_bar {
+            return TaskbarEdge::Top;
+        }
+        if left == max_bar {
+            return TaskbarEdge::Left;
+        }
+        return TaskbarEdge::Right;
+    }
+    let (ax, ay, aw, ah) = anchor;
+    let cx = ax + aw / 2;
+    let cy = ay + ah / 2;
+    let d_bottom = (my + mh - cy).abs();
+    let d_top = (cy - my).abs();
+    let d_left = (cx - mx).abs();
+    let d_right = (mx + mw - cx).abs();
+    let min_d = d_bottom.min(d_top).min(d_left).min(d_right);
+    if d_bottom == min_d {
+        TaskbarEdge::Bottom
+    } else if d_top == min_d {
+        TaskbarEdge::Top
+    } else if d_right == min_d {
+        TaskbarEdge::Right
+    } else {
+        TaskbarEdge::Left
+    }
+}
+
+/// Computes the top-left `(x, y)` of a flyout of size `(fw, fh)` next to `anchor`
+/// within `work` on `monitor`, with `gap` pixels of margin.
+fn compute_flyout_position(
+    anchor: (i32, i32, i32, i32),
+    monitor: (i32, i32, i32, i32),
+    work: (i32, i32, i32, i32),
+    flyout: (i32, i32),
+    gap: i32,
+) -> (i32, i32) {
+    let (ax, ay, aw, ah) = anchor;
+    let (mx, my, mw, mh) = monitor;
+    let (wx, wy, ww, wh) = work;
+    let (fw, fh) = flyout;
+    let acx = ax + aw / 2;
+    let acy = ay + ah / 2;
+    let clamp_range = |v: i32, lo: i32, hi: i32| if lo <= hi { v.clamp(lo, hi) } else { lo };
+    let min_x = wx + gap;
+    let max_x = wx + ww - fw - gap;
+    let min_y = wy + gap;
+    let max_y = wy + wh - fh - gap;
+
+    match detect_taskbar_edge(anchor, monitor, work) {
+        TaskbarEdge::Bottom => {
+            let has_bar = (my + mh) > (wy + wh);
+            let bottom_edge = if has_bar { wy + wh } else { ay };
+            let x = clamp_range(acx - fw / 2, min_x, max_x);
+            let y = clamp_range(bottom_edge - fh - gap, min_y, max_y);
+            (x, y)
+        }
+        TaskbarEdge::Top => {
+            let has_bar = wy > my;
+            let top_edge = if has_bar { wy } else { ay + ah };
+            let x = clamp_range(acx - fw / 2, min_x, max_x);
+            let y = clamp_range(top_edge + gap, min_y, max_y);
+            (x, y)
+        }
+        TaskbarEdge::Left => {
+            let has_bar = wx > mx;
+            let left_edge = if has_bar { wx } else { ax + aw };
+            let x = clamp_range(left_edge + gap, min_x, max_x);
+            let y = clamp_range(acy - fh / 2, min_y, max_y);
+            (x, y)
+        }
+        TaskbarEdge::Right => {
+            let has_bar = (mx + mw) > (wx + ww);
+            let right_edge = if has_bar { wx + ww } else { ax };
+            let x = clamp_range(right_edge - fw - gap, min_x, max_x);
+            let y = clamp_range(acy - fh / 2, min_y, max_y);
+            (x, y)
+        }
+    }
+}
+
 fn feature_state_map(state: Option<FeatureState>) -> QMap<QMapPair_QString_QVariant> {
     let mut map = QMap::<QMapPair_QString_QVariant>::default();
     let mut put = |key: &str, value: QVariant| map.insert(QString::from(key), value);
@@ -3993,5 +4313,87 @@ mod tests {
             wifi_bars: None,
         };
         assert_eq!(format_tray_device_summary("Galaxy", &basic), "Galaxy · 40% · Cell 2/4");
+    }
+
+    #[test]
+    fn flyout_placement_handles_all_taskbar_edges_and_secondary_monitors() {
+        let mon = (0, 0, 1920, 1080);
+        let flyout = (364, 260);
+        let gap = 10;
+
+        // Bottom taskbar: icon near right edge clamps inside right margin, above taskbar.
+        let pos = compute_flyout_position((1780, 1044, 24, 24), mon, (0, 0, 1920, 1032), flyout, gap);
+        assert_eq!(pos, (1920 - 364 - 10, 1032 - 260 - 10));
+
+        // Bottom taskbar: icon in the middle centers above it.
+        let pos = compute_flyout_position((1000, 1044, 24, 24), mon, (0, 0, 1920, 1032), flyout, gap);
+        assert_eq!(pos, (1012 - 182, 1032 - 260 - 10));
+
+        // Top taskbar: sits below the top taskbar.
+        let pos = compute_flyout_position((1780, 12, 24, 24), mon, (0, 48, 1920, 1032), flyout, gap);
+        assert_eq!(pos, (1920 - 364 - 10, 48 + 10));
+
+        // Left taskbar: sits to the right of the left taskbar, aligned with icon vertically.
+        let pos = compute_flyout_position((20, 500, 24, 24), mon, (64, 0, 1856, 1080), flyout, gap);
+        assert_eq!(pos, (64 + 10, 512 - 130));
+
+        // Right taskbar: sits to the left of the right taskbar.
+        let pos = compute_flyout_position((1876, 500, 24, 24), mon, (0, 0, 1856, 1080), flyout, gap);
+        assert_eq!(pos, (1856 - 364 - 10, 512 - 130));
+
+        // Secondary monitor to the left (negative X coordinates).
+        let left_mon = (-1920, 0, 1920, 1080);
+        let left_work = (-1920, 0, 1920, 1032);
+        let pos = compute_flyout_position((-140, 1044, 24, 24), left_mon, left_work, flyout, gap);
+        assert_eq!(pos, (-364 - 10, 1032 - 260 - 10));
+
+        // Auto-hidden bottom taskbar (work == monitor): sits above the icon itself.
+        let pos = compute_flyout_position((1780, 1044, 24, 24), mon, mon, flyout, gap);
+        assert_eq!(pos, (1920 - 364 - 10, 1044 - 260 - 10));
+    }
+
+    #[test]
+    fn native_flyout_placement_includes_the_ui_size() {
+        let mon = (0, 0, 1920, 1080);
+        let work = (0, 0, 1920, 1032);
+        let icon = (1780, 1044, 24, 24);
+
+        // UI size 150% on a 100% monitor: the 364 x 260 flyout is 546 x 390 native
+        // pixels, and it still ends inside the work area, clear of the taskbar.
+        let ratio = flyout_pixel_ratio(1.0, parse_scale_factor(Some("1.5")));
+        assert_eq!(ratio, 1.5);
+        let (x, y) = native_flyout_position(icon, mon, work, (364, 260), ratio);
+        assert_eq!((x, y), (1920 - 546 - 15, 1032 - 390 - 15));
+        assert!(x >= 0 && x + 546 <= 1920 && y >= 0 && y + 390 <= 1032);
+
+        // Both scales together: 125% UI on a 150% monitor.
+        let ratio = flyout_pixel_ratio(1.5, 1.25);
+        let (x, y) = native_flyout_position(
+            (2780, 1566, 36, 36),
+            (0, 0, 2880, 1620),
+            (0, 0, 2880, 1548),
+            (364, 260),
+            ratio,
+        );
+        assert_eq!((x, y), (2880 - 683 - 19, 1548 - 488 - 19));
+
+        // At 100% everywhere it matches the plain placement.
+        let ratio = flyout_pixel_ratio(1.0, parse_scale_factor(None));
+        assert_eq!(
+            native_flyout_position(icon, mon, work, (364, 260), ratio),
+            (1920 - 364 - 10, 1032 - 260 - 10)
+        );
+    }
+
+    #[test]
+    fn scale_factor_parsing_falls_back_to_one() {
+        assert_eq!(parse_scale_factor(None), 1.0);
+        assert_eq!(parse_scale_factor(Some(" 2 ")), 2.0);
+        assert_eq!(parse_scale_factor(Some("1.75")), 1.75);
+        for bad in ["", "abc", "0", "-1.5", "NaN", "inf"] {
+            assert_eq!(parse_scale_factor(Some(bad)), 1.0, "{bad}");
+        }
+        assert_eq!(flyout_pixel_ratio(0.0, 1.5), 1.5);
+        assert_eq!(flyout_pixel_ratio(f64::NAN, 1.0), 1.0);
     }
 }

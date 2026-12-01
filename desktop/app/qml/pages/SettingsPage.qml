@@ -275,6 +275,7 @@ Item {
         contacts: qsTr("Contacts"),
         clipboard: qsTr("Clipboard"),
         files: qsTr("Files"),
+        links: qsTr("Open links from this phone"),
         recordings: qsTr("Voice recordings"),
         media: qsTr("Media controls"),
         photos: qsTr("Photos"),
@@ -300,6 +301,7 @@ Item {
         contacts: Icons.person,
         clipboard: Icons.clipboard,
         files: Icons.send,
+        links: Icons.openExternal,
         recordings: Icons.mic,
         media: Icons.music,
         photos: Icons.photo,
@@ -320,6 +322,7 @@ Item {
         pc_mirror: qsTr("Allow this phone to view this PC's screen."),
         call_audio: qsTr("Move a call's sound to this PC: its speakers and microphone."),
         commands: qsTr("Only enable for a phone you trust."),
+        links: qsTr("Links sent from this phone open in your browser."),
         remote_files: qsTr("Allow this phone to browse and download shared PC files over mobile data."),
         unlock: qsTr("Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.")
     })
@@ -331,7 +334,7 @@ Item {
         },
         {
             title: qsTr("Files, photos & clipboard"),
-            keys: ["clipboard", "files", "photos", "recordings", "storage", "remote_files"]
+            keys: ["clipboard", "links", "files", "photos", "recordings", "storage", "remote_files"]
         },
         {
             title: qsTr("Screen, camera & control"),
@@ -364,7 +367,7 @@ Item {
 
     readonly property var allGroupedKeys: [
         "notifications", "messages", "calls", "call_audio", "contacts",
-        "clipboard", "files", "photos", "recordings", "storage", "remote_files",
+        "clipboard", "links", "files", "photos", "recordings", "storage", "remote_files",
         "media", "toggles", "mirroring", "pc_mirror", "webcam", "pc_actions", "remote_input", "commands",
         // Its own row at the top of the card.
         "unlock"
@@ -387,6 +390,12 @@ Item {
         id: recordingsFolderPicker
         title: qsTr("Save recordings in")
         onAccepted: Preferences.chooseRecordingsFolder(selectedFolder.toString())
+    }
+
+    FolderDialog {
+        id: receivedFolderPicker
+        title: qsTr("Save received files in")
+        onAccepted: Preferences.chooseReceivedFolder(selectedFolder.toString())
     }
 
     // ---- Left Category Navigation Rail (wide windows >= 680px) ----
@@ -1395,6 +1404,96 @@ Item {
                             }
                         }
 
+                        Column {
+                            visible: Qt.platform.os !== "osx"
+                            width: parent.width
+                            spacing: 0
+
+                            Divider { width: parent.width }
+
+                            ListRow {
+                                id: trayLeftRow
+                                width: parent.width
+                                iconPath: Icons.music
+                                newKey: "tray-media"
+                                title: qsTr("Tray left-click")
+                                description: qsTr("Right-click still opens the menu, which also has Now playing.")
+                                Segmented {
+                                    maxWidth: Math.max(180, trayLeftRow.width - 32)
+                                    options: [
+                                        { value: "open", label: qsTr("Open NectarLink") },
+                                        { value: "flyout", label: qsTr("Now playing") }
+                                    ]
+                                    value: Preferences.trayLeftClick
+                                    onPicked: (val) => Preferences.trayLeftClick = val
+                                }
+                            }
+
+                            Divider { width: parent.width }
+
+                            ListRow {
+                                id: trayMiddleRow
+                                width: parent.width
+                                iconPath: Icons.play
+                                title: qsTr("Tray middle-click")
+                                description: qsTr("Acts on what's playing. The phone comes first when both play.")
+                                Segmented {
+                                    maxWidth: Math.max(180, trayMiddleRow.width - 32)
+                                    options: [
+                                        { value: "none", label: qsTr("Nothing") },
+                                        { value: "play_pause", label: qsTr("Play or pause") },
+                                        { value: "flyout", label: qsTr("Now playing") }
+                                    ]
+                                    value: Preferences.trayMiddleClick
+                                    onPicked: (val) => Preferences.trayMiddleClick = val
+                                }
+                            }
+
+                            Column {
+                                visible: Qt.platform.os === "windows"
+                                width: parent.width
+                                spacing: 0
+
+                                Divider { width: parent.width }
+
+                                ListRow {
+                                    id: trayHoverRow
+                                    width: parent.width
+                                    iconPath: Icons.window
+                                    title: qsTr("Tray hover")
+                                    description: qsTr("Rest the pointer on the tray icon to show Now playing. It replaces the icon's tooltip.")
+                                    Segmented {
+                                        maxWidth: Math.max(180, trayHoverRow.width - 32)
+                                        options: [
+                                            { value: "off", label: qsTr("Off") },
+                                            { value: "flyout", label: qsTr("Now playing") }
+                                        ]
+                                        value: Preferences.trayHover
+                                        onPicked: (val) => Preferences.trayHover = val
+                                    }
+                                }
+
+                                Divider { width: parent.width }
+
+                                ListRow {
+                                    id: trayWheelRow
+                                    width: parent.width
+                                    iconPath: Icons.volumeUp
+                                    title: qsTr("Tray mouse wheel")
+                                    description: qsTr("Scroll over the tray icon to change the volume of what's playing. The phone comes first when both play.")
+                                    Segmented {
+                                        maxWidth: Math.max(180, trayWheelRow.width - 32)
+                                        options: [
+                                            { value: "none", label: qsTr("Nothing") },
+                                            { value: "volume", label: qsTr("Volume") }
+                                        ]
+                                        value: Preferences.trayWheel
+                                        onPicked: (val) => Preferences.trayWheel = val
+                                    }
+                                }
+                            }
+                        }
+
                         Divider { width: parent.width }
 
                         // Row 2: Nectar Island | Battery alerts
@@ -1679,13 +1778,34 @@ Item {
                                 onToggled: (on) => Preferences.hideMirrorToolbar = !on
                             }
                         }
+                        // #729: a row, a side bar, or a compact row with More.
+                        ListRow {
+                            id: toolbarLayoutRow
+                            width: parent.width
+                            visible: !Preferences.hideMirrorToolbar
+                            iconPath: Icons.more
+                            title: qsTr("Toolbar layout")
+                            newKey: "toolbar-layout"
+                            description: qsTr("Top bar keeps every button in one row. Side bar puts them down the window's left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.")
+                            Segmented {
+                                maxWidth: toolbarLayoutRow.width
+                                options: [
+                                    { value: "top", label: qsTr("Top bar") },
+                                    { value: "side", label: qsTr("Side bar") },
+                                    { value: "compact", label: qsTr("Compact") }
+                                ]
+                                value: Preferences.mirrorToolbarLayout === "side" || Preferences.mirrorToolbarLayout === "compact"
+                                    ? Preferences.mirrorToolbarLayout : "top"
+                                onPicked: (val) => Preferences.mirrorToolbarLayout = val
+                            }
+                        }
                         ListRow {
                             width: parent.width
                             visible: !Preferences.hideMirrorToolbar
                             iconPath: Icons.window
                             title: qsTr("Toolbar beside the picture")
                             newKey: "toolbar-beside"
-                            description: qsTr("Gives the toolbar a strip of the window above or below the phone's picture, so it never covers the app. The window grows by its height.")
+                            description: qsTr("Gives the toolbar a strip of the window beside the phone's picture, so it never covers the app. The window grows to make room for it.")
                             Toggle {
                                 label: qsTr("Toolbar beside the picture")
                                 checked: Preferences.mirrorToolbarOutside
@@ -3038,6 +3158,38 @@ Item {
                                 label: qsTr("Open files shared from the phone")
                                 checked: Preferences.openSharedFiles
                                 onToggled: (on) => Preferences.openSharedFiles = on
+                            }
+                        }
+
+                        Divider { width: parent.width }
+                        ListRow {
+                            objectName: "receivedFolderRow"
+                            width: parent.width
+                            newKey: "received-folder"
+                            stackBelow: true
+                            iconPath: Icons.download
+                            title: qsTr("Save received files in")
+                            description: Preferences.receivedFolderUnavailable
+                                ? qsTr("The folder you chose isn't available, so files are saved in %1 for now.").arg(Preferences.receivedFolder)
+                                : Preferences.receivedFolder
+                            Row {
+                                spacing: 8
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: !Preferences.receivedFolderIsDefault
+                                    variant: "text"
+                                    size: "sm"
+                                    text: qsTr("Reset to default")
+                                    onClicked: Preferences.resetReceivedFolder()
+                                }
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "tonal"
+                                    size: "sm"
+                                    text: qsTr("Choose folder")
+                                    Accessible.name: qsTr("Choose where received files are saved")
+                                    onClicked: receivedFolderPicker.open()
+                                }
                             }
                         }
 

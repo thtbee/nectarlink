@@ -492,6 +492,8 @@
     <string name="unlock_pc_toggle_hint">ここと PC の両方でオンにします。ロック解除のたびに指紋が必要です。</string>
     <string name="unlock_prompt_directly_hint">通知をタップせずにすぐ指紋の確認を表示するには、NectarLink に「他のアプリの上に重ねて表示」を許可してください。</string>
     <string name="unlock_prompt_directly_action">許可</string>
+    <string name="unlock_key_refused_title">%1$s のロック解除を設定できません</string>
+    <string name="unlock_key_refused_text">このスマートフォンの安全なキー保存領域がキーを拒否したため、PC のロックを解除できません。調査できるよう、NectarLink からレポートを送ってください。</string>
     <string name="mic_pc_toggle_hint_auto">デフォルトでオン。このPCはマイクの使用をリクエストでき、すぐに有効になります。</string>
     <string name="start_without_asking_toggle">確認なしでカメラとマイクを開始</string>
     <string name="start_without_asking_hint">このPCがリクエストすると、スマートフォンを操作しなくてもすぐにオンになります。Elevated が必要です。Elevated がない場合は、通常通りスマートフォン側にリクエストが届きます。</string>
@@ -1390,7 +1392,7 @@
     <string name="guide_quick_need_1">PCを鳴らす、PCのロック、スリープ、およびスマートフォンのライトは、追加の権限なしで動作します。</string>
     <string name="guide_quick_need_2">サイレント モードとマナーモードには、サイレント モードへのアクセス権限が必要です。</string>
     <string name="guide_quick_need_3">スマートフォンの輝度制御には、画面の明るさに関する権限または Elevated が必要です。</string>
-    <string name="guide_quick_phone_1">ホーム画面のペアリング済みPCカードで「PCを鳴らす」「PCをロック」「スリープ」を使用するか、PCクイックアクションウィジェットを追加してください。</string>
+    <string name="guide_quick_phone_1">ホーム画面のペアリング済みPCカードで「PCを鳴らす」「PCをロック」「スリープ」を使用するか、「PCの概要」または「クイックアクション」ウィジェットを追加してください。</string>
     <string name="guide_quick_pc_1">PC上のNectarLinkから、スマートフォンのサイレント モード、着信音、ライト、音量、明るさを切り替えます。</string>
     <string name="guide_quick_opt_1">サイレント モード / 画面の明るさ：「設定」 › 「権限」 › 「PCからの操作」で許可してください。</string>
     <string name="guide_quick_privacy">コマンドはTLS 1.3を用いてデバイスごとに認証されます。</string>
@@ -1625,6 +1627,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">画面 %1$d</string>
     <string name="pc_mirror_screen_desc">%2$d 台中 %1$d 台目の画面を表示中。タップで次の画面へ。</string>
+    <string name="pc_mirror_screen_of">%2$d 台中 %1$d 台目の画面</string>
+    <string name="pc_mirror_swipe_screens_hint">3 本指でスワイプして画面を切り替え</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">コミュニティ</string>
     <string name="community_discord_title">Discord</string>
@@ -1725,13 +1729,25 @@
     <string name="chat_action_remove">チャットから削除</string>
     <string name="chat_file_missing">このデバイスにはありません</string>
     <string name="chat_file_options">ファイルのオプション</string>
+    <string name="chat_view_picture">画像を表示</string>
+    <string name="chat_play_video">動画を再生</string>
+    <string name="chat_viewer_position">%1$d / %2$d</string>
+    <string name="chat_viewer_from">%1$s から</string>
+    <string name="chat_action_open_with">アプリで開く</string>
+    <string name="chat_viewer_cant_show">この画像はここでは表示できません。「アプリで開く」から別のアプリで表示できます。</string>
+    <string name="chat_video_cant_play">この動画はここでは再生できません。「アプリで開く」から別のアプリで再生できます。</string>
     <string name="timeline_filter_notes">メモ</string>
+    <string name="links_device_toggle">相手のリンクをここで開く</string>
+    <string name="links_device_toggle_hint">%1$s から送られたリンクを、このスマートフォンのブラウザで開きます。</string>
+    <string name="links_off_on_pc">%1$s で、このスマートフォンからのリンクを開く設定がオフになっています。</string>
+    <string name="share_confirm_link">このリンクを %1$s で開きますか？</string>
+    <string name="share_confirm_text">このテキストを %1$s にコピーしますか？</string>
+    <string name="share_confirm_send">送信</string>
+    <string name="settings_open_shared_files">PCから共有されたファイルを開く</string>
+    <string name="settings_open_shared_files_hint">PCから引き継いだ写真やドキュメントを、届いたらすぐに開きます。オフのときは通知をタップして開きます。</string>
     <string name="app_menu">アプリのオプション</string>
     <string name="app_quit">NectarLink を終了</string>
     <string name="app_quit_confirm_title">NectarLink を終了しますか？</string>
     <string name="app_quit_confirm_text">アプリを閉じ、バックグラウンドでの動作を停止します。</string>
     <string name="app_quit_confirm_action">終了</string>
 </resources>
-
-
-

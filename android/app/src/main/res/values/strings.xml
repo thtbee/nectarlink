@@ -504,6 +504,8 @@
     <string name="unlock_pc_toggle_hint">Turn it on here and on the PC. Every unlock asks for your fingerprint.</string>
     <string name="unlock_prompt_directly_hint">To get the fingerprint prompt straight away instead of a notification to tap, allow NectarLink to display over other apps.</string>
     <string name="unlock_prompt_directly_action">Allow</string>
+    <string name="unlock_key_refused_title">Can\'t set up unlocking %1$s</string>
+    <string name="unlock_key_refused_text">This phone\'s secure key storage refused the key, so it can\'t unlock your PC. Send a report from NectarLink so we can look into it.</string>
     <string name="mic_pc_toggle_hint_auto">On by default. This PC can ask for the microphone, and it turns on right away.</string>
     <string name="start_without_asking_toggle">Start the camera and microphone without asking</string>
     <string name="start_without_asking_hint">When this PC asks, they turn on right away, with no tap on the phone. Needs Elevated. Without it, the phone asks as usual.</string>
@@ -1405,7 +1407,7 @@
     <string name="guide_quick_need_1">Ring PC, Lock PC, Sleep, and phone flashlight work without extra permissions.</string>
     <string name="guide_quick_need_2">Do Not Disturb and silent mode require Do Not Disturb access.</string>
     <string name="guide_quick_need_3">Phone brightness control requires Screen brightness permission or Elevated.</string>
-    <string name="guide_quick_phone_1">Use Ring PC, Lock PC, and Sleep on your paired PC card on Home or add the PC quick actions widget.</string>
+    <string name="guide_quick_phone_1">Use Ring PC, Lock PC, and Sleep on your paired PC card on Home or add the PC at a glance or Quick actions widget.</string>
     <string name="guide_quick_pc_1">Toggle phone DND, ringer, flashlight, volume, and brightness from NectarLink on your PC.</string>
     <string name="guide_quick_opt_1">Do Not Disturb / Screen brightness: Grant in Settings › Permissions › Control from your PC.</string>
     <string name="guide_quick_privacy">Commands are authenticated per device over TLS 1.3.</string>
@@ -1641,6 +1643,9 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Screen %1$d</string>
     <string name="pc_mirror_screen_desc">Showing screen %1$d of %2$d. Tap for the next one.</string>
+    <string name="pc_mirror_screen_of">Screen %1$d of %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Swipe with three fingers to switch screens</string>
+    <string name="pc_mirror_resolution" translatable="false">%1$d × %2$d</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Community</string>
     <string name="community_discord_title">Discord</string>
@@ -1741,8 +1746,20 @@
     <string name="chat_action_remove">Remove from chat</string>
     <string name="chat_file_missing">Not on this device</string>
     <string name="chat_file_options">File options</string>
+    <string name="chat_view_picture">View picture</string>
+    <string name="chat_play_video">Play video</string>
+    <string name="chat_viewer_position">%1$d of %2$d</string>
+    <string name="chat_viewer_from">From %1$s</string>
+    <string name="chat_action_open_with">Open with</string>
+    <string name="chat_viewer_cant_show">This picture can\'t be shown here. Open with shows it in another app.</string>
+    <string name="chat_video_cant_play">This video can\'t be played here. Open with plays it in another app.</string>
     <string name="timeline_filter_notes">Notes</string>
+    <string name="links_device_toggle">Open its links here</string>
+    <string name="links_device_toggle_hint">Links sent from %1$s open in this phone\'s browser.</string>
+    <string name="links_off_on_pc">Opening links is turned off for this phone on %1$s.</string>
+    <string name="share_confirm_link">Open this link on %1$s?</string>
+    <string name="share_confirm_text">Copy this text to %1$s?</string>
+    <string name="share_confirm_send">Send</string>
+    <string name="settings_open_shared_files">Open files shared from the PC</string>
+    <string name="settings_open_shared_files_hint">A photo or document the PC hands off opens as soon as it arrives. When off, tap its notification to open it.</string>
 </resources>
-
-
-

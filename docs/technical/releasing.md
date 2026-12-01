@@ -5,38 +5,56 @@ apps update themselves afterwards.
 
 ## What a release is
 
-A GitHub release with four files:
+A GitHub release with these files, all built by `build.yml` and attached
+by the `Release` workflow's draft job:
 
 | File | Built by |
 |---|---|
-| `Nectarlink-<version>-x64-setup.exe` | The `windows` job: `scripts/package.ps1`, then `scripts/smoke-installer.ps1` installs and uninstalls it |
+| `Nectarlink-<version>-x64-setup.exe` | The `windows` job: `scripts/package.ps1`, then checks that it updates the last release and installs and uninstalls |
 | `Nectarlink-<version>-arm64-setup.exe` | The `windows-arm64` job: cross-compiled and packaged via `scripts/package.ps1 -Arch arm64` |
+| `Nectarlink-<version>-macos-arm64.dmg` | The `macos` job: `desktop/packaging/macos/build-dmg.sh`, for Apple silicon, then checks that it launches |
+| `nectarlink_<version>_amd64.deb`, `nectarlink-<version>-1.x86_64.rpm`, `Nectarlink-<version>-x86_64.AppImage`, its `.AppImage.zsync`, `Nectarlink-<version>-linux-x86_64.tar.gz` | The `linux` job, which checks that each package starts and that `install.sh` installs and removes it |
+| `install.sh` | The one-line Linux install, from `desktop/packaging/linux/install.sh` |
 | `Nectarlink-<version>-android.apk` | The `android` job: a release build for 64-bit and 32-bit ARM, signed with the release key and checked with `apksigner verify` |
-| `SHA256SUMS.txt` | The `publish` job, over all installers and APKs |
+| `Nectarlink-<version>-windows-x64-symbols.zip`, `-windows-arm64-symbols.zip`, `-android-symbols.zip` | The Windows and Android jobs: debug symbols and the R8 mapping, so crash dumps and stack traces can be read |
+| `SHA256SUMS.txt` | The draft job, over every file above except the symbols |
 
 Each app's updater needs its own file and `SHA256SUMS.txt`: it only
 accepts an installer that `SHA256SUMS.txt` lists with a matching hash.
-Each Windows updater picks the installer for its own architecture.
+Each Windows updater picks the installer for its own architecture, and each
+Linux install takes its own kind of package.
 
 ## Steps
 
-1. **Version.** `Cargo.toml` (`[workspace.package] version`) is the only
-   place it's set: the Windows app, the installer and the Android app
+1. **Version.** `Cargo.toml` (`[workspace.package] version`) is where
+   it's set: the Windows app, the installer and the Android app
    (`versionName`, and `versionCode` derived from it) all read it. Use
    `MAJOR.MINOR.PATCH`; a pre-release such as `0.2.0-beta.1` is allowed, and
-   `[workspace.metadata.release] name` gives the release a name. The
-   README's download table links straight to the files, so change the
-   version in its two links too.
-2. **Checks.** `./scripts/check.ps1 -Android` locally, and a green CI run on
+   `[workspace.metadata.release] name` gives the release a name. Also
+   change the `version` of the path dependencies in
+   `[workspace.dependencies]`, and add a `<release>` line for it to
+   `desktop/packaging/linux/org.nectarlink.desktop.metainfo.xml`.
+2. **Changelog.** Give the version's heading in CHANGELOG.md its date, a
+   summary paragraph before the first `###`, and a `### Downloads` table
+   like the last release's.
+3. **Checks.** `./scripts/check.ps1 -Android` locally, and a green CI run on
    the commit to release.
-3. **Tag and push.** `git tag v<version>` on that commit and push the tag.
+4. **Tag and push.** `git tag v<version>` on that commit and push the tag.
    The `Release` workflow refuses a tag that doesn't match `Cargo.toml`. It
    builds with `build.yml`, the same workflow nightlies use.
-4. **Review the draft.** The workflow creates a draft release with generated
-   notes. Edit the notes (what's new, anything users must do), check the
-   files are there, then **Publish**. Publishing runs `channels.yml`, which
+5. **Review the draft.** The workflow creates a draft release whose notes
+   start with a short summary paragraph, then this version's CHANGELOG.md
+   section in a part that opens on a click (`release-notes.py`). The summary
+   is the paragraph under the version's heading in CHANGELOG.md, before its
+   first `###`; without one it's written from the section. Edit the notes if
+   anything users must do is missing, check the files are there, then
+   **Publish**. Publishing runs `channels.yml`, which
    points the stable feed at the release; installed copies on Stable see it
    within half a day, sooner when a paired PC tells its phone.
+6. **README.** Once the release is out, point its download table at the
+   new files. It links straight to each one: the two Windows installers,
+   the four Linux packages, the APK, and the Mac DMG on a row of its own.
+   Change the version in every link.
 
 ## Channels and nightlies
 
@@ -51,7 +69,8 @@ back to GitHub's latest release. A Nightly install reads both feeds, so it
 takes a release that's newer than its nightly.
 
 `nightly.yml` runs only when started by hand (Actions, or
-`gh workflow run Nightly`). When `main` changed (more than docs) since
+`gh workflow run Nightly`, with `-f summary="..."` for the paragraph that
+opens its notes; without one it's written from the commits). When `main` changed (more than docs) since
 the last nightly and CI passed on it, it builds `<next>-nightly.N` with
 `build.yml`, publishes it as a pre-release named for a flower
 (`nightly-name.py`, "Golden Lavender"), points the nightly feed at it and keeps

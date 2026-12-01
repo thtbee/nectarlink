@@ -357,6 +357,8 @@ pub const DEVICE_TOGGLES: &[(&str, bool)] = &[
     // Taking that device's clipboard here, with `clipboard` on too (#453).
     ("clipboard_receive", true),
     ("files", true),
+    // Opening the web links that device sends (`link.open`) in this device's browser.
+    ("links", true),
     ("media", true),
     ("photos", true),
     ("recordings", true),
@@ -985,6 +987,14 @@ pub const FEATURES: &[FeatureDef] = &[
             desktop("storage.mount", UPDATE),
             DeviceToggle("storage"),
         ],
+        partial: None,
+    },
+    // Choosing a file from the phone's folders in a PC app (the Messages
+    // attach picker), without mounting its storage.
+    FeatureDef {
+        id: "files.browse_phone",
+        group: FeatureGroup::Files,
+        requires: &[phone("storage.read", Unlock::Permission(Permission::Storage)), DeviceToggle("storage")],
         partial: None,
     },
     // Mirroring
@@ -1769,6 +1779,12 @@ mod tests {
             m_storage.state("files.storage"),
             Some(locked(UpgradeAction::UpdateApp(Role::Desktop), Effort::Minutes(2)))
         );
+        // Browsing the phone's folders needs only the phone's side and the toggle.
+        assert_eq!(
+            m.state("files.browse_phone"),
+            Some(locked(UpgradeAction::EnableDeviceToggle("storage"), Effort::Instant))
+        );
+        assert_eq!(m_storage.state("files.browse_phone"), Some(FeatureState::Available));
         assert_eq!(
             m.state("camera.webcam"),
             Some(locked(UpgradeAction::EnableAddon("vcam"), Effort::Minutes(1)))

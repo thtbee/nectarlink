@@ -65,6 +65,7 @@ With **Share PC screen to phone** and **Remote mouse, keyboard & Deck** on for t
 - Drag on the touchpad below the picture to move the cursor. Tap to click, and use two fingers to right-click or scroll.
 - **Keyboard** opens a box above the phone's keyboard. What you type goes to the PC as you type it, **Send** presses Enter, and the key beside it deletes.
 - The quality button changes the stream's resolution.
+- On a Windows PC with more than one screen, **Screen** goes to the next one. You can also swipe sideways on the picture with three fingers: left for the next screen, right for the one before. Let go before a quarter of the way to stay where you are. A small bar at the top of the picture shows one shape per screen, with the one on show lit. In touchpad mode, three fingers go to Windows, so use **Screen** there.
 
 #### Gamepad
 
@@ -128,13 +129,16 @@ The other PC can be on Windows or Linux; a Mac can't take another PC's mouse yet
 ### Now playing on the phone
 
 When more than one thing plays, or something plays on the phone itself, the phone's Home shows **Now playing**: every player on your PCs and on the phone, a page each to swipe through. Each has play and pause, previous and next, and the position in the track where the app allows seeking. A PC's player has that PC's volume and output; one on the phone has the phone's media volume and **Choose where it plays**, Android's own output switcher (its volume panel before Android 14). The phone's own players need notification access, as for showing them on the PC.
+
+With **Volume buttons control your PC** on in the phone's Settings, the phone's volume buttons change a playing PC's volume, unless something plays on the phone itself. On Windows they press the PC's own volume keys, so Windows shows its volume pop-up as it would for a key on the PC. The volume slider on the phone sets the level without the pop-up. On Linux and macOS both set the level.
+
 ### The PC's Wi-Fi and Bluetooth on the phone
+
+On a Windows or Linux PC that has them, the PC's card on the phone's Home and the bar at the top of **Deck** show whether its Wi-Fi and Bluetooth are on, and tapping one switches it. Turning the PC's Wi-Fi off asks first: if the phone reaches the PC over Wi-Fi, the two lose the connection until Wi-Fi is back on at the PC. It needs **Lock, sleep & wake PC** or **Remote mouse, keyboard & Deck** on for that phone in PC **Settings › Devices**, like the PC's volume. On Linux, NetworkManager and BlueZ decide whether your user may switch them.
 
 ### Now playing on the PC
 
 The PC's Home shows what plays on the phone and on this PC, with **Phone** and **PC** to switch between them. When several players run on this PC, such as Spotify and a video player, their names sit in a row under the header: click one to control it. The card stays on that player until it closes or another player starts playing, which it then follows.
-
-On a Windows or Linux PC that has them, the PC's card on the phone's Home and the bar at the top of **Deck** show whether its Wi-Fi and Bluetooth are on, and tapping one switches it. Turning the PC's Wi-Fi off asks first: if the phone reaches the PC over Wi-Fi, the two lose the connection until Wi-Fi is back on at the PC. It needs **PC actions** or **Remote input** on for that phone in PC **Settings › Devices**, like the PC's volume. On Linux, NetworkManager and BlueZ decide whether your user may switch them.
 
 ### 4. Phone Controls on PC Home
 
@@ -153,9 +157,9 @@ When your phone is resting on a charger or desk stand, tap **Desk clock** on the
 
 ### 6. Lock, Sleep, Find My Device, and Wake-on-LAN
 
-- **Find my device (both ways)**: Click **Find phone** on PC Home to ring your phone at full volume on the alarm audio stream (even if the phone is on silent or Do Not Disturb). Tap **Ring PC** on your phone (or on the Android home-screen widget) to play an alert chime on your PC.
-- **Lock, Sleep or Hibernate PC**: Tap **Lock PC** or **Sleep** on your phone (or on the Android **PC quick actions** widget) to lock your Windows session or put the PC to sleep when you walk away. **Hibernate** shows next to them when the PC can hibernate: on Windows only while hibernation is turned on (`powercfg /h on`).
-- **Wake PC (Wake-on-LAN)**: When your PC is asleep or powered off, tap **Wake** on your phone (or on the Android home-screen widget).
+- **Find my device (both ways)**: Click **Find phone** on PC Home to ring your phone at full volume on the alarm audio stream, even if the phone is on silent or Do Not Disturb. With Do Not Disturb set to total silence, Android mutes alarms, so the phone only vibrates. Tap **Ring PC** on your phone (or on the **PC at a glance** or **Quick actions** home-screen widget) to play an alert chime on your PC.
+- **Lock, Sleep or Hibernate PC**: Tap **Lock PC** or **Sleep** on your phone (or **Power** on the **PC at a glance** or **Quick actions** home-screen widget) to lock your Windows session or put the PC to sleep when you walk away. **Hibernate** shows next to them when the PC can hibernate: on Windows only while hibernation is turned on (`powercfg /h on`).
+- **Wake PC (Wake-on-LAN)**: When your PC is asleep or powered off, tap **Wake** on your phone (or on the **PC at a glance** home-screen widget).
   - On the local network, your phone sends Wake-on-LAN UDP packets to every MAC and broadcast address stored for your PC during prior connections.
   - If you have another NectarLink device online on your home LAN while you are on mobile data (**Connect over mobile data**), NectarLink can also relay the wake request through your online home device.
   - Check **Settings › Connection & About › Wake from your phone** on your PC to verify whether your Windows network adapter has Wake on LAN enabled in Device Manager.

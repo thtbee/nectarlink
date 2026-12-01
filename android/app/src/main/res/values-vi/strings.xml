@@ -490,6 +490,8 @@
     <string name="unlock_pc_toggle_hint">Bật ở đây và trên PC. Mỗi lần mở khóa đều cần vân tay.</string>
     <string name="unlock_prompt_directly_hint">Để hiện ngay yêu cầu vân tay thay vì thông báo cần chạm, hãy cho phép NectarLink hiển thị trên các ứng dụng khác.</string>
     <string name="unlock_prompt_directly_action">Cho phép</string>
+    <string name="unlock_key_refused_title">Không thể thiết lập mở khóa %1$s</string>
+    <string name="unlock_key_refused_text">Kho khóa bảo mật của điện thoại này đã từ chối khóa, nên điện thoại không thể mở khóa PC của bạn. Hãy gửi báo cáo từ NectarLink để chúng tôi xem xét.</string>
 <string name="mic_pc_toggle_hint_auto">Bật theo mặc định. PC này có thể xin dùng micrô và micrô sẽ bật ngay.</string>
 <string name="start_without_asking_toggle">Bật máy ảnh và micrô mà không cần hỏi</string>
 <string name="start_without_asking_hint">Khi PC này yêu cầu, chúng sẽ bật ngay mà không cần chạm trên điện thoại. Cần quyền Elevated. Nếu không có, điện thoại sẽ hỏi như thường lệ.</string>
@@ -1327,7 +1329,7 @@
 <string name="guide_quick_need_1">Đổ chuông PC, Khóa PC, Ngủ PC và đèn pin điện thoại đều hoạt động không cần quyền bổ sung.</string>
 <string name="guide_quick_need_2">Không làm phiền và chế độ im lặng cần quyền truy cập Không làm phiền.</string>
 <string name="guide_quick_need_3">Điều khiển độ sáng điện thoại cần quyền Độ sáng màn hình hoặc Elevated.</string>
-<string name="guide_quick_phone_1">Dùng Đổ chuông PC, Khóa PC và Ngủ PC trên thẻ PC đã ghép nối ở Trang chủ hoặc thêm tiện ích thao tác nhanh PC.</string>
+<string name="guide_quick_phone_1">Dùng Đổ chuông PC, Khóa PC và Ngủ PC trên thẻ PC đã ghép nối ở Trang chủ hoặc thêm tiện ích Máy tính trong nháy mắt hoặc Thao tác nhanh.</string>
 <string name="guide_quick_pc_1">Bật/tắt DND, chuông, đèn pin, âm lượng và độ sáng điện thoại từ NectarLink trên PC.</string>
 <string name="guide_quick_opt_1">Không làm phiền / Độ sáng màn hình: Cấp trong Cài đặt › Quyền › Điều khiển từ PC.</string>
 <string name="guide_quick_privacy">Lệnh được xác thực theo từng thiết bị qua TLS 1.3.</string>
@@ -1560,6 +1562,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Màn hình %1$d</string>
     <string name="pc_mirror_screen_desc">Đang hiện màn hình %1$d trên %2$d. Nhấn để chuyển sang màn hình tiếp theo.</string>
+    <string name="pc_mirror_screen_of">Màn hình %1$d trên %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Vuốt bằng ba ngón tay để chuyển màn hình</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Cộng đồng</string>
     <string name="community_discord_title">Discord</string>
@@ -1660,7 +1664,22 @@
     <string name="chat_action_remove">Xóa khỏi trò chuyện</string>
     <string name="chat_file_missing">Không có trên thiết bị này</string>
     <string name="chat_file_options">Tùy chọn tệp</string>
+    <string name="chat_view_picture">Xem ảnh</string>
+    <string name="chat_play_video">Phát video</string>
+    <string name="chat_viewer_position">%1$d / %2$d</string>
+    <string name="chat_viewer_from">Từ %1$s</string>
+    <string name="chat_action_open_with">Mở bằng</string>
+    <string name="chat_viewer_cant_show">Không thể hiển thị ảnh này ở đây. Chọn Mở bằng để xem trong ứng dụng khác.</string>
+    <string name="chat_video_cant_play">Không thể phát video này ở đây. Chọn Mở bằng để xem trong ứng dụng khác.</string>
     <string name="timeline_filter_notes">Ghi chú</string>
+    <string name="links_device_toggle">Mở liên kết của thiết bị đó tại đây</string>
+    <string name="links_device_toggle_hint">Liên kết gửi từ %1$s sẽ mở trong trình duyệt của điện thoại này.</string>
+    <string name="links_off_on_pc">Việc mở liên kết từ điện thoại này đã tắt trên %1$s.</string>
+    <string name="share_confirm_link">Mở liên kết này trên %1$s?</string>
+    <string name="share_confirm_text">Sao chép văn bản này sang %1$s?</string>
+    <string name="share_confirm_send">Gửi</string>
+    <string name="settings_open_shared_files">Mở tệp được chia sẻ từ PC</string>
+    <string name="settings_open_shared_files_hint">Ảnh hoặc tài liệu PC chuyển sang sẽ mở ngay khi đến. Khi tắt, chạm vào thông báo để mở.</string>
     <string name="app_menu">Tùy chọn ứng dụng</string>
     <string name="app_quit">Thoát NectarLink</string>
     <string name="app_quit_confirm_title">Thoát NectarLink?</string>

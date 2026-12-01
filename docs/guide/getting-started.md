@@ -46,7 +46,7 @@ Each kind of install updates itself the same way it was installed.
 
 ### On macOS (preview)
 
-1. Download `Nectarlink-<version>-macos-arm64.dmg` from the project's GitHub Releases page (Nightlies for now) and open it.
+1. Download `Nectarlink-<version>-macos-arm64.dmg` from the project's GitHub Releases page and open it. Releases carry it from 0.1.6 on, and Nightlies too.
 2. Drag **NectarLink** onto **Applications**.
 3. Open NectarLink from Applications. It isn't signed with an Apple Developer ID yet, so macOS stops it the first time: open **System Settings › Privacy & Security**, scroll down to the message about NectarLink and click **Open Anyway**.
 

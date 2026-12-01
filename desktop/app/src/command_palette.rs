@@ -1040,6 +1040,12 @@ fn build_candidates() -> Vec<PaletteCandidate> {
     // 4. Navigation pages
     let nav_pages = [
         ("home", "Go to Home", "Device status, quick toggles, transfers, and notifications", "home"),
+        (
+            "notifications",
+            "Go to Notifications",
+            "Current phone notifications, inline replies, and actions",
+            "bell",
+        ),
         ("messages", "Go to Messages", "SMS, MMS, RCS, and chat conversations", "messages"),
         ("calls", "Go to Calls", "Call history, contacts, and dialpad", "call"),
         ("photos", "Go to Photos", "Recent photos, screenshots, and videos from your phone", "photo"),

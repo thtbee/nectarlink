@@ -4796,6 +4796,11 @@ pub struct PcAudioSet {
     /// The `id` of one of the PC's `output_devices` to make its default output.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output: Option<String>,
+    /// The phone's volume buttons asked for `volume` or `muted` (#643): the PC
+    /// may press its own volume keys instead, so its volume pop-up shows.
+    /// PCs from before it ignore it and set the level.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keys: bool,
 }
 
 /// Never prints the output device's system ID in logs (protocol v0 §11).
@@ -4805,6 +4810,7 @@ impl std::fmt::Debug for PcAudioSet {
             .field("volume", &self.volume)
             .field("muted", &self.muted)
             .field("output", &self.output.as_ref().map(|_| "…"))
+            .field("keys", &self.keys)
             .finish()
     }
 }
@@ -5049,6 +5055,10 @@ pub struct StorageWriteAccept {
 pub struct StorageWriteDone {
     pub size: u64,
     pub modified: i64,
+    /// `modified` is the date the file has now, the one `storage.list` shows.
+    /// Peers before 0.1.6 leave it out and answer with the date asked for.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub actual: bool,
 }
 
 /// Body of `storage.mkdir` (`docs/protocol/storage.md` §3.2).
@@ -6932,10 +6942,25 @@ name"
         assert_eq!(back, state);
 
         // PC audio set validation and round-trip.
-        let audio_set = PcAudioSet { volume: Some(65), muted: Some(false), output: None };
+        let audio_set = PcAudioSet { volume: Some(65), muted: Some(false), output: None, keys: false };
         assert!(audio_set.is_valid());
         let env = Envelope::new(types::PC_AUDIO_SET, &audio_set).unwrap();
         assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<PcAudioSet>().unwrap(), audio_set);
+        // The volume buttons' flag goes over the wire, and only when set: a PC
+        // from before it reads the same level.
+        let from_keys = PcAudioSet { keys: true, ..audio_set.clone() };
+        let env = Envelope::new(types::PC_AUDIO_SET, &from_keys).unwrap();
+        assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<PcAudioSet>().unwrap(), from_keys);
+        #[derive(Deserialize)]
+        struct BeforeKeys {
+            volume: Option<u8>,
+        }
+        assert_eq!(
+            Envelope::from_cbor(&env.to_cbor()).unwrap().body::<BeforeKeys>().unwrap().volume,
+            Some(65)
+        );
+        let env = Envelope::new(types::PC_AUDIO_SET, &audio_set).unwrap();
+        assert!(!env.to_cbor().windows(4).any(|w| w == b"keys"), "left out unless set");
         assert!(!PcAudioSet::default().is_valid());
         assert!(!PcAudioSet { volume: Some(101), ..Default::default() }.is_valid());
 
@@ -7026,6 +7051,23 @@ name"
         assert!(!format!("{write:?}").contains("notes.txt"));
         let env = Envelope::new(types::STORAGE_WRITE, &write).unwrap();
         assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<StorageWriteOffer>().unwrap(), write);
+
+        // A write's answer says whether its date is the file's own. Peers
+        // before 0.1.6 leave that out, and read the new answer as before.
+        #[derive(Debug, PartialEq, Serialize, Deserialize)]
+        struct Before016 {
+            size: u64,
+            modified: i64,
+        }
+        let done = StorageWriteDone { size: 512, modified: 1_750_000_000_000, actual: true };
+        let env =
+            Envelope::from_cbor(&Envelope::new(types::STORAGE_WRITE_DONE, &done).unwrap().to_cbor()).unwrap();
+        assert_eq!(env.body::<StorageWriteDone>().unwrap(), done);
+        assert_eq!(env.body::<Before016>().unwrap(), Before016 { size: 512, modified: 1_750_000_000_000 });
+        let old = Before016 { size: 512, modified: 1_750_000_000_000 };
+        let env =
+            Envelope::from_cbor(&Envelope::new(types::STORAGE_WRITE_DONE, &old).unwrap().to_cbor()).unwrap();
+        assert!(!env.body::<StorageWriteDone>().unwrap().actual);
 
         let rename = StorageRename { from: "a.txt".into(), to: "b.txt".into() };
         assert!(rename.is_valid());

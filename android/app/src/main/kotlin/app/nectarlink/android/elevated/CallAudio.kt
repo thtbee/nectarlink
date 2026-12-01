@@ -29,7 +29,12 @@ internal object CallAudio {
     /** 20 ms of 16-bit mono. */
     const val CHUNK_BYTES = RATE / 50 * 2
 
+    // AudioManager's modes.
     private const val MODE_IN_CALL = 2
+    private const val MODE_IN_COMMUNICATION = 3
+    private const val MODE_CALL_SCREENING = 4
+    private const val MODE_CALL_REDIRECT = 5
+    private const val MODE_COMMUNICATION_REDIRECT = 6
     private const val CALL_REDIRECT_PSTN = 1
     private const val VOICE_DOWNLINK = 3
     private const val USAGE_CALL_ASSISTANT = 17
@@ -44,7 +49,8 @@ internal object CallAudio {
         try {
             val audio = audioService()
             val mode = { audio.javaClass.getMethod("getMode").invoke(audio) as Int }
-            if (mode() != MODE_IN_CALL) return refuse(out, "no call in progress")
+            val first = mode()
+            if (!callStarted(first)) return refuse(out, "no call in progress")
             if (!interceptable(audio)) return refuse(out, "this phone doesn't let apps reach a call's sound")
             track = runCatching(::uplinkTrack).getOrElse { return refuse(out, "can't play into the call: $it") }
             record = runCatching(::downlinkRecord).getOrElse { return refuse(out, "can't hear the call: $it") }
@@ -84,13 +90,23 @@ internal object CallAudio {
             record.startRecording()
             val chunk = ByteArray(CHUNK_BYTES)
             var chunks = 0
+            var last = first
             while (true) {
                 val n = record.read(chunk, 0, chunk.size)
                 if (n < 0) break
                 out.write(chunk, 0, n)
                 out.flush()
-                if (++chunks % MODE_CHECK_CHUNKS == 0 && mode() != MODE_IN_CALL) break
+                if (++chunks % MODE_CHECK_CHUNKS != 0) continue
+                val now = mode()
+                if (now != last) {
+                    // Once per change, so a phone that moves the mode once the sound is
+                    // redirected shows it in the log.
+                    System.err.println("call sound: audio mode $last -> $now")
+                    last = now
+                }
+                if (!callGoing(now)) break
             }
+            System.err.println("call sound ended: audio mode $last")
         } catch (_: IOException) {
             // The app closed the connection.
         } catch (e: Exception) {
@@ -117,6 +133,25 @@ internal object CallAudio {
                 refuse(out, "this phone doesn't let apps reach a call's sound")
             }
         }
+    }
+
+    /**
+     * Whether [mode] at the start is a phone call whose sound can be taken:
+     * in a call, or one whose sound some phones already report as redirected.
+     */
+    fun callStarted(mode: Int): Boolean = mode == MODE_IN_CALL || mode == MODE_CALL_REDIRECT
+
+    /**
+     * Whether the call is still going while its sound is redirected. Android 13
+     * added `MODE_CALL_REDIRECT`, and some phones switch to it (or report the
+     * call as communication) once the redirect starts, so anything but a call
+     * mode, such as `MODE_NORMAL` after hanging up, ends it.
+     */
+    fun callGoing(mode: Int): Boolean = when (mode) {
+        MODE_IN_CALL, MODE_IN_COMMUNICATION, MODE_CALL_SCREENING,
+        MODE_CALL_REDIRECT, MODE_COMMUNICATION_REDIRECT,
+        -> true
+        else -> false
     }
 
     private fun refuse(out: java.io.OutputStream, why: String) {

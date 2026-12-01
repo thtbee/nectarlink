@@ -12,14 +12,17 @@ use serde::Serialize;
 /// The settings that are new, as (key, section ID in the Settings page).
 /// A key with the section's own ID marks a whole new section.
 pub const NEW: &[(&str, &str)] = &[
+    ("toolbar-layout", "general"),
     ("toolbar-beside", "general"),
     ("mark-read-on-phone", "general"),
     ("media-time", "general"),
+    ("tray-media", "general"),
     ("own-name", "general"),
     ("beside-this-pc", "devices"),
     ("unlock-pc", "devices"),
     ("frame-rate", "camera_audio"),
     ("keep-popups-paused", "notifications"),
+    ("received-folder", "files_sync"),
     ("daily-count", "storage"),
     ("notification-history", "storage"),
     ("bluetooth-link", "connection"),

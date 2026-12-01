@@ -18,9 +18,17 @@ use std::{
 };
 
 /// What the user or the system asked for.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayEvent {
     Open,
+    LeftClick,
+    MiddleClick,
+    HoverOpen,
+    HoverClose,
+    Wheel(i32),
+    NowPlaying,
+    FlyoutDismiss,
     CommandPalette,
     Shelf,
     TakePhoto,
@@ -37,10 +45,20 @@ pub enum TrayEvent {
     AppearanceChanged,
 }
 
+/// Tray icon rectangle, its monitor bounds, work area, and scale factor.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TrayAnchor {
+    pub anchor: (i32, i32, i32, i32),
+    pub monitor: (i32, i32, i32, i32),
+    pub work: (i32, i32, i32, i32),
+    pub dpr: f64,
+}
+
 /// Menu texts (translated by the caller).
 #[derive(Debug, Clone)]
 pub struct MenuLabels {
     pub open: String,
+    pub now_playing: String,
     pub command_palette: String,
     pub shelf: String,
     pub take_photo: String,
@@ -1518,6 +1536,9 @@ fn spawn_portal_appearance_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHa
 pub(crate) fn parse_tray_helper_action(line: &str) -> Option<TrayEvent> {
     match line.trim() {
         "OPEN" => Some(TrayEvent::Open),
+        "LEFT_CLICK" => Some(TrayEvent::LeftClick),
+        "MIDDLE_CLICK" => Some(TrayEvent::MiddleClick),
+        "NOW_PLAYING" => Some(TrayEvent::NowPlaying),
         "COMMAND_PALETTE" => Some(TrayEvent::CommandPalette),
         "SHELF" => Some(TrayEvent::Shelf),
         "TAKE_PHOTO" => Some(TrayEvent::TakePhoto),
@@ -1529,6 +1550,38 @@ pub(crate) fn parse_tray_helper_action(line: &str) -> Option<TrayEvent> {
         _ => None,
     }
 }
+
+/// Qt's `QSystemTrayIcon` does not report hover or wheel events on Linux.
+pub fn set_hover_flyout(_on: bool) {}
+
+/// Qt's `QSystemTrayIcon` does not report mouse wheel events on Linux.
+pub fn set_wheel_enabled(_on: bool) {}
+
+pub fn is_fullscreen_app_active() -> bool {
+    false
+}
+
+pub fn tray_anchor() -> Option<TrayAnchor> {
+    if cfg!(test) {
+        return None;
+    }
+    let vals = crate::bridge::native::ffi::linux_tray_anchor();
+    if vals.len() != 12 {
+        return None;
+    }
+    Some(TrayAnchor {
+        anchor: (vals[0], vals[1], vals[2], vals[3]),
+        monitor: (vals[4], vals[5], vals[6], vals[7]),
+        work: (vals[8], vals[9], vals[10], vals[11]),
+        dpr: 1.0,
+    })
+}
+
+pub fn position_flyout_window(_title: &str, _phys_x: i32, _phys_y: i32, _no_activate: bool) {}
+
+pub fn activate_flyout_window(_title: &str) {}
+
+pub fn set_flyout_watching(_watching: bool) {}
 
 pub struct Tray {
     tooltip: Mutex<String>,
@@ -1574,6 +1627,7 @@ impl Tray {
                 &icon_path.to_string_lossy(),
                 tooltip,
                 &labels.open,
+                &labels.now_playing,
                 &labels.command_palette,
                 &labels.shelf,
                 &labels.take_photo,
@@ -1800,6 +1854,7 @@ mod tests {
 
         let labels = MenuLabels {
             open: "Open".into(),
+            now_playing: "Now playing".into(),
             command_palette: "Command Palette".into(),
             shelf: "Shelf".into(),
             take_photo: "Take photo".into(),
@@ -1820,6 +1875,9 @@ mod tests {
     #[test]
     fn parse_tray_helper_action_maps_all_menu_items() {
         assert_eq!(parse_tray_helper_action("OPEN\n"), Some(TrayEvent::Open));
+        assert_eq!(parse_tray_helper_action("LEFT_CLICK"), Some(TrayEvent::LeftClick));
+        assert_eq!(parse_tray_helper_action("MIDDLE_CLICK"), Some(TrayEvent::MiddleClick));
+        assert_eq!(parse_tray_helper_action("NOW_PLAYING"), Some(TrayEvent::NowPlaying));
         assert_eq!(parse_tray_helper_action("COMMAND_PALETTE"), Some(TrayEvent::CommandPalette));
         assert_eq!(parse_tray_helper_action("SHELF"), Some(TrayEvent::Shelf));
         assert_eq!(parse_tray_helper_action("TAKE_PHOTO"), Some(TrayEvent::TakePhoto));

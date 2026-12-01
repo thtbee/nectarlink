@@ -7,6 +7,7 @@ import app.nectarlink
 // Chat: notes between this PC and the device shown on Home (#698), oldest
 // at the top. The device's on the left, this PC's on the right, and a box
 // to write one below. Opened from Home, or by clicking a note's notification.
+// Pictures sent between the two open in a viewer over the page (#766).
 Item {
     id: page
     property bool active: true
@@ -31,6 +32,7 @@ Item {
     readonly property bool inFront: active && Window.window !== null && Window.window.visible && Window.window.active
     onInFrontChanged: ChatModel.setInFront(inFront)
     onDeviceIdChanged: {
+        pictureViewer.close()
         stopEditing()
         input.text = ""
         ChatModel.device = deviceId
@@ -53,6 +55,27 @@ Item {
             if (input.text.length === 0 && page.editingId.length === 0)
                 input.text = text
         }
+    }
+
+    // The chat's pictures, for the viewer.
+    function readPictures() {
+        try { return JSON.parse(ChatModel.pictures()) } catch (e) { return [] }
+    }
+    function viewPicture(entryId) {
+        const list = readPictures()
+        const at = list.findIndex(p => p.entryId === entryId)
+        if (at < 0)
+            return ChatModel.openAttachment(entryId)
+        pictureViewer.pictures = list
+        pictureViewer.openAt(at)
+    }
+    // Pictures came or went while one is shown: the viewer keeps up.
+    Connections {
+        target: ChatModel
+        enabled: pictureViewer.opened
+        function onRowsInserted() { pictureViewer.replacePictures(page.readPictures()) }
+        function onRowsRemoved() { pictureViewer.replacePictures(page.readPictures()) }
+        function onModelReset() { pictureViewer.replacePictures(page.readPictures()) }
     }
 
     function dayKey(unixSecs) {
@@ -201,6 +224,8 @@ Item {
                 required property string thumbUrl
                 required property bool canOpen
                 required property bool canShowInFolder
+                required property string media
+                required property string mediaUrl
                 readonly property string dayLabel: index === 0 || page.dayKey(timestamp) !== page.dayKey(prevTimestamp)
                     ? page.dayLabel(timestamp) : ""
                 width: noteList.width
@@ -239,7 +264,10 @@ Item {
                         mine: !entry.incoming
                         canOpen: entry.canOpen
                         canShowInFolder: entry.canShowInFolder
+                        media: entry.media
+                        mediaUrl: entry.mediaUrl
                         dayLabel: entry.dayLabel
+                        onViewRequested: page.viewPicture(entry.entryId)
                         onOpenRequested: ChatModel.openAttachment(entry.entryId)
                         onShowInFolderRequested: ChatModel.showAttachmentInFolder(entry.entryId)
                         onRemoveRequested: ChatModel.removeAttachment(entry.entryId)
@@ -434,6 +462,31 @@ Item {
             return
         TransferList.send(deviceId, urls)
         noteList.followLatest = true
+    }
+
+    PictureViewer {
+        id: pictureViewer
+        objectName: "pictureViewer"
+        anchors.fill: parent
+        deviceName: page.name
+        onCopyRequested: (entryId) => ChatModel.copyAttachment(entryId)
+        onOpenRequested: (entryId) => ChatModel.openAttachment(entryId)
+        onSaveAsRequested: (entryId, url) => {
+            saveAsDialog.entryId = entryId
+            // Starts where the picture is, with its name.
+            saveAsDialog.selectedFile = url
+            saveAsDialog.open()
+        }
+        onClosed: input.forceActiveFocus()
+    }
+
+    FileDialog {
+        id: saveAsDialog
+        property string entryId: ""
+        title: qsTr("Save picture as")
+        fileMode: FileDialog.SaveFile
+        onAccepted: ChatModel.saveAttachmentAs(entryId, selectedFile.toString())
+        onRejected: pictureViewer.forceActiveFocus()
     }
 
     FileDialog {

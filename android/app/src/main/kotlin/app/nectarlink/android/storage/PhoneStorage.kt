@@ -27,6 +27,8 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.nio.file.Files
+import java.text.Normalizer
+import java.util.Locale
 
 /**
  * Exposes this phone's shared storage (or user-picked SAF folders when full
@@ -145,9 +147,11 @@ class PhoneStorage(
                 dest.setLastModified(modified)
             }
             MediaScannerConnection.scanFile(context, arrayOf(dest.absolutePath), null, null)
+            // The date the file really has. Some phones can't set it, and the
+            // PC compares this with what the phone lists later.
             return StorageWriteDone(
                 size = dest.length().coerceAtLeast(0L).toULong(),
-                modified = modified ?: dest.lastModified(),
+                modified = dest.lastModified(),
             )
         }
         val folders = safFolders(context)
@@ -420,8 +424,15 @@ class PhoneStorage(
         return result
     }
 
-    private fun findChildSafDoc(treeUri: Uri, parentDocId: String, name: String): SafDocMeta? =
-        listSafChildren(treeUri, parentDocId).firstOrNull { it.name == name }
+    /**
+     * The child called `name`. Shared storage ignores case and how accents are
+     * encoded, so `Rock` finds `rock` rather than making `Rock (1)` beside it.
+     */
+    private fun findChildSafDoc(treeUri: Uri, parentDocId: String, name: String): SafDocMeta? {
+        val children = listSafChildren(treeUri, parentDocId)
+        return children.firstOrNull { it.name == name }
+            ?: nameKey(name).let { key -> children.firstOrNull { nameKey(it.name) == key } }
+    }
 
     private fun querySafDocMeta(treeUri: Uri, docId: String): SafDocMeta {
         val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
@@ -537,9 +548,14 @@ class PhoneStorage(
             throw e as? StorageFailure ?: StorageFailure.Failed(e.message ?: "SAF write failed")
         }
         val size = staged.length().coerceAtLeast(0L).toULong()
+        // A picked folder can't take the PC's date, so the file has the time it
+        // was written. Say so: the PC compares this with what the phone lists later.
+        val written = runCatching {
+            querySafDocMeta(folder.uri, DocumentsContract.getDocumentId(targetUri)).modified
+        }.getOrDefault(0L)
         return StorageWriteDone(
             size = size,
-            modified = modified ?: System.currentTimeMillis(),
+            modified = if (written > 0L) written else System.currentTimeMillis(),
         )
     }
 
@@ -745,6 +761,10 @@ class PhoneStorage(
             context.externalCacheDir?.let { add(it) }
             context.getExternalFilesDir(null)?.let { add(it) }
         }
+
+        /** How shared storage compares names: case and accent encoding aside. */
+        internal fun nameKey(name: String): String =
+            Normalizer.normalize(name.lowercase(Locale.ROOT), Normalizer.Form.NFC)
 
         internal fun isMediaFile(file: File): Boolean =
             file.extension.lowercase() in MEDIA_EXTENSIONS

@@ -504,6 +504,8 @@
     <string name="unlock_pc_toggle_hint">Actívalo aquí y en el PC. Cada desbloqueo pide tu huella.</string>
     <string name="unlock_prompt_directly_hint">Para que la huella se pida al momento en lugar de con una notificación que tocar, permite que NectarLink se muestre sobre otras aplicaciones.</string>
     <string name="unlock_prompt_directly_action">Permitir</string>
+    <string name="unlock_key_refused_title">No se puede configurar el desbloqueo de %1$s</string>
+    <string name="unlock_key_refused_text">El almacén seguro de claves de este teléfono rechazó la clave, así que no puede desbloquear tu PC. Envía un informe desde NectarLink para que podamos revisarlo.</string>
     <string name="mic_pc_toggle_hint_auto">Activado de forma predeterminada. Este PC puede solicitar el micrófono, que se activa de inmediato.</string>
     <string name="start_without_asking_toggle">Iniciar la cámara y el micrófono sin preguntar</string>
     <string name="start_without_asking_hint">Cuando este PC lo solicite, se activarán de inmediato, sin necesidad de tocar el teléfono. Requiere Elevated. Sin él, el teléfono pedirá permiso como siempre.</string>
@@ -1407,7 +1409,7 @@
     <string name="guide_quick_need_1">Hacer sonar el PC, bloquearlo, suspenderlo y usar la linterna del teléfono no requieren permisos adicionales.</string>
     <string name="guide_quick_need_2">No molestar y el modo silencioso requieren acceso a No molestar.</string>
     <string name="guide_quick_need_3">El control del brillo del teléfono requiere el permiso de brillo de pantalla o Elevated.</string>
-    <string name="guide_quick_phone_1">Usa Hacer sonar el PC, Bloquear PC y Suspender en la tarjeta del PC emparejado en Inicio, o añade el widget de acciones rápidas del PC.</string>
+    <string name="guide_quick_phone_1">Usa Hacer sonar el PC, Bloquear PC y Suspender en la tarjeta del PC emparejado en Inicio, o añade el widget Tu PC de un vistazo o Acciones rápidas.</string>
     <string name="guide_quick_pc_1">Controla No molestar, el timbre, la linterna, el volumen y el brillo del teléfono desde NectarLink en tu PC.</string>
     <string name="guide_quick_opt_1">No molestar / Brillo de pantalla: concédelos en Ajustes › Permisos › Control desde tu PC.</string>
     <string name="guide_quick_privacy">Los comandos se autentican por dispositivo a través de TLS 1.3.</string>
@@ -1645,6 +1647,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Pantalla %1$d</string>
     <string name="pc_mirror_screen_desc">Mostrando la pantalla %1$d de %2$d. Toca para ver la siguiente.</string>
+    <string name="pc_mirror_screen_of">Pantalla %1$d de %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Desliza con tres dedos para cambiar de pantalla</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Comunidad</string>
     <string name="community_discord_title">Discord</string>
@@ -1745,7 +1749,22 @@
     <string name="chat_action_remove">Quitar del chat</string>
     <string name="chat_file_missing">No está en este dispositivo</string>
     <string name="chat_file_options">Opciones del archivo</string>
+    <string name="chat_view_picture">Ver imagen</string>
+    <string name="chat_play_video">Reproducir vídeo</string>
+    <string name="chat_viewer_position">%1$d de %2$d</string>
+    <string name="chat_viewer_from">De %1$s</string>
+    <string name="chat_action_open_with">Abrir con</string>
+    <string name="chat_viewer_cant_show">Esta imagen no se puede mostrar aquí. Con Abrir con la ves en otra app.</string>
+    <string name="chat_video_cant_play">Este vídeo no se puede reproducir aquí. Con Abrir con lo ves en otra app.</string>
     <string name="timeline_filter_notes">Notas</string>
+    <string name="links_device_toggle">Abrir sus enlaces aquí</string>
+    <string name="links_device_toggle_hint">Los enlaces enviados desde %1$s se abren en el navegador de este teléfono.</string>
+    <string name="links_off_on_pc">Abrir enlaces está desactivado para este teléfono en %1$s.</string>
+    <string name="share_confirm_link">¿Abrir este enlace en %1$s?</string>
+    <string name="share_confirm_text">¿Copiar este texto en %1$s?</string>
+    <string name="share_confirm_send">Enviar</string>
+    <string name="settings_open_shared_files">Abrir archivos compartidos desde el PC</string>
+    <string name="settings_open_shared_files_hint">Una foto o un documento que el PC te pasa se abre en cuanto llega. Si está desactivado, toca su notificación para abrirlo.</string>
     <string name="app_menu">Opciones de la aplicación</string>
     <string name="app_quit">Salir de NectarLink</string>
     <string name="app_quit_confirm_title">¿Salir de NectarLink?</string>

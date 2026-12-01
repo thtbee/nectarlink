@@ -83,6 +83,10 @@ pub mod ffi {
         #[allow(dead_code)]
         fn decode_image(bytes: &[u8]) -> Vec<u8>;
 
+        /// Re-encodes an image as a JPEG of at most `max_side` pixels a side
+        /// at `quality` (0 to 100); empty when Qt can't read or write it.
+        fn shrink_image_jpeg(bytes: &[u8], max_side: i32, quality: i32) -> Vec<u8>;
+
         #[allow(dead_code)]
         fn mac_clipboard_change_count() -> i64;
 
@@ -108,6 +112,7 @@ pub mod ffi {
             icon_path: &str,
             tooltip: &str,
             open_label: &str,
+            now_playing_label: &str,
             command_palette_label: &str,
             shelf_label: &str,
             take_photo_label: &str,
@@ -140,6 +145,9 @@ pub mod ffi {
 
         #[allow(dead_code)]
         fn linux_tray_is_available() -> bool;
+
+        #[allow(dead_code)]
+        fn linux_tray_anchor() -> Vec<i32>;
 
         #[allow(dead_code)]
         fn linux_work_area(x: &mut i32, y: &mut i32, w: &mut i32, h: &mut i32) -> bool;
