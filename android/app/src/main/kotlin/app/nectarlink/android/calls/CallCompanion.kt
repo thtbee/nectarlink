@@ -25,9 +25,13 @@ class CallCompanion : InCallService() {
      * The call being controlled: the active one, else the held one, else the
      * latest. A second call waiting to be answered doesn't take over the one
      * in progress, so hanging up, holding and keys reach the call a PC shows.
+     * None when Telecom can't say: some phones (Honor, Android 16) throw from
+     * the service's own call list while it's being unbound (#861).
      */
     private val call: Call?
-        get() = calls.let { all -> all.getOrNull(controlledIndex(all.map { it.stateNow() })) }
+        get() = runCatching {
+            calls.let { all -> all.getOrNull(controlledIndex(all.map { it.stateNow() })) }
+        }.getOrNull()
 
     private val callback = object : Call.Callback() {
         override fun onStateChanged(call: Call, state: Int) = changed()
