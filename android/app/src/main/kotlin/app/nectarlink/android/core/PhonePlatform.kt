@@ -59,6 +59,7 @@ import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageReadFile
 import app.nectarlink.core.StorageWriteDone
 import app.nectarlink.core.TaskNotify
+import app.nectarlink.core.TouchPhase
 import app.nectarlink.core.WebcamOptions
 
 /**
@@ -292,7 +293,15 @@ internal class PhonePlatform(
             InputService.handle(input)
             return
         }
-        if (!Elevated.handle(input)) InputService.handle(input)
+        if (!Elevated.handle(input)) {
+            InputService.handle(input)
+        } else if (input is MirrorInputEvent.Key || input is MirrorInputEvent.Text ||
+            (input is MirrorInputEvent.Touch && input.action == TouchPhase.DOWN)
+        ) {
+            // Text the helper types never reaches Assist's typing cache, which
+            // would otherwise write over it with the next accented letter.
+            InputService.forgetTyping()
+        }
     }
 
     override fun webcamRequested(pcId: String, options: WebcamOptions): Boolean {

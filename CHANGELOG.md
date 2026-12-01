@@ -809,6 +809,11 @@ Brazilian Portuguese and Indonesian.
 
 ### Fixed
 
+- **Typing on a mirrored phone stays in the field it's meant for.** Letters typed right after Tab
+  or Enter could bring the last field's text along, so a user name landed in the password box or
+  a sent chat message came back, and with Elevated on, an accented letter could erase the letters
+  typed just before it. The phone now keeps what it just typed only for that same field, and lets
+  go of it as soon as anything else changes the field.
 - **A photo deleted far down the Photos page leaves the list.** One past the first 120 stayed on
   screen after the phone had deleted it, and deleting it again said the phone needed All files
   access. It now goes as soon as the phone has deleted it, from the grid or the viewer.
