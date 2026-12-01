@@ -64,4 +64,15 @@ void nl_mac_style_overlay_window(const char *title)
     }
 }
 
+// Lets clicks through the window (`view` is its Qt view) to the ones under
+// it, or takes them again. Used by InputRegion (input_region.cpp).
+void nl_mac_set_ignores_mouse_events(void *view, bool ignore)
+{
+    @autoreleasepool {
+        NSWindow *window = ((__bridge NSView *)view).window;
+        if (window && window.ignoresMouseEvents != ignore)
+            window.ignoresMouseEvents = ignore;
+    }
+}
+
 } // extern "C"

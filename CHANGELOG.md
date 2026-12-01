@@ -1459,6 +1459,9 @@ change things that need a step from you, and its notes say so.
   so 1080p and 4K were scaled down. It now uses the size chosen in Camera & Audio. A change made
   while an app has the camera open applies once that app closes it. Thanks to
   [@pa-philos](https://github.com/pa-philos) ([#830](https://github.com/thtbee/nectarlink/issues/830)).
+- **Nectar Island no longer blocks clicks around the pill.** The clear room it keeps for the open
+  pill took clicks meant for the app under it, even with the pill closed. Now only the pill does.
+  Thanks to [@ZiYan416](https://github.com/ZiYan416) ([#840](https://github.com/thtbee/nectarlink/issues/840)).
 
 ## 0.1.5 (2026-11-05)
 

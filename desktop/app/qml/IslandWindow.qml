@@ -125,7 +125,18 @@ Window {
         interval: 320
         repeat: false
     }
-    onExpandedChanged: if (!Theme.reduceMotion) transitionSettle.restart()
+    onExpandedChanged: {
+        if (!Theme.reduceMotion)
+            transitionSettle.restart()
+        // The part that takes clicks grows with the pill at once, and shrinks
+        // once the pill has (#840): its moving edge never lets a click through.
+        if (expanded || Theme.reduceMotion) {
+            inputShrink.stop()
+            inputOpen = expanded
+        } else {
+            inputShrink.restart()
+        }
+    }
 
     Timer {
         running: islandWin.visible && islandWin.animating
@@ -369,13 +380,48 @@ Window {
     }
 
     readonly property bool expanded: pillHover.hovered || (Preferences.nectarIslandCalls && PhoneCall.active && PhoneCall.ringing)
-    readonly property real pillWidth: expanded ? 380 : 340
-    readonly property real pillHeight: expanded ? 88 : 40
+    readonly property size closedPill: Qt.size(340, 40)
+    readonly property size openPill: Qt.size(380, 88)
+    readonly property real pillWidth: expanded ? openPill.width : closedPill.width
+    readonly property real pillHeight: expanded ? openPill.height : closedPill.height
     width: 400
     height: 104
     x: position === "left" ? areaX + 6
         : (position === "right" ? areaX + areaW - width - 6 : areaX + Math.round((areaW - width) / 2))
     y: areaY + 8
+
+    // The window has room for the open pill. Only the pill takes the pointer;
+    // the clear rest lets clicks through to the apps under it (#840).
+    property bool inputOpen: expanded
+    Timer {
+        id: inputShrink
+        // The size Behaviors (220 ms) and a little more.
+        interval: 260
+        onTriggered: islandWin.inputOpen = islandWin.expanded
+    }
+    readonly property rect inputRect: pillInputRect(position, width, height, inputOpen)
+
+    // Where the pill and its halo are, closed or open, in the window. Open, it
+    // also has room for the bounce as the pill grows past its size.
+    function pillInputRect(where, winW, winH, open) {
+        const w = open ? openPill.width : closedPill.width
+        const h = open ? openPill.height : closedPill.height
+        // The pill's margins in the window (pillBg's anchors).
+        const left = where === "left" ? 10 : (where === "right" ? winW - 10 - w : (winW - w) / 2)
+        const top = 2
+        // The halo is 3 px out; OutBack overshoots by up to a tenth of the change.
+        const pad = open ? 10 : 5
+        const x0 = Math.max(0, Math.floor(left - pad))
+        const y0 = Math.max(0, Math.floor(top - pad))
+        const x1 = Math.min(winW, Math.ceil(left + w + pad))
+        const y1 = Math.min(winH, Math.ceil(top + h + pad))
+        return Qt.rect(x0, y0, x1 - x0, y1 - y0)
+    }
+
+    InputRegion {
+        window: islandWin
+        rect: islandWin.inputRect
+    }
 
     readonly property string primaryLabel: {
         if (mode === "call")
