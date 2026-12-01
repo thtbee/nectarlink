@@ -644,7 +644,8 @@ handler!(mirror_close, MirrorOpenArgs, |ctx, a| {
 
 handler!(app_uninstall, AppArgs, |ctx, a| {
     ctx.node()?.uninstall_phone_app(ctx.device()?, a.app).await?;
-    Ok(json!({ "asked": true, "note": "The phone asks its user to confirm." }))
+    // The phone answers once the app is gone; it doesn't ask its user.
+    Ok(json!({ "uninstalled": true }))
 });
 
 // ---- Deck ----
