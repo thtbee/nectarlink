@@ -19,6 +19,12 @@ change things that need a step from you, and its notes say so.
   the bars around the picture; Esc leaves it and puts the window back as it was. In fullscreen the
   toolbar shows when the pointer reaches the top edge. Thanks to
   [@UmarAlMukhtar](https://github.com/UmarAlMukhtar) ([#724](https://github.com/thtbee/nectarlink/issues/724), [#765](https://github.com/thtbee/nectarlink/pull/765)).
+- **A side bar or a compact toolbar for mirror windows.** Right-click the toolbar, or go to
+  Settings › General › Toolbar layout, and pick **Side bar** to put its buttons down the window's
+  left or right edge, or **Compact** to keep the ones used most and the rest behind **More**. Back,
+  Home and Recent apps stay where they were. With **Toolbar beside the picture** on, the side bar
+  gets a strip of its own and the window is wider instead of taller. Thanks to the reporter of
+  [#729](https://github.com/thtbee/nectarlink/issues/729).
 - **Talk on a phone call through the Mac.** The **On PC** button on a call now works on macOS as
   on Windows: the other party plays on the Mac's sound output, headphones included, and the Mac's
   microphone goes into the call. macOS asks once to let NectarLink use the microphone. Pick the
@@ -714,6 +720,10 @@ change things that need a step from you, and its notes say so.
   a second and then went back to the phone: once the sound was redirected, the phone reported the
   call differently and the PC took that for the call ending. The sound now stays on the PC until
   you hang up. Thanks to [@Tuna321](https://github.com/Tuna321) ([#663](https://github.com/thtbee/nectarlink/issues/663)).
+- **The mirror keeps moving with the phone's screen off on Android 15 and newer.** With Elevated,
+  Turn phone screen off turned the built-in display itself off, so the mirror stopped on its last
+  picture. Now only the panel goes dark and the display keeps running behind it, as scrcpy does
+  ([#683](https://github.com/thtbee/nectarlink/issues/683), [#520](https://github.com/thtbee/nectarlink/issues/520)).
 - **The invitation to try Hive comes back less often.** It returned after every update, so every
   few days on Nightly; now only when a new release line arrives, such as 0.2.
 - **Received files open on the Mac.** Opening a received file or a recording tried Windows'
@@ -748,6 +758,10 @@ change things that need a step from you, and its notes say so.
   capture left it out of the picture, so you couldn't see where you pointed. It now follows the
   mouse even when nothing else on the screen moves, and points from the right spot of a text or
   resize pointer ([#781](https://github.com/thtbee/nectarlink/issues/781)).
+- **Windows shows its volume pop-up when the phone's volume buttons change the PC's volume.** With
+  **Volume buttons control your PC** on, the buttons now press the PC's own volume keys, so the
+  volume shows on screen as it does for a key on the PC. The volume slider on the phone still sets
+  the level quietly. Thanks to [@Deliond](https://github.com/Deliond) ([#643](https://github.com/thtbee/nectarlink/issues/643)).
 - **Sharing a link or text to the PC from another app asks first.** The phone shows what's shared
   and which PC it goes to, and sends it once you tap **Open** or **Send**. Files you share still go
   at once. Each device also has its own switch for opening links from the other, in

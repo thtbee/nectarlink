@@ -80,6 +80,8 @@ object InputServer {
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var controlOut: java.io.Writer? = null
     @Volatile private var displayTurnedOff = false
+    /** The screen went off through requestDisplayPower, so it comes back on through it too. */
+    @Volatile private var offThroughDisplay = false
     /** The phone was asleep and was woken, dark, for app windows (#483): it sleeps again after them. */
     @Volatile private var wokenForWindows = false
     private var lastWokenForWindows = 0L
@@ -772,12 +774,27 @@ object InputServer {
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
     private fun setDisplayPower(on: Boolean) {
         displayTurnedOff = !on
-        // Android 15 has a call for this; before it, SurfaceControl. Either
+        // The panel alone first: the display keeps running, so the mirror of the
+        // built-in screen keeps showing it. Android 15's requestDisplayPower turns
+        // the whole display off, which froze the mirror on its last picture
+        // (#683), so it's only the way when the panel can't be reached. Either
         // failing used to leave only the brightness at 0, a dim but lit panel (#122).
-        val how = when {
-            requestDisplayPower(on) -> "requestDisplayPower"
-            setPanelPowerMode(on) -> "setDisplayPowerMode"
-            else -> null
+        val how = if (on) {
+            // Back on the way it went off, and the panel too either way.
+            val panel = setPanelPowerMode(true)
+            val display = offThroughDisplay && requestDisplayPower(true)
+            offThroughDisplay = false
+            when {
+                display -> "requestDisplayPower"
+                panel -> "setDisplayPowerMode"
+                else -> null
+            }
+        } else {
+            when {
+                setPanelPowerMode(false) -> "setDisplayPowerMode"
+                requestDisplayPower(false) -> "requestDisplayPower".also { offThroughDisplay = true }
+                else -> null
+            }
         }
         System.err.println(
             if (how != null) "screen ${if (on) "on" else "off"} through $how"
@@ -800,8 +817,9 @@ object InputServer {
 
     /**
      * Android 15+: `IDisplayManager.requestDisplayPower` for the built-in
-     * display, which turns the panel off while other displays (app windows)
-     * keep running. False when it isn't there or didn't work.
+     * display. It turns that whole display off, so a mirror of it stops, while
+     * other displays (app windows) keep running. False when it isn't there or
+     * didn't work.
      */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
     private fun requestDisplayPower(on: Boolean): Boolean {

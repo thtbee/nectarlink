@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// The mirror window's toolbar layouts (#729): every button in a row, a side
+// bar down the window's edge, or a compact row with the rest behind More.
+// Back, Home and Recent apps stay in their own pill in each.
+Item {
+    id: root
+    width: 200
+    height: 200
+
+    MirrorWindow {
+        id: mirror
+        mirrorKey: "test"
+    }
+
+    TestCase {
+        name: "MirrorWindow"
+        when: windowShown
+
+        function find(item, pred) {
+            if (!item)
+                return null
+            if (pred(item))
+                return item
+            const kids = item.children || []
+            for (let i = 0; i < kids.length; ++i) {
+                const found = find(kids[i], pred)
+                if (found)
+                    return found
+            }
+            return null
+        }
+        function button(label) {
+            return find(mirror.contentItem, (i) => i.label === label && i.clicked !== undefined)
+        }
+        function menuRow(text) {
+            return find(mirror.contentItem, (i) => i.isMenuRow === true && i.text === text)
+        }
+        function menu() {
+            return find(mirror.contentItem, (i) => i.withActions !== undefined && i.opened !== undefined)
+        }
+        function video() {
+            return find(mirror.contentItem, (i) => i.stream === "test" && i.frosted === false)
+        }
+        // The toolbar: the rectangle that holds the copy button.
+        function toolbar() {
+            let p = button("Copy screenshot (Ctrl+Shift+C)")
+            while (p && p.radius !== 20)
+                p = p.parent
+            return p
+        }
+        function navPill() {
+            let p = button("Recent apps")
+            while (p && p.radius !== 20)
+                p = p.parent
+            return p
+        }
+
+        function initTestCase() {
+            // A picture of a new size: the window takes the phone's shape.
+            video().frameSize = Qt.size(1080, 2399)
+            tryVerify(() => mirror.sized)
+            wait(50)
+        }
+
+        function init() {
+            Preferences.mirrorToolbarOutside = false
+            Preferences.mirrorToolbarLeft = false
+            Preferences.mirrorToolbarBottom = false
+            Preferences.mirrorToolbarLayout = "top"
+            Mirror.presses = []
+            mirror.height = 860
+            // The phone's screen takes its shape again a moment after a resize.
+            wait(400)
+        }
+
+        function test_top_bar_shows_every_button() {
+            verify(button("Lock phone").visible)
+            verify(button("Save screenshot (Ctrl+S)").visible)
+            verify(!button("More").visible)
+            verify(button("Recent apps").visible)
+            const bar = toolbar()
+            verify(bar.width > bar.height, "a row")
+        }
+
+        function test_compact_keeps_the_rest_behind_more() {
+            Preferences.mirrorToolbarLayout = "compact"
+            wait(20)
+            verify(!button("Lock phone").visible)
+            verify(!button("Save screenshot (Ctrl+S)").visible)
+            verify(button("Copy screenshot (Ctrl+Shift+C)").visible)
+            verify(button("Record video (Ctrl+R)").visible)
+            verify(button("More").visible)
+            verify(button("Recent apps").visible, "the navigation keys stay")
+
+            button("More").clicked()
+            const lock = menuRow("Lock phone")
+            verify(lock && lock.visible, "More lists what the row left out")
+            verify(menuRow("Save screenshot (Ctrl+S)").visible)
+            verify(!menuRow("Flex mode").visible, "only what the window has")
+            lock.triggered()
+            compare(Mirror.presses, ["lock"])
+            verify(!menu().opened, "it closes after a pick")
+        }
+
+        function test_side_bar_runs_down_the_edge() {
+            Preferences.mirrorToolbarLayout = "side"
+            wait(20)
+            const bar = toolbar()
+            verify(bar.height > bar.width, "a column")
+            fuzzyCompare(bar.x + bar.width, mirror.width - 12, 1)
+            verify(button("Lock phone").visible)
+            const nav = navPill()
+            verify(nav.width > nav.height, "the navigation keys stay a row")
+            compare(nav.y, bar.y)
+            fuzzyCompare(nav.x + nav.width, bar.x - 6, 1)
+
+            Preferences.mirrorToolbarLeft = true
+            wait(20)
+            fuzzyCompare(toolbar().x, 12, 1)
+        }
+
+        function test_a_short_window_scrolls_the_side_bar() {
+            Preferences.mirrorToolbarLayout = "side"
+            mirror.height = 300
+            wait(20)
+            const bar = toolbar()
+            verify(bar.y + bar.height <= mirror.height - 12 + 1, "it fits in the window")
+            const scroll = find(bar, (i) => i.contentHeight !== undefined && i.flickableDirection !== undefined)
+            verify(scroll.interactive, "and scrolls")
+        }
+
+        function test_an_outside_side_bar_makes_the_window_wider() {
+            Preferences.mirrorToolbarLayout = "side"
+            wait(20)
+            const before = mirror.width
+            const tall = mirror.height
+            Preferences.mirrorToolbarOutside = true
+            wait(20)
+            compare(mirror.sideStrip, 52)
+            compare(mirror.strip, 0)
+            compare(mirror.width, before + 52)
+            compare(mirror.height, tall)
+            compare(mirror.picWidth, before)
+            compare(video().anchors.rightMargin, 52)
+            const nav = navPill()
+            verify(nav.height > nav.width, "the navigation keys go down the strip")
+            verify(nav.x >= mirror.width - 52, "in the strip")
+
+            Preferences.mirrorToolbarOutside = false
+            wait(20)
+            compare(mirror.width, before)
+        }
+
+        function test_right_click_on_the_toolbar_picks_a_layout() {
+            Preferences.mirrorToolbarOutside = true
+            wait(300)
+            const bar = toolbar()
+            mouseClick(bar, bar.width - 4, bar.height / 2, Qt.RightButton)
+            verify(menu().opened)
+            const side = menuRow("Side bar")
+            verify(side && side.visible)
+            verify(menuRow("Top bar").checked)
+            verify(!menuRow("Lock phone"), "no buttons in the layout menu")
+            side.triggered()
+            compare(Preferences.mirrorToolbarLayout, "side")
+            compare(Mirror.presses, [], "not Back for the phone")
+        }
+    }
+}

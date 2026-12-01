@@ -4744,7 +4744,19 @@ impl Node {
     /// mute state (`pc.audio.set`).
     pub async fn set_pc_audio(&self, peer: DeviceId, volume: Option<u8>, muted: Option<bool>) -> Result<()> {
         let session = self.connected(&peer)?;
-        crate::deck::set_pc_audio(&self.shared, &session, volume, muted).await
+        crate::deck::set_pc_audio(&self.shared, &session, volume, muted, false).await
+    }
+
+    /// The same for this phone's volume buttons (#643): the PC may press its
+    /// own volume keys, so its volume pop-up shows.
+    pub async fn set_pc_audio_by_keys(
+        &self,
+        peer: DeviceId,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::deck::set_pc_audio(&self.shared, &session, volume, muted, true).await
     }
 
     /// Asks a paired PC to make one of its `output_devices` (by `id`) its
