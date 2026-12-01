@@ -807,6 +807,16 @@ Brazilian Portuguese and Indonesian.
 
 ### Fixed
 
+- **A PC's finished task stays quiet when its notifications are off.** With a PC's notifications
+  turned off on the phone, a task it watched still popped up a "finished" notification when it
+  ended. Now its end only takes down the "running" one.
+- **Links to addresses with letters like ü open.** An `http://` link such as `http://bücher.de`
+  was refused as not a web link when the phone sent it to the PC or you opened it again from the
+  Timeline.
+- **Two files with the same name arriving at once are both kept.** A transfer, a LocalSend upload
+  and a Continuity Camera photo each picked a free name in Downloads on their own, so two
+  finishing at the same moment with the same name could end with one replacing the other. They
+  now take turns.
 - **Files dropped on a mirror window go to that window's phone.** With two mirror windows open,
   a drop onto the one that wasn't active could send the files to the other phone, and links or
   text dropped there were taken too. Now only files are taken, by an online window, with a
