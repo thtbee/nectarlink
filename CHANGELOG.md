@@ -50,9 +50,10 @@ Brazilian Portuguese and Indonesian.
   screen, pick NectarLink under Sign-in options, press the arrow and confirm with your
   fingerprint on the phone; allow NectarLink to display over other apps and the fingerprint
   prompt opens straight away instead of a notification to tap. Or tap **Unlock PC** on a
-  Windows PC's card on the phone: it brings up the prompt for the lock screen without picking
-  NectarLink on the PC first, for a phone the PC unlocks with already, on the same network,
-  while the PC is locked. Off by default on both sides; turning it on asks for an administrator
+  Windows PC's card on the phone, or in the power menu of the PC at a glance widget
+  ([#746](https://github.com/thtbee/nectarlink/issues/746)): it brings up the prompt for the
+  lock screen without picking NectarLink on the PC first, for a phone the PC unlocks with
+  already, on the same network, while the PC is locked. Off by default on both sides; turning it on asks for an administrator
   once and for your Windows password once, and setup says what's wrong when it can't finish (off
   on the phone, no fingerprint Android counts as strong, or off the PC's network). On phones whose
   StrongBox refuses the key, the phone keeps it in its regular secure storage instead, and when
@@ -328,6 +329,9 @@ Brazilian Portuguese and Indonesian.
   show whether they're on, and a tap switches them. Turning Wi-Fi off asks first, since the
   phone may reach the PC over it. Windows and Linux. Thanks to
   [@M-P-A](https://github.com/M-P-A) ([#636](https://github.com/thtbee/nectarlink/issues/636)).
+- **Turn the phone's location on and off from the PC.** With Elevated on, **Phone controls** on
+  the PC's Home has a **Location** switch next to Wi-Fi and Bluetooth. Both devices need this
+  version ([#746](https://github.com/thtbee/nectarlink/issues/746)).
 - **Switch the PC's audio output from the phone.** Tap the device under Volume on the
   phone, then pick another output, like speakers or headphones. Windows and Linux.
 - **The phone's sound has its own volume on the PC.** **Phone sound on this PC** on the PC's

@@ -156,6 +156,7 @@ The **Phone controls** section on your PC's Home screen lets you check and toggl
 - **Flashlight**: Turn your phone's rear flashlight on or off.
 - **Screen brightness**: Drag the slider to adjust your phone's display brightness.
 - **Wi-Fi and Bluetooth** (available at `Elevated`): Toggle your phone's Wi-Fi or Bluetooth radios. Turning Wi-Fi off from the PC asks for confirmation first so you do not accidentally drop a Wi-Fi connection.
+- **Location**: Turn your phone's location (GPS) on or off. It shows while `Elevated` runs on the phone through Wireless debugging, USB, Shizuku or root.
 
 ### 5. Desk Mode (`Desk clock`) on Android
 
@@ -177,6 +178,8 @@ When the PC is locked, pick **Unlock with phone** on the lock screen and touch t
 1. On the phone, in **Settings**, turn on **Unlock this PC with your fingerprint** under that PC. It needs Android 11 or newer with a fingerprint (or another strong biometric) set up.
 2. On the PC, in **Settings › Devices**, turn on **Unlock this PC with the phone** for that phone. Windows asks for an administrator once: this adds NectarLink's sign-in option to the lock screen.
 3. Type your Windows password there once and press **Set up**. The phone asks you to confirm with your fingerprint.
+
+You can also start from the phone while the PC is locked: tap **Unlock PC** on the PC's card on the phone's Home, or **Power** on the **PC at a glance** widget and then **Unlock PC**. The PC brings up the same fingerprint prompt, without picking NectarLink on the lock screen first.
 
 Each unlock asks for your fingerprint on the phone, which names the PC and the account. It works while you're signed in and the PC is locked, not for the first sign-in after a restart, and only with the phone connected directly (the same network or USB), never through a relay. Your normal password and PIN keep working.
 

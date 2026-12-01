@@ -95,6 +95,9 @@ object InputServer {
         "svc wifi disable",
         "svc bluetooth enable",
         "svc bluetooth disable",
+        // Location from the PC (#746): Android 11+, and the setting before that.
+        *locationCommands(true).toTypedArray(),
+        *locationCommands(false).toTypedArray(),
         "hotspot on",
         "hotspot off",
         "cmd wifi start-softap",
@@ -107,6 +110,16 @@ object InputServer {
         app.nectarlink.android.service.PcAutoStart.OPEN_COMMAND,
     )
 
+
+    /**
+     * The commands that turn location on or off, newest Android's first: the
+     * location service's own (Android 11+), then the setting it keeps.
+     */
+    internal fun locationCommands(on: Boolean): List<String> = listOf(
+        "cmd location set-location-enabled $on",
+        // Settings.Secure.LOCATION_MODE: 3 is on (high accuracy), 0 off.
+        "settings put secure location_mode ${if (on) 3 else 0}",
+    )
 
     private const val BRIGHTNESS_PREFIX = "settings put system screen_brightness "
     // Rotate from the PC (#473): held while mirrored, then put back.

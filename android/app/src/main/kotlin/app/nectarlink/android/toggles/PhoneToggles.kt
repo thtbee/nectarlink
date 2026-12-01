@@ -11,6 +11,7 @@ import android.content.IntentFilter
 import android.database.ContentObserver
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
+import android.location.LocationManager
 import android.media.AudioManager
 import android.net.Uri
 import android.net.wifi.WifiManager
@@ -51,6 +52,7 @@ class PhoneToggles(
     private val camera = this.context.getSystemService(CameraManager::class.java)
     private val wifi = this.context.getSystemService(WifiManager::class.java)
     private val bluetooth = this.context.getSystemService(BluetoothManager::class.java)
+    private val location = this.context.getSystemService(LocationManager::class.java)
 
     private val torchCameraId: String? by lazy { findTorchCamera() }
     @Volatile private var torchOn: Boolean = false
@@ -112,6 +114,7 @@ class PhoneToggles(
             addAction(ACTION_VOLUME_CHANGED)
             addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+            addAction(LocationManager.MODE_CHANGED_ACTION)
         }
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         // The flashlight follows the webcam while it streams, so the PC hears when
@@ -153,6 +156,8 @@ class PhoneToggles(
             add("toggles.wifi")
             add("toggles.bluetooth")
         }
+        // Through the helper's shell only: a ROM's service has no location call (#746).
+        if (Elevated.helperRunning) add("toggles.location")
     }
 
     /** Reads the current state of all phone quick settings. */
@@ -164,6 +169,7 @@ class PhoneToggles(
         brightness = readBrightness().toUByte(),
         wifi = readWifi(),
         bluetooth = readBluetooth(),
+        location = readLocation(),
     )
 
     /** Forces an immediate snapshot push to `nectarlink-core`. */
@@ -205,6 +211,11 @@ class PhoneToggles(
                 "bluetooth" -> {
                     val on = (value as? PhoneToggleValue.Bool)?.on ?: return false
                     Elevated.runCommand(if (on) "svc bluetooth enable" else "svc bluetooth disable")
+                }
+                "location" -> {
+                    val on = (value as? PhoneToggleValue.Bool)?.on ?: return false
+                    if (!Elevated.helperRunning) return false
+                    setLocation(on)
                 }
                 "hotspot" -> {
                     val on = (value as? PhoneToggleValue.Bool)?.on ?: return false
@@ -368,6 +379,23 @@ class PhoneToggles(
     }
 
     private fun readWifi(): Boolean = runCatching { wifi?.isWifiEnabled == true }.getOrDefault(false)
+
+    /** Whether location is on; null when it can't be read. */
+    private fun readLocation(): Boolean? = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            location?.isLocationEnabled
+        } else {
+            @Suppress("DEPRECATION")
+            Settings.Secure.getInt(context.contentResolver, Settings.Secure.LOCATION_MODE) !=
+                Settings.Secure.LOCATION_MODE_OFF
+        }
+    }.getOrNull()
+
+    /** Location on or off through the helper: the location service's command where there is one (Android 11+). */
+    private fun setLocation(on: Boolean): Boolean {
+        val (service, setting) = app.nectarlink.android.elevated.InputServer.locationCommands(on)
+        return Elevated.runCommand(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) service else setting)
+    }
 
     private fun readBluetooth(): Boolean =
         runCatching { bluetooth?.adapter?.isEnabled }.getOrNull()

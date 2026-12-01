@@ -341,7 +341,7 @@ pub mod qobject {
         fn phone_toggles(self: &AppController, device: &QString) -> QString;
         /// Changes one quick settings toggle on a phone (`id`: `"dnd"`,
         /// `"ringer"`, `"flashlight"`, `"volume"`, `"brightness"`, `"wifi"`,
-        /// `"bluetooth"`).
+        /// `"bluetooth"`, `"location"`).
         #[qinvokable]
         fn set_phone_toggle(self: Pin<&mut AppController>, device: &QString, id: &QString, value: &QString);
 
@@ -2201,7 +2201,7 @@ impl qobject::AppController {
         let id = String::from(id);
         let raw = String::from(value);
         let parsed = match id.as_str() {
-            "dnd" | "flashlight" | "wifi" | "bluetooth" | "hotspot" | "pc_active" => {
+            "dnd" | "flashlight" | "wifi" | "bluetooth" | "location" | "hotspot" | "pc_active" => {
                 Some(PhoneToggleValue::Bool(raw == "true"))
             }
             "volume" | "brightness" => raw.parse::<u8>().ok().map(|v| PhoneToggleValue::Level(v.min(100))),
@@ -2218,6 +2218,7 @@ impl qobject::AppController {
                 ("flashlight", PhoneToggleValue::Bool(on)) => next.flashlight = Some(*on),
                 ("wifi", PhoneToggleValue::Bool(on)) => next.wifi = *on,
                 ("bluetooth", PhoneToggleValue::Bool(on)) => next.bluetooth = *on,
+                ("location", PhoneToggleValue::Bool(on)) => next.location = Some(*on),
                 ("volume", PhoneToggleValue::Level(v)) => next.volume = *v,
                 ("brightness", PhoneToggleValue::Level(v)) => next.brightness = *v,
                 ("ringer", PhoneToggleValue::Mode(m)) => next.ringer.clone_from(m),

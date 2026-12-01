@@ -1451,6 +1451,7 @@ fn sample_toggles() -> nectarlink_core::PhoneToggles {
         brightness: 70,
         wifi: true,
         bluetooth: true,
+        location: Some(true),
     })
     .clone()
 }
@@ -2471,6 +2472,10 @@ impl Platform for TerminalPlatform {
             ("bluetooth", V::Bool(on)) => {
                 t.bluetooth = *on;
                 println!("Phone Bluetooth is now {}.", if *on { "on" } else { "off" });
+            }
+            ("location", V::Bool(on)) => {
+                t.location = Some(*on);
+                println!("Phone location is now {}.", if *on { "on" } else { "off" });
             }
             _ => return Err("invalid toggle".into()),
         }
@@ -3896,6 +3901,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                     [
                         nectarlink_core::TOGGLES_WIFI,
                         nectarlink_core::TOGGLES_BLUETOOTH,
+                        nectarlink_core::TOGGLES_LOCATION,
                         nectarlink_core::MIRROR_CAPTURE,
                         nectarlink_core::MIRROR_INPUT,
                         nectarlink_core::MIRROR_VIRTUAL_DISPLAY,
@@ -5169,7 +5175,7 @@ fn summarize_toggles(t: &nectarlink_core::PhoneToggles) -> String {
         None => "n/a",
     };
     format!(
-        "dnd={} ringer={} flash={} vol={}% bright={}% wifi={} bt={}",
+        "dnd={} ringer={} flash={} vol={}% bright={}% wifi={} bt={} location={}",
         yn(t.dnd),
         t.ringer,
         yn_opt(t.flashlight),
@@ -5177,6 +5183,7 @@ fn summarize_toggles(t: &nectarlink_core::PhoneToggles) -> String {
         t.brightness,
         yn(t.wifi),
         yn(t.bluetooth),
+        yn_opt(t.location),
     )
 }
 
@@ -5260,6 +5267,7 @@ fn print_phone_toggles(node: &Node, id: DeviceId, t: &nectarlink_core::PhoneTogg
         ("brightness", format!("{}%", t.brightness), "toggles.brightness"),
         ("wifi", yn(t.wifi), "toggles.wifi"),
         ("bluetooth", yn(t.bluetooth), "toggles.bluetooth"),
+        ("location", yn_opt(t.location), "toggles.location"),
     ];
     for (name, val, feat) in rows {
         let note = match matrix.state(feat) {

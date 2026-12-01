@@ -4027,6 +4027,9 @@ pub mod toggles {
     pub const BRIGHTNESS: &str = "toggles.brightness";
     pub const WIFI: &str = "toggles.wifi";
     pub const BLUETOOTH: &str = "toggles.bluetooth";
+    /// Turns location on or off (#746). Newer phones only: a PC shows the
+    /// switch only when the phone offers it.
+    pub const LOCATION: &str = "toggles.location";
     pub const SHOW: &str = "toggles.show";
 }
 
@@ -4039,10 +4042,11 @@ pub mod toggle_ids {
     pub const BRIGHTNESS: &str = "brightness";
     pub const WIFI: &str = "wifi";
     pub const BLUETOOTH: &str = "bluetooth";
+    pub const LOCATION: &str = "location";
     pub const HOTSPOT: &str = "hotspot";
     pub const PC_ACTIVE: &str = "pc_active";
     pub const ALL: &[&str] =
-        &[DND, RINGER, FLASHLIGHT, VOLUME, BRIGHTNESS, WIFI, BLUETOOTH, HOTSPOT, PC_ACTIVE];
+        &[DND, RINGER, FLASHLIGHT, VOLUME, BRIGHTNESS, WIFI, BLUETOOTH, LOCATION, HOTSPOT, PC_ACTIVE];
 }
 
 /// Ringer modes for [`PhoneToggles::ringer`] and `phone.toggle.set` (`id = "ringer"`).
@@ -4068,6 +4072,10 @@ pub struct PhoneToggles {
     pub brightness: u8,
     pub wifi: bool,
     pub bluetooth: bool,
+    /// Location is on (#746); `None` from phones that don't share it, and
+    /// left out on the wire then, so older apps on either side are unaffected.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location: Option<bool>,
 }
 
 impl PhoneToggles {
@@ -4115,6 +4123,7 @@ impl PhoneToggleSet {
                 | toggle_ids::FLASHLIGHT
                 | toggle_ids::WIFI
                 | toggle_ids::BLUETOOTH
+                | toggle_ids::LOCATION
                 | toggle_ids::HOTSPOT
                 | toggle_ids::PC_ACTIVE,
                 PhoneToggleValue::Bool(_),
@@ -6700,6 +6709,58 @@ name"
     }
 
     #[test]
+    fn phone_toggles_location_is_compatible_both_ways() {
+        // What an app from before location was shared reads and writes (#746).
+        #[derive(Debug, PartialEq, Serialize, Deserialize)]
+        struct Older {
+            dnd: bool,
+            ringer: String,
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            flashlight: Option<bool>,
+            volume: u8,
+            brightness: u8,
+            wifi: bool,
+            bluetooth: bool,
+        }
+        let newer = PhoneToggles {
+            dnd: true,
+            ringer: ringer_modes::VIBRATE.into(),
+            flashlight: None,
+            volume: 30,
+            brightness: 80,
+            wifi: false,
+            bluetooth: true,
+            location: Some(true),
+        };
+        // An older PC reads a newer phone's state, location left aside.
+        let env = Envelope::new(types::PHONE_TOGGLES, &newer).unwrap();
+        let old: Older = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(
+            (old.dnd, old.ringer.as_str(), old.volume, old.wifi, old.bluetooth),
+            (true, "vibrate", 30, false, true)
+        );
+        // A newer PC reads an older phone's state: location unknown, not off.
+        let older = Older {
+            dnd: false,
+            ringer: ringer_modes::RING.into(),
+            flashlight: Some(false),
+            volume: 10,
+            brightness: 20,
+            wifi: true,
+            bluetooth: false,
+        };
+        let env = Envelope::new(types::PHONE_TOGGLES, &older).unwrap();
+        let read: PhoneToggles = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(read.location, None);
+        assert_eq!(read.flashlight, Some(false));
+        // And a phone that doesn't share it leaves it off the wire.
+        let without = PhoneToggles { location: None, ..newer };
+        let env = Envelope::new(types::PHONE_TOGGLES, &without).unwrap();
+        assert!(!format!("{:?}", env.b).contains("location"));
+        assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<PhoneToggles>().unwrap(), without);
+    }
+
+    #[test]
     fn phone_toggles_validate_and_round_trip() {
         let state = PhoneToggles {
             dnd: false,
@@ -6709,6 +6770,7 @@ name"
             brightness: 50,
             wifi: true,
             bluetooth: true,
+            location: Some(false),
         };
         assert!(state.is_valid());
         let env = Envelope::new(types::PHONE_TOGGLES, &state).unwrap();
@@ -6729,7 +6791,13 @@ name"
         assert_eq!(PhoneToggles { volume: 120, brightness: 200, ..state }.sanitized().unwrap().volume, 100);
 
         // `phone.toggle.set` validation for every toggle ID and value kind.
-        for id in [toggle_ids::DND, toggle_ids::FLASHLIGHT, toggle_ids::WIFI, toggle_ids::BLUETOOTH] {
+        for id in [
+            toggle_ids::DND,
+            toggle_ids::FLASHLIGHT,
+            toggle_ids::WIFI,
+            toggle_ids::BLUETOOTH,
+            toggle_ids::LOCATION,
+        ] {
             let set = PhoneToggleSet { id: id.into(), value: PhoneToggleValue::Bool(true) };
             assert!(set.is_valid(), "{id}");
             let env = Envelope::new(types::PHONE_TOGGLE_SET, &set).unwrap();

@@ -79,6 +79,7 @@ capability is missing.
 | `toggles.brightness` | Changes the screen brightness ([toggles](toggles.md)) | Modify system settings or Elevated |
 | `toggles.wifi` | Turns Wi-Fi on or off ([toggles](toggles.md)) | Elevated |
 | `toggles.bluetooth` | Turns Bluetooth on or off ([toggles](toggles.md)) | Elevated |
+| `toggles.location` | Turns location on or off ([toggles](toggles.md)) | Elevated |
 | `storage.read` | Lists folders and reads files in shared storage or picked SAF folders ([storage](storage.md)) | All files access or picked SAF folder |
 | `storage.write` | Creates folders, writes/uploads files, renames and deletes entries in shared storage or picked SAF folders ([storage](storage.md)) | All files access or picked SAF folder |
 | `camera.stream` | Streams a camera for webcam use ([webcam](webcam.md)) | camera permission |

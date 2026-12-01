@@ -5618,6 +5618,11 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../../qml/pages/HomePage.qml" line="1998"/>
+        <source>Location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../../qml/pages/HomePage.qml" line="2035"/>
         <source>Bluetooth</source>
         <translation type="unfinished"></translation>

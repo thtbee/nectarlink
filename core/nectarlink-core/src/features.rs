@@ -855,6 +855,16 @@ pub const FEATURES: &[FeatureDef] = &[
         ],
         partial: None,
     },
+    FeatureDef {
+        id: "toggles.location",
+        group: FeatureGroup::Device,
+        requires: &[
+            phone("toggles.location", ELEVATED),
+            desktop("toggles.show", UPDATE),
+            DeviceToggle("toggles"),
+        ],
+        partial: None,
+    },
     // Notifications
     FeatureDef {
         id: "notifications.mirror",
@@ -1307,6 +1317,7 @@ mod tests {
             "mirror.audio",
             "toggles.wifi",
             "toggles.bluetooth",
+            "toggles.location",
         ]);
         let m = matrix(&facts(DeviceKind::Phone, "android", "16", PowerLevel::Elevated, &caps));
         for id in [
@@ -1317,6 +1328,7 @@ mod tests {
             "mirroring.audio",
             "toggles.wifi",
             "toggles.bluetooth",
+            "toggles.location",
         ] {
             assert_eq!(m.state(id), Some(FeatureState::Available), "{id}");
         }
@@ -1356,7 +1368,7 @@ mod tests {
             m.state("toggles.flashlight"),
             Some(FeatureState::Unsupported { reason: UnsupportedReason::NotOnThisDevice })
         );
-        for id in ["toggles.wifi", "toggles.bluetooth"] {
+        for id in ["toggles.wifi", "toggles.bluetooth", "toggles.location"] {
             assert_eq!(
                 m.state(id),
                 Some(locked(UpgradeAction::RaisePower(PowerLevel::Elevated), Effort::Minutes(2))),

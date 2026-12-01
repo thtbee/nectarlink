@@ -1902,6 +1902,11 @@ Item {
                 readonly property var brightnessFeature: home.feature("toggles.brightness")
                 readonly property var wifiFeature: home.feature("toggles.wifi")
                 readonly property var bluetoothFeature: home.feature("toggles.bluetooth")
+                readonly property var locationFeature: home.feature("toggles.location")
+                // Only phones that can switch it, with Elevated on, show it (#746).
+                readonly property bool hasLocation: state !== null
+                    && state.location !== undefined && state.location !== null
+                    && locationFeature.state === "available"
                 readonly property var webcamFeature: home.feature("camera.webcam")
                 readonly property var activeLockFeature: {
                     if (hoveredLockedFeature && hoveredLockedFeature.state === "locked")
@@ -1944,7 +1949,8 @@ Item {
                         id: toggleRow
                         width: parent.width
                         spacing: 6
-                        readonly property int buttonCount: phoneControls.hasFlashlight ? 5 : 4
+                        readonly property int buttonCount: 4 + (phoneControls.hasFlashlight ? 1 : 0)
+                            + (phoneControls.hasLocation ? 1 : 0)
                         readonly property real buttonWidth: (width - spacing * (buttonCount - 1)) / buttonCount
 
                         QuickToggleButton {
@@ -1992,6 +1998,17 @@ Item {
                             feature: phoneControls.bluetoothFeature
                             onLockedClicked: phoneControls.hoveredLockedFeature = (phoneControls.hoveredLockedFeature === feature ? ({}) : feature)
                             onClicked: AppController.setPhoneToggle(home.deviceId, "bluetooth", String(!active))
+                        }
+                        QuickToggleButton {
+                            visible: phoneControls.hasLocation
+                            width: toggleRow.buttonWidth
+                            iconPath: Icons.location
+                            shortTitle: qsTr("Location")
+                            label: qsTr("Location")
+                            active: phoneControls.state !== null && phoneControls.state.location === true
+                            feature: phoneControls.locationFeature
+                            onLockedClicked: phoneControls.hoveredLockedFeature = (phoneControls.hoveredLockedFeature === feature ? ({}) : feature)
+                            onClicked: AppController.setPhoneToggle(home.deviceId, "location", String(!active))
                         }
                         QuickToggleButton {
                             width: toggleRow.buttonWidth
@@ -3497,7 +3514,7 @@ Item {
         }
     }
 
-    // Compact icon button for a phone quick toggle (DND, Flashlight, Wi-Fi, Bluetooth).
+    // Compact icon button for a phone quick toggle (DND, Flashlight, Wi-Fi, Bluetooth, Location).
     component QuickToggleButton: FocusScope {
         id: qbtn
         property string iconPath

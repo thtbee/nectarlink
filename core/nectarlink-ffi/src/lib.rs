@@ -1032,6 +1032,8 @@ pub struct PhoneToggles {
     pub brightness: u8,
     pub wifi: bool,
     pub bluetooth: bool,
+    /// Location is on (#746); `None` when it can't be read.
+    pub location: Option<bool>,
 }
 
 impl From<core::PhoneToggles> for PhoneToggles {
@@ -1044,6 +1046,7 @@ impl From<core::PhoneToggles> for PhoneToggles {
             brightness: t.brightness,
             wifi: t.wifi,
             bluetooth: t.bluetooth,
+            location: t.location,
         }
     }
 }
@@ -1058,6 +1061,7 @@ impl From<PhoneToggles> for core::PhoneToggles {
             brightness: t.brightness,
             wifi: t.wifi,
             bluetooth: t.bluetooth,
+            location: t.location,
         }
     }
 }
