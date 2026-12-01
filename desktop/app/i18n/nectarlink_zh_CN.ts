@@ -13391,6 +13391,16 @@ What it needs
         <source>Test</source>
         <translation>测试</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2196"/>
+        <source>Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.</source>
+        <translation>需要将 NectarLink 安装在默认文件夹 Program Files 中。请重新安装到该位置后再使用；你的设置和配对会保留。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2236"/>
+        <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
+        <translation>Windows 只会从 Program Files 中的 NectarLink 加载此功能。请重新安装到默认文件夹，然后关闭再打开此开关。</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>

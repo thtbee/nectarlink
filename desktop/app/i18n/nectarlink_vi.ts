@@ -13344,6 +13344,16 @@ Nó cần gì
         <source>Test</source>
         <translation>Kiểm tra</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2196"/>
+        <source>Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.</source>
+        <translation>Cần NectarLink ở thư mục mặc định, Program Files. Hãy cài lại vào đó để dùng tính năng này; cài đặt và các thiết bị đã ghép nối vẫn được giữ.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2236"/>
+        <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
+        <translation>Windows chỉ tải phần này từ NectarLink trong Program Files. Hãy cài lại vào thư mục mặc định, rồi tắt và bật lại.</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>

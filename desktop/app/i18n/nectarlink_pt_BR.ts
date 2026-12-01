@@ -13373,6 +13373,16 @@ O que precisa
         <source>Test</source>
         <translation>Testar</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2196"/>
+        <source>Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.</source>
+        <translation>Precisa do NectarLink na pasta padrão, Arquivos de Programas. Reinstale-o lá para usar isto; suas configurações e pareamentos continuam.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2236"/>
+        <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
+        <translation>O Windows só carrega isto do NectarLink em Arquivos de Programas. Reinstale-o na pasta padrão e depois desative e ative isto.</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>

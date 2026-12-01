@@ -13404,6 +13404,16 @@ Voraussetzungen
         <source>Test</source>
         <translation>Testen</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2196"/>
+        <source>Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.</source>
+        <translation>Erfordert NectarLink im Standardordner, Programme. Installiere es dort neu, um dies zu nutzen; deine Einstellungen und Kopplungen bleiben erhalten.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2236"/>
+        <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
+        <translation>Windows lädt dies nur von NectarLink in Programme. Installiere es im Standardordner neu und schalte dies dann aus und wieder ein.</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>

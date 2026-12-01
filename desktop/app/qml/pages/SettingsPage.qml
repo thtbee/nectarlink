@@ -2186,14 +2186,19 @@ Item {
                             ListRow {
                                 id: unlockRow
                                 readonly property var item: deviceCard.toggles.find(t => t.name === "unlock")
+                                // Windows loads the sign-in part only from Program Files (#783).
+                                readonly property bool needsProgramFiles: Qt.platform.os === "windows" && AppController.unlockNeedsProgramFiles()
                                 width: parent.width
                                 visible: (Qt.platform.os === "windows" || Qt.platform.os === "linux") && item !== undefined
                                 iconPath: Icons.lock
                                 title: qsTr("Unlock this PC with the phone")
                                 newKey: "unlock-pc"
-                                description: page.toggleDescriptions.unlock
+                                description: needsProgramFiles ? qsTr("Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
+                                                               : page.toggleDescriptions.unlock
                                 Toggle {
                                     label: qsTr("Unlock this PC with the phone")
+                                    // Still turns off if it was on.
+                                    enabled: !unlockRow.needsProgramFiles || checked
                                     checked: unlockRow.item !== undefined && unlockRow.item.on
                                     onToggled: (on) => AppController.setDeviceToggle(deviceCard.deviceId, "unlock", on)
                                 }
@@ -2227,7 +2232,8 @@ Item {
                                             no_biometric: qsTr("The phone can't do this: it needs Android 11 or later and a fingerprint that Android counts as strong."),
                                             failed: qsTr("Couldn't set it up. Try again."),
                                             registered: "",
-                                            register_failed: qsTr("Windows didn't allow it. Turn it off and on to try again.")
+                                            register_failed: qsTr("Windows didn't allow it. Turn it off and on to try again."),
+                                            needs_program_files: qsTr("Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.")
                                         }
                                         unlockSetup.message = messages[result] !== undefined ? messages[result] : ""
                                         unlockSetup.done = AppController.unlockSetUp(deviceCard.deviceId)

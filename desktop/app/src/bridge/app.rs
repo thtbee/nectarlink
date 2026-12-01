@@ -331,6 +331,12 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "unlockSetUp"]
         fn unlock_set_up(self: &AppController, device: &QString) -> bool;
+        /// Unlock with phone can't be turned on: this copy of NectarLink isn't
+        /// in Program Files, the only place Windows may load its sign-in part
+        /// from (#783). Windows only.
+        #[qinvokable]
+        #[cxx_name = "unlockNeedsProgramFiles"]
+        fn unlock_needs_program_files(self: &AppController) -> bool;
         /// Unlock with phone: sets the signed-in Windows user up with `device`,
         /// checking `password` with Windows first. Answers with `unlockResult`.
         #[qinvokable]
@@ -2061,6 +2067,14 @@ impl qobject::AppController {
         false
     }
 
+    pub fn unlock_needs_program_files(&self) -> bool {
+        #[cfg(windows)]
+        let needs = !crate::win::unlock::installed_in_program_files();
+        #[cfg(not(windows))]
+        let needs = false;
+        needs
+    }
+
     pub fn set_up_unlock(self: Pin<&mut Self>, device: &QString, password: &QString) {
         #[cfg(windows)]
         if let Some(id) = super::parse_device(device) {
@@ -2106,6 +2120,14 @@ impl qobject::AppController {
             (false, true) if !others_on => unlock::UNREGISTER_ARG,
             _ => return,
         };
+        if arg == unlock::REGISTER_ARG && !unlock::installed_in_program_files() {
+            // An administrator couldn't help: Windows loads the sign-in part
+            // only from Program Files (#783).
+            tracing::warn!("unlock with phone: NectarLink isn't installed in Program Files; not asking");
+            let _ =
+                qt.queue(move |object| object.unlock_result(device, QString::from("needs_program_files")));
+            return;
+        }
         let _ = unlock::take_failure();
         crate::win::vcam::run_elevated(arg, move |ok| {
             core_host::refresh_capabilities();

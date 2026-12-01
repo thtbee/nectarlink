@@ -802,6 +802,11 @@ Brazilian Portuguese and Indonesian.
 
 ### Fixed
 
+- **Unlock with phone says when NectarLink isn't in Program Files.** Windows loads its sign-in
+  part only from there, so on a copy installed in another folder the switch asked for an
+  administrator and then failed with "Windows didn't allow it". The row now says it needs the
+  default folder and its switch stays off, with no prompt
+  ([#783](https://github.com/thtbee/nectarlink/issues/783)).
 - **An app window that can't open says why.** When the phone couldn't start the app, its
   window only said the app closed. The phone now passes on what Android said went wrong (for
   example that the app's main screen doesn't exist), and the window on the PC shows it. Thanks to [@mdziczkowski](https://github.com/mdziczkowski)
