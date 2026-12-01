@@ -9173,6 +9173,68 @@ async fn a_test_sound_goes_to_the_phone_and_comes_back_with_no_call() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_call_ringing_on_the_phone_ends_a_sound_test() {
+    use nectarlink_core::{CallState, MirrorAudioConfig, MirrorSend, PacketKind};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with(
+        "Pixel",
+        DeviceKind::Phone,
+        &[nectarlink_core::CALLS_STATE, nectarlink_core::CALLS_AUDIO_TEST],
+    )
+    .await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    with_timeout("test start", pc.node.call_audio_test_start(phone_id)).await.unwrap();
+    let up = Arc::new(with_timeout("test uplink", pc.node.call_audio_test_open(phone_id)).await.unwrap());
+    let config = MirrorAudioConfig { codec: nectarlink_core::MIRROR_PCM.into(), rate: 16_000, channels: 1 };
+    let sender = up.clone();
+    let sent = tokio::task::spawn_blocking(move || {
+        [
+            sender.send(PacketKind::Config, 0, config.to_cbor()),
+            sender.send(PacketKind::Frame, 20_000, vec![3u8; 640]),
+        ]
+    })
+    .await
+    .unwrap();
+    assert!(sent.iter().all(|s| *s == MirrorSend::Queued), "{sent:?}");
+    wait_for(&mut phone, "test sound", |e| {
+        matches!(e, NodeEvent::CallAudioTestUplink { device, .. } if *device == pc_id).then_some(())
+    })
+    .await;
+
+    // A call rings: the phone's speaker stops playing the PC's microphone.
+    let ringing = CallState {
+        id: "c1".into(),
+        state: "ringing".into(),
+        incoming: true,
+        number: None,
+        name: None,
+        photo: None,
+        missed: false,
+        since: None,
+        controls: None,
+        app: None,
+    };
+    phone.node.call_changed(ringing).await.unwrap();
+    wait_for(&mut phone, "test ended", |e| {
+        matches!(e, NodeEvent::CallAudioTestEnded { device } if *device == pc_id).then_some(())
+    })
+    .await;
+    // The PC's side ends with it, and the test is over for the PC too.
+    let deadline = std::time::Instant::now() + WAIT;
+    while !pc.platform.call_audio_test.ended.load(std::sync::atomic::Ordering::Acquire) {
+        assert!(std::time::Instant::now() < deadline, "the PC's sink wasn't ended");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(matches!(pc.node.call_audio_test_open(phone_id).await, Err(Error::NotFound)));
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn an_older_phone_has_no_test_and_a_test_gives_way_to_a_calls_sound() {
     use nectarlink_core::CallState;
 

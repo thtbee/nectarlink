@@ -164,6 +164,10 @@ pub fn on_event(event: &NodeEvent) {
     let page_device = page_state(|s| s.device);
     match event {
         NodeEvent::Call { device, call } => {
+            if call.state != "ended" {
+                // A real call comes first: a sound test going on ends.
+                crate::call_audio_test::stop();
+            }
             changed(*device, call);
             if Some(*device) == page_device && call.state == "ended" {
                 core_host::spawn(async move {

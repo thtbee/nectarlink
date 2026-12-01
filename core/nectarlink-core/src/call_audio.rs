@@ -432,6 +432,14 @@ impl Shared {
         }
     }
 
+    /// Ends every test under way.
+    pub(crate) fn stop_call_audio_tests(&self) {
+        let tests = std::mem::take(&mut *self.call_audio_tests.lock().unwrap_or_else(|e| e.into_inner()));
+        for signal in tests.into_values() {
+            signal.notify_one();
+        }
+    }
+
     /// Ends the call sound arriving from `peer`, if any.
     pub(crate) fn stop_call_audio(&self, peer: &DeviceId) {
         if let Some(signal) = self.call_audio_stops.lock().unwrap_or_else(|e| e.into_inner()).get(peer) {
