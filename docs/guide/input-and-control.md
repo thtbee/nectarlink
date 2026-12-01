@@ -65,6 +65,7 @@ With **Share PC screen to phone** and **Remote mouse, keyboard & Deck** on for t
 - Drag on the touchpad below the picture to move the cursor. Tap to click, and use two fingers to right-click or scroll.
 - **Keyboard** opens a box above the phone's keyboard. What you type goes to the PC as you type it, **Send** presses Enter, and the key beside it deletes.
 - The quality button changes the stream's resolution.
+- On a PC with more than one screen, **Screen** goes to the next one. You can also swipe sideways on the picture with three fingers: left for the next screen, right for the one before. Let go before a quarter of the way to stay where you are. A small bar at the top of the picture shows one shape per screen, with the one on show lit. In touchpad mode, three fingers go to Windows, so use **Screen** there.
 
 #### Gamepad
 

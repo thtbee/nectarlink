@@ -1507,6 +1507,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Экран %1$d</string>
     <string name="pc_mirror_screen_desc">Экран %1$d из %2$d. Нажмите, чтобы перейти к следующему.</string>
+    <string name="pc_mirror_screen_of">Экран %1$d из %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Проведите тремя пальцами, чтобы сменить экран</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Сообщество</string>
     <string name="community_discord_title">Discord</string>

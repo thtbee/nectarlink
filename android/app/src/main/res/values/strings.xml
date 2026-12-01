@@ -1636,6 +1636,9 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Screen %1$d</string>
     <string name="pc_mirror_screen_desc">Showing screen %1$d of %2$d. Tap for the next one.</string>
+    <string name="pc_mirror_screen_of">Screen %1$d of %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Swipe with three fingers to switch screens</string>
+    <string name="pc_mirror_resolution" translatable="false">%1$d × %2$d</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Community</string>
     <string name="community_discord_title">Discord</string>

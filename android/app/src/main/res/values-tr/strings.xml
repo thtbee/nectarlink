@@ -1634,6 +1634,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Ekran %1$d</string>
     <string name="pc_mirror_screen_desc">%2$d ekrandan %1$d. gösteriliyor. Sonraki için dokun.</string>
+    <string name="pc_mirror_screen_of">Ekran %1$d / %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Ekran değiştirmek için üç parmakla kaydır</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Topluluk</string>
     <string name="community_discord_title">Discord</string>
