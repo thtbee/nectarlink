@@ -1327,7 +1327,7 @@
 <string name="guide_quick_need_1">Đổ chuông PC, Khóa PC, Ngủ PC và đèn pin điện thoại đều hoạt động không cần quyền bổ sung.</string>
 <string name="guide_quick_need_2">Không làm phiền và chế độ im lặng cần quyền truy cập Không làm phiền.</string>
 <string name="guide_quick_need_3">Điều khiển độ sáng điện thoại cần quyền Độ sáng màn hình hoặc Elevated.</string>
-<string name="guide_quick_phone_1">Dùng Đổ chuông PC, Khóa PC và Ngủ PC trên thẻ PC đã ghép nối ở Trang chủ hoặc thêm tiện ích thao tác nhanh PC.</string>
+<string name="guide_quick_phone_1">Dùng Đổ chuông PC, Khóa PC và Ngủ PC trên thẻ PC đã ghép nối ở Trang chủ hoặc thêm tiện ích Máy tính trong nháy mắt hoặc Thao tác nhanh.</string>
 <string name="guide_quick_pc_1">Bật/tắt DND, chuông, đèn pin, âm lượng và độ sáng điện thoại từ NectarLink trên PC.</string>
 <string name="guide_quick_opt_1">Không làm phiền / Độ sáng màn hình: Cấp trong Cài đặt › Quyền › Điều khiển từ PC.</string>
 <string name="guide_quick_privacy">Lệnh được xác thực theo từng thiết bị qua TLS 1.3.</string>

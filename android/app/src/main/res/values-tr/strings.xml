@@ -1397,7 +1397,7 @@
     <string name="guide_quick_need_1">Bilgisayarı çaldır, Bilgisayarı kilitle, Uyut ve telefon el feneri ek izin olmadan çalışır.</string>
     <string name="guide_quick_need_2">Rahatsız Etmeyin ve sessiz mod, Rahatsız Etmeyin erişimi gerektirir.</string>
     <string name="guide_quick_need_3">Telefon parlaklığı kontrolü, Ekran parlaklığı izni veya Elevated gerektirir.</string>
-    <string name="guide_quick_phone_1">Ana Sayfa\'daki eşleştirilmiş bilgisayar kartınızda Bilgisayarı çaldır, Bilgisayarı kilitle ve Uyut\'u kullanın veya bilgisayar hızlı eylemler widget\'ını ekleyin.</string>
+    <string name="guide_quick_phone_1">Ana Sayfa\'daki eşleştirilmiş bilgisayar kartınızda Bilgisayarı çaldır, Bilgisayarı kilitle ve Uyut\'u kullanın veya Bir bakışta bilgisayar ya da Hızlı işlemler widget\'ını ekleyin.</string>
     <string name="guide_quick_pc_1">Telefonun Rahatsız Etmeyin, zil, el feneri, ses düzeyi ve parlaklık ayarlarını bilgisayarınızdaki NectarLink\'ten açıp kapatın.</string>
     <string name="guide_quick_opt_1">Rahatsız Etmeyin / Ekran parlaklığı: Ayarlar › İzinler › Bilgisayarınızdan kontrol bölümünden izin verin.</string>
     <string name="guide_quick_privacy">Komutların kimliği her cihaz için TLS 1.3 üzerinden doğrulanır.</string>

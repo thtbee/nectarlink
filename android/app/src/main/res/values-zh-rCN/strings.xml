@@ -1263,7 +1263,7 @@
     <string name="guide_quick_need_1">电脑响铃、锁定电脑、睡眠和手机手电筒无需额外权限即可使用。</string>
     <string name="guide_quick_need_2">免打扰和静音模式需要免打扰访问权限。</string>
     <string name="guide_quick_need_3">手机亮度控制需要屏幕亮度权限或 Elevated。</string>
-    <string name="guide_quick_phone_1">在首页的已配对电脑卡片上使用电脑响铃、锁定电脑和睡眠，或添加电脑快捷操作小组件。</string>
+    <string name="guide_quick_phone_1">在首页的已配对电脑卡片上使用电脑响铃、锁定电脑和睡眠，或添加“电脑一览”或“快捷操作”小组件。</string>
     <string name="guide_quick_pc_1">在电脑上的 NectarLink 中切换手机的免打扰、铃声、手电筒、音量和亮度。</string>
     <string name="guide_quick_opt_1">免打扰 / 屏幕亮度：在 设置 › 权限 › 从电脑控制 中授予。</string>
     <string name="guide_quick_privacy">命令通过 TLS 1.3 按设备进行身份验证。</string>

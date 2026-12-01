@@ -1400,7 +1400,7 @@
     <string name="guide_quick_need_1">Ring PC, Lock PC, Sleep, and phone flashlight work without extra permissions.</string>
     <string name="guide_quick_need_2">Do Not Disturb and silent mode require Do Not Disturb access.</string>
     <string name="guide_quick_need_3">Phone brightness control requires Screen brightness permission or Elevated.</string>
-    <string name="guide_quick_phone_1">Use Ring PC, Lock PC, and Sleep on your paired PC card on Home or add the PC quick actions widget.</string>
+    <string name="guide_quick_phone_1">Use Ring PC, Lock PC, and Sleep on your paired PC card on Home or add the PC at a glance or Quick actions widget.</string>
     <string name="guide_quick_pc_1">Toggle phone DND, ringer, flashlight, volume, and brightness from NectarLink on your PC.</string>
     <string name="guide_quick_opt_1">Do Not Disturb / Screen brightness: Grant in Settings › Permissions › Control from your PC.</string>
     <string name="guide_quick_privacy">Commands are authenticated per device over TLS 1.3.</string>
