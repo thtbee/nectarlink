@@ -311,8 +311,8 @@ pub(crate) struct Shared {
     /// a PC opened into this phone with a nonce it gave first. Pairing over one needs no
     /// pairing mode ([`Shared::may_pair_over_usb`]).
     pub(crate) usb_adb_ports: Mutex<std::collections::HashSet<u16>>,
-    /// Wakes the PC-side ADB watcher immediately on `refresh()`.
-    pub(crate) usb_poke: Notify,
+    /// Wakes the PC-side ADB watcher immediately on `refresh()` or `poke_usb()`.
+    pub(crate) usb_poke: Arc<Notify>,
     /// Wakes the persistent send-queue coordinator when items are enqueued, retried, or sessions change.
     pub(crate) queue_notify: Arc<Notify>,
     /// Peers currently being drained by a per-peer queue runner task.
@@ -2306,7 +2306,7 @@ impl Node {
             usb_manual_pair: Mutex::new(std::collections::HashSet::new()),
             usb_nonces: crate::usb::UsbNonces::default(),
             usb_adb_ports: Mutex::new(std::collections::HashSet::new()),
-            usb_poke: Notify::new(),
+            usb_poke: Arc::new(Notify::new()),
             queue_notify: Arc::new(Notify::new()),
             queue_active_peers: Mutex::new(std::collections::HashSet::new()),
             queue_coordinator_ticks: std::sync::atomic::AtomicUsize::new(0),
@@ -2731,6 +2731,12 @@ impl Node {
             });
         }
         self.shared.nudge_reconnect();
+    }
+
+    /// Wakes the PC-side ADB watcher so newly plugged-in or newly started USB
+    /// debugging sessions are probed immediately.
+    pub fn poke_usb(&self) {
+        self.shared.usb_poke.notify_one();
     }
 
     /// What a "refresh" button does: reconnects to devices that aren't
