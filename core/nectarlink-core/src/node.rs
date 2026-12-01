@@ -215,6 +215,11 @@ pub(crate) struct Shared {
     /// The last capability matrix emitted per device, to emit only changes.
     matrices: Mutex<HashMap<DeviceId, CapabilityMatrix>>,
     pub(crate) away_mode: std::sync::atomic::AtomicBool,
+    /// Whether relays and internet lookups are currently installed on the endpoint.
+    /// On mobile devices with Away mode on, this pauses while every reconnect-enabled
+    /// paired peer is already connected over a local path (LAN/USB/Bluetooth), avoiding
+    /// periodic QAD/net_report/pkarr wakeups and aborted-QAD initial packet storms.
+    internet_active: std::sync::atomic::AtomicBool,
     /// Only USB connections are allowed: nothing is dialed, accepted,
     /// announced or looked up over any network.
     usb_only: std::sync::atomic::AtomicBool,
@@ -795,13 +800,17 @@ impl Shared {
 
     /// Publishes the session's current path and round-trip time, if it's
     /// still the peer's session (a replaced one has nothing to say).
-    pub fn publish_online(&self, session: &Session) {
+    pub fn publish_online(self: &Arc<Self>, session: &Session) {
         let sessions = lock(&self.sessions);
-        if sessions
+        let active = sessions
             .get(&session.peer)
-            .is_some_and(|current| std::ptr::eq(current.as_ref(), session) && current.is_alive())
-        {
+            .is_some_and(|current| std::ptr::eq(current.as_ref(), session) && current.is_alive());
+        if active {
             self.set_link(session.peer, LinkState::Online { path: session.path(), rtt_ms: session.rtt_ms() });
+        }
+        drop(sessions);
+        if active {
+            self.schedule_internet_reconcile();
         }
     }
 
@@ -813,9 +822,59 @@ impl Shared {
         self.usb_only.load(std::sync::atomic::Ordering::Relaxed)
     }
 
-    /// Whether relays and internet lookups run: Away mode, unless only the cable is wanted.
+    pub(crate) fn is_mobile(&self) -> bool {
+        matches!(
+            self.local.read().unwrap_or_else(|e| e.into_inner()).device.kind,
+            DeviceKind::Phone | DeviceKind::Tablet
+        )
+    }
+
+    /// Whether relays and internet lookups are allowed by settings: Away mode, unless only the cable is wanted.
     pub(crate) fn internet_on(&self) -> bool {
         self.away_mode() && !self.usb_only()
+    }
+
+    /// Whether relays and internet lookups should be active right now.
+    ///
+    /// On PCs this matches [`Self::internet_on`]. On phones and tablets, while
+    /// every paired device with auto-reconnect is already connected locally
+    /// (LAN, USB or Bluetooth) and no pairing is in flight, relays and internet
+    /// lookups pause so `net_report`/QAD probes and pkarr traffic do not wake
+    /// the radio unnecessarily; they resume immediately if a session drops.
+    pub(crate) fn internet_services_active(&self) -> bool {
+        let internet_on = self.internet_on();
+        let mobile = self.is_mobile();
+        if !internet_on || !mobile {
+            return internet_on;
+        }
+        let discovering =
+            self.discovery_fast.load(std::sync::atomic::Ordering::Relaxed) || self.pairing.is_active();
+        if discovering {
+            return true;
+        }
+        let Ok(peers) = self.store.list_peers() else {
+            return true;
+        };
+        let sessions = lock(&self.sessions);
+        let peer_paths: Vec<Option<ConnectionPath>> = peers
+            .into_iter()
+            .filter(|peer| self.reconnects(&peer.id))
+            .map(|peer| sessions.get(&peer.id).filter(|s| s.is_alive()).map(|s| s.path()))
+            .collect();
+        internet_services_needed(internet_on, mobile, discovering, &peer_paths)
+    }
+
+    /// Reconciles mobile relay/lookup state if it differs from what is installed.
+    pub(crate) fn schedule_internet_reconcile(self: &Arc<Self>) {
+        if !self.is_mobile() || !self.internet_on() {
+            return;
+        }
+        let desired = self.internet_services_active();
+        if self.internet_active.load(std::sync::atomic::Ordering::Relaxed) == desired {
+            return;
+        }
+        let shared = self.clone();
+        self.runtime.spawn(async move { reconcile_internet_services(&shared, false).await });
     }
 
     pub(crate) fn is_allowed_peer_ip(&self, peer: &DeviceId, ip: std::net::IpAddr) -> bool {
@@ -1258,7 +1317,11 @@ impl Shared {
         });
     }
 
-    pub(crate) async fn on_usb_tunnel_disconnected(&self, peer: DeviceId, bridge_addr: SocketAddr) {
+    pub(crate) async fn on_usb_tunnel_disconnected(
+        self: &Arc<Self>,
+        peer: DeviceId,
+        bridge_addr: SocketAddr,
+    ) {
         let bridge_port = bridge_addr.port();
         lock(&self.usb_pending).remove(&bridge_port);
         lock(&self.bt_bridge_ports).remove(&bridge_port);
@@ -1602,6 +1665,7 @@ impl Shared {
         if existed {
             self.emit(NodeEvent::DeviceRemoved(*peer));
         }
+        self.schedule_internet_reconcile();
         Ok(())
     }
 
@@ -1751,7 +1815,7 @@ impl Shared {
         Some(session)
     }
 
-    fn on_session_end(&self, ended: &Arc<Session>) {
+    fn on_session_end(self: &Arc<Self>, ended: &Arc<Session>) {
         let paired = self.store.is_paired(&ended.peer).unwrap_or(false);
         let mut sessions = lock(&self.sessions);
         let current = sessions.get(&ended.peer).is_some_and(|current| Arc::ptr_eq(current, ended));
@@ -1794,6 +1858,7 @@ impl Shared {
             }
             let _ = self.store.clear_send_queue_retry_delays(&ended.peer);
             self.queue_notify.notify_waiters();
+            self.schedule_internet_reconcile();
         }
     }
 
@@ -2260,6 +2325,7 @@ impl Node {
             dial_failures: Mutex::new(HashMap::new()),
             matrices: Mutex::new(HashMap::new()),
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
+            internet_active: std::sync::atomic::AtomicBool::new(config.away_mode && !config.usb_only),
             usb_only: std::sync::atomic::AtomicBool::new(config.usb_only),
             local_network: std::sync::atomic::AtomicBool::new(true),
             mdns_addresses: Arc::default(),
@@ -2415,7 +2481,7 @@ impl Node {
         let shared = self.shared.clone();
         self.shared.runtime.spawn(async move {
             let _one_at_a_time = shared.away_switch.lock().await;
-            if apply_relays(&shared, shared.internet_on()).await {
+            if apply_relays(&shared, shared.internet_services_active()).await {
                 shared.endpoint.network_change().await;
                 shared.nudge_reconnect();
             }
@@ -2669,7 +2735,9 @@ impl Node {
 
     /// Enters pairing mode and returns the link to show as a QR code.
     pub async fn pairing_start_qr(&self) -> Result<PairingUri> {
-        pairing::start_host(&self.shared).await
+        let res = pairing::start_host(&self.shared).await;
+        self.shared.schedule_internet_reconcile();
+        res
     }
 
     /// Pairs with the device whose pairing link was scanned.
@@ -2678,14 +2746,23 @@ impl Node {
         if uri.id == self.shared.id {
             return Err(Error::Protocol("cannot pair a device with itself".into()));
         }
-        pairing::join_qr(&self.shared, &uri).await
+        let _joining = self.shared.pairing.begin_join();
+        if self.shared.is_mobile() && self.shared.internet_on() {
+            reconcile_internet_services(&self.shared, false).await;
+        }
+        let res = pairing::join_qr(&self.shared, &uri).await;
+        drop(_joining);
+        self.shared.schedule_internet_reconcile();
+        res
     }
 
     /// Starts nearby pairing with a discovered device. The other device must
     /// be in pairing mode (showing its pairing screen). The 6-digit code
     /// arrives as [`PairingEvent::SasCode`] on both devices.
     pub async fn pairing_start_nearby(&self, peer: DeviceId) -> Result<()> {
-        pairing::start_nearby(&self.shared, peer).await
+        let res = pairing::start_nearby(&self.shared, peer).await;
+        self.shared.schedule_internet_reconcile();
+        res
     }
 
     /// Answers the 6-digit code comparison shown via
@@ -2697,6 +2774,7 @@ impl Node {
     /// Leaves pairing mode and abandons any code comparison.
     pub fn pairing_cancel(&self) {
         pairing::cancel(&self.shared);
+        self.shared.schedule_internet_reconcile();
     }
 
     /// Whether this device is currently showing a pairing code.
@@ -2781,6 +2859,7 @@ impl Node {
         if let Err(e) = apply_mdns_cadence(&self.shared, fast) {
             tracing::warn!(error = %e, fast, "can't change how often mDNS asks");
         }
+        self.shared.schedule_internet_reconcile();
     }
 
     /// Tells the core whether the device screen is interactive (on).
@@ -2971,6 +3050,7 @@ impl Node {
             session.close(CLOSE_NORMAL, b"reconnect off");
         }
         self.shared.emit(NodeEvent::ReconnectChanged { device: peer, on });
+        self.shared.schedule_internet_reconcile();
         Ok(())
     }
 
@@ -5516,12 +5596,15 @@ async fn bind_endpoint(
     if let Some(name) = config.network_interface.as_deref().filter(|name| !name.is_empty()) {
         builder = crate::direct_network::bind_lan_interface(builder, name, config.away_mode)?;
     }
+    let is_mobile = matches!(config.device.kind, DeviceKind::Phone | DeviceKind::Tablet);
+    if !config.away_mode || is_mobile {
+        // Mobile devices behind carrier CGNAT or home Wi-Fi don't benefit from
+        // UPnP/NAT-PMP port mapping, and its probes wake the radio.
+        builder = builder.portmapper_config(PortmapperConfig::Disabled);
+    }
     if !config.away_mode {
         let v4_port = ports.map_or(0, |p| p.v4);
-        builder = builder
-            .portmapper_config(PortmapperConfig::Disabled)
-            .bind_addr(SocketAddr::from(([0, 0, 0, 0], v4_port)))
-            .map_err(crate::error::net)?;
+        builder = builder.bind_addr(SocketAddr::from(([0, 0, 0, 0], v4_port))).map_err(crate::error::net)?;
     } else if let Some(ports) = ports {
         builder = builder.bind_addr(SocketAddr::from(([0, 0, 0, 0], ports.v4))).map_err(crate::error::net)?;
         if let Some(v6) = ports.v6 {
@@ -5554,23 +5637,62 @@ async fn apply_relays(shared: &Shared, away: bool) -> bool {
     changed
 }
 
+/// Decides whether relays and internet address lookups (`net_report`/QAD, pkarr,
+/// DNS) should be active right now.
+///
+/// Desktops keep them active whenever `internet_on` is true so phones away from
+/// home can reach them. Phones and tablets pause them once every paired device
+/// with auto-reconnect is already connected over a local path (LAN, USB or
+/// Bluetooth) and no pairing or fast discovery is running, avoiding periodic
+/// `net_report`/QAD probes and late Server Initial packet wakeups while idle on
+/// the home LAN.
+fn internet_services_needed(
+    internet_on: bool,
+    mobile: bool,
+    discovering: bool,
+    peer_paths: &[Option<ConnectionPath>],
+) -> bool {
+    if !internet_on {
+        return false;
+    }
+    if !mobile || discovering || peer_paths.is_empty() {
+        return true;
+    }
+    !peer_paths.iter().all(|path| matches!(path, Some(p) if !matches!(p, ConnectionPath::Relay)))
+}
+
 /// Brings relays and internet lookups in line with Away mode, while running.
 /// Off, nothing is published or looked up and no relay is picked or used. iroh
 /// keeps its idle connection to the current home relay until the endpoint
 /// closes (`handle_net_report_report` holds on to it), which needs a restart.
 async fn apply_internet_services(shared: &Arc<Shared>) {
+    reconcile_internet_services(shared, true).await;
+}
+
+/// Reconciles relays and internet lookups against [`Shared::internet_services_active`].
+///
+/// When `mode_changed` is `false` (pausing or resuming around live local sessions
+/// on mobile), this skips `endpoint.network_change()` so active LAN/USB sessions
+/// are not disturbed.
+async fn reconcile_internet_services(shared: &Arc<Shared>, mode_changed: bool) {
     let _one_at_a_time = shared.away_switch.lock().await;
-    let on = shared.internet_on();
+    let on = shared.internet_services_active();
+    let was_active = shared.internet_active.swap(on, std::sync::atomic::Ordering::Relaxed);
+    if !mode_changed && was_active == on {
+        return;
+    }
     apply_relays(shared, on).await;
-    if shared.usb_only() {
-        stop_lan_discovery(shared);
-    } else if shared.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)
-        && lock(&shared.lan_discovery).is_none()
-    {
-        let name = shared.local.read().unwrap_or_else(|e| e.into_inner()).device.name.clone();
-        if let Err(e) = start_lan_discovery(shared, &name) {
-            tracing::warn!(error = %e, "LAN discovery isn't available yet; trying again");
-            retry_lan_discovery(shared);
+    if mode_changed {
+        if shared.usb_only() {
+            stop_lan_discovery(shared);
+        } else if shared.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)
+            && lock(&shared.lan_discovery).is_none()
+        {
+            let name = shared.local.read().unwrap_or_else(|e| e.into_inner()).device.name.clone();
+            if let Err(e) = start_lan_discovery(shared, &name) {
+                tracing::warn!(error = %e, "LAN discovery isn't available yet; trying again");
+                retry_lan_discovery(shared);
+            }
         }
     }
     let lookups = {
@@ -5590,9 +5712,13 @@ async fn apply_internet_services(shared: &Arc<Shared>) {
     if let Err(e) = lookups {
         tracing::warn!(error = %e, "can't update address lookups");
     }
-    shared.endpoint.network_change().await;
-    tracing::info!(on, "internet services updated");
-    if on {
+    if mode_changed {
+        shared.endpoint.network_change().await;
+        tracing::info!(on, "internet services updated");
+    } else {
+        tracing::debug!(on, "mobile internet services reconciled");
+    }
+    if on && (mode_changed || !was_active) {
         shared.nudge_reconnect();
     }
 }
@@ -5763,7 +5889,7 @@ fn install_mdns_locked(shared: &Arc<Shared>, cadence: Duration, clear_discovered
         old.cancel();
         lookups.clear();
         lookups.add(shared.memory.clone());
-        if shared.internet_on() {
+        if shared.internet_services_active() {
             add_internet_lookups(&shared.endpoint)?;
         }
         // A nearby list just opened: start it fresh rather than keep what the
@@ -6238,6 +6364,132 @@ mod away_tests {
         assert_eq!(lookups(&node), 1);
         assert_eq!(relay_urls(&node), 0);
         node.shutdown().await;
+    }
+
+    #[test]
+    fn mobile_internet_services_pause_only_when_all_reconnecting_peers_are_local() {
+        use super::internet_services_needed;
+
+        assert!(!internet_services_needed(false, true, false, &[None]));
+        assert!(internet_services_needed(true, false, false, &[Some(ConnectionPath::Lan)]));
+        assert!(internet_services_needed(true, true, false, &[]), "no paired peers yet");
+        assert!(
+            internet_services_needed(true, true, true, &[Some(ConnectionPath::Lan)]),
+            "pairing or fast discovery keeps relays active"
+        );
+        assert!(
+            !internet_services_needed(true, true, false, &[Some(ConnectionPath::Lan)]),
+            "one LAN peer pauses relays and QAD probes"
+        );
+        assert!(
+            !internet_services_needed(
+                true,
+                true,
+                false,
+                &[Some(ConnectionPath::Lan), Some(ConnectionPath::Usb), Some(ConnectionPath::Bluetooth)]
+            ),
+            "all peers on local transports pause relays"
+        );
+        assert!(
+            internet_services_needed(true, true, false, &[Some(ConnectionPath::Lan), None]),
+            "an offline peer keeps relays active"
+        );
+        assert!(
+            internet_services_needed(true, true, false, &[Some(ConnectionPath::Relay)]),
+            "a relayed peer keeps relays active"
+        );
+    }
+
+    #[tokio::test]
+    async fn phone_pauses_relays_and_internet_lookups_while_connected_on_lan_and_resumes_on_drop() {
+        let phone_dir = tempfile::TempDir::new().unwrap();
+        let pc_dir = tempfile::TempDir::new().unwrap();
+
+        let mut phone_cfg = NodeConfig::new(
+            phone_dir.path().to_path_buf(),
+            DeviceInfo {
+                name: "Phone".into(),
+                kind: DeviceKind::Phone,
+                os: "android".into(),
+                os_ver: "16".into(),
+                model: None,
+                accent: None,
+                screen: None,
+                install_id: None,
+            },
+            "0.0.0-test",
+        );
+        phone_cfg.lan_discovery = false;
+        phone_cfg.away_mode = true;
+        phone_cfg.localsend_port = 0;
+
+        let mut pc_cfg = NodeConfig::new(
+            pc_dir.path().to_path_buf(),
+            DeviceInfo {
+                name: "PC".into(),
+                kind: DeviceKind::Desktop,
+                os: "linux".into(),
+                os_ver: "26.04".into(),
+                model: None,
+                accent: None,
+                screen: None,
+                install_id: None,
+            },
+            "0.0.0-test",
+        );
+        pc_cfg.lan_discovery = false;
+        pc_cfg.away_mode = false;
+        pc_cfg.localsend_port = 0;
+
+        let phone = Node::start(phone_cfg, Arc::new(NoopPlatform)).await.unwrap();
+        let pc = Node::start(pc_cfg, Arc::new(NoopPlatform)).await.unwrap();
+        let pc_id = pc.shared.id;
+
+        assert!(lookups(&phone) > 1, "unpaired phone with away_mode starts with internet lookups");
+        assert!(relay_urls(&phone) > 0, "unpaired phone with away_mode starts with relays");
+
+        let uri = pc.pairing_start_qr().await.unwrap();
+        phone.pairing_join(&uri.to_uri()).await.unwrap();
+
+        // Wait until the phone connects to the PC on LAN and reconciles internet services.
+        for _ in 0..200 {
+            if phone.shared.session(&pc_id).is_some()
+                && !phone.shared.internet_services_active()
+                && relay_urls(&phone) == 0
+                && lookups(&phone) == 1
+            {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert!(phone.shared.session(&pc_id).is_some(), "phone connected to PC on LAN");
+        assert_eq!(relay_urls(&phone), 0, "relays pause while paired PC is online on LAN");
+        assert_eq!(lookups(&phone), 1, "only memory lookup remains while on LAN");
+        assert!(phone.away_mode(), "Away mode setting stays enabled");
+
+        // Opening pairing (fast discovery) resumes internet services even while on LAN.
+        phone.set_discovery_fast(true);
+        settled(&phone).await;
+        assert!(relay_urls(&phone) > 0, "fast discovery resumes relays");
+        assert!(lookups(&phone) > 1, "fast discovery resumes internet lookups");
+
+        phone.set_discovery_fast(false);
+        settled(&phone).await;
+        assert_eq!(relay_urls(&phone), 0, "leaving pairing pauses relays again");
+        assert_eq!(lookups(&phone), 1, "leaving pairing pauses internet lookups again");
+
+        // Dropping the PC session immediately resumes relays and internet lookups.
+        pc.shutdown().await;
+        for _ in 0..200 {
+            if phone.shared.session(&pc_id).is_none() && relay_urls(&phone) > 0 && lookups(&phone) > 1 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert!(relay_urls(&phone) > 0, "relays resume once LAN session drops");
+        assert!(lookups(&phone) > 1, "internet lookups resume once LAN session drops");
+
+        phone.shutdown().await;
     }
 
     #[tokio::test]

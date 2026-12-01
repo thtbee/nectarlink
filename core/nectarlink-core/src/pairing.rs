@@ -82,6 +82,8 @@ pub(crate) struct PairingState {
     /// True while a nearby ceremony is in flight, so a second one cannot
     /// overwrite `sas_decision`.
     nearby_active: std::sync::atomic::AtomicBool,
+    /// True while a QR join is in flight.
+    join_active: std::sync::atomic::AtomicBool,
     /// Cancelled (and replaced) when the user cancels pairing: every ceremony
     /// running then stops, whatever step it waits on.
     ceremonies: Mutex<CancellationToken>,
@@ -165,6 +167,29 @@ impl PairingState {
         self.host_secret().is_some()
     }
 
+    /// Whether any pairing flow (QR host, QR join, nearby ceremony or SAS confirmation) is active.
+    pub(crate) fn is_active(&self) -> bool {
+        self.is_hosting()
+            || self.nearby_active.load(std::sync::atomic::Ordering::Relaxed)
+            || self.join_active.load(std::sync::atomic::Ordering::Relaxed)
+            || lock(&self.sas_decision).is_some()
+    }
+
+    pub(crate) fn begin_join(&self) -> JoinGuard<'_> {
+        self.join_active.store(true, std::sync::atomic::Ordering::Relaxed);
+        JoinGuard(self)
+    }
+}
+
+pub(crate) struct JoinGuard<'a>(&'a PairingState);
+
+impl Drop for JoinGuard<'_> {
+    fn drop(&mut self) {
+        self.0.join_active.store(false, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+impl PairingState {
     fn host_generation(&self) -> Option<u64> {
         self.host_secret().map(|(_, generation)| generation)
     }
@@ -301,6 +326,7 @@ pub(crate) async fn start_host(shared: &Arc<Shared>) -> Result<PairingUri> {
             let still_ours = lock(&shared.pairing.host).as_ref().is_some_and(|m| m.secret == secret);
             if still_ours {
                 shared.pairing.end_host();
+                shared.schedule_internet_reconcile();
                 shared.emit(NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Expired)));
             }
         }
