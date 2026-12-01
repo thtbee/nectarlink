@@ -404,6 +404,12 @@
     <string name="settings_buffer_high">Alto</string>
     <string name="settings_quiet_while_using_pc">Silencio mientras usas el PC</string>
     <string name="settings_quiet_while_using_pc_hint">El teléfono no suena ni vibra con las notificaciones mientras usas un PC emparejado que las muestra.</string>
+    <string name="settings_ring_sound">Sonido al hacer sonar</string>
+    <string name="settings_ring_sound_default">Suena tu sonido de alarma cuando un PC hace sonar este teléfono, incluso en silencio.</string>
+    <string name="settings_ring_sound_custom">Suena %1$s cuando un PC hace sonar este teléfono.</string>
+    <string name="settings_ring_sound_unnamed">el sonido que elegiste</string>
+    <string name="settings_ring_sound_picker">Sonido cuando un PC hace sonar este teléfono</string>
+    <string name="action_change">Cambiar</string>
     <string name="settings_hide_from_recents">Ocultar de aplicaciones recientes</string>
     <string name="settings_hide_from_recents_hint">NectarLink no aparece en la pantalla de aplicaciones recientes, así que al borrarla no se cierra por error.</string>
     <string name="settings_assist_on_demand">Assist solo mientras un PC usa el teléfono</string>

@@ -407,6 +407,12 @@
     <string name="settings_buffer_high">Високий</string>
     <string name="settings_quiet_while_using_pc">Тихо, поки ви за ПК</string>
     <string name="settings_quiet_while_using_pc_hint">Телефон не відтворює власних звуків і вібрації для сповіщень, поки ви користуєтеся спареним ПК, що їх показує.</string>
+    <string name="settings_ring_sound">Звук дзвінка</string>
+    <string name="settings_ring_sound_default">Коли ПК дзвонить на цей телефон, грає звук будильника, навіть у беззвучному режимі.</string>
+    <string name="settings_ring_sound_custom">Коли ПК дзвонить на цей телефон, грає %1$s.</string>
+    <string name="settings_ring_sound_unnamed">вибраний звук</string>
+    <string name="settings_ring_sound_picker">Звук, коли ПК дзвонить на цей телефон</string>
+    <string name="action_change">Змінити</string>
     <string name="settings_hide_from_recents">Приховати з нещодавніх застосунків</string>
     <string name="settings_hide_from_recents_hint">NectarLink не показується на екрані нещодавніх застосунків, тож його не закриєте випадково, очищаючи цей екран.</string>
     <string name="settings_assist_on_demand">Assist лише тоді, коли ПК використовує телефон</string>

@@ -1267,6 +1267,12 @@
     <string name="notifications_off">NectarLink memerlukan akses notifikasi untuk menampilkan notifikasi ponsel ini di PC Anda.</string>
     <string name="notifications_restricted">Tombol abu-abu? Buka Info aplikasi, ketuk ⋮, pilih “Izinkan setelan terbatas”, lalu coba lagi.</string>
     <string name="action_allow">Izinkan</string>
+    <string name="settings_ring_sound">Suara dering</string>
+    <string name="settings_ring_sound_default">Suara alarm Anda berbunyi saat PC membunyikan ponsel ini, bahkan dalam mode senyap.</string>
+    <string name="settings_ring_sound_custom">%1$s berbunyi saat PC membunyikan ponsel ini.</string>
+    <string name="settings_ring_sound_unnamed">Suara yang Anda pilih</string>
+    <string name="settings_ring_sound_picker">Suara saat PC membunyikan ponsel ini</string>
+    <string name="action_change">Ubah</string>
     <string name="clip_share_label">Kirim dengan NectarLink</string>
     <string name="channel_transfers">Transfer file</string>
     <string name="channel_received">File diterima</string>

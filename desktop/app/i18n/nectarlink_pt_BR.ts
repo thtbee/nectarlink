@@ -13046,6 +13046,61 @@ O que precisa
         <translation>Volume</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="397"/>
+        <source>Choose a ring sound</source>
+        <translation>Escolher um som de toque</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="399"/>
+        <source>Sounds (%1)</source>
+        <translation>Sons (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2474"/>
+        <source>Ring sound</source>
+        <translation>Som ao fazer tocar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2477"/>
+        <source>The default sound plays when a phone rings this PC.</source>
+        <translation>O som padrão toca quando um celular faz este PC tocar.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2479"/>
+        <source>Can&apos;t find %1, so the default sound plays.</source>
+        <translation>Não foi possível encontrar %1, então o som padrão toca.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2480"/>
+        <source>Plays %1 when a phone rings this PC.</source>
+        <translation>Toca %1 quando um celular faz este PC tocar.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2488"/>
+        <source>Play</source>
+        <translation>Reproduzir</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2489"/>
+        <source>Stop the ring sound</source>
+        <translation>Parar o som</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2489"/>
+        <source>Play the ring sound</source>
+        <translation>Reproduzir o som</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2504"/>
+        <source>Use default</source>
+        <translation>Usar o padrão</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2514"/>
+        <source>Choose file</source>
+        <translation>Escolher arquivo</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Toolbar layout</source>
         <translation>Layout da barra de ferramentas</translation>

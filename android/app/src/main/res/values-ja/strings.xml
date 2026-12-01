@@ -392,6 +392,12 @@
     <string name="settings_buffer_high">高</string>
     <string name="settings_quiet_while_using_pc">PCの使用中は通知音を鳴らさない</string>
     <string name="settings_quiet_while_using_pc_hint">通知を表示するペアリング済みのPCを使用している間、スマートフォン側では通知音やバイブレーションを鳴らしません。</string>
+    <string name="settings_ring_sound">鳴らすときの音</string>
+    <string name="settings_ring_sound_default">PCがこのスマートフォンを鳴らすと、マナーモードでもアラーム音が鳴ります。</string>
+    <string name="settings_ring_sound_custom">PCがこのスマートフォンを鳴らすと、%1$sが鳴ります。</string>
+    <string name="settings_ring_sound_unnamed">選んだ音</string>
+    <string name="settings_ring_sound_picker">PCがこのスマートフォンを鳴らすときの音</string>
+    <string name="action_change">変更</string>
     <string name="settings_hide_from_recents">最近使ったアプリから隠す</string>
     <string name="settings_hide_from_recents_hint">NectarLinkを「最近使ったアプリ」画面に表示しないため、履歴をすべてクリアしても誤って終了されることがありません。</string>
     <string name="settings_assist_on_demand">PCでスマートフォンを操作中のみ Assist を有効にする</string>

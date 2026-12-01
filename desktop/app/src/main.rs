@@ -69,6 +69,7 @@ mod quit_watchdog;
 mod recordings;
 mod remote;
 mod report_requests;
+mod ring_sound;
 mod send_to;
 mod settings;
 mod setup;

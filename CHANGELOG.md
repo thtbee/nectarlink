@@ -20,6 +20,11 @@ change things that need a step from you, and its notes say so.
   over the icon do: open the flyout, play or pause, or change the volume. Hover and the wheel are
   Windows only, and nothing changes until you pick something. Thanks to
   [@jed84](https://github.com/jed84) ([#657](https://github.com/thtbee/nectarlink/issues/657)).
+- **Pick the sound for Ring.** When a PC rings your phone to find it, the phone can play any alarm
+  sound or ringtone: **Ring sound** in the phone's Settings › Notifications. It stays loud and
+  plays on silent, as before. When the phone rings a PC, the PC can play a sound file you pick:
+  **Ring sound** in Settings › Camera & Audio, with a button to hear it. Both go back to the
+  default sound if the one you picked is gone.
 - **Swipe between the PC's screens on the phone.** In the PC screen view, swipe sideways with
   three fingers to go to the PC's next or previous screen. The picture follows your fingers, the
   next screen slides in beside it, and a small bar at the top shows which screen you're on. One

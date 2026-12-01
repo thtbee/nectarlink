@@ -342,6 +342,7 @@ static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static USB_DEBUGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static SYNC_WIFI_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static OPEN_SHARED_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static RING_SOUND: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 /// The folder the user chose for received files (`None` = `Downloads\Nectarlink`).
 static RECEIVED_FOLDER: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 
@@ -437,6 +438,15 @@ pub fn open_shared_files() -> bool {
 
 pub fn set_open_shared_files(on: bool) {
     OPEN_SHARED_FILES.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The sound file chosen for ringing this PC, if any (`None` is the default sound).
+pub fn ring_sound() -> Option<PathBuf> {
+    RING_SOUND.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub fn set_ring_sound(path: Option<PathBuf>) {
+    *RING_SOUND.lock().unwrap_or_else(|e| e.into_inner()) = path;
 }
 
 /// The folder the user chose for received files, if they chose one.
@@ -1200,6 +1210,9 @@ pub struct Settings {
     /// Exclude NectarLink windows from screen sharing and screenshots (Windows 10 2004+).
     #[serde(default, alias = "hide_from_screen_capture")]
     pub hide_from_screen_capture: bool,
+    /// The sound file this PC rings with when a phone finds it (`None` is the default sound).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ring_sound: Option<PathBuf>,
 }
 
 /// The ask to join Discord comes at most once in this long.
@@ -1359,6 +1372,7 @@ impl Default for Settings {
             window_height: DEFAULT_WINDOW_HEIGHT,
             window_maximized: false,
             hide_from_screen_capture: false,
+            ring_sound: None,
         }
     }
 }
@@ -1449,6 +1463,7 @@ impl Settings {
             self.window_maximized,
         );
         crate::bridge::native::ffi::set_hide_from_screen_capture(self.hide_from_screen_capture);
+        set_ring_sound(self.ring_sound.clone());
     }
 
     /// Loads the settings, falling back to defaults if the file is missing.
@@ -1784,9 +1799,21 @@ mod tests {
             window_height: 820,
             window_maximized: true,
             hide_from_screen_capture: true,
+            ring_sound: Some(PathBuf::from(r"C:\Sounds\bell.ogg")),
         };
         settings.save(dir.path()).unwrap();
         assert_eq!(Settings::load(dir.path()), settings);
+    }
+
+    #[test]
+    fn ring_sound_defaults_to_none_and_is_left_out_of_the_file() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(Settings::default().ring_sound, None);
+        Settings::default().save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(!text.contains("ringSound"));
+        fs::write(dir.path().join(FILE_NAME), r#"{ "ringSound": "/home/me/bell.ogg" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).ring_sound, Some(PathBuf::from("/home/me/bell.ogg")));
     }
 
     #[test]

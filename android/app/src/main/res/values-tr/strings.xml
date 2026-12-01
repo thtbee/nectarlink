@@ -397,6 +397,12 @@
     <string name="settings_buffer_high">Yüksek</string>
     <string name="settings_quiet_while_using_pc">Bilgisayarı kullanırken sessiz</string>
     <string name="settings_quiet_while_using_pc_hint">Bildirimleri gösteren eşleştirilmiş bir bilgisayarı kullanırken telefonunuz bildirimler için ses çıkarmaz ve titremez.</string>
+    <string name="settings_ring_sound">Çaldırma sesi</string>
+    <string name="settings_ring_sound_default">Bir bilgisayar bu telefonu çaldırdığında, sessizdeyken bile alarm sesiniz çalar.</string>
+    <string name="settings_ring_sound_custom">Bir bilgisayar bu telefonu çaldırdığında %1$s çalar.</string>
+    <string name="settings_ring_sound_unnamed">seçtiğiniz ses</string>
+    <string name="settings_ring_sound_picker">Bir bilgisayar bu telefonu çaldırdığında çalan ses</string>
+    <string name="action_change">Değiştir</string>
     <string name="settings_hide_from_recents">Son uygulamalardan gizle</string>
     <string name="settings_hide_from_recents_hint">NectarLink son uygulamalar ekranında görünmez, böylece listeyi temizlemek onu yanlışlıkla kapatmaz.</string>
     <string name="settings_assist_on_demand">Assist yalnızca bir bilgisayar telefonu kullanırken</string>

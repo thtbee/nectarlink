@@ -407,6 +407,12 @@
     <string name="settings_buffer_high">Wysoki</string>
     <string name="settings_quiet_while_using_pc">Cisza podczas korzystania z komputera</string>
     <string name="settings_quiet_while_using_pc_hint">Telefon nie odtwarza dźwięków powiadomień ani nie wibruje, gdy korzystasz ze sparowanego komputera, który je wyświetla.</string>
+    <string name="settings_ring_sound">Dźwięk dzwonka</string>
+    <string name="settings_ring_sound_default">Gdy komputer uruchamia dzwonek telefonu, gra dźwięk alarmu, nawet w trybie cichym.</string>
+    <string name="settings_ring_sound_custom">Gdy komputer uruchamia dzwonek telefonu, gra %1$s.</string>
+    <string name="settings_ring_sound_unnamed">wybrany dźwięk</string>
+    <string name="settings_ring_sound_picker">Dźwięk, gdy komputer uruchamia dzwonek telefonu</string>
+    <string name="action_change">Zmień</string>
     <string name="settings_hide_from_recents">Ukryj na liście ostatnich aplikacji</string>
     <string name="settings_hide_from_recents_hint">NectarLink nie pojawia się na ekranie ostatnich aplikacji, więc wyczyszczenie tej listy nie zamknie go przypadkowo.</string>
     <string name="settings_assist_on_demand">Włączaj Assist tylko wtedy, gdy komputer korzysta z telefonu</string>

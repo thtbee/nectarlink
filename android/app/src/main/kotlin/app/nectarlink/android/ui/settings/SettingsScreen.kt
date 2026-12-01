@@ -914,6 +914,8 @@ fun SettingsScreen(
                             modifier = Modifier.semantics { contentDescription = quietTitle },
                         )
                     }
+                    SettingRowDivider()
+                    RingSoundSetting()
                 }
             }
 

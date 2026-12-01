@@ -21,6 +21,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("beside-this-pc", "devices"),
     ("unlock-pc", "devices"),
     ("frame-rate", "camera_audio"),
+    ("ring-sound", "camera_audio"),
     ("keep-popups-paused", "notifications"),
     ("received-folder", "files_sync"),
     ("daily-count", "storage"),
