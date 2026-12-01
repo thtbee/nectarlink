@@ -13166,6 +13166,17 @@ Neler gerekir
         <source>Choose where received files are saved</source>
         <translation>Alınan dosyaların kaydedileceği yeri seç</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2798"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2801"/>
+        <source>Also use the Mac&apos;s Contacts</source>
+        <translation>Mac&apos;in Kişiler&apos;ini de kullan</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2799"/>
+        <source>The phone&apos;s contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.</source>
+        <translation>Telefonun kişileri her zaman telefondaki haliyle kullanılır. Bu, yalnızca bu Mac&apos;in bildiği kişileri ekler: aramalarda ve mesajlarda adlar ve resimler ile yeni mesaj önerileri için. macOS bir kez sorar.</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>

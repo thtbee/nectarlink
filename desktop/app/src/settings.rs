@@ -873,6 +873,10 @@ pub struct Settings {
     /// Log more: the USB cable, the connection and the call's sound, for chasing a problem.
     #[serde(default, alias = "detailed_log")]
     pub detailed_log: bool,
+    /// Also use this computer's own address book (the Mac's Contacts) for names,
+    /// pictures and new-message suggestions, next to the phone's contacts.
+    #[serde(default, alias = "local_contacts_system")]
+    pub local_contacts_system: bool,
     /// Send what's copied on this PC to connected phones.
     #[serde(alias = "auto_clipboard", alias = "clipboard_sync")]
     pub auto_clipboard: bool,
@@ -1265,6 +1269,7 @@ impl Default for Settings {
             tray_wheel: default_tray_wheel(),
             tray_hover: default_tray_hover(),
             detailed_log: false,
+            local_contacts_system: false,
             auto_clipboard: true,
             clipboard_history: true,
             suggest_clipboard_actions: true,
@@ -1415,6 +1420,7 @@ impl Settings {
     }
 
     pub fn apply_runtime(&self) {
+        crate::local_contacts::configure(self.local_contacts_system);
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
         crate::win::tray::set_one_colour(self.tray_one_colour);
         set_tray_left_click(&self.tray_left_click);
@@ -1689,6 +1695,7 @@ mod tests {
             tray_wheel: "volume".into(),
             tray_hover: "flyout".into(),
             detailed_log: true,
+            local_contacts_system: true,
             auto_clipboard: false,
             clipboard_history: false,
             suggest_clipboard_actions: false,

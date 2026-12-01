@@ -61,6 +61,8 @@ pub mod qobject {
         #[qproperty(QString, tray_hover, cxx_name = "trayHover")]
         /// Log more (the USB cable, the connection, the call's sound).
         #[qproperty(bool, detailed_log, cxx_name = "detailedLog")]
+        /// Use this computer's own contacts (the Mac's Contacts) as well as the phone's.
+        #[qproperty(bool, local_contacts_system, cxx_name = "localContactsSystem")]
         /// Send what's copied on this PC to connected phones.
         #[qproperty(bool, auto_clipboard)]
         /// Keep the last 50 synced clips in encrypted local history.
@@ -487,6 +489,7 @@ pub struct PreferencesRust {
     tray_wheel: QString,
     tray_hover: QString,
     detailed_log: bool,
+    local_contacts_system: bool,
     auto_clipboard: bool,
     clipboard_history: bool,
     suggest_clipboard_actions: bool,
@@ -619,6 +622,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_tray_wheel(QString::from(&settings.tray_wheel));
         self.as_mut().set_tray_hover(QString::from(&settings.tray_hover));
         self.as_mut().set_detailed_log(settings.detailed_log);
+        self.as_mut().set_local_contacts_system(settings.local_contacts_system);
         self.as_mut().set_auto_clipboard(settings.auto_clipboard);
         crate::clipboard::set_auto_send(settings.auto_clipboard);
         self.as_mut().set_clipboard_history(settings.clipboard_history);
@@ -797,6 +801,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_detailed_log_changed(|p| {
                 crate::logging::set_detailed(p.detailed_log);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_local_contacts_system_changed(|p| {
+                crate::local_contacts::configure(p.local_contacts_system);
                 p.save();
             })
             .release();
@@ -1693,6 +1703,7 @@ impl qobject::Preferences {
             tray_wheel: crate::settings::normalize_tray_wheel(&String::from(&p.tray_wheel)),
             tray_hover: crate::settings::normalize_tray_hover(&String::from(&p.tray_hover)),
             detailed_log: p.detailed_log,
+            local_contacts_system: p.local_contacts_system,
             auto_clipboard: p.auto_clipboard,
             clipboard_history: p.clipboard_history,
             suggest_clipboard_actions: p.suggest_clipboard_actions,
