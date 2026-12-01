@@ -796,6 +796,9 @@ Brazilian Portuguese and Indonesian.
 
 ### Fixed
 
+- **The phone app no longer closes when the Timeline grows while it's open.** New entries arriving,
+  or **Load more**, could make the list look up a day heading that hadn't been worked out yet, and
+  the app crashed ([#699](https://github.com/thtbee/nectarlink/issues/699)).
 - **The Connection Doctor on Windows no longer warns about Tailscale without an exit node.** It
   flagged any VPN adapter that was up, though one that only carries its own network, like
   Tailscale with no exit node, leaves the phone's path to the PC alone. Now it warns only about

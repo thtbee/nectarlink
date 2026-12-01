@@ -3566,14 +3566,19 @@ private fun TimelineDialog(
                     else -> {
                         val todayLabel = stringResource(R.string.timeline_today)
                         val yesterdayLabel = stringResource(R.string.timeline_yesterday)
-                        val dayLabels = remember(pagedEntries, todayLabel, yesterdayLabel) {
-                            timelineDayLabels(pagedEntries, todayLabel, yesterdayLabel)
+                        // The list's content runs again by itself when a state it reads
+                        // changes, before this composable has made new labels: reading
+                        // `pagedEntries` in there could see more entries than `dayLabels`
+                        // has (#699). Both come from this one read instead.
+                        val entries = pagedEntries
+                        val dayLabels = remember(entries, todayLabel, yesterdayLabel) {
+                            timelineDayLabels(entries, todayLabel, yesterdayLabel)
                         }
                         LazyColumn(
                             modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            pagedEntries.forEachIndexed { idx, entry ->
+                            entries.forEachIndexed { idx, entry ->
                                 val dayLabel = dayLabels[idx]
                                 val prevDayLabel = if (idx > 0) dayLabels[idx - 1] else null
                                 if (dayLabel != prevDayLabel) {
