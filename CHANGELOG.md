@@ -771,6 +771,12 @@ change things that need a step from you, and its notes say so.
   side whose names differ only that way are left alone, so removing a deleted file can't take the
   other with it. An edit made on the phone just as a pass finishes still comes to the PC, and the
   PC's version of a file edited on both sides is never replaced unless its conflict copy was made.
+  That holds for a file never synced before, too, and for one whose name was shared for a while:
+  the newer date no longer wins on its own. A conflict copy is only made when the two copies really
+  differ, so pairing folders that already match makes none, and a second conflict on the same day
+  no longer replaces the first one's copy. Once only one file is left under a name that was shared,
+  it's compared byte for byte with the other side before anything is removed or replaced, and a
+  file edited on the PC while it's being compared waits for the next pass.
 - **Viewing the PC's screen on the phone starts cleanly every time.** Reopening the viewer, or coming
   back to it, could reuse a screen picked in an earlier session that the PC no longer has, and a
   stop could arrive after the next start. Thanks to [@vladikchi](https://github.com/vladikchi) ([#778](https://github.com/thtbee/nectarlink/pull/778)).

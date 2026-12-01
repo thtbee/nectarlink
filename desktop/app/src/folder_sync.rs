@@ -100,6 +100,9 @@ pub struct SyncEntry {
 
 /// Reconciliation action produced by [`plan_two_way_sync`]. Each side's path
 /// is spelled as that side has it: the two can differ in case or accents.
+/// A conflict is a file both sides may have changed. The phone's copy takes
+/// the PC's place, and the PC's is kept as `conflict_rel_path` (or a free name
+/// beside it) unless the two hold the same bytes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SyncAction {
     PullToPc { phone_path: String, pc_path: String },
@@ -129,39 +132,56 @@ pub fn sync_key(rel_path: &str) -> String {
 /// can differ for good: a phone that can't keep a copy's date gives it the
 /// time it was written, and that copy is still the same file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(from = "SavedSynced", into = "(u64, i64, i64)")]
+#[serde(from = "SavedSynced", into = "SavedSynced")]
 pub struct Synced {
     pub size: u64,
     pub phone_ms: i64,
     pub pc_ms: i64,
+    /// Kept while its name was [shared](ambiguous_keys). The file left under
+    /// that name may be the one never synced, so the record can't speak for it:
+    /// nothing is removed or replaced on its word. Cleared once the copies are
+    /// compared byte for byte, or a copy goes across.
+    pub unverified: bool,
 }
 
 /// How [`Synced`] is kept on disk. Before 0.1.6 one date stood for both sides.
-#[derive(Deserialize)]
+/// A record not yet [verified](Synced::unverified) carries a fourth field.
+#[derive(Serialize, Deserialize)]
 #[serde(untagged)]
 enum SavedSynced {
+    Unverified(u64, i64, i64, bool),
     Sides(u64, i64, i64),
     OneDate(u64, i64),
 }
 
 impl From<SavedSynced> for Synced {
     fn from(saved: SavedSynced) -> Self {
-        match saved {
-            SavedSynced::Sides(size, phone_ms, pc_ms) => Self { size, phone_ms, pc_ms },
-            SavedSynced::OneDate(size, ms) => Self { size, phone_ms: ms, pc_ms: ms },
+        let (size, phone_ms, pc_ms, unverified) = match saved {
+            SavedSynced::Unverified(size, phone_ms, pc_ms, unverified) => (size, phone_ms, pc_ms, unverified),
+            SavedSynced::Sides(size, phone_ms, pc_ms) => (size, phone_ms, pc_ms, false),
+            SavedSynced::OneDate(size, ms) => (size, ms, ms, false),
+        };
+        Self { size, phone_ms, pc_ms, unverified }
+    }
+}
+
+impl From<Synced> for SavedSynced {
+    fn from(s: Synced) -> Self {
+        if s.unverified {
+            Self::Unverified(s.size, s.phone_ms, s.pc_ms, true)
+        } else {
+            Self::Sides(s.size, s.phone_ms, s.pc_ms)
         }
     }
 }
 
-impl From<Synced> for (u64, i64, i64) {
-    fn from(s: Synced) -> Self {
-        (s.size, s.phone_ms, s.pc_ms)
-    }
-}
-
 impl Synced {
+    pub fn new(size: u64, phone_ms: i64, pc_ms: i64) -> Self {
+        Self { size, phone_ms, pc_ms, unverified: false }
+    }
+
     pub fn of(phone: &SyncEntry, pc: &SyncEntry) -> Self {
-        Self { size: phone.size, phone_ms: phone.modified_ms, pc_ms: pc.modified_ms }
+        Self::new(phone.size, phone.modified_ms, pc.modified_ms)
     }
 
     fn phone_unchanged(&self, phone: &SyncEntry) -> bool {
@@ -175,6 +195,16 @@ impl Synced {
 
 /// What a rule last synced, by [`sync_key`].
 pub type Baseline = HashMap<String, Synced>;
+
+/// The record for `key` that can be acted on: none while it's
+/// [unverified](Synced::unverified).
+fn trusted<'a>(last_synced: &'a Baseline, key: &str) -> Option<&'a Synced> {
+    last_synced.get(key).filter(|s| !s.unverified)
+}
+
+fn unverified(last_synced: &Baseline, key: &str) -> bool {
+    last_synced.get(key).is_some_and(|s| s.unverified)
+}
 
 type RuleBaselineMap = HashMap<String, Baseline>;
 
@@ -342,8 +372,8 @@ fn by_key<'a>(files: &'a [SyncEntry], ambiguous: &HashSet<String>) -> HashMap<St
 /// synced before and that nobody has changed on the PC since, so nothing that's
 /// only ever been on the PC is touched. An empty phone folder removes nothing: a
 /// missing folder or storage permission looks the same as one emptied on purpose.
-/// Neither does a file that shares its key with another (see [`ambiguous_keys`]):
-/// the record could be the other file's.
+/// Neither does a file that shares its key with another (see [`ambiguous_keys`]),
+/// or did since it was last synced: the record could be the other file's.
 pub fn plan_removals(
     phone_files: &[SyncEntry],
     pc_files: &[SyncEntry],
@@ -369,7 +399,7 @@ fn removals_from(
             let key = sync_key(&e.rel_path);
             !ambiguous.contains(&key)
                 && !other_keys.contains(&key)
-                && last_synced.get(&key).is_some_and(|base| unchanged(base, e))
+                && trusted(last_synced, &key).is_some_and(|base| unchanged(base, e))
         })
         .map(|e| e.rel_path.clone())
         .collect()
@@ -424,7 +454,9 @@ fn filter_removed_actions(
 /// Prunes baseline entries gone from both sides and records files currently in
 /// sync across phone and PC. A file whose copies don't look alike keeps what
 /// was recorded: its dates may differ for good (see [`Synced`]). An
-/// [ambiguous](ambiguous_keys) key loses its record: it could be either file's.
+/// [ambiguous](ambiguous_keys) key keeps its record, marked
+/// [unverified](Synced::unverified): once one file is left under it, that may
+/// be the one never synced. Copies that merely look alike don't clear the mark.
 fn reconcile_baseline(
     mut last_synced: Baseline,
     phone_files: &[SyncEntry],
@@ -433,9 +465,15 @@ fn reconcile_baseline(
     let ambiguous = ambiguous_keys(phone_files, pc_files);
     let phone_map = by_key(phone_files, &ambiguous);
     let pc_map = by_key(pc_files, &ambiguous);
-    last_synced.retain(|key, _| phone_map.contains_key(key) || pc_map.contains_key(key));
+    last_synced
+        .retain(|key, _| ambiguous.contains(key) || phone_map.contains_key(key) || pc_map.contains_key(key));
+    for (key, synced) in &mut last_synced {
+        synced.unverified |= ambiguous.contains(key);
+    }
     for (key, ph) in &phone_map {
-        if let Some(pc) = pc_map.get(key).filter(|pc| look_alike(ph, pc)) {
+        if let Some(pc) = pc_map.get(key).filter(|pc| look_alike(ph, pc))
+            && !unverified(&last_synced, key)
+        {
             last_synced.insert(key.clone(), Synced::of(ph, pc));
         }
     }
@@ -460,10 +498,7 @@ fn pushed(done: &nectarlink_core::StorageWriteDone, pc_ms: Option<i64>, window: 
     // The PC's date from before the copy: an edit made while it went across
     // is still an edit.
     let pc_ms = pc_ms.unwrap_or(done.modified);
-    Copied {
-        synced: Synced { size: done.size, phone_ms: done.modified, pc_ms },
-        unsure: (!done.actual).then_some(window),
-    }
+    Copied { synced: Synced::new(done.size, done.modified, pc_ms), unsure: (!done.actual).then_some(window) }
 }
 
 /// Records the date the phone lists for each file just copied to a phone from
@@ -542,7 +577,7 @@ pub fn plan_two_way_sync_with_date(
     };
     // Neither side changed since they last matched, whatever their dates say.
     let in_sync = |key: &str, ph: &SyncEntry, pc: &SyncEntry| {
-        last_synced.get(key).is_some_and(|base| base.phone_unchanged(ph) && base.pc_unchanged(pc))
+        trusted(last_synced, key).is_some_and(|base| base.phone_unchanged(ph) && base.pc_unchanged(pc))
     };
 
     let mut actions = Vec::new();
@@ -557,7 +592,7 @@ pub fn plan_two_way_sync_with_date(
                             || pc.modified_ms > ph.modified_ms + 2_000
                             // Same size, and older than the phone's copy: an edit
                             // with an old timestamp still counts.
-                            || last_synced.get(key).is_some_and(|base| !base.pc_unchanged(pc)))
+                            || trusted(last_synced, key).is_some_and(|base| !base.pc_unchanged(pc)))
                 }
             };
             if changed {
@@ -571,6 +606,9 @@ pub fn plan_two_way_sync_with_date(
         for (key, ph) in &phones {
             match pc_map.get(key) {
                 None => actions.push(pull(ph, None)),
+                // Its name was shared: the PC's file may not be the one synced.
+                // The copy compares their bytes and keeps both if they differ.
+                Some(pc) if unverified(last_synced, key) => actions.push(conflict(ph, pc)),
                 Some(pc) => {
                     if !in_sync(key, ph, pc)
                         && !look_alike(ph, pc)
@@ -590,25 +628,26 @@ pub fn plan_two_way_sync_with_date(
             actions.push(pull(ph, None));
             continue;
         };
-        if look_alike(ph, pc) {
+        // A record kept while the name was shared can't tell which file is
+        // left, and alike dates don't prove the same bytes: settled as a
+        // conflict, which compares them and keeps both if they differ.
+        if look_alike(ph, pc) && !unverified(last_synced, key) {
             continue;
         }
-        match last_synced.get(key) {
+        match trusted(last_synced, key) {
             Some(base) => match (!base.phone_unchanged(ph), !base.pc_unchanged(pc)) {
                 (true, false) => actions.push(pull(ph, Some(pc))),
                 (false, true) => actions.push(push(pc, Some(ph))),
                 (true, true) => actions.push(conflict(ph, pc)),
                 (false, false) => {}
             },
-            None => {
-                if ph.size != pc.size {
-                    actions.push(conflict(ph, pc));
-                } else if ph.modified_ms > pc.modified_ms + 2_000 {
-                    actions.push(pull(ph, Some(pc)));
-                } else if pc.modified_ms > ph.modified_ms + 2_000 {
-                    actions.push(push(pc, Some(ph)));
-                }
-            }
+            // Never synced, or its record went with an older version or a
+            // shared name: the dates can't say which side changed, and the
+            // newer one may not be the one to keep. Both are kept unless they
+            // hold the same bytes, which the copy checks before it makes a
+            // conflict copy. So a first pass over two folders already alike
+            // makes none.
+            None => actions.push(conflict(ph, pc)),
         }
     }
 
@@ -844,6 +883,14 @@ where
     Ok(streamed_hash)
 }
 
+/// A phone file read into its `.nectarlink.part` file beside `dest`, checked.
+struct Fetched {
+    part: PathBuf,
+    size: u64,
+    phone_ms: i64,
+    hash: blake3::Hash,
+}
+
 /// Copies a phone file to `dest`, giving it the phone's date. Returns the size
 /// and date the phone gave for it.
 async fn pull_phone_file_streaming(
@@ -852,6 +899,23 @@ async fn pull_phone_file_streaming(
     remote: String,
     dest: &Path,
 ) -> Result<(u64, i64), String> {
+    let fetched = fetch_phone_file(node, peer, remote, dest).await?;
+    if let Err(error) = tokio::fs::rename(&fetched.part, dest).await {
+        let _ = tokio::fs::remove_file(&fetched.part).await;
+        return Err(error.to_string());
+    }
+    keep_phone_date(dest, fetched.phone_ms);
+    Ok((fetched.size, fetched.phone_ms))
+}
+
+/// Reads a phone file into a `.nectarlink.part` file beside `dest` and checks
+/// what landed on disk against what the phone sent. `dest` isn't touched.
+async fn fetch_phone_file(
+    node: &Node,
+    peer: DeviceId,
+    remote: String,
+    dest: &Path,
+) -> Result<Fetched, String> {
     use tokio::io::AsyncWriteExt;
 
     let (meta, mut recv) =
@@ -916,14 +980,114 @@ async fn pull_phone_file_streaming(
         let _ = tokio::fs::remove_file(&part_path).await;
         return Err("the copy on disk doesn't match what the phone sent".into());
     }
+    Ok(Fetched { part: part_path, size: meta.size, phone_ms: meta.modified, hash: disk_hash })
+}
 
-    if let Err(error) = tokio::fs::rename(&part_path, dest).await {
-        let _ = tokio::fs::remove_file(&part_path).await;
-        return Err(error.to_string());
+/// The BLAKE3 hash of a file on this PC.
+fn hash_file(path: &Path) -> std::io::Result<blake3::Hash> {
+    let mut hasher = blake3::Hasher::new();
+    std::io::copy(&mut std::fs::File::open(path)?, &mut hasher)?;
+    Ok(hasher.finalize())
+}
+
+/// `path` with ` (n)` before its extension, the way Windows numbers a copy.
+fn numbered(path: &Path, n: u32) -> PathBuf {
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let numbered = match name.rfind('.') {
+        Some(dot) if dot > 0 => format!("{} ({n}){}", &name[..dot], &name[dot..]),
+        _ => format!("{name} ({n})"),
+    };
+    path.with_file_name(numbered)
+}
+
+/// Claims `wanted`, or the first free numbered name beside it, by creating it
+/// empty. A conflict copy made earlier the same day keeps its name.
+fn claim_free_name(wanted: &Path) -> std::io::Result<PathBuf> {
+    for n in 1..=1_000 {
+        let path = if n == 1 { wanted.to_path_buf() } else { numbered(wanted, n) };
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(_) => return Ok(path),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(error),
+        }
     }
+    Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "no free name for a conflict copy"))
+}
 
-    keep_phone_date(dest, meta.modified);
-    Ok((meta.size, meta.modified))
+/// How [`settle_conflict`] left a file both sides may have changed.
+#[derive(Debug, PartialEq, Eq)]
+enum Settled {
+    /// The two held the same bytes. Nothing moved. The PC's date as it was
+    /// while its bytes were read.
+    Alike { pc_ms: i64 },
+    /// The PC's copy changed while it was read. Nothing moved: the next pass
+    /// looks at it again.
+    Changed,
+    /// The phone's copy is in place, and the PC's went here, if it was there.
+    Placed(Option<PathBuf>),
+}
+
+/// A PC file's size and date, to tell whether it changed while it was read.
+fn file_state(path: &Path) -> Option<(u64, Option<SystemTime>)> {
+    std::fs::metadata(path).ok().map(|m| (m.len(), m.modified().ok()))
+}
+
+/// Puts the phone's copy (`part`, already read and checked) at `dest`. The
+/// PC's copy there is kept beside it, named after `conflict_dst`, unless the
+/// two hold the same bytes: then the phone's is dropped and nothing moves.
+fn settle_conflict(
+    part: &Path,
+    phone_hash: blake3::Hash,
+    dest: &Path,
+    conflict_dst: &Path,
+) -> std::io::Result<Settled> {
+    settle_conflict_hashing(part, phone_hash, dest, conflict_dst, hash_file)
+}
+
+/// [`settle_conflict`], reading the PC's bytes with `hash`.
+fn settle_conflict_hashing(
+    part: &Path,
+    phone_hash: blake3::Hash,
+    dest: &Path,
+    conflict_dst: &Path,
+    hash: impl Fn(&Path) -> std::io::Result<blake3::Hash>,
+) -> std::io::Result<Settled> {
+    match std::fs::metadata(dest) {
+        Ok(before) if before.len() == std::fs::metadata(part)?.len() => {
+            let alike = hash(dest)? == phone_hash;
+            // An edit while it was read: neither these bytes nor this date
+            // stand for the file now, and it may still be being written.
+            if file_state(dest) != Some((before.len(), before.modified().ok())) {
+                let _ = std::fs::remove_file(part);
+                return Ok(Settled::Changed);
+            }
+            if alike {
+                let _ = std::fs::remove_file(part);
+                return Ok(Settled::Alike { pc_ms: mtime_ms(&before) });
+            }
+        }
+        Ok(_) => {}
+        // Gone since the pass looked: nothing of the PC's to keep.
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            std::fs::rename(part, dest)?;
+            return Ok(Settled::Placed(None));
+        }
+        Err(error) => return Err(error),
+    }
+    if let Some(parent) = conflict_dst.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let kept = claim_free_name(conflict_dst)?;
+    // The PC's copy has to be safe before the phone's takes its place.
+    if let Err(error) = std::fs::rename(dest, &kept) {
+        let _ = std::fs::remove_file(&kept);
+        return Err(error);
+    }
+    if let Err(error) = std::fs::rename(part, dest) {
+        let _ = std::fs::rename(&kept, dest);
+        return Err(error);
+    }
+    Ok(Settled::Placed(Some(kept)))
 }
 
 /// Gives the copy the phone's date. That's what later passes compare to tell
@@ -1041,6 +1205,7 @@ struct Copied {
 }
 
 /// Carries out one copy. `pc_ms` is the PC file's date when the pass looked.
+/// `None`: the PC's file changed while it was compared, and nothing was done.
 async fn copy(
     node: &Node,
     peer: DeviceId,
@@ -1048,11 +1213,11 @@ async fn copy(
     pc_dir: &Path,
     action: SyncAction,
     pc_ms: Option<i64>,
-) -> Result<Copied, String> {
+) -> Result<Option<Copied>, String> {
     let pulled = |size: u64, phone_ms: i64, dest: &Path| {
         // The date the PC really kept: FAT drives round it, for one.
         let pc_ms = std::fs::metadata(dest).map_or(phone_ms, |m| mtime_ms(&m));
-        Copied { synced: Synced { size, phone_ms, pc_ms }, unsure: None }
+        Some(Copied { synced: Synced::new(size, phone_ms, pc_ms), unsure: None })
     };
     match action {
         SyncAction::PullToPc { phone_path, pc_path } => {
@@ -1070,19 +1235,36 @@ async fn copy(
             let src = pc_dir.join(&pc_path);
             let from_ms = now_ms();
             let done = node.storage_write(peer, remote, &src).await.map_err(|e| e.to_string())?;
-            Ok(pushed(&done, pc_ms, WriteWindow { from_ms, to_ms: now_ms() }))
+            Ok(Some(pushed(&done, pc_ms, WriteWindow { from_ms, to_ms: now_ms() })))
         }
         SyncAction::ConflictRenamePcAndPull { phone_path, pc_path, conflict_rel_path } => {
-            let src = pc_dir.join(&pc_path);
-            let conflict_dst = pc_dir.join(&conflict_rel_path);
-            if let Some(parent) = conflict_dst.parent() {
-                let _ = tokio::fs::create_dir_all(parent).await;
-            }
-            // The PC's edit has to be safe before the phone's takes its place.
-            tokio::fs::rename(&src, &conflict_dst).await.map_err(|e| e.to_string())?;
+            let dest = pc_dir.join(&pc_path);
             let remote = join_phone_path(&rule.phone_folder, &phone_path);
-            let (size, phone_ms) = pull_phone_file_streaming(node, peer, remote, &src).await?;
-            Ok(pulled(size, phone_ms, &src))
+            let fetched = fetch_phone_file(node, peer, remote, &dest).await?;
+            let settled = tokio::task::spawn_blocking({
+                let (part, dest) = (fetched.part.clone(), dest.clone());
+                let conflict_dst = pc_dir.join(&conflict_rel_path);
+                move || settle_conflict(&part, fetched.hash, &dest, &conflict_dst)
+            })
+            .await
+            .map_err(|e| e.to_string())
+            .and_then(|settled| settled.map_err(|e| e.to_string()));
+            match settled {
+                Ok(Settled::Placed(_)) => {
+                    keep_phone_date(&dest, fetched.phone_ms);
+                    Ok(pulled(fetched.size, fetched.phone_ms, &dest))
+                }
+                // What was compared, not a fresh look: an edit since is still an edit.
+                Ok(Settled::Alike { pc_ms }) => Ok(Some(Copied {
+                    synced: Synced::new(fetched.size, fetched.phone_ms, pc_ms),
+                    unsure: None,
+                })),
+                Ok(Settled::Changed) => Ok(None),
+                Err(error) => {
+                    let _ = tokio::fs::remove_file(&fetched.part).await;
+                    Err(error)
+                }
+            }
         }
     }
 }
@@ -1205,7 +1387,13 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
             }
             let pc_ms = states.1.map(|(_, ms)| ms);
             match copy(node, peer, &rule, &pc_dir, action, pc_ms).await {
-                Ok(copied) => {
+                Ok(None) => {
+                    // Being edited on the PC: the next pass looks again.
+                    if toast_shown {
+                        show_progress(&rule, &phone_name, done + 1, total, false);
+                    }
+                }
+                Ok(Some(copied)) => {
                     backoff().succeeded(&rule.id, &key);
                     updated_baseline.insert(key.clone(), copied.synced);
                     if let Some(window) = copied.unsure {
@@ -1338,7 +1526,7 @@ mod tests {
     }
 
     fn same(size: u64, ms: i64) -> Synced {
-        Synced { size, phone_ms: ms, pc_ms: ms }
+        Synced::new(size, ms, ms)
     }
 
     fn pull(path: &str) -> SyncAction {
@@ -1616,11 +1804,8 @@ mod tests {
         assert!(!updated.contains_key("vanished.txt"));
         assert_eq!(updated.get("pc_only.txt"), Some(&same(20, 2_000)));
         assert_eq!(updated.get("diverged.txt"), Some(&same(30, 3_000)));
-        assert_eq!(updated.get("synced.txt"), Some(&Synced { size: 40, phone_ms: 5_000, pc_ms: 6_500 }));
-        assert_eq!(
-            updated.get("newly_matched.txt"),
-            Some(&Synced { size: 50, phone_ms: 6_000, pc_ms: 7_500 })
-        );
+        assert_eq!(updated.get("synced.txt"), Some(&Synced::new(40, 5_000, 6_500)));
+        assert_eq!(updated.get("newly_matched.txt"), Some(&Synced::new(50, 6_000, 7_500)));
         assert_eq!(updated.len(), 4);
     }
 
@@ -1719,14 +1904,8 @@ mod tests {
         // What the pass recorded, with the phone's dates read back after the copy.
         let base = reconcile_baseline(
             HashMap::from([
-                (
-                    sync_key("a.mp3"),
-                    Synced { size: 4_000_000, phone_ms: 1_764_500_000_000, pc_ms: 1_700_000_000_000 },
-                ),
-                (
-                    sync_key("b.mp3"),
-                    Synced { size: 5_000_000, phone_ms: 1_764_500_003_000, pc_ms: 1_700_000_100_000 },
-                ),
+                (sync_key("a.mp3"), Synced::new(4_000_000, 1_764_500_000_000, 1_700_000_000_000)),
+                (sync_key("b.mp3"), Synced::new(5_000_000, 1_764_500_003_000, 1_700_000_100_000)),
             ]),
             &phone,
             &pc,
@@ -1915,9 +2094,10 @@ mod tests {
                 assert_eq!(pass_over(&phone, &pc, &base, mode), Vec::<String>::new(), "{a} {mode}");
             }
             assert!(plan_removals(&phone, &pc, &base).is_empty());
-            // The record could be either file's, so it goes.
+            // The record stays, marked: once one is left, it may be the other one.
             let kept = reconcile_baseline(base.clone(), &phone, &pc);
-            assert_eq!(kept.keys().collect::<Vec<_>>(), vec!["other.mp3"]);
+            assert_eq!(kept[&sync_key(a)], Synced { unverified: true, ..base[&sync_key(a)] });
+            assert_eq!(kept[&sync_key("other.mp3")], base[&sync_key("other.mp3")]);
 
             // With the phone's copy still there, nothing is copied over either.
             let phone = vec![entry(a, 2_000, 1_764_000_000_000), entry("other.mp3", 1, 1)];
@@ -1937,14 +2117,234 @@ mod tests {
     }
 
     #[test]
-    fn an_ambiguous_file_is_found_again_once_its_twin_is_gone() {
+    fn an_ambiguous_file_is_compared_byte_for_byte_once_its_twin_is_gone() {
         let pc = vec![entry("Song.mp3", 3_000, 1_000), entry("song.mp3", 3_000, 1_000)];
         let phone = vec![entry("Song.mp3", 3_000, 1_000)];
+        let key = sync_key("song.mp3");
         let base = reconcile_baseline(baseline([("Song.mp3", 3_000, 1_000)]), &phone, &pc);
-        assert!(base.is_empty());
-        // One is removed on the PC. The other matches the phone's again.
-        let base = reconcile_baseline(base, &phone, &pc[..1]);
-        assert_eq!(base.get(&sync_key("song.mp3")), Some(&same(3_000, 1_000)));
+        assert_eq!(base.get(&key), Some(&Synced { unverified: true, ..same(3_000, 1_000) }));
+        // One is removed on the PC. The other looks like the phone's, but its
+        // size and date can't tell which one is left.
+        let mut base = reconcile_baseline(base, &phone, &pc[..1]);
+        assert!(base[&key].unverified, "alike dates don't clear it");
+        for mode in [MODE_TWO_WAY, MODE_PHONE_TO_PC] {
+            assert_eq!(
+                plan_two_way_sync_with_date(&phone, &pc[..1], &base, mode, "PC", "20261201"),
+                vec![conflict("Song.mp3", "Song (conflict-20261201-PC).mp3")],
+                "{mode}"
+            );
+        }
+        assert!(
+            plan_two_way_sync_with_date(&phone, &pc[..1], &base, MODE_PC_TO_PHONE, "PC", "20261201")
+                .is_empty()
+        );
+
+        // The copy finds the same bytes and records them: nothing is left to do.
+        base.insert(key, same(3_000, 1_000));
+        assert_eq!(pass_over(&phone, &pc[..1], &base, MODE_TWO_WAY), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_record_kept_while_a_name_was_shared_never_removes_the_other_file() {
+        // Song.mp3 is synced both ways, beside other.mp3.
+        let t0 = 1_700_000_000_000;
+        let synced = entry("Song.mp3", 3_000, t0);
+        let other = entry("other.mp3", 1, 1);
+        let both = [synced.clone(), other.clone()];
+        let mut base = reconcile_baseline(Baseline::new(), &both, &both);
+
+        // The PC folder is set to tell case apart, and song.mp3 shows up in it:
+        // other bytes with the same size and date. The phone's Song.mp3 is
+        // deleted. other.mp3 keeps the phone folder from looking emptied.
+        let twin = entry("song.mp3", 3_000, t0);
+        let phone = vec![other.clone()];
+        let pc = vec![synced.clone(), other.clone(), twin.clone()];
+        assert_eq!(pass_over(&phone, &pc, &base, MODE_TWO_WAY), Vec::<String>::new());
+        assert!(plan_removals(&phone, &pc, &base).is_empty());
+        base = reconcile_baseline(base, &phone, &pc);
+
+        // Then the PC's Song.mp3 is removed. Only the twin is left, and it
+        // never went to the phone. On the record's word it would be recycled.
+        let pc = vec![other.clone(), twin.clone()];
+        let taken_at_its_word: Baseline =
+            base.iter().map(|(k, s)| (k.clone(), Synced { unverified: false, ..*s })).collect();
+        assert_eq!(plan_removals(&phone, &pc, &taken_at_its_word), vec!["song.mp3".to_owned()]);
+
+        // It stays, both ways and one way, and goes to the phone instead.
+        assert!(plan_removals(&phone, &pc, &base).is_empty());
+        assert_eq!(plan_two_way_removals(&phone, &pc, &base), (Vec::new(), Vec::new()));
+        assert_eq!(
+            plan_two_way_sync_with_date(&phone, &pc, &base, MODE_TWO_WAY, "PC", "20261201"),
+            vec![push("song.mp3")]
+        );
+        assert!(
+            plan_two_way_sync_with_date(&phone, &pc, &base, MODE_PHONE_TO_PC, "PC", "20261201").is_empty()
+        );
+
+        // Had the phone kept its Song.mp3, the twin edited since wouldn't
+        // replace it either: both are kept unless they hold the same bytes.
+        let phone = vec![synced.clone(), other.clone()];
+        let pc = vec![other.clone(), entry("song.mp3", 3_000, t0 + 60_000)];
+        assert_eq!(
+            plan_two_way_sync_with_date(&phone, &pc, &taken_at_its_word, MODE_TWO_WAY, "PC", "20261201"),
+            vec![SyncAction::PushToPhone { pc_path: "song.mp3".into(), phone_path: "Song.mp3".into() }]
+        );
+        let kept_both = SyncAction::ConflictRenamePcAndPull {
+            phone_path: "Song.mp3".into(),
+            pc_path: "song.mp3".into(),
+            conflict_rel_path: "song (conflict-20261201-PC).mp3".into(),
+        };
+        for mode in [MODE_TWO_WAY, MODE_PHONE_TO_PC] {
+            assert_eq!(
+                plan_two_way_sync_with_date(&phone, &pc, &base, mode, "PC", "20261201"),
+                vec![kept_both.clone()],
+                "{mode}"
+            );
+        }
+        // Gone from the PC too, the phone's copy isn't removed on the record's word.
+        let (_, from_phone) = plan_two_way_removals(&phone, std::slice::from_ref(&other), &base);
+        assert!(from_phone.is_empty());
+    }
+
+    #[test]
+    fn an_edit_on_the_pc_while_its_bytes_are_compared_is_not_recorded_as_synced() {
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("notes.txt");
+        let part = temp_part_path(&dest).unwrap();
+        let conflict_dst = dir.path().join("notes (conflict-20261201-PC).txt");
+        let then = UNIX_EPOCH + Duration::from_millis(1_700_000_000_000);
+        let set_date = |at: SystemTime| {
+            std::fs::OpenOptions::new().write(true).open(&dest).unwrap().set_modified(at).unwrap();
+        };
+        let both_hold = |bytes: &[u8]| {
+            std::fs::write(&dest, bytes).unwrap();
+            set_date(then);
+            std::fs::write(&part, bytes).unwrap();
+        };
+
+        // Read as it was, then edited before the comparison ends: once with a
+        // new date and the same length, once with a new length and the old date.
+        for (edit, date) in [(&b"edit"[..], then + Duration::from_secs(30)), (b"edited", then)] {
+            both_hold(b"same");
+            let settled =
+                settle_conflict_hashing(&part, blake3::hash(b"same"), &dest, &conflict_dst, |path| {
+                    let read = hash_file(path);
+                    std::fs::write(path, edit).unwrap();
+                    set_date(date);
+                    read
+                });
+            assert_eq!(settled.unwrap(), Settled::Changed);
+            assert_eq!(std::fs::read(&dest).unwrap(), edit, "the edit stays");
+            assert!(!part.exists());
+            assert!(!conflict_dst.exists());
+        }
+
+        // Left alone, it's alike, with the date it had while it was read.
+        both_hold(b"same");
+        let settled = settle_conflict(&part, blake3::hash(b"same"), &dest, &conflict_dst).unwrap();
+        assert_eq!(settled, Settled::Alike { pc_ms: 1_700_000_000_000 });
+        assert!(!part.exists());
+    }
+
+    #[test]
+    fn edits_on_both_sides_while_a_twin_was_there_become_a_conflict_copy() {
+        // Música/song.mp3 is synced both ways.
+        let song = "M\u{fa}sica/song.mp3";
+        let t0 = 1_700_000_000_000;
+        let phone = vec![entry(song, 4_000, t0)];
+        let pc = vec![entry(song, 4_000, t0)];
+        let mut base = reconcile_baseline(Baseline::new(), &phone, &pc);
+        let record = base[&sync_key(song)];
+
+        // A twin spelled with the accent as two characters shows up on the PC.
+        // While it's there, both copies are edited and keep their length.
+        let twin = entry("Mu\u{301}sica/song.mp3", 9_000, t0 + 60_000);
+        let phone = vec![entry(song, 4_000, t0 + 120_000)];
+        let mut pc = vec![entry(song, 4_000, t0 + 180_000), twin];
+        pc.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
+        for _ in 0..3 {
+            assert!(
+                plan_two_way_sync_with_date(&phone, &pc, &base, MODE_TWO_WAY, "PC", "20261201").is_empty()
+            );
+            assert_eq!(plan_two_way_removals(&phone, &pc, &base), (Vec::new(), Vec::new()));
+            base = reconcile_baseline(base, &phone, &pc);
+            assert_eq!(
+                base[&sync_key(song)],
+                Synced { unverified: true, ..record },
+                "kept, marked, while the name is shared"
+            );
+        }
+
+        // The twin is removed. Neither edit replaces the other.
+        pc.retain(|e| e.rel_path == song);
+        assert_eq!(
+            plan_two_way_sync_with_date(&phone, &pc, &base, MODE_TWO_WAY, "PC", "20261201"),
+            vec![conflict(song, "M\u{fa}sica/song (conflict-20261201-PC).mp3")]
+        );
+    }
+
+    #[test]
+    fn a_first_pass_over_folders_already_alike_makes_no_conflict_copies() {
+        // Paired for the first time. One song has the same date on both sides,
+        // the other a different one, as a copy made without its date has.
+        let phone = vec![entry("a.mp3", 4, 1_700_000_000_000), entry("b.mp3", 3, 1_700_000_000_000)];
+        let pc = vec![entry("a.mp3", 4, 1_700_000_000_000), entry("b.mp3", 3, 1_764_000_000_000)];
+        let actions =
+            plan_two_way_sync_with_date(&phone, &pc, &Baseline::new(), MODE_TWO_WAY, "PC", "20261201");
+        // The newer date isn't taken as the copy to keep.
+        assert_eq!(actions, vec![conflict("b.mp3", "b (conflict-20261201-PC).mp3")]);
+
+        // The copy finds the same bytes on both sides: nothing moves.
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("b.mp3");
+        let part = temp_part_path(&dest).unwrap();
+        std::fs::write(&dest, b"abc").unwrap();
+        std::fs::write(&part, b"abc").unwrap();
+        let settled = settle_conflict(
+            &part,
+            blake3::hash(b"abc"),
+            &dest,
+            &dir.path().join("b (conflict-20261201-PC).mp3"),
+        );
+        assert!(matches!(settled.unwrap(), Settled::Alike { .. }));
+        assert_eq!(std::fs::read(&dest).unwrap(), b"abc");
+        let left: Vec<_> = std::fs::read_dir(dir.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
+        assert_eq!(left, vec![std::ffi::OsString::from("b.mp3")]);
+    }
+
+    #[test]
+    fn two_conflicts_the_same_day_keep_both_copies() {
+        let dir = tempfile::tempdir().unwrap();
+        let notes = dir.path().join("notes");
+        std::fs::create_dir(&notes).unwrap();
+        let dest = notes.join("todo.txt");
+        let part = temp_part_path(&dest).unwrap();
+        let conflict_dst = dir.path().join(conflict_file_name("notes/todo.txt", "20261201", "PC"));
+
+        let mut kept = Vec::new();
+        for (pc_edit, phone_edit) in [(&b"pc one"[..], &b"phone one"[..]), (b"pc two", b"phone two")] {
+            std::fs::write(&dest, pc_edit).unwrap();
+            std::fs::write(&part, phone_edit).unwrap();
+            let Settled::Placed(Some(path)) =
+                settle_conflict(&part, blake3::hash(phone_edit), &dest, &conflict_dst).unwrap()
+            else {
+                panic!("the PC's copy should be kept");
+            };
+            assert_eq!(std::fs::read(&dest).unwrap(), phone_edit);
+            assert!(!part.exists());
+            kept.push(path);
+        }
+        assert_eq!(
+            kept,
+            vec![
+                notes.join("todo (conflict-20261201-PC).txt"),
+                notes.join("todo (conflict-20261201-PC) (2).txt")
+            ]
+        );
+        assert_eq!(std::fs::read(&kept[0]).unwrap(), b"pc one");
+        assert_eq!(std::fs::read(&kept[1]).unwrap(), b"pc two");
+        // Neither is listed as a file to sync.
+        assert_eq!(read_pc_entries(dir.path()).len(), 1);
     }
 
     #[test]
@@ -1987,11 +2387,18 @@ mod tests {
                 .unwrap();
         assert_eq!(saved["rule"].keys().collect::<Vec<_>>(), vec!["a.mp3"]);
 
-        let now = Synced { size: 5, phone_ms: 2_000, pc_ms: 1_000 };
+        let now = Synced::new(5, 2_000, 1_000);
         let text = serde_json::to_string(&HashMap::from([("rock/song.mp3", now)])).unwrap();
         assert_eq!(text, r#"{"rock/song.mp3":[5,2000,1000]}"#);
         let back: Baseline = serde_json::from_str(&text).unwrap();
         assert_eq!(back.get("rock/song.mp3"), Some(&now));
+
+        // A record kept while its name was shared stays marked across restarts.
+        let marked = Synced { unverified: true, ..now };
+        let text = serde_json::to_string(&HashMap::from([("rock/song.mp3", marked)])).unwrap();
+        assert_eq!(text, r#"{"rock/song.mp3":[5,2000,1000,true]}"#);
+        let back: Baseline = serde_json::from_str(&text).unwrap();
+        assert_eq!(back.get("rock/song.mp3"), Some(&marked));
     }
 
     #[test]
