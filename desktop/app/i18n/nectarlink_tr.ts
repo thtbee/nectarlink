@@ -1214,6 +1214,11 @@
         <source>The PC&apos;s microphone couldn&apos;t be started. Pick another one in Settings › Camera &amp; Audio › Microphone for calls, or try again.</source>
         <translation>Bilgisayarın mikrofonu başlatılamadı. Ayarlar › Kamera ve Ses › Aramalar için mikrofon bölümünden başka birini seçin veya tekrar deneyin.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="65"/>
+        <source>The PC&apos;s speakers couldn&apos;t be started.</source>
+        <translation>Bilgisayarın hoparlörleri başlatılamadı.</translation>
+    </message>
 </context>
 <context>
     <name>CallsPage</name>
@@ -13177,6 +13182,21 @@ Neler gerekir
         <source>The phone&apos;s contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.</source>
         <translation>Telefonun kişileri her zaman telefondaki haliyle kullanılır. Bu, yalnızca bu Mac&apos;in bildiği kişileri ekler: aramalarda ve mesajlarda adlar ve resimler ile yeni mesaj önerileri için. macOS bir kez sorar.</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2784"/>
+        <source>Test call audio</source>
+        <translation>Arama sesini test et</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2785"/>
+        <source>Speak into this PC&apos;s microphone and hear it come back through your phone, with the levels and numbers a call would use. Works without a call.</source>
+        <translation>Bu bilgisayarın mikrofonuna konuşun ve sesin telefonunuz üzerinden geri geldiğini, bir aramanın kullanacağı düzeyler ve değerlerle duyun. Arama olmadan çalışır.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2789"/>
+        <source>Test</source>
+        <translation>Test et</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -15151,6 +15171,259 @@ Neler gerekir
         <translation>
             <numerusform>%1, %n yeni</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>CallAudioTestCard</name>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="36"/>
+        <source>mono</source>
+        <translation>mono</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="36"/>
+        <source>stereo</source>
+        <translation>stereo</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="36"/>
+        <source>%1 channels</source>
+        <translation>%1 kanal</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="116"/>
+        <source>Test call</source>
+        <translation>Test araması</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="121"/>
+        <source>Starting…</source>
+        <translation>Başlatılıyor…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="122"/>
+        <source>Live · %1 s left</source>
+        <translation>Sürüyor · %1 sn kaldı</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="123"/>
+        <source>Recording · %1 s</source>
+        <translation>Kaydediliyor · %1 sn</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="124"/>
+        <source>Playing back</source>
+        <translation>Oynatılıyor</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="125"/>
+        <source>Finished</source>
+        <translation>Bitti</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="126"/>
+        <source>Failed</source>
+        <translation>Başarısız</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="144"/>
+        <source>Test call audio</source>
+        <translation>Arama sesini test et</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="150"/>
+        <source>Not a real call: nobody is called and nothing is saved.</source>
+        <translation>Gerçek bir arama değil: kimse aranmaz ve hiçbir şey kaydedilmez.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="169"/>
+        <source>Through your phone: your voice goes to the phone, plays on its speaker and comes back here.</source>
+        <translation>Telefon üzerinden: Sesiniz telefona gider, hoparlöründen çalar ve buraya geri gelir.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="171"/>
+        <source>This PC only: no phone is connected. It records 5 seconds, then plays them back.</source>
+        <translation>Yalnızca bu bilgisayar: Bağlı telefon yok. 5 saniye kaydedilir, sonra oynatılır.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="173"/>
+        <source>This PC only: the phone didn&apos;t take the test. It records 5 seconds, then plays them back.</source>
+        <translation>Yalnızca bu bilgisayar: Telefon testi kabul etmedi. 5 saniye kaydedilir, sonra oynatılır.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="174"/>
+        <source>This PC only: the phone&apos;s NectarLink doesn&apos;t offer this test (update it, or check that calls through this PC are on for it). It records 5 seconds, then plays them back.</source>
+        <translation>Yalnızca bu bilgisayar: Telefondaki NectarLink bu testi sunmuyor (güncelleyin veya bu bilgisayardan aramaların onun için açık olduğunu kontrol edin). 5 saniye kaydedilir, sonra oynatılır.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="183"/>
+        <source>Microphone</source>
+        <translation>Mikrofon</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="184"/>
+        <source>System default</source>
+        <translation>Sistem varsayılanı</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="187"/>
+        <source>Its own format</source>
+        <translation>Kendi biçimi</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="191"/>
+        <source>Bluetooth</source>
+        <translation>Bluetooth</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="194"/>
+        <source>Sent to the call</source>
+        <translation>Aramaya gönderilen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="199"/>
+        <source>Input volume</source>
+        <translation>Giriş ses düzeyi</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="204"/>
+        <source>Plays on</source>
+        <translation>Çaldığı yer</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="205"/>
+        <source>System default output</source>
+        <translation>Sistem varsayılan çıkışı</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="214"/>
+        <source>Your microphone</source>
+        <translation>Mikrofonunuz</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="221"/>
+        <source>Back from the phone</source>
+        <translation>Telefondan dönen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="221"/>
+        <source>Played back</source>
+        <translation>Oynatılan</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="229"/>
+        <source>Loudness / peak, in dBFS (0 is the loudest). Speaking normally reads about -30 to -12.</source>
+        <translation>Ses yüksekliği / tepe, dBFS cinsinden (0 en yüksek). Normal konuşma yaklaşık -30 ile -12 arasındadır.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="239"/>
+        <source>Clipping</source>
+        <translation>Kırpılma</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="240"/>
+        <source>Yes, %1 samples cut off</source>
+        <translation>Evet, %1 örnek kırpıldı</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="240"/>
+        <source>No</source>
+        <translation>Hayır</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="244"/>
+        <source>Sent</source>
+        <translation>Gönderilen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="245"/>
+        <source>%1 chunks, %2 KB</source>
+        <translation>%1 parça, %2 KB</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="249"/>
+        <source>Dropped</source>
+        <translation>Atılan</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="250"/>
+        <source>%1 chunks</source>
+        <translation>%1 parça</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="255"/>
+        <source>Back</source>
+        <translation>Geri gelen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="256"/>
+        <source>%1 chunks · %2 late · %3 ms missing</source>
+        <translation>%1 parça · %2 geç · %3 ms eksik</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="261"/>
+        <source>Round trip</source>
+        <translation>Gidiş dönüş</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="263"/>
+        <source>%1 ms now · %2 ms average · %3 ms at worst</source>
+        <translation>Şu an %1 ms · ortalama %2 ms · en kötü %3 ms</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="264"/>
+        <source>Not measured yet</source>
+        <translation>Henüz ölçülmedi</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="289"/>
+        <source>The microphone is almost silent. Check the input volume, that it isn&apos;t muted, and that it&apos;s the microphone you mean.</source>
+        <translation>Mikrofon neredeyse sessiz. Giriş ses düzeyini, sesinin kapalı olmadığını ve istediğiniz mikrofon olduğunu kontrol edin.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="290"/>
+        <source>The sound is cut off at its loudest. Lower the microphone&apos;s input volume.</source>
+        <translation>Ses en yüksek yerlerinde kırpılıyor. Mikrofonun giriş ses düzeyini düşürün.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="291"/>
+        <source>A Bluetooth headset&apos;s microphone is low quality (8 or 16 kHz), and playing sound on it at the same time makes the call sound worse. A wired or built-in microphone sounds better.</source>
+        <translation>Bluetooth kulaklığın mikrofonu düşük kalitelidir (8 veya 16 kHz) ve aynı anda üzerinden ses çalmak aramayı daha kötü duyurur. Kablolu veya dahili bir mikrofon daha iyi ses verir.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="292"/>
+        <source>The system&apos;s input volume is low. Raise it in the system&apos;s sound settings.</source>
+        <translation>Sistemin giriş ses düzeyi düşük. Sistemin ses ayarlarından yükseltin.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="293"/>
+        <source>Some sound was dropped because the connection couldn&apos;t keep up.</source>
+        <translation>Bağlantı yetişemediği için sesin bir kısmı atıldı.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="294"/>
+        <source>Sound came back late or not at all: the connection to the phone is slow or unstable.</source>
+        <translation>Ses geç döndü veya hiç dönmedi: Telefonla bağlantı yavaş veya kararsız.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="306"/>
+        <source>Speak now. Your phone plays what it hears, and what comes back plays on this PC. Use headphones here, or the speakers will feed back into the microphone.</source>
+        <translation>Şimdi konuşun. Telefonunuz duyduğunu çalar, geri gelen ses de bu bilgisayarda çalar. Burada kulaklık kullanın, yoksa hoparlörler mikrofona geri besleme yapar.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="316"/>
+        <source>Start test</source>
+        <translation>Testi başlat</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="316"/>
+        <source>Test again</source>
+        <translation>Yeniden test et</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CallAudioTestCard.qml" line="323"/>
+        <source>Stop test</source>
+        <translation>Testi durdur</translation>
     </message>
 </context>
 </TS>
