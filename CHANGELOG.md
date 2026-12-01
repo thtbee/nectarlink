@@ -796,6 +796,11 @@ Brazilian Portuguese and Indonesian.
 
 ### Fixed
 
+- **The Connection Doctor on Windows no longer warns about Tailscale without an exit node.** It
+  flagged any VPN adapter that was up, though one that only carries its own network, like
+  Tailscale with no exit node, leaves the phone's path to the PC alone. Now it warns only about
+  a VPN that takes the internet traffic. Thanks to [@scropion86](https://github.com/scropion86)
+  ([#774](https://github.com/thtbee/nectarlink/issues/774)).
 - **Typing on a tablet from the phone keeps its clipboard clean.** A word picked from the phone
   keyboard's suggestions went through the tablet's clipboard to be pasted, so every suggestion
   showed up there. Plain text is now typed letter by letter; only text that can't be typed that
