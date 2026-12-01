@@ -1404,6 +1404,9 @@ change things that need a step from you, and its notes say so.
 - **Text from the phone could come out as one letter repeated in some Windows
   apps,** such as "ttttt" for "great" in Notepad, most often with voice typing
   ([#52](https://github.com/thtbee/nectarlink/issues/52)).
+- **Nectar Island no longer blocks clicks around the pill.** The clear room it keeps for the open
+  pill took clicks meant for the app under it, even with the pill closed. Now only the pill does.
+  Thanks to [@ZiYan416](https://github.com/ZiYan416) ([#840](https://github.com/thtbee/nectarlink/issues/840)).
 
 ## 0.1.5 (2026-11-05)
 

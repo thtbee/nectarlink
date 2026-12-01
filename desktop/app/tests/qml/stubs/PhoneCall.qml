@@ -10,6 +10,10 @@ QtObject {
     property bool muted: false
     property bool canEnd: false
     property bool controls: false
+    property bool callAudio: false
+    property bool callAudioAvailable: false
+    property real since: 0
+    property string app: ""
     property string caller: ""
     property string number: ""
     function answer() {}
