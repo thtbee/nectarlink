@@ -4,6 +4,15 @@ All notable changes to NectarLink. Versions follow
 [semantic versioning](https://semver.org); before 1.0, a minor version may
 change things that need a step from you, and its notes say so.
 
+## 0.1.7 (unreleased)
+
+### New
+
+- **The command-line tool on 64-bit ARM Linux.** The `nectarlink` command now comes as its own
+  download for 64-bit ARM Linux with glibc 2.39 or newer (Ubuntu 24.04 and later, for example).
+  It doesn't include the desktop app. Thanks to [@localzet](https://github.com/localzet)
+  ([#853](https://github.com/thtbee/nectarlink/pull/853), [#791](https://github.com/thtbee/nectarlink/issues/791)).
+
 ## 0.1.6 (2026-12-02)
 
 Your devices can now chat with each other, two PCs can pair and share one mouse and keyboard, and

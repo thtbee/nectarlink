@@ -85,6 +85,12 @@ jobs:
       - name: Tests
         shell: bash
         run: cargo test --locked $CORE_CRATES
+      - name: Build and package the Linux ARM64 CLI
+        if: matrix.os == 'ubuntu-24.04-arm'
+        run: |
+          version=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
+          cargo build --locked --release -p nectarlink-cli
+          bash desktop/packaging/linux/build-cli-tarball.sh "$version"
       - name: Generated files are up to date
         if: matrix.os == 'ubuntu-latest'
         run: |
@@ -423,7 +429,7 @@ jobs:
       - name: Check the scripts
         run: |
           shellcheck -s sh desktop/packaging/linux/install.sh
-          shellcheck desktop/packaging/linux/build-rpm.sh desktop/packaging/linux/build-translations.sh desktop/packaging/linux/test-install.sh
+          shellcheck desktop/packaging/linux/build-rpm.sh desktop/packaging/linux/build-translations.sh desktop/packaging/linux/test-install.sh desktop/packaging/linux/build-cli-tarball.sh
       - name: Install and remove each package with install.sh
         run: desktop/packaging/linux/test-install.sh
 
