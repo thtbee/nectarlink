@@ -1636,104 +1636,58 @@ Item {
                     spacing: 8
                     Item {
                         width: parent.width
-                        height: Math.max(header.height, clearAll.height)
+                        height: Math.max(header.height, feedActions.implicitHeight)
                         Txt {
                             id: header
+                            anchors.left: parent.left
+                            anchors.right: feedActions.left
+                            anchors.rightMargin: 8
                             anchors.verticalCenter: parent.verticalCenter
                             role: "label"
                             muted: true
+                            elide: Text.ElideRight
                             text: feed.count > 0 ? qsTr("Notifications · %1").arg(feed.count) : qsTr("Notifications")
                         }
-                        Button {
-                            anchors.right: historyButton.visible
-                                ? historyButton.left
-                                : (clearAll.visible ? clearAll.left : parent.right)
-                            anchors.rightMargin: historyButton.visible || clearAll.visible ? 8 : 0
-                            anchors.verticalCenter: parent.verticalCenter
-                            variant: AppController.notificationsPaused ? "tonal" : "text"
-                            size: "sm"
-                            iconPath: Icons.bell
-                            text: AppController.notificationsPaused ? qsTr("Resume pop-ups") : qsTr("Pause pop-ups")
-                            onClicked: AppController.toggleNotificationsPaused()
-                        }
-                        IconButton {
-                            id: historyButton
-                            anchors.right: clearAll.visible ? clearAll.left : parent.right
-                            anchors.rightMargin: clearAll.visible ? 8 : 0
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: NotificationList.historyEnabled && NotificationHistory.count > 0
-                            iconPath: Icons.history
-                            text: qsTr("History")
-                            label: qsTr("Notification history (last 24 hours)")
-                            onClicked: {
-                                historySearch.text = ""
-                                historySheet.open()
-                            }
-                        }
-                        Button {
-                            id: clearAll
-                            anchors.right: parent.right
-                            visible: feed.count > 0
-                            variant: "tonal"
-                            size: "sm"
-                            iconPath: Icons.close
-                            text: qsTr("Clear all")
-                            onClicked: NotificationList.dismissAll(home.deviceId)
-                        }
-                    }
-                    // Calm inline Undo bar after dismissing a notification or app group.
-                    Rectangle {
-                        id: undoBanner
-                        width: parent.width
-                        height: undoRow.height + 16
-                        visible: NotificationList.undoLabel.length > 0
-                        radius: Theme.radiusMd
-                        color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
-                        border.width: Theme.graphite ? 1 : 0
-                        border.color: Theme.outlineVariant
-
-                        Timer {
-                            id: undoTimer
-                            interval: 6000
-                            running: NotificationList.undoLabel.length > 0
-                            onTriggered: NotificationList.clearUndo()
-                        }
-                        Connections {
-                            target: NotificationList
-                            function onUndoLabelChanged() {
-                                if (NotificationList.undoLabel.length > 0)
-                                    undoTimer.restart()
-                            }
-                        }
                         Row {
-                            id: undoRow
-                            x: 12
+                            id: feedActions
+                            anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 24
                             spacing: 8
-                            Txt {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: Math.max(60, parent.width - undoBtn.width - closeUndoBtn.width - 16)
-                                role: "bodySmall"
-                                elide: Text.ElideRight
-                                text: NotificationList.undoLabel
-                            }
                             Button {
-                                id: undoBtn
                                 anchors.verticalCenter: parent.verticalCenter
-                                variant: "tonal"
+                                variant: AppController.notificationsPaused ? "tonal" : "text"
                                 size: "sm"
-                                text: qsTr("Undo")
-                                onClicked: NotificationList.undoDismiss()
+                                iconPath: Icons.bell
+                                text: AppController.notificationsPaused ? qsTr("Resume pop-ups") : qsTr("Pause pop-ups")
+                                onClicked: AppController.toggleNotificationsPaused()
                             }
                             IconButton {
-                                id: closeUndoBtn
+                                id: historyButton
                                 anchors.verticalCenter: parent.verticalCenter
+                                visible: NotificationList.historyEnabled && NotificationHistory.count > 0
+                                iconPath: Icons.history
+                                text: qsTr("History")
+                                label: qsTr("Notification history (last 24 hours)")
+                                onClicked: {
+                                    historySearch.text = ""
+                                    historySheet.open()
+                                }
+                            }
+                            Button {
+                                id: clearAll
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: feed.count > 0
+                                variant: "tonal"
+                                size: "sm"
                                 iconPath: Icons.close
-                                label: qsTr("Dismiss")
-                                onClicked: NotificationList.clearUndo()
+                                text: qsTr("Clear all")
+                                onClicked: NotificationList.dismissAll(home.deviceId)
                             }
                         }
+                    }
+                    // Inline undo bar after dismissing a notification or app group.
+                    NotificationUndoBar {
+                        width: parent.width
                     }
                     // Ticks every minute so "5 min" ages without new events.
                     Timer {
@@ -1771,6 +1725,15 @@ Item {
                                 onImageClicked: (url) => imagePreviewSheet.openFor(url, title.length > 0 ? title : appName)
                             }
                         }
+                    }
+                    // The full list, with search and a phone filter, lives on its own page.
+                    Button {
+                        visible: feed.count > 0
+                        variant: "text"
+                        size: "sm"
+                        text: qsTr("See all")
+                        Accessible.name: qsTr("See all notifications")
+                        onClicked: AppController.currentPage = "notifications"
                     }
                     // Empty: say why, and what turns it on.
                     Txt {
@@ -2808,110 +2771,8 @@ Item {
     }
 
     // What one app's notifications do on this PC.
-    Sheet {
+    NotificationAppSheet {
         id: appSheet
-        property string app
-        property string appName
-        property string rule: "show"
-        // The notification whose menu was opened, to copy from (#526).
-        property string noteTitle
-        property string noteText
-        cardWidth: 420
-        function openFor(app, name, title, text) {
-            appSheet.app = app
-            appSheet.appName = name
-            appSheet.noteTitle = title || ""
-            appSheet.noteText = text || ""
-            appSheet.rule = NotificationList.appRule(app)
-            open()
-        }
-        Column {
-            width: parent.width
-            spacing: 16
-            Txt { width: parent.width; text: qsTr("%1 notifications").arg(appSheet.appName); role: "headline"; wrapMode: Text.WordWrap }
-            // The notification in full and selectable, to copy just part of it (#526).
-            Rectangle {
-                width: parent.width
-                height: Math.min(noteTextView.contentHeight + 20, 220)
-                visible: appSheet.noteText.length > 0
-                radius: Theme.radiusSm
-                color: Theme.surfaceContainerHigh
-                Flickable {
-                    anchors.fill: parent
-                    anchors.margins: 10
-                    contentHeight: noteTextView.contentHeight
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-                    TextEdit {
-                        id: noteTextView
-                        width: parent.width
-                        text: appSheet.noteText
-                        readOnly: true
-                        selectByMouse: true
-                        wrapMode: TextEdit.Wrap
-                        textFormat: TextEdit.PlainText
-                        font.family: Theme.fontUi
-                        font.pixelSize: 13
-                        color: Theme.surfaceContent
-                        selectionColor: Theme.primary
-                        selectedTextColor: Theme.primaryContent
-                        Accessible.role: Accessible.StaticText
-                        Accessible.name: text
-                        HoverHandler { cursorShape: Qt.IBeamCursor }
-                    }
-                }
-            }
-            Flow {
-                width: parent.width
-                spacing: 8
-                visible: appSheet.noteText.length > 0 || appSheet.noteTitle.length > 0
-                Button {
-                    visible: appSheet.noteText.length > 0
-                    variant: "tonal"
-                    size: "sm"
-                    iconPath: Icons.copy
-                    text: qsTr("Copy text")
-                    onClicked: { NotificationList.copyText("", appSheet.noteText); appSheet.close() }
-                }
-                Button {
-                    visible: appSheet.noteTitle.length > 0 && appSheet.noteText.length > 0
-                    variant: "tonal"
-                    size: "sm"
-                    iconPath: Icons.copy
-                    text: qsTr("Copy title and text")
-                    onClicked: { NotificationList.copyText(appSheet.noteTitle, appSheet.noteText); appSheet.close() }
-                }
-            }
-            Segmented {
-                options: [
-                    { value: "show", label: qsTr("Show") },
-                    { value: "quiet", label: qsTr("No pop-ups") },
-                    { value: "hidden", label: qsTr("Hide") }
-                ]
-                value: appSheet.rule
-                onPicked: (value) => {
-                    appSheet.rule = value
-                    NotificationList.setAppRule(appSheet.app, value)
-                }
-            }
-            Txt {
-                width: parent.width
-                wrapMode: Text.WordWrap
-                role: "body"
-                muted: true
-                text: appSheet.rule === "hidden"
-                      ? qsTr("Hidden on this PC.")
-                      : appSheet.rule === "quiet"
-                        ? qsTr("Shown in feed without pop-ups.")
-                        : Qt.platform.os === "windows"
-                          ? qsTr("Shown in feed and as Windows pop-ups.")
-                          : qsTr("Shown in feed and as desktop pop-ups.")
-            }
-            Row {
-                anchors.right: parent.right
-                Button { text: qsTr("Done"); onClicked: appSheet.close() }
-            }
-        }
     }
 
     // Set a custom PC-side nickname for a phone.
@@ -4078,75 +3939,8 @@ Item {
     }
 
     // Inline lightbox preview for notification images.
-    Sheet {
+    NotificationImageSheet {
         id: imagePreviewSheet
-        property string imageUrl: ""
-        property string caption: ""
-        cardWidth: 680
-        function openFor(url, title) {
-            imageUrl = url || ""
-            caption = title || ""
-            if (imageUrl.length > 0)
-                open()
-        }
-        Column {
-            width: parent.width
-            spacing: 14
-            Item {
-                width: parent.width
-                height: Math.max(previewHeaderTxt.height, closePreviewBtn.height)
-                Txt {
-                    id: previewHeaderTxt
-                    anchors.left: parent.left
-                    anchors.right: closePreviewBtn.left
-                    anchors.rightMargin: 12
-                    anchors.verticalCenter: parent.verticalCenter
-                    role: "headline"
-                    elide: Text.ElideRight
-                    text: imagePreviewSheet.caption.length > 0 ? imagePreviewSheet.caption : qsTr("Image preview")
-                }
-                IconButton {
-                    id: closePreviewBtn
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    iconPath: Icons.close
-                    label: qsTr("Close")
-                    onClicked: imagePreviewSheet.close()
-                }
-            }
-            Rectangle {
-                width: parent.width
-                height: Math.min(480, Math.max(200, previewImg.status === Image.Ready
-                    ? width * previewImg.implicitHeight / Math.max(1, previewImg.implicitWidth)
-                    : 320))
-                radius: Theme.radiusMd
-                color: Theme.surfaceContainerHighest
-                clip: true
-                Image {
-                    id: previewImg
-                    anchors.fill: parent
-                    anchors.margins: 8
-                    source: imagePreviewSheet.imageUrl
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                    mipmap: true
-                }
-            }
-            Row {
-                anchors.right: parent.right
-                spacing: 8
-                Button {
-                    variant: "tonal"
-                    iconPath: Icons.photo
-                    text: qsTr("Open externally")
-                    onClicked: Qt.openUrlExternally(imagePreviewSheet.imageUrl)
-                }
-                Button {
-                    text: qsTr("Done")
-                    onClicked: imagePreviewSheet.close()
-                }
-            }
-        }
     }
 
     Rectangle {

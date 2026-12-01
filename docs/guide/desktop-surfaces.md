@@ -85,7 +85,7 @@ Press **`Ctrl+Alt+Space`** from anywhere in Windows to open NectarLink's `Comman
    - **Type on phone with PC keyboard**
    - **Ring phone (Find my phone)**
    - **Toggle Phone as speaker**
-   - **Open phone storage in File Explorer**
+   - **Go to Notifications** / **Open phone storage in File Explorer**
    - **Open Setup walkthrough** / **Open Features guide**
    - **Run Connection Doctor**
 2. You can also type or paste a web URL or text directly into the `Command Palette` to send it to your phone immediately.

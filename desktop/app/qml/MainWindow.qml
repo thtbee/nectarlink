@@ -72,6 +72,10 @@ NativeWindow {
             }
             return
         }
+        if (targetId.indexOf("notifications:") === 0) {
+            window.page = "notifications"
+            return
+        }
         if (targetId.indexOf("messages:") === 0) {
             window.page = "messages"
             return
@@ -702,8 +706,8 @@ NativeWindow {
             id: navColumn
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: mark.bottom
-            anchors.topMargin: 31
-            spacing: 6
+            anchors.topMargin: 16
+            spacing: 2
             NavItem {
                 iconPath: Icons.home
                 text: qsTr("Home")
@@ -714,6 +718,18 @@ NativeWindow {
                     else if (rail.hoveredNav === "home") rail.hoveredNav = ""
                 }
                 onClicked: window.page = "home"
+            }
+            NavItem {
+                iconPath: Icons.bell
+                text: qsTr("Notifications", "Side rail label; keep it short")
+                badge: AppController.notificationsBadge
+                selected: window.page === "notifications"
+                activeHover: rail.hoveredNav === "notifications"
+                onHoveredChanged: {
+                    if (hovered) rail.hoveredNav = "notifications"
+                    else if (rail.hoveredNav === "notifications") rail.hoveredNav = ""
+                }
+                onClicked: window.page = "notifications"
             }
             NavItem {
                 iconPath: Icons.messages
@@ -933,6 +949,7 @@ NativeWindow {
                 anchors.leftMargin: backToHome.visible ? 6 : Theme.contentPadding
                 anchors.verticalCenter: parent.verticalCenter
                 text: window.page === "home" ? qsTr("Home")
+                    : window.page === "notifications" ? qsTr("Notifications")
                     : window.page === "timeline" ? qsTr("Timeline")
                     : window.page === "chat" ? qsTr("Chat with %1").arg(window.currentDeviceName)
                     : window.page === "messages" ? qsTr("Messages")
@@ -944,6 +961,8 @@ NativeWindow {
                     : qsTr("Settings")
                 role: "headline"
                 size: 20
+                Accessible.role: Accessible.Heading
+                Accessible.name: text
             }
             // Screen sharing: a live pill in the title bar, so the page never shifts. It sits
             // centered, and slides aside rather than overlap the title or the actions.
@@ -1162,6 +1181,7 @@ NativeWindow {
                 source: {
                     if (!active) return ""
                     switch (window.page) {
+                    case "notifications": return "qrc:/qt/qml/app/nectarlink/qml/pages/NotificationsPage.qml"
                     case "timeline": return "qrc:/qt/qml/app/nectarlink/qml/pages/TimelinePage.qml"
                     case "chat": return "qrc:/qt/qml/app/nectarlink/qml/pages/ChatPage.qml"
                     case "messages": return "qrc:/qt/qml/app/nectarlink/qml/pages/MessagesPage.qml"

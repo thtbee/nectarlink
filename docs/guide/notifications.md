@@ -19,10 +19,11 @@ NectarLink mirrors your phone's notifications to your PC in real time. You can r
 
 ### Reading, Grouping, and Dismissing Notifications
 
-1. Open **NectarLink** on your PC and stay on **Home**. Active notifications from your connected phone appear in the **Notifications** card, displaying each app's icon, title, body text, timestamp, and any attached photo or big picture.
-2. When an app posts multiple notifications, NectarLink groups them under a collapsible app header showing the count. Click the header to expand or collapse that app's alerts, or click **Clear group** (`x`) to dismiss all notifications from that app at once.
-3. Click the `x` button on any individual notification card (or dismiss the Windows popup) to clear it. Dismissals synchronize both ways: clearing a notification on your PC removes it from your phone's notification shade, and swiping it away on your phone removes it from your PC. After you dismiss a notification or group on the PC, a brief **Undo** bar lets you restore it locally if you clicked by mistake.
-4. Click a notification card on your PC while `Elevated` is active (on Android 11+) to open that phone app directly on your PC in its own `app window`.
+1. Open **Notifications** in the left navigation rail (right after **Home**), or click **See all** on the **Notifications** card on **Home**. Active notifications from your paired phones appear newest first, displaying each app's icon, title, body text, timestamp, and any attached photo or big picture. The rail icon shows a badge with the count of active notifications.
+2. When you have more than one phone paired, each item shows its phone's name, and filter chips at the top let you view all phones together or pick one phone. Use the search box (`Ctrl+F`) to filter by app, title, text, or phone name.
+3. When an app posts multiple notifications, NectarLink groups them under a collapsible app header showing the count. Click **+N more** or **Show less** to expand or collapse that app's alerts, or click **Clear N** to dismiss all notifications from that app at once.
+4. Click the `x` button on any notification (or focus it with Tab or the Up and Down arrow keys and press `Delete`) to clear it. Click the copy icon to copy a notification's text, or click **Clear all** at the top of the page to clear every notification (or every notification from the phone you filtered to). It asks first, and it stays hidden while you search. Dismissals synchronize both ways: clearing a notification on your PC removes it from your phone's notification shade, and swiping it away on your phone removes it from your PC. After you dismiss a notification, group, or feed on the PC, a brief **Undo** bar lets you restore it locally if you clicked by mistake.
+5. Click a notification card on your PC while `Elevated` is active (on Android 11+) to open that phone app directly on your PC in its own `app window`.
 
 ### Replying Inline and Running Notification Actions
 

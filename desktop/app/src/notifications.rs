@@ -709,6 +709,7 @@ pub fn dismiss(device: &str, key: String) {
         s.mark_cleared(device, &key);
         s.apply(&NodeEvent::NotificationRemoved { device, key: key.clone() })
     });
+    crate::badges::publish();
     toasted(|t| t.get_mut(&device).map(|keys| keys.remove(&key)));
     live_toasts(|l| l.remove(&(device, key.clone())));
     otp_codes(|c| c.remove(&(device, key.clone())));
