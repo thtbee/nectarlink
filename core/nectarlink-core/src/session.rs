@@ -802,6 +802,8 @@ fn is_background_rpc(t: &str) -> bool {
             | types::SMS_PART
             | types::MIRROR_START
             | types::MIRROR_APPS
+            // The phone waits up to 8 s for the app to be gone.
+            | types::MIRROR_APP_UNINSTALL
             | types::WEBCAM_START
             | types::CAMERA_CAPTURE_REQUEST
             | types::STORAGE_LIST
@@ -1178,8 +1180,8 @@ fn received_bytes(session: &Session) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::{
-        address_kind, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_private_lan_ip, is_same_ipv6_subnet,
-        is_same_subnet, is_tailnet_ip, pcm_frame_ok,
+        address_kind, is_background_rpc, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_private_lan_ip,
+        is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, pcm_frame_ok,
     };
     use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 
@@ -1215,6 +1217,18 @@ mod tests {
             assert!(!is_private_lan_ip(no.parse().unwrap()), "expected {no} not to be private");
         }
         assert!(is_private_lan_ip("::ffff:192.168.1.2".parse().unwrap()));
+    }
+
+    #[test]
+    fn slow_phone_requests_run_beside_the_control_stream() {
+        use nectarlink_protocol::messages::types;
+        for t in [types::MIRROR_APPS, types::MIRROR_APP_UNINSTALL, types::UNLOCK_REQUEST] {
+            assert!(is_background_rpc(t), "{t}");
+        }
+        // Order matters for these.
+        for t in [types::PING, types::MEDIA_COMMAND] {
+            assert!(!is_background_rpc(t), "{t}");
+        }
     }
 
     #[test]
