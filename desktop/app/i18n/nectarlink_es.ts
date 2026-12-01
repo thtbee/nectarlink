@@ -7351,6 +7351,21 @@ Qué necesitas
         <source>Done</source>
         <translation>Listo</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1664"/>
+        <source>Attach from</source>
+        <translation>Adjuntar desde</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1677"/>
+        <source>From this computer</source>
+        <translation>Desde este equipo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1678"/>
+        <source>From the phone</source>
+        <translation>Desde el teléfono</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>
@@ -8626,6 +8641,208 @@ Qué necesitas
         <location filename="rust_strings.h" line="448"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>Actualiza NectarLink en %1 para usar su micrófono.</translation>
+    </message>
+</context>
+<context>
+    <name>PhonePicker</name>
+    <message>
+        <location filename="rust_strings.h" line="484"/>
+        <source>That file can&apos;t be attached.</source>
+        <translation>Ese archivo no se puede adjuntar.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="485"/>
+        <source>That file is gone from the phone.</source>
+        <translation>Ese archivo ya no está en el teléfono.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="486"/>
+        <source>That file is too large to attach.</source>
+        <translation>Ese archivo es demasiado grande para adjuntarlo.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="487"/>
+        <source>The phone couldn&apos;t send that file.</source>
+        <translation>El teléfono no pudo enviar ese archivo.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="488"/>
+        <source>The phone doesn&apos;t share that with this PC. Allow it in the NectarLink app on the phone.</source>
+        <translation>El teléfono no comparte eso con este PC. Permítelo en la app NectarLink del teléfono.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="489"/>
+        <source>The phone isn&apos;t connected.</source>
+        <translation>El teléfono no está conectado.</translation>
+    </message>
+</context>
+<context>
+    <name>PhonePickerSheet</name>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="38"/>
+        <source>Photos</source>
+        <translation>Fotos</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="39"/>
+        <source>Files</source>
+        <translation>Archivos</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="131"/>
+        <source>Try again</source>
+        <translation>Reintentar</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="148"/>
+        <source>Attach from %1</source>
+        <translation>Adjuntar desde %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="156"/>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="213"/>
+        <source>Photos aren&apos;t available</source>
+        <translation>Las fotos no están disponibles</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="214"/>
+        <source>Photos are off for %1</source>
+        <translation>Las fotos están desactivadas para %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="215"/>
+        <source>Allow photos on %1</source>
+        <translation>Permite las fotos en %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="216"/>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="421"/>
+        <source>%1 isn&apos;t connected</source>
+        <translation>%1 no está conectado</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="217"/>
+        <source>Couldn&apos;t load photos</source>
+        <translation>No se pudieron cargar las fotos</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="218"/>
+        <source>Turn on photos and file transfers for this phone first.</source>
+        <translation>Primero activa las fotos y la transferencia de archivos para este teléfono.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="219"/>
+        <source>Enable Photos in Settings.</source>
+        <translation>Activa Fotos en Ajustes.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="220"/>
+        <source>Grant photos permission on %1.</source>
+        <translation>Concede el permiso de fotos en %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="221"/>
+        <source>Connect %1 to choose a photo.</source>
+        <translation>Conecta %1 para elegir una foto.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="222"/>
+        <source>Unable to load photos.</source>
+        <translation>No se pudieron cargar las fotos.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="230"/>
+        <source>No photos</source>
+        <translation>No hay fotos</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="231"/>
+        <source>Videos can&apos;t be attached to a message.</source>
+        <translation>Los vídeos no se pueden adjuntar a un mensaje.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="270"/>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="357"/>
+        <source>Up one folder</source>
+        <translation>Subir una carpeta</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="393"/>
+        <source>Phone</source>
+        <translation>Teléfono</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="418"/>
+        <source>Phone files aren&apos;t available</source>
+        <translation>Los archivos del teléfono no están disponibles</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="419"/>
+        <source>Files are off for this PC</source>
+        <translation>Los archivos están desactivados para este PC</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="420"/>
+        <source>Allow files on %1</source>
+        <translation>Permite los archivos en %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="422"/>
+        <source>Couldn&apos;t open the folder</source>
+        <translation>No se pudo abrir la carpeta</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="423"/>
+        <source>Turn on Phone storage for this phone in Settings first.</source>
+        <translation>Primero activa Almacenamiento del teléfono para este teléfono en Ajustes.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="424"/>
+        <source>Allow this PC to browse files in the NectarLink app on the phone, then try again.</source>
+        <translation>Permite que este PC explore archivos en la app NectarLink del teléfono y vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="425"/>
+        <source>Grant access to files in the NectarLink app on %1.</source>
+        <translation>Concede acceso a los archivos en la app NectarLink de %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="426"/>
+        <source>Connect %1 to choose a file.</source>
+        <translation>Conecta %1 para elegir un archivo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="427"/>
+        <source>Unable to list that folder.</source>
+        <translation>No se pudo mostrar el contenido de esa carpeta.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="435"/>
+        <source>This folder is empty</source>
+        <translation>Esta carpeta está vacía</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="459"/>
+        <source>Pictures and voice notes can be attached to a message.</source>
+        <translation>Se pueden adjuntar imágenes y notas de voz a un mensaje.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="472"/>
+        <source>Folder %1</source>
+        <translation>Carpeta %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhonePickerSheet.qml" line="473"/>
+        <source>%1, can&apos;t be attached</source>
+        <translation>%1, no se puede adjuntar</translation>
     </message>
 </context>
 <context>
