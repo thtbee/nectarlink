@@ -687,6 +687,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The Nix flake builds `nectarlink-agent` too**, so the AI agent command comes with the package.
+  Thanks to [@m-uvex](https://github.com/m-uvex) ([#787](https://github.com/thtbee/nectarlink/pull/787)).
 - **Folders in the phone's folder in File Explorer can be deleted.** Explorer moves a folder to the
   Recycle Bin, and NectarLink turned that down, so the folder stayed. Now it leaves the phone and
   goes to the Recycle Bin as plain files you can open or restore, which go back to the phone.
