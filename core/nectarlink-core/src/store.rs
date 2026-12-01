@@ -644,6 +644,9 @@ const MIGRATIONS: &[&str] = &[
         enrolled_at INTEGER NOT NULL,
         PRIMARY KEY (peer, user)
     ) STRICT;",
+    // v10: chat messages deleted on the PC stay as hidden rows, so the
+    // notification that repeats them doesn't bring them back.
+    "ALTER TABLE chat_messages ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0;",
 ];
 
 /// One Windows user enrolled to unlock with a phone (ADR 0009).
@@ -1806,7 +1809,7 @@ impl Store {
             let mut stmt = c.prepare_cached(
                 "SELECT id, thread_id, sender, text, time_ms, self_sent, avatar
                  FROM chat_messages
-                 WHERE peer = ?1 AND thread_id = ?2
+                 WHERE peer = ?1 AND thread_id = ?2 AND deleted = 0
                  ORDER BY time_ms DESC, id DESC
                  LIMIT ?3",
             )?;
@@ -1826,12 +1829,15 @@ impl Store {
         })
     }
 
-    /// Deletes one message of a chat conversation, by its row ID.
+    /// Deletes one message of a chat conversation, by its row ID. The row stays,
+    /// hidden and without its picture: the next notification repeats the recent
+    /// messages, and finding it there keeps it from coming back as a new one.
     pub fn delete_chat_message(&self, peer: &DeviceId, thread_id: &str, id: i64) -> Result<bool> {
         let peer_str = peer.to_string();
         self.with(|c| {
             c.execute(
-                "DELETE FROM chat_messages WHERE peer = ?1 AND thread_id = ?2 AND id = ?3",
+                "UPDATE chat_messages SET deleted = 1, avatar = NULL
+                 WHERE peer = ?1 AND thread_id = ?2 AND id = ?3 AND deleted = 0",
                 params![peer_str, thread_id, id],
             )
             .map(|n| n > 0)
@@ -3659,6 +3665,67 @@ mod tests {
 
         assert!(store.delete_chat_thread(&peer, &tid).unwrap());
         assert!(store.chat_threads(&peer).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_deleted_chat_message_stays_deleted_when_the_notification_repeats_it() {
+        use nectarlink_protocol::messages::{
+            Notification, NotificationChatMessage, NotificationConversation,
+        };
+        let store = Store::in_memory().unwrap();
+        let peer = DeviceId([8u8; 32]);
+        let now_ms = 1_760_000_000_000i64;
+        let message =
+            |sender: Option<&str>, text: &str, time: i64, self_sent: bool| NotificationChatMessage {
+                sender: sender.map(str::to_owned),
+                text: text.into(),
+                time,
+                self_sent,
+                avatar: None,
+            };
+        let note = |messages: Vec<NotificationChatMessage>| Notification {
+            key: "wa|maya".into(),
+            app: "com.whatsapp".into(),
+            app_name: "WhatsApp".into(),
+            title: Some("Maya".into()),
+            text: None,
+            sub: None,
+            when: messages.last().map_or(now_ms, |m| m.time),
+            actions: Vec::new(),
+            silent: false,
+            ongoing: false,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: Some(NotificationConversation {
+                v: 1,
+                title: "Maya".into(),
+                group: false,
+                avatar: None,
+                messages,
+            }),
+        };
+        let hi = message(Some("Maya"), "Hi", now_ms, false);
+        let reply = message(None, "Hello", now_ms + 1_000, true);
+        let tid = store.upsert_chat_notification(&peer, &note(vec![hi.clone(), reply.clone()]), None, false);
+        let tid = tid.unwrap().unwrap();
+        assert!(store.mark_chat_thread_read(&peer, &tid).unwrap());
+
+        // Delete the incoming one and the reply.
+        for m in store.chat_messages(&peer, &tid, 20).unwrap() {
+            assert!(store.delete_chat_message(&peer, &tid, m.id).unwrap());
+        }
+        assert!(store.chat_messages(&peer, &tid, 20).unwrap().is_empty());
+
+        // The next notification repeats both (the phone stamps the reply 3 s
+        // later than the PC did) and brings one new message.
+        let echo = message(None, "Hello", now_ms + 4_000, true);
+        let new = message(Some("Maya"), "Lunch?", now_ms + 10_000, false);
+        store.upsert_chat_notification(&peer, &note(vec![hi, echo, new]), None, false).unwrap();
+        let shown: Vec<String> =
+            store.chat_messages(&peer, &tid, 20).unwrap().into_iter().map(|m| m.text).collect();
+        assert_eq!(shown, ["Lunch?"], "only the new message shows");
+        assert_eq!(store.chat_thread(&peer, &tid).unwrap().unwrap().unread, 1, "and only it is unread");
     }
 
     #[test]
