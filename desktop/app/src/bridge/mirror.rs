@@ -6,8 +6,8 @@
 use std::pin::Pin;
 
 use cxx_qt::Threading;
-use cxx_qt_lib::{QList, QString, QUrl, QVariant};
-use nectarlink_core::{FeatureState, MIRROR_SCREEN, MirrorInput};
+use cxx_qt_lib::{QString, QStringList};
+use nectarlink_core::{FeatureState, LinkState, MIRROR_SCREEN, MirrorInput};
 
 use crate::{
     i18n::tr,
@@ -20,8 +20,8 @@ pub mod qobject {
     unsafe extern "C++" {
         include!("cxx-qt-lib/qstring.h");
         type QString = cxx_qt_lib::QString;
-        include!("cxx-qt-lib/qlist.h");
-        type QList_QVariant = cxx_qt_lib::QList<cxx_qt_lib::QVariant>;
+        include!("cxx-qt-lib/qstringlist.h");
+        type QStringList = cxx_qt_lib::QStringList;
     }
 
     unsafe extern "RustQt" {
@@ -29,7 +29,7 @@ pub mod qobject {
         #[qml_element]
         #[qml_singleton]
         /// The windows, as JSON: `[{ key, device, session, name, title,
-        /// phase ("asking", "showing", "ended"), reason, canControl, sound,
+        /// phase ("asking", "showing", "ended"), reason, online, canControl, sound,
         /// app }]`.
         #[qproperty(QString, windows)]
         /// The user turned the phones' sound off on this PC.
@@ -194,7 +194,7 @@ pub mod qobject {
         /// Sends files dropped onto a mirror window to the mirrored phone.
         #[qinvokable]
         #[cxx_name = "dropFiles"]
-        fn drop_files(self: &Mirror, urls: &QList_QVariant);
+        fn drop_files(self: &Mirror, key: &QString, urls: &QStringList) -> bool;
         /// Synchronizes the clipboard between PC and phone when a mirror window gains focus.
         #[qinvokable]
         #[cxx_name = "syncClipboardOnFocus"]
@@ -249,7 +249,7 @@ impl qobject::Mirror {
         let windows: Vec<serde_json::Value> = mirror::windows()
             .into_iter()
             .map(|(window, shown)| {
-                let (control, can_screen_off, name) = hub.read(|s| {
+                let (control, can_screen_off, name, online) = hub.read(|s| {
                     // The screen needs control turned on; app windows are Elevated already.
                     let feature = if window.session == MIRROR_SCREEN {
                         "mirroring.control"
@@ -260,7 +260,9 @@ impl qobject::Mirror {
                     let control = matrix.and_then(|m| m.state(feature)) == Some(FeatureState::Available);
                     let can_screen_off = matrix.and_then(|m| m.state("mirroring.app_windows"))
                         == Some(FeatureState::Available);
-                    (control, can_screen_off, s.name_of(&window.device).unwrap_or_default())
+                    let online =
+                        s.device(&window.device).is_some_and(|d| matches!(d.link, LinkState::Online { .. }));
+                    (control, can_screen_off, s.name_of(&window.device).unwrap_or_default(), online)
                 });
                 let power_buttons = mirror::power_matters(&window);
                 let (phase, reason) = match shown.phase {
@@ -290,6 +292,7 @@ impl qobject::Mirror {
                     "icon": icon,
                     "app": shown.app.is_some(),
                     "phase": phase,
+                    "online": online,
                     "reason": reason,
                     "canControl": control,
                     // An app window has the phone's sound while it plays here (#121).
@@ -653,20 +656,8 @@ impl qobject::Mirror {
         }
     }
 
-    pub fn drop_files(&self, urls: &QList<QVariant>) {
-        let mut raw_urls: Vec<String> = Vec::with_capacity(urls.len().max(0) as usize);
-        for v in urls.iter() {
-            let raw = v
-                .value::<QString>()
-                .map(|qs| String::from(&qs))
-                .or_else(|| v.value::<QUrl>().map(|qu| String::from(&qu.to_qstring())))
-                .unwrap_or_default();
-            let trimmed = raw.trim();
-            if !trimmed.is_empty() {
-                raw_urls.push(trimmed.to_owned());
-            }
-        }
-        mirror::drop_files(&raw_urls);
+    pub fn drop_files(&self, key: &QString, urls: &QStringList) -> bool {
+        Window::parse(&String::from(key)).is_some_and(|window| mirror::drop_files(window, urls))
     }
 
     pub fn sync_clipboard_on_focus(&self, key: &QString) {

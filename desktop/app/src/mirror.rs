@@ -18,8 +18,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+use cxx_qt_lib::{QList, QString, QStringList, QUrl};
 use nectarlink_core::{
-    DeviceId, Error, MIRROR_SCREEN, MirrorAudioConfig, MirrorConfig, MirrorSink, MirrorStart, NodeEvent,
+    DeviceId, Error, LinkState, MIRROR_SCREEN, MirrorAudioConfig, MirrorConfig, MirrorSink, MirrorStart,
+    NodeEvent,
 };
 
 use crate::{
@@ -1963,55 +1965,27 @@ fn active_or_showing_window() -> Option<Window> {
     })
 }
 
-/// Parses dropped `file://` URLs or local paths, optionally prefixed by a `<device>/<session>` window key.
-pub(crate) fn parse_dropped_file_urls(raw_urls: &[String]) -> (Option<Window>, Vec<PathBuf>) {
-    let mut explicit_window: Option<Window> = None;
-    let mut paths: Vec<PathBuf> = Vec::new();
-    for (idx, raw) in raw_urls.iter().enumerate() {
-        let trimmed = raw.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        if idx == 0
-            && !trimmed.starts_with("file:")
-            && !Path::new(trimmed).exists()
-            && let Some(win) = Window::parse(trimmed)
-        {
-            explicit_window = Some(win);
-            continue;
-        }
-        let local = cxx_qt_lib::QUrl::from(&cxx_qt_lib::QString::from(trimmed))
-            .to_local_file()
-            .map(|p| String::from(&p))
-            .filter(|p| !p.is_empty())
-            .or_else(|| {
-                if cfg!(windows) {
-                    trimmed
-                        .strip_prefix("file:///")
-                        .or_else(|| trimmed.strip_prefix("file://"))
-                        .map(|s| s.replace('/', "\\"))
-                } else {
-                    trimmed.strip_prefix("file://").map(str::to_owned)
-                }
-            });
-        let pb = PathBuf::from(local.as_deref().unwrap_or(trimmed));
-        if pb.exists() {
-            paths.push(pb);
-        }
-    }
-    (explicit_window, paths)
+fn dropped_paths(urls: &QStringList) -> Vec<PathBuf> {
+    QList::<QString>::from(urls)
+        .iter()
+        .filter_map(|url| QUrl::from(url).to_local_file())
+        .map(|path| PathBuf::from(String::from(&path)))
+        .filter(|path| path.is_absolute() && (path.is_file() || path.is_dir()))
+        .collect()
 }
 
-/// Sends files dropped onto a mirror window to the mirrored phone and shows an
-/// in-window toast notice.
-pub fn drop_files(raw_urls: &[String]) {
-    let (explicit_window, paths) = parse_dropped_file_urls(raw_urls);
-    if paths.is_empty() {
-        return;
+/// Sends files to the phone shown in the window that received the drop.
+pub fn drop_files(window: Window, urls: &QStringList) -> bool {
+    let paths = dropped_paths(urls);
+    if paths.is_empty() || !matches!(phase(&window), Some(Phase::Showing)) {
+        return false;
     }
-    let Some(window) = explicit_window.or_else(active_or_showing_window) else {
-        return;
-    };
+    let online = core_host::host()
+        .hub
+        .read(|s| s.device(&window.device).is_some_and(|d| matches!(d.link, LinkState::Online { .. })));
+    if !online {
+        return false;
+    }
     let notice = if paths.len() == 1 {
         let name = paths[0].file_name().and_then(|n| n.to_str()).unwrap_or("file");
         tr!("Mirror", "Sending %1…", name)
@@ -2020,6 +1994,7 @@ pub fn drop_files(raw_urls: &[String]) {
     };
     set_notice(window, notice);
     crate::transfers::send(window.device, paths);
+    true
 }
 
 /// Requests remote input control from the phone for `key` and shows a guidance banner.
@@ -3300,8 +3275,8 @@ mod tests {
     }
 
     use super::{
-        App, GamepadState, LEFT_THUMB_DEADZONE, RIGHT_THUMB_DEADZONE, TRIGGER_THRESHOLD, merge_recent_apps,
-        normalize_gamepad_state, parse_dropped_file_urls, save_apps, saved_apps, saved_apps_path,
+        App, GamepadState, LEFT_THUMB_DEADZONE, RIGHT_THUMB_DEADZONE, TRIGGER_THRESHOLD, dropped_paths,
+        merge_recent_apps, normalize_gamepad_state, save_apps, saved_apps, saved_apps_path,
     };
 
     #[test]
@@ -3361,17 +3336,26 @@ mod tests {
     }
 
     #[test]
-    fn parse_dropped_file_urls_extracts_existing_paths_and_optional_window_key() {
-        let dir = tempfile::tempdir().unwrap();
-        let file_a = dir.path().join("alpha.txt");
-        std::fs::write(&file_a, b"hello").unwrap();
-        let file_url = format!("file:///{}", file_a.to_string_lossy().replace('\\', "/"));
-        let dev = nectarlink_core::DeviceId([0x11; 32]);
-        let key = format!("{dev}/0");
+    fn mirror_drop_accepts_multiple_existing_file_urls() {
+        use cxx_qt_lib::{QList, QString, QStringList, QUrl};
 
-        let (win, paths) = parse_dropped_file_urls(&[key, file_url]);
-        assert_eq!(win.map(|w| w.device), Some(dev));
-        assert_eq!(paths, vec![file_a]);
+        let dir = tempfile::tempdir().unwrap();
+        let first = dir.path().join("a file #1.txt");
+        let second = dir.path().join("second.txt");
+        std::fs::write(&first, b"hello").unwrap();
+        std::fs::write(&second, b"world").unwrap();
+        let file_url = |path: &std::path::Path| {
+            QUrl::from_local_file(&QString::from(path.to_str().unwrap())).to_qstring()
+        };
+        let mut urls = QList::<QString>::default();
+        urls.append(file_url(&first));
+        urls.append(QString::from("https://example.com/photo.jpg"));
+        urls.append(QString::from(first.to_str().unwrap()));
+        urls.append(file_url(&dir.path().join("missing.txt")));
+        urls.append(file_url(&second));
+
+        let urls = QStringList::from(&urls);
+        assert_eq!(dropped_paths(&urls), [first, second]);
     }
 
     #[test]

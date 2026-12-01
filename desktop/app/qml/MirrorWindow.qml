@@ -516,28 +516,6 @@ Window {
                      inside: x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height }
         }
 
-        DropArea {
-            id: mirrorDropArea
-            anchors.fill: parent
-            enabled: win.phase === "showing"
-            onEntered: (drag) => {
-                Mirror.syncClipboardOnFocus(win.mirrorKey)
-            }
-            onDropped: (drop) => {
-                const urls = []
-                if (drop.urls) {
-                    for (let i = 0; i < drop.urls.length; i++) {
-                        urls.push(drop.urls[i].toString())
-                    }
-                }
-                if (urls.length > 0) {
-                    Mirror.syncClipboardOnFocus(win.mirrorKey)
-                    Mirror.dropFiles(urls)
-                }
-                drop.acceptProposedAction()
-            }
-        }
-
         HoverHandler {
             id: videoHover
             onHoveredChanged: {
@@ -1542,10 +1520,45 @@ Window {
         }
     }
 
+    DropArea {
+        id: mirrorDropArea
+        anchors.fill: parent
+        enabled: win.phase === "showing" && win.info.online === true
+
+        function localUrls(drag) {
+            return drag.hasUrls && (drag.supportedActions & Qt.CopyAction)
+                ? drag.urls.map(url => url.toString()).filter(url => /^file:\/\//i.test(url))
+                : []
+        }
+
+        onEntered: (drag) => {
+            if (localUrls(drag).length > 0)
+                drag.accept(Qt.CopyAction)
+            else
+                drag.accepted = false
+        }
+        onPositionChanged: (drag) => drag.accept(Qt.CopyAction)
+        onDropped: (drop) => {
+            const urls = localUrls(drop)
+            if (enabled && urls.length > 0 && Mirror.dropFiles(win.mirrorKey, urls))
+                drop.accept(Qt.CopyAction)
+            else
+                drop.accepted = false
+        }
+    }
+
+    Rectangle {
+        anchors.fill: video
+        visible: mirrorDropArea.enabled && mirrorDropArea.containsDrag
+        color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.10)
+        border.width: 2
+        border.color: Theme.primary
+    }
+
     // Brief confirmation pill for screenshots, recordings, file drops, and power toggles.
     Rectangle {
         id: noticePill
-        readonly property string pillText: mirrorDropArea.containsDrag
+        readonly property string pillText: mirrorDropArea.enabled && mirrorDropArea.containsDrag
             ? qsTr("Release to send files to %1").arg(win.deviceName.length > 0 ? win.deviceName : qsTr("phone"))
             : (win.localNotice || win.info.notice || "")
         anchors.horizontalCenter: video.horizontalCenter
