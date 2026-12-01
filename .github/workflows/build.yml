@@ -13,6 +13,11 @@ on:
         description: "The version to build: 1.2.3, a nightly's 1.2.3-nightly.N, or a canary's 1.2.3-nightly.N+canary.<commit>"
         required: true
         type: string
+      ref:
+        description: "The commit to build; the one that started the workflow when empty"
+        required: false
+        type: string
+        default: ""
     secrets:
       ANDROID_KEYSTORE:
         required: true
@@ -33,6 +38,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set the version
         shell: bash
         run: bash .github/scripts/set-version.sh "$VERSION"
@@ -91,6 +98,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set the version
         shell: bash
         run: bash .github/scripts/set-version.sh "$VERSION"
@@ -141,6 +150,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set the version
         run: bash .github/scripts/set-version.sh "$VERSION"
       - name: Install the pinned Rust toolchain
@@ -301,6 +312,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set the version
         run: bash .github/scripts/set-version.sh "$VERSION"
       - name: Install the pinned Rust toolchain and the Android targets
@@ -365,6 +378,8 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set the version
         run: bash .github/scripts/set-version.sh "$VERSION"
       - name: Install the pinned Rust toolchain

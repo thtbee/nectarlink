@@ -37,9 +37,9 @@ jobs:
     permissions:
       contents: read
       actions: read  # which CI runs passed, and what they built
-    # After CI on a push to main, only when it passed.
+    # After CI on a push to main, only when it passed; by hand, from main.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     outputs:
@@ -136,6 +136,8 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       version: ${{ needs.plan.outputs.version }}
+      # The commit the plan checked and named, not a newer one main has since.
+      ref: ${{ needs.plan.outputs.commit }}
     secrets:
       ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
