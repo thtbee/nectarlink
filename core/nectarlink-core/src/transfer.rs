@@ -261,6 +261,15 @@ pub fn safe_file_name(name: &str) -> String {
     if is_valid_file_name(&clean) { clean } else { "file".into() }
 }
 
+/// Taken by everything that saves into the user's folders (transfers,
+/// LocalSend, Continuity Camera, agents' copies) while it picks a free name
+/// and puts its file there. One at a time: two saving `photo.jpg` together
+/// would both find the same name free, and the second would replace the first.
+pub(crate) fn saving() -> std::sync::MutexGuard<'static, ()> {
+    static SAVING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    SAVING.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// `dir/name`, or `dir/name (2).ext` and so on if that's taken.
 pub(crate) fn unique_path(dir: &Path, name: &str) -> PathBuf {
     let first = dir.join(name);
@@ -2342,10 +2351,7 @@ async fn store(
 /// files: the sender hears it failed, and a retry resumes instead of leaving
 /// a second copy of each.
 fn save_files(target: &Path, entries: &[FileEntry], parts: Vec<PathBuf>) -> std::io::Result<Vec<PathBuf>> {
-    // One at a time: two transfers saving `photo.jpg` together would both
-    // find the same free name, and the second would replace the first.
-    static SAVING: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    let _saving = SAVING.lock().unwrap_or_else(|e| e.into_inner());
+    let _saving = saving();
     std::fs::create_dir_all(target)?;
     // A sent folder lands under a name of its own: `Trip`, or
     // `Trip (2)` when there already is one.
