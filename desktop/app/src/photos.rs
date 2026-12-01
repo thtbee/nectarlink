@@ -104,14 +104,16 @@ pub fn on_event(event: &NodeEvent) {
                 reload();
             }
         }
-        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } }
-            if Some(*device) == page_device =>
-        {
-            gallery_state(|s| {
-                s.status = Status::Offline;
-                s.loading_older = false;
-            });
-            gallery_changed();
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } => {
+            if crate::settings::clear_photo_thumbnails_on_disconnect() {
+                clear_device_cache(*device);
+            } else if Some(*device) == page_device {
+                gallery_state(|s| {
+                    s.status = Status::Offline;
+                    s.loading_older = false;
+                });
+                gallery_changed();
+            }
         }
         NodeEvent::Capabilities(matrix) if Some(matrix.device) == page_device => {
             match matrix.state("files.recent_photos") {
@@ -203,7 +205,7 @@ fn save_preview(device: DeviceId, photo: &Photo) -> Option<PathBuf> {
         return None;
     }
     let dir = crate::notifications::images_dir();
-    let path = dir.join(format!("photo-{:016x}.jpg", fingerprint(&format!("{device} {}", photo.id))));
+    let path = dir.join(format!("photo-{device}-{:016x}.jpg", fingerprint(&photo.id)));
     let written = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&path, &photo.thumb));
     match written {
         Ok(()) => Some(path),
@@ -777,12 +779,14 @@ pub fn prune_cache() {
     }
 }
 
-/// Immediately deletes all cached photo thumbnails and viewer files on disk
-/// and resets in-memory thumbnail state.
-pub fn clear_cache() {
-    let _ = std::fs::remove_dir_all(photos_cache_root());
-    let _ = std::fs::remove_dir_all(photos_drag_dir());
-    if let Ok(entries) = std::fs::read_dir(crate::notifications::images_dir()) {
+/// Deletes all cached photo thumbnails, drag staging files, and toast previews
+/// under `data_dir` on disk (used both by [`clear_cache`] and at startup before
+/// `core_host::start` runs).
+pub fn clear_cache_at(data_dir: &Path) {
+    let cache = data_dir.join("cache");
+    let _ = std::fs::remove_dir_all(cache.join("photos-thumbs"));
+    let _ = std::fs::remove_dir_all(cache.join("photos").join("drag"));
+    if let Ok(entries) = std::fs::read_dir(cache.join("images")) {
         for entry in entries.flatten() {
             let path = entry.path();
             if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("photo-")) {
@@ -790,6 +794,12 @@ pub fn clear_cache() {
             }
         }
     }
+}
+
+/// Immediately deletes all cached photo thumbnails and viewer files on disk
+/// and resets in-memory thumbnail state.
+pub fn clear_cache() {
+    clear_cache_at(&core_host::host().data_dir);
     gallery_state(|s| {
         s.generation = s.generation.wrapping_add(1);
         s.thumbs.clear();
@@ -799,6 +809,96 @@ pub fn clear_cache() {
         s.wanted_album_thumbs.clear();
     });
     gallery_changed();
+}
+
+fn reset_gallery_for_offline(s: &mut GalleryState, device: DeviceId) -> bool {
+    if s.device != Some(device) {
+        return false;
+    }
+    s.status = Status::Offline;
+    s.albums.clear();
+    s.items.clear();
+    s.more = false;
+    s.loading_older = false;
+    s.thumbs.clear();
+    s.failed_thumbs.clear();
+    s.full_files.clear();
+    s.wanted_thumbs.clear();
+    s.wanted_album_thumbs.clear();
+    s.saving = false;
+    s.busy_item = None;
+    s.generation = s.generation.wrapping_add(1);
+    true
+}
+
+fn clear_device_disk_cache_at(
+    cache_root: &Path,
+    images_dir: &Path,
+    drag_dir: Option<&Path>,
+    device: DeviceId,
+) {
+    let _ = std::fs::remove_dir_all(cache_root.join(device.to_string()));
+    if let Some(drag_dir) = drag_dir {
+        let _ = std::fs::remove_dir_all(drag_dir);
+    }
+    let prefix = format!("photo-{device}-");
+    if let Ok(entries) = std::fs::read_dir(images_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(&prefix)) {
+                let _ = std::fs::remove_file(path);
+            }
+        }
+    }
+}
+
+/// Immediately clears cached thumbnails and preview files for a single device
+/// and empties the active gallery if that device is open (#802).
+pub fn clear_device_cache(device: DeviceId) {
+    if gallery_state(|s| reset_gallery_for_offline(s, device)) {
+        gallery_changed();
+    }
+    let cache_root = photos_cache_root();
+    let images_dir = crate::notifications::images_dir();
+    let drag_dir = photos_drag_dir();
+    let any_online =
+        core_host::host().hub.read(|s| s.devices.iter().any(|d| matches!(d.link, LinkState::Online { .. })));
+    let _ = std::thread::Builder::new().name("photos-clear-device".into()).spawn(move || {
+        clear_device_disk_cache_at(
+            &cache_root,
+            &images_dir,
+            (!any_online).then_some(drag_dir.as_path()),
+            device,
+        );
+        core_host::host().hub.changed(Changes::DATA_RETENTION);
+    });
+}
+
+/// Clears cached thumbnails for all paired devices that are currently offline (#802).
+pub fn clear_offline_devices_cache() {
+    let (offline, any_online): (Vec<DeviceId>, bool) = core_host::host().hub.read(|s| {
+        let offline =
+            s.devices.iter().filter(|d| matches!(d.link, LinkState::Offline { .. })).map(|d| d.id).collect();
+        let any_online = s.devices.iter().any(|d| matches!(d.link, LinkState::Online { .. }));
+        (offline, any_online)
+    });
+    if offline.is_empty() {
+        return;
+    }
+    let reset = gallery_state(|s| offline.iter().any(|&device| reset_gallery_for_offline(s, device)));
+    if reset {
+        gallery_changed();
+    }
+    let cache_root = photos_cache_root();
+    let images_dir = crate::notifications::images_dir();
+    let drag_dir = photos_drag_dir();
+    let _ = std::thread::Builder::new().name("photos-clear-offline".into()).spawn(move || {
+        for (idx, device) in offline.into_iter().enumerate() {
+            let clear_drag = (!any_online && idx == 0).then_some(drag_dir.as_path());
+            clear_device_disk_cache_at(&cache_root, &images_dir, clear_drag, device);
+        }
+        core_host::host().hub.changed(Changes::DATA_RETENTION);
+    });
 }
 
 /// Returns `(file_count, total_bytes)` for cached photo thumbnails and previews.
@@ -1400,7 +1500,22 @@ fn pump_thumbs(device: DeviceId, generation: u64) {
     });
 }
 
+fn should_skip_disk_thumb_write(clear_on_disconnect: bool, is_offline: bool) -> bool {
+    clear_on_disconnect && is_offline
+}
+
 fn save_thumb_batch(device: DeviceId, generation: u64, requested: &[String], thumbs: Vec<PhotoThumb>) {
+    let is_offline = core_host::try_host().is_some_and(|host| {
+        host.hub.read(|s| {
+            s.devices
+                .iter()
+                .find(|d| d.id == device)
+                .is_none_or(|d| matches!(d.link, LinkState::Offline { .. }))
+        })
+    });
+    if should_skip_disk_thumb_write(crate::settings::clear_photo_thumbnails_on_disconnect(), is_offline) {
+        return;
+    }
     let dir = thumbs_dir(device);
     let _ = std::fs::create_dir_all(&dir);
     let mut saved = HashMap::new();
@@ -2427,6 +2542,96 @@ mod tests {
         assert_eq!(prepare_open("video:1"), OpenAction::Cached(cached));
 
         state(|s| *s = State::default());
+        gallery_state(|s| *s = GalleryState::default());
+    }
+
+    #[test]
+    fn clear_device_cache_removes_only_target_device_and_resets_gallery() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let dev_a = DeviceId([7u8; 32]);
+        let dev_b = DeviceId([8u8; 32]);
+
+        let tmp = tempfile::tempdir().unwrap();
+        let cache_root = tmp.path().join("photos-thumbs");
+        let images_dir = tmp.path().join("images");
+        let drag_dir = tmp.path().join("drag");
+        std::fs::create_dir_all(cache_root.join(dev_a.to_string())).unwrap();
+        std::fs::create_dir_all(cache_root.join(dev_b.to_string())).unwrap();
+        std::fs::create_dir_all(&images_dir).unwrap();
+        std::fs::create_dir_all(&drag_dir).unwrap();
+
+        std::fs::write(cache_root.join(dev_a.to_string()).join("thumb-1.jpg"), b"a").unwrap();
+        std::fs::write(cache_root.join(dev_b.to_string()).join("thumb-2.jpg"), b"b").unwrap();
+        let preview_a = images_dir.join(format!("photo-{dev_a}-0001.jpg"));
+        let preview_b = images_dir.join(format!("photo-{dev_b}-0002.jpg"));
+        std::fs::write(&preview_a, b"pa").unwrap();
+        std::fs::write(&preview_b, b"pb").unwrap();
+        std::fs::write(drag_dir.join("staged.jpg"), b"d").unwrap();
+
+        gallery_state(|s| {
+            *s = GalleryState {
+                device: Some(dev_a),
+                status: Status::Ready,
+                items: vec![photo(1)],
+                albums: vec![PhotoAlbum { id: "cam".into(), name: "Camera".into(), count: 1, cover: None }],
+                thumbs: HashMap::from([("media:1".into(), PathBuf::from("thumb-1.jpg"))]),
+                more: true,
+                generation: 4,
+                ..GalleryState::default()
+            };
+        });
+
+        assert!(gallery_state(|s| reset_gallery_for_offline(s, dev_a)));
+        assert!(gallery_state(|s| !reset_gallery_for_offline(s, dev_b)));
+        gallery_state(|s| {
+            assert_eq!(s.device, Some(dev_a));
+            assert_eq!(s.status, Status::Offline);
+            assert!(s.items.is_empty());
+            assert!(s.albums.is_empty());
+            assert!(s.thumbs.is_empty());
+            assert!(!s.more);
+            assert_eq!(s.generation, 5);
+        });
+
+        // While another device remains online, drag staging must stay untouched.
+        clear_device_disk_cache_at(&cache_root, &images_dir, None, dev_a);
+        assert!(!cache_root.join(dev_a.to_string()).exists());
+        assert!(cache_root.join(dev_b.to_string()).join("thumb-2.jpg").exists());
+        assert!(!preview_a.exists());
+        assert!(preview_b.exists());
+        assert!(drag_dir.join("staged.jpg").exists());
+
+        // When no device remains online, drag staging is cleared too.
+        clear_device_disk_cache_at(&cache_root, &images_dir, Some(&drag_dir), dev_b);
+        assert!(!drag_dir.exists());
+
+        // Generation changes alone must keep writing thumbnails to disk unless
+        // clear-on-disconnect is on AND the device is offline.
+        assert!(!should_skip_disk_thumb_write(false, false));
+        assert!(!should_skip_disk_thumb_write(false, true));
+        assert!(!should_skip_disk_thumb_write(true, false));
+        assert!(should_skip_disk_thumb_write(true, true));
+
+        // Startup cleanup clears leftover caches under data_dir before core_host starts.
+        let startup_data = tmp.path().join("startup");
+        std::fs::create_dir_all(startup_data.join("cache").join("photos-thumbs").join(dev_a.to_string()))
+            .unwrap();
+        std::fs::create_dir_all(startup_data.join("cache").join("photos").join("drag")).unwrap();
+        std::fs::create_dir_all(startup_data.join("cache").join("images")).unwrap();
+        std::fs::write(
+            startup_data.join("cache").join("photos-thumbs").join(dev_a.to_string()).join("thumb-9.jpg"),
+            b"t",
+        )
+        .unwrap();
+        std::fs::write(startup_data.join("cache").join("photos").join("drag").join("x.jpg"), b"d").unwrap();
+        std::fs::write(startup_data.join("cache").join("images").join("photo-stale.jpg"), b"p").unwrap();
+        std::fs::write(startup_data.join("cache").join("images").join("app-icon.png"), b"a").unwrap();
+        clear_cache_at(&startup_data);
+        assert!(!startup_data.join("cache").join("photos-thumbs").exists());
+        assert!(!startup_data.join("cache").join("photos").join("drag").exists());
+        assert!(!startup_data.join("cache").join("images").join("photo-stale.jpg").exists());
+        assert!(startup_data.join("cache").join("images").join("app-icon.png").exists());
+
         gallery_state(|s| *s = GalleryState::default());
     }
 }

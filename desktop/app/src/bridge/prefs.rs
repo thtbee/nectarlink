@@ -260,6 +260,8 @@ pub mod qobject {
         #[qproperty(bool, hide_from_screen_capture_supported)]
         /// Exclude NectarLink windows, mirrored screens, and popups from screen sharing and screenshots.
         #[qproperty(bool, hide_from_screen_capture)]
+        /// Remove cached photo thumbnails and viewer previews as soon as a phone disconnects.
+        #[qproperty(bool, clear_photo_thumbnails_on_disconnect)]
         type Preferences = super::PreferencesRust;
 
         /// Resets the setup walkthrough to step 0 and opens it again.
@@ -593,6 +595,7 @@ pub struct PreferencesRust {
     window_maximized: bool,
     hide_from_screen_capture_supported: bool,
     hide_from_screen_capture: bool,
+    clear_photo_thumbnails_on_disconnect: bool,
     /// What the user chose (`start_with_windows` shows the default until then).
     start_choice: Option<bool>,
     /// Custom recordings folder if chosen (`None` means default).
@@ -749,6 +752,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
             crate::bridge::native::ffi::hide_from_screen_capture_supported(),
         );
         self.as_mut().set_hide_from_screen_capture(settings.hide_from_screen_capture);
+        self.as_mut().set_clear_photo_thumbnails_on_disconnect(settings.clear_photo_thumbnails_on_disconnect);
         crate::win::tray::update_hotkeys(
             &settings.continuity_photo_hotkey,
             &settings.continuity_scan_hotkey,
@@ -1216,6 +1220,17 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_hide_from_screen_capture_changed(|p| {
                 crate::bridge::native::ffi::set_hide_from_screen_capture(p.hide_from_screen_capture);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_clear_photo_thumbnails_on_disconnect_changed(|p| {
+                crate::settings::set_clear_photo_thumbnails_on_disconnect(
+                    p.clear_photo_thumbnails_on_disconnect,
+                );
+                if p.clear_photo_thumbnails_on_disconnect {
+                    crate::photos::clear_offline_devices_cache();
+                }
                 p.save();
             })
             .release();
@@ -1821,6 +1836,7 @@ impl qobject::Preferences {
             window_maximized: win_max,
             hide_from_screen_capture: p.hide_from_screen_capture,
             ring_sound: p.ring_sound.clone(),
+            clear_photo_thumbnails_on_disconnect: p.clear_photo_thumbnails_on_disconnect,
         }
     }
 
