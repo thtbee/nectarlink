@@ -15,6 +15,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Phone as Speaker on Windows no longer loops or doubles audio when virtual audio mixers run
+  alongside Phone Sound on PC.** Active playback sessions on other Windows audio outputs
+  (including virtual mixers like FxSound or Voicemeeter, as well as an app playing to both the
+  default and another output at once, or routed to another output such as a headset while both
+  options are on) are aligned by capture timestamp and subtracted from the loopback stream
+  ([#281](https://github.com/thtbee/nectarlink/issues/281)).
 - **Files over 10 GB send from the PC.** A single file bigger than 10 GB was refused with
   "Queue is full", although NectarLink reads a file sent from the PC from where it is and keeps
   no copy. Only the copies it keeps while they wait (files shared from the phone, clipboard
