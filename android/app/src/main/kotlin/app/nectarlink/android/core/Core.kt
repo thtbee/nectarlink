@@ -176,7 +176,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 true
             }
         },
-        appWindows = AppWindows(this.context, scope, open = { pc -> mirrorOpen(pc) }, nameOf = { pc -> _state.value.nameOf(pc).orEmpty() }),
+        appWindows = AppWindows(
+            this.context,
+            scope,
+            open = { pc -> mirrorOpen(pc) },
+            ended = { pc, session, reason -> node?.mirrorEnd(pc, session, reason) },
+            nameOf = { pc -> _state.value.nameOf(pc).orEmpty() },
+        ),
         nameOf = { pc -> _state.value.nameOf(pc).orEmpty() },
         onKeyboardFromPc = { pc, on -> setKeyboardFromPc(pc, on) },
     )

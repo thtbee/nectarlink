@@ -7715,6 +7715,11 @@ Nó cần gì
         <source>Open</source>
         <translation>Mở</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="441"/>
+        <source>The phone couldn&apos;t start the app: %1</source>
+        <translation>Điện thoại không mở được ứng dụng: %1</translation>
+    </message>
 </context>
 <context>
     <name>MediaFlyoutWindow</name>

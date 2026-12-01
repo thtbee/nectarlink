@@ -208,6 +208,14 @@ pub enum NodeEvent {
         session: u32,
         code: String,
     },
+    /// A phone ended a mirroring shown here and said why (`mirror.stop`'s
+    /// `reason`): an app window's app couldn't start. `Mirroring` with `on:
+    /// false` follows.
+    MirrorEnded {
+        device: DeviceId,
+        session: u32,
+        reason: String,
+    },
     /// A phone's messages changed: in `thread`, or anywhere when `None`.
     SmsChanged {
         device: DeviceId,

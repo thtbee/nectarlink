@@ -291,6 +291,8 @@ struct State {
     keyboard_device: Option<DeviceId>,
     /// Short transient feedback notices per mirror window: `(text, shown_until, token)`.
     notices: HashMap<Window, (String, Instant, u64)>,
+    /// Why the phone ended a window (`NodeEvent::MirrorEnded`), shown once it ends.
+    end_reasons: HashMap<Window, String>,
     apps: HashMap<DeviceId, Apps>,
     saved: SavedWindows,
 }
@@ -344,6 +346,7 @@ impl Default for State {
             screen_off: HashSet::new(),
             keyboard_device: None,
             notices: HashMap::new(),
+            end_reasons: HashMap::new(),
             apps: HashMap::new(),
             saved: SavedWindows::load(),
         }
@@ -1636,6 +1639,25 @@ pub fn stop(window: Window) {
     });
 }
 
+/// A phone's reason for ending a window, as one plain line: `am start`'s own
+/// words, which can run over several lines and must never read as markup.
+fn end_reason(reason: &str) -> String {
+    let line: String = reason
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .filter(|c| !c.is_control() && *c != '<' && *c != '>')
+        .collect();
+    match line.char_indices().nth(END_REASON_CHARS) {
+        Some((cut, _)) => format!("{}…", line[..cut].trim_end()),
+        None => line,
+    }
+}
+
+/// The longest reason shown, in characters.
+const END_REASON_CHARS: usize = 160;
+
 pub fn on_event(event: &NodeEvent) {
     match event {
         NodeEvent::MirrorNotice { device, session, code } => {
@@ -1651,8 +1673,14 @@ pub fn on_event(event: &NodeEvent) {
                 );
             }
         }
+        NodeEvent::MirrorEnded { device, session, reason } => {
+            let window = Window { device: *device, session: *session };
+            let reason = tr!("Mirror", "The phone couldn't start the app: %1", end_reason(reason));
+            state(|s| s.end_reasons.insert(window, reason));
+        }
         NodeEvent::Mirroring { device, session, on: true } => {
             let window = Window { device: *device, session: *session };
+            state(|s| s.end_reasons.remove(&window));
             set_phase(window, Phase::Showing);
             if *session != MIRROR_SCREEN {
                 follow_app_windows(*device);
@@ -1709,8 +1737,9 @@ pub fn on_event(event: &NodeEvent) {
                 request(window, MirrorStart { stay_awake, screen_off, ..with_frame_rate(OPTIONS, relayed) });
                 return;
             }
+            let reason = state(|s| s.end_reasons.remove(&window));
             if phase(&window).is_some() {
-                set_phase(window, Phase::Ended(None));
+                set_phase(window, Phase::Ended(reason));
             }
             state(|s| {
                 if !s.mirroring(device) {
@@ -3232,6 +3261,23 @@ mod adaptive {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_phones_end_reason_shows_as_one_plain_line() {
+        use super::{END_REASON_CHARS, end_reason};
+        assert_eq!(
+            end_reason(
+                "Starting: Intent { cmp=a/.B }
+Error type 3
+	Error: Activity class {a/.B} does not exist."
+            ),
+            "Starting: Intent { cmp=a/.B } Error type 3 Error: Activity class {a/.B} does not exist."
+        );
+        assert_eq!(end_reason("<b>bold</b>"), "bbold/b");
+        let long = end_reason(&"é".repeat(400));
+        assert_eq!(long.chars().count(), END_REASON_CHARS + 1);
+        assert!(long.ends_with('…'));
+    }
+
     #[test]
     fn only_controllers_count_as_gamepads() {
         use super::{BTN_GAMEPAD, has_key};

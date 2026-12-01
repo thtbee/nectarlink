@@ -625,6 +625,7 @@ impl AppState {
             | NodeEvent::SmsChanged { .. }
             | NodeEvent::Mirroring { .. }
             | NodeEvent::MirrorNotice { .. }
+            | NodeEvent::MirrorEnded { .. }
             | NodeEvent::WakeInfoChanged { .. }
             | NodeEvent::DeckLayout { .. }
             | NodeEvent::DeckState { .. }

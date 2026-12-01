@@ -3414,6 +3414,34 @@ async fn phone_apps_open_in_windows_of_their_own() {
         matches!(e, NodeEvent::Mirroring { session: 8, on: false, .. }).then_some(())
     })
     .await;
+
+    // The app couldn't start: the phone says why, and the PC hears it before
+    // the window ends (#760).
+    with_timeout("start a third", pc.node.mirror_start(phone_id, app(9))).await.unwrap();
+    let stream = Arc::new(with_timeout("open a third", phone.node.mirror_open(pc_id)).await.unwrap());
+    let config = nectarlink_core::MirrorConfig { codec: "h264".into(), width: 720, height: 1280, session: 9 };
+    let sender = stream.clone();
+    tokio::task::spawn_blocking(move || sender.send(PacketKind::Config, 0, config.to_cbor())).await.unwrap();
+    wait_for(&mut pc, "showing 9", |e| {
+        matches!(e, NodeEvent::Mirroring { session: 9, on: true, .. }).then_some(())
+    })
+    .await;
+    let why = format!("  Error: Activity class does not exist. {}", "x".repeat(400));
+    with_timeout("end with a reason", phone.node.mirror_end(pc_id, 9, Some(why))).await;
+    stream.close();
+    let mut reason = None;
+    wait_for(&mut pc, "ended 9", |e| match e {
+        NodeEvent::MirrorEnded { session: 9, reason: r, .. } => {
+            reason = Some(r.clone());
+            None
+        }
+        NodeEvent::Mirroring { session: 9, on: false, .. } => Some(()),
+        _ => None,
+    })
+    .await;
+    let reason = reason.expect("the reason comes first");
+    assert!(reason.starts_with("Error: Activity class does not exist."), "{reason}");
+    assert_eq!(reason.len(), 300, "cut to what mirror.stop carries");
 }
 
 #[tokio::test(flavor = "multi_thread")]

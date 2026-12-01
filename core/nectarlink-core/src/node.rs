@@ -3060,7 +3060,7 @@ impl Node {
             if let Some(session) = self.shared.session(&peer) {
                 self.shared.runtime.spawn(async move {
                     for s in sessions_to_stop {
-                        let _ = crate::mirror::stop(&session, s).await;
+                        let _ = crate::mirror::stop(&session, s, None).await;
                     }
                 });
             }
@@ -3742,9 +3742,17 @@ impl Node {
     /// Stops showing a phone's screen or app window (`mirroring`), and
     /// tells the phone.
     pub async fn mirror_stop(&self, peer: DeviceId, mirroring: u32) {
+        self.mirror_end(peer, mirroring, None).await;
+    }
+
+    /// [`mirror_stop`](Self::mirror_stop), saying why it ended (a phone's
+    /// app window whose app couldn't start), for the PC to show its user.
+    /// A reason over 300 bytes is cut short.
+    pub async fn mirror_end(&self, peer: DeviceId, mirroring: u32, reason: Option<String>) {
+        let reason = reason.map(|r| crate::mirror::cap_reason(&r)).filter(|r| !r.is_empty());
         self.shared.stop_showing(&peer, mirroring);
         if let Ok(session) = self.connected(&peer) {
-            let _ = crate::mirror::stop(&session, mirroring).await;
+            let _ = crate::mirror::stop(&session, mirroring, reason).await;
         }
     }
 

@@ -22,6 +22,8 @@ import java.io.OutputStream
  * Packets written to [out] use `u32 length | u8 kind | u64 time_us | data`.
  * Kind 0 carries four u32 fields: width, height, display ID, and codec ID
  * (1: H.264, 2: H.265, 3: AV1). Kinds 1 and 2 carry frames and keyframes.
+ * Kind 3, last if at all, says in UTF-8 why the window ended: the app
+ * couldn't start (`am start`'s error), for the PC to show (#760).
  */
 @SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
 class AppDisplay(
@@ -41,6 +43,10 @@ class AppDisplay(
     )
 
     @Volatile private var running = true
+    /** What `am start` said went wrong, if it did. */
+    @Volatile private var launchError: String? = null
+    /** Why the window ended, written last ([KIND_END]). */
+    @Volatile private var endReason: String? = null
     @Volatile private var nextSize: Triple<Int, Int, Int>? = null
     /** The display's size and density now, to turn it with its app. */
     @Volatile private var size = Triple(width, height, dpi)
@@ -117,6 +123,12 @@ class AppDisplay(
                 curDpi = newDpi
                 size = Triple(curW, curH, curDpi)
                 writeConfig(data, curW, curH, displayId, next.codecName)
+            }
+            endReason?.let { reason ->
+                runCatching {
+                    write(data, KIND_END, 0, reason.toByteArray(Charsets.UTF_8))
+                    data.flush()
+                }
             }
         } finally {
             forceDensity(fullScreen, displayId, null)
@@ -424,6 +436,7 @@ class AppDisplay(
         if (said.contains("Error", ignoreCase = true) || said.contains("Warning", ignoreCase = true)) {
             System.err.println("launching $pkg: ${said.trim().lines().joinToString(" | ")}")
         }
+        launchError = launchFailure(said)
     }
 
     /** `pkg/.Activity` for the package's launcher activity, or null. */
@@ -506,6 +519,8 @@ class AppDisplay(
                         emptyCount++
                         if (emptyCount >= 2) {
                             System.err.println("the app on display $display closed")
+                            // Never there at all: why it didn't start, when Android said.
+                            if (!seen) endReason = launchError
                             running = false
                             break
                         }
@@ -545,6 +560,25 @@ class AppDisplay(
         const val KIND_CONFIG = 0
         const val KIND_FRAME = 1
         const val KIND_KEYFRAME = 2
+        const val KIND_END = 3
+
+        /** The longest end reason sent, in characters (the PC takes 300 bytes). */
+        private const val MAX_REASON_CHARS = 200
+
+        /**
+         * What went wrong in `am start`'s output ([said]), or null when it
+         * started: its error and exception lines (`Error: Activity class
+         * {...} does not exist.`, `java.lang.SecurityException: ...`), not
+         * its warnings (`Warning: Activity not started, its current task has
+         * been brought to the front` is a start).
+         */
+        internal fun launchFailure(said: String): String? {
+            val lines = said.lines().map { it.trim() }.filter { line ->
+                line.startsWith("Error", ignoreCase = true) || line.contains("Exception")
+            }
+            if (lines.isEmpty()) return null
+            return lines.distinct().joinToString(" ").take(MAX_REASON_CHARS)
+        }
         const val CODEC_ID_H264 = 1
         const val CODEC_ID_H265 = 2
         const val CODEC_ID_AV1 = 3

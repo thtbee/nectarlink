@@ -802,6 +802,10 @@ Brazilian Portuguese and Indonesian.
 
 ### Fixed
 
+- **An app window that can't open says why.** When the phone couldn't start the app, its
+  window only said the app closed. The phone now passes on what Android said went wrong (for
+  example that the app's main screen doesn't exist), and the window on the PC shows it. Thanks to [@mdziczkowski](https://github.com/mdziczkowski)
+  ([#760](https://github.com/thtbee/nectarlink/issues/760)).
 - **Wireless debugging's pairing code can be typed in the app too.** On some tablets, like a
   Xiaomi Pad 5 on MIUI 13, the notification's **Enter code** showed no field to type in, so
   Elevated couldn't be set up over Wi-Fi. The notification now also has **Type in app**, and

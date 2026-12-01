@@ -2703,6 +2703,7 @@ impl Event {
             | NodeEvent::PcMirrorRequested { .. }
             // Shown on PCs only.
             | NodeEvent::MirrorNotice { .. }
+            | NodeEvent::MirrorEnded { .. }
             // A phone's microphone arrives on PCs only.
             | NodeEvent::Mic { .. } => return None,
             NodeEvent::RemoteInputRequested { device } => {
@@ -5077,6 +5078,19 @@ impl NectarlinkNode {
         let node = self.node.clone();
         self.run(async move {
             node.mirror_stop(id, session).await;
+            Ok(())
+        })
+        .await
+    }
+
+    /// Tells a paired PC that an app window (`session`) ended, and why when
+    /// it's worth showing there (`mirror.stop` with `reason`: its app
+    /// couldn't start). Over 300 bytes is cut short.
+    pub async fn mirror_end(&self, pc_id: String, session: u32, reason: Option<String>) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.mirror_end(id, session, reason).await;
             Ok(())
         })
         .await
