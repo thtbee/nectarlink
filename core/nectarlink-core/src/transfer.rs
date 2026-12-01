@@ -1888,7 +1888,9 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
     // sender reads Busy as "not enough space" (TransferFailure::NoSpace).
     let to_come = offer.total_size().saturating_sub(have.iter().sum());
     let fits = |at: &Path| free_space(at).is_none_or(|free| free >= to_come.saturating_add(SPACE_MARGIN));
-    if !fits(&dir) || !fits(&shared.downloads_dir) {
+    // Read once: the files go where they started even if the folder changes meanwhile.
+    let save_to = shared.downloads_dir();
+    if !fits(&dir) || !fits(&save_to) {
         tracing::warn!(bytes = to_come, "not enough space for incoming files");
         return refuse(&mut send, ErrorCode::Busy, "not enough space").await;
     }
@@ -1939,7 +1941,7 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
             let _ = send.reset(VarInt::from_u32(files::PAUSED));
             TransferState::Paused
         }
-        Ok(()) => match store(&shared, &offer, &part, &dir).await {
+        Ok(()) => match store(save_to, &offer, &part, &dir).await {
             Ok(saved) => {
                 let _ = write_frame(&mut send, &Envelope::empty(files::DONE).to_cbor()).await;
                 let _ = send.finish();
@@ -2304,12 +2306,11 @@ async fn receive_bytes(
 
 /// Moves complete files where the user finds them; returns their paths.
 async fn store(
-    shared: &Shared,
+    target: PathBuf,
     offer: &FilesOffer,
     part: &impl Fn(usize) -> PathBuf,
     dir: &Path,
 ) -> std::io::Result<Vec<PathBuf>> {
-    let target = shared.downloads_dir.clone();
     let entries = offer.files.clone();
     let parts: Vec<PathBuf> = (0..entries.len()).map(part).collect();
     let dir = dir.to_owned();

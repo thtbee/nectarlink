@@ -458,6 +458,18 @@ pub fn remove(_installed: &Path, mut on_event: impl FnMut(Event)) -> Outcome {
     Outcome::Done
 }
 
+/// Where this PC's received files are, as the user knows it: the folder
+/// chosen in Settings, else `Downloads\Nectarlink`. Read before the
+/// settings go, for the uninstaller's words.
+pub fn received_folder_label() -> String {
+    let chosen = user_data_dir().and_then(|data| crate::settings::Settings::load(&data).received_folder);
+    match chosen.filter(|dir| !dir.as_os_str().is_empty()) {
+        Some(dir) => crate::core_host::folder_label(&dir),
+        None if cfg!(windows) => "Downloads\\Nectarlink".into(),
+        None => "Downloads/Nectarlink".into(),
+    }
+}
+
 pub fn remove_user_data() {
     let Some(data) = user_data_dir() else { return };
     if let Err(e) = std::fs::remove_dir_all(&data)

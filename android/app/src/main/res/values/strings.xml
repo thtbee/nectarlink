@@ -1638,6 +1638,9 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Screen %1$d</string>
     <string name="pc_mirror_screen_desc">Showing screen %1$d of %2$d. Tap for the next one.</string>
+    <string name="pc_mirror_screen_of">Screen %1$d of %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Swipe with three fingers to switch screens</string>
+    <string name="pc_mirror_resolution" translatable="false">%1$d × %2$d</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Community</string>
     <string name="community_discord_title">Discord</string>
@@ -1738,6 +1741,13 @@
     <string name="chat_action_remove">Remove from chat</string>
     <string name="chat_file_missing">Not on this device</string>
     <string name="chat_file_options">File options</string>
+    <string name="chat_view_picture">View picture</string>
+    <string name="chat_play_video">Play video</string>
+    <string name="chat_viewer_position">%1$d of %2$d</string>
+    <string name="chat_viewer_from">From %1$s</string>
+    <string name="chat_action_open_with">Open with</string>
+    <string name="chat_viewer_cant_show">This picture can\'t be shown here. Open with shows it in another app.</string>
+    <string name="chat_video_cant_play">This video can\'t be played here. Open with plays it in another app.</string>
     <string name="timeline_filter_notes">Notes</string>
     <string name="links_device_toggle">Open its links here</string>
     <string name="links_device_toggle_hint">Links sent from %1$s open in this phone\'s browser.</string>

@@ -8,6 +8,20 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Swipe between the PC's screens on the phone.** In the PC screen view, swipe sideways with
+  three fingers to go to the PC's next or previous screen. The picture follows your fingers, the
+  next screen slides in beside it, and a small bar at the top shows which screen you're on. One
+  finger still points and two fingers still scroll, zoom and right-click; a quick tap with three
+  fingers no longer right-clicks. The **Screen** button works as before, and in touchpad mode
+  three fingers stay with Windows. Thanks to [@vladikchi](https://github.com/vladikchi) for the idea.
+- **Pictures and videos open inside the chat.** Tap or click a picture in the chat with a device
+  and it opens over the chat, where it zooms and goes through the chat's other pictures; it shows
+  larger in the chat too. On the phone a video plays right there; on the PC it shows a play button
+  and opens in your video player. Thanks to the reporter of [#766](https://github.com/thtbee/nectarlink/issues/766).
+- **Choose where the PC saves received files.** **Save received files in** under Settings › Files &
+  Sync picks the folder, `Downloads\Nectarlink` by default. If it isn't there when a file comes in,
+  the file goes to `Downloads\Nectarlink` and NectarLink says so once. Thanks to the reporter of
+  [#766](https://github.com/thtbee/nectarlink/issues/766).
 - **Nectar Island on the Mac.** The pill for calls, transfers and new notifications sits just
   below the menu bar, on every Space, and stays when another app is in front or NectarLink has no
   window open. It doesn't show over full-screen apps. Thanks to
@@ -720,6 +734,14 @@ change things that need a step from you, and its notes say so.
   a second and then went back to the phone: once the sound was redirected, the phone reported the
   call differently and the PC took that for the call ending. The sound now stays on the PC until
   you hang up. Thanks to [@Tuna321](https://github.com/Tuna321) ([#663](https://github.com/thtbee/nectarlink/issues/663)).
+- **The Nix flake builds `nectarlink-agent` too**, so the AI agent command comes with the package.
+  Thanks to [@m-uvex](https://github.com/m-uvex) ([#787](https://github.com/thtbee/nectarlink/pull/787)).
+- **Folders in the phone's folder in File Explorer can be deleted.** Explorer moves a folder to the
+  Recycle Bin, and NectarLink turned that down, so the folder stayed. Now it leaves the phone and
+  goes to the Recycle Bin as plain files you can open or restore, which go back to the phone.
+  Files only on the phone are deleted for good, as before. Explorer's test before a move to the
+  Recycle Bin no longer deletes a folder's files on the phone when the move then fails. Thanks to
+  the reporter of [#786](https://github.com/thtbee/nectarlink/issues/786).
 - **The mirror keeps moving with the phone's screen off on Android 15 and newer.** With Elevated,
   Turn phone screen off turned the built-in display itself off, so the mirror stopped on its last
   picture. Now only the panel goes dark and the display keeps running behind it, as scrcpy does
@@ -751,6 +773,17 @@ change things that need a step from you, and its notes say so.
 - **Problem reports leave out crashes from Android restarting itself.** When the phone's own system
   process dies, every app's calls fail at once; those records said nothing about NectarLink and are
   no longer kept ([#788](https://github.com/thtbee/nectarlink/issues/788)).
+- **Folder sync stops copying the same files every minute.** A folder pair that nothing had
+  changed could keep showing "Syncing with your phone" while the app said the folders were up to
+  date. A phone that can't keep a copy's date, a folder or name spelled with other capitals or
+  accents on one side, and a copy that kept failing each made the same files look new on every
+  pass. Sync now remembers each side's own date, matches names the way both file systems do, and
+  waits longer before trying a failing copy again. The notification only shows once a file has
+  gone across, and Sync now says when files couldn't be copied. Files Windows keeps for itself,
+  such as `desktop.ini` and a music player's hidden album art, stay on the PC. Two files on one
+  side whose names differ only that way are left alone, so removing a deleted file can't take the
+  other with it. An edit made on the phone just as a pass finishes still comes to the PC, and the
+  PC's version of a file edited on both sides is never replaced unless its conflict copy was made.
 - **Viewing the PC's screen on the phone starts cleanly every time.** Reopening the viewer, or coming
   back to it, could reuse a screen picked in an earlier session that the PC no longer has, and a
   stop could arrive after the next start. Thanks to [@vladikchi](https://github.com/vladikchi) ([#778](https://github.com/thtbee/nectarlink/pull/778)).

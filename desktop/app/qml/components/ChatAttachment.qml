@@ -3,10 +3,11 @@ import QtQuick
 import app.nectarlink
 
 // A file, photo or recording in the chat with a device (#698), on the side
-// of whoever sent it: a thumbnail when it's an image on this PC, else an
-// icon, with its name and size. Clicking it opens it (or shows it in its
-// folder); Open, Show in folder and Remove from chat sit beside it while
-// it's hovered or one of them has focus.
+// of whoever sent it, with its name and size. A picture on this PC shows
+// large and opens in the chat's viewer; a video shows a play button and
+// plays in its app (#766). Anything else shows a thumbnail or an icon and
+// opens in its app (or shows in its folder). Open, Show in folder and Remove
+// from chat sit beside it while it's hovered or one of them has focus.
 Item {
     id: attachment
     property string title
@@ -22,12 +23,31 @@ Item {
     property string dayLabel: ""
     property bool canOpen: false
     property bool canShowInFolder: false
+    // "image" or "video" when it's one file on this PC the chat shows in place, else "".
+    property string media: ""
+    // The file itself, for a picture shown in place.
+    property string mediaUrl: ""
+    signal viewRequested
     signal openRequested
     signal showInFolderRequested
     signal removeRequested
 
     readonly property real maxWidth: Math.min(width * 0.72, 420)
     readonly property bool hasThumb: thumbUrl.length > 0 && thumb.status === Image.Ready
+    // A picture that can't be drawn shows as a file.
+    readonly property bool isPicture: media === "image" && mediaUrl.length > 0 && picture.status !== Image.Error
+    readonly property bool isVideo: media === "video"
+    readonly property bool inPlace: isPicture || isVideo
+    readonly property real previewWidth: Math.max(0, Math.min(maxWidth - 8, 300))
+    // A picture keeps its shape, within reason; a video's tile is 16:9.
+    readonly property real previewHeight: {
+        if (isVideo)
+            return Math.round(previewWidth * 9 / 16)
+        if (picture.status !== Image.Ready || picture.implicitImageWidth <= 0)
+            return Math.round(previewWidth * 3 / 4)
+        const h = previewWidth * picture.implicitImageHeight / picture.implicitImageWidth
+        return Math.round(Math.max(previewWidth * 0.4, Math.min(h, 340)))
+    }
     // Its file isn't on this PC (any more).
     readonly property bool gone: !canOpen && !canShowInFolder
     readonly property string sizeText: gone
@@ -50,9 +70,12 @@ Item {
         return Icons.file
     }
 
-    // A click: opens it, or shows it in its folder when it can't be opened.
+    // A click: a picture opens in the viewer; anything else opens in its app,
+    // or shows in its folder when it can't be opened.
     function activate() {
-        if (canOpen)
+        if (isPicture)
+            viewRequested()
+        else if (canOpen)
             openRequested()
         else if (canShowInFolder)
             showInFolderRequested()
@@ -84,9 +107,13 @@ Item {
         anchors.left: attachment.mine ? undefined : parent.left
         anchors.leftMargin: 24
         anchors.rightMargin: 24
-        width: Math.min(Math.max(nameText.implicitWidth, sizeLabel.implicitWidth) + leading.width + 34,
-                        attachment.maxWidth)
-        height: leading.height + 16
+        width: attachment.inPlace
+            ? attachment.previewWidth + 8
+            : Math.min(Math.max(nameText.implicitWidth, sizeLabel.implicitWidth) + leading.width + 34,
+                       attachment.maxWidth)
+        height: attachment.inPlace
+            ? preview.height + caption.implicitHeight + 18
+            : leading.height + 16
         radius: 18
         color: attachment.mine ? Theme.primaryContainer : Theme.surfaceContainerHigh
         border.width: Theme.focusVisible(bubble) ? 2 : (Theme.graphite ? 1 : 0)
@@ -94,8 +121,17 @@ Item {
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: attachment.title
-        Accessible.description: attachment.sizeText.length > 0
-            ? attachment.sizeText + ", " + attachment.timeText : attachment.timeText
+        Accessible.description: {
+            const parts = []
+            if (attachment.isPicture)
+                parts.push(qsTr("Picture"))
+            else if (attachment.isVideo)
+                parts.push(qsTr("Video"))
+            if (attachment.sizeText.length > 0)
+                parts.push(attachment.sizeText)
+            parts.push(attachment.timeText)
+            return parts.join(", ")
+        }
         Accessible.onPressAction: attachment.activate()
         Keys.onPressed: (event) => {
             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
@@ -107,12 +143,70 @@ Item {
         HoverHandler { cursorShape: attachment.gone ? Qt.ArrowCursor : Qt.PointingHandCursor }
         TapHandler { onTapped: attachment.activate() }
 
+        // A picture or video, large.
+        Item {
+            id: preview
+            x: 4; y: 4
+            visible: attachment.inPlace
+            width: attachment.previewWidth
+            height: attachment.inPlace ? attachment.previewHeight : 0
+
+            RoundedImage {
+                id: picture
+                objectName: "picture"
+                anchors.fill: parent
+                visible: attachment.isPicture
+                radius: 14
+                source: attachment.media === "image" ? attachment.mediaUrl : ""
+                // About twice the size shown: sharp on high-density screens.
+                sourceSize: Qt.size(600, 680)
+                fillMode: Image.PreserveAspectCrop
+            }
+            Rectangle {
+                anchors.fill: parent
+                visible: attachment.isPicture && picture.status !== Image.Ready
+                radius: 14
+                color: attachment.mine ? Theme.surfaceContainerLow : Theme.surfaceContainerHighest
+            }
+            Rectangle {
+                objectName: "videoTile"
+                anchors.fill: parent
+                visible: attachment.isVideo
+                radius: 14
+                color: attachment.mine ? Theme.surfaceContainerLow : Theme.surfaceContainerHighest
+                Rectangle {
+                    objectName: "playBadge"
+                    anchors.centerIn: parent
+                    width: 56; height: 56
+                    radius: 28
+                    color: Qt.rgba(0, 0, 0, 0.6)
+                    Icon {
+                        anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: 2
+                        width: 24; height: 24
+                        path: Icons.play
+                        color: "#ffffff"
+                    }
+                }
+                Icon {
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    anchors.margins: 12
+                    width: 18; height: 18
+                    path: Icons.video
+                    color: Theme.surfaceContentVariant
+                }
+            }
+        }
+
         // The image itself, or what kind of file it is.
         Item {
             id: leading
             x: 8
             anchors.verticalCenter: parent.verticalCenter
-            width: 48; height: 48
+            visible: !attachment.inPlace
+            width: attachment.inPlace ? 0 : 48
+            height: 48
 
             RoundedImage {
                 id: thumb
@@ -120,7 +214,7 @@ Item {
                 anchors.fill: parent
                 visible: attachment.hasThumb
                 radius: 12
-                source: attachment.thumbUrl
+                source: attachment.inPlace ? "" : attachment.thumbUrl
                 sourceSize: Qt.size(96, 96)
                 fillMode: Image.PreserveAspectCrop
             }
@@ -140,11 +234,14 @@ Item {
         }
 
         Column {
-            anchors.left: leading.right
-            anchors.leftMargin: 10
+            id: caption
+            anchors.left: attachment.inPlace ? parent.left : leading.right
+            anchors.leftMargin: attachment.inPlace ? 12 : 10
             anchors.right: parent.right
-            anchors.rightMargin: 16
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.rightMargin: attachment.inPlace ? 12 : 16
+            anchors.verticalCenter: attachment.inPlace ? undefined : parent.verticalCenter
+            anchors.top: attachment.inPlace ? preview.bottom : undefined
+            anchors.topMargin: 6
             spacing: 2
             Txt {
                 id: nameText
