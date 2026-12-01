@@ -362,10 +362,20 @@ fn device_size(pix: &V4l2PixFormat) -> Option<(u32, u32)> {
     usable.then_some((w, h))
 }
 
-/// Asks the device for YUYV at `width` × `height` (an even width) and returns
-/// the size it has afterwards. `v4l2loopback` keeps its format while an app
-/// reads the camera, so that can still be the old size.
-fn configure_v4l2_yuyv(fd: i32, width: u32, height: u32) -> (u32, u32) {
+/// What setting the device's format gave.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Configured {
+    /// The size the device has afterwards.
+    size: (u32, u32),
+    /// `VIDIOC_S_FMT` succeeded. When it failed (`EBUSY` while an app reads
+    /// the camera, for one), the size can still change on a later try.
+    accepted: bool,
+}
+
+/// Asks the device for YUYV at `width` × `height` (an even width).
+/// `v4l2loopback` keeps its format while an app reads the camera, so the size
+/// afterwards can still be the old one.
+fn configure_v4l2_yuyv(fd: i32, width: u32, height: u32) -> Configured {
     let even_w = (width + 1) & !1;
     let stride = even_w * 2;
     let mut fmt = V4l2Format::output(V4l2PixFormat {
@@ -380,13 +390,19 @@ fn configure_v4l2_yuyv(fd: i32, width: u32, height: u32) -> (u32, u32) {
     });
     // SAFETY: `VIDIOC_S_FMT` is called on a valid V4L2 device file descriptor with a properly
     // sized `v4l2_format` structure. A refusal shows in the `VIDIOC_G_FMT` below.
-    let _ = unsafe { libc::ioctl(fd, VIDIOC_S_FMT, &raw mut fmt) };
+    let accepted = unsafe { libc::ioctl(fd, VIDIOC_S_FMT, &raw mut fmt) } == 0;
+    if !accepted {
+        let error = std::io::Error::last_os_error();
+        tracing::debug!(%error, width = even_w, height, "virtual camera didn't take the size yet");
+    }
     let mut current = V4l2Format::output(V4l2PixFormat::default());
     // SAFETY: as above, for `VIDIOC_G_FMT`.
-    if unsafe { libc::ioctl(fd, VIDIOC_G_FMT, &raw mut current) } != 0 {
-        return (even_w, height);
-    }
-    device_size(&current.pix).unwrap_or((even_w, height))
+    let size = if unsafe { libc::ioctl(fd, VIDIOC_G_FMT, &raw mut current) } != 0 {
+        (even_w, height)
+    } else {
+        device_size(&current.pix).unwrap_or((even_w, height))
+    };
+    Configured { size, accepted }
 }
 
 /// Whether a process other than `own_pid` has `dev` open, from the fd links
@@ -424,6 +440,43 @@ enum Resize {
     Wait,
     /// Close and reopen the device to set the new size.
     Reopen,
+}
+
+/// The size Camera & Audio asks for, and whether the device turned it down.
+#[derive(Debug, Default)]
+struct SizeRequest {
+    wanted: Option<(u32, u32)>,
+    /// The device took the format request, answered with another size, and
+    /// no app had the camera: asking again won't help until another size is
+    /// picked.
+    refused: Option<(u32, u32)>,
+}
+
+impl SizeRequest {
+    /// Camera & Audio asks for `wanted`. Any change, even back to the size
+    /// the device has, forgets a refusal, so the next pick is tried afresh.
+    fn want(&mut self, wanted: (u32, u32)) {
+        if self.wanted != Some(wanted) {
+            self.wanted = Some(wanted);
+            self.refused = None;
+        }
+    }
+
+    /// Takes in what setting the format gave. True when the wanted size has
+    /// just been refused (to log it once). A failed request (`EBUSY` and the
+    /// like) is never a refusal: it's tried again.
+    fn settle(&mut self, set: Configured, in_use: impl FnOnce() -> bool) -> bool {
+        let Some(wanted) = self.wanted else { return false };
+        if set.size == wanted {
+            self.refused = None;
+            return false;
+        }
+        if set.accepted && self.refused != Some(wanted) && !in_use() {
+            self.refused = Some(wanted);
+            return true;
+        }
+        false
+    }
 }
 
 /// What to do when the camera is `current` and Camera & Audio asks for
@@ -491,8 +544,8 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
     let mut mapping: Option<SharedFrameMapping> = None;
     let mut device: Option<(fs::File, PathBuf)> = None;
     let mut frames: Option<Frames> = None;
-    // A size the device turned down with no app on it.
-    let mut refused: Option<(u32, u32)> = None;
+    // The size asked for, and whether the device turned it down.
+    let mut request = SizeRequest::default();
     // A size waiting for apps to close the camera, logged once.
     let mut waiting: Option<(u32, u32)> = None;
     let mut next_resize = Instant::now();
@@ -506,18 +559,17 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
         }
 
         let wanted = output_size(crate::webcam::height());
+        request.want(wanted);
 
         if device.is_none()
             && let Some(dev_path) = find_v4l2loopback_device()
             && let Ok(file) = OpenOptions::new().read(true).write(true).open(&dev_path)
         {
-            let size = configure_v4l2_yuyv(file.as_raw_fd(), wanted.0, wanted.1);
-            if size == wanted {
-                refused = None;
-            } else if refused != Some(wanted) && !camera_in_use(&dev_path) {
+            let set = configure_v4l2_yuyv(file.as_raw_fd(), wanted.0, wanted.1);
+            if request.settle(set, || camera_in_use(&dev_path)) {
                 tracing::warn!(width = wanted.0, height = wanted.1, "virtual camera device kept its size");
-                refused = Some(wanted);
             }
+            let size = set.size;
             if frames.as_ref().is_none_or(|f| f.size != size) {
                 frames = Some(Frames::new(size));
             }
@@ -531,7 +583,7 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
                 waiting = None;
             } else if Instant::now() >= next_resize {
                 next_resize = Instant::now() + RESIZE_RETRY;
-                match resize_step(current, wanted, refused, || camera_in_use(dev_path)) {
+                match resize_step(current, wanted, request.refused, || camera_in_use(dev_path)) {
                     Resize::Keep => {}
                     Resize::Wait => {
                         if waiting != Some(wanted) {
@@ -631,6 +683,61 @@ mod tests {
         assert_eq!(resize_step(HD, fhd, None, || true), Resize::Wait);
         assert_eq!(resize_step(HD, fhd, None, || false), Resize::Reopen);
         assert_eq!(resize_step(HD, fhd, Some((3840, 2160)), || false), Resize::Reopen);
+    }
+
+    #[test]
+    fn only_a_definite_answer_with_another_size_is_a_refusal() {
+        let fhd = (1920, 1080);
+        let kept = |accepted| Configured { size: HD, accepted };
+        let unused = || panic!("not asked when the request failed");
+
+        // Busy: the request failed, whether or not the app is still there
+        // when /proc is read, so it's tried again.
+        let mut request = SizeRequest::default();
+        request.want(fhd);
+        assert!(!request.settle(kept(false), unused));
+        assert!(!request.settle(kept(false), unused));
+        assert_eq!(request.refused, None);
+        assert_eq!(resize_step(HD, fhd, request.refused, || false), Resize::Reopen);
+
+        // Taken, but answered with the old size while an app had it: not a refusal.
+        assert!(!request.settle(kept(true), || true));
+        assert_eq!(request.refused, None);
+
+        // Taken and answered with another size, nothing holding it: refused, logged once.
+        assert!(request.settle(kept(true), || false));
+        assert!(!request.settle(kept(true), || false));
+        assert_eq!(request.refused, Some(fhd));
+        assert_eq!(resize_step(HD, fhd, request.refused, || false), Resize::Keep);
+
+        // Getting the size clears it.
+        assert!(!request.settle(Configured { size: fhd, accepted: true }, unused));
+        assert_eq!(request.refused, None);
+    }
+
+    #[test]
+    fn picking_another_size_forgets_a_refusal() {
+        let (fhd, uhd) = ((1920, 1080), (3840, 2160));
+        let mut request = SizeRequest::default();
+        request.want(fhd);
+        assert!(request.settle(Configured { size: HD, accepted: true }, || false));
+        request.want(fhd);
+        assert_eq!(request.refused, Some(fhd), "the same pick keeps it");
+
+        // Back to the size the device has: nothing to resize, and the refusal goes.
+        request.want(HD);
+        assert_eq!(request.refused, None);
+        assert_eq!(resize_step(HD, HD, request.refused, || false), Resize::Keep);
+
+        // So picking it again tries again.
+        request.want(fhd);
+        assert_eq!(resize_step(HD, fhd, request.refused, || false), Resize::Reopen);
+
+        // As does any other size.
+        assert!(request.settle(Configured { size: HD, accepted: true }, || false));
+        request.want(uhd);
+        assert_eq!(request.refused, None);
+        assert_eq!(resize_step(HD, uhd, request.refused, || false), Resize::Reopen);
     }
 
     #[test]
