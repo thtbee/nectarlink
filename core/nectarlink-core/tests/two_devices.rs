@@ -5469,6 +5469,11 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
     .unwrap();
     assert_eq!(done.size, payload.len() as u64);
     assert_eq!(std::fs::read(storage_root.path().join("Documents/upload.bin")).unwrap(), payload);
+    // The answer carries the date the file has now, and says so.
+    let kept =
+        std::fs::metadata(storage_root.path().join("Documents/upload.bin")).unwrap().modified().unwrap();
+    assert!(done.actual);
+    assert_eq!(done.modified, kept.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64);
 
     // If a partial upload is interrupted and the source file's content changes (same size and ID),
     // the second upload does not splice the stale prefix into the new content.

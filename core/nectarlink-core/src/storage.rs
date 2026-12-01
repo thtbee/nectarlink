@@ -1251,7 +1251,7 @@ impl FolderStorage {
         }
         let md = std::fs::metadata(&dest).map_err(|e| StorageError::Failed(e.to_string()))?;
         // The date the file really has, which is the one later listings show.
-        Ok(StorageWriteDone { size: md.len(), modified: system_time_ms(md.modified().ok()) })
+        Ok(StorageWriteDone { size: md.len(), modified: system_time_ms(md.modified().ok()), actual: true })
     }
 
     pub fn mkdir(&self, path: &str) -> std::result::Result<(), StorageError> {

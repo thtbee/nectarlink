@@ -127,7 +127,7 @@ PC -> phone:  t = "stream"              b = { svc: "storage", op: "write", v: 1 
 PC -> phone:  t = "storage.write" id=1  b = { id: text, path: text, size: uint, modified?: int }
 phone -> PC:  t = "storage.write.accept" re=1  b = { have: uint }
 PC -> phone:  <size - have raw bytes starting at offset have, then FIN>
-phone -> PC:  t = "storage.write.done"         b = { size: uint, modified: int }
+phone -> PC:  t = "storage.write.done"         b = { size: uint, modified: int, actual?: bool }
 ```
 
 Uploads a file of `size` bytes to `path`. Like `files` ([files](files.md) §3),
@@ -135,8 +135,10 @@ writes are staged by `(peer, id, path, size)` so an interrupted upload retried
 with the same `id` resumes from `have` bytes. Once all `size` bytes arrive, the
 phone atomically commits the file to `path` (applying `modified` if given) and
 sends `storage.write.done`. Its `modified` is the date the file has now, the one
-`storage.list` will show. That can differ from the one asked for: a folder picked
-through Android's file picker can't take a date, and some phones refuse to set one.
+`storage.list` will show, and `actual` is `true` to say so. That can differ from
+the one asked for: a folder picked through Android's file picker can't take a
+date, and some phones refuse to set one. Phones before 0.1.6 leave `actual` out
+and answer with the date asked for, whatever the file kept.
 
 ## 5. Security and privacy
 

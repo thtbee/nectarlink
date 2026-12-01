@@ -1676,7 +1676,8 @@ pub struct StorageReadFile {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct StorageWriteDone {
     pub size: u64,
-    /// Unix milliseconds.
+    /// Unix milliseconds: the date the file has now, which can differ from
+    /// the one asked for. The PC compares it with what the phone lists later.
     pub modified: i64,
 }
 
@@ -3704,7 +3705,8 @@ impl core::Platform for PlatformAdapter {
     ) -> Result<core::StorageWriteDone, core::StorageError> {
         let staged_str = staged.to_string_lossy().into_owned();
         let done = self.0.storage_write(path.to_owned(), staged_str, modified)?;
-        Ok(core::StorageWriteDone { size: done.size, modified: done.modified })
+        // The app reports the date the file really has (PhoneStorage.write).
+        Ok(core::StorageWriteDone { size: done.size, modified: done.modified, actual: true })
     }
     fn storage_mkdir(&self, path: &str) -> Result<(), core::StorageError> {
         Ok(self.0.storage_mkdir(path.to_owned())?)
