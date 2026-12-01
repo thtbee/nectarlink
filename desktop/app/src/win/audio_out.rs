@@ -62,6 +62,10 @@ const STALLS_WITHIN_MS: u64 = 20_000;
 const GROWN_MOST_MS: u32 = 300;
 /// A grown start halves (down to the setting) after this long without a stall.
 const STEADY_MS: u64 = 60_000;
+/// After the start shrinks, what piled up for the bigger one is played away
+/// a little at a time: at most one part in this many of each packet that
+/// comes in, cut where the sound is quietest, so it isn't heard as a jump.
+const CATCH_UP_SHARE: usize = 20;
 
 /// How many [`Player`]s are alive.
 static PLAYERS: AtomicUsize = AtomicUsize::new(0);
@@ -156,6 +160,8 @@ struct Jitter {
     /// When it last ran dry, and since when it has been steady, in played ms.
     last_stall_ms: Option<u64>,
     steady_from_ms: u64,
+    /// Since the start shrank: the bytes to come back down to.
+    catch_up_to: Option<usize>,
 }
 
 impl Jitter {
@@ -173,6 +179,7 @@ impl Jitter {
             played: 0,
             last_stall_ms: None,
             steady_from_ms: 0,
+            catch_up_to: None,
         }
     }
 
@@ -187,6 +194,8 @@ impl Jitter {
         let again = self.last_stall_ms.is_some_and(|at| now - at <= STALLS_WITHIN_MS);
         self.last_stall_ms = Some(now);
         self.steady_from_ms = now;
+        // Gathering again sets the delay from scratch.
+        self.catch_up_to = None;
         if again && self.sizes.start_ms < GROWN_MOST_MS {
             let start_ms = (self.sizes.start_ms * 2).min(GROWN_MOST_MS);
             self.sizes = Sizes::for_buffer(start_ms);
@@ -205,6 +214,9 @@ impl Jitter {
             let start_ms = (self.sizes.start_ms / 2).max(self.setting_ms);
             self.sizes = Sizes::for_buffer(start_ms);
             self.steady_from_ms = now;
+            // What's queued was gathered for the bigger start; the delay
+            // only comes down if some of it goes.
+            self.catch_up_to = Some(self.per_ms * start_ms as usize);
             tracing::info!(start_ms, "the phone's sound is steady, buffering less");
         }
     }
@@ -218,6 +230,57 @@ impl Jitter {
             self.bytes.drain(..drop);
             self.trimmed += drop;
         }
+        self.catch_up(data.len());
+    }
+
+    /// After the start shrank: drops a sliver of what just came in, at its
+    /// quietest, until the queue is down to the new start.
+    fn catch_up(&mut self, pushed: usize) {
+        let Some(target) = self.catch_up_to else { return };
+        let excess = self.bytes.len().saturating_sub(target);
+        if excess < self.frame {
+            self.catch_up_to = None;
+            return;
+        }
+        let pushed = pushed.min(self.bytes.len()) / self.frame * self.frame;
+        let drop = excess.min(pushed / CATCH_UP_SHARE) / self.frame * self.frame;
+        if drop == 0 {
+            return;
+        }
+        let at = self.quietest(self.bytes.len() - pushed, drop);
+        self.bytes.drain(at..at + drop);
+        self.trimmed += drop;
+    }
+
+    /// Where, from byte `from` (a frame boundary) on, the `len` bytes (whole
+    /// frames) with the least sound start.
+    fn quietest(&self, from: usize, len: usize) -> usize {
+        let frames = (self.bytes.len() - from) / self.frame;
+        let span = len / self.frame;
+        if span == 0 || span >= frames {
+            return from;
+        }
+        let loudness: Vec<u64> = (0..frames)
+            .map(|f| {
+                let at = from + f * self.frame;
+                (0..self.frame / 2)
+                    .map(|s| {
+                        let sample = i16::from_le_bytes([self.bytes[at + 2 * s], self.bytes[at + 2 * s + 1]]);
+                        u64::from(sample.unsigned_abs())
+                    })
+                    .sum()
+            })
+            .collect();
+        let mut sum: u64 = loudness[..span].iter().sum();
+        let (mut best, mut best_sum) = (0, sum);
+        for f in span..frames {
+            sum = sum + loudness[f] - loudness[f - span];
+            if sum < best_sum {
+                best = f + 1 - span;
+                best_sum = sum;
+            }
+        }
+        from + best * self.frame
     }
 
     /// Fills `out` (whole frames): sound when there is some, silence when
@@ -494,6 +557,79 @@ mod tests {
         assert_eq!(jitter.sizes.start_ms, 40);
         play_steady(&mut jitter, 2 * STEADY_MS as usize);
         assert_eq!(jitter.sizes.start_ms, 40, "never below the setting");
+    }
+
+    #[test]
+    fn after_shrinking_the_delay_comes_back_down_gradually() {
+        // The setting is 200 ms; two stalls grow the start to 300 ms.
+        let mut jitter = Jitter::new(48_000, 2, Sizes::for_buffer(200));
+        stall(&mut jitter);
+        stall(&mut jitter);
+        assert_eq!(jitter.sizes.start_ms, GROWN_MOST_MS);
+        // Steady at the grown start: about 300 ms waits.
+        play_steady(&mut jitter, 1_000);
+        assert!(jitter.bytes.len() >= 290 * MS, "{} ms", jitter.bytes.len() / MS);
+        let mut out = vec![0u8; 10 * MS];
+        let mut steps = 0;
+        while jitter.sizes.start_ms != 200 {
+            jitter.push(&vec![1; 10 * MS]);
+            jitter.fill(&mut out);
+            steps += 1;
+            assert!(steps <= STEADY_MS as usize / 10, "never went back to the setting");
+        }
+        assert_eq!(jitter.bytes.len(), 290 * MS, "still the grown delay");
+
+        // From here, a little goes with each packet: never more than half a
+        // millisecond of a 10 ms one, so no jump is heard.
+        let mut queued = jitter.bytes.len();
+        let mut steps = 0;
+        while jitter.bytes.len() > 200 * MS {
+            jitter.push(&vec![1; 10 * MS]);
+            jitter.fill(&mut out);
+            let now = jitter.bytes.len();
+            assert!(queued.saturating_sub(now) <= MS / 2, "dropped {} bytes at once", queued - now);
+            assert!(out.iter().all(|&b| b == 1), "no gap while catching up");
+            queued = now;
+            steps += 1;
+            assert!(steps < 1_000, "stuck at {} ms", now / MS);
+        }
+        assert!(steps > 100, "gradual: {steps} packets");
+
+        // And it stays there.
+        play_steady(&mut jitter, 2_000);
+        let ms = jitter.bytes.len() / MS;
+        assert!((190..=210).contains(&ms), "{ms} ms");
+        assert!(jitter.catch_up_to.is_none());
+    }
+
+    #[test]
+    fn catching_up_cuts_where_it_is_quietest() {
+        let mut jitter = Jitter::new(48_000, 2, Sizes::for_buffer(40));
+        jitter.push(&vec![1; 100 * MS]);
+        jitter.fill(&mut [0u8; 10 * MS]);
+        jitter.catch_up_to = Some(40 * MS);
+        // A 20 ms packet: loud, with a short quiet stretch in the middle.
+        let mut packet = vec![0x40u8; 20 * MS];
+        packet[8 * MS..10 * MS].fill(0);
+        let before = jitter.bytes.len();
+        jitter.push(&packet);
+        let dropped = before + packet.len() - jitter.bytes.len();
+        assert_eq!(dropped, MS, "a twentieth of the packet");
+        let tail: Vec<u8> = jitter.bytes.iter().rev().take(packet.len() - dropped).rev().copied().collect();
+        assert_eq!(tail.iter().filter(|&&b| b == 0).count(), MS, "the cut came out of the quiet part");
+        assert_eq!(tail.iter().filter(|&&b| b == 0x40).count(), 18 * MS, "the sound is all there");
+    }
+
+    #[test]
+    fn a_stall_ends_catching_up() {
+        let mut jitter = Jitter::new(48_000, 2, Sizes::for_buffer(40));
+        jitter.push(&vec![1; 100 * MS]);
+        jitter.fill(&mut [0u8; 10 * MS]);
+        jitter.catch_up_to = Some(40 * MS);
+        let mut drain = vec![0u8; 200 * MS];
+        jitter.fill(&mut drain);
+        assert!(jitter.waiting);
+        assert!(jitter.catch_up_to.is_none());
     }
 
     #[test]
