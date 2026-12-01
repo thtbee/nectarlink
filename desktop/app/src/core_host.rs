@@ -528,6 +528,7 @@ fn dispatch(host: &CoreHost, event: &nectarlink_core::NodeEvent) {
     crate::battery::on_event(event);
     crate::update_relay::on_event(event);
     crate::storage::on_event(event);
+    crate::folder_sync::on_event(event);
     crate::webcam::on_event(event);
     crate::phone_mic::on_event(event);
     crate::report_requests::on_event(event);

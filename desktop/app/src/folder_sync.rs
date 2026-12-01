@@ -12,7 +12,7 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use nectarlink_core::{ConnectionPath, DeviceId, LinkState, Node};
+use nectarlink_core::{ConnectionPath, DeviceId, LinkState, Node, NodeEvent};
 use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
@@ -241,6 +241,7 @@ pub fn suggested_pc_folder(phone_folder: &str) -> Option<PathBuf> {
 /// Drops what a removed rule last synced.
 pub fn forget_rule(rule_id: &str) {
     baselines().lock().unwrap_or_else(|e| e.into_inner()).remove(rule_id);
+    last_reconcile().lock().unwrap_or_else(|e| e.into_inner()).remove(rule_id);
     backoff().forget_rule(rule_id);
     save_baselines();
 }
@@ -1291,10 +1292,96 @@ fn note_ambiguous(rule: &str, count: usize) {
     }
 }
 
+/// How often background sync inspects local PC folders for edits (zero phone traffic
+/// when nothing changed locally).
+const LOCAL_CHECK_EVERY: Duration = Duration::from_secs(60);
+/// Slow fallback reconciliation against the phone in case Android's FileObserver
+/// missed an edit (for example in a SAF folder or a newly created subdirectory).
+const PHONE_RECONCILE_EVERY: Duration = Duration::from_secs(15 * 60);
+/// Short debounce to coalesce bursts of `StorageChanged` events into one pass.
+const EVENT_DEBOUNCE: Duration = Duration::from_secs(2);
+
+static DIRTY_PEERS: OnceLock<Mutex<HashSet<DeviceId>>> = OnceLock::new();
+static LAST_RECONCILE: OnceLock<Mutex<HashMap<String, Instant>>> = OnceLock::new();
+static SYNC_WAKE: OnceLock<tokio::sync::Notify> = OnceLock::new();
+
+fn dirty_peers() -> &'static Mutex<HashSet<DeviceId>> {
+    DIRTY_PEERS.get_or_init(Mutex::default)
+}
+
+fn last_reconcile() -> &'static Mutex<HashMap<String, Instant>> {
+    LAST_RECONCILE.get_or_init(Mutex::default)
+}
+
+fn sync_wake() -> &'static tokio::sync::Notify {
+    SYNC_WAKE.get_or_init(tokio::sync::Notify::new)
+}
+
+/// Wakes folder sync when a phone reports a storage change or comes online.
+pub fn on_event(event: &NodeEvent) {
+    let device = match event {
+        NodeEvent::StorageChanged { device, .. } => *device,
+        NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } => *device,
+        _ => return,
+    };
+    let wanted = settings::folder_sync_rules()
+        .into_iter()
+        .any(|r| r.enabled && r.phone_id.parse::<DeviceId>().ok() == Some(device));
+    if !wanted {
+        return;
+    }
+    dirty_peers().lock().unwrap_or_else(|e| e.into_inner()).insert(device);
+    sync_wake().notify_one();
+}
+
+/// Whether `pc_files` differs from `last_synced` in a way that requires talking
+/// to the phone for `mode`. Purely local: avoids waking the phone on idle ticks.
+fn pc_folder_changed(
+    pc_files: &[SyncEntry],
+    last_synced: &Baseline,
+    mode: &str,
+    remove_deleted: bool,
+) -> bool {
+    if mode == MODE_PHONE_TO_PC {
+        return false;
+    }
+    let mut pc_keys = HashSet::with_capacity(pc_files.len());
+    for entry in pc_files {
+        let key = sync_key(&entry.rel_path);
+        match last_synced.get(&key) {
+            Some(synced) if !synced.unverified && synced.pc_unchanged(entry) => {}
+            _ => return true,
+        }
+        pc_keys.insert(key);
+    }
+    if mode == MODE_TWO_WAY && remove_deleted {
+        for (key, synced) in last_synced {
+            if !synced.unverified && !pc_keys.contains(key) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Whether a rule needs a full phone listing on a background pass.
+fn needs_phone_reconcile(
+    peer_dirty: bool,
+    last_at: Option<Instant>,
+    now: Instant,
+    reconcile_every: Duration,
+) -> bool {
+    peer_dirty || last_at.is_none_or(|at| now.saturating_duration_since(at) >= reconcile_every)
+}
+
 /// Runs all enabled [`FolderSyncRule`]s once against `node`. `retry_failed`:
 /// the user asked, so copies that failed lately are tried again too.
 pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
-    // One pass at a time. Sync now during the minute's pass waits for it,
+    sync_pass(node, retry_failed, true).await
+}
+
+async fn sync_pass(node: &Node, retry_failed: bool, force_all: bool) -> SyncReport {
+    // One pass at a time. Sync now during a background pass waits for it,
     // then finds only what's left, rather than copying the same files twice.
     static PASS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let _pass = PASS.lock().await;
@@ -1304,6 +1391,8 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
     if rules.is_empty() {
         return report;
     }
+    let dirty: HashSet<DeviceId> =
+        std::mem::take(&mut *dirty_peers().lock().unwrap_or_else(|e| e.into_inner()));
     let pc_hostname = hostname::get().ok().and_then(|h| h.into_string().ok()).unwrap_or_else(|| "PC".into());
 
     for rule in rules.into_iter().filter(|r| r.enabled) {
@@ -1318,6 +1407,28 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
         if std::fs::create_dir_all(&pc_dir).is_err() {
             continue;
         }
+        let last_synced =
+            baselines().lock().unwrap_or_else(|e| e.into_inner()).get(&rule.id).cloned().unwrap_or_default();
+        let now = Instant::now();
+        let last_at = last_reconcile().lock().unwrap_or_else(|e| e.into_inner()).get(&rule.id).copied();
+        let reconcile_due =
+            force_all || needs_phone_reconcile(dirty.contains(&peer), last_at, now, PHONE_RECONCILE_EVERY);
+
+        let pc_files = if !reconcile_due && rule.mode == MODE_PHONE_TO_PC {
+            continue;
+        } else {
+            let files = tokio::task::spawn_blocking({
+                let pc_dir = pc_dir.clone();
+                move || read_pc_entries(&pc_dir)
+            })
+            .await
+            .unwrap_or_default();
+            if !reconcile_due && !pc_folder_changed(&files, &last_synced, &rule.mode, rule.remove_deleted) {
+                continue;
+            }
+            files
+        };
+
         let phone_folder = rule.phone_folder.trim_matches('/').to_owned();
         let (phone_files, listed_all) = match list_phone_entries(node, peer, &phone_folder).await {
             Ok(listed) => listed,
@@ -1331,15 +1442,7 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
                 continue;
             }
         };
-        let pc_files = tokio::task::spawn_blocking({
-            let pc_dir = pc_dir.clone();
-            move || read_pc_entries(&pc_dir)
-        })
-        .await
-        .unwrap_or_default();
-
-        let last_synced =
-            baselines().lock().unwrap_or_else(|e| e.into_inner()).get(&rule.id).cloned().unwrap_or_default();
+        last_reconcile().lock().unwrap_or_else(|e| e.into_inner()).insert(rule.id.clone(), Instant::now());
 
         let actions = plan_two_way_sync(&phone_files, &pc_files, &last_synced, &rule.mode, &pc_hostname);
         // A subfolder that couldn't be read would look like its files were removed.
@@ -1359,6 +1462,7 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
         };
         // What's being removed isn't copied back from the side it's leaving.
         let actions = filter_removed_actions(actions, &removals, &phone_removals);
+        let previous_baseline = last_synced.clone();
         let mut updated_baseline = reconcile_baseline(last_synced, &phone_files, &pc_files);
 
         let ambiguous = ambiguous_keys(&phone_files, &pc_files);
@@ -1458,8 +1562,10 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
             }
         }
 
-        baselines().lock().unwrap_or_else(|e| e.into_inner()).insert(rule.id, updated_baseline);
-        save_baselines();
+        if updated_baseline != previous_baseline {
+            baselines().lock().unwrap_or_else(|e| e.into_inner()).insert(rule.id, updated_baseline);
+            let _ = tokio::task::spawn_blocking(save_baselines).await;
+        }
     }
 
     report
@@ -1494,14 +1600,24 @@ pub fn trigger_sync_now() {
     });
 }
 
-/// Starts a periodic background task that runs enabled folder sync rules.
+/// Starts the background folder sync task: wakes immediately (debounced) on phone
+/// `StorageChanged` or `LinkChanged` events, checks PC folders locally every
+/// minute without waking the phone, and runs a slow phone reconciliation every
+/// 15 minutes.
 pub fn start_poller() {
     core_host::spawn(async {
-        let mut interval = tokio::time::interval(Duration::from_secs(60));
+        let mut interval = tokio::time::interval(LOCAL_CHECK_EVERY);
+        interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        let wake = sync_wake();
         loop {
-            interval.tick().await;
+            tokio::select! {
+                _ = interval.tick() => {}
+                _ = wake.notified() => {
+                    tokio::time::sleep(EVENT_DEBOUNCE).await;
+                }
+            }
             if let Some(node) = core_host::node() {
-                let _ = sync_now(&node, false).await;
+                let _ = sync_pass(&node, false, false).await;
             }
         }
     });
@@ -2468,6 +2584,48 @@ mod tests {
         assert_eq!(
             paths,
             vec!["Rock/song.mp3".to_owned(), "hid by me.mp3".to_owned(), "song.mp3".to_owned()]
+        );
+    }
+
+    #[test]
+    fn unchanged_pc_folder_does_not_wake_phone_between_reconciles() {
+        let baseline = Baseline::from([
+            ("a.mp3".into(), Synced::new(100, 1_000, 2_000)),
+            ("sub/b.mp3".into(), Synced::new(200, 3_000, 4_000)),
+        ]);
+        let unchanged = vec![entry("a.mp3", 100, 2_000), entry("sub/b.mp3", 200, 4_000)];
+        assert!(!pc_folder_changed(&unchanged, &baseline, MODE_TWO_WAY, true));
+        assert!(!pc_folder_changed(&unchanged, &baseline, MODE_PC_TO_PHONE, false));
+        assert!(!pc_folder_changed(&unchanged, &baseline, MODE_PHONE_TO_PC, true));
+
+        // Editing or adding a PC file wakes two-way and PC-to-phone rules, not phone-to-PC.
+        let edited = vec![entry("a.mp3", 150, 2_500), entry("sub/b.mp3", 200, 4_000)];
+        assert!(pc_folder_changed(&edited, &baseline, MODE_TWO_WAY, false));
+        assert!(pc_folder_changed(&edited, &baseline, MODE_PC_TO_PHONE, false));
+        assert!(!pc_folder_changed(&edited, &baseline, MODE_PHONE_TO_PC, false));
+
+        // Deleting a PC file wakes two-way only when remove_deleted is enabled.
+        let deleted = vec![entry("a.mp3", 100, 2_000)];
+        assert!(pc_folder_changed(&deleted, &baseline, MODE_TWO_WAY, true));
+        assert!(!pc_folder_changed(&deleted, &baseline, MODE_TWO_WAY, false));
+        assert!(!pc_folder_changed(&deleted, &baseline, MODE_PC_TO_PHONE, false));
+    }
+
+    #[test]
+    fn phone_reconcile_runs_on_first_pass_dirty_event_or_after_interval() {
+        let t0 = Instant::now();
+        assert!(needs_phone_reconcile(false, None, t0, PHONE_RECONCILE_EVERY), "first pass");
+        assert!(
+            !needs_phone_reconcile(false, Some(t0), t0 + Duration::from_secs(60), PHONE_RECONCILE_EVERY),
+            "idle 60 s tick skips full phone listing"
+        );
+        assert!(
+            needs_phone_reconcile(true, Some(t0), t0 + Duration::from_secs(5), PHONE_RECONCILE_EVERY),
+            "StorageChanged or LinkChanged wakes immediately"
+        );
+        assert!(
+            needs_phone_reconcile(false, Some(t0), t0 + PHONE_RECONCILE_EVERY, PHONE_RECONCILE_EVERY),
+            "slow reconciliation interval triggers"
         );
     }
 }
