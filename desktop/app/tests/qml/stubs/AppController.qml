@@ -34,7 +34,10 @@ QtObject {
     function closeMediaFlyout(fromFocusLoss) {
         closeFlyoutCalls++
         lastCloseFromFocusLoss = Boolean(fromFocusLoss)
+        // In the app's order: closed first, then the hover state cleared.
         mediaFlyoutOpen = false
+        mediaFlyoutHover = false
+        mediaFlyoutNoActivate = false
     }
     function mediaFlyoutPosition(width, height) { return ({}) }
     function positionMediaFlyout(width, height) { lastPositionedSize = { width: width, height: height } }

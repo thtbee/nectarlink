@@ -72,6 +72,7 @@ Item {
                 AppController.lastCloseFromFocusLoss = false
                 AppController.activateFlyoutCalls = 0
                 flyout.dismissed = false
+                flyout.noActivate = false
                 flyout.selection.preferredMediaSource = ""
                 flyout.selection.pickedLocalPlayer = ""
                 closedSpy.clear()
@@ -106,6 +107,31 @@ Item {
                 compare(MediaList.lastCommands[0].action, "previous")
                 compare(MediaList.lastCommands[1].action, "pause")
                 compare(MediaList.lastCommands[2].action, "next")
+            }
+
+            function test_a_hover_flyout_is_promoted_by_a_click_but_never_by_closing() {
+                flyout.noActivate = true
+                AppController.mediaFlyoutHover = true
+                AppController.mediaFlyoutNoActivate = true
+
+                // The hover timeout closes it: it stays unactivated on the way out.
+                flyout.dismiss(false)
+                compare(AppController.closeFlyoutCalls, 1)
+                compare(AppController.mediaFlyoutNoActivate, false)
+                compare(flyout.noActivate, true, "closing doesn't take focus")
+
+                // Once dismissed, no-activate going off doesn't promote it, even
+                // before the app has closed it.
+                AppController.mediaFlyoutOpen = true
+                AppController.mediaFlyoutNoActivate = true
+                AppController.mediaFlyoutNoActivate = false
+                compare(flyout.noActivate, true)
+
+                // While open, a click on the tray icon does promote it.
+                flyout.dismissed = false
+                AppController.mediaFlyoutNoActivate = true
+                AppController.mediaFlyoutNoActivate = false
+                compare(flyout.noActivate, false, "promoted")
             }
 
             function test_esc_closes_the_flyout() {
