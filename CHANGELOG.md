@@ -14,8 +14,8 @@ and frame rate choices, uses much less CPU on Windows, and app windows keep runn
 sleeps. Calls can move to the PC's speakers and microphone (with a test for the sound), Messages on
 the PC can delete, mark unread and select, and notifications get a page of their own. The phone gets
 a Now playing card and new widgets, and Report a problem, AI agents and Bluetooth when there's no
-network arrive. NectarLink now also speaks Spanish, Russian, Japanese, Polish, Vietnamese, Ukrainian
-and Brazilian Portuguese.
+network arrive. NectarLink now also speaks Spanish, Russian, Japanese, Polish, Vietnamese, Ukrainian,
+Brazilian Portuguese and Indonesian.
 
 ### New
 
@@ -786,12 +786,13 @@ and Brazilian Portuguese.
 - **Ukrainian.** NectarLink speaks Українська on the phone and the PC. Language (Settings ›
   Appearance on the phone, Settings › General on the PC) picks it, or the system language does.
   Thanks to [@Lik1ch](https://github.com/Lik1ch).
-- **Indonesian on the phone.** The Android app now speaks Indonesian (Bahasa Indonesia). Thanks to
-  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#811](https://github.com/thtbee/nectarlink/pull/811),
-  [#823](https://github.com/thtbee/nectarlink/pull/823), [#824](https://github.com/thtbee/nectarlink/pull/824),
-  [#828](https://github.com/thtbee/nectarlink/pull/828), [#831](https://github.com/thtbee/nectarlink/pull/831),
-  [#833](https://github.com/thtbee/nectarlink/pull/833), [#835](https://github.com/thtbee/nectarlink/pull/835),
-  [#836](https://github.com/thtbee/nectarlink/pull/836)).
+- **Indonesian.** The app on the phone and on the PC now speak Indonesian (Bahasa Indonesia).
+  Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#811](https://github.com/thtbee/nectarlink/pull/811), [#823](https://github.com/thtbee/nectarlink/pull/823),
+  [#824](https://github.com/thtbee/nectarlink/pull/824), [#828](https://github.com/thtbee/nectarlink/pull/828),
+  [#831](https://github.com/thtbee/nectarlink/pull/831), [#833](https://github.com/thtbee/nectarlink/pull/833),
+  [#835](https://github.com/thtbee/nectarlink/pull/835), [#836](https://github.com/thtbee/nectarlink/pull/836),
+  [#839](https://github.com/thtbee/nectarlink/pull/839)).
 
 ### Fixed
 
