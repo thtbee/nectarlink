@@ -2038,6 +2038,14 @@ pub enum NectarlinkError {
     Internal { reason: String },
 }
 
+// An exception in the app's answer (the key protector's): an error the core
+// handles, never a panic (#846).
+impl From<uniffi::UnexpectedUniFFICallbackError> for NectarlinkError {
+    fn from(e: uniffi::UnexpectedUniFFICallbackError) -> Self {
+        NectarlinkError::Internal { reason: e.reason }
+    }
+}
+
 impl From<core::Error> for NectarlinkError {
     fn from(e: core::Error) -> Self {
         match e {
@@ -6344,6 +6352,28 @@ mod tests {
             NectarlinkError::from(core::Error::Internal("x".into())),
             NectarlinkError::Internal { reason } if reason == "x"
         ));
+    }
+
+    // Every error a foreign trait returns must take an unexpected exception
+    // from the app, or UniFFI panics on it (#597, #846).
+    #[test]
+    fn an_exception_in_an_app_answer_is_an_error_not_a_panic() {
+        fn unexpected<E>() -> std::result::Result<(), E>
+        where
+            std::result::Result<(), E>: uniffi::LiftReturn<crate::UniFfiTag>,
+        {
+            <std::result::Result<(), E> as uniffi::LiftReturn<crate::UniFfiTag>>::handle_callback_unexpected_error(
+                uniffi::UnexpectedUniFFICallbackError { reason: "boom".into() },
+            )
+        }
+        assert!(matches!(
+            unexpected::<NectarlinkError>(),
+            Err(NectarlinkError::Internal { reason }) if reason == "boom"
+        ));
+        assert!(unexpected::<UnlockRefusal>().is_err());
+        assert!(unexpected::<NotificationFailure>().is_err());
+        assert!(unexpected::<MediaFailure>().is_err());
+        assert!(unexpected::<StorageFailure>().is_err());
     }
 
     #[test]

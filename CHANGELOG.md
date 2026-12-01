@@ -741,6 +741,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Another phone crash when one of the app's answers to the core failed.** The answers that
+  protect the phone's key could still turn an unexpected error into a crash; now the core
+  gets an error it handles, like the other answers
+  ([#846](https://github.com/thtbee/nectarlink/issues/846)).
 - **Sound between the phone and the PC stutters less on a busy Wi-Fi.** The phone's sound on the PC
   played a gap at every Wi-Fi delay longer than its buffer, again and again; when it keeps
   stalling, the PC now waits for more sound before playing on, up to 300 ms, and goes back to the
