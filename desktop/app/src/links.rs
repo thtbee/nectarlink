@@ -173,7 +173,7 @@ pub fn open_copied_link_on_phone() {
 
 /// Opens `url` (or a street address / link snippet) on `phone`, showing a Windows toast notification with the outcome.
 pub fn send_to(phone: DeviceId, url: String) {
-    let name = core_host::host().hub.read(|s| s.name_of(&phone)).unwrap_or_else(|| "your phone".into());
+    let name = core_host::host().hub.read(|s| s.name_of(&phone)).unwrap_or_else(|| tr!("App", "your phone"));
     let handoff = handoff_from_text(&url).unwrap_or(HandoffLink {
         kind: HandoffKind::WebLink,
         label: url.clone(),

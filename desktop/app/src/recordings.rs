@@ -1221,14 +1221,14 @@ pub fn on_done(transfer: Transfer) {
         let device = core_host::host()
             .hub
             .read(|s| s.name_of(&transfer.device))
-            .unwrap_or_else(|| "your phone".into());
+            .unwrap_or_else(|| tr!("App", "your phone"));
 
         let body = if transfer.markers.is_empty() {
             file_name
         } else if transfer.markers.len() == 1 {
-            format!("{file_name} · 1 marker")
+            tr!("Recordings", "%1 · 1 marker", file_name)
         } else {
-            format!("{file_name} · {} markers", transfer.markers.len())
+            tr!("Recordings", "%1 · %2 markers", file_name, transfer.markers.len())
         };
 
         toast::show(Toast {

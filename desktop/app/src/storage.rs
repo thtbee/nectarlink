@@ -1020,7 +1020,8 @@ mod imp {
             }
             shown.insert(device, std::time::Instant::now());
         }
-        let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| "your phone".into());
+        let name =
+            core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
         let body = if no_all_files_access {
             tr!("Storage", "On the phone, allow All files access for NectarLink.")
         } else {

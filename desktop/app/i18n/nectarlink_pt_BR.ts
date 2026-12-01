@@ -782,6 +782,16 @@
         <source>Now playing</source>
         <translation>Tocando agora</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="43"/>
+        <source>Undo</source>
+        <translation>Desfazer</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="46"/>
+        <source>your phone</source>
+        <translation>seu celular</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -1203,6 +1213,56 @@
         <location filename="rust_strings.h" line="65"/>
         <source>The PC&apos;s speakers couldn&apos;t be started.</source>
         <translation>Não foi possível iniciar os alto-falantes do PC.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="62"/>
+        <source>%1 · on %2</source>
+        <translation>%1 · no %2</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="63"/>
+        <source>Answer</source>
+        <translation>Atender</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="65"/>
+        <source>Decline</source>
+        <translation>Recusar</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="66"/>
+        <source>Earpiece</source>
+        <translation>Desligar viva-voz</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="67"/>
+        <source>End</source>
+        <translation>Encerrar</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="69"/>
+        <source>Mute</source>
+        <translation>Silenciar</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="71"/>
+        <source>On %1</source>
+        <translation>No %1</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="73"/>
+        <source>Silence</source>
+        <translation>Silenciar</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="74"/>
+        <source>Speaker</source>
+        <translation>Viva-voz</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="80"/>
+        <source>Unmute</source>
+        <translation>Ativar microfone</translation>
     </message>
 </context>
 <context>
@@ -8281,6 +8341,11 @@ O que precisa
         <source>That notification is gone from the phone.</source>
         <translation>Essa notificação não existe mais no celular.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="474"/>
+        <source>Send</source>
+        <translation>Enviar</translation>
+    </message>
 </context>
 <context>
     <name>NotificationsPage</name>
@@ -9585,6 +9650,16 @@ O que precisa
         <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
         <translation>Não foi possível copiar a foto. Ela está em Downloads\Nectarlink.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="527"/>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="535"/>
+        <source>Save</source>
+        <translation>Salvar</translation>
+    </message>
 </context>
 <context>
     <name>PhotosPage</name>
@@ -9994,6 +10069,16 @@ O que precisa
         <location filename="rust_strings.h" line="1"/>
         <source>Show in folder</source>
         <translation>Mostrar na pasta</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="552"/>
+        <source>%1 · %2 markers</source>
+        <translation>%1 · %2 marcadores</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="553"/>
+        <source>%1 · 1 marker</source>
+        <translation>%1 · 1 marcador</translation>
     </message>
 </context>
 <context>
@@ -10524,6 +10609,36 @@ O que precisa
         <location filename="rust_strings.h" line="508"/>
         <source>Waiting for %1…</source>
         <translation>Aguardando %1…</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="572"/>
+        <source>%1 doesn&apos;t accept files from this PC.</source>
+        <translation>%1 não aceita arquivos deste PC.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="573"/>
+        <source>%1 is offline. Will send when it&apos;s back.</source>
+        <translation>%1 está offline. Será enviado quando voltar.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="574"/>
+        <source>%1 is out of space.</source>
+        <translation>%1 está sem espaço.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="575"/>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="582"/>
+        <source>Files are turned off for this device. Turn them on in NectarLink.</source>
+        <translation>O compartilhamento de arquivos está desativado para este dispositivo. Ative-o no NectarLink.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="583"/>
+        <source>Paused</source>
+        <translation>Pausado</translation>
     </message>
 </context>
 <context>
@@ -14449,6 +14564,31 @@ O que precisa
         <source>From %1, saved in Downloads\Nectarlink</source>
         <translation>De %1, salvo em Downloads\Nectarlink</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="637"/>
+        <source>%1 files</source>
+        <translation>%1 arquivos</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="638"/>
+        <source>%1 items</source>
+        <translation>%1 itens</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="639"/>
+        <source>%1 wants to send %2</source>
+        <translation>%1 quer enviar %2</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="640"/>
+        <source>Accept</source>
+        <translation>Aceitar</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="642"/>
+        <source>Decline</source>
+        <translation>Recusar</translation>
+    </message>
 </context>
 <context>
     <name>Unlock</name>
@@ -14544,6 +14684,11 @@ O que precisa
         <location filename="rust_strings.h" line="579"/>
         <source>Your phone reconnects on its own.</source>
         <translation>O celular se reconecta sozinho.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="668"/>
+        <source>Update</source>
+        <translation>Atualizar</translation>
     </message>
 </context>
 <context>

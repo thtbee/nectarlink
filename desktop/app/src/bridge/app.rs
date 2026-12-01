@@ -894,10 +894,11 @@ pub(crate) fn show_offline_queued_toast(device: DeviceId, item_id: Option<String
         })
     });
     set_last_toast_action(Some(ToastAction::UndoQueuedSend { device, item_id: resolved_item_id }));
-    let message = format!("{device_name} is offline. Will send when it's back.");
+    let message = tr!("SendTo", "%1 is offline. Will send when it's back.", device_name);
+    let undo = tr!("App", "Undo");
     if let Some(qt) = controller() {
         let _ = qt.queue(move |object| {
-            object.toast_with_action(QString::from(&message), QString::from("Undo"));
+            object.toast_with_action(QString::from(&message), QString::from(&undo));
         });
     }
     true

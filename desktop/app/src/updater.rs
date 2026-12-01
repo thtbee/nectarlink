@@ -448,7 +448,7 @@ fn announce(update: &Update) {
         attribution: "NectarLink".into(),
         icon: None,
         image: None,
-        actions: vec![(ACTION_UPDATE.into(), "Update".into())],
+        actions: vec![(ACTION_UPDATE.into(), tr!("Updater", "Update"))],
         reply: None,
         silent: true,
         progress: None,

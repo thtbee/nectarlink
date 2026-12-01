@@ -782,6 +782,16 @@
         <source>Now playing</source>
         <translation>再生中</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="43"/>
+        <source>Undo</source>
+        <translation>元に戻す</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="46"/>
+        <source>your phone</source>
+        <translation>お使いのスマートフォン</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -1203,6 +1213,56 @@
         <location filename="rust_strings.h" line="65"/>
         <source>The PC&apos;s speakers couldn&apos;t be started.</source>
         <translation>PCのスピーカーを起動できませんでした。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="62"/>
+        <source>%1 · on %2</source>
+        <translation>%1 · %2 で</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="63"/>
+        <source>Answer</source>
+        <translation>応答</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="65"/>
+        <source>Decline</source>
+        <translation>拒否</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="66"/>
+        <source>Earpiece</source>
+        <translation>受話口</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="67"/>
+        <source>End</source>
+        <translation>通話終了</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="69"/>
+        <source>Mute</source>
+        <translation>ミュート</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="71"/>
+        <source>On %1</source>
+        <translation>%1 で</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="73"/>
+        <source>Silence</source>
+        <translation>消音</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="74"/>
+        <source>Speaker</source>
+        <translation>スピーカー</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="80"/>
+        <source>Unmute</source>
+        <translation>ミュート解除</translation>
     </message>
 </context>
 <context>
@@ -8251,6 +8311,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>That notification is gone from the phone.</source>
         <translation>その通知がスマートフォンから消えました。</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="474"/>
+        <source>Send</source>
+        <translation>送信</translation>
+    </message>
 </context>
 <context>
     <name>NotificationsPage</name>
@@ -9551,6 +9616,16 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
         <translation>写真はコピーできませんでした。Downloads\Nectarlinkにあります。</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="527"/>
+        <source>Copy</source>
+        <translation>コピー</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="535"/>
+        <source>Save</source>
+        <translation>保存</translation>
+    </message>
 </context>
 <context>
     <name>PhotosPage</name>
@@ -9960,6 +10035,16 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="rust_strings.h" line="1"/>
         <source>Show in folder</source>
         <translation>フォルダーで表示</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="552"/>
+        <source>%1 · %2 markers</source>
+        <translation>%1 · マーカー %2 個</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="553"/>
+        <source>%1 · 1 marker</source>
+        <translation>%1 · マーカー 1 個</translation>
     </message>
 </context>
 <context>
@@ -10490,6 +10575,36 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="rust_strings.h" line="508"/>
         <source>Waiting for %1…</source>
         <translation>%1を待機中…</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="572"/>
+        <source>%1 doesn&apos;t accept files from this PC.</source>
+        <translation>%1 はこの PC からのファイルを受け付けていません。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="573"/>
+        <source>%1 is offline. Will send when it&apos;s back.</source>
+        <translation>%1 はオフラインです。戻ったら送信します。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="574"/>
+        <source>%1 is out of space.</source>
+        <translation>%1 の空き容量が不足しています。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="575"/>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="582"/>
+        <source>Files are turned off for this device. Turn them on in NectarLink.</source>
+        <translation>このデバイスではファイルが無効になっています。NectarLink で有効にしてください。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="583"/>
+        <source>Paused</source>
+        <translation>一時停止中</translation>
     </message>
 </context>
 <context>
@@ -14403,6 +14518,31 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>From %1, saved in Downloads\Nectarlink</source>
         <translation>%1から、Downloads\Nectarlinkに保存済み</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="637"/>
+        <source>%1 files</source>
+        <translation>%1 個のファイル</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="638"/>
+        <source>%1 items</source>
+        <translation>%1件</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="639"/>
+        <source>%1 wants to send %2</source>
+        <translation>%1 が %2 を送信しようとしています</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="640"/>
+        <source>Accept</source>
+        <translation>承諾</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="642"/>
+        <source>Decline</source>
+        <translation>拒否</translation>
+    </message>
 </context>
 <context>
     <name>Unlock</name>
@@ -14498,6 +14638,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="rust_strings.h" line="579"/>
         <source>Your phone reconnects on its own.</source>
         <translation>スマートフォンが自動的に再接続されます。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="668"/>
+        <source>Update</source>
+        <translation>更新</translation>
     </message>
 </context>
 <context>

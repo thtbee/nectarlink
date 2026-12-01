@@ -181,7 +181,7 @@ fn show(device: DeviceId, photo: &Photo) {
         "a phone has a new photo"
     );
     let preview = save_preview(device, photo);
-    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| "your phone".into());
+    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
     toast::show(Toast {
         device: TOAST_GROUP.into(),
         key: format!("{device} {}", photo.id),
@@ -190,7 +190,10 @@ fn show(device: DeviceId, photo: &Photo) {
         attribution: "NectarLink".into(),
         icon: None,
         image: preview,
-        actions: vec![(ACTION_SAVE.into(), "Save".into()), (ACTION_COPY.into(), "Copy".into())],
+        actions: vec![
+            (ACTION_SAVE.into(), tr!("Photos", "Save")),
+            (ACTION_COPY.into(), tr!("Photos", "Copy")),
+        ],
         reply: None,
         silent: true,
         progress: None,

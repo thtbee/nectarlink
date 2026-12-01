@@ -30,8 +30,8 @@ pub const ACTION_DECLINE: &str = "decline";
 pub fn title(t: &Transfer) -> String {
     match t.names.as_slice() {
         [one] => one.clone(),
-        names if names.len() == t.files => format!("{} files", names.len()),
-        names => format!("{} items", names.len()),
+        names if names.len() == t.files => tr!("Transfers", "%1 files", names.len()),
+        names => tr!("Transfers", "%1 items", names.len()),
     }
 }
 
@@ -160,7 +160,7 @@ pub fn send_queue_snapshot() -> (String, i32, i32, bool) {
             };
             let device_name = s.name_of(&item.peer).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| {
                 if item.peer_name.trim().is_empty() {
-                    "your phone".to_owned()
+                    tr!("App", "your phone")
                 } else {
                     item.peer_name.clone()
                 }
@@ -323,7 +323,7 @@ pub fn on_event(event: &NodeEvent) {
         toast::show(Toast {
             device: TOAST_GROUP.into(),
             key: format!("req:{}", t.id),
-            title: format!("{device} wants to send {}", title(t)),
+            title: tr!("Transfers", "%1 wants to send %2", device, title(t)),
             body: tr!(
                 "Transfers",
                 "Accept in NectarLink to save to %1",
@@ -332,7 +332,10 @@ pub fn on_event(event: &NodeEvent) {
             attribution: "LocalSend".into(),
             icon: None,
             image: None,
-            actions: vec![(ACTION_ACCEPT.into(), "Accept".into()), (ACTION_DECLINE.into(), "Decline".into())],
+            actions: vec![
+                (ACTION_ACCEPT.into(), tr!("Transfers", "Accept")),
+                (ACTION_DECLINE.into(), tr!("Transfers", "Decline")),
+            ],
             reply: None,
             silent: false,
             progress: None,
@@ -363,7 +366,7 @@ pub fn on_event(event: &NodeEvent) {
             core_host::node()
                 .and_then(|n| n.localsend_peers().into_iter().find(|p| p.id == t.device).map(|p| p.alias))
         })
-        .unwrap_or_else(|| "your phone".into());
+        .unwrap_or_else(|| tr!("App", "your phone"));
     let title = title(t);
     // Where these files went, which may not be where files go now.
     let folder = core_host::folder_label(first.parent().unwrap_or(first));

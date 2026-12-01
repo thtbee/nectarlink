@@ -710,7 +710,7 @@ pub fn screenshot_file(window: Window) {
         );
     }
     let device_name =
-        core_host::host().hub.read(|s| s.name_of(&window.device)).unwrap_or_else(|| "your phone".into());
+        core_host::host().hub.read(|s| s.name_of(&window.device)).unwrap_or_else(|| tr!("App", "your phone"));
     let toast_body = if cfg!(windows) {
         tr!("Mirror", "Screenshot from %1, saved in Downloads\\Nectarlink", device_name)
     } else {
@@ -876,7 +876,7 @@ pub fn stop_recording(window: Window) {
                 let device_name = core_host::host()
                     .hub
                     .read(|s| s.name_of(&window.device))
-                    .unwrap_or_else(|| "your phone".into());
+                    .unwrap_or_else(|| tr!("App", "your phone"));
                 let toast_body = if cfg!(windows) {
                     tr!("Mirror", "Recording from %1, saved in Downloads\\Nectarlink", device_name)
                 } else {

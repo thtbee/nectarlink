@@ -386,7 +386,7 @@ impl qobject::TimelineModel {
             return show_message(tr!("Timeline", "No phone is paired yet."));
         };
         let (device_name, is_online) = core_host::host().hub.read(|s| {
-            let name = s.name_of(&target_device).unwrap_or_else(|| "your phone".into());
+            let name = s.name_of(&target_device).unwrap_or_else(|| tr!("App", "your phone"));
             let online = s.device(&target_device).is_some_and(|d| matches!(d.link, LinkState::Online { .. }));
             (name, online)
         });

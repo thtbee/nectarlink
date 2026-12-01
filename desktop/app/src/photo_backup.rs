@@ -728,7 +728,7 @@ fn gave_up(seen: Option<Instant>, since: Instant) -> bool {
 }
 
 fn stopped(device: DeviceId, e: &Error) {
-    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| "your phone".into());
+    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
     let activity = match e {
         Error::Offline | Error::Timeout => Activity::Waiting,
         Error::Denied => {

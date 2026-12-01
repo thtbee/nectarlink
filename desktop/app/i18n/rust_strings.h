@@ -40,8 +40,10 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("App", "The received file history couldn't be cleared. Try again."), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "The update couldn't be installed. Try again."), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Toggle Shelf"), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("App", "Undo"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Wi-Fi %1/4"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Your phone"), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("App", "your phone"), // desktop/app/src/bridge/timeline.rs
     QT_TRANSLATE_NOOP("Apps", "Added %1 to your app menu."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Added %1 to your desktop."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Couldn't add a shortcut for %1."), // desktop/app/src/bridge/mirror.rs
@@ -57,15 +59,25 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Battery", "You can unplug it."), // desktop/app/src/battery.rs
     QT_TRANSLATE_NOOP("Battery", "Your phone"), // desktop/app/src/battery.rs
     QT_TRANSLATE_NOOP("Calls", "%1 call on %2"), // desktop/app/src/calls.rs
+    QT_TRANSLATE_NOOP("Calls", "%1 · on %2"), // desktop/app/src/calls.rs
+    QT_TRANSLATE_NOOP("Calls", "Answer"), // desktop/app/src/calls.rs
     QT_TRANSLATE_NOOP("Calls", "Calling %1"), // desktop/app/src/calls.rs
+    QT_TRANSLATE_NOOP("Calls", "Decline"), // desktop/app/src/calls.rs
+    QT_TRANSLATE_NOOP("Calls", "Earpiece"), // desktop/app/src/calls.rs
+    QT_TRANSLATE_NOOP("Calls", "End"), // desktop/app/src/calls.rs
     QT_TRANSLATE_NOOP("Calls", "Missed call from %1"), // desktop/app/src/calls.rs
+    QT_TRANSLATE_NOOP("Calls", "Mute"), // desktop/app/src/calls.rs
     QT_TRANSLATE_NOOP("Calls", "No microphone on this PC to talk with."), // desktop/app/src/call_audio.rs
+    QT_TRANSLATE_NOOP("Calls", "On %1"), // desktop/app/src/calls.rs
     QT_TRANSLATE_NOOP("Calls", "On a call with %1"), // desktop/app/src/calls.rs
+    QT_TRANSLATE_NOOP("Calls", "Silence"), // desktop/app/src/calls.rs
+    QT_TRANSLATE_NOOP("Calls", "Speaker"), // desktop/app/src/calls.rs
     QT_TRANSLATE_NOOP("Calls", "That call is over."), // desktop/app/src/call_audio.rs
     QT_TRANSLATE_NOOP("Calls", "The PC's microphone couldn't be started. Pick another one in Settings › Camera & Audio › Microphone for calls, or try again."), // desktop/app/src/call_audio.rs
     QT_TRANSLATE_NOOP("Calls", "The PC's speakers couldn't be started."), // desktop/app/src/call_audio_test.rs
     QT_TRANSLATE_NOOP("Calls", "This phone doesn't let NectarLink reach its calls' sound."), // desktop/app/src/call_audio.rs
     QT_TRANSLATE_NOOP("Calls", "Unknown caller"), // desktop/app/src/bridge/calls.rs
+    QT_TRANSLATE_NOOP("Calls", "Unmute"), // desktop/app/src/calls.rs
     QT_TRANSLATE_NOOP("Calls", "Windows keeps NectarLink off the microphone. Turn on Settings › Privacy & security › Microphone › Let desktop apps access your microphone, then try again."), // desktop/app/src/call_audio.rs
     QT_TRANSLATE_NOOP("Calls", "macOS keeps NectarLink off the microphone. Turn on System Settings › Privacy & Security › Microphone › NectarLink, then try again."), // desktop/app/src/call_audio.rs
     QT_TRANSLATE_NOOP("Chat", "A note can have up to 8192 characters."), // desktop/app/src/chat.rs
@@ -459,6 +471,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Notifications", "Notification dismissed"), // desktop/app/src/bridge/notifications.rs
     QT_TRANSLATE_NOOP("Notifications", "Open"), // desktop/app/src/linux/toast.rs
     QT_TRANSLATE_NOOP("Notifications", "Reply"), // desktop/app/src/linux/toast.rs
+    QT_TRANSLATE_NOOP("Notifications", "Send"), // desktop/app/src/win/toast.rs
     QT_TRANSLATE_NOOP("Notifications", "That notification is gone from the phone."), // desktop/app/src/notifications.rs
     QT_TRANSLATE_NOOP("Obs", "OBS isn't reachable on port %1. Turn on its WebSocket server."), // desktop/app/src/obs.rs
     QT_TRANSLATE_NOOP("Obs", "OBS: %1"), // desktop/app/src/obs.rs
@@ -511,6 +524,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("PhotoBackup", "Waiting for Wi-Fi"), // desktop/app/src/bridge/photo_backup.rs
     QT_TRANSLATE_NOOP("Photos", "%1 of %2 couldn't be moved to %3. They're in %4."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Copied to clipboard."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Copy"), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Couldn't open the share window. Try Save instead."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Deleted %1 of %2."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "From %1"), // desktop/app/src/photos.rs
@@ -518,6 +532,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Photos", "New screenshot"), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "No recent photos found on the phone."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Opening latest photo…"), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Save"), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Saved %1 items to %2."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Saved %1 to %2."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "That photo isn't on the phone anymore."), // desktop/app/src/photos.rs
@@ -534,6 +549,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("PlayOnPhone", "Update NectarLink on %1 to play on it."), // desktop/app/src/play_on_phone.rs
     QT_TRANSLATE_NOOP("Prefs", "Connected to OBS."), // desktop/app/src/bridge/prefs.rs
     QT_TRANSLATE_NOOP("Prefs", "Files can't be saved in that folder. Choose another one."), // desktop/app/src/bridge/prefs.rs
+    QT_TRANSLATE_NOOP("Recordings", "%1 · %2 markers"), // desktop/app/src/recordings.rs
+    QT_TRANSLATE_NOOP("Recordings", "%1 · 1 marker"), // desktop/app/src/recordings.rs
     QT_TRANSLATE_NOOP("Recordings", "Open"), // desktop/app/src/recordings.rs
     QT_TRANSLATE_NOOP("Recordings", "Recording from %1 saved"), // desktop/app/src/recordings.rs
     QT_TRANSLATE_NOOP("Recordings", "Show in folder"), // desktop/app/src/recordings.rs
@@ -552,12 +569,18 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("ReportRequests", "Your phone"), // desktop/app/src/report_requests.rs
     QT_TRANSLATE_NOOP("ReportRequests", "Your reply wasn't sent"), // desktop/app/src/report_requests.rs
     QT_TRANSLATE_NOOP("ReportRequests", "Your report was closed"), // desktop/app/src/report_requests.rs
+    QT_TRANSLATE_NOOP("SendTo", "%1 doesn't accept files from this PC."), // desktop/app/src/send_to.rs
+    QT_TRANSLATE_NOOP("SendTo", "%1 is offline. Will send when it's back."), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("SendTo", "%1 is out of space."), // desktop/app/src/send_to.rs
+    QT_TRANSLATE_NOOP("SendTo", "Cancel"), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Copied to your phone's clipboard."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Couldn't reach %1."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Couldn't send %1"), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Couldn't send to %1"), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Couldn't share with %1"), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "File failed integrity check; partial file kept to resume."), // desktop/app/src/send_to.rs
+    QT_TRANSLATE_NOOP("SendTo", "Files are turned off for this device. Turn them on in NectarLink."), // desktop/app/src/send_to.rs
+    QT_TRANSLATE_NOOP("SendTo", "Paused"), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Send to %1 with NectarLink"), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Send with NectarLink"), // desktop/app/src/win/send_menu.rs
     QT_TRANSLATE_NOOP("SendTo", "Sending to %1…"), // desktop/app/src/send_to.rs
@@ -611,7 +634,12 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Timeline", "Voice recording"), // desktop/app/src/bridge/timeline.rs
     QT_TRANSLATE_NOOP("Timeline", "With %1"), // desktop/app/src/bridge/timeline.rs
     QT_TRANSLATE_NOOP("Timeline", "device"), // desktop/app/src/bridge/timeline.rs
+    QT_TRANSLATE_NOOP("Transfers", "%1 files"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "%1 items"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "%1 wants to send %2"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Accept"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Accept in NectarLink to save to %1"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Decline"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Files are turned off for that device."), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "From %1, opened from %2"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "From %1, saved in %2"), // desktop/app/src/transfers.rs
@@ -637,6 +665,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Updater", "The update couldn't be started. Try again."), // desktop/app/src/updater.rs
     QT_TRANSLATE_NOOP("Updater", "The update didn't install"), // desktop/app/src/updater.rs
     QT_TRANSLATE_NOOP("Updater", "The update is installed. Restart NectarLink to use it."), // desktop/app/src/updater.rs
+    QT_TRANSLATE_NOOP("Updater", "Update"), // desktop/app/src/updater.rs
     QT_TRANSLATE_NOOP("Updater", "Update now, or later from Settings."), // desktop/app/src/updater.rs
     QT_TRANSLATE_NOOP("Updater", "Your phone reconnects on its own."), // desktop/app/src/updater.rs
     QT_TRANSLATE_NOOP("Webcam", "Starting camera on %1…"), // desktop/app/src/bridge/webcam.rs

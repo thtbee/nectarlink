@@ -397,7 +397,7 @@ fn send(device: String, paths: Vec<PathBuf>) {
             }
             Err(Error::Denied) => failed(
                 &tr!("SendTo", "Couldn't send to %1", name),
-                "Files are turned off for this device. Turn them on in NectarLink.",
+                &tr!("SendTo", "Files are turned off for this device. Turn them on in NectarLink."),
             ),
             Err(e) => failed(&tr!("SendTo", "Couldn't send to %1", name), &describe(&e)),
         }
@@ -438,11 +438,11 @@ fn track(id: String, device_name: String) {
             device: TOAST_GROUP.into(),
             key: id,
             title,
-            body: format!("{device_name} is offline. Will send when it's back."),
+            body: tr!("SendTo", "%1 is offline. Will send when it's back.", device_name),
             attribution: "NectarLink".into(),
             icon: None,
             image: None,
-            actions: vec![(ACTION_CANCEL.into(), "Cancel".into())],
+            actions: vec![(ACTION_CANCEL.into(), tr!("SendTo", "Cancel"))],
             reply: None,
             silent: true,
             progress: None,
@@ -485,8 +485,10 @@ fn update(map: &mut HashMap<String, Tracked>, transfer: &Transfer) {
         | TransferState::Paused => {
             let progress = Progress {
                 status: match transfer.state {
-                    TransferState::Paused => "Paused".into(),
-                    TransferState::Waiting => format!("{device} is offline. Will send when it's back."),
+                    TransferState::Paused => tr!("SendTo", "Paused"),
+                    TransferState::Waiting => {
+                        tr!("SendTo", "%1 is offline. Will send when it's back.", device)
+                    }
                     TransferState::Requested => tr!("SendTo", "Waiting for %1…", device),
                     _ => tr!("SendTo", "Sending to %1…", device),
                 },
@@ -495,7 +497,7 @@ fn update(map: &mut HashMap<String, Tracked>, transfer: &Transfer) {
             };
             match &tracked.shown {
                 None => toast::show(Toast {
-                    actions: vec![(ACTION_CANCEL.into(), "Cancel".into())],
+                    actions: vec![(ACTION_CANCEL.into(), tr!("SendTo", "Cancel"))],
                     progress: Some(progress.clone()),
                     ..finished(title, String::new())
                 }),
@@ -515,9 +517,9 @@ fn update(map: &mut HashMap<String, Tracked>, transfer: &Transfer) {
         }
         TransferState::Failed(failure) => {
             let body = match failure {
-                TransferFailure::Denied => format!("{device} doesn't accept files from this PC."),
+                TransferFailure::Denied => tr!("SendTo", "%1 doesn't accept files from this PC.", device),
                 TransferFailure::Unreachable => tr!("SendTo", "Couldn't reach %1.", device),
-                TransferFailure::NoSpace => format!("{device} is out of space."),
+                TransferFailure::NoSpace => tr!("SendTo", "%1 is out of space.", device),
                 TransferFailure::Integrity => {
                     tr!("SendTo", "File failed integrity check; partial file kept to resume.")
                 }
