@@ -27,7 +27,7 @@ The **Photos** page on your PC gives you instant access to your phone's camera r
 ### Viewing Full-Resolution Photos
 
 1. Click any thumbnail in the **Photos** grid to open the full-resolution viewer inside NectarLink.
-2. NectarLink streams the original, uncompressed image file from your phone on demand.
+2. NectarLink streams the original, uncompressed image file from your phone on demand. A photo in a format the PC can't show, such as HEIC on Windows and Linux, comes as a JPEG the phone makes for the viewer (Android 9 and newer); Copy, Save, Share, Open in Photos and dragging out still use the original.
 3. Use the **Left** and **Right** arrow keys on your keyboard to step through your gallery, or press **Escape** to return to the grid.
 4. From the viewer toolbar, you can:
    - Click **Copy** (`Ctrl+C`) to copy the full-resolution image onto your Windows clipboard so you can paste it into any document, chat app, or image editor.

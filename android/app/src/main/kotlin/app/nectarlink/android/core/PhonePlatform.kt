@@ -141,7 +141,7 @@ internal class PhonePlatform(
 
     override fun taskNotify(fromId: String, task: TaskNotify): Boolean = onTask(fromId, task)
 
-    override fun openPhoto(id: String): FileToSend? = RecentPhotos.open(context, id)
+    override fun openPhoto(id: String, shows: List<String>): FileToSend? = RecentPhotos.open(context, id, shows)
 
     override fun photoAlbums(): List<PhotoAlbum> = RecentPhotos.albums(context)
 

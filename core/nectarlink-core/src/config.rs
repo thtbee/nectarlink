@@ -303,8 +303,11 @@ pub trait Platform: Send + Sync + 'static {
     }
 
     /// Open a photo or video on this phone for sending it to a PC that asked
-    /// (`photos.get`). `Err` (a reason for logs) when it's gone.
-    fn open_photo(&self, _id: &str) -> Result<crate::OutgoingFile, String> {
+    /// (`photos.get`). `Err` (a reason for logs) when it's gone. `shows`: the
+    /// PC asked only to show it, and shows these still image formats
+    /// (lowercase extensions). A photo in another one is sent as a JPEG of
+    /// it named `….jpg`, where this phone can make one. Empty: as it is.
+    fn open_photo(&self, _id: &str, _shows: &[String]) -> Result<crate::OutgoingFile, String> {
         Err("this device doesn't share photos".into())
     }
 

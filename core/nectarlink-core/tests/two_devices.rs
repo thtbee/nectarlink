@@ -82,6 +82,8 @@ struct RecordingPlatform {
     photos: Mutex<std::collections::HashMap<String, std::path::PathBuf>>,
     /// Optional barrier `open_photo` waits on to simulate a slow platform call.
     photo_barrier: Mutex<Option<Arc<std::sync::Barrier>>>,
+    /// The formats each `open_photo` was told the PC shows.
+    photo_shows: Mutex<Vec<Vec<String>>>,
     remote_inputs: Mutex<Vec<nectarlink_core::RemoteInput>>,
     /// Game controller updates: the state (`None` = unplug) and whether the
     /// sender waits for it (a reliable request).
@@ -525,14 +527,21 @@ impl Platform for RecordingPlatform {
             .take(limit as usize)
             .collect())
     }
-    fn open_photo(&self, id: &str) -> Result<OutgoingFile, String> {
+    fn open_photo(&self, id: &str, shows: &[String]) -> Result<OutgoingFile, String> {
         let barrier = self.photo_barrier.lock().unwrap().clone();
         if let Some(barrier) = barrier {
             barrier.wait();
             barrier.wait();
         }
+        self.photo_shows.lock().unwrap().push(shows.to_vec());
         let path = self.photos.lock().unwrap().get(id).cloned().ok_or("gone")?;
-        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        let mut name = path.file_name().unwrap().to_string_lossy().into_owned();
+        // As a phone does: a format the PC can't show goes as a JPEG of it.
+        let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+        if !shows.is_empty() && !shows.contains(&ext) {
+            let stem = path.file_stem().unwrap().to_string_lossy();
+            name = format!("{stem}.jpg");
+        }
         Ok(OutgoingFile { name, folder: None, source: FileSource::Path(path) })
     }
     fn photo_albums(&self) -> Result<Vec<nectarlink_core::PhotoAlbum>, String> {
@@ -3696,6 +3705,29 @@ async fn new_photos_reach_the_pc_and_come_when_asked() {
     let id = with_timeout("fetch", pc.node.fetch_photo(phone_id, "media:1".into())).await.unwrap();
     let saved = wait_transfer(&mut pc, &id, "the photo", saved).await;
     assert_eq!(std::fs::read(&saved[0]).unwrap(), pixels);
+
+    // Asked only to show it, the PC says what it can show, and a format it
+    // can't comes as a JPEG. Asked to keep it, the phone hears nothing of it.
+    let heic = phone.dir.path().join("IMG_2.HEIC");
+    std::fs::write(&heic, &pixels).unwrap();
+    phone.platform.photos.lock().unwrap().insert("media:2".into(), heic);
+    let shows = vec!["JPG".to_owned(), "png".to_owned(), "../bad".to_owned()];
+    let id = with_timeout("to show", pc.node.fetch_photo_to_show(phone_id, "media:2".into(), shows))
+        .await
+        .unwrap();
+    let shown = wait_transfer(&mut pc, &id, "the photo to show", crate::saved).await;
+    assert_eq!(shown[0].file_name().unwrap(), "IMG_2.jpg");
+    let id =
+        with_timeout("to show", pc.node.fetch_photo_to_show(phone_id, "media:1".into(), vec!["png".into()]))
+            .await
+            .unwrap();
+    let shown = wait_transfer(&mut pc, &id, "a photo it shows", crate::saved).await;
+    assert_eq!(shown[0].extension().unwrap(), "png", "shown as it is");
+    assert_eq!(
+        *phone.platform.photo_shows.lock().unwrap(),
+        [vec![], vec!["jpg".to_owned(), "png".to_owned()], vec!["png".to_owned()]]
+    );
+    phone.platform.photos.lock().unwrap().remove("media:2");
 
     // Only announced photos can be asked for.
     assert!(matches!(pc.node.fetch_photo(phone_id, "media:2".into()).await, Err(Error::NotFound)));

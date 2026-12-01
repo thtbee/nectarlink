@@ -282,7 +282,7 @@ Item {
         try {
             const item = JSON.parse(Photos.itemAt(index))
             if (item && !item.isVideo) {
-                Photos.ensureFull(item.id)
+                Photos.ensureShown(item.id)
             }
         } catch (e) {}
         if (Photos.step(index, 6) < 0 && Photos.more) {
@@ -1139,7 +1139,8 @@ Item {
                 // Each photo opens fitted.
                 resetKey: page.viewerId
                 // The full photo couldn't be shown here (HEIC, which Qt can't
-                // read, #559): the preview stays, and Open in Photos shows it.
+                // read, from a phone app before 0.1.6, which sends no JPEG of
+                // it, #559): the preview stays, and Open in Photos shows it.
                 property bool fullFailed: false
                 readonly property string fullUrl: page.viewedItem && page.viewedItem.fullUrl ? page.viewedItem.fullUrl : ""
                 onFullUrlChanged: fullFailed = false

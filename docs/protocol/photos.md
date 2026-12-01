@@ -39,7 +39,7 @@ t = "photos.list"        id = n      b = { album?: text, before?: int, before_id
 t = "photos.items"       re = n      b = { items: [ PhotoItem, ... ] }
 t = "photos.thumbs"      id = n      b = { ids: [ text, ... ] }
 t = "photos.thumbs.list" re = n      b = { thumbs: [ PhotoThumb, ... ] }
-t = "photos.get"         id = n      b = { id?: text, ids?: [ text, ... ] }
+t = "photos.get"         id = n      b = { id?: text, ids?: [ text, ... ], shows?: [ text, ... ] }
 t = "photos.sending"     re = n      b = { transfer: text }
 t = "photos.changed"                 b = {}
 ```
@@ -106,6 +106,16 @@ Asks for one (`id`) or several (`ids`, up to 200) photos or videos. The
 phone starts sending them as a files transfer ([files](files.md) §2) and
 answers with that transfer's `id`; the PC finds the file(s) there when the
 transfer is done.
+
+`shows` (since 0.1.6) says the PC asks to show the items, not to keep them,
+and lists the still image formats it can show, as lowercase file extensions
+(`jpg`, `png`, `webp`; up to 64 of at most 16 letters and digits each). A
+photo in a format not listed (HEIC, HEIF, AVIF or DNG, say) comes as a JPEG of
+it, upright, named after it with `.jpg`, where the phone can decode it
+(Android 9 and newer); otherwise, and for videos, the file comes as it is.
+Without `shows`, files always come as they are. A phone from before 0.1.6
+ignores it, so a PC can't count on a JPEG: it tells one by the file name's
+extension.
 
 Errors: `NOT_FOUND` when a requested item is gone; `DENIED` when photos or
 files are off for the PC.

@@ -1125,8 +1125,11 @@ Brazilian Portuguese and Indonesian.
   phones do, showed on their side in Photos on the PC. Thanks to
   [@svenvdmeer](https://github.com/svenvdmeer)
   ([#559](https://github.com/thtbee/nectarlink/issues/559)).
-- **HEIC photos show in the Photos viewer.** The PC can't read HEIC itself, so the viewer
-  stayed empty; it now shows the photo's preview and says that Open in Photos shows it in full
+- **HEIC photos show full size in the Photos viewer.** The PC can't read HEIC itself, so the
+  viewer stayed empty. The phone now makes a JPEG of such a photo for the viewer (Android 9 and
+  newer), while Copy, Save, Share, Open in Photos and dragging out still get the original. With a
+  phone app from before this version, the viewer shows the photo's preview and says that Open in
+  Photos shows it in full. Thanks to [@svenvdmeer](https://github.com/svenvdmeer)
   ([#559](https://github.com/thtbee/nectarlink/issues/559)).
 - **Clicking Play on a phone video in Photos more than once downloads it once.** The button shows
   that it's fetching and waits. Thanks to [@SolomonNumb1](https://github.com/SolomonNumb1)

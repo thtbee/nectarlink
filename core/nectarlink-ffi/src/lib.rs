@@ -2946,8 +2946,11 @@ pub trait Platform: Send + Sync {
     /// False if it couldn't be shown.
     fn task_notify(&self, from_id: String, task: TaskNotify) -> bool;
     /// A PC asked for a photo or video from the gallery: open it, or
-    /// `null` when it's gone.
-    fn open_photo(&self, id: String) -> Option<FileToSend>;
+    /// `null` when it's gone. `shows`, when not empty: the PC asked only to
+    /// show it, and shows these still image formats (lowercase file
+    /// extensions). A photo in another one goes as a JPEG of it named
+    /// `….jpg`, where the phone can make one; otherwise as it is.
+    fn open_photo(&self, id: String, shows: Vec<String>) -> Option<FileToSend>;
     /// A PC asked for this phone's photo albums (folders), Camera and
     /// Screenshots first, then by count.
     fn photo_albums(&self) -> Vec<PhotoAlbum>;
@@ -3588,8 +3591,8 @@ impl core::Platform for PlatformAdapter {
             })
             .collect())
     }
-    fn open_photo(&self, id: &str) -> Result<core::OutgoingFile, String> {
-        let file = self.0.open_photo(id.to_owned()).ok_or("it's gone")?;
+    fn open_photo(&self, id: &str, shows: &[String]) -> Result<core::OutgoingFile, String> {
+        let file = self.0.open_photo(id.to_owned(), shows.to_vec()).ok_or("it's gone")?;
         file_to_send(file).map_err(|e| e.to_string())
     }
     fn photo_albums(&self) -> Result<Vec<core::PhotoAlbum>, String> {

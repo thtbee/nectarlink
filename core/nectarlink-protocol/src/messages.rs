@@ -3051,6 +3051,9 @@ pub mod photos {
     pub const MAX_THUMB_BATCH: usize = 24;
     /// Most full items requested in one `photos.get` transfer.
     pub const MAX_GET_ITEMS: usize = 200;
+    /// Most formats a `photos.get` lists in `shows`, and the longest one.
+    pub const MAX_SHOWS: usize = 64;
+    pub const MAX_SHOW_BYTES: usize = 16;
 }
 
 /// Body of `photos.new`: a photo or screenshot just appeared on the phone.
@@ -3243,9 +3246,34 @@ pub struct PhotoGet {
     pub id: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ids: Vec<String>,
+    /// Asked to be shown, not kept: the still image formats the asker can
+    /// show, as lowercase file extensions (`jpg`, `png`). A photo in another
+    /// one comes as a JPEG of it, where the phone can make one. Empty (and
+    /// from apps before 0.1.6): the files as they are.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shows: Vec<String>,
 }
 
 impl PhotoGet {
+    /// [`shows`](Self::shows) cleaned up: lowercase, without a leading dot,
+    /// short ASCII words only, each once, at most [`photos::MAX_SHOWS`].
+    pub fn shown_formats(&self) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for format in &self.shows {
+            let format = format.trim().trim_start_matches('.').to_ascii_lowercase();
+            let fine = !format.is_empty()
+                && format.len() <= photos::MAX_SHOW_BYTES
+                && format.bytes().all(|b| b.is_ascii_alphanumeric());
+            if fine && !out.contains(&format) {
+                out.push(format);
+            }
+            if out.len() == photos::MAX_SHOWS {
+                break;
+            }
+        }
+        out
+    }
+
     /// Requested item IDs in order: `id` (when set), then `ids`, each once.
     pub fn requested_ids(&self) -> Vec<String> {
         let mut out: Vec<String> = Vec::with_capacity(self.ids.len() + 1);
@@ -5732,10 +5760,11 @@ name"
     #[test]
     fn audit_73_validation_rules() {
         // A photo request with both `id` and `ids` asks for all of them, once.
-        let get = PhotoGet { id: "a".into(), ids: vec!["b".into(), "a".into(), "c".into()] };
+        let get =
+            PhotoGet { id: "a".into(), ids: vec!["b".into(), "a".into(), "c".into()], ..Default::default() };
         assert_eq!(get.requested_ids(), ["a", "b", "c"]);
-        assert_eq!(PhotoGet { id: String::new(), ids: vec!["b".into()] }.requested_ids(), ["b"]);
-        assert!(PhotoGet { id: String::new(), ids: Vec::new() }.requested_ids().is_empty());
+        assert_eq!(PhotoGet { ids: vec!["b".into()], ..Default::default() }.requested_ids(), ["b"]);
+        assert!(PhotoGet::default().requested_ids().is_empty());
 
         // Dialled numbers: pauses and waits are fine, control characters aren't.
         assert!(CallDial { number: "+1 555 0100,,23#".into(), sim: None }.is_valid());
@@ -6625,10 +6654,60 @@ name"
         let back: PhotoThumbsList = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(back.thumbs, vec![thumb]);
 
-        let single = PhotoGet { id: "p1".into(), ids: Vec::new() };
+        let single = PhotoGet { id: "p1".into(), ..Default::default() };
         assert_eq!(single.requested_ids(), vec!["p1".to_owned()]);
-        let multi = PhotoGet { id: String::new(), ids: vec!["p1".into(), "p2".into()] };
+        let multi = PhotoGet { ids: vec!["p1".into(), "p2".into()], ..Default::default() };
         assert_eq!(multi.requested_ids(), vec!["p1".to_owned(), "p2".to_owned()]);
+    }
+
+    #[test]
+    fn photo_get_says_what_the_pc_shows_and_old_apps_still_read_it() {
+        let to_view =
+            PhotoGet { id: "p1".into(), shows: vec!["jpg".into(), "png".into()], ..Default::default() };
+        let env = Envelope::new(types::PHOTOS_GET, &to_view).unwrap();
+        let back: PhotoGet = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back, to_view);
+
+        // A phone from before 0.1.6 reads it as it always did, and sends the file as it is.
+        #[derive(Debug, Deserialize)]
+        struct Before {
+            #[serde(default)]
+            id: String,
+            #[serde(default)]
+            ids: Vec<String>,
+        }
+        let old: Before = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!((old.id.as_str(), old.ids.len()), ("p1", 0));
+
+        // An older PC's request has no list: the files as they are.
+        #[derive(Serialize)]
+        struct OldGet {
+            id: String,
+        }
+        let env = Envelope::new(types::PHOTOS_GET, &OldGet { id: "p1".into() }).unwrap();
+        let back: PhotoGet = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert!(back.shows.is_empty() && back.shown_formats().is_empty());
+        // Asked to be kept, the request is the same bytes it always was.
+        let to_keep = PhotoGet { id: "p1".into(), ..Default::default() };
+        assert_eq!(
+            Envelope::new(types::PHOTOS_GET, &to_keep).unwrap().b,
+            Envelope::new(types::PHOTOS_GET, &OldGet { id: "p1".into() }).unwrap().b
+        );
+
+        let messy = PhotoGet {
+            shows: vec![
+                " .JPG ".into(),
+                "jpg".into(),
+                "".into(),
+                "../x".into(),
+                "a".repeat(17),
+                "Png".into(),
+            ],
+            ..Default::default()
+        };
+        assert_eq!(messy.shown_formats(), ["jpg", "png"]);
+        let many = PhotoGet { shows: (0..100).map(|i| format!("f{i}")).collect(), ..Default::default() };
+        assert_eq!(many.shown_formats().len(), photos::MAX_SHOWS);
     }
 
     #[test]

@@ -4403,6 +4403,20 @@ impl Node {
         crate::photos::fetch(&self.shared, &session, id).await
     }
 
+    /// Asks a phone for a photo to show rather than keep; returns the
+    /// transfer ID. `shows` lists the still image formats this PC can show
+    /// (lowercase file extensions): a photo in another one (HEIC, say) comes
+    /// as a JPEG from a phone from 0.1.6 on, and as it is from older ones.
+    pub async fn fetch_photo_to_show(
+        &self,
+        peer: DeviceId,
+        id: String,
+        shows: Vec<String>,
+    ) -> Result<String> {
+        let session = self.connected(&peer)?;
+        crate::photos::fetch_to_show(&self.shared, &session, id, shows).await
+    }
+
     /// Asks a phone for one or more photos or videos in a single transfer;
     /// returns the transfer ID.
     pub async fn fetch_photos(&self, peer: DeviceId, ids: Vec<String>) -> Result<String> {

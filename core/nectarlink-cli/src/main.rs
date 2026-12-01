@@ -2309,7 +2309,11 @@ impl Platform for TerminalPlatform {
             })
             .collect())
     }
-    fn open_photo(&self, id: &str) -> std::result::Result<nectarlink_core::OutgoingFile, String> {
+    fn open_photo(
+        &self,
+        id: &str,
+        _shows: &[String],
+    ) -> std::result::Result<nectarlink_core::OutgoingFile, String> {
         if id == PHOTO_ID
             && let Some(path) = PHOTO.get()
         {
