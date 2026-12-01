@@ -52,14 +52,16 @@ mod mixer {
     /// (FxSound, Sonar, Voicemeeter, etc.) neither double desktop audio nor feed
     /// NectarLink's phone audio back to the phone (#281).
     ///
-    /// Skips NectarLink itself and its descendants (already excluded), skips any
-    /// candidate whose process tree also renders onto the default endpoint (checking
-    /// downwards only so a shared shell parent like `explorer.exe` playing a chime
-    /// never blocks subtracting a mixer app it launched), and deduplicates nested
-    /// candidates so a subtree is never subtracted twice.
+    /// Skips NectarLink itself and its descendants (already excluded), and
+    /// deduplicates nested candidates so a subtree is never subtracted twice.
+    /// Does not filter out PIDs that also appear in the default endpoint's
+    /// session list: Windows Core Audio reports WASAPI loopback capture sessions
+    /// (`AUDCLNT_STREAMFLAGS_LOOPBACK`, which routers like FxSound open on their
+    /// default virtual endpoint to read desktop audio) as `AudioSessionStateActive`
+    /// in `IAudioSessionManager2::GetSessionEnumerator()`, indistinguishable from
+    /// render sessions.
     pub(super) fn select_subtraction_pids(
         self_pid: u32,
-        default_pids: &[u32],
         other_pids: &[u32],
         parents: &HashMap<u32, u32>,
     ) -> Vec<u32> {
@@ -69,9 +71,6 @@ mod mixer {
                 continue;
             }
             if is_self_or_descendant(pid, self_pid, parents) {
-                continue;
-            }
-            if default_pids.iter().any(|&dp| is_self_or_descendant(dp, pid, parents)) {
                 continue;
             }
             unique.push(pid);
@@ -204,14 +203,13 @@ mod tests {
         use super::mixer::select_subtraction_pids;
         use std::collections::HashMap;
 
-        // explorer (100) launches both NectarLink (200), browser (300 -> audio child 301), and FxSound (400 -> helper 401).
-        let parents = HashMap::from([(200, 100), (201, 200), (300, 100), (301, 300), (400, 100), (401, 400)]);
+        // explorer (100) launches both NectarLink (200 -> child 201) and FxSound (400 -> helper 401).
+        let parents = HashMap::from([(200, 100), (201, 200), (400, 100), (401, 400)]);
 
-        // Explorer playing a UI click on default endpoint must NOT stop FxSound (400) subtraction;
-        // NectarLink self/child (201, e.g. Phone Mic on VB-Cable) is already excluded so skipped;
-        // browser parent (300) overlaps child (301) on default endpoint so skipped;
+        // NectarLink self (200) and its child (201) are already excluded so skipped;
+        // duplicate PIDs (400) and PID 0 are skipped;
         // nested FxSound helper (401) deduplicates under FxSound (400).
-        let selected = select_subtraction_pids(200, &[100, 301], &[201, 300, 400, 401, 0], &parents);
+        let selected = select_subtraction_pids(200, &[200, 201, 400, 401, 400, 0], &parents);
         assert_eq!(selected, vec![400]);
     }
 
@@ -1188,8 +1186,7 @@ mod imp {
         subtractors: std::collections::HashMap<u32, Subtractor>,
         failed_pids: std::collections::HashSet<u32>,
         mixer: super::mixer::QuantumMixer,
-        last_seen_pids: (Vec<u32>, Vec<u32>),
-        cached_parents: std::collections::HashMap<u32, u32>,
+        last_other_pids: Vec<u32>,
         last_device_refresh: std::time::Instant,
         last_session_scan: std::time::Instant,
     }
@@ -1207,8 +1204,7 @@ mod imp {
                 subtractors: std::collections::HashMap::new(),
                 failed_pids: std::collections::HashSet::new(),
                 mixer: super::mixer::QuantumMixer::new(),
-                last_seen_pids: (Vec::new(), Vec::new()),
-                cached_parents: std::collections::HashMap::new(),
+                last_other_pids: Vec::new(),
                 last_device_refresh: past,
                 last_session_scan: past,
             };
@@ -1260,7 +1256,6 @@ mod imp {
             }
             self.last_session_scan = now;
 
-            let mut default_pids = Vec::new();
             let mut other_active = Vec::new();
 
             // SAFETY: Queries cached session managers on the capture COM thread.
@@ -1273,53 +1268,44 @@ mod imp {
                         self.refresh_devices(now);
                     }
                 }
-                for (id, mgr) in &self.managers {
-                    let is_default = self.default_id.as_deref() == Some(id.as_str());
-                    let Ok(se) = mgr.GetSessionEnumerator() else { continue };
-                    let count = se.GetCount().unwrap_or(0);
-                    for i in 0..count {
-                        let Ok(ctl) = se.GetSession(i) else { continue };
-                        let Ok(c2) = ctl.cast::<IAudioSessionControl2>() else { continue };
-                        if c2.IsSystemSoundsSession() == S_OK {
+                if let Some(default_id) = self.default_id.as_deref() {
+                    for (id, mgr) in &self.managers {
+                        if id == default_id {
                             continue;
                         }
-                        let Ok(pid) = c2.GetProcessId() else { continue };
-                        if pid == 0 {
-                            continue;
-                        }
-                        let state = c2.GetState().unwrap_or(AudioSessionStateInactive);
-                        if state != AudioSessionStateActive {
-                            continue;
-                        }
-                        if is_default {
-                            if !default_pids.contains(&pid) {
-                                default_pids.push(pid);
+                        let Ok(se) = mgr.GetSessionEnumerator() else { continue };
+                        let count = se.GetCount().unwrap_or(0);
+                        for i in 0..count {
+                            let Ok(ctl) = se.GetSession(i) else { continue };
+                            let Ok(c2) = ctl.cast::<IAudioSessionControl2>() else { continue };
+                            if c2.IsSystemSoundsSession() == S_OK {
+                                continue;
                             }
-                        } else if !other_active.contains(&pid) {
+                            let Ok(pid) = c2.GetProcessId() else { continue };
+                            if pid == 0 || other_active.contains(&pid) {
+                                continue;
+                            }
+                            let state = c2.GetState().unwrap_or(AudioSessionStateInactive);
+                            if state != AudioSessionStateActive {
+                                continue;
+                            }
                             other_active.push(pid);
                         }
                     }
                 }
             }
 
-            default_pids.sort_unstable();
             other_active.sort_unstable();
-            if default_pids == self.last_seen_pids.0 && other_active == self.last_seen_pids.1 {
+            if other_active == self.last_other_pids {
                 return;
             }
-            self.last_seen_pids = (default_pids, other_active);
+            self.last_other_pids = other_active;
 
-            let target_pids: Vec<u32> = if self.last_seen_pids.1.is_empty() {
-                self.cached_parents.clear();
+            let target_pids: Vec<u32> = if self.last_other_pids.is_empty() {
                 Vec::new()
             } else {
-                self.cached_parents = snapshot_process_parents();
-                super::mixer::select_subtraction_pids(
-                    std::process::id(),
-                    &self.last_seen_pids.0,
-                    &self.last_seen_pids.1,
-                    &self.cached_parents,
-                )
+                let parents = snapshot_process_parents();
+                super::mixer::select_subtraction_pids(std::process::id(), &self.last_other_pids, &parents)
             };
 
             let wanted: std::collections::HashSet<u32> = target_pids.iter().copied().collect();
