@@ -275,7 +275,12 @@ mod tests {
         for password in ["pw".as_bytes(), "pässwörd ✓".as_bytes(), "ü".repeat(256).as_bytes()] {
             let sealed = seal(&public, user, password).unwrap();
             assert!(sealed.len() <= MAX_SEALED);
-            assert!(!sealed.windows(password.len()).any(|w| w == password), "not in the clear");
+            // Random ciphertext holds any given 2 bytes by chance about once
+            // in 200 runs of this size, so only a password long enough not to
+            // turn up by chance is looked for.
+            if password.len() >= 8 {
+                assert!(!sealed.windows(password.len()).any(|w| w == password), "not in the clear");
+            }
             assert_eq!(open(key, user, &sealed).as_deref(), Some(password));
             assert_eq!(open(key, "S-1-5-21-1-2-3-1002", &sealed), None, "another user");
             let mut changed = sealed.clone();
