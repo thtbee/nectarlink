@@ -1428,7 +1428,7 @@ Brazilian Portuguese and Indonesian.
 - **Security fixes from a review:** the shared Windows update folder is used only for NectarLink's
   own installers, crash records leave out text a panic quoted, a Deck command tile is checked
   against the phone's permission as it runs, and on Linux, sms: and mms: links are no longer sent
-  to the phone as copied text.
+  to the phone as copied text, and NectarLink no longer asks to open them.
 - **The PC's Bluetooth beacon is only on when a phone needs it, and no longer identifies the PC.**
   It's broadcast while a paired phone has **Wake when PC is nearby** set up, and what it carries
   changes every 15 minutes, so only your paired phones recognise it. Setting it up again needs this
