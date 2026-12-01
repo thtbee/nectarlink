@@ -2152,8 +2152,10 @@ fn is_shell_word(s: &str) -> bool {
 /// the folder's name up to its first `-` is the package. That has to be
 /// NectarLink's own ([`is_own_package`]): another app whose name merely contains
 /// it (`com.x.app.nectarlink.y`) would otherwise get its code run as the shell.
+/// The path becomes `CLASSPATH`, which `:` splits into several entries, so it
+/// may not hold one (Android's folder names never do).
 pub fn is_valid_app_apk(apk: &str) -> bool {
-    if apk.len() > 512 || apk.contains("..") || !is_shell_word(apk) {
+    if apk.len() > 512 || apk.contains("..") || apk.contains(':') || !is_shell_word(apk) {
         return false;
     }
     let Some(dirs) = apk.strip_prefix("/data/app/").and_then(|p| p.strip_suffix("/base.apk")) else {
@@ -5875,6 +5877,9 @@ name"
             "/data/app/app.nectarlink-1/../../evil/base.apk",
             "/data/app/app.nectarlink-1/base.apk; reboot",
             "/data/app/app.nectarlink-1/base.apk$(id)",
+            // `CLASSPATH` takes a list split on `:`.
+            "/data/app/app.nectarlink-x:sdcard/base.apk",
+            "/data/app/~~kG3x_Q==/app.nectarlink-1:sdcard/base.apk",
         ] {
             assert!(!ElevatedUsbStart { apk: apk.into(), ..start.clone() }.is_valid(), "{apk}");
         }
