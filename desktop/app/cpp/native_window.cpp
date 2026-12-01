@@ -57,23 +57,6 @@ bool hideQtTitleBar(HWND hwnd)
     return bar != nullptr;
 }
 
-// The real Windows build: GetVersionEx lies without a manifest entry, and
-// RtlGetVersion doesn't.
-DWORD windowsBuild()
-{
-    using RtlGetVersionFn = LONG(WINAPI *)(OSVERSIONINFOW *);
-    static const DWORD build = [] {
-        OSVERSIONINFOW info { sizeof(info) };
-        if (const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll")) {
-            const auto fn = reinterpret_cast<RtlGetVersionFn>(GetProcAddress(ntdll, "RtlGetVersion"));
-            if (fn && fn(&info) == 0)
-                return info.dwBuildNumber;
-        }
-        return DWORD(0);
-    }();
-    return build;
-}
-
 HWND hwndOf(const QWindow *window)
 {
     return reinterpret_cast<HWND>(window->winId());
@@ -392,8 +375,12 @@ private:
             if (hitInteractiveControl(children[i], scenePos))
                 return true;
         }
+        // A Flickable that doesn't flick (the room around the rail and pages,
+        // #607) still takes the left button. It isn't a control: counting it
+        // left nothing in the title bar to drag or resize by (#757).
         if (item != window_->contentItem()
-            && item->acceptedMouseButtons() != Qt::NoButton) {
+            && item->acceptedMouseButtons() != Qt::NoButton
+            && !(item->inherits("QQuickFlickable") && !item->property("interactive").toBool())) {
             return true;
         }
         return false;
@@ -449,10 +436,15 @@ NativeWindow::NativeWindow(QWindow *parent)
 bool NativeWindow::systemBackdropSupported()
 {
 #ifdef _WIN32
-    return windowsBuild() >= kFirstWindows11Build;
+    return windows_build_number() >= kFirstWindows11Build;
 #else
     return false;
 #endif
+}
+
+bool NativeWindow::hideFromScreenCaptureSupported()
+{
+    return hide_from_screen_capture_supported();
 }
 
 void NativeWindow::setBackdrop(bool on)
@@ -620,6 +612,7 @@ bool NativeWindow::event(QEvent *event)
             == QPlatformSurfaceEvent::SurfaceCreated) {
         const bool handled = QQuickWindow::event(event);
         applyFrame();
+        apply_capture_exclusion(this);
         return handled;
     }
     return QQuickWindow::event(event);

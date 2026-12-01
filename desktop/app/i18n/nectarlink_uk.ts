@@ -212,7 +212,7 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="22"/>
         <source>Files and Timeline</source>
-        <translation>Файли та Хронологія</translation>
+        <translation>Файли та Timeline</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="23"/>
@@ -1115,6 +1115,11 @@
         <location filename="rust_strings.h" line="1"/>
         <source>Windows keeps NectarLink off the microphone. Turn on Settings › Privacy &amp; security › Microphone › Let desktop apps access your microphone, then try again.</source>
         <translation>Windows не дає NectarLink доступу до мікрофона. Увімкніть Параметри › Конфіденційність і захист › Мікрофон › Дозволити класичним програмам доступ до мікрофона й спробуйте ще раз.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>macOS keeps NectarLink off the microphone. Turn on System Settings › Privacy &amp; Security › Microphone › NectarLink, then try again.</source>
+        <translation>macOS не дає NectarLink доступу до мікрофона. Увімкніть Системні параметри › Приватність і безпека › Мікрофон › NectarLink і спробуйте ще раз.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1"/>
@@ -4214,7 +4219,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="373"/>
         <source>Drop shelf</source>
-        <translation>Полиця Shelf</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="380"/>
@@ -4249,7 +4254,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="403"/>
         <source>Timeline</source>
-        <translation>Хронологія</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="410"/>
@@ -4259,7 +4264,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="411"/>
         <source>Top bar › Timeline</source>
-        <translation>Верхня панель › Хронологія</translation>
+        <translation>Верхня панель › Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="418"/>
@@ -4478,7 +4483,7 @@
     <message>
         <location filename="rust_strings.h" line="301"/>
         <source>Drop shelf</source>
-        <translation>Полиця Shelf</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="302"/>
@@ -4692,7 +4697,7 @@ Capability tiers on Android
     <message>
         <location filename="rust_strings.h" line="329"/>
         <source>Timeline</source>
-        <translation>Хронологія</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="330"/>
@@ -5007,7 +5012,7 @@ What it needs
 Де знайти
 - Глобальна комбінація Ctrl+Alt+S.
 - Палітра команд › Відкрити Shelf.
-- Налаштування › Ярлики й правила › Полиця файлів, щоб змінити комбінацію.
+- Налаштування › Ярлики й правила › Shelf, щоб змінити комбінацію.
 
 Що потрібно
 - Спарений телефон; дозвіл на фото на телефоні для плиток останнього фото й знімка екрана.</translation>
@@ -5027,8 +5032,8 @@ What it needs
 Показує єдину хронологічну стрічку з пошуком: файли, фото, записи буфера обміну, дзвінки, повідомлення й голосові записи, якими обмінювалися телефон і ПК.
 
 Де знайти
-- Верхня панель › Хронологія.
-- Головна › Хронологія.
+- Верхня панель › Timeline.
+- Головна › Timeline.
 
 Що потрібно
 - Працює автоматично для всіх спарених пристроїв; термін зберігання можна змінити в Налаштування › Сховище й конфіденційність.</translation>
@@ -5712,7 +5717,7 @@ What it needs
         <location filename="../qml/pages/HomePage.qml" line="2576"/>
         <location filename="../qml/pages/HomePage.qml" line="3399"/>
         <source>Timeline</source>
-        <translation>Хронологія</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1607"/>
@@ -6776,7 +6781,7 @@ What it needs
         <location filename="../qml/MainWindow.qml" line="845"/>
         <location filename="../qml/MainWindow.qml" line="964"/>
         <source>Timeline</source>
-        <translation>Хронологія</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="851"/>
@@ -7564,9 +7569,24 @@ What it needs
         <translation>Тримати поверх інших</translation>
     </message>
     <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Enter fullscreen (F11)</source>
+        <translation>Увійти в повноекранний режим (F11)</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Exit fullscreen (F11)</source>
+        <translation>Вийти з повноекранного режиму (F11)</translation>
+    </message>
+    <message>
         <location filename="../qml/MirrorWindow.qml" line="884"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>Сховати панель інструментів (Ctrl+Shift+T)</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1080"/>
+        <source>Back</source>
+        <translation>Назад</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="922"/>
@@ -7647,6 +7667,36 @@ What it needs
         <location filename="../qml/MirrorWindow.qml" line="1118"/>
         <source>Try again</source>
         <translation>Спробувати ще раз</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>More</source>
+        <translation>Більше</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>Вигляд панелі інструментів</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>Панель угорі</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>Бічна панель</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Compact</source>
+        <translation>Компактно</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar beside the picture</source>
+        <translation>Панель інструментів поруч із зображенням</translation>
     </message>
 </context>
 <context>
@@ -9572,6 +9622,76 @@ What it needs
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Copy</source>
+        <translation>Копіювати</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Detailed log</source>
+        <translation>Докладний журнал</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Live</source>
+        <translation>Наживо</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Log</source>
+        <translation>Журнал</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Logs more about the USB cable, the connection and calls&apos; sound, to find what went wrong. Names, numbers and messages are never logged.</source>
+        <translation>Записує більше про USB-кабель, з&apos;єднання та звук дзвінків, щоб знайти причину збою. Імена, номери й повідомлення ніколи не записуються.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Nothing logged that matches.</source>
+        <translation>Немає відповідних записів.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Only lines with…</source>
+        <translation>Лише рядки з…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Open folder</source>
+        <translation>Відкрити теку</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Show only lines with</source>
+        <translation>Показувати лише рядки з</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
+        <translation>Кінець журналу цього застосунку наживо. Введіть слово, щоб бачити лише рядки з ним, наприклад usb.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View the log</source>
+        <translation>Переглянути журнал</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View</source>
+        <translation>Переглянути</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3789"/>
+        <source>Hide from screen sharing</source>
+        <translation>Приховувати під час показу екрана</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3790"/>
+        <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
+        <translation>Вікна NectarLink, віддзеркалені екрани та спливні вікна не потрапляють у показ екрана й на знімки екрана.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="96"/>
         <source>Appearance</source>
         <translation>Вигляд</translation>
@@ -9859,6 +9979,16 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="299"/>
         <source>Only enable for a phone you trust.</source>
         <translation>Вмикайте лише для телефона, якому довіряєте.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="278"/>
+        <source>Open links from this phone</source>
+        <translation>Відкривати посилання з цього телефона</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="325"/>
+        <source>Links sent from this phone open in your browser.</source>
+        <translation>Посилання, надіслані з цього телефона, відкриваються у вашому браузері.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="306"/>
@@ -10651,8 +10781,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
-        <source>Gives the toolbar a strip of the window above or below the phone&apos;s picture, so it never covers the app. The window grows by its height.</source>
-        <translation>Дає панелі інструментів власну смугу вікна над або під зображенням телефона, щоб вона ніколи не закривала застосунок. Вікно стає вищим на її висоту.</translation>
+        <source>Gives the toolbar a strip of the window beside the phone&apos;s picture, so it never covers the app. The window grows to make room for it.</source>
+        <translation>Дає панелі інструментів власну смугу вікна поруч із зображенням телефона, щоб вона ніколи не закривала застосунок. Вікно збільшується, щоб звільнити для неї місце.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1557"/>
@@ -11144,12 +11274,12 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3231"/>
         <source>File shelf</source>
-        <translation>Полиця файлів</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3232"/>
         <source>Toggle screen-edge shelf.</source>
-        <translation>Показати чи сховати полицю біля краю екрана.</translation>
+        <translation>Показати чи сховати Shelf біля краю екрана.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3277"/>
@@ -11329,7 +11459,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3779"/>
         <source>Cross-device timeline</source>
-        <translation>Хронологія між пристроями</translation>
+        <translation>Timeline для всіх пристроїв</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3783"/>
@@ -11344,12 +11474,12 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3795"/>
         <source>Clear the Timeline?</source>
-        <translation>Очистити Хронологію?</translation>
+        <translation>Очистити Timeline?</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3796"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
-        <translation>Видаляє записи Хронології на цьому ПК. Файли лишаються там, де їх збережено.</translation>
+        <translation>Видаляє записи Timeline на цьому ПК. Файли лишаються там, де їх збережено.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3812"/>
@@ -11419,7 +11549,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3915"/>
         <source>%1 records · kept with timeline</source>
-        <translation>Записів: %1 · зберігаються разом із хронологією</translation>
+        <translation>Записів: %1 · зберігаються разом із Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3923"/>
@@ -12023,7 +12153,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4990"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
-        <translation>Видаляє на цьому ПК історію буфера обміну, Хронологію, історію сповіщень, кешовані повідомлення, мініатюри фото й історію передач. Спарені пристрої, налаштування й завантажені файли лишаються.</translation>
+        <translation>Видаляє на цьому ПК історію буфера обміну, Timeline, історію сповіщень, кешовані повідомлення, мініатюри фото й історію передач. Спарені пристрої, налаштування й завантажені файли лишаються.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4998"/>
@@ -12114,6 +12244,31 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>Одноколірний значок стає білим або чорним під колір рядка меню.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>Вигляд панелі інструментів</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>Панель угорі</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>Бічна панель</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Compact</source>
+        <translation>Компактно</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
+        <translation>Панель угорі показує всі кнопки в один ряд. Бічна панель ставить їх уздовж лівого або правого краю вікна. Компактно показує найпотрібніші, а решту ховає в «Більше». Це можна змінити й правим клацанням по панелі інструментів.</translation>
     </message>
 </context>
 <context>
@@ -12763,7 +12918,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="550"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
-        <translation>Не вдалося очистити Хронологію. Спробуйте ще раз.</translation>
+        <translation>Не вдалося очистити Timeline. Спробуйте ще раз.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="551"/>
@@ -12853,12 +13008,12 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="171"/>
         <source>Search timeline</source>
-        <translation>Пошук у хронології</translation>
+        <translation>Пошук у Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="184"/>
         <source>Search timeline…</source>
-        <translation>Пошук у хронології…</translation>
+        <translation>Пошук у Timeline…</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="194"/>
@@ -12878,7 +13033,7 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="345"/>
         <source>Clear timeline history? Saved files on disk are kept.</source>
-        <translation>Очистити історію хронології? Збережені на диску файли лишаться.</translation>
+        <translation>Очистити історію Timeline? Збережені на диску файли лишаться.</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="355"/>
@@ -12888,7 +13043,7 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="362"/>
         <source>Clear timeline</source>
-        <translation>Очистити хронологію</translation>
+        <translation>Очистити Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="400"/>
@@ -12943,7 +13098,7 @@ What it needs
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="618"/>
         <source>Remove from timeline</source>
-        <translation>Вилучити з хронології</translation>
+        <translation>Вилучити з Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="655"/>

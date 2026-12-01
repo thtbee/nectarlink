@@ -236,7 +236,7 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="22"/>
         <source>Files and Timeline</source>
-        <translation>Archivos y Cronología</translation>
+        <translation>Archivos y Timeline</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="23"/>
@@ -1183,6 +1183,11 @@
         <location filename="rust_strings.h" line="1"/>
         <source>Windows keeps NectarLink off the microphone. Turn on Settings › Privacy &amp; security › Microphone › Let desktop apps access your microphone, then try again.</source>
         <translation>Windows no deja que NectarLink use el micrófono. Activa Configuración › Privacidad y seguridad › Micrófono › Permitir que las aplicaciones de escritorio accedan al micrófono y vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>macOS keeps NectarLink off the microphone. Turn on System Settings › Privacy &amp; Security › Microphone › NectarLink, then try again.</source>
+        <translation>macOS no deja que NectarLink use el micrófono. Activa Ajustes del Sistema › Privacidad y seguridad › Micrófono › NectarLink y vuelve a intentarlo.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1"/>
@@ -4290,7 +4295,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="403"/>
         <source>Timeline</source>
-        <translation>Cronología</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="410"/>
@@ -4300,7 +4305,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="411"/>
         <source>Top bar › Timeline</source>
-        <translation>Barra superior › Cronología</translation>
+        <translation>Barra superior › Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="418"/>
@@ -4733,7 +4738,7 @@ Niveles de acceso en Android
     <message>
         <location filename="rust_strings.h" line="329"/>
         <source>Timeline</source>
-        <translation>Cronología</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="330"/>
@@ -5068,8 +5073,8 @@ What it needs
 Muestra un historial cronológico en el que puedes buscar archivos, fotos, contenido del portapapeles, llamadas, mensajes y grabaciones de voz compartidos entre el teléfono y el PC.
 
 Dónde encontrarlo
-- Barra superior › Cronología.
-- Inicio › Cronología.
+- Barra superior › Timeline.
+- Inicio › Timeline.
 
 Qué necesitas
 - Funciona automáticamente con todos los dispositivos emparejados. Puedes cambiar el plazo de conservación en Ajustes › Almacenamiento y privacidad.</translation>
@@ -5751,7 +5756,7 @@ Qué necesitas
         <location filename="../qml/pages/HomePage.qml" line="2576"/>
         <location filename="../qml/pages/HomePage.qml" line="3399"/>
         <source>Timeline</source>
-        <translation>Cronología</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1607"/>
@@ -6804,7 +6809,7 @@ Qué necesitas
         <location filename="../qml/MainWindow.qml" line="745"/>
         <location filename="../qml/MainWindow.qml" line="864"/>
         <source>Timeline</source>
-        <translation>Cronología</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="751"/>
@@ -7604,9 +7609,24 @@ Qué necesitas
         <translation>Mantener en primer plano</translation>
     </message>
     <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Enter fullscreen (F11)</source>
+        <translation>Entrar en pantalla completa (F11)</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Exit fullscreen (F11)</source>
+        <translation>Salir de pantalla completa (F11)</translation>
+    </message>
+    <message>
         <location filename="../qml/MirrorWindow.qml" line="884"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>Ocultar la barra de herramientas (Ctrl+Mayús+T)</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1080"/>
+        <source>Back</source>
+        <translation>Atrás</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="922"/>
@@ -7687,6 +7707,36 @@ Qué necesitas
         <location filename="../qml/MirrorWindow.qml" line="1118"/>
         <source>Try again</source>
         <translation>Reintentar</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>More</source>
+        <translation>Más</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>Disposición de la barra de herramientas</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>Barra superior</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>Barra lateral</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Compact</source>
+        <translation>Compacta</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar beside the picture</source>
+        <translation>Barra de herramientas junto a la imagen</translation>
     </message>
 </context>
 <context>
@@ -9607,6 +9657,76 @@ Qué necesitas
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Detailed log</source>
+        <translation>Registro detallado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Live</source>
+        <translation>En vivo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Log</source>
+        <translation>Registro</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Logs more about the USB cable, the connection and calls&apos; sound, to find what went wrong. Names, numbers and messages are never logged.</source>
+        <translation>Registra más sobre el cable USB, la conexión y el sonido de las llamadas, para encontrar qué falló. Nunca se registran nombres, números ni mensajes.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Nothing logged that matches.</source>
+        <translation>Nada registrado coincide.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Only lines with…</source>
+        <translation>Solo líneas con…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Open folder</source>
+        <translation>Abrir carpeta</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Show only lines with</source>
+        <translation>Mostrar solo líneas con</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
+        <translation>El final del registro de esta app, a medida que avanza. Escribe una palabra para ver solo las líneas que la tienen, como usb.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View the log</source>
+        <translation>Ver el registro</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View</source>
+        <translation>Ver</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3789"/>
+        <source>Hide from screen sharing</source>
+        <translation>Ocultar al compartir pantalla</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3790"/>
+        <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
+        <translation>Las ventanas de NectarLink, las pantallas reflejadas y las ventanas emergentes no aparecen al compartir pantalla ni en capturas.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="96"/>
         <source>Appearance</source>
         <translation>Apariencia</translation>
@@ -9894,6 +10014,16 @@ Qué necesitas
         <location filename="../qml/pages/SettingsPage.qml" line="299"/>
         <source>Only enable for a phone you trust.</source>
         <translation>Actívalo solo para un teléfono de confianza.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="278"/>
+        <source>Open links from this phone</source>
+        <translation>Abrir enlaces de este teléfono</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="325"/>
+        <source>Links sent from this phone open in your browser.</source>
+        <translation>Los enlaces enviados desde este teléfono se abren en tu navegador.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="306"/>
@@ -10702,8 +10832,8 @@ Qué necesitas
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
-        <source>Gives the toolbar a strip of the window above or below the phone&apos;s picture, so it never covers the app. The window grows by its height.</source>
-        <translation>Da a la barra de herramientas una franja de la ventana encima o debajo de la imagen del teléfono, para que nunca tape la app. La ventana crece esa altura.</translation>
+        <source>Gives the toolbar a strip of the window beside the phone&apos;s picture, so it never covers the app. The window grows to make room for it.</source>
+        <translation>Da a la barra de herramientas una franja de la ventana junto a la imagen del teléfono, para que nunca tape la app. La ventana crece para hacerle sitio.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1557"/>
@@ -11373,7 +11503,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3764"/>
         <source>Cross-device timeline</source>
-        <translation>Cronología entre dispositivos</translation>
+        <translation>Timeline entre dispositivos</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3768"/>
@@ -11388,12 +11518,12 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3780"/>
         <source>Clear the Timeline?</source>
-        <translation>¿Borrar la cronología?</translation>
+        <translation>¿Borrar Timeline?</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3781"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
-        <translation>Elimina las entradas de la cronología de este PC. Los archivos permanecen donde se guardaron.</translation>
+        <translation>Elimina las entradas de Timeline de este PC. Los archivos permanecen donde se guardaron.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3797"/>
@@ -11463,7 +11593,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3900"/>
         <source>%1 records · kept with timeline</source>
-        <translation>%1 registros · se conservan con la cronología</translation>
+        <translation>%1 registros · se conservan con Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3908"/>
@@ -12026,7 +12156,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4232"/>
         <source>The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.</source>
-        <translation>La compilación más reciente, cada pocas horas, con las últimas correcciones y funciones, y a veces errores nuevos. Al volver a Estable, este PC conserva su compilación hasta que haya una versión estable más reciente.</translation>
+        <translation>La compilación más reciente, cada pocas horas, con las últimas correcciones y funciones, y a veces errores nuevos. Al volver a Stable, este PC conserva su compilación hasta que haya una versión estable más reciente.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4233"/>
@@ -12036,7 +12166,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4239"/>
         <source>Stable</source>
-        <translation>Estable</translation>
+        <translation>Stable</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4240"/>
@@ -12071,7 +12201,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4975"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
-        <translation>Elimina el historial del portapapeles, la cronología, el historial de notificaciones, los mensajes en caché, las miniaturas de fotos y el historial de transferencias de este PC. Se conservan los dispositivos emparejados, los ajustes y los archivos descargados.</translation>
+        <translation>Elimina el historial del portapapeles, Timeline, el historial de notificaciones, los mensajes en caché, las miniaturas de fotos y el historial de transferencias de este PC. Se conservan los dispositivos emparejados, los ajustes y los archivos descargados.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4983"/>
@@ -12172,6 +12302,31 @@ Qué necesitas
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>Un color se vuelve blanco o negro según la barra de menús.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>Disposición de la barra de herramientas</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>Barra superior</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>Barra lateral</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Compact</source>
+        <translation>Compacta</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
+        <translation>Barra superior pone todos los botones en una fila. Barra lateral los coloca a lo largo del borde izquierdo o derecho de la ventana. Compacta muestra los más usados y deja el resto en Más. Un clic derecho en la barra de herramientas también lo cambia.</translation>
     </message>
 </context>
 <context>
@@ -12821,7 +12976,7 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="550"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
-        <translation>No se pudo borrar la cronología. Inténtalo de nuevo.</translation>
+        <translation>No se pudo borrar Timeline. Inténtalo de nuevo.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="551"/>
@@ -12911,12 +13066,12 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="171"/>
         <source>Search timeline</source>
-        <translation>Buscar en la cronología</translation>
+        <translation>Buscar en Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="184"/>
         <source>Search timeline…</source>
-        <translation>Buscar en la cronología…</translation>
+        <translation>Buscar en Timeline…</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="194"/>
@@ -12936,7 +13091,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="345"/>
         <source>Clear timeline history? Saved files on disk are kept.</source>
-        <translation>¿Borrar el historial de la cronología? Los archivos guardados en el disco se conservarán.</translation>
+        <translation>¿Borrar el historial de Timeline? Los archivos guardados en el disco se conservarán.</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="355"/>
@@ -12946,7 +13101,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="362"/>
         <source>Clear timeline</source>
-        <translation>Borrar cronología</translation>
+        <translation>Borrar Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="400"/>
@@ -13001,7 +13156,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="618"/>
         <source>Remove from timeline</source>
-        <translation>Eliminar de la cronología</translation>
+        <translation>Eliminar de Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="655"/>

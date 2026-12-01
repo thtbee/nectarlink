@@ -518,6 +518,14 @@ fn notify_hidden_key(peer: &DeviceId) -> String {
     format!("notify_hidden:{peer}")
 }
 
+/// Phone side: the beacon secret a PC gave (`crate::beacon`).
+fn beacon_key_key(peer: &DeviceId) -> String {
+    format!("beacon_key:{peer}")
+}
+
+/// PC side: this PC's own beacon secret.
+const OWN_BEACON_KEY: &str = "beacon_key";
+
 /// Schema migrations, applied in order. Index + 1 is the schema version.
 const MIGRATIONS: &[&str] = &[
     // v1: trust store
@@ -1070,6 +1078,54 @@ impl Store {
         })
     }
 
+    /// PC side: this PC's beacon secret, if it made one.
+    pub fn own_beacon_key(&self) -> Result<Option<[u8; 32]>> {
+        self.meta_secret(OWN_BEACON_KEY)
+    }
+
+    /// PC side: keeps a new beacon secret.
+    pub fn set_own_beacon_key(&self, key: &[u8; 32]) -> Result<()> {
+        self.set_meta_secret(OWN_BEACON_KEY, key)
+    }
+
+    /// Phone side: the beacon secret `peer` (a PC) gave, if any.
+    pub fn peer_beacon_key(&self, peer: &DeviceId) -> Result<Option<[u8; 32]>> {
+        self.meta_secret(&beacon_key_key(peer))
+    }
+
+    /// Phone side: keeps the beacon secret `peer` gave. Only for a paired
+    /// device, so nothing outlives its pairing.
+    pub fn set_peer_beacon_key(&self, peer: &DeviceId, key: &[u8; 32]) -> Result<()> {
+        if !self.is_paired(peer)? {
+            return Ok(());
+        }
+        self.set_meta_secret(&beacon_key_key(peer), key)
+    }
+
+    /// A 32-byte secret kept in `meta`, sealed like queued content.
+    fn meta_secret(&self, key: &str) -> Result<Option<[u8; 32]>> {
+        let stored: Option<String> = self
+            .with(|c| c.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0)).optional())?;
+        Ok(stored.and_then(|value| {
+            let encoded = value.strip_prefix(SEALED_PREFIX)?;
+            let sealed = data_encoding::BASE64.decode(encoded.as_bytes()).ok()?;
+            self.queue_seal.open(&sealed)?.try_into().ok()
+        }))
+    }
+
+    fn set_meta_secret(&self, key: &str, secret: &[u8; 32]) -> Result<()> {
+        let sealed = self.queue_seal.seal(secret)?;
+        let value = format!("{SEALED_PREFIX}{}", data_encoding::BASE64.encode(&sealed));
+        self.with(|c| {
+            c.execute(
+                "INSERT INTO meta (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                params![key, value],
+            )?;
+            Ok(())
+        })
+    }
+
     /// The apps `peer` (a PC) hides, whose notifications stay on this phone (#701).
     pub fn notify_hidden(&self, peer: &DeviceId) -> Result<BTreeSet<String>> {
         self.with(|c| {
@@ -1183,6 +1239,7 @@ impl Store {
             let _ = c.execute("DELETE FROM chat_messages WHERE peer = ?1", [&peer_str]);
             let _ = c.execute("DELETE FROM chat_threads WHERE peer = ?1", [&peer_str]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)]);
+            let _ = c.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)]);
             let removed = c.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
             // Its toggles went with it.
             self.toggle_cache().remove(id);
@@ -1207,6 +1264,7 @@ impl Store {
             tx.execute("DELETE FROM chat_messages WHERE peer = ?1", [&peer_str])?;
             tx.execute("DELETE FROM chat_threads WHERE peer = ?1", [&peer_str])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)])?;
+            tx.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)])?;
             let existed = tx.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
             tx.commit()?;
             Ok((existed, rows))

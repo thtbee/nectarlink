@@ -816,22 +816,47 @@ Item {
 
                     // Which SIM calls go out on, when the phone has more than one
                     // (otherwise Android asks on the phone, where nobody sees it).
-                    Row {
+                    // Stays on one row when the label and options fit inside the card;
+                    // otherwise puts the label above and wraps the options to fit.
+                    Item {
                         id: simChoice
                         readonly property var sims: { try { return JSON.parse(PhoneCall.sims || "[]") } catch (e) { return [] } }
+                        readonly property int inlineGap: Theme.space(5)
+                        readonly property int stackGap: Theme.space(4)
+                        readonly property bool fitsInline:
+                            Math.ceil(callWithLabel.implicitWidth) + inlineGap + simSegmented.unwrappedWidth <= width
                         visible: sims.length > 1 && PhoneCall.canDial
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: 10
+                        width: parent.width
+                        implicitHeight: fitsInline
+                            ? Math.max(callWithLabel.implicitHeight, simSegmented.implicitHeight)
+                            : callWithLabel.implicitHeight + stackGap + simSegmented.implicitHeight
+
                         Txt {
-                            anchors.verticalCenter: parent.verticalCenter
+                            id: callWithLabel
                             text: qsTr("Call with")
                             role: "body"
                             muted: true
+                            width: Math.min(Math.ceil(implicitWidth), simChoice.width)
+                            horizontalAlignment: simChoice.fitsInline ? Text.AlignLeft : Text.AlignHCenter
+                            x: simChoice.fitsInline
+                                ? Math.floor((simChoice.width - (width + simChoice.inlineGap + simSegmented.width)) / 2)
+                                : Math.floor((simChoice.width - width) / 2)
+                            y: simChoice.fitsInline
+                                ? Math.round((simChoice.height - height) / 2)
+                                : 0
                         }
                         Segmented {
+                            id: simSegmented
+                            maxWidth: simChoice.width
                             options: simChoice.sims.map(s => ({ value: s.id, label: s.label }))
                             value: PhoneCall.sim
                             onPicked: (v) => PhoneCall.chooseSim(v)
+                            x: simChoice.fitsInline
+                                ? callWithLabel.x + callWithLabel.width + simChoice.inlineGap
+                                : Math.floor((simChoice.width - width) / 2)
+                            y: simChoice.fitsInline
+                                ? Math.round((simChoice.height - height) / 2)
+                                : callWithLabel.implicitHeight + simChoice.stackGap
                         }
                     }
 

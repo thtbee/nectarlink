@@ -10,8 +10,8 @@ import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.service.ConnectionService
 
 /**
- * Bound by Android's CompanionDeviceManager when an associated PC's BLE
- * proximity beacon (`NCTR\x01` + 8-byte device ID prefix) appears nearby.
+ * Bound by Android's CompanionDeviceManager when an associated PC's
+ * Bluetooth beacon appears nearby (see [PcCompanion]).
  * Wakes the foreground [ConnectionService] and triggers an immediate LAN/BLE
  * reconnect in [app.nectarlink.android.core.Core].
  */

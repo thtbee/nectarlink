@@ -96,7 +96,7 @@
     <string name="local_network_title">Deinen PC in diesem Netzwerk erreichen</string>
     <string name="local_network_text">Android fragt nach, bevor eine App mit Geräten in deinem Netzwerk kommuniziert. NectarLink benötigt dies, um deinen PC zu erreichen.</string>
     <string name="channel_elevated">Einrichtung für Kabelloses Debugging</string>
-    <string name="elevated_title">Erweitert</string>
+    <string name="elevated_title">Elevated</string>
     <string name="elevated_not_set_up">Echtzeit-Toucheingabe, alle Tasten sowie Stummschalten, Halten und Ziffernblock bei Anrufen direkt vom PC.</string>
     <string name="elevated_turn_on_wireless">Kabelloses Debugging selbst aktivieren</string>
     <string name="elevated_turn_on_wireless_hint">Elevated braucht es und schaltet es wieder ein, wenn es aus ist, in jedem WLAN. Schalte das hier aus, um es selbst in den Entwickleroptionen einzuschalten.</string>
@@ -108,15 +108,15 @@
     <string name="elevated_start_with">Starten mit</string>
     <string name="elevated_method_wireless">Drahtlos</string>
     <string name="elevated_set_up">Einrichten</string>
-    <string name="elevated_root_hint">Dieses Gerät ist gerootet, daher kann der erweiterte Modus stattdessen über Root starten: ohne Kopplung, und er ist nach einem Neustart oder ohne WLAN von selbst wieder da. Er erhält dieselben Berechtigungen wie beim Kabellosen Debugging.</string>
+    <string name="elevated_root_hint">Dieses Gerät ist gerootet, daher kann Elevated stattdessen über Root starten: ohne Kopplung, und es ist nach einem Neustart oder ohne WLAN von selbst wieder da. Es erhält dieselben Berechtigungen wie beim Kabellosen Debugging.</string>
     <string name="elevated_running_root">Ein (über Root): Maus und Tastatur deines PCs funktionieren wie ein echter Touchscreen und eine echte Tastatur.</string>
     <string name="elevated_root_failed">Root-Zugriff wurde nicht gewährt oder dein Root-Manager kann den NectarLink-Helfer nicht als Shell-Benutzer starten. Bei KernelSU oder APatch füge NectarLink zuerst zur Superuser-Liste hinzu und versuche es dann erneut. Oder richte ihn stattdessen über Kabelloses Debugging ein.</string>
-    <string name="elevated_shizuku_hint">Shizuku ist installiert, daher kann der erweiterte Modus stattdessen darüber starten: ohne eigene Kopplung, und er funktioniert auch ohne WLAN, solange Shizuku läuft. Er erhält dieselben Berechtigungen wie beim Kabellosen Debugging.</string>
+    <string name="elevated_shizuku_hint">Shizuku ist installiert, daher kann Elevated stattdessen darüber starten: ohne eigene Kopplung, und es funktioniert auch ohne WLAN, solange Shizuku läuft. Es erhält dieselben Berechtigungen wie beim Kabellosen Debugging.</string>
     <string name="elevated_running_shizuku">An, über Shizuku: Maus und Tastatur deines PCs funktionieren wie ein echter Touchscreen und eine echte Tastatur.</string>
     <string name="elevated_shizuku_waiting">Warte auf Shizuku. Starte es in der Shizuku-App und öffne dann NectarLink.</string>
     <string name="elevated_shizuku_not_running">Shizuku läuft nicht. Starte es in der Shizuku-App und versuche es dann erneut.</string>
     <string name="elevated_shizuku_denied">Shizuku hat NectarLink nicht zugelassen. Erlaube es in Shizuku (und aktualisiere Shizuku, falls es alt ist) und versuche es dann erneut.</string>
-    <string name="elevated_shizuku_root">Shizuku läuft mit Root, und der erweiterte Modus startet seinen Helfer nur als Shell-Benutzer. Starte Shizuku stattdessen über das Kabellose Debugging oder verwende Root.</string>
+    <string name="elevated_shizuku_root">Shizuku läuft mit Root, und Elevated startet seinen Helfer nur als Shell-Benutzer. Starte Shizuku stattdessen über das Kabellose Debugging oder verwende Root.</string>
     <string name="elevated_open_shizuku">Shizuku öffnen</string>
     <string name="elevated_turn_off">Ausschalten</string>
     <string name="elevated_try_again">Erneut versuchen</string>
@@ -399,8 +399,8 @@
     <string name="settings_quiet_while_using_pc_hint">Dein Smartphone spielt für Benachrichtigungen keinen Ton und keine Vibration ab, solange du einen gekoppelten PC nutzt, der sie anzeigt.</string>
     <string name="settings_hide_from_recents">In den letzten Apps ausblenden</string>
     <string name="settings_hide_from_recents_hint">NectarLink erscheint nicht in der Übersicht der letzten Apps und wird beim Leeren nicht versehentlich geschlossen.</string>
-    <string name="settings_assist_on_demand">Assistenz nur, während ein PC das Smartphone nutzt</string>
-    <string name="settings_assist_on_demand_hint">Mit Erweitert schaltet sich die Assistenz ein, während ein PC dieses Smartphone anzeigt oder darauf tippt, und kurz danach wieder aus. Für Apps, die nicht starten, solange eine Bedienungshilfe aktiv ist.</string>
+    <string name="settings_assist_on_demand">Assist nur, während ein PC das Smartphone nutzt</string>
+    <string name="settings_assist_on_demand_hint">Mit Elevated schaltet sich Assist ein, während ein PC dieses Smartphone anzeigt oder darauf tippt, und kurz danach wieder aus. Für Apps, die nicht starten, solange eine Bedienungshilfe aktiv ist.</string>
     <string name="settings_touchpad_sensitivity">Touchpad-Geschwindigkeit</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">Touchpad</string>
@@ -602,10 +602,10 @@
     <string name="webcam_offline_hint">Verbinde %1$s im selben Netzwerk, um deine Kamera zu streamen.</string>
 
     <!-- Timeline -->
-    <string name="timeline_title">Zeitverlauf</string>
+    <string name="timeline_title">Timeline</string>
     <string name="timeline_subtitle">Dateien, Zwischenablage-Einträge, Links, Fotos und Sitzungen, die mit deinen PCs geteilt wurden.</string>
-    <string name="timeline_search">Zeitverlauf durchsuchen</string>
-    <string name="timeline_empty">Dein Zeitverlauf ist noch leer.</string>
+    <string name="timeline_search">Timeline durchsuchen</string>
+    <string name="timeline_empty">Deine Timeline ist noch leer.</string>
     <string name="timeline_no_match">Keine Treffer für „%1$s“.</string>
     <string name="timeline_filter_all">Alle</string>
     <string name="timeline_filter_files">Dateien</string>
@@ -639,18 +639,18 @@
         <item quantity="one">%1$d Eintrag gespeichert</item>
         <item quantity="other">%1$d Einträge gespeichert</item>
     </plurals>
-    <string name="data_timeline_title">Zeitverlauf</string>
+    <string name="data_timeline_title">Timeline</string>
     <string name="data_timeline_subtitle">Dateien, Zwischenablage-Einträge, Links, Fotos, Aufnahmen und Sitzungen · bis zu 5.000 Einträge</string>
     <string name="data_messages_title">Nachrichten-Cache</string>
     <string name="data_messages_subtitle">SMS und Chat-Benachrichtigungen werden live aus Android gelesen; temporäre MMS-Zwischendateien werden bis zu 5 Minuten behalten (PCs speichern Chatverläufe für 90 Tage)</string>
     <string name="data_photos_title">Foto-Vorschaubilder &amp; Kamera-Cache</string>
     <string name="data_photos_subtitle">Fotos werden bei Bedarf direkt aus dem MediaStore gelesen; temporäre Kamera-Aufnahmen für den PC werden bis zu 24 Stunden behalten</string>
     <string name="data_received_files_title">Verlauf empfangener Dateien</string>
-    <string name="data_received_files_subtitle">Übertragungsprotokoll im Zeitverlauf gespeichert (gespeicherte Dateien im Ordner „Downloads“ werden niemals gelöscht)</string>
-    <string name="data_clear_everything_hint">Löscht Zwischenablageverlauf, Zeitverlauf, Übertragungsprotokolle und Caches. Gekoppelte PCs und Einstellungen bleiben erhalten.</string>
+    <string name="data_received_files_subtitle">Übertragungsprotokoll mit der Timeline gespeichert (gespeicherte Dateien im Ordner „Downloads“ werden niemals gelöscht)</string>
+    <string name="data_clear_everything_hint">Löscht Zwischenablageverlauf, Timeline, Übertragungsprotokolle und Caches. Gekoppelte PCs und Einstellungen bleiben erhalten.</string>
     <string name="data_clear_everything_button">Alles löschen…</string>
     <string name="data_clear_everything_dialog_title">Alle lokalen Daten löschen?</string>
-    <string name="data_clear_everything_dialog_body">Löscht Zwischenablageverlauf, Zeitverlauf, Protokolle empfangener Dateien und Caches auf diesem Gerät. Gekoppelte PCs und Einstellungen bleiben erhalten.</string>
+    <string name="data_clear_everything_dialog_body">Löscht Zwischenablageverlauf, Timeline, Protokolle empfangener Dateien und Caches auf diesem Gerät. Gekoppelte PCs und Einstellungen bleiben erhalten.</string>
     <string name="data_clear_everything_confirm">Alles löschen</string>
     <string name="data_cleared_everything_toast">Alle lokalen Daten auf diesem Gerät wurden gelöscht.</string>
 
@@ -942,9 +942,9 @@
     <string name="walkthrough_perm_storage_does">Deine Geräteordner vom PC aus im Datei-Explorer durchsuchen.</string>
     <string name="walkthrough_perm_storage_requires">Android benötigt den Zugriff auf alle Dateien oder ausgewählte Ordner.</string>
 
-    <string name="walkthrough_perm_access_title">Assistenz</string>
+    <string name="walkthrough_perm_access_title">Assist</string>
     <string name="walkthrough_perm_access_does">Deinen gespiegelten Gerätebildschirm vom PC aus mit Maus und Tastatur steuern.</string>
-    <string name="walkthrough_perm_access_requires">Android benötigt den NectarLink-Bedienungshilfendienst oder den erweiterten Modus.</string>
+    <string name="walkthrough_perm_access_requires">Android benötigt den NectarLink-Bedienungshilfendienst oder Elevated.</string>
 
     <string name="walkthrough_pair_title">Mit deinem PC koppeln</string>
     <string name="walkthrough_pair_subtitle">Öffne NectarLink auf deinem PC. Scanne den QR-Code oder wähle deinen PC unten aus.</string>
@@ -968,12 +968,12 @@
     <string name="walkthrough_power_standard_title">Standard</string>
     <string name="walkthrough_power_standard_sub">Standardinstallation</string>
     <string name="walkthrough_power_standard_desc">Benachrichtigungen, Anrufe, Nachrichten, Fotos, Dateien, die Kachel „Zwischenablage senden“ und Bildschirmspiegelung (nur Ansicht).</string>
-    <string name="walkthrough_power_assist_title">Assistenz</string>
+    <string name="walkthrough_power_assist_title">Assist</string>
     <string name="walkthrough_power_assist_sub">Bedienungshilfendienst</string>
     <string name="walkthrough_power_assist_desc">Ermöglicht zusätzlich die Maus- und Tastatursteuerung vom PC während der Bildschirmspiegelung.</string>
     <string name="walkthrough_power_assist_manage">Verwalten</string>
     <string name="walkthrough_power_assist_open">Aktivieren</string>
-    <string name="walkthrough_power_elevated_title">Erweitert</string>
+    <string name="walkthrough_power_elevated_title">Elevated</string>
     <string name="walkthrough_power_elevated_sub">Kabelloses Debugging</string>
     <string name="walkthrough_power_elevated_desc">Zwischenablage-Synchronisierung im Hintergrund, Apps in eigenen PC-Fenstern und Eingabe mit niedriger Latenz.</string>
     <string name="walkthrough_power_elevated_reconnect">Erneut verbinden</string>
@@ -991,8 +991,8 @@
     <string name="walkthrough_done_paired_label">Gekoppelter PC</string>
     <string name="walkthrough_done_no_pc">Noch keiner · jederzeit auf der Startseite koppeln</string>
     <string name="walkthrough_done_power_label">Funktionsstufe</string>
-    <string name="walkthrough_done_power_elevated">Erweitert (Kabelloses Debugging)</string>
-    <string name="walkthrough_done_power_assist">Assistenz (Bedienungshilfendienst)</string>
+    <string name="walkthrough_done_power_elevated">Elevated (Kabelloses Debugging)</string>
+    <string name="walkthrough_done_power_assist">Assist (Bedienungshilfendienst)</string>
     <string name="walkthrough_done_power_standard">Standard</string>
     <string name="walkthrough_done_permissions_label">Berechtigungen</string>
     <string name="walkthrough_done_no_permissions">Noch keine erteilt</string>
@@ -1046,8 +1046,8 @@
     <string name="guide_req_storage">Zugriff auf alle Dateien</string>
     <string name="guide_req_dnd">Zugriff auf „Bitte nicht stören“</string>
     <string name="guide_req_write_settings">Systemeinstellungen ändern</string>
-    <string name="guide_req_elevated">Erweitert</string>
-    <string name="guide_req_assist_or_elevated">Assistenz oder Erweitert</string>
+    <string name="guide_req_elevated">Elevated</string>
+    <string name="guide_req_assist_or_elevated">Assist oder Elevated</string>
 
     <string name="guide_fix_grant">Erteilen</string>
     <string name="guide_fix_allow">Erlauben</string>
@@ -1086,7 +1086,7 @@
     <string name="guide_calls_opt_1">Annehmen / Ablehnen: Nimmt den eingehenden Anruf auf deinem Gerät an oder lehnt ihn ab.</string>
     <string name="guide_calls_opt_2">Stumm / Lautsprecher: Schaltet während eines Telefonats das Gerätemikrofon stumm oder den Lautsprecher ein.</string>
     <string name="guide_calls_privacy">Die Anrufliste wird beim Verbinden deines PCs aus Android gelesen und verlässt niemals deine gekoppelten Geräte.</string>
-    <string name="guide_calls_limits">Das Gesprächsaudio bleibt auf deinem Gerät oder Headset. Stummschalten und Halten vom PC aus erfordern ab Android 12 den erweiterten Modus.</string>
+    <string name="guide_calls_limits">Das Gesprächsaudio bleibt auf deinem Gerät oder Headset. Stummschalten und Halten vom PC aus erfordern ab Android 12 Elevated.</string>
 
     <!-- 3. Now playing -->
     <string name="guide_media_title">Aktuelle Wiedergabe</string>
@@ -1121,9 +1121,9 @@
     <string name="guide_clip_title">Zwischenablage</string>
     <string name="guide_clip_summary">Kopierten Text und Bilder zwischen Gerät und PC teilen und die letzten 50 Einträge im Zwischenablage-Verlauf durchsuchen.</string>
     <string name="guide_clip_where">Startseite › Zwischenablage-Verlauf (oder Einstellungen › Funktionen &amp; Daten › Zwischenablage)</string>
-    <string name="guide_clip_needs">Gekoppelter PC; erweiterter Modus für automatische Hintergrund-Synchronisierung vom Gerät zum PC</string>
+    <string name="guide_clip_needs">Gekoppelter PC; Elevated für automatische Hintergrund-Synchronisierung vom Gerät zum PC</string>
     <string name="guide_clip_need_1">Die Synchronisierung vom PC zum Gerät und die Kachel „Zwischenablage senden“ funktionieren sofort ohne Zusatzschritte.</string>
-    <string name="guide_clip_need_2">Der erweiterte Modus ergänzt die automatische Synchronisierung der Zwischenablage vom Gerät zum PC.</string>
+    <string name="guide_clip_need_2">Elevated ergänzt die automatische Synchronisierung der Zwischenablage vom Gerät zum PC.</string>
     <string name="guide_clip_phone_1">Kopiere Text oder ein Bild auf deinem Gerät und öffne dann NectarLink oder tippe auf die Kachel „Zwischenablage senden“.</string>
     <string name="guide_clip_phone_2">Tippe auf der Startseite auf „Zwischenablage-Verlauf“, um letzte Einträge anzusehen, anzuheften, zu kopieren oder zu löschen.</string>
     <string name="guide_clip_pc_1">Kopiere Text oder ein Bild auf deinem PC, um es an die Zwischenablage deines Geräts zu senden.</string>
@@ -1131,7 +1131,7 @@
     <string name="guide_clip_opt_2">Anheften: Hält einen Eintrag ganz oben im Verlauf der letzten 50 Elemente.</string>
     <string name="guide_clip_opt_3">Aktionen für kopierten Text vorschlagen: Bietet das Öffnen von Links, Karten oder Rufnummern vom PC an.</string>
     <string name="guide_clip_privacy">Der Zwischenablage-Verlauf wird verschlüsselt gespeichert und schließt Einträge aus, die von Passwort-Managern als vertraulich markiert wurden.</string>
-    <string name="guide_clip_limits">Ab Android 10 wird das Lesen der Zwischenablage im Hintergrund ohne erweiterten Modus oder Tippen auf „Zwischenablage senden“ blockiert.</string>
+    <string name="guide_clip_limits">Ab Android 10 wird das Lesen der Zwischenablage im Hintergrund ohne Elevated oder Tippen auf „Zwischenablage senden“ blockiert.</string>
 
     <!-- 6. Send clipboard -->
     <string name="guide_tile_title">Zwischenablage senden</string>
@@ -1146,7 +1146,7 @@
     <string name="guide_tile_pc_1">Füge den Inhalt auf deinem PC mit Strg+V ein.</string>
     <string name="guide_tile_opt_1">Kachel „Zwischenablage senden“: Liest beim Antippen einmalig die aktuelle Geräte-Zwischenablage und sendet sie oder reiht sie in die Warteschlange ein.</string>
     <string name="guide_tile_privacy">Liest die Zwischenablage nur beim Antippen. Offline-Einträge bleiben bis zu 24 Stunden in der Warteschlange.</string>
-    <string name="guide_tile_limits">Wird genutzt, wenn die Hintergrund-Synchronisierung im erweiterten Modus nicht aktiv ist.</string>
+    <string name="guide_tile_limits">Wird genutzt, wenn die Hintergrund-Synchronisierung der Zwischenablage über Elevated nicht aktiv ist.</string>
 
     <!-- 7. Send files -->
     <string name="guide_files_title">Dateien senden</string>
@@ -1228,14 +1228,14 @@
     <string name="guide_photos_limits">Teilweiser Fotozugriff ab Android 14 zeigt nur die von dir ausgewählten Fotos an.</string>
 
     <!-- 13. Timeline -->
-    <string name="guide_timeline_title">Zeitverlauf</string>
+    <string name="guide_timeline_title">Timeline</string>
     <string name="guide_timeline_summary">Durchsuche einen lokalen Verlauf aller mit deinen PCs geteilten Dateien, Zwischenablage-Einträge, Links, Fotos, Aufnahmen und Sitzungen.</string>
-    <string name="guide_timeline_where">Startseite › Zeitverlauf (sowie Einstellungen › Funktionen &amp; Daten › Daten &amp; Speicher)</string>
+    <string name="guide_timeline_where">Startseite › Timeline (sowie Einstellungen › Funktionen &amp; Daten › Daten &amp; Speicher)</string>
     <string name="guide_timeline_needs">Keine zusätzlichen Berechtigungen</string>
-    <string name="guide_timeline_need_1">Mindestens ein geteiltes Element, damit die Karte „Zeitverlauf“ auf der Startseite erscheint.</string>
-    <string name="guide_timeline_phone_1">Tippe auf der Startseite auf „Zeitverlauf“, um zu suchen, nach Typ zu filtern oder bei früheren Elementen auf „Erneut senden“ zu tippen.</string>
-    <string name="guide_timeline_pc_1">Öffne „Zeitverlauf“ auf deinem PC, um den Aktivitätsverlauf am Desktop zu durchsuchen.</string>
-    <string name="guide_timeline_opt_1">Zeitverlauf-Einträge behalten (30 T., 90 T., 1 J., Alle): Lege die Aufbewahrungsdauer unter Einstellungen › Funktionen &amp; Daten › Daten &amp; Speicher fest.</string>
+    <string name="guide_timeline_need_1">Mindestens ein geteiltes Element, damit die Karte „Timeline“ auf der Startseite erscheint.</string>
+    <string name="guide_timeline_phone_1">Tippe auf der Startseite auf „Timeline“, um zu suchen, nach Typ zu filtern oder bei früheren Elementen auf „Erneut senden“ zu tippen.</string>
+    <string name="guide_timeline_pc_1">Öffne „Timeline“ auf deinem PC, um den Aktivitätsverlauf am Desktop zu durchsuchen.</string>
+    <string name="guide_timeline_opt_1">Timeline-Einträge behalten (30 T., 90 T., 1 J., Alle): Lege die Aufbewahrungsdauer unter Einstellungen › Funktionen &amp; Daten › Daten &amp; Speicher fest.</string>
     <string name="guide_timeline_privacy">Wird ausschließlich in einer lokalen SQLite-Datenbank auf deinem Gerät gespeichert.</string>
     <string name="guide_timeline_limits">Bewahrt lokal bis zu 5.000 Einträge auf.</string>
 
@@ -1255,28 +1255,28 @@
     <string name="guide_mirror_title">Bildschirmspiegelung</string>
     <string name="guide_mirror_summary">Streame deinen Gerätebildschirm und internes Audio in ein Fenster auf deinem PC oder sieh dir deinen PC-Bildschirm auf dem Gerät an.</string>
     <string name="guide_mirror_where">Einstellungen › Berechtigungen › Steuerung vom PC (oder Startseite › PC steuern)</string>
-    <string name="guide_mirror_needs">Verbundener gekoppelter PC; Assistenz oder Erweitert für Maus- und Tastatursteuerung</string>
+    <string name="guide_mirror_needs">Verbundener gekoppelter PC; Assist oder Elevated für Maus- und Tastatursteuerung</string>
     <string name="guide_mirror_need_1">Verbundener gekoppelter PC.</string>
-    <string name="guide_mirror_need_2">Optional: Assistenz (Bedienungshilfen) oder Erweitert für Maus- und Tastatureingaben vom PC.</string>
+    <string name="guide_mirror_need_2">Optional: Assist (Bedienungshilfen) oder Elevated für Maus- und Tastatureingaben vom PC.</string>
     <string name="guide_mirror_phone_1">Tippe im Android-Aufnahmedialog auf „Jetzt starten“, wenn die Spiegelung vom PC aus gestartet wird.</string>
     <string name="guide_mirror_phone_2">Tippe jederzeit im Banner auf der Startseite auf „Stopp“, um die Bildschirmfreigabe zu beenden.</string>
     <string name="guide_mirror_pc_1">Starte „Bildschirmspiegelung“ auf deinem PC, um ein Live-Fenster deines Geräts zu öffnen.</string>
     <string name="guide_mirror_opt_1">Stopp: Beendet die Bildschirmaufnahme sofort über die Startseite oder die Benachrichtigung.</string>
-    <string name="guide_mirror_privacy">Erfordert eine Bestätigung auf deinem Gerät, sofern sie nicht über ein virtuelles Display im erweiterten Modus gestartet wird.</string>
+    <string name="guide_mirror_privacy">Erfordert eine Bestätigung auf deinem Gerät, sofern sie nicht über ein virtuelles Display von Elevated gestartet wird.</string>
     <string name="guide_mirror_limits">Apps mit FLAG_SECURE werden in normalen MediaProjection-Streams schwarz dargestellt.</string>
 
     <!-- 16. App streams -->
     <string name="guide_apps_title">App-Streams</string>
     <string name="guide_apps_summary">Öffne einzelne Android-Apps in eigenen Fenstern auf deinem PC, während dein Gerätebildschirm unabhängig nutzbar bleibt.</string>
-    <string name="guide_apps_where">Einstellungen › Berechtigungen › Steuerung vom PC › Echte Touch- und Tastatureingabe (Kabelloses Debugging)</string>
-    <string name="guide_apps_needs">Erweitert (Kabelloses Debugging)</string>
-    <string name="guide_apps_need_1">Erweiterter Modus, eingerichtet über Kabelloses Debugging.</string>
+    <string name="guide_apps_where">Einstellungen › Berechtigungen › Steuerung vom PC › Elevated</string>
+    <string name="guide_apps_needs">Elevated (Kabelloses Debugging)</string>
+    <string name="guide_apps_need_1">Elevated, eingerichtet über Kabelloses Debugging.</string>
     <string name="guide_apps_need_2">Verbundener gekoppelter PC.</string>
     <string name="guide_apps_phone_1">Richte Kabelloses Debugging unter Einstellungen › Berechtigungen › Steuerung vom PC ein.</string>
     <string name="guide_apps_pc_1">Öffne „App-Streams“ auf deinem PC und klicke auf eine beliebige Geräte-App, um sie in einem eigenen Fenster zu starten.</string>
     <string name="guide_apps_opt_1">Alle schließen: Schließt alle aktiven Virtuelles-Display-App-Fenster über das Banner auf der Startseite.</string>
     <string name="guide_apps_privacy">App-Fenster werden über TLS 1.3 von einem lokalen virtuellen Display auf diesem Gerät gestreamt.</string>
-    <string name="guide_apps_limits">Erfordert den erweiterten Modus, um virtuelle Displays unter Android zu erstellen.</string>
+    <string name="guide_apps_limits">Erfordert Elevated, um virtuelle Displays unter Android zu erstellen.</string>
 
     <!-- 17. Phone as webcam -->
     <string name="guide_webcam_title">Gerät als Webcam</string>
@@ -1310,7 +1310,7 @@
     <string name="guide_recorder_need_1">Mikrofonberechtigung unter Android und ein gekoppelter PC.</string>
     <string name="guide_recorder_phone_1">Tippe auf der Startseite auf der Karte deines gekoppelten PCs auf „Aufnehmen“ und dann auf „Aufnahme starten“.</string>
     <string name="guide_recorder_phone_2">Tippe auf „Markierung setzen“, um wichtige Stellen zu markieren; fertige Aufnahmen werden sofort gesendet oder in die Warteschlange eingereiht.</string>
-    <string name="guide_recorder_pc_1">Abgeschlossene Aufnahmen landen im Downloads-Ordner deines PCs und im Zeitverlauf.</string>
+    <string name="guide_recorder_pc_1">Abgeschlossene Aufnahmen landen im Downloads-Ordner deines PCs und in der Timeline.</string>
     <string name="guide_recorder_opt_1">Markierung setzen / Erneut senden / Löschen: Verwalte Markierungen und gespeicherte Aufnahmen.</string>
     <string name="guide_recorder_privacy">Nutzt das Mikrofon nur während der Aufnahme; bis zur Zustellung im privaten App-Speicher abgelegt.</string>
     <string name="guide_recorder_limits">Offline-Aufnahmen werden automatisch eingereiht und gesendet, sobald dein PC wieder verbunden ist.</string>
@@ -1329,7 +1329,7 @@
     <string name="guide_remote_limits">Die Air Mouse erfordert ein Hardware-Gyroskop in deinem Gerät.</string>
 
     <!-- 21. Assist -->
-    <string name="guide_assist_title">Assistenz</string>
+    <string name="guide_assist_title">Assist</string>
     <string name="guide_assist_summary">Lass Maus und Tastatur deines PCs über den Bedienungshilfendienst auf diesem Gerät tippen, wischen und schreiben.</string>
     <string name="guide_assist_where">Einstellungen › Berechtigungen › Steuerung vom PC › Maus und Tastatur deines PCs verwenden</string>
     <string name="guide_assist_needs">Bedienungshilfendienst aktiviert</string>
@@ -1341,12 +1341,12 @@
     <string name="guide_assist_limits">Bei manuell installierten APKs ab Android 13 muss zuerst in der App-Info „Eingeschränkte Einstellungen zulassen“ aktiviert werden.</string>
 
     <!-- 22. Elevated -->
-    <string name="guide_elevated_title">Erweitert</string>
+    <string name="guide_elevated_title">Elevated</string>
     <string name="guide_elevated_summary">Echte Touch- und Tastatureingabe, App-Streams, Zwischenablage-Synchronisierung im Hintergrund und Anrufsteuerung über Kabelloses Debugging.</string>
-    <string name="guide_elevated_where">Einstellungen › Berechtigungen › Steuerung vom PC › Echte Touch- und Tastatureingabe (Kabelloses Debugging)</string>
+    <string name="guide_elevated_where">Einstellungen › Berechtigungen › Steuerung vom PC › Elevated</string>
     <string name="guide_elevated_needs">Kabelloses Debugging</string>
     <string name="guide_elevated_need_1">Entwickleroptionen und Kabelloses Debugging aktiviert.</string>
-    <string name="guide_elevated_phone_1">Öffne Einstellungen › Berechtigungen › Steuerung vom PC und tippe unter „Echte Touch- und Tastatureingabe“ auf „Einrichten“.</string>
+    <string name="guide_elevated_phone_1">Öffne Einstellungen › Berechtigungen › Steuerung vom PC und tippe unter „Elevated“ auf „Einrichten“.</string>
     <string name="guide_elevated_phone_2">Tippe unter „Kabelloses Debugging“ auf „Gerät mit Kopplungscode koppeln“ und gib den 6-stelligen Code in der Benachrichtigung ein.</string>
     <string name="guide_elevated_pc_1">Nutze App-Streams, Hintergrund-Synchronisierung der Zwischenablage und Eingaben mit niedriger Latenz von deinem PC aus.</string>
     <string name="guide_elevated_opt_1">Einrichten / Ausschalten: Koppelt oder beendet den lokalen Dienst für Kabelloses Debugging.</string>
@@ -1397,7 +1397,7 @@
     <string name="guide_quick_needs">Zugriff auf „Bitte nicht stören“ und Berechtigung für Bildschirmhelligkeit für Schalter vom PC zum Gerät</string>
     <string name="guide_quick_need_1">„PC klingeln lassen“, „PC sperren“, „Energiesparmodus“ und die Gerätetaschenlampe funktionieren ohne zusätzliche Berechtigungen.</string>
     <string name="guide_quick_need_2">„Bitte nicht stören“ und der Lautlos-Modus erfordern den Zugriff auf „Bitte nicht stören“.</string>
-    <string name="guide_quick_need_3">Die Steuerung der Gerätehelligkeit erfordert die Berechtigung „Bildschirmhelligkeit“ oder den erweiterten Modus.</string>
+    <string name="guide_quick_need_3">Die Steuerung der Gerätehelligkeit erfordert die Berechtigung „Bildschirmhelligkeit“ oder Elevated.</string>
     <string name="guide_quick_phone_1">Nutze „PC klingeln lassen“, „PC sperren“ und „Energiesparmodus“ auf der Karte deines gekoppelten PCs auf der Startseite oder füge das Widget „PC-Schnellaktionen“ hinzu.</string>
     <string name="guide_quick_pc_1">Schalte „Bitte nicht stören“, Klingelton, Taschenlampe, Lautstärke und Helligkeit deines Geräts in NectarLink auf deinem PC um.</string>
     <string name="guide_quick_opt_1">Bitte nicht stören / Bildschirmhelligkeit: Erteile die Berechtigung unter Einstellungen › Berechtigungen › Steuerung vom PC.</string>
@@ -1446,10 +1446,10 @@
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Update-Kanal</string>
-    <string name="update_channel_stable">Stabil</string>
+    <string name="update_channel_stable">Stable</string>
     <string name="update_channel_nightly">Nightly</string>
     <string name="update_channel_stable_text">Veröffentlichte Versionen, getestet und seltener.</string>
-    <string name="update_channel_nightly_text">Der neueste Build, alle paar Stunden, mit den neuesten Korrekturen und Funktionen, manchmal auch mit neuen Fehlern. Zurück auf Stabil behält dieses Telefon seinen Build, bis die nächste Version neuer ist.</string>
+    <string name="update_channel_nightly_text">Der neueste Build, alle paar Stunden, mit den neuesten Korrekturen und Funktionen, manchmal auch mit neuen Fehlern. Zurück auf Stable behält dieses Telefon seinen Build, bis die nächste Version neuer ist.</string>
 
     <string name="home_guide_title">Anleitung</string>
     <string name="home_whats_new_guide">Neu: Funktionsübersicht</string>
@@ -1514,7 +1514,7 @@
         <item quantity="one">%1$d App ausgewählt</item>
         <item quantity="other">%1$d Apps ausgewählt</item>
     </plurals>
-    <string name="banking_needs_elevated">Erfordert die einmalige Einrichtung des erweiterten Modus, damit NectarLink diese Einstellungen ändern kann.</string>
+    <string name="banking_needs_elevated">Erfordert, dass Elevated einmal eingerichtet ist, damit NectarLink diese Einstellungen ändern kann.</string>
     <string name="banking_needs_usage">Erlaube den Nutzungszugriff, damit NectarLink erkennt, wann eine Banking-App geöffnet ist.</string>
     <string name="banking_paused_now">Aktuell für eine Banking-App pausiert.</string>
     <string name="banking_choose">Apps auswählen</string>
@@ -1635,6 +1635,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Bildschirm %1$d</string>
     <string name="pc_mirror_screen_desc">Bildschirm %1$d von %2$d. Tippen für den nächsten.</string>
+    <string name="pc_mirror_screen_of">Bildschirm %1$d von %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Mit drei Fingern wischen, um den Bildschirm zu wechseln</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Community</string>
     <string name="community_discord_title">Discord</string>
@@ -1736,4 +1738,12 @@
     <string name="chat_file_missing">Nicht auf diesem Gerät</string>
     <string name="chat_file_options">Optionen für die Datei</string>
     <string name="timeline_filter_notes">Notizen</string>
+    <string name="links_device_toggle">Seine Links hier öffnen</string>
+    <string name="links_device_toggle_hint">Von %1$s gesendete Links öffnen sich im Browser dieses Telefons.</string>
+    <string name="links_off_on_pc">Das Öffnen von Links ist für dieses Telefon auf %1$s deaktiviert.</string>
+    <string name="share_confirm_link">Diesen Link auf %1$s öffnen?</string>
+    <string name="share_confirm_text">Diesen Text nach %1$s kopieren?</string>
+    <string name="share_confirm_send">Senden</string>
+    <string name="settings_open_shared_files">Vom PC geteilte Dateien öffnen</string>
+    <string name="settings_open_shared_files_hint">Ein Foto oder Dokument, das der PC übergibt, öffnet sich sofort nach dem Empfang. Wenn aus, tippe zum Öffnen auf die Benachrichtigung.</string>
 </resources>

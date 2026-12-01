@@ -51,6 +51,8 @@ pub mod qobject {
         #[qproperty(bool, close_to_tray)]
         /// The tray icon in one colour, matching the taskbar.
         #[qproperty(bool, tray_one_colour, cxx_name = "trayOneColour")]
+        /// Log more (the USB cable, the connection, the call's sound).
+        #[qproperty(bool, detailed_log, cxx_name = "detailedLog")]
         /// Send what's copied on this PC to connected phones.
         #[qproperty(bool, auto_clipboard)]
         /// Keep the last 50 synced clips in encrypted local history.
@@ -83,6 +85,8 @@ pub mod qobject {
         #[qproperty(bool, mirror_toolbar_bottom)]
         #[qproperty(bool, mirror_toolbar_left)]
         #[qproperty(bool, mirror_toolbar_outside)]
+        /// How that toolbar lays out its buttons: "top", "side" or "compact" (#729).
+        #[qproperty(QString, mirror_toolbar_layout, cxx_name = "mirrorToolbarLayout")]
         /// No pop-ups for phone notifications while this PC is locked.
         #[qproperty(bool, quiet_when_locked)]
         #[qproperty(bool, hold_when_locked)]
@@ -231,6 +235,10 @@ pub mod qobject {
         #[qproperty(i32, window_height)]
         /// Whether the main window was maximized when last open.
         #[qproperty(bool, window_maximized)]
+        /// Whether this OS build supports hiding NectarLink windows from screen capture.
+        #[qproperty(bool, hide_from_screen_capture_supported)]
+        /// Exclude NectarLink windows, mirrored screens, and popups from screen sharing and screenshots.
+        #[qproperty(bool, hide_from_screen_capture)]
         type Preferences = super::PreferencesRust;
 
         /// Resets the setup walkthrough to step 0 and opens it again.
@@ -434,6 +442,7 @@ pub struct PreferencesRust {
     comb_motion: bool,
     close_to_tray: bool,
     tray_one_colour: bool,
+    detailed_log: bool,
     auto_clipboard: bool,
     clipboard_history: bool,
     suggest_clipboard_actions: bool,
@@ -451,6 +460,7 @@ pub struct PreferencesRust {
     mirror_toolbar_bottom: bool,
     mirror_toolbar_left: bool,
     mirror_toolbar_outside: bool,
+    mirror_toolbar_layout: QString,
     quiet_when_locked: bool,
     hold_when_locked: bool,
     send_to_menu: bool,
@@ -529,6 +539,8 @@ pub struct PreferencesRust {
     window_width: i32,
     window_height: i32,
     window_maximized: bool,
+    hide_from_screen_capture_supported: bool,
+    hide_from_screen_capture: bool,
     /// What the user chose (`start_with_windows` shows the default until then).
     start_choice: Option<bool>,
     /// Custom recordings folder if chosen (`None` means default).
@@ -551,6 +563,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_comb_motion(settings.comb_motion);
         self.as_mut().set_close_to_tray(settings.close_to_tray);
         self.as_mut().set_tray_one_colour(settings.tray_one_colour);
+        self.as_mut().set_detailed_log(settings.detailed_log);
         self.as_mut().set_auto_clipboard(settings.auto_clipboard);
         crate::clipboard::set_auto_send(settings.auto_clipboard);
         self.as_mut().set_clipboard_history(settings.clipboard_history);
@@ -576,6 +589,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_mirror_toolbar_bottom(settings.mirror_toolbar_bottom);
         self.as_mut().set_mirror_toolbar_left(settings.mirror_toolbar_left);
         self.as_mut().set_mirror_toolbar_outside(settings.mirror_toolbar_outside);
+        self.as_mut().set_mirror_toolbar_layout(QString::from(settings.mirror_toolbar_layout.name()));
         self.as_mut().set_quiet_when_locked(settings.quiet_when_locked);
         crate::notifications::set_quiet_when_locked(settings.quiet_when_locked);
         self.as_mut().set_hold_when_locked(settings.hold_when_locked);
@@ -669,6 +683,10 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_window_width(settings.window_width as i32);
         self.as_mut().set_window_height(settings.window_height as i32);
         self.as_mut().set_window_maximized(settings.window_maximized);
+        self.as_mut().set_hide_from_screen_capture_supported(
+            crate::bridge::native::ffi::hide_from_screen_capture_supported(),
+        );
+        self.as_mut().set_hide_from_screen_capture(settings.hide_from_screen_capture);
         crate::win::tray::update_hotkeys(
             &settings.continuity_photo_hotkey,
             &settings.continuity_scan_hotkey,
@@ -691,6 +709,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
             .on_tray_one_colour_changed(|p| {
                 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
                 crate::win::tray::set_one_colour(p.tray_one_colour);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_detailed_log_changed(|p| {
+                crate::logging::set_detailed(p.detailed_log);
                 p.save();
             })
             .release();
@@ -767,6 +791,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_mirror_toolbar_bottom_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_left_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_outside_changed(|p| p.save()).release();
+        self.as_mut().on_mirror_toolbar_layout_changed(|p| p.save()).release();
         self.as_mut()
             .on_sync_dnd_changed(|p| {
                 crate::notifications::set_sync_dnd(p.sync_dnd);
@@ -782,6 +807,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_auto_update_changed(|p| {
                 crate::updater::set_auto(p.auto_update);
+                crate::updater::set_machine_auto(p.auto_update && p.install_updates, true);
                 p.save();
             })
             .release();
@@ -794,6 +820,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_install_updates_changed(|p| {
                 crate::updater::set_auto_install(p.install_updates);
+                crate::updater::set_machine_auto(p.auto_update && p.install_updates, true);
                 p.save();
             })
             .release();
@@ -1094,6 +1121,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_community_prompt_done_changed(|p| p.save()).release();
         self.as_mut().on_community_prompt_due_changed(|p| p.save()).release();
         self.as_mut().on_community_prompt_count_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_hide_from_screen_capture_changed(|p| {
+                crate::bridge::native::ffi::set_hide_from_screen_capture(p.hide_from_screen_capture);
+                p.save();
+            })
+            .release();
 
         super::subscribe(self.qt_thread(), crate::state::Changes::PREFS, Self::refresh_runtime_flags);
         // Asking Windows takes a moment: not on this thread.
@@ -1496,6 +1529,7 @@ impl qobject::Preferences {
             tray_one_colour: p.tray_one_colour,
             // Whatever is saved now is the choice, not the old default.
             tray_icon_default_applied: true,
+            detailed_log: p.detailed_log,
             auto_clipboard: p.auto_clipboard,
             clipboard_history: p.clipboard_history,
             suggest_clipboard_actions: p.suggest_clipboard_actions,
@@ -1513,6 +1547,9 @@ impl qobject::Preferences {
             mirror_toolbar_bottom: p.mirror_toolbar_bottom,
             mirror_toolbar_left: p.mirror_toolbar_left,
             mirror_toolbar_outside: p.mirror_toolbar_outside,
+            mirror_toolbar_layout: crate::settings::MirrorToolbarLayout::parse(&String::from(
+                &p.mirror_toolbar_layout,
+            )),
             quiet_when_locked: p.quiet_when_locked,
             hold_when_locked: p.hold_when_locked,
             send_to_menu: p.send_to_menu,
@@ -1607,6 +1644,7 @@ impl qobject::Preferences {
             window_width: win_w,
             window_height: win_h,
             window_maximized: win_max,
+            hide_from_screen_capture: p.hide_from_screen_capture,
         }
     }
 

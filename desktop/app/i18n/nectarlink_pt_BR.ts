@@ -236,7 +236,7 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="22"/>
         <source>Files and Timeline</source>
-        <translation>Arquivos e Linha do tempo</translation>
+        <translation>Arquivos e Timeline</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="23"/>
@@ -765,7 +765,7 @@
     <message>
         <location filename="rust_strings.h" line="41"/>
         <source>Toggle Shelf</source>
-        <translation>Mostrar ou ocultar a Bandeja de arquivos</translation>
+        <translation>Mostrar ou ocultar o Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="42"/>
@@ -1183,6 +1183,11 @@
         <location filename="rust_strings.h" line="1"/>
         <source>Windows keeps NectarLink off the microphone. Turn on Settings › Privacy &amp; security › Microphone › Let desktop apps access your microphone, then try again.</source>
         <translation>O Windows não deixa o NectarLink usar o microfone. Ative Configurações › Privacidade e segurança › Microfone › Permitir que aplicativos da área de trabalho acessem seu microfone e tente de novo.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>macOS keeps NectarLink off the microphone. Turn on System Settings › Privacy &amp; Security › Microphone › NectarLink, then try again.</source>
+        <translation>O macOS não deixa o NectarLink usar o microfone. Ative Ajustes do Sistema › Privacidade e Segurança › Microfone › NectarLink e tente de novo.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1"/>
@@ -1889,7 +1894,7 @@
     <message>
         <location filename="rust_strings.h" line="100"/>
         <source>Hide Shelf</source>
-        <translation>Ocultar a Bandeja de arquivos</translation>
+        <translation>Ocultar o Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="101"/>
@@ -1944,7 +1949,7 @@
     <message>
         <location filename="rust_strings.h" line="111"/>
         <source>Open Shelf</source>
-        <translation>Abrir a Bandeja de arquivos</translation>
+        <translation>Abrir o Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="112"/>
@@ -4255,7 +4260,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="373"/>
         <source>Drop shelf</source>
-        <translation>Bandeja de arquivos</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="380"/>
@@ -4270,7 +4275,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="388"/>
         <source>Nectar Island</source>
-        <translation>Ilha Nectar</translation>
+        <translation>Nectar Island</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="395"/>
@@ -4280,17 +4285,17 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="396"/>
         <source>Settings › General › Nectar Island</source>
-        <translation>Configurações › Geral › Ilha Nectar</translation>
+        <translation>Configurações › Geral › Nectar Island</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="397"/>
         <source>Nectar Island enabled in Settings</source>
-        <translation>Ilha Nectar ativada em Configurações</translation>
+        <translation>Nectar Island ativada em Configurações</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="403"/>
         <source>Timeline</source>
-        <translation>Linha do tempo</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="410"/>
@@ -4300,7 +4305,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="411"/>
         <source>Top bar › Timeline</source>
-        <translation>Barra superior › Linha do tempo</translation>
+        <translation>Barra superior › Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="418"/>
@@ -4519,7 +4524,7 @@
     <message>
         <location filename="rust_strings.h" line="301"/>
         <source>Drop shelf</source>
-        <translation>Bandeja de arquivos</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="302"/>
@@ -4621,7 +4626,7 @@ Modo Assist (Serviço de Acessibilidade do Android)
     <message>
         <location filename="rust_strings.h" line="313"/>
         <source>Nectar Island</source>
-        <translation>Ilha Nectar</translation>
+        <translation>Nectar Island</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="314"/>
@@ -4662,7 +4667,7 @@ Níveis de acesso no Android
 - Acesso a notificações: necessário somente para ver as notificações do celular, responder por elas e receber no PC conversas de apps de mensagens.
 - SMS e Contatos: necessários somente para ler e enviar mensagens SMS/MMS ou consultar nomes dos contatos no PC.
 - Telefone e Registro de chamadas: necessários somente para receber avisos de chamadas, ver o histórico ou ligar pelo PC.
-- Mídia e fotos: necessários somente para acessar a galeria, mostrar a foto mais recente na Bandeja de arquivos ou sincronizar pastas.
+- Mídia e fotos: necessários somente para acessar a galeria, mostrar a foto mais recente no Shelf ou sincronizar pastas.
 - Câmera e microfone: necessários somente para transmitir a câmera do celular como webcam, tirar fotos pela Câmera de Continuidade ou gravar notas de voz.</translation>
     </message>
     <message>
@@ -4733,7 +4738,7 @@ Níveis de acesso no Android
     <message>
         <location filename="rust_strings.h" line="329"/>
         <source>Timeline</source>
-        <translation>Linha do tempo</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="330"/>
@@ -4771,7 +4776,7 @@ Mostra as fotos e capturas de tela recentes do celular sob demanda, sem copiar a
 
 Onde encontrar
 - Barra lateral › Fotos.
-- Bandeja de arquivos (Ctrl+Alt+S) › Foto e captura de tela mais recentes.
+- Shelf (Ctrl+Alt+S) › Foto e captura de tela mais recentes.
 
 O que precisa
 - Permissão para fotos e mídia concedida no celular Android.</translation>
@@ -4832,10 +4837,10 @@ What it needs
 Mostra uma barra flutuante compacta, em forma de cápsula, no centro da parte superior do monitor principal. Ela pode exibir chamadas recebidas, o andamento das transferências, a mídia em reprodução e prévias de notificações.
 
 Onde encontrar
-- Configurações › Geral › Ilha Nectar.
+- Configurações › Geral › Nectar Island.
 
 O que precisa
-- Ative a Ilha Nectar em Configurações › Geral e escolha quais eventos devem aparecer.</translation>
+- Ative a Nectar Island em Configurações › Geral e escolha quais eventos devem aparecer.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="338"/>
@@ -5043,12 +5048,12 @@ Where to find it
 What it needs
 - Paired phone; Photos permission on your phone for the latest photo and screenshot tiles.</source>
         <translation>O que faz
-Abre um painel leve e deslizante na borda do monitor com a foto e a captura de tela mais recentes do celular, itens copiados e arquivos recebidos. Arraste um item para qualquer app ou solte arquivos na Bandeja de arquivos para enviá-los ao celular.
+Abre um painel leve e deslizante na borda do monitor com a foto e a captura de tela mais recentes do celular, itens copiados e arquivos recebidos. Arraste um item para qualquer app ou solte arquivos no Shelf para enviá-los ao celular.
 
 Onde encontrar
 - Atalho global Ctrl+Alt+S.
-- Paleta de comandos › Abrir Bandeja de arquivos.
-- Configurações › Atalhos e regras › Bandeja de arquivos, para mudar o atalho.
+- Paleta de comandos › Abrir o Shelf.
+- Configurações › Atalhos e regras › Shelf, para mudar o atalho.
 
 O que precisa
 - Celular pareado. A permissão de fotos no celular é necessária para mostrar as fotos e capturas de tela recentes.</translation>
@@ -5068,8 +5073,8 @@ What it needs
 Reúne em uma linha do tempo pesquisável os arquivos, fotos, itens copiados, chamadas, mensagens e gravações de voz compartilhados entre o celular e o PC.
 
 Onde encontrar
-- Barra superior › Linha do tempo.
-- Início › Linha do tempo.
+- Barra superior › Timeline.
+- Início › Timeline.
 
 O que precisa
 - Funciona automaticamente nos dispositivos pareados. Você pode mudar por quanto tempo os itens ficam salvos em Configurações › Armazenamento e privacidade.</translation>
@@ -5194,7 +5199,7 @@ Mostra no PC as chamadas recebidas e em andamento. Você pode atender, recusar o
 
 Onde encontrar
 - Barra lateral › Chamadas.
-- Aviso de chamada recebida na tela Início e na Ilha Nectar.
+- Aviso de chamada recebida na tela Início e na Nectar Island.
 
 O que precisa
 - Permissões de Telefone, Registro de chamadas e Contatos no celular Android.
@@ -5802,7 +5807,7 @@ O que precisa
         <location filename="../qml/pages/HomePage.qml" line="2576"/>
         <location filename="../qml/pages/HomePage.qml" line="3399"/>
         <source>Timeline</source>
-        <translation>Linha do tempo</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1607"/>
@@ -6426,7 +6431,7 @@ O que precisa
         <location filename="../qml/IslandWindow.qml" line="18"/>
         <location filename="../qml/IslandWindow.qml" line="18"/>
         <source>Nectar Island</source>
-        <translation>Ilha Nectar</translation>
+        <translation>Nectar Island</translation>
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="382"/>
@@ -6468,12 +6473,12 @@ O que precisa
     <message>
         <location filename="../qml/IslandWindow.qml" line="401"/>
         <source>Nectar Island · %1</source>
-        <translation>Ilha Nectar · %1</translation>
+        <translation>Nectar Island · %1</translation>
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="402"/>
         <source>Nectar Island · Ready</source>
-        <translation>Ilha Nectar · Pronta</translation>
+        <translation>Nectar Island · Pronta</translation>
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="425"/>
@@ -6816,7 +6821,7 @@ O que precisa
         <location filename="../qml/MainWindow.qml" line="745"/>
         <location filename="../qml/MainWindow.qml" line="864"/>
         <source>Timeline</source>
-        <translation>Linha do tempo</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="751"/>
@@ -7616,9 +7621,24 @@ O que precisa
         <translation>Manter acima das outras janelas</translation>
     </message>
     <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Enter fullscreen (F11)</source>
+        <translation>Entrar em tela cheia (F11)</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Exit fullscreen (F11)</source>
+        <translation>Sair da tela cheia (F11)</translation>
+    </message>
+    <message>
         <location filename="../qml/MirrorWindow.qml" line="884"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>Ocultar a barra de ferramentas (Ctrl+Shift+T)</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1080"/>
+        <source>Back</source>
+        <translation>Voltar</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="922"/>
@@ -7699,6 +7719,36 @@ O que precisa
         <location filename="../qml/MirrorWindow.qml" line="1118"/>
         <source>Try again</source>
         <translation>Tentar de novo</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>More</source>
+        <translation>Mais</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>Layout da barra de ferramentas</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>Barra superior</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>Barra lateral</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Compact</source>
+        <translation>Compacta</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar beside the picture</source>
+        <translation>Barra de ferramentas ao lado da imagem</translation>
     </message>
 </context>
 <context>
@@ -9619,6 +9669,76 @@ O que precisa
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Detailed log</source>
+        <translation>Registro detalhado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Live</source>
+        <translation>Ao vivo</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Log</source>
+        <translation>Registro</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Logs more about the USB cable, the connection and calls&apos; sound, to find what went wrong. Names, numbers and messages are never logged.</source>
+        <translation>Registra mais sobre o cabo USB, a conexão e o som das chamadas, para achar o que deu errado. Nomes, números e mensagens nunca são registrados.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Nothing logged that matches.</source>
+        <translation>Nada registrado corresponde.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Only lines with…</source>
+        <translation>Só linhas com…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Open folder</source>
+        <translation>Abrir pasta</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Show only lines with</source>
+        <translation>Mostrar só linhas com</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
+        <translation>O fim do registro deste app, conforme acontece. Digite uma palavra para ver só as linhas com ela, como usb.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View the log</source>
+        <translation>Ver o registro</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View</source>
+        <translation>Ver</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3789"/>
+        <source>Hide from screen sharing</source>
+        <translation>Ocultar no compartilhamento de tela</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3790"/>
+        <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
+        <translation>As janelas do NectarLink, as telas espelhadas e os pop-ups não aparecem em compartilhamentos de tela nem em capturas de tela.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="96"/>
         <source>Appearance</source>
         <translation>Aparência</translation>
@@ -9937,6 +10057,16 @@ O que precisa
         <translation>Ative somente para celulares em que você confia.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="278"/>
+        <source>Open links from this phone</source>
+        <translation>Abrir links deste celular</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="325"/>
+        <source>Links sent from this phone open in your browser.</source>
+        <translation>Links enviados deste celular abrem no seu navegador.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="300"/>
         <source>Allow this phone to browse and download shared PC files over mobile data.</source>
         <translation>Permitir que este celular navegue e baixe os arquivos compartilhados do PC usando dados móveis.</translation>
@@ -10157,7 +10287,7 @@ O que precisa
         <location filename="../qml/pages/SettingsPage.qml" line="1298"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1301"/>
         <source>Nectar Island</source>
-        <translation>Ilha Nectar</translation>
+        <translation>Nectar Island</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1299"/>
@@ -10178,12 +10308,12 @@ O que precisa
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1352"/>
         <source>Island triggers</source>
-        <translation>Eventos da Ilha Nectar</translation>
+        <translation>Eventos da Nectar Island</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1353"/>
         <source>Choose when the top pill appears.</source>
-        <translation>Escolha quando a Ilha Nectar aparece.</translation>
+        <translation>Escolha quando a Nectar Island aparece.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1362"/>
@@ -10653,12 +10783,12 @@ O que precisa
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1438"/>
         <source>Island position</source>
-        <translation>Posição da Ilha Nectar</translation>
+        <translation>Posição da Nectar Island</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1439"/>
         <source>Where the pill sits along the top of the screen.</source>
-        <translation>Onde a Ilha Nectar fica no topo da tela.</translation>
+        <translation>Onde a Nectar Island fica no topo da tela.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1443"/>
@@ -10668,7 +10798,7 @@ O que precisa
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1456"/>
         <source>Island look</source>
-        <translation>Aparência da Ilha Nectar</translation>
+        <translation>Aparência da Nectar Island</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1457"/>
@@ -10714,8 +10844,8 @@ O que precisa
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
-        <source>Gives the toolbar a strip of the window above or below the phone&apos;s picture, so it never covers the app. The window grows by its height.</source>
-        <translation>Dá à barra de ferramentas uma faixa da janela acima ou abaixo da imagem do celular, para que ela nunca cubra o app. A janela cresce essa altura.</translation>
+        <source>Gives the toolbar a strip of the window beside the phone&apos;s picture, so it never covers the app. The window grows to make room for it.</source>
+        <translation>Dá à barra de ferramentas uma faixa da janela ao lado da imagem do celular, para que ela nunca cubra o app. A janela cresce para abrir espaço para ela.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1557"/>
@@ -11196,17 +11326,17 @@ O que precisa
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3216"/>
         <source>File shelf</source>
-        <translation>Bandeja de arquivos</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3217"/>
         <source>Toggle screen-edge shelf.</source>
-        <translation>Mostra ou oculta a Bandeja de arquivos na borda da tela.</translation>
+        <translation>Mostra ou oculta o Shelf na borda da tela.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3262"/>
         <source>Shelf shortcut</source>
-        <translation>Atalho da Bandeja de arquivos</translation>
+        <translation>Atalho do Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3287"/>
@@ -11389,7 +11519,7 @@ O que precisa
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3764"/>
         <source>Cross-device timeline</source>
-        <translation>Linha do tempo entre dispositivos</translation>
+        <translation>Timeline entre dispositivos</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3768"/>
@@ -11404,12 +11534,12 @@ O que precisa
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3780"/>
         <source>Clear the Timeline?</source>
-        <translation>Limpar a Linha do tempo?</translation>
+        <translation>Limpar a Timeline?</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3781"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
-        <translation>Apaga as entradas da Linha do tempo neste PC. Os arquivos continuam nos locais onde foram salvos.</translation>
+        <translation>Apaga as entradas da Timeline neste PC. Os arquivos continuam nos locais onde foram salvos.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3797"/>
@@ -11479,7 +11609,7 @@ O que precisa
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3900"/>
         <source>%1 records · kept with timeline</source>
-        <translation>%1 registros · guardados com a Linha do tempo</translation>
+        <translation>%1 registros · guardados com a Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3908"/>
@@ -12042,7 +12172,7 @@ O que precisa
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4232"/>
         <source>The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.</source>
-        <translation>A versão mais nova, gerada a cada poucas horas, com as últimas correções e recursos, e às vezes bugs novos. Ao voltar para Estável, este PC mantém a versão atual até sair uma versão estável mais nova.</translation>
+        <translation>A versão mais nova, gerada a cada poucas horas, com as últimas correções e recursos, e às vezes bugs novos. Ao voltar para Stable, este PC mantém a versão atual até sair uma versão estável mais nova.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4233"/>
@@ -12052,7 +12182,7 @@ O que precisa
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4239"/>
         <source>Stable</source>
-        <translation>Estável</translation>
+        <translation>Stable</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4240"/>
@@ -12087,7 +12217,7 @@ O que precisa
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4975"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
-        <translation>Apaga do PC o histórico da área de transferência, a Linha do tempo, o histórico de notificações, as mensagens em cache, as miniaturas de fotos e o histórico de transferências. Os dispositivos pareados, as configurações e os arquivos baixados são mantidos.</translation>
+        <translation>Apaga do PC o histórico da área de transferência, a Timeline, o histórico de notificações, as mensagens em cache, as miniaturas de fotos e o histórico de transferências. Os dispositivos pareados, as configurações e os arquivos baixados são mantidos.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4983"/>
@@ -12188,6 +12318,31 @@ O que precisa
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>Uma cor fica branca ou preta para combinar com a barra de menus.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>Layout da barra de ferramentas</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>Barra superior</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>Barra lateral</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Compact</source>
+        <translation>Compacta</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
+        <translation>Barra superior mostra todos os botões em uma linha. Barra lateral os coloca ao longo da borda esquerda ou direita da janela. Compacta mostra os mais usados e deixa o resto em Mais. Um clique com o botão direito na barra de ferramentas também muda isso.</translation>
     </message>
 </context>
 <context>
@@ -12480,7 +12635,7 @@ O que precisa
     <message>
         <location filename="../qml/ShelfWindow.qml" line="16"/>
         <source>NectarLink Shelf</source>
-        <translation>Bandeja de arquivos do NectarLink</translation>
+        <translation>NectarLink Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="53"/>
@@ -12510,7 +12665,7 @@ O que precisa
     <message>
         <location filename="../qml/ShelfWindow.qml" line="316"/>
         <source>Shelf</source>
-        <translation>Bandeja de arquivos</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="325"/>
@@ -12520,12 +12675,12 @@ O que precisa
     <message>
         <location filename="../qml/ShelfWindow.qml" line="337"/>
         <source>Refresh Shelf</source>
-        <translation>Atualizar a Bandeja de arquivos</translation>
+        <translation>Atualizar o Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="343"/>
         <source>Close Shelf</source>
-        <translation>Fechar a Bandeja de arquivos</translation>
+        <translation>Fechar o Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="397"/>
@@ -12837,7 +12992,7 @@ O que precisa
     <message>
         <location filename="rust_strings.h" line="550"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
-        <translation>Não foi possível limpar a Linha do tempo. Tente de novo.</translation>
+        <translation>Não foi possível limpar a Timeline. Tente de novo.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="551"/>
@@ -12927,12 +13082,12 @@ O que precisa
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="171"/>
         <source>Search timeline</source>
-        <translation>Buscar na Linha do tempo</translation>
+        <translation>Buscar na Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="184"/>
         <source>Search timeline…</source>
-        <translation>Buscar na Linha do tempo…</translation>
+        <translation>Buscar na Timeline…</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="194"/>
@@ -12952,7 +13107,7 @@ O que precisa
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="345"/>
         <source>Clear timeline history? Saved files on disk are kept.</source>
-        <translation>Limpar o histórico da Linha do tempo? Os arquivos salvos no disco serão mantidos.</translation>
+        <translation>Limpar o histórico da Timeline? Os arquivos salvos no disco serão mantidos.</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="355"/>
@@ -12962,7 +13117,7 @@ O que precisa
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="362"/>
         <source>Clear timeline</source>
-        <translation>Limpar a Linha do tempo</translation>
+        <translation>Limpar a Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="400"/>
@@ -13017,7 +13172,7 @@ O que precisa
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="618"/>
         <source>Remove from timeline</source>
-        <translation>Remover da Linha do tempo</translation>
+        <translation>Remover da Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="655"/>

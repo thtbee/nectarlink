@@ -14,11 +14,13 @@ on:
         description: "Build even if nothing changed since the last nightly"
         type: boolean
         default: false
+      summary:
+        description: "What this nightly brings, in a short paragraph (written from the commits when empty)"
+        type: string
+        default: ""
 
-permissions:
-  contents: write
-  # Which CI runs passed, and what they built.
-  actions: read
+# Each job asks for what it needs; nothing by default.
+permissions: {}
 
 # One nightly at a time, in order; a running one is never cancelled.
 concurrency:
@@ -28,6 +30,9 @@ concurrency:
 jobs:
   plan:
     name: Is a nightly due?
+    permissions:
+      contents: read
+      actions: read  # which CI runs passed, and what they built
     runs-on: ubuntu-latest
     outputs:
       due: ${{ steps.plan.outputs.due }}
@@ -37,15 +42,21 @@ jobs:
       commit: ${{ steps.plan.outputs.commit }}
       previous: ${{ steps.plan.outputs.previous }}
       changes: ${{ steps.plan.outputs.changes }}
+    # Only main makes nightlies.
+    if: github.ref == 'refs/heads/main'
     steps:
-      - uses: actions/checkout@v7
+      # The commit this run started from, which is what the build job checks
+      # out too: the tag and the binaries can't come from different commits
+      # when main moves while it runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE: ${{ inputs.force || 'false' }}
+          SUMMARY: ${{ inputs.summary || '' }}
         run: |
           set -euo pipefail
           commit=$(git rev-parse HEAD)
@@ -109,12 +120,13 @@ jobs:
             echo "number=$number"
             echo "name=$name"
           } >> "$GITHUB_OUTPUT"
-          # What changed, for the notes. Each line starts with "- ", so none can end this.
+          # What changed, for the notes: a summary paragraph, then the full
+          # list in a section that opens on a click. No line is END_OF_CHANGES.
           if [ -n "$previous" ]; then
             git fetch -q origin "refs/tags/$previous:refs/tags/$previous"
             {
               echo "changes<<END_OF_CHANGES"
-              python3 .github/scripts/nightly-changes.py "$previous" "$commit"
+              python3 .github/scripts/release-notes.py commits nightly "$previous" "$commit" "$SUMMARY"
               echo "END_OF_CHANGES"
             } >> "$GITHUB_OUTPUT"
           fi
@@ -122,6 +134,8 @@ jobs:
 
   build:
     name: Build
+    permissions:
+      contents: read
     needs: plan
     if: needs.plan.outputs.due == 'true'
     uses: ./.github/workflows/build.yml
@@ -133,6 +147,8 @@ jobs:
 
   publish:
     name: Publish the nightly
+    permissions:
+      contents: write  # the release and the feed
     needs: [plan, build]
     runs-on: ubuntu-latest
     env:
@@ -144,11 +160,11 @@ jobs:
       PREVIOUS: ${{ needs.plan.outputs.previous }}
       CHANGES: ${{ needs.plan.outputs.changes }}
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: files
           merge-multiple: true
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: source
           sparse-checkout: .github/scripts
@@ -162,16 +178,12 @@ jobs:
           if [ -n "$PREVIOUS" ]; then
             compare="All the commits since the last nightly: https://github.com/$GITHUB_REPOSITORY/compare/$PREVIOUS...v$VERSION"
           fi
-          changes=""
-          if [ -n "$CHANGES" ]; then
-            changes=$(printf '## Changes since the last nightly\n\n%s\n\n' "$CHANGES")
-          fi
           printf '%s\n' \
             "Nightly $NUMBER, **$NAME**: built from main at ${COMMIT:0:7} on $(date -u +%Y-%m-%d)." \
             "" \
-            "A build for trying what's new before it's released, with the latest fixes and features and sometimes new bugs. NectarLink installs on the Nightly channel update to it by themselves; to get it, pick **Nightly** under Settings, Updates, in the PC app or on the phone." \
+            "$CHANGES" \
             "" \
-            "$changes" \
+            "A build for trying what's new before it's released, with the latest fixes and features and sometimes new bugs. NectarLink installs on the Nightly channel update to it by themselves; to get it, pick **Nightly** under Settings, Updates, in the PC app or on the phone." \
             "" \
             "$compare" \
             "" \
