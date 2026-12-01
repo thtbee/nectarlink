@@ -12392,6 +12392,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
         <translation>上部バーはすべてのボタンを1列に並べます。サイドバーはウィンドウの左端か右端に縦に並べます。コンパクトはよく使うボタンだけを表示し、残りは「その他」にまとめます。ツールバーを右クリックしても変更できます。</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="394"/>
         <source>Save received files in</source>
         <translation>受信したファイルの保存先</translation>

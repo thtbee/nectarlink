@@ -12421,6 +12421,8 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
         <translation>Панель сверху показывает все кнопки в один ряд. Боковая панель ставит их вдоль левого или правого края окна. Компактно показывает самые нужные, а остальные прячет в «Ещё». Это можно поменять и правым щелчком по панели инструментов.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="394"/>
         <source>Save received files in</source>
         <translation>Сохранять полученные файлы в</translation>

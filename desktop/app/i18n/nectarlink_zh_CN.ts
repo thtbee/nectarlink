@@ -12456,6 +12456,8 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
         <translation>顶栏把所有按钮排成一行。侧栏把它们沿窗口左边或右边竖着排列。紧凑只显示最常用的按钮，其余放进“更多”。右键点击工具栏也能更改。</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="394"/>
         <source>Save received files in</source>
         <translation>接收的文件保存到</translation>
