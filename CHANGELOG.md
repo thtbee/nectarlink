@@ -773,7 +773,7 @@ Brazilian Portuguese and Indonesian.
   [@KevinL50-sysadmin](https://github.com/KevinL50-sysadmin) for review passes on it
   ([#348](https://github.com/thtbee/nectarlink/pull/348), [#402](https://github.com/thtbee/nectarlink/pull/402),
   [#438](https://github.com/thtbee/nectarlink/pull/438), [#480](https://github.com/thtbee/nectarlink/pull/480),
-  [#547](https://github.com/thtbee/nectarlink/pull/547)).
+  [#547](https://github.com/thtbee/nectarlink/pull/547), [#858](https://github.com/thtbee/nectarlink/pull/858)).
 - **Russian.** NectarLink speaks Русский on the phone and the PC. Language (Settings ›
   Appearance on the phone, Settings › General on the PC) picks it, or the system language does.
   Thanks to [@krakotay](https://github.com/krakotay) for reviewing it

@@ -2551,7 +2551,7 @@
     <message>
         <location filename="rust_strings.h" line="1"/>
         <source>Step %1: wait at most 10 seconds.</source>
-        <translation>Paso %1: espera como máximo 10 segundos.</translation>
+        <translation>Paso %1: la espera máxima es de 10 segundos.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1"/>
@@ -2842,7 +2842,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="1"/>
         <source>Power</source>
-        <translation>Encendido</translation>
+        <translation>Energía</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="1"/>
@@ -2912,7 +2912,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="1"/>
         <source>The phone asks before it does it. Apps with unsaved work can still stop it.</source>
-        <translation>El teléfono pregunta antes de hacerlo. Las apps con trabajo sin guardar aún pueden impedirlo.</translation>
+        <translation>El teléfono pregunta antes de hacerlo. Las aplicaciones con trabajo sin guardar aún pueden impedirlo.</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="149"/>
@@ -3180,7 +3180,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="1"/>
         <source>Each press runs one, then the other the next time. The tile on the phone shows whether it&apos;s on.</source>
-        <translation>Cada pulsación ejecuta una y la siguiente vez la otra. El botón en el teléfono muestra si está activado.</translation>
+        <translation>Cada pulsación ejecuta una y la siguiente vez la otra. El mosaico del teléfono muestra si está activado.</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="1"/>
@@ -7790,7 +7790,7 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="441"/>
         <source>The phone couldn&apos;t start the app: %1</source>
-        <translation>El teléfono no pudo abrir la app: %1</translation>
+        <translation>El teléfono no pudo abrir la aplicación: %1</translation>
     </message>
 </context>
 <context>
@@ -8459,7 +8459,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/NotificationsPage.qml" line="509"/>
         <source>Pair your phone to view and dismiss notifications here.</source>
-        <translation>Vincula tu teléfono para ver y descartar notificaciones aquí.</translation>
+        <translation>Empareja tu teléfono para ver y descartar notificaciones aquí.</translation>
     </message>
     <message>
         <location filename="../qml/pages/NotificationsPage.qml" line="511"/>
@@ -9278,7 +9278,7 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="488"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in the NectarLink app on the phone.</source>
-        <translation>El teléfono no comparte eso con este PC. Permítelo en la app NectarLink del teléfono.</translation>
+        <translation>El teléfono no comparte eso con este PC. Permítelo en la aplicación NectarLink del teléfono.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="489"/>
@@ -9417,12 +9417,12 @@ Qué necesitas
     <message>
         <location filename="../qml/components/PhonePickerSheet.qml" line="424"/>
         <source>Allow this PC to browse files in the NectarLink app on the phone, then try again.</source>
-        <translation>Permite que este PC explore archivos en la app NectarLink del teléfono y vuelve a intentarlo.</translation>
+        <translation>Permite que este PC explore archivos en la aplicación NectarLink del teléfono y vuelve a intentarlo.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhonePickerSheet.qml" line="425"/>
         <source>Grant access to files in the NectarLink app on %1.</source>
-        <translation>Concede acceso a los archivos en la app NectarLink de %1.</translation>
+        <translation>Concede acceso a los archivos en la aplicación NectarLink de %1.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhonePickerSheet.qml" line="426"/>
@@ -9919,7 +9919,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="1073"/>
         <source>This photo&apos;s format can&apos;t be shown here at full size. Open in Photos shows it.</source>
-        <translation>El formato de esta foto no se puede mostrar aquí a tamaño completo. Abrir en Fotos la muestra.</translation>
+        <translation>El formato de esta foto no se puede mostrar aquí a tamaño completo. Ábrela con Abrir en Fotos.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="1100"/>
@@ -9972,7 +9972,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/PictureViewer.qml" line="172"/>
         <source>Open in app</source>
-        <translation>Abrir en una app</translation>
+        <translation>Abrir en una aplicación</translation>
     </message>
     <message>
         <location filename="../qml/components/PictureViewer.qml" line="180"/>
@@ -9982,7 +9982,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/PictureViewer.qml" line="216"/>
         <source>This picture can&apos;t be shown here. Open in app shows it.</source>
-        <translation>Esta imagen no se puede mostrar aquí. Ábrela con Abrir en una app.</translation>
+        <translation>Esta imagen no se puede mostrar aquí. Ábrela con Abrir en una aplicación.</translation>
     </message>
     <message>
         <location filename="../qml/components/PictureViewer.qml" line="229"/>
@@ -10659,7 +10659,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Nothing logged that matches.</source>
-        <translation>Nada registrado coincide.</translation>
+        <translation>No hay nada en el registro que coincida.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
@@ -10679,7 +10679,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
-        <translation>El final del registro de esta app, a medida que avanza. Escribe una palabra para ver solo las líneas que la tienen, como usb.</translation>
+        <translation>El final del registro de esta aplicación, a medida que avanza. Escribe una palabra para ver solo las líneas que la tienen, como usb.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
@@ -10699,7 +10699,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3790"/>
         <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
-        <translation>Las ventanas de NectarLink, las pantallas reflejadas y las ventanas emergentes no aparecen al compartir pantalla ni en capturas.</translation>
+        <translation>Las ventanas de NectarLink, las pantallas duplicadas y las ventanas emergentes no aparecen al compartir pantalla ni en capturas.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="96"/>
@@ -11808,7 +11808,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Gives the toolbar a strip of the window beside the phone&apos;s picture, so it never covers the app. The window grows to make room for it.</source>
-        <translation>Da a la barra de herramientas una franja de la ventana junto a la imagen del teléfono, para que nunca tape la app. La ventana crece para hacerle sitio.</translation>
+        <translation>Da a la barra de herramientas una franja de la ventana junto a la imagen del teléfono, para que nunca tape la aplicación. La ventana crece para hacerle sitio.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1557"/>
@@ -12076,7 +12076,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2734"/>
         <source>Send your automations&apos; alerts to the phone. Other apps&apos; alerts are Linux only for now.</source>
-        <translation>Envía al teléfono los avisos de tus automatizaciones. Los de otras apps, por ahora solo en Linux.</translation>
+        <translation>Envía al teléfono los avisos de tus automatizaciones. Los de otras aplicaciones, por ahora solo en Linux.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2720"/>
@@ -12421,7 +12421,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3655"/>
         <source>Once a day: the app&apos;s version, the platform and model, and how often each feature worked or failed. No ID and nothing personal.</source>
-        <translation>Una vez al día: la versión de la app, la plataforma y el modelo, y cuántas veces funcionó o falló cada función. Sin ID ni nada personal.</translation>
+        <translation>Una vez al día: la versión de la aplicación, la plataforma y el modelo, y cuántas veces funcionó o falló cada función. Sin ID ni nada personal.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3645"/>
@@ -12852,7 +12852,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>This copy doesn&apos;t update itself: it runs from its folder, or it&apos;s the Mac app, which doesn&apos;t yet.</source>
-        <translation>Esta copia no se actualiza sola: se ejecuta desde su carpeta, o es la app de Mac, que aún no lo hace.</translation>
+        <translation>Esta copia no se actualiza sola: se ejecuta desde su carpeta, o es la aplicación de Mac, que aún no lo hace.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
@@ -13226,7 +13226,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>A phone paired with this PC in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard. Turn it on in the phone&apos;s Settings too.</source>
-        <translation>Un teléfono emparejado con este PC en los ajustes de Bluetooth sigue conectado sin Wi-Fi ni datos, para notificaciones, mensajes, llamadas y el portapapeles. Actívalo también en los ajustes del teléfono.</translation>
+        <translation>Un teléfono emparejado con este PC en la configuración de Bluetooth sigue conectado sin Wi-Fi ni datos, para notificaciones, mensajes, llamadas y el portapapeles. Actívalo también en Ajustes del teléfono.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
@@ -13271,7 +13271,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Reading a conversation here marks it read on the phone too, in its messaging app.</source>
-        <translation>Al leer una conversación aquí, también se marca como leída en la app de mensajes del teléfono.</translation>
+        <translation>Al leer una conversación aquí, también se marca como leída en la aplicación de mensajes del teléfono.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
@@ -13349,7 +13349,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="397"/>
         <source>Choose a ring sound</source>
-        <translation>Elegir un sonido de timbre</translation>
+        <translation>Elegir el sonido al hacer sonar</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="399"/>
@@ -15360,7 +15360,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/YourReportsSheet.qml" line="1"/>
         <source>Waiting to be filed</source>
-        <translation>Esperando a registrarse</translation>
+        <translation>Pendiente de registrar</translation>
     </message>
     <message>
         <location filename="../qml/components/YourReportsSheet.qml" line="1"/>
@@ -15385,7 +15385,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/YourReportsSheet.qml" line="1"/>
         <source>This report was sent before replies from NectarLink, so answer it on GitHub.</source>
-        <translation>Este informe se envió antes de las respuestas desde NectarLink, así que responde en GitHub.</translation>
+        <translation>Este informe se envió antes de que se pudiera responder desde NectarLink, así que responde en GitHub.</translation>
     </message>
     <message>
         <location filename="../qml/components/YourReportsSheet.qml" line="1"/>
@@ -15528,7 +15528,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/CallAudioTestCard.qml" line="126"/>
         <source>Failed</source>
-        <translation>Fallido</translation>
+        <translation>Fallida</translation>
     </message>
     <message>
         <location filename="../qml/components/CallAudioTestCard.qml" line="144"/>
@@ -15663,7 +15663,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/CallAudioTestCard.qml" line="256"/>
         <source>%1 chunks · %2 late · %3 ms missing</source>
-        <translation>%1 fragmentos · %2 tarde · faltan %3 ms</translation>
+        <translation>%1 fragmentos · %2 con retraso · faltan %3 ms</translation>
     </message>
     <message>
         <location filename="../qml/components/CallAudioTestCard.qml" line="261"/>
