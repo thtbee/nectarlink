@@ -4482,6 +4482,11 @@
         <source>Read %1</source>
         <translation>Przeczytaj: %1</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="118"/>
+        <source>Home › Notifications</source>
+        <translation>Ekran główny › Powiadomienia</translation>
+    </message>
 </context>
 <context>
     <name>FolderSync</name>
@@ -7098,6 +7103,21 @@ Wymagania
         <source>The text wasn&apos;t sent: this conversation isn&apos;t loaded yet. Try again in a moment.</source>
         <translation>Nie wysłano wiadomości: ta konwersacja nie została jeszcze wczytana. Spróbuj ponownie za chwilę.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="412"/>
+        <source>Picture saved.</source>
+        <translation>Zapisano obraz.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="413"/>
+        <source>The picture couldn&apos;t be saved.</source>
+        <translation>Nie udało się zapisać obrazu.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="414"/>
+        <source>The share sheet couldn&apos;t be opened.</source>
+        <translation>Nie udało się otworzyć menu udostępniania.</translation>
+    </message>
 </context>
 <context>
     <name>MessagesPage</name>
@@ -7432,6 +7452,170 @@ Wymagania
         <location filename="../qml/pages/MessagesPage.qml" line="1678"/>
         <source>From the phone</source>
         <translation>Z telefonu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="116"/>
+        <source>Save picture</source>
+        <translation>Zapisz obraz</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="118"/>
+        <source>Pictures (*.jpg *.jpeg *.png *.gif *.webp)</source>
+        <translation>Obrazy (*.jpg *.jpeg *.png *.gif *.webp)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="118"/>
+        <source>All files (*)</source>
+        <translation>Wszystkie pliki (*)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="186"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="204"/>
+        <source>Select</source>
+        <translation>Zaznacz</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="187"/>
+        <source>Mark %n as unread</source>
+        <translation>
+            <numerusform>Oznacz %n jako nieprzeczytaną</numerusform>
+            <numerusform>Oznacz %n jako nieprzeczytane</numerusform>
+            <numerusform>Oznacz %n jako nieprzeczytane</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="187"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="228"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="595"/>
+        <source>Mark as unread</source>
+        <translation>Oznacz jako nieprzeczytaną</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="190"/>
+        <source>Delete %n conversation(s)</source>
+        <translation>
+            <numerusform>Usuń %n konwersację</numerusform>
+            <numerusform>Usuń %n konwersacje</numerusform>
+            <numerusform>Usuń %n konwersacji</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="190"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="229"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="603"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="944"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2074"/>
+        <source>Delete</source>
+        <translation>Usuń</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="206"/>
+        <source>Copy text of %n messages</source>
+        <translation>
+            <numerusform>Kopiuj tekst %n wiadomości</numerusform>
+            <numerusform>Kopiuj tekst %n wiadomości</numerusform>
+            <numerusform>Kopiuj tekst %n wiadomości</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="207"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="936"/>
+        <source>Mark conversation as unread</source>
+        <translation>Oznacz konwersację jako nieprzeczytaną</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="210"/>
+        <source>Delete %n messages</source>
+        <translation>
+            <numerusform>Usuń %n wiadomość</numerusform>
+            <numerusform>Usuń %n wiadomości</numerusform>
+            <numerusform>Usuń %n wiadomości</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="210"/>
+        <source>Delete message</source>
+        <translation>Usuń wiadomość</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="227"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="876"/>
+        <source>Select messages</source>
+        <translation>Zaznacz wiadomości</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="562"/>
+        <source>Select conversations (or Ctrl+click)</source>
+        <translation>Zaznacz konwersacje (lub Ctrl+kliknięcie)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="578"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="909"/>
+        <source>Cancel selection (Esc)</source>
+        <translation>Anuluj zaznaczenie (Esc)</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="588"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="918"/>
+        <source>%n selected</source>
+        <translation>
+            <numerusform>Zaznaczono %n</numerusform>
+            <numerusform>Zaznaczono %n</numerusform>
+            <numerusform>Zaznaczono %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2015"/>
+        <source>Share</source>
+        <translation>Udostępnij</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2022"/>
+        <source>Save as…</source>
+        <translation>Zapisz jako…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2032"/>
+        <source>Copy image</source>
+        <translation>Kopiuj obraz</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="2053"/>
+        <source>Delete %n conversation(s)?</source>
+        <translation>
+            <numerusform>Usunąć %n konwersację?</numerusform>
+            <numerusform>Usunąć %n konwersacje?</numerusform>
+            <numerusform>Usunąć %n konwersacji?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="2054"/>
+        <source>Delete %n message(s)?</source>
+        <translation>
+            <numerusform>Usunąć %n wiadomość?</numerusform>
+            <numerusform>Usunąć %n wiadomości?</numerusform>
+            <numerusform>Usunąć %n wiadomości?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2061"/>
+        <source>Removes them from this PC. They stay on your phone.</source>
+        <translation>Usuwa je z tego komputera. Na telefonie zostają.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2062"/>
+        <source>Removes it from this PC. It stays on your phone.</source>
+        <translation>Usuwa z tego komputera. Na telefonie zostaje.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2069"/>
+        <source>Cancel</source>
+        <translation>Anuluj</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="892"/>
+        <source>More</source>
+        <translation>Więcej</translation>
     </message>
 </context>
 <context>
@@ -9416,6 +9600,16 @@ Wymagania
         <location filename="rust_strings.h" line="481"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>Nie udało się skopiować zdjęcia. Znajdziesz je w %1.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="499"/>
+        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in Downloads\Nectarlink.</source>
+        <translation>Nie udało się przenieść %1 z %2 elementów do %3. Znajdziesz je w Downloads\Nectarlink.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="515"/>
+        <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
+        <translation>Nie udało się skopiować zdjęcia. Znajdziesz je w Downloads\Nectarlink.</translation>
     </message>
 </context>
 <context>
@@ -14280,6 +14474,21 @@ Wymagania
         <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</source>
         <translation>Folder wybrany na odebrane pliki jest niedostępny, więc trafiają do %1. Sprawdź Ustawienia › Pliki i synchronizacja.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="600"/>
+        <source>Accept in NectarLink to save to Downloads\Nectarlink</source>
+        <translation>Zaakceptuj w NectarLink, aby zapisać w Downloads\Nectarlink</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="602"/>
+        <source>From %1, opened from Downloads\Nectarlink</source>
+        <translation>Od %1, otwarto z Downloads\Nectarlink</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="603"/>
+        <source>From %1, saved in Downloads\Nectarlink</source>
+        <translation>Od %1, zapisano w Downloads\Nectarlink</translation>
+    </message>
 </context>
 <context>
     <name>Unlock</name>
@@ -15448,6 +15657,14 @@ Wymagania
         <location filename="../qml/components/CallAudioTestCard.qml" line="323"/>
         <source>Stop test</source>
         <translation>Zatrzymaj test</translation>
+    </message>
+</context>
+<context>
+    <name>ContextMenu</name>
+    <message>
+        <location filename="../qml/components/ContextMenu.qml" line="62"/>
+        <source>Actions</source>
+        <translation>Działania</translation>
     </message>
 </context>
 </TS>

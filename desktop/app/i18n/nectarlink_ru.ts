@@ -4467,6 +4467,11 @@
         <source>Read %1</source>
         <translation>Читать: %1</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/FeaturesGuidePage.qml" line="118"/>
+        <source>Home › Notifications</source>
+        <translation>Главная › Уведомления</translation>
+    </message>
 </context>
 <context>
     <name>FolderSync</name>
@@ -7067,6 +7072,21 @@ What it needs
         <source>The text wasn&apos;t sent: this conversation isn&apos;t loaded yet. Try again in a moment.</source>
         <translation>Сообщение не отправлено: переписка ещё не загружена. Попробуйте через минуту.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="412"/>
+        <source>Picture saved.</source>
+        <translation>Изображение сохранено.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="413"/>
+        <source>The picture couldn&apos;t be saved.</source>
+        <translation>Не удалось сохранить изображение.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="414"/>
+        <source>The share sheet couldn&apos;t be opened.</source>
+        <translation>Не удалось открыть меню «Поделиться».</translation>
+    </message>
 </context>
 <context>
     <name>MessagesPage</name>
@@ -7401,6 +7421,170 @@ What it needs
         <location filename="../qml/pages/MessagesPage.qml" line="1678"/>
         <source>From the phone</source>
         <translation>С телефона</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="116"/>
+        <source>Save picture</source>
+        <translation>Сохранить изображение</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="118"/>
+        <source>Pictures (*.jpg *.jpeg *.png *.gif *.webp)</source>
+        <translation>Изображения (*.jpg *.jpeg *.png *.gif *.webp)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="118"/>
+        <source>All files (*)</source>
+        <translation>Все файлы (*)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="186"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="204"/>
+        <source>Select</source>
+        <translation>Выбрать</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="187"/>
+        <source>Mark %n as unread</source>
+        <translation>
+            <numerusform>Отметить %n как непрочитанную</numerusform>
+            <numerusform>Отметить %n как непрочитанные</numerusform>
+            <numerusform>Отметить %n как непрочитанные</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="187"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="228"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="595"/>
+        <source>Mark as unread</source>
+        <translation>Отметить как непрочитанную</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="190"/>
+        <source>Delete %n conversation(s)</source>
+        <translation>
+            <numerusform>Удалить %n переписку</numerusform>
+            <numerusform>Удалить %n переписки</numerusform>
+            <numerusform>Удалить %n переписок</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="190"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="229"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="603"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="944"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2074"/>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="206"/>
+        <source>Copy text of %n messages</source>
+        <translation>
+            <numerusform>Копировать текст %n сообщения</numerusform>
+            <numerusform>Копировать текст %n сообщений</numerusform>
+            <numerusform>Копировать текст %n сообщений</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="207"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="936"/>
+        <source>Mark conversation as unread</source>
+        <translation>Отметить переписку как непрочитанную</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="210"/>
+        <source>Delete %n messages</source>
+        <translation>
+            <numerusform>Удалить %n сообщение</numerusform>
+            <numerusform>Удалить %n сообщения</numerusform>
+            <numerusform>Удалить %n сообщений</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="210"/>
+        <source>Delete message</source>
+        <translation>Удалить сообщение</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="227"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="876"/>
+        <source>Select messages</source>
+        <translation>Выбрать сообщения</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="562"/>
+        <source>Select conversations (or Ctrl+click)</source>
+        <translation>Выбрать переписки (или Ctrl+щелчок)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="578"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="909"/>
+        <source>Cancel selection (Esc)</source>
+        <translation>Отменить выбор (Esc)</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="588"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="918"/>
+        <source>%n selected</source>
+        <translation>
+            <numerusform>Выбрано: %n</numerusform>
+            <numerusform>Выбрано: %n</numerusform>
+            <numerusform>Выбрано: %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2015"/>
+        <source>Share</source>
+        <translation>Поделиться</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2022"/>
+        <source>Save as…</source>
+        <translation>Сохранить как…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2032"/>
+        <source>Copy image</source>
+        <translation>Копировать изображение</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="2053"/>
+        <source>Delete %n conversation(s)?</source>
+        <translation>
+            <numerusform>Удалить %n переписку?</numerusform>
+            <numerusform>Удалить %n переписки?</numerusform>
+            <numerusform>Удалить %n переписок?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="2054"/>
+        <source>Delete %n message(s)?</source>
+        <translation>
+            <numerusform>Удалить %n сообщение?</numerusform>
+            <numerusform>Удалить %n сообщения?</numerusform>
+            <numerusform>Удалить %n сообщений?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2061"/>
+        <source>Removes them from this PC. They stay on your phone.</source>
+        <translation>Они будут удалены с этого ПК. На телефоне они останутся.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2062"/>
+        <source>Removes it from this PC. It stays on your phone.</source>
+        <translation>Будет удалено с этого ПК. На телефоне останется.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2069"/>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="892"/>
+        <source>More</source>
+        <translation>Ещё</translation>
     </message>
 </context>
 <context>
@@ -9381,6 +9565,16 @@ What it needs
         <location filename="rust_strings.h" line="481"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>Не удалось скопировать фото. Оно в %1.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="499"/>
+        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in Downloads\Nectarlink.</source>
+        <translation>Не удалось переместить %1 из %2 в %3. Они в Downloads\Nectarlink.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="515"/>
+        <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
+        <translation>Не удалось скопировать фото. Оно в Downloads\Nectarlink.</translation>
     </message>
 </context>
 <context>
@@ -14217,6 +14411,21 @@ What it needs
         <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</source>
         <translation>Папка для полученных файлов недоступна, поэтому они сохраняются в %1. Проверьте Настройки › Файлы и синхронизация.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="600"/>
+        <source>Accept in NectarLink to save to Downloads\Nectarlink</source>
+        <translation>Примите в NectarLink, чтобы сохранить в Downloads\Nectarlink</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="602"/>
+        <source>From %1, opened from Downloads\Nectarlink</source>
+        <translation>С %1, открыто из Downloads\Nectarlink</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="603"/>
+        <source>From %1, saved in Downloads\Nectarlink</source>
+        <translation>С %1, сохранено в Downloads\Nectarlink</translation>
+    </message>
 </context>
 <context>
     <name>Unlock</name>
@@ -15370,6 +15579,14 @@ What it needs
         <location filename="../qml/components/CallAudioTestCard.qml" line="323"/>
         <source>Stop test</source>
         <translation>Остановить проверку</translation>
+    </message>
+</context>
+<context>
+    <name>ContextMenu</name>
+    <message>
+        <location filename="../qml/components/ContextMenu.qml" line="62"/>
+        <source>Actions</source>
+        <translation>Действия</translation>
     </message>
 </context>
 </TS>

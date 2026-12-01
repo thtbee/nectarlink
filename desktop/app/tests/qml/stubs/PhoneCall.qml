@@ -24,6 +24,11 @@ QtObject {
     function startCallAudioTest() { testStarts++ }
     function stopCallAudioTest() { testStops++ }
     function pollCallAudioTest() { testPolls++ }
+    property string contacts: "[]"
+    property bool canDial: false
+    property bool dialing: false
+    function ensureContacts(device) {}
+    function dial(number) {}
     function answer() {}
     function end() {}
     function setMute(on) {}

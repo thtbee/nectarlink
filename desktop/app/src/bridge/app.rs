@@ -3792,11 +3792,14 @@ fn watch_home(device: Option<DeviceId>) {
 }
 
 pub(crate) fn update_home_sms(device: DeviceId, threads: &[nectarlink_core::SmsThread]) {
+    // What was deleted on this PC doesn't count; marked unread counts one.
+    let local = crate::messages_local::read(device);
+    let unread_of = |t: &nectarlink_core::SmsThread| local.unread_of(&t.id, t.date, t.unread);
     let changed = home_store(|s| {
         let entry = s.devices.entry(device).or_default();
-        let unread_messages: u32 = threads.iter().map(|t| t.unread).sum();
+        let unread_messages: u32 = threads.iter().map(unread_of).sum();
         let unread_sender =
-            threads.iter().find(|t| t.unread > 0).map(crate::messages::title_of).unwrap_or_default();
+            threads.iter().find(|t| unread_of(t) > 0).map(crate::messages::title_of).unwrap_or_default();
         let prev = (entry.sms_loaded, entry.unread_messages, entry.unread_sender.clone());
         entry.sms_loaded = true;
         entry.sms_busy = false;
@@ -4016,7 +4019,10 @@ fn refresh_home_if_needed(device: DeviceId, force_sms: bool, force_calls: bool, 
         let node = node.clone();
         core_host::spawn(async move {
             match node.sms_threads(device, 40).await {
-                Ok(threads) => update_home_sms(device, &threads),
+                Ok(mut threads) => {
+                    crate::messages::drop_cleared_unread(&node, device, &mut threads).await;
+                    update_home_sms(device, &threads);
+                }
                 Err(_) => home_store(|s| {
                     if let Some(d) = s.devices.get_mut(&device) {
                         d.sms_busy = false;

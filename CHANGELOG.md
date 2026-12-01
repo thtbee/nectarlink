@@ -25,6 +25,17 @@ change things that need a step from you, and its notes say so.
   plays on silent, as before. When the phone rings a PC, the PC can play a sound file you pick:
   **Ring sound** in Settings › Camera & Audio, with a button to hear it. Both go back to the
   default sound if the one you picked is gone.
+- **Delete, mark unread and select conversations and messages.** Right-click a conversation (or
+  press and hold on a touch screen) in Messages for **Mark as unread** and **Delete**. A message
+  has **Copy text**, **Mark conversation as unread** and **Delete message** in its own menu, and
+  the open conversation has **Mark as unread** and **Delete** in its **More** menu. **Select** (or
+  Ctrl+click, Cmd+click on a Mac) picks several, Shift+click a range, **Esc** lets go, and a toolbar
+  shows how many with what to do with them. This is on the PC only: the phone keeps every
+  conversation and message. A deleted conversation shows again, with only what is newer, when a
+  text arrives. Thanks to [@farfromrefug](https://github.com/farfromrefug) ([#750](https://github.com/thtbee/nectarlink/pull/750)).
+- **Copy, save and share a picture from a conversation.** The picture viewer in Messages has
+  **Copy image**, **Save as…** and, on Windows and on a Mac, **Share** (the system's share sheet).
+  Thanks to [@farfromrefug](https://github.com/farfromrefug) ([#750](https://github.com/thtbee/nectarlink/pull/750)).
 - **Swipe between the PC's screens on the phone.** In the PC screen view, swipe sideways with
   three fingers to go to the PC's next or previous screen. The picture follows your fingers, the
   next screen slides in beside it, and a small bar at the top shows which screen you're on. One
@@ -791,6 +802,12 @@ change things that need a step from you, and its notes say so.
   a second and then went back to the phone: once the sound was redirected, the phone reported the
   call differently and the PC took that for the call ending. The sound now stays on the PC until
   you hang up. Thanks to [@Tuna321](https://github.com/Tuna321) ([#663](https://github.com/thtbee/nectarlink/issues/663)).
+- **Messages stays where you were.** Choosing an unread conversation low in the list no longer
+  sends the list back to the top, and opening a conversation no longer makes its messages blink
+  and jump while it loads: a conversation opens at its newest message once, and older messages
+  loaded above, a picture arriving or a new text don't move what you are reading. A picture in a
+  conversation now shows in a frame of one size (cropped to it; **click it** to see it whole).
+  Thanks to [@farfromrefug](https://github.com/farfromrefug) ([#750](https://github.com/thtbee/nectarlink/pull/750)).
 - **The Nix flake builds `nectarlink-agent` too**, so the AI agent command comes with the package.
   Thanks to [@m-uvex](https://github.com/m-uvex) ([#787](https://github.com/thtbee/nectarlink/pull/787)).
 - **Folders in the phone's folder in File Explorer can be deleted.** Explorer moves a folder to the
