@@ -103,6 +103,34 @@ class ChangelogNotes(unittest.TestCase):
     def test_no_section(self):
         self.assertEqual(notes.changelog_notes("9.9.9", CHANGELOG), "")
 
+    def test_downloads_show_outside_the_section(self):
+        text = CHANGELOG.replace(
+            "## 0.1.6 (unreleased)\n\n",
+            "## 0.1.6 (2026-12-01)\n\nLead.\n\n### Downloads\n\n| Download | For |\n|---|---|\n| [a.exe](x) | Windows |\n\n",
+        )
+        out = notes.changelog_notes("0.1.6", text)
+        self.assertTrue(out.startswith("Lead.\n\n### Downloads\n\n| Download | For |\n|---|---|\n| [a.exe](x) | Windows |\n\n<details>"))
+        self.assertIn("<summary>Everything in 0.1.6 (3 changes)</summary>", out)
+        self.assertEqual(out.count("### Downloads"), 1)
+
+    def test_notes_too_long_for_github_stop_at_a_whole_item(self):
+        items = "".join(f"- **Change {i}.** " + " ".join(["words"] * 60) + "\n" for i in range(600))
+        text = f"## 0.1.6 (2026-12-01)\n\nLead.\n\n### New\n\n{items}\n### Fixed\n\n- **Last.**\n"
+        out = notes.changelog_notes("0.1.6", text)
+        self.assertLessEqual(len(out), notes.MAX_NOTES)
+        self.assertIn("<summary>Everything in 0.1.6 (601 changes)</summary>", out)
+        kept = out.count("\n- **")
+        self.assertGreater(kept, 100)
+        self.assertIn(
+            f"And {601 - kept} more changes in [CHANGELOG.md](https://github.com/thtbee/nectarlink/blob/v0.1.6/CHANGELOG.md).",
+            out,
+        )
+        self.assertTrue(out.rstrip().endswith("</details>"))
+        # Every list line is whole.
+        for line in out.splitlines():
+            if line.startswith("- **Change"):
+                self.assertTrue(line.endswith("words"), line[-20:])
+
 
 if __name__ == "__main__":
     unittest.main()
