@@ -21,6 +21,7 @@ import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.media.ACTION_VOLUME_CHANGED
 import app.nectarlink.android.webcam.WebcamService
 import app.nectarlink.core.PhoneToggleValue
 import app.nectarlink.core.PhoneToggles as CorePhoneToggles
@@ -108,7 +109,7 @@ class PhoneToggles(
             addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
             addAction(NotificationManager.ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED)
             addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
-            addAction(VOLUME_CHANGED_ACTION)
+            addAction(ACTION_VOLUME_CHANGED)
             addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
         }
@@ -396,7 +397,6 @@ class PhoneToggles(
         private const val TAG = "PhoneToggles"
         private const val DEBOUNCE_MS = 120L
         private const val FOLLOW_UP_MS = 450L
-        private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
 
         fun hasDndAccess(context: Context): Boolean =
             context.getSystemService(NotificationManager::class.java)?.isNotificationPolicyAccessGranted == true

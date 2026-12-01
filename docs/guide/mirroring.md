@@ -53,7 +53,18 @@ The `mirror` window header includes quick controls and keyboard shortcuts:
 | **Lock phone** | Toolbar icon | Locks the phone, as its power button would. Shows when you can control the phone. |
 | **Play the sound on the phone / here** | Toolbar icon | Stops sending the phone's sound to the PC so the phone plays it again, or brings it back to the PC. While it's on the phone, new mirroring leaves it there. |
 | **Hide the toolbar** | `Ctrl+Shift+T` | Hides the toolbar in every mirroring and app window, so it no longer covers the top corner of the app. `Ctrl+Shift+T` in a window, or **Settings › General › Toolbar in mirroring and app windows**, shows it again. |
-| **Toolbar beside the picture** | **Settings › General** | Gives the toolbar a strip of its own above or below the phone's picture, so it never covers the app's buttons. The window is taller by the strip, and the toolbar stays in view. Drag it by its grip to the top or the bottom. |
+| **Toolbar beside the picture** | **Settings › General** | Gives the toolbar a strip of its own beside the phone's picture, so it never covers the app's buttons. The window grows by the strip, and the toolbar stays in view. Drag it by its grip to the top or the bottom, or to the left or the right for the side bar. |
+| **Toolbar layout** | Right-click the toolbar | Picks how the toolbar lays out its buttons, in every mirroring and app window. Also in **Settings › General › Toolbar layout**. See below. |
+
+#### Toolbar layouts
+
+A narrow, phone-shaped window doesn't have room for every button in one row. Right-click the toolbar or its grip (or press the menu key on one of its buttons) to pick a layout:
+
+- **Top bar**: every button in one row, as before. When the window is narrower than the row, the buttons wrap onto more rows.
+- **Side bar**: the buttons go down the window's left or right edge, the side the toolbar was dragged to. When the window is too short for them all, the bar scrolls. With **Toolbar beside the picture** on, the side bar has a strip of its own and the window is wider by it instead of taller.
+- **Compact**: one short row with Copy screenshot, Record, Fullscreen, the sound button and **More**. **More** opens a menu with the other buttons, which work as they do in the row.
+
+Back, Home and Recent apps keep their own pill in every layout: beside the toolbar or under it, or at the other end of the side bar's strip. In fullscreen the toolbar still shows when the pointer reaches the top edge, in the layout you picked.
 
 ### Opening Phone Apps in Their Own PC Windows (`app window`)
 
@@ -87,7 +98,7 @@ You can also view (and optionally control) your PC's desktop from your phone:
 2. **Explicit PC Consent**: Because a PC screen is sensitive, reverse mirroring is **off by default** (**Share PC screen to phone** in **Settings › Devices**). If it is not already enabled for your phone, your PC displays a modal consent prompt asking whether to **Not now**, **Allow** (for this session only, cleared automatically on disconnect), or **Allow for this device** (enables **Share PC screen to phone** for that phone).
 3. **Sharing indicator**: Throughout any active reverse-mirroring session, the PC window's title bar shows a live pill (**Sharing screen with `<Phone>`**) with a **Stop** button.
 4. **Input Gating**: Viewing the PC screen from your phone is read-only unless you have also enabled **Remote mouse, keyboard & Deck** (`remote_input`) for that phone on your PC.
-5. **Primary display**: The phone sees the PC's primary display. On a PC with several monitors, the others are not shared. To share a different monitor, make it the primary display in Windows **Settings › System › Display**.
+5. **Several screens**: The phone starts on the PC's main screen. When the PC offers its other screens, the **Screen** button moves to the next one, and a sideways swipe with three fingers on the picture goes to the next or previous screen.
 6. **Slow connections**: On a slow link (mobile data through the relay), the PC lowers the video bitrate until the picture flows smoothly, and raises it again once the link recovers.
 
 On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for HEVC when all active displays are on NVIDIA and GStreamer provides the required plugins (including `cudaupload` and `nvh265enc`). If the path cannot start or stops producing frames, NectarLink falls back to regular capture. No setting is required. For troubleshooting, restart NectarLink with `NECTARLINK_DISABLE_WAYLAND_NVENC=1` to skip this path.

@@ -34,9 +34,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -321,7 +325,7 @@ object Elevated {
                             State.NotSetUp
                         }
                         cancelRetry()
-                        onChange()
+                        notifyChange()
                         scope.launch(Dispatchers.IO) {
                             client.provisionAppPermissions(context.packageName)
                             if (screenOffRequested &&
@@ -329,7 +333,7 @@ object Elevated {
                             ) {
                                 client.setScreenOff(true)
                             }
-                            onChange()
+                            notifyChange()
                         }
                     }
                     is NectarlinkServiceClient.ConnectionState.Rejected -> {
@@ -338,7 +342,7 @@ object Elevated {
                         if (input == null) {
                             _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
                         }
-                        onChange()
+                        notifyChange()
                     }
                     NectarlinkServiceClient.ConnectionState.Disconnected,
                     NectarlinkServiceClient.ConnectionState.Unavailable -> {
@@ -348,7 +352,7 @@ object Elevated {
                         if (input == null && (wasRunning || !isSetUp())) {
                             _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
                         }
-                        onChange()
+                        notifyChange()
                         if (!held && hasSystemService() && !running) scheduleRetry()
                     }
                     NectarlinkServiceClient.ConnectionState.Connecting -> Unit
@@ -702,7 +706,7 @@ object Elevated {
                     rootActive = false
                     runCatching { socket?.close() }
                     if (_state.value == State.Running) _state.value = State.Waiting
-                    onChange()
+                    notifyChange()
                     scheduleRetry()
                 }
             }.start()
@@ -870,7 +874,7 @@ object Elevated {
                 input = null
                 runCatching { socket?.close() }
                 if (_state.value == State.Running) _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
-                onChange()
+                notifyChange()
                 scheduleRetry()
             }
         }.start()
@@ -920,11 +924,11 @@ object Elevated {
                 shizukuActive = false
                 runCatching { local.close() }
                 if (_state.value == State.Running) _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
-                onChange()
+                notifyChange()
                 scheduleRetry()
             }
         }.start()
-        onChange()
+        notifyChange()
     }
 
     private var compileJob: Job? = null
@@ -1054,7 +1058,7 @@ object Elevated {
         shell = null
         rootProcess = null
         _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
-        onChange()
+        notifyChange()
     }
 
     /** Forgets the pairing (the user turned Elevated off). */
@@ -1070,11 +1074,23 @@ object Elevated {
         adb = null
         AdbKey.delete(context.noBackupFilesDir.resolve("adb"))
         _state.value = State.NotSetUp
-        onChange()
+        notifyChange()
     }
 
     /** Told when Elevated starts or stops (what the phone offers changes). */
     @Volatile var onChange: () -> Unit = {}
+
+    private val _changes = MutableSharedFlow<Unit>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    /** Emits whenever Elevated starts, stops, or provisions permissions. */
+    val changes: SharedFlow<Unit> = _changes.asSharedFlow()
+
+    private fun notifyChange() {
+        onChange()
+        _changes.tryEmit(Unit)
+    }
 
     /** Told when the shell helper observes a primary clipboard change in the background: `(text, html)`. */
     @Volatile var onClipboardChanged: (String, String?) -> Unit = { _, _ -> }
@@ -1376,7 +1392,7 @@ object Elevated {
             if (supported != callAudioSupported && helper != null) {
                 callAudioSupported = supported
                 Log.i(TAG, "call sound on a PC: ${if (supported) "supported" else "not supported"}")
-                onChange()
+                notifyChange()
             }
         }.start()
     }

@@ -8,6 +8,9 @@ Rectangle {
     id: segmented
     property var options: []
     property string value
+    // When > 0, options wrap onto more lines instead of growing wider than this,
+    // and any option wider than a line elides its label.
+    property real maxWidth: 0
     signal picked(string value)
 
     readonly property int selectedIndex: {
@@ -21,9 +24,25 @@ Rectangle {
     readonly property Item selectedItem: (selectedIndex >= 0 && selectedIndex < segRepeater.count)
         ? segRepeater.itemAt(selectedIndex) : null
 
-    implicitHeight: Theme.fluent ? 32 : 36
-    implicitWidth: row.implicitWidth + 6
-    radius: Theme.graphite ? Theme.radiusSm : Theme.pill(height)
+    readonly property int singleHeight: Theme.fluent ? 32 : 36
+    readonly property int itemHeight: singleHeight - 6
+    readonly property real maxInnerWidth: maxWidth > 0 ? Math.max(0, maxWidth - 6) : 0
+    readonly property real unwrappedWidth: {
+        let total = 0
+        const n = segRepeater.count
+        for (let i = 0; i < n; i++) {
+            const item = segRepeater.itemAt(i)
+            if (item)
+                total += item.naturalWidth
+        }
+        if (n > 1)
+            total += (n - 1) * row.spacing
+        return total + 6
+    }
+
+    implicitHeight: Math.max(singleHeight, Math.ceil(row.implicitHeight) + 6)
+    implicitWidth: Math.ceil(row.implicitWidth) + 6
+    radius: Theme.graphite ? Theme.radiusSm : Theme.pill(singleHeight)
     color: Theme.graphite
         ? "transparent"
         : (Theme.fluent ? Theme.controlAltFill
@@ -40,9 +59,9 @@ Rectangle {
         id: slideIndicator
         visible: segmented.selectedItem !== null
         x: segmented.selectedItem ? row.x + segmented.selectedItem.x : row.x
-        y: 3
+        y: segmented.selectedItem ? row.y + segmented.selectedItem.y : row.y
         width: segmented.selectedItem ? segmented.selectedItem.width : 0
-        height: segmented.height - 6
+        height: segmented.selectedItem ? segmented.selectedItem.height : segmented.itemHeight
         radius: Theme.graphite ? Math.max(2, Theme.radiusSm - 2) : Theme.pill(height)
         color: Theme.graphite
             ? Theme.surfaceContent
@@ -67,15 +86,23 @@ Rectangle {
             enabled: !Theme.reduceMotion && slideIndicator.width > 0
             SpringAnimation { spring: Theme.springSnappy; damping: Theme.dampingSnappy }
         }
+        Behavior on y {
+            enabled: !Theme.reduceMotion && slideIndicator.width > 0
+            SpringAnimation { spring: Theme.springSnappy; damping: Theme.dampingSnappy }
+        }
         Behavior on width {
             enabled: !Theme.reduceMotion && slideIndicator.width > 0
             SpringAnimation { spring: Theme.springSnappy; damping: Theme.dampingSnappy }
         }
     }
 
-    Row {
+    Flow {
         id: row
-        anchors.centerIn: parent
+        x: Math.max(3, Math.round((parent.width - implicitWidth) / 2))
+        y: Math.max(3, Math.round((parent.height - implicitHeight) / 2))
+        width: segmented.maxWidth > 0
+            ? Math.min(Math.max(0, segmented.unwrappedWidth - 6), segmented.maxInnerWidth)
+            : Math.max(0, segmented.unwrappedWidth - 6)
         spacing: 2
         Repeater {
             id: segRepeater
@@ -85,8 +112,11 @@ Rectangle {
                 required property var modelData
                 required property int index
                 readonly property bool selected: String(modelData.value) === segmented.value
-                width: label.implicitWidth + 26
-                height: segmented.height - 6
+                readonly property real naturalWidth: Math.ceil(label.implicitWidth) + 26
+                width: segmented.maxWidth > 0
+                    ? Math.min(naturalWidth, segmented.maxInnerWidth)
+                    : naturalWidth
+                height: segmented.itemHeight
                 activeFocusOnTab: true
                 scale: segMouse.pressed && !Theme.reduceMotion ? Theme.pressScale : 1.0
                 Behavior on scale {
@@ -120,6 +150,8 @@ Rectangle {
                 Txt {
                     id: label
                     anchors.centerIn: parent
+                    width: Math.min(Math.ceil(implicitWidth), Math.max(0, parent.width - 26))
+                    horizontalAlignment: Text.AlignHCenter
                     text: option.modelData.label
                     role: "label"
                     size: Theme.fluent ? 14 : Theme.typography.label.size

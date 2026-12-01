@@ -112,6 +112,45 @@ impl RecordingFormat {
     }
 }
 
+/// How the toolbar of mirroring and app windows lays out its buttons (#729).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum MirrorToolbarLayout {
+    /// Every button in a row along the top or bottom.
+    #[default]
+    Top,
+    /// The buttons down the window's left or right edge.
+    Side,
+    /// The most used buttons, and the rest behind More.
+    Compact,
+}
+
+impl MirrorToolbarLayout {
+    /// The name QML and the settings file use.
+    pub fn name(self) -> &'static str {
+        match self {
+            MirrorToolbarLayout::Top => "top",
+            MirrorToolbarLayout::Side => "side",
+            MirrorToolbarLayout::Compact => "compact",
+        }
+    }
+
+    /// A layout by name; anything unknown is the top bar, as before there was a choice.
+    pub fn parse(name: &str) -> MirrorToolbarLayout {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "side" => MirrorToolbarLayout::Side,
+            "compact" => MirrorToolbarLayout::Compact,
+            _ => MirrorToolbarLayout::Top,
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for MirrorToolbarLayout {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Ok(MirrorToolbarLayout::parse(&String::deserialize(deserializer).unwrap_or_default()))
+    }
+}
+
 pub const DEFAULT_LOCAL_API_PORT: u16 = 53320;
 pub const DEFAULT_WINDOW_WIDTH: u32 = 1120;
 pub const DEFAULT_WINDOW_HEIGHT: u32 = 740;
@@ -193,6 +232,8 @@ static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static USB_DEBUGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static SYNC_WIFI_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static OPEN_SHARED_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The folder the user chose for received files (`None` = `Downloads\Nectarlink`).
+static RECEIVED_FOLDER: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 
 static FOLDER_SYNC_RULES: std::sync::OnceLock<std::sync::Mutex<Vec<crate::folder_sync::FolderSyncRule>>> =
     std::sync::OnceLock::new();
@@ -286,6 +327,48 @@ pub fn open_shared_files() -> bool {
 
 pub fn set_open_shared_files(on: bool) {
     OPEN_SHARED_FILES.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The folder the user chose for received files, if they chose one.
+pub fn received_folder() -> Option<PathBuf> {
+    RECEIVED_FOLDER.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub fn set_received_folder(folder: Option<PathBuf>) {
+    *RECEIVED_FOLDER.lock().unwrap_or_else(|e| e.into_inner()) = folder.filter(|p| !p.as_os_str().is_empty());
+}
+
+/// Whether files can be saved in `dir`: it's a folder that's there, and a
+/// file can be made in it.
+pub fn folder_is_writable(dir: &Path) -> bool {
+    if !dir.is_dir() {
+        return false;
+    }
+    let probe = dir.join(format!(".nectarlink-write-check-{}", std::process::id()));
+    match fs::OpenOptions::new().write(true).create_new(true).open(&probe) {
+        Ok(file) => {
+            drop(file);
+            let _ = fs::remove_file(&probe);
+            true
+        }
+        // Left behind by a check that was cut short: the folder takes files.
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            let _ = fs::remove_file(&probe);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
+/// Where received files go: the folder the user chose while it's there and
+/// can be written to, else `default`. The flag is true when a chosen folder
+/// was passed over.
+pub fn pick_received_folder(chosen: Option<&Path>, default: PathBuf) -> (PathBuf, bool) {
+    match chosen.filter(|p| !p.as_os_str().is_empty()) {
+        Some(dir) if folder_is_writable(dir) => (dir.to_path_buf(), false),
+        Some(_) => (default, true),
+        None => (default, false),
+    }
 }
 
 #[allow(dead_code)]
@@ -655,6 +738,9 @@ pub struct Settings {
     /// predates it, which holds `trayOneColour: false` only because every field is saved.
     #[serde(default)]
     pub tray_icon_default_applied: bool,
+    /// Log more: the USB cable, the connection and the call's sound, for chasing a problem.
+    #[serde(default, alias = "detailed_log")]
+    pub detailed_log: bool,
     /// Also use this computer's own address book (the Mac's Contacts) for names,
     /// pictures and new-message suggestions, next to the phone's contacts.
     #[serde(default, alias = "local_contacts_system")]
@@ -711,6 +797,9 @@ pub struct Settings {
     /// picture, instead of floating over it (#549).
     #[serde(default)]
     pub mirror_toolbar_outside: bool,
+    /// That toolbar as a row, a side bar, or a compact row with More (#729).
+    #[serde(default)]
+    pub mirror_toolbar_layout: MirrorToolbarLayout,
     /// No pop-ups for phone notifications while this PC is locked.
     #[serde(default, alias = "quiet_when_locked")]
     pub quiet_when_locked: bool,
@@ -840,6 +929,9 @@ pub struct Settings {
     /// arrives. Off by default: it's saved in Downloads\Nectarlink either way.
     #[serde(default, alias = "open_shared_files")]
     pub open_shared_files: bool,
+    /// Where files received from devices are saved (`None` = `Downloads\Nectarlink`).
+    #[serde(skip_serializing_if = "Option::is_none", alias = "received_folder")]
+    pub received_folder: Option<PathBuf>,
     /// Folder sync and photo backup wait while the phone is only reachable
     /// through the relay, which may be using its mobile data.
     #[serde(default, alias = "sync_wifi_only")]
@@ -987,6 +1079,9 @@ pub struct Settings {
     /// Whether the main window was maximized when last open.
     #[serde(default, alias = "window_maximized")]
     pub window_maximized: bool,
+    /// Exclude NectarLink windows from screen sharing and screenshots (Windows 10 2004+).
+    #[serde(default, alias = "hide_from_screen_capture")]
+    pub hide_from_screen_capture: bool,
 }
 
 /// The ask to join Discord comes at most once in this long.
@@ -1034,6 +1129,7 @@ impl Default for Settings {
             close_to_tray: default_close_to_tray(),
             tray_one_colour: default_tray_one_colour(),
             tray_icon_default_applied: true,
+            detailed_log: false,
             local_contacts_system: false,
             auto_clipboard: true,
             clipboard_history: true,
@@ -1052,6 +1148,7 @@ impl Default for Settings {
             mirror_toolbar_bottom: false,
             mirror_toolbar_left: false,
             mirror_toolbar_outside: false,
+            mirror_toolbar_layout: MirrorToolbarLayout::Top,
             quiet_when_locked: false,
             hold_when_locked: false,
             send_to_menu: true,
@@ -1091,6 +1188,7 @@ impl Default for Settings {
             agent_read_only: false,
             clipboard_auto_copy_received_files: true,
             open_shared_files: false,
+            received_folder: None,
             sync_wifi_only: false,
             sync_passwords: false,
             keep_popups_paused: false,
@@ -1139,6 +1237,7 @@ impl Default for Settings {
             window_width: DEFAULT_WINDOW_WIDTH,
             window_height: DEFAULT_WINDOW_HEIGHT,
             window_maximized: false,
+            hide_from_screen_capture: false,
         }
     }
 }
@@ -1182,6 +1281,7 @@ impl Settings {
         crate::win::tray::set_one_colour(self.tray_one_colour);
         set_clipboard_auto_copy_received_files(self.clipboard_auto_copy_received_files);
         set_open_shared_files(self.open_shared_files);
+        set_received_folder(self.received_folder.clone());
         set_sync_wifi_only(self.sync_wifi_only);
         set_sync_passwords(self.sync_passwords);
         set_keep_popups_paused(self.keep_popups_paused);
@@ -1220,6 +1320,7 @@ impl Settings {
             self.window_height,
             self.window_maximized,
         );
+        crate::bridge::native::ffi::set_hide_from_screen_capture(self.hide_from_screen_capture);
     }
 
     /// Loads the settings, falling back to defaults if the file is missing.
@@ -1354,6 +1455,23 @@ mod tests {
     }
 
     #[test]
+    fn the_mirror_toolbar_keeps_its_row_unless_another_layout_was_picked() {
+        assert_eq!(Settings::default().mirror_toolbar_layout, MirrorToolbarLayout::Top);
+        for layout in [MirrorToolbarLayout::Top, MirrorToolbarLayout::Side, MirrorToolbarLayout::Compact] {
+            assert_eq!(MirrorToolbarLayout::parse(layout.name()), layout);
+        }
+        assert_eq!(MirrorToolbarLayout::parse(" Side"), MirrorToolbarLayout::Side);
+        assert_eq!(MirrorToolbarLayout::parse("sidebar"), MirrorToolbarLayout::Top);
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mirrorToolbarOutside": true }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).mirror_toolbar_layout, MirrorToolbarLayout::Top);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mirrorToolbarLayout": "compact" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).mirror_toolbar_layout, MirrorToolbarLayout::Compact);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mirrorToolbarLayout": 3 }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).mirror_toolbar_layout, MirrorToolbarLayout::Top);
+    }
+
+    #[test]
     fn an_update_asks_for_a_star_unless_it_was_answered() {
         let mut new = Settings::default();
         assert!(new.ask_for_star_after_update());
@@ -1407,6 +1525,7 @@ mod tests {
         assert!(!def.local_api_enabled);
         assert!(!def.local_api_private);
         assert_eq!(def.local_api_port, 53320);
+        assert!(!def.hide_from_screen_capture);
         def.apply_runtime();
         assert!(flow_follow_clipboard());
         assert!(!nectar_island());
@@ -1422,6 +1541,7 @@ mod tests {
             close_to_tray: false,
             tray_one_colour: true,
             tray_icon_default_applied: true,
+            detailed_log: true,
             local_contacts_system: true,
             auto_clipboard: false,
             clipboard_history: false,
@@ -1440,6 +1560,7 @@ mod tests {
             mirror_toolbar_bottom: true,
             mirror_toolbar_left: true,
             mirror_toolbar_outside: true,
+            mirror_toolbar_layout: MirrorToolbarLayout::Side,
             quiet_when_locked: true,
             hold_when_locked: true,
             send_to_menu: false,
@@ -1482,6 +1603,7 @@ mod tests {
             agent_read_only: true,
             clipboard_auto_copy_received_files: false,
             open_shared_files: true,
+            received_folder: Some(PathBuf::from(r"D:\Phone")),
             sync_wifi_only: true,
             sync_passwords: true,
             keep_popups_paused: true,
@@ -1530,9 +1652,22 @@ mod tests {
             window_width: 1280,
             window_height: 820,
             window_maximized: true,
+            hide_from_screen_capture: true,
         };
         settings.save(dir.path()).unwrap();
         assert_eq!(Settings::load(dir.path()), settings);
+    }
+
+    #[test]
+    fn hide_from_screen_capture_defaults_to_false_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().hide_from_screen_capture);
+        assert!(!Settings::load(dir.path()).hide_from_screen_capture);
+
+        let settings = Settings { hide_from_screen_capture: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        let loaded = Settings::load(dir.path());
+        assert!(loaded.hide_from_screen_capture);
     }
 
     #[test]
@@ -1894,5 +2029,61 @@ mod tests {
         assert_eq!(partial.window_screen.as_deref(), Some("DP-2"));
         assert_eq!(partial.window_x, None);
         assert_eq!(partial.window_y, None);
+    }
+
+    #[test]
+    fn received_files_go_to_the_default_until_a_folder_is_chosen() {
+        let default = PathBuf::from("Downloads").join("Nectarlink");
+        assert_eq!(pick_received_folder(None, default.clone()), (default.clone(), false));
+        assert_eq!(
+            pick_received_folder(Some(Path::new("")), default.clone()),
+            (default, false),
+            "an empty path is no choice"
+        );
+    }
+
+    #[test]
+    fn received_files_go_to_the_chosen_folder_while_it_takes_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let default = dir.path().join("default");
+        let (picked, passed_over) = pick_received_folder(Some(dir.path()), default);
+        assert_eq!(picked, dir.path());
+        assert!(!passed_over);
+        let left: Vec<_> = fs::read_dir(dir.path()).unwrap().collect();
+        assert!(left.is_empty(), "the check leaves nothing behind");
+    }
+
+    #[test]
+    fn a_missing_or_unusable_folder_falls_back_to_the_default() {
+        let dir = tempfile::tempdir().unwrap();
+        let default = dir.path().join("default");
+        let missing = dir.path().join("unplugged drive");
+        assert_eq!(pick_received_folder(Some(&missing), default.clone()), (default.clone(), true));
+
+        let file = dir.path().join("notes.txt");
+        fs::write(&file, b"not a folder").unwrap();
+        assert_eq!(pick_received_folder(Some(&file), default.clone()), (default.clone(), true));
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let locked = dir.path().join("locked");
+            fs::create_dir(&locked).unwrap();
+            fs::set_permissions(&locked, fs::Permissions::from_mode(0o555)).unwrap();
+            // Root writes anywhere; the check only means something for others.
+            if fs::write(locked.join("probe"), b"").is_err() {
+                assert_eq!(pick_received_folder(Some(&locked), default.clone()), (default, true));
+            }
+            fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+    }
+
+    #[test]
+    fn the_received_folder_is_kept_only_when_chosen() {
+        let chosen: Settings = serde_json::from_str(r#"{ "receivedFolder": "D:\\Phone" }"#).unwrap();
+        assert_eq!(chosen.received_folder, Some(PathBuf::from(r"D:\Phone")));
+        let json = serde_json::to_string(&Settings::default()).unwrap();
+        assert!(!json.contains("receivedFolder"), "the default isn't written");
+        assert_eq!(serde_json::from_str::<Settings>("{}").unwrap().received_folder, None);
     }
 }

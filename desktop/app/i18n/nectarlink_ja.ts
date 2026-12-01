@@ -121,7 +121,7 @@
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="42"/>
         <source>Press a Deck tile</source>
-        <translation>デッキのタイルを押す</translation>
+        <translation>Deck のタイルを押す</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentConfirmSheet.qml" line="43"/>
@@ -236,7 +236,7 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="22"/>
         <source>Files and Timeline</source>
-        <translation>ファイルとタイムライン</translation>
+        <translation>ファイルと Timeline</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="23"/>
@@ -266,7 +266,7 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="28"/>
         <source>Deck</source>
-        <translation>デッキ</translation>
+        <translation>Deck</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="29"/>
@@ -765,7 +765,7 @@
     <message>
         <location filename="rust_strings.h" line="41"/>
         <source>Toggle Shelf</source>
-        <translation>シェルフの表示切替</translation>
+        <translation>Shelf の表示切替</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="42"/>
@@ -1109,7 +1109,7 @@
     <message>
         <location filename="../qml/components/CallCard.qml" line="219"/>
         <source>Mute, speaker and keypad need Elevated on the phone (Android 12 or later).</source>
-        <translation>ミュート、スピーカー、およびキーパッドの操作には、スマートフォン側での昇格（Android 12以降）が必要です。</translation>
+        <translation>ミュート、スピーカー、およびキーパッドの操作には、スマートフォン側で Elevated（Android 12以降）が必要です。</translation>
     </message>
     <message>
         <location filename="../qml/components/CallCard.qml" line="242"/>
@@ -1183,6 +1183,11 @@
         <location filename="rust_strings.h" line="1"/>
         <source>Windows keeps NectarLink off the microphone. Turn on Settings › Privacy &amp; security › Microphone › Let desktop apps access your microphone, then try again.</source>
         <translation>Windows が NectarLink のマイク使用をブロックしています。設定 › プライバシーとセキュリティ › マイク › デスクトップ アプリがマイクにアクセスできるようにする をオンにして、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>macOS keeps NectarLink off the microphone. Turn on System Settings › Privacy &amp; Security › Microphone › NectarLink, then try again.</source>
+        <translation>macOS が NectarLink のマイク使用をブロックしています。システム設定 › プライバシーとセキュリティ › マイク › NectarLink をオンにして、もう一度お試しください。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1"/>
@@ -1524,6 +1529,21 @@
         <source>Update NectarLink on the device to chat.</source>
         <translation>チャットするにはデバイスの NectarLink を更新してください。</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="71"/>
+        <source>Saved %1.</source>
+        <translation>%1 を保存しました。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="72"/>
+        <source>That file was moved or deleted.</source>
+        <translation>そのファイルは移動または削除されています。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="74"/>
+        <source>The file couldn&apos;t be saved there. Choose another folder.</source>
+        <translation>そこにはファイルを保存できませんでした。別のフォルダーを選んでください。</translation>
+    </message>
 </context>
 <context>
     <name>ChatAttachment</name>
@@ -1551,6 +1571,16 @@
         <location filename="../qml/components/ChatAttachment.qml" line="220"/>
         <source>Remove from chat</source>
         <translation>チャットから削除</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ChatAttachment.qml" line="127"/>
+        <source>Picture</source>
+        <translation>画像</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ChatAttachment.qml" line="129"/>
+        <source>Video</source>
+        <translation>動画</translation>
     </message>
 </context>
 <context>
@@ -1669,6 +1699,11 @@
         <location filename="../qml/pages/ChatPage.qml" line="482"/>
         <source>Drop to send to %1</source>
         <translation>ドロップして %1 に送信</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/ChatPage.qml" line="486"/>
+        <source>Save picture as</source>
+        <translation>画像を名前を付けて保存</translation>
     </message>
 </context>
 <context>
@@ -1889,7 +1924,7 @@
     <message>
         <location filename="rust_strings.h" line="100"/>
         <source>Hide Shelf</source>
-        <translation>シェルフを非表示にする</translation>
+        <translation>Shelf を非表示にする</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="101"/>
@@ -1944,7 +1979,7 @@
     <message>
         <location filename="rust_strings.h" line="111"/>
         <source>Open Shelf</source>
-        <translation>シェルフを開く</translation>
+        <translation>Shelf を開く</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="112"/>
@@ -2837,7 +2872,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="196"/>
         <source>Control Deck</source>
-        <translation>デッキを操作</translation>
+        <translation>Deck で操作</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="202"/>
@@ -3002,7 +3037,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="829"/>
         <source>Requires &quot;Allow running Deck commands&quot; to be turned on for the phone in Settings → Devices.</source>
-        <translation>「設定」→「デバイス」でこのスマートフォン向けの「デッキのシェルコマンドを実行」をオンにする必要があります。</translation>
+        <translation>「設定」→「デバイス」でこのスマートフォン向けの「Deck のシェルコマンドを実行」をオンにする必要があります。</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="837"/>
@@ -3055,12 +3090,12 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="1062"/>
         <source>Reset Deck to defaults?</source>
-        <translation>デッキを初期設定に戻しますか？</translation>
+        <translation>Deck を初期設定に戻しますか？</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="1068"/>
         <source>This replaces your custom pages and tiles with the default 11-tile Deck.</source>
-        <translation>これにより、カスタムページとタイルがデフォルトの11タイルデッキに置き換わります。</translation>
+        <translation>これにより、カスタムページとタイルがデフォルトの11タイルの Deck に置き換わります。</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="1076"/>
@@ -3773,12 +3808,12 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="561"/>
         <source>Needs Elevated</source>
-        <translation>昇格が必要</translation>
+        <translation>Elevated が必要</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="563"/>
         <source>Needs Assist</source>
-        <translation>アシストが必要</translation>
+        <translation>Assist が必要</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="569"/>
@@ -3949,7 +3984,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="169"/>
         <source>Clipboard toggle on Home; Elevated or quick tile for background phone copy</source>
-        <translation>ホーム画面でのクリップボード切り替え；バックグラウンドでのスマートフォンコピー用昇格またはクイックタイル</translation>
+        <translation>ホーム画面でのクリップボード切り替え；バックグラウンドでのスマートフォンコピーには Elevated またはクイックタイル</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="175"/>
@@ -4033,7 +4068,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="223"/>
         <source>MediaProjection approval on phone; Assist or Elevated for touch input</source>
-        <translation>スマートフォンでの MediaProjection 承認；タッチ入力用のアシストまたは昇格</translation>
+        <translation>スマートフォンでの MediaProjection 承認；タッチ入力には Assist または Elevated</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="229"/>
@@ -4053,7 +4088,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="236"/>
         <source>Elevated (Wireless debugging) enabled on phone</source>
-        <translation>スマートフォンで昇格（ワイヤレス デバッグ）が有効</translation>
+        <translation>スマートフォンで Elevated（ワイヤレス デバッグ）が有効</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="242"/>
@@ -4158,7 +4193,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="308"/>
         <source>Deck</source>
-        <translation>デッキ</translation>
+        <translation>Deck</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="313"/>
@@ -4168,7 +4203,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="314"/>
         <source>Left rail › Deck</source>
-        <translation>左レール › デッキ</translation>
+        <translation>左レール › Deck</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="315"/>
@@ -4189,7 +4224,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="327"/>
         <source>Left rail › Deck › Desk mode</source>
-        <translation>左レール › デッキ › デスクモード</translation>
+        <translation>左レール › Deck › デスクモード</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="334"/>
@@ -4229,7 +4264,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="354"/>
         <source>Assist (Accessibility) or Elevated (Wireless debugging) on phone</source>
-        <translation>スマートフォンのアシスト（ユーザー補助）または昇格（ワイヤレス デバッグ）</translation>
+        <translation>スマートフォンの Assist（ユーザー補助）または Elevated（ワイヤレス デバッグ）</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="360"/>
@@ -4249,12 +4284,12 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="367"/>
         <source>Elevated (Wireless debugging) required only for Wi-Fi and Bluetooth toggles</source>
-        <translation>Wi-FiおよびBluetoothの切り替えにのみ昇格（ワイヤレス デバッグ）が必要</translation>
+        <translation>Wi-FiおよびBluetoothの切り替えにのみ Elevated（ワイヤレス デバッグ）が必要</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="373"/>
         <source>Drop shelf</source>
-        <translation>シェルフにドロップ</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="380"/>
@@ -4289,7 +4324,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="403"/>
         <source>Timeline</source>
-        <translation>タイムライン</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="410"/>
@@ -4299,7 +4334,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="411"/>
         <source>Top bar › Timeline</source>
-        <translation>上部バー › タイムライン</translation>
+        <translation>上部バー › Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="418"/>
@@ -4431,6 +4466,11 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="286"/>
+        <source>Couldn&apos;t copy %1 of %2 file(s).</source>
+        <translation>%2 個中 %1 個のファイルをコピーできませんでした。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="286"/>
         <source>Couldn&apos;t read the folder on the phone. Check that it&apos;s connected.</source>
         <translation>スマートフォンでフォルダーを読み込めませんでした。接続されているか確認してください。</translation>
     </message>
@@ -4513,17 +4553,17 @@
     <message>
         <location filename="rust_strings.h" line="300"/>
         <source>Deck</source>
-        <translation>デッキ</translation>
+        <translation>Deck</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="301"/>
         <source>Drop shelf</source>
-        <translation>シェルフにドロップ</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="302"/>
         <source>Elevated and Assist modes</source>
-        <translation>昇格モードとアシストモード</translation>
+        <translation>Elevated モードと Assist モード</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="303"/>
@@ -4608,12 +4648,12 @@ Assist mode (Android Accessibility Service)
 - NectarLink never reads screen text or logs keystrokes through the Accessibility service.</source>
         <translation>NectarLinkのほとんどの機能は、標準的なAndroid権限で動作する標準モードで利用可能です。より高度なシステム連携を実現する、2つのオプションモードが用意されています：
 
-昇格モード（ワイヤレス デバッグまたはルート権限）
+Elevated モード（ワイヤレス デバッグまたはルート権限）
 - 毎回Androidのキャスト確認プロンプトを表示することなく、スマートフォンの画面をキャプチャします。
 - 個別のスマートフォンアプリを、別々のデスクトップウィンドウ（仮想ディスプレイ）でストリーミングします。
 - 追加のシステムクイック切り替えを操作できます。
 
-アシストモード（Androidユーザー補助サービス）
+Assist モード（Androidユーザー補助サービス）
 - PCからスマートフォンを操作する際に、マウスクリック、スクロール、およびタッチジェスチャーを注入します。
 - NectarLinkがユーザー補助サービスを通じて画面テキストを読み取ったり、キー入力を記録したりすることはありません。</translation>
     </message>
@@ -4644,8 +4684,8 @@ Capability tiers on Android
 
 Androidでの機能ティア
 - 標準モード：インストール後すぐに、標準的なAndroid権限で動作します。
-- 昇格モード（オプション）：ワイヤレス デバッグ（スマートフォンアプリで一度設定）またはルート権限を利用して、スマートフォンアプリを専用ウィンドウで実行し、画面キャプチャのプロンプトなしでミラーリングを行うほか、より多くのスマートフォン操作が可能になります。
-- アシストモード（オプション）：「リモート入力」を有効にした場合にのみAndroidユーザー補助サービスを利用し、PCのマウスとキーボードでスマートフォンを操作できます。</translation>
+- Elevated モード（オプション）：ワイヤレス デバッグ（スマートフォンアプリで一度設定）またはルート権限を利用して、スマートフォンアプリを専用ウィンドウで実行し、画面キャプチャのプロンプトなしでミラーリングを行うほか、より多くのスマートフォン操作が可能になります。
+- Assist モード（オプション）：「リモート入力」を有効にした場合にのみAndroidユーザー補助サービスを利用し、PCのマウスとキーボードでスマートフォンを操作できます。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="315"/>
@@ -4661,7 +4701,7 @@ Androidでの機能ティア
 - 通知へのアクセス：PCでスマートフォンの通知、インライン返信、および通知連動型のチャットスレッドを利用したい場合にのみ必要です。
 - SMSおよび連絡先：PCでSMS/MMSメッセージの送受信や、連絡先名の検索を行いたい場合にのみ必要です。
 - 電話および通話履歴：PCで着信通知、通話履歴、またはPCからの発信を利用したい場合にのみ必要です。
-- メディアおよび写真：写真ギャラリー、シェルフの最新写真、またはフォルダー同期を利用したい場合にのみ必要です。
+- メディアおよび写真：写真ギャラリー、Shelf の最新写真、またはフォルダー同期を利用したい場合にのみ必要です。
 - カメラおよびマイク：スマートフォンをウェブカメラとしてストリーミングする場合、連係カメラで撮影する場合、または音声メモを録音する場合にのみ必要です。</translation>
     </message>
     <message>
@@ -4732,7 +4772,7 @@ Androidでの機能ティア
     <message>
         <location filename="rust_strings.h" line="329"/>
         <source>Timeline</source>
-        <translation>タイムライン</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="330"/>
@@ -4770,7 +4810,7 @@ What it needs
 
 場所
 - 左側ナビゲーションレール › 写真。
-- シェルフ端パネル (Ctrl+Alt+S) › 最新の写真とスクリーンショット。
+- Shelf 端パネル (Ctrl+Alt+S) › 最新の写真とスクリーンショット。
 
 要件
 - Android スマートフォンで「写真とメディア」の権限が付与されていること。</translation>
@@ -4794,7 +4834,7 @@ PCからスマートフォンのサイレント モード、着信音モード�
 - コマンドパレット。
 
 必要条件
-- 音量、ライト、「スマートフォンを探す」は標準モードで動作します。サイレント モードには通知ポリシーへのアクセス権限が必要です。Wi-FiおよびBluetoothの切り替えには、新しいAndroidバージョンでは昇格モードを使用します。</translation>
+- 音量、ライト、「スマートフォンを探す」は標準モードで動作します。サイレント モードには通知ポリシーへのアクセス権限が必要です。Wi-FiおよびBluetoothの切り替えには、新しいAndroidバージョンでは Elevated モードを使用します。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="336"/>
@@ -4874,7 +4914,7 @@ What it needs
 - コマンドパレット › PC用キーボードでスマートフォンに入力。
 
 必要条件
-- スマートフォンのアシストモード（ユーザー補助サービス）、NectarLink入力メソッド、または昇格モード。</translation>
+- スマートフォンの Assist モード（ユーザー補助サービス）、NectarLink入力メソッド、または Elevated モード。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="340"/>
@@ -4978,10 +5018,10 @@ What it needs
 
 場所
 - スマートフォン：ホーム › PCの操作。
-- 設定 › デバイス › リモートマウス、キーボード＆デッキ。
+- 設定 › デバイス › リモートマウス、キーボード＆Deck。
 
 必要条件
-- PC側でデバイスごとの「リモートマウス、キーボード＆デッキ」スイッチがオンになっていること（または、スマートフォンから操作リクエストがあった際の初回プロンプトで承認されていること）。</translation>
+- PC側でデバイスごとの「リモートマウス、キーボード＆Deck」スイッチがオンになっていること（または、スマートフォンから操作リクエストがあった際の初回プロンプトで承認されていること）。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="345"/>
@@ -5042,12 +5082,12 @@ Where to find it
 What it needs
 - Paired phone; Photos permission on your phone for the latest photo and screenshot tiles.</source>
         <translation>機能
-モニターの端に軽量なスライドアウトパネルを表示し、スマートフォンの最新写真、最新のスクリーンショット、直近のクリップボード項目、および最近受信したファイルを確認できます。アイテムを任意のアプリへドラッグするか、ファイルをシェルフにドロップしてスマートフォンに送信できます。
+モニターの端に軽量なスライドアウトパネルを表示し、スマートフォンの最新写真、最新のスクリーンショット、直近のクリップボード項目、および最近受信したファイルを確認できます。アイテムを任意のアプリへドラッグするか、ファイルを Shelf にドロップしてスマートフォンに送信できます。
 
 場所
 - グローバルホットキー Ctrl+Alt+S。
-- コマンドパレット › シェルフを開く。
-- 設定 › ショートカットとルール › ファイルシェルフ（ホットキーを変更する場合）。
+- コマンドパレット › Shelf を開く。
+- 設定 › ショートカットとルール › Shelf（ホットキーを変更する場合）。
 
 必要条件
 - ペアリング済みのスマートフォン。最新の写真およびスクリーンショットタイルを表示するため、スマートフォン側で写真へのアクセス権限が必要です。</translation>
@@ -5067,8 +5107,8 @@ What it needs
 スマートフォンとPC間で共有されるファイル、写真、クリップボード項目、通話、メッセージ、音声録音を、検索可能な時系列のフィードとして一元的に表示します。
 
 場所
-- 上部バー › タイムライン。
-- ホーム › タイムライン。
+- 上部バー › Timeline。
+- ホーム › Timeline。
 
 要件
 - ペアリング済みのすべてのデバイスで自動的に動作します。保存期間は [設定] › [ストレージとプライバシー] で調整可能です。</translation>
@@ -5174,7 +5214,7 @@ What it needs
 
 必要条件
 - PCからスマートフォンへの自動クリップボード送信は、スマートフォンが接続されているときにいつでも機能します。
-- Android 10以降におけるスマートフォンからPCへのバックグラウンドのクリップボード同期には、通知、NectarLinkのクイック設定タイル、または昇格モードが使用されます。</translation>
+- Android 10以降におけるスマートフォンからPCへのバックグラウンドのクリップボード同期には、通知、NectarLinkのクイック設定タイル、または Elevated モードが使用されます。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="354"/>
@@ -5197,7 +5237,7 @@ PC上で着信中および通話中の電話を表示し、「応答」「拒否
 
 要件
 - Androidスマートフォンにおける「電話」、「通話履歴」、「連絡先」の権限。
-- 通話音声はスマートフォン（またはペアリング済みのヘッドセット）で再生されます。Android 12以降の昇格モードでは、ミュート、スピーカーフォン、保留、およびキーパッド操作が可能になります。</translation>
+- 通話音声はスマートフォン（またはペアリング済みのヘッドセット）で再生されます。Android 12以降の Elevated モードでは、ミュート、スピーカーフォン、保留、およびキーパッド操作が可能になります。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="355"/>
@@ -5286,8 +5326,8 @@ What it needs
 
 要件
 - 標準モードでは、Androidのスクリーンキャプチャプロンプトで「今すぐ開始」をタップすると、スマートフォンの全画面がミラーリングされます。
-- 昇格モード（ワイヤレス デバッグまたはルート権限）では、プロンプトをスキップして個別のアプリウィンドウのロックを解除できます。
-- アシストモードまたは昇格モードでは、ミラーリングされたウィンドウ内でクリック、スクロール、入力が可能です。</translation>
+- Elevated モード（ワイヤレス デバッグまたはルート権限）では、プロンプトをスキップして個別のアプリウィンドウのロックを解除できます。
+- Assist モードまたは Elevated モードでは、ミラーリングされたウィンドウ内でクリック、スクロール、入力が可能です。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="359"/>
@@ -5303,7 +5343,7 @@ What it needs
 スマートフォンとPC間でメディア再生を同期し、Windowsのオーディオ出力およびマイクデバイスを切り替えるほか、スマートフォンをカスタマイズ可能なショートカットタイル、マクロ、音量スライダーが並ぶグリッドとして活用できます。
 
 場所
-- 左側ナビゲーションレール › デッキ。
+- 左側ナビゲーションレール › Deck。
 
 必要条件
 - 有効な接続でペアリング済みのスマートフォン。</translation>
@@ -5748,7 +5788,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/pages/HomePage.qml" line="2576"/>
         <location filename="../qml/pages/HomePage.qml" line="3399"/>
         <source>Timeline</source>
-        <translation>タイムライン</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1607"/>
@@ -6615,12 +6655,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/LockChip.qml" line="15"/>
         <source>Elevated</source>
-        <translation>昇格</translation>
+        <translation>Elevated</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="15"/>
         <source>Assist</source>
-        <translation>アシスト</translation>
+        <translation>Assist</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="17"/>
@@ -6675,7 +6715,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/LockChip.qml" line="48"/>
         <source>Needs Elevated: set it up in NectarLink › Settings › Permissions › Control from your PC, or connect the phone over USB with USB debugging allowed.</source>
-        <translation>昇格が必要：スマートフォンのNectarLink › 設定 › 権限 › PCからの操作で設定するか、USB デバッグを許可した状態でスマートフォンをUSB接続してください。</translation>
+        <translation>Elevated が必要：スマートフォンのNectarLink › 設定 › 権限 › PCからの操作で設定するか、USB デバッグを許可した状態でスマートフォンをUSB接続してください。</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="50"/>
@@ -6769,7 +6809,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/MainWindow.qml" line="659"/>
         <location filename="../qml/MainWindow.qml" line="750"/>
         <source>Deck</source>
-        <translation>デッキ</translation>
+        <translation>Deck</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="670"/>
@@ -6796,7 +6836,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/MainWindow.qml" line="745"/>
         <location filename="../qml/MainWindow.qml" line="864"/>
         <source>Timeline</source>
-        <translation>タイムライン</translation>
+        <translation>Timeline</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="751"/>
@@ -6898,7 +6938,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/MainWindow.qml" line="1194"/>
         <source>%1 wants to view this PC&apos;s screen. Control needs Remote mouse, keyboard &amp; Deck in Settings.</source>
-        <translation>%1 がこの PC の画面を表示しようとしています。操作も許可するには、「設定」で「リモートマウス、キーボード＆デッキ」を有効にする必要があります。</translation>
+        <translation>%1 がこの PC の画面を表示しようとしています。操作も許可するには、「設定」で「リモートマウス、キーボード＆Deck」を有効にする必要があります。</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1213"/>
@@ -7594,9 +7634,24 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>最前面に表示</translation>
     </message>
     <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Enter fullscreen (F11)</source>
+        <translation>全画面表示にする (F11)</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <source>Exit fullscreen (F11)</source>
+        <translation>全画面表示を終了 (F11)</translation>
+    </message>
+    <message>
         <location filename="../qml/MirrorWindow.qml" line="884"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>ツールバーを非表示（Ctrl＋Shift＋T）</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1080"/>
+        <source>Back</source>
+        <translation>戻る</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="922"/>
@@ -7677,6 +7732,36 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/MirrorWindow.qml" line="1118"/>
         <source>Try again</source>
         <translation>もう一度お試しください</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>More</source>
+        <translation>その他</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>ツールバーのレイアウト</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>上部バー</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>サイドバー</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Compact</source>
+        <translation>コンパクト</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1"/>
+        <source>Toolbar beside the picture</source>
+        <translation>ツールバーを画面の外に置く</translation>
     </message>
 </context>
 <context>
@@ -8618,8 +8703,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <name>Photos</name>
     <message>
         <location filename="rust_strings.h" line="465"/>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in Downloads\Nectarlink.</source>
-        <translation>%2 の %1 を %3 に移動できませんでした。Downloads\Nectarlink にあります。</translation>
+        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
+        <translation>%2 の %1 を %3 に移動できませんでした。%4 にあります。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="466"/>
@@ -8698,8 +8783,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="rust_strings.h" line="481"/>
-        <source>The photo couldn&apos;t be copied. It&apos;s in Downloads\Nectarlink.</source>
-        <translation>写真はコピーできませんでした。Downloads\Nectarlinkにあります。</translation>
+        <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
+        <translation>写真はコピーできませんでした。%1にあります。</translation>
     </message>
 </context>
 <context>
@@ -9001,6 +9086,54 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
 </context>
 <context>
+    <name>PictureViewer</name>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="105"/>
+        <source>Back to chat</source>
+        <translation>チャットに戻る</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="135"/>
+        <source>%1 of %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="137"/>
+        <source>From %1</source>
+        <translation>%1 から</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="163"/>
+        <source>Copy</source>
+        <translation>コピー</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="172"/>
+        <source>Open in app</source>
+        <translation>アプリで開く</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="180"/>
+        <source>Save as…</source>
+        <translation>名前を付けて保存…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="216"/>
+        <source>This picture can&apos;t be shown here. Open in app shows it.</source>
+        <translation>この画像はここでは表示できません。「アプリで開く」で表示できます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="229"/>
+        <source>Previous picture</source>
+        <translation>前の画像</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PictureViewer.qml" line="241"/>
+        <source>Next picture</source>
+        <translation>次の画像</translation>
+    </message>
+</context>
+<context>
     <name>PlayOnPhone</name>
     <message>
         <location filename="rust_strings.h" line="482"/>
@@ -9039,6 +9172,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="rust_strings.h" line="488"/>
         <source>Connected to OBS.</source>
         <translation>OBSに接続済み。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="553"/>
+        <source>Files can&apos;t be saved in that folder. Choose another one.</source>
+        <translation>そのフォルダーにはファイルを保存できません。別のフォルダーを選んでください。</translation>
     </message>
 </context>
 <context>
@@ -9592,6 +9730,76 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Copy</source>
+        <translation>コピー</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Detailed log</source>
+        <translation>詳細ログ</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Live</source>
+        <translation>ライブ</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Log</source>
+        <translation>ログ</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Logs more about the USB cable, the connection and calls&apos; sound, to find what went wrong. Names, numbers and messages are never logged.</source>
+        <translation>問題の原因を探すため、USB ケーブル、接続、通話の音声についてより詳しく記録します。名前、番号、メッセージは記録されません。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Nothing logged that matches.</source>
+        <translation>一致するログはありません。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Only lines with…</source>
+        <translation>含む行のみ…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Open folder</source>
+        <translation>フォルダーを開く</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Show only lines with</source>
+        <translation>次を含む行だけを表示</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
+        <translation>このアプリのログの末尾をリアルタイムで表示します。単語を入れると、その単語を含む行だけを表示します（例: usb）。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View the log</source>
+        <translation>ログを表示</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>View</source>
+        <translation>表示</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3789"/>
+        <source>Hide from screen sharing</source>
+        <translation>画面共有で非表示にする</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3790"/>
+        <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
+        <translation>NectarLink のウィンドウ、ミラーリング画面、ポップアップを画面共有やスクリーンショットに映さないようにします。</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="96"/>
         <source>Appearance</source>
         <translation>外観</translation>
@@ -9858,12 +10066,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="266"/>
         <source>Remote mouse, keyboard &amp; Deck</source>
-        <translation>リモートマウス、キーボード＆デッキ</translation>
+        <translation>リモートマウス、キーボード＆Deck</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="267"/>
         <source>Run Deck shell commands</source>
-        <translation>デッキのシェルコマンドを実行</translation>
+        <translation>Deck のシェルコマンドを実行</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="268"/>
@@ -9879,6 +10087,16 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/pages/SettingsPage.qml" line="299"/>
         <source>Only enable for a phone you trust.</source>
         <translation>信頼できるスマートフォンでのみ有効にしてください。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="278"/>
+        <source>Open links from this phone</source>
+        <translation>このスマートフォンからのリンクを開く</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="325"/>
+        <source>Links sent from this phone open in your browser.</source>
+        <translation>このスマートフォンから送られたリンクをブラウザで開きます。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="306"/>
@@ -10112,7 +10330,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1352"/>
         <source>Island triggers</source>
-        <translation>アイランドのトリガー</translation>
+        <translation>Nectar Island のトリガー</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1353"/>
@@ -10359,7 +10577,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1529"/>
         <source>In mirroring and app windows, Enter presses the app&apos;s Send and Ctrl+Enter makes a new line. Needs Assist on the phone.</source>
-        <translation>ミラーリングおよびアプリウィンドウでは、Enterキーでアプリの送信、Ctrl+Enterで改行が行われます。スマートフォンでアシストが必要です。</translation>
+        <translation>ミラーリングおよびアプリウィンドウでは、Enterキーでアプリの送信、Ctrl+Enterで改行が行われます。スマートフォンで Assist が必要です。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1542"/>
@@ -10398,7 +10616,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1858"/>
         <source>Mirroring and app windows start with this phone&apos;s screen off. Needs Elevated.</source>
-        <translation>ミラーリングとアプリウィンドウは、このスマートフォンの画面がオフの状態で起動します。昇格が必要です。</translation>
+        <translation>ミラーリングとアプリウィンドウは、このスマートフォンの画面がオフの状態で起動します。Elevated が必要です。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1870"/>
@@ -10408,7 +10626,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1871"/>
         <source>Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.</source>
-        <translation>設定した画面端を越えてマウスを移動すると、このスマートフォン上でカーソル操作や文字入力ができます。戻すにはマウスを元の画面に戻すか、Ctrl+Alt+Esc を押します。昇格が必要です。</translation>
+        <translation>設定した画面端を越えてマウスを移動すると、このスマートフォン上でカーソル操作や文字入力ができます。戻すにはマウスを元の画面に戻すか、Ctrl+Alt+Esc を押します。Elevated が必要です。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1874"/>
@@ -10618,7 +10836,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1438"/>
         <source>Island position</source>
-        <translation>アイランドの位置</translation>
+        <translation>Nectar Island の位置</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1439"/>
@@ -10633,7 +10851,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1456"/>
         <source>Island look</source>
-        <translation>アイランドの外観</translation>
+        <translation>Nectar Island の外観</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1457"/>
@@ -10679,8 +10897,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
-        <source>Gives the toolbar a strip of the window above or below the phone&apos;s picture, so it never covers the app. The window grows by its height.</source>
-        <translation>ツールバーをスマホの画面の上か下にある専用の帯に置き、アプリに重ならないようにします。ウィンドウはその分だけ高くなります。</translation>
+        <source>Gives the toolbar a strip of the window beside the phone&apos;s picture, so it never covers the app. The window grows to make room for it.</source>
+        <translation>ツールバーをスマホの画面の横にある専用の帯に置き、アプリに重ならないようにします。ウィンドウはその分だけ大きくなります。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1557"/>
@@ -11161,17 +11379,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3216"/>
         <source>File shelf</source>
-        <translation>ファイルシェルフ</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3217"/>
         <source>Toggle screen-edge shelf.</source>
-        <translation>画面端のシェルフを切り替えます。</translation>
+        <translation>画面端の Shelf を切り替えます。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3262"/>
         <source>Shelf shortcut</source>
-        <translation>シェルフのショートカット</translation>
+        <translation>Shelf のショートカット</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3287"/>
@@ -11231,7 +11449,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3493"/>
         <source>For Deck tiles that run obs: commands. Turn on OBS&apos;s WebSocket server in Tools › WebSocket Server Settings.</source>
-        <translation>obs: コマンドを実行するデッキタイル用。「ツール」＞「WebSocketサーバー設定」でOBSのWebSocketサーバーを有効にしてください。</translation>
+        <translation>obs: コマンドを実行するDeck タイル用。「ツール」＞「WebSocketサーバー設定」でOBSのWebSocketサーバーを有効にしてください。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3501"/>
@@ -11350,7 +11568,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3764"/>
         <source>Cross-device timeline</source>
-        <translation>デバイス間タイムライン</translation>
+        <translation>デバイス間 Timeline</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3768"/>
@@ -11365,12 +11583,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3780"/>
         <source>Clear the Timeline?</source>
-        <translation>タイムラインをクリアしますか？</translation>
+        <translation>Timeline をクリアしますか？</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3781"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
-        <translation>このPC上のタイムラインのエントリを削除します。ファイルは保存されたままになります。</translation>
+        <translation>このPC上の Timeline のエントリを削除します。ファイルは保存されたままになります。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3797"/>
@@ -11440,7 +11658,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3900"/>
         <source>%1 records · kept with timeline</source>
-        <translation>%1件のレコード · タイムラインに保存済み</translation>
+        <translation>%1件のレコード · Timeline に保存済み</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3908"/>
@@ -12003,7 +12221,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4232"/>
         <source>The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.</source>
-        <translation>2時間おきに更新される最新ビルドで、最新の修正や機能が追加されますが、時には新たなバグが含まれることもあります。「安定版」に戻した場合、このPCは次のリリースがより新しくなるまで、そのビルドを維持します。</translation>
+        <translation>2時間おきに更新される最新ビルドで、最新の修正や機能が追加されますが、時には新たなバグが含まれることもあります。「Stable」に戻した場合、このPCは次のリリースがより新しくなるまで、そのビルドを維持します。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4233"/>
@@ -12013,7 +12231,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4239"/>
         <source>Stable</source>
-        <translation>安定版</translation>
+        <translation>Stable</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4240"/>
@@ -12048,7 +12266,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4975"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
-        <translation>このPC上のクリップボード履歴、タイムライン、通知履歴、キャッシュ済みメッセージ、写真のサムネイル、および転送履歴を削除します。ペアリング済みデバイス、設定、ダウンロード済みファイルは保持されます。</translation>
+        <translation>このPC上のクリップボード履歴、Timeline、通知履歴、キャッシュ済みメッセージ、写真のサムネイル、および転送履歴を削除します。ペアリング済みデバイス、設定、ダウンロード済みファイルは保持されます。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="4983"/>
@@ -12088,7 +12306,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard &amp; Deck for this PC there.</source>
-        <translation>画面のその端の先へマウスを動かすと、その PC でマウスを使い、このキーボードで入力できます。戻すにはマウスを戻すか Ctrl+Alt+Esc を押します。初回はその PC で確認されます。その PC でこの PC のリモートマウス、キーボード＆デッキ をオンにしても使えます。</translation>
+        <translation>画面のその端の先へマウスを動かすと、その PC でマウスを使い、このキーボードで入力できます。戻すにはマウスを戻すか Ctrl+Alt+Esc を押します。初回はその PC で確認されます。その PC でこの PC のリモートマウス、キーボード＆Deck をオンにしても使えます。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
@@ -12149,6 +12367,49 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>単色にすると、メニューバーに合わせて白または黒になります。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Toolbar layout</source>
+        <translation>ツールバーのレイアウト</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar</source>
+        <translation>上部バー</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Side bar</source>
+        <translation>サイドバー</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Compact</source>
+        <translation>コンパクト</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
+        <translation>上部バーはすべてのボタンを1列に並べます。サイドバーはウィンドウの左端か右端に縦に並べます。コンパクトはよく使うボタンだけを表示し、残りは「その他」にまとめます。ツールバーを右クリックしても変更できます。</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="394"/>
+        <source>Save received files in</source>
+        <translation>受信したファイルの保存先</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3059"/>
+        <source>The folder you chose isn&apos;t available, so files are saved in %1 for now.</source>
+        <translation>選んだフォルダーが使えないため、当面は %1 に保存されます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3068"/>
+        <source>Reset to default</source>
+        <translation>既定に戻す</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3076"/>
+        <source>Choose where received files are saved</source>
+        <translation>受信したファイルの保存先を選択</translation>
     </message>
 </context>
 <context>
@@ -12471,7 +12732,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/ShelfWindow.qml" line="316"/>
         <source>Shelf</source>
-        <translation>シェルフ</translation>
+        <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="325"/>
@@ -12481,12 +12742,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/ShelfWindow.qml" line="337"/>
         <source>Refresh Shelf</source>
-        <translation>シェルフの更新</translation>
+        <translation>Shelf の更新</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="343"/>
         <source>Close Shelf</source>
-        <translation>シェルフを閉じる</translation>
+        <translation>Shelf を閉じる</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="397"/>
@@ -12798,7 +13059,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="rust_strings.h" line="550"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
-        <translation>タイムラインをクリアできませんでした。もう一度お試しください。</translation>
+        <translation>Timeline をクリアできませんでした。もう一度お試しください。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="551"/>
@@ -12888,12 +13149,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="171"/>
         <source>Search timeline</source>
-        <translation>タイムラインを検索</translation>
+        <translation>Timeline を検索</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="184"/>
         <source>Search timeline…</source>
-        <translation>タイムラインを検索…</translation>
+        <translation>Timeline を検索…</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="194"/>
@@ -12913,7 +13174,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="345"/>
         <source>Clear timeline history? Saved files on disk are kept.</source>
-        <translation>タイムラインの履歴をクリアしますか？ディスク上の保存済みファイルは保持されます。</translation>
+        <translation>Timeline の履歴をクリアしますか？ディスク上の保存済みファイルは保持されます。</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="355"/>
@@ -12923,7 +13184,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="362"/>
         <source>Clear timeline</source>
-        <translation>タイムラインをクリア</translation>
+        <translation>Timeline をクリア</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="400"/>
@@ -12978,7 +13239,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="618"/>
         <source>Remove from timeline</source>
-        <translation>タイムラインから削除</translation>
+        <translation>Timeline から削除</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="655"/>
@@ -13153,8 +13414,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <name>Transfers</name>
     <message>
         <location filename="rust_strings.h" line="555"/>
-        <source>Accept in NectarLink to save to Downloads\Nectarlink</source>
-        <translation>NectarLinkで承認すると、Downloads\Nectarlinkに保存されます。</translation>
+        <source>Accept in NectarLink to save to %1</source>
+        <translation>NectarLinkで承認すると、%1に保存されます。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="556"/>
@@ -13163,13 +13424,13 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="rust_strings.h" line="557"/>
-        <source>From %1, opened from Downloads\Nectarlink</source>
-        <translation>%1 から、Downloads\Nectarlink 経由で開きました</translation>
+        <source>From %1, opened from %2</source>
+        <translation>%1 から、%2 経由で開きました</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="558"/>
-        <source>From %1, saved in Downloads\Nectarlink</source>
-        <translation>%1から、Downloads\Nectarlinkに保存済み</translation>
+        <source>From %1, saved in %2</source>
+        <translation>%1から、%2に保存済み</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="559"/>
@@ -13195,6 +13456,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="rust_strings.h" line="1"/>
         <source>Show in folder</source>
         <translation>フォルダーで表示</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="609"/>
+        <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</source>
+        <translation>受信したファイル用に選んだフォルダーが使えないため、%1 に保存されます。設定 › ファイルと同期 を確認してください。</translation>
     </message>
 </context>
 <context>
@@ -13245,12 +13511,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="rust_strings.h" line="570"/>
         <source>Nightly %1</source>
-        <translation>ナイトリー %1</translation>
+        <translation>Nightly %1</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="571"/>
         <source>Nightly %1 (%2)</source>
-        <translation>ナイトリー %1 (%2)</translation>
+        <translation>Nightly %1 (%2)</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="572"/>

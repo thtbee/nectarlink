@@ -401,7 +401,15 @@ impl Gateway {
             )
             .details(json!({ "confirmation_id": id, "expires_in_s": CONFIRM_EXPIRES_S }))),
             Some(answer) => {
-                lock(&self.pending).remove(&id);
+                // Exactly once: requests sent in parallel with the same
+                // confirmation all see the answer, and only the one that takes
+                // it from `pending` may act on it.
+                if lock(&self.pending).remove(&id).is_none() {
+                    return Err(ActionError::new(
+                        Code::NotFound,
+                        "That confirmation was already used. Ask again.",
+                    ));
+                }
                 match answer {
                     Decision::Allow => Ok("pc"),
                     Decision::AllowAlways => {

@@ -50,6 +50,8 @@ pub mod qobject {
         #[qproperty(QString, dir_note, cxx_name = "dirNote")]
         /// Whether `dir_note` says the folder can't be used.
         #[qproperty(bool, dir_refused, cxx_name = "dirRefused")]
+        /// Uninstalls: where the received files stay.
+        #[qproperty(QString, received_folder, cxx_name = "receivedFolder")]
         type Setup = super::SetupRust;
     }
 
@@ -96,6 +98,7 @@ pub struct SetupRust {
     install_dir: QString,
     dir_note: QString,
     dir_refused: bool,
+    received_folder: QString,
 }
 
 static MODE: OnceLock<Mode> = OnceLock::new();
@@ -130,6 +133,7 @@ impl cxx_qt::Initialize for qobject::Setup {
         match mode() {
             Some(Mode::Remove { installed }) => {
                 *INSTALLED_DIR.lock().unwrap_or_else(|e| e.into_inner()) = Some(installed.clone());
+                self.as_mut().set_received_folder(QString::from(&setup::received_folder_label()));
                 self.as_mut().set_mode(QString::from("remove"));
             }
             _ => {

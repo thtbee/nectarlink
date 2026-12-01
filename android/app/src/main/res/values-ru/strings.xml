@@ -590,10 +590,10 @@
     <string name="webcam_resolution_label">Разрешение</string>
     <string name="webcam_denied_text">Веб-камера выключена для этого телефона на %1$s.</string>
     <string name="webcam_offline_hint">Подключите %1$s в той же сети, чтобы начать трансляцию камеры.</string>
-    <string name="timeline_title">Хронология</string>
+    <string name="timeline_title">Timeline</string>
     <string name="timeline_subtitle">Файлы, фрагменты, ссылки, фото и сеансы, которыми вы обменивались с ПК.</string>
-    <string name="timeline_search">Поиск в хронологии</string>
-    <string name="timeline_empty">В хронологии пока ничего нет.</string>
+    <string name="timeline_search">Поиск в Timeline</string>
+    <string name="timeline_empty">В Timeline пока ничего нет.</string>
     <string name="timeline_no_match">Ничего не найдено по запросу «%1$s».</string>
     <string name="timeline_filter_all">Все</string>
     <string name="timeline_filter_files">Файлы</string>
@@ -627,18 +627,18 @@
         <item quantity="many">Сохранено %1$d фрагментов</item>
         <item quantity="other">Сохранено %1$d фрагмента</item>
     </plurals>
-    <string name="data_timeline_title">Хронология</string>
+    <string name="data_timeline_title">Timeline</string>
     <string name="data_timeline_subtitle">Файлы, фрагменты, ссылки, фото, записи и сеансы · до 5 000 элементов</string>
     <string name="data_messages_title">Кэш сообщений</string>
     <string name="data_messages_subtitle">SMS и уведомления чатов читаются из Android в реальном времени; временные файлы MMS хранятся до 5 минут (ПК кэшируют переписки на 90 дней)</string>
     <string name="data_photos_title">Миниатюры фото и кэш камеры</string>
     <string name="data_photos_subtitle">Фото читаются прямо из MediaStore по запросу; временные снимки камеры телефона хранятся до 24 часов</string>
     <string name="data_received_files_title">История полученных файлов</string>
-    <string name="data_received_files_subtitle">Журнал передач хранится вместе с хронологией (сохранённые файлы в Downloads никогда не удаляются)</string>
-    <string name="data_clear_everything_hint">Удаляет историю буфера обмена, хронологию, записи о передачах и кэш. Связанные ПК и настройки сохраняются.</string>
+    <string name="data_received_files_subtitle">Журнал передач хранится вместе с Timeline (сохранённые файлы в Downloads никогда не удаляются)</string>
+    <string name="data_clear_everything_hint">Удаляет историю буфера обмена, Timeline, записи о передачах и кэш. Связанные ПК и настройки сохраняются.</string>
     <string name="data_clear_everything_button">Очистить всё…</string>
     <string name="data_clear_everything_dialog_title">Очистить все локальные данные?</string>
-    <string name="data_clear_everything_dialog_body">Удаляет историю буфера обмена, хронологию, записи о полученных файлах и кэш на этом телефоне. Связанные ПК и настройки сохраняются.</string>
+    <string name="data_clear_everything_dialog_body">Удаляет историю буфера обмена, Timeline, записи о полученных файлах и кэш на этом телефоне. Связанные ПК и настройки сохраняются.</string>
     <string name="data_clear_everything_confirm">Очистить всё</string>
     <string name="data_cleared_everything_toast">Все локальные данные на этом телефоне очищены.</string>
     <string name="settings_localsend_title">LocalSend</string>
@@ -1074,7 +1074,7 @@
     <string name="guide_files_need_1">Связанный ПК (если он не в сети, файлы ждут в очереди отправки до 7 дней).</string>
     <string name="guide_files_phone_1">На главной нажмите «Отправить файлы» или «Отправить папку» в карточке связанного ПК.</string>
     <string name="guide_files_phone_2">Ставьте на паузу, продолжайте или отменяйте передачи в карточке «Передачи» на главной.</string>
-    <string name="guide_files_pc_1">Перетащите файлы в окно NectarLink или на остров у верхнего края экрана ПК.</string>
+    <string name="guide_files_pc_1">Перетащите файлы в окно NectarLink или на Nectar Island у верхнего края экрана ПК.</string>
     <string name="guide_files_opt_1">Отправить файлы / Отправить папку: передаёт отдельные файлы или целые папки.</string>
     <string name="guide_files_opt_2">Пауза / Продолжить: продолжает прерванные передачи без повторной отправки уже переданных данных.</string>
     <string name="guide_files_privacy">Файлы передаются по QUIC с TLS 1.3, проверяются BLAKE3 и сохраняются в Download/Nectarlink.</string>
@@ -1134,14 +1134,14 @@
     <string name="guide_photos_opt_1">Разрешить все: даёт полный доступ к галерее, если на Android 14+ включён частичный доступ к фото.</string>
     <string name="guide_photos_privacy">Миниатюры создаются на телефоне по запросу.</string>
     <string name="guide_photos_limits">При частичном доступе на Android 14+ видны только выбранные вами фото.</string>
-    <string name="guide_timeline_title">Хронология</string>
+    <string name="guide_timeline_title">Timeline</string>
     <string name="guide_timeline_summary">Ищите в локальной истории файлов, фрагментов, ссылок, фото, записей и сеансов, которыми вы обменивались с ПК.</string>
-    <string name="guide_timeline_where">Главная › Хронология (и Настройки › Функции и данные › Данные и хранилище)</string>
+    <string name="guide_timeline_where">Главная › Timeline (и Настройки › Функции и данные › Данные и хранилище)</string>
     <string name="guide_timeline_needs">Дополнительные разрешения не нужны</string>
-    <string name="guide_timeline_need_1">Хотя бы один переданный элемент, чтобы карточка «Хронология» появилась на главной.</string>
-    <string name="guide_timeline_phone_1">Нажмите «Хронология» на главной, чтобы искать, фильтровать по типу или нажать «Отправить снова» у прошлых элементов.</string>
-    <string name="guide_timeline_pc_1">Откройте «Хронологию» на ПК, чтобы искать по истории с компьютера.</string>
-    <string name="guide_timeline_opt_1">Хранить элементы хронологии (30 дн., 90 дн., 1 год, всё): срок задаётся в Настройки › Функции и данные › Данные и хранилище.</string>
+    <string name="guide_timeline_need_1">Хотя бы один переданный элемент, чтобы карточка «Timeline» появилась на главной.</string>
+    <string name="guide_timeline_phone_1">Нажмите «Timeline» на главной, чтобы искать, фильтровать по типу или нажать «Отправить снова» у прошлых элементов.</string>
+    <string name="guide_timeline_pc_1">Откройте «Timeline» на ПК, чтобы искать по истории с компьютера.</string>
+    <string name="guide_timeline_opt_1">Хранить элементы Timeline (30 дн., 90 дн., 1 год, всё): срок задаётся в Настройки › Функции и данные › Данные и хранилище.</string>
     <string name="guide_timeline_privacy">Хранится только в локальной базе SQLite на вашем устройстве.</string>
     <string name="guide_timeline_limits">Хранит до 5 000 записей на устройстве.</string>
     <string name="guide_localsend_title">LocalSend</string>
@@ -1204,7 +1204,7 @@
     <string name="guide_recorder_need_1">Разрешение на микрофон в Android и связанный ПК.</string>
     <string name="guide_recorder_phone_1">На главной нажмите «Запись» в карточке связанного ПК, затем «Начать запись».</string>
     <string name="guide_recorder_phone_2">Нажимайте «Добавить метку», чтобы отмечать моменты; по окончании записи отправляются или встают в очередь.</string>
-    <string name="guide_recorder_pc_1">Готовые записи появляются в папке «Загрузки» и в хронологии на ПК.</string>
+    <string name="guide_recorder_pc_1">Готовые записи появляются в папке «Загрузки» и в Timeline на ПК.</string>
     <string name="guide_recorder_opt_1">Добавить метку / Отправить снова / Удалить: управление метками и сохранёнными записями.</string>
     <string name="guide_recorder_privacy">Микрофон используется только во время записи; записи хранятся в закрытом хранилище до доставки.</string>
     <string name="guide_recorder_limits">Записи без сети автоматически встают в очередь и отправляются, когда ПК снова подключится.</string>
@@ -1507,6 +1507,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Экран %1$d</string>
     <string name="pc_mirror_screen_desc">Экран %1$d из %2$d. Нажмите, чтобы перейти к следующему.</string>
+    <string name="pc_mirror_screen_of">Экран %1$d из %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Проведите тремя пальцами, чтобы сменить экран</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Сообщество</string>
     <string name="community_discord_title">Discord</string>
@@ -1607,5 +1609,20 @@
     <string name="chat_action_remove">Убрать из чата</string>
     <string name="chat_file_missing">Нет на этом устройстве</string>
     <string name="chat_file_options">Действия с файлом</string>
+    <string name="chat_view_picture">Открыть изображение</string>
+    <string name="chat_play_video">Воспроизвести видео</string>
+    <string name="chat_viewer_position">%1$d из %2$d</string>
+    <string name="chat_viewer_from">От %1$s</string>
+    <string name="chat_action_open_with">Открыть в приложении</string>
+    <string name="chat_viewer_cant_show">Это изображение нельзя показать здесь. Откройте его в другом приложении.</string>
+    <string name="chat_video_cant_play">Это видео нельзя воспроизвести здесь. Откройте его в другом приложении.</string>
     <string name="timeline_filter_notes">Заметки</string>
+    <string name="links_device_toggle">Открывать его ссылки здесь</string>
+    <string name="links_device_toggle_hint">Ссылки с %1$s открываются в браузере этого телефона.</string>
+    <string name="links_off_on_pc">Открытие ссылок с этого телефона выключено на %1$s.</string>
+    <string name="share_confirm_link">Открыть эту ссылку на %1$s?</string>
+    <string name="share_confirm_text">Скопировать этот текст на %1$s?</string>
+    <string name="share_confirm_send">Отправить</string>
+    <string name="settings_open_shared_files">Открывать файлы, присланные с ПК</string>
+    <string name="settings_open_shared_files_hint">Фото или документ, переданные с ПК, открываются сразу после получения. Если выключено, нажмите на уведомление, чтобы открыть.</string>
 </resources>

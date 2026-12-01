@@ -62,7 +62,7 @@ mod imp {
     #[cfg(windows)]
     use crate::win::{
         h264::{ensure_mf_started, video_adapters},
-        screen_capture::{DxgiScreenCapture, GpuBgraToNv12},
+        screen_capture::{DxgiScreenCapture, GpuBgraToNv12, cursor_hotspot},
     };
     use crate::{core_host, win};
 
@@ -1898,8 +1898,10 @@ mod imp {
                 ptScreenPos: POINT::default(),
             };
             if pointer && GetCursorInfo(&mut ci).is_ok() && (ci.flags.0 & CURSOR_SHOWING.0) != 0 {
-                let cx = (((ci.ptScreenPos.x - src_x) as i64) * (dst_w as i64) / (src_w as i64)) as i32;
-                let cy = (((ci.ptScreenPos.y - src_y) as i64) * (dst_h as i64) / (src_h as i64)) as i32;
+                // The image's top-left, so its hotspot lands on the pointer's spot.
+                let (hx, hy) = cursor_hotspot(ci.hCursor);
+                let cx = (((ci.ptScreenPos.x - src_x) as i64) * (dst_w as i64) / (src_w as i64)) as i32 - hx;
+                let cy = (((ci.ptScreenPos.y - src_y) as i64) * (dst_h as i64) / (src_h as i64)) as i32 - hy;
                 let _ = DrawIconEx(hdc_mem, cx, cy, ci.hCursor.into(), 0, 0, 0, None, DI_NORMAL);
             }
 
