@@ -938,9 +938,11 @@ pub(crate) fn chat_threads_of(node: &nectarlink_core::Node, device: DeviceId) ->
         }
     }
     // A newer message ends what deleting the latest one blanked. The store
-    // has every chat, so what was kept for those it no longer has goes.
+    // has every chat, so what was kept for those it no longer has goes; not
+    // from an empty list, which is also what a failed read gives.
+    let complete = !threads.is_empty();
     messages_local::update(device, |l| {
-        l.reconcile(threads.iter().map(|t| (t.thread_id.as_str(), t.updated_ms)), true, true, now_ms())
+        l.reconcile(threads.iter().map(|t| (t.thread_id.as_str(), t.updated_ms)), true, complete, now_ms())
     });
     threads
 }
