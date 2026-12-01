@@ -13,7 +13,9 @@ use std::{
     time::Duration,
 };
 
-use nectarlink_core::{PhoneToggleSet, PhoneToggleValue, PowerAction, TimelineKind, TimelineQuery};
+use nectarlink_core::{
+    PhoneToggleSet, PhoneToggleValue, PowerAction, TimelineEntry, TimelineKind, TimelineQuery,
+};
 use nectarlink_protocol::messages::{is_valid_storage_path, toggle_ids};
 use schemars::JsonSchema;
 use serde::{Deserialize, de::DeserializeOwned};
@@ -25,7 +27,7 @@ use crate::{
     events::{self, Event},
     gateway::Ctx,
     host::UNSUPPORTED,
-    untrusted::{FIELD_MAX, clean, clean_message, clean_opt},
+    untrusted::{FIELD_MAX, clean, clean_message, clean_opt, search_query, shown_contains},
 };
 
 /// The most picture data one answer carries, before base64.
@@ -665,6 +667,7 @@ handler!(timeline_list, TimelineArgs, |ctx, a| {
     };
     let node = ctx.node()?;
     let see_clips = ctx.holds(Grant::new(Scope::Clipboard, Access::Read));
+    let query = search_query(a.query.as_deref());
     let wanted = limit(a.limit);
     let mut entries = Vec::new();
     let mut offset = 0;
@@ -674,7 +677,7 @@ handler!(timeline_list, TimelineArgs, |ctx, a| {
             .timeline_page(&TimelineQuery {
                 kind,
                 device: ctx.device,
-                search: a.query.clone(),
+                search: query.clone(),
                 offset,
                 limit: 100,
             })
@@ -683,10 +686,14 @@ handler!(timeline_list, TimelineArgs, |ctx, a| {
             if !ctx.may_see(e.device_id, Scope::Files) || entries.len() >= wanted as usize {
                 continue;
             }
-            let title = if e.kind == TimelineKind::Clip && !see_clips {
+            let hidden_clip = e.kind == TimelineKind::Clip && !see_clips;
+            if query.as_deref().is_some_and(|q| !timeline_matches(e, q, hidden_clip, ctx.show_codes)) {
+                continue;
+            }
+            let title = if hidden_clip {
                 "[clipboard text hidden]".to_owned()
             } else {
-                clean_message(&e.title, 300, ctx.show_codes)
+                clean_message(&e.title, TIMELINE_TITLE_MAX, ctx.show_codes)
             };
             entries.push(json!({
                 "id": e.id,
@@ -706,6 +713,20 @@ handler!(timeline_list, TimelineArgs, |ctx, a| {
     }
     Ok(json!({ "entries": entries, "_untrusted": ["entries[].title", "entries[].device_name"] }))
 });
+
+/// The longest Timeline title an agent is shown.
+const TIMELINE_TITLE_MAX: usize = 300;
+
+/// Whether `query` (from [`search_query`]) occurs in a Timeline entry as an
+/// agent sees it. The database matched the raw text, so without this a search
+/// would reveal a hidden clip or one-time code from which entries come back.
+/// A hidden clip matches only by its device's name.
+fn timeline_matches(e: &TimelineEntry, query: &str, hidden_clip: bool, show_codes: bool) -> bool {
+    clean(&e.device_name, 80).to_lowercase().contains(query)
+        || (!hidden_clip
+            && (shown_contains(&e.title, TIMELINE_TITLE_MAX, show_codes, query)
+                || shown_contains(&e.detail, FIELD_MAX, show_codes, query)))
+}
 
 handler!(transfer_accept, TransferIdArgs, |ctx, a| {
     ctx.node()?.accept_transfer(&a.id);
@@ -810,6 +831,37 @@ mod tests {
         std::fs::write(&first, b"x").unwrap();
         assert_eq!(free_name(dir.path(), "a.txt"), dir.path().join("a (2).txt"));
         assert_eq!(free_name(dir.path(), "bad:name?.txt"), dir.path().join("bad_name_.txt"));
+    }
+
+    #[test]
+    fn timeline_search_matches_only_what_the_agent_sees() {
+        let entry = |kind, title: &str, detail: &str| TimelineEntry {
+            id: 1,
+            kind,
+            device_id: nectarlink_core::DeviceId([7; 32]),
+            device_name: "Pixel".into(),
+            incoming: true,
+            timestamp: 1,
+            title: title.into(),
+            detail: detail.into(),
+            target: String::new(),
+            size_bytes: 0,
+            duration_secs: 0,
+            ref_id: None,
+            clip_available: true,
+            image_data_url: None,
+        };
+        let q = |s: &str| search_query(Some(s)).unwrap();
+        let clip = entry(TimelineKind::Clip, "my password hunter2", "text");
+        assert!(timeline_matches(&clip, &q("hunter"), false, false), "with clipboard:read");
+        assert!(!timeline_matches(&clip, &q("hunter"), true, false), "a hidden clip's text");
+        assert!(!timeline_matches(&clip, &q("text"), true, false), "nor its detail");
+        assert!(timeline_matches(&clip, &q("pixel"), true, false), "its device's name is shown");
+        // A chat note keeps its text in `detail`.
+        let note = entry(TimelineKind::Message, "", "Your login code is 482913");
+        assert!(!timeline_matches(&note, &q("4829"), false, false), "a hidden code");
+        assert!(timeline_matches(&note, &q("4829"), false, true), "codes allowed");
+        assert!(timeline_matches(&note, &q("LOGIN"), false, false));
     }
 
     #[test]
