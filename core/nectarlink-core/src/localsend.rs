@@ -97,6 +97,15 @@ const MAX_PEERS: usize = 256;
 const MAX_PEERS_PER_SOURCE: usize = 8;
 /// Longest alias, model and device type kept for a peer, in characters.
 const MAX_PEER_TEXT: usize = 128;
+/// How often LocalSend broadcasts a UDP multicast announcement while active
+/// (screen on), and while the screen is off on mobile (`Node::set_screen_interactive`).
+const ANNOUNCE_INTERVAL: Duration = Duration::from_secs(10);
+const ANNOUNCE_SCREEN_OFF: Duration = Duration::from_secs(300);
+
+fn announce_interval(screen_interactive: bool) -> Duration {
+    if screen_interactive { ANNOUNCE_INTERVAL } else { ANNOUNCE_SCREEN_OFF }
+}
+
 /// Register callbacks to announcing peers in flight at once; announces beyond that get none.
 const MAX_REGISTER_CALLBACKS: usize = 8;
 
@@ -316,9 +325,15 @@ impl Drop for SourceSlot {
     }
 }
 
+#[derive(Clone, Copy)]
+enum AnnounceWake {
+    Now,
+    Reschedule,
+}
+
 struct RunningState {
     cancel: CancellationToken,
-    announce_tx: tokio::sync::mpsc::UnboundedSender<()>,
+    announce_tx: tokio::sync::mpsc::UnboundedSender<AnnounceWake>,
 }
 
 /// Manages LocalSend discovery, server, and active upload sessions for a [`Node`](crate::Node).
@@ -508,7 +523,7 @@ impl LocalSendState {
         // Called from apps' UI threads too, outside the runtime.
         let _runtime = shared.runtime.enter();
         if let Some(running) = self.running.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
-            let _ = running.announce_tx.send(());
+            let _ = running.announce_tx.send(AnnounceWake::Now);
         }
         let weak = Arc::downgrade(shared);
         let port = self.configured_port;
@@ -531,7 +546,7 @@ impl LocalSendState {
             return;
         }
         let cancel = shared.cancel.child_token();
-        let (announce_tx, mut announce_rx) = tokio::sync::mpsc::unbounded_channel::<()>();
+        let (announce_tx, mut announce_rx) = tokio::sync::mpsc::unbounded_channel::<AnnounceWake>();
         let configured_port = self.configured_port;
 
         // Bind TCP listener synchronously via std::net::TcpListener or inside tokio task.
@@ -647,18 +662,26 @@ impl LocalSendState {
             }
 
             let mut buf = vec![0u8; 8192];
-            let mut ticker = tokio::time::interval(Duration::from_secs(10));
-            ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            let initial_cadence =
+                weak.upgrade().map_or(ANNOUNCE_INTERVAL, |s| announce_interval(s.screen_interactive()));
+            let next_announce = tokio::time::sleep(initial_cadence);
+            tokio::pin!(next_announce);
             loop {
                 tokio::select! {
                     _ = udp_cancel.cancelled() => return,
-                    _ = ticker.tick() => {
+                    _ = &mut next_announce => {
                         let Some(shared) = weak.upgrade() else { return };
                         send_multicast_announcement(&shared, &udp, bound_port, receiving).await;
+                        let cadence = announce_interval(shared.screen_interactive());
+                        next_announce.as_mut().reset(tokio::time::Instant::now() + cadence);
                     }
-                    Some(()) = announce_rx.recv() => {
+                    Some(wake) = announce_rx.recv() => {
                         let Some(shared) = weak.upgrade() else { return };
-                        send_multicast_announcement(&shared, &udp, bound_port, receiving).await;
+                        if matches!(wake, AnnounceWake::Now) {
+                            send_multicast_announcement(&shared, &udp, bound_port, receiving).await;
+                        }
+                        let cadence = announce_interval(shared.screen_interactive());
+                        next_announce.as_mut().reset(tokio::time::Instant::now() + cadence);
                     }
                     res = udp.recv_from(&mut buf) => {
                         let Ok((n, src)) = res else { continue };
@@ -668,6 +691,14 @@ impl LocalSendState {
                 }
             }
         });
+    }
+
+    /// Updates the periodic multicast announcement cadence when the screen turns on or off.
+    pub fn on_screen_interactive_changed(&self, interactive: bool) {
+        if let Some(running) = self.running.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+            let wake = if interactive { AnnounceWake::Now } else { AnnounceWake::Reschedule };
+            let _ = running.announce_tx.send(wake);
+        }
     }
 
     pub fn stop(&self, shared: &Shared) {
@@ -3016,5 +3047,12 @@ mod tests {
             sha256_file_hex(&path).unwrap(),
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
+    }
+
+    #[test]
+    fn announce_interval_slows_while_screen_is_off() {
+        assert_eq!(announce_interval(true), ANNOUNCE_INTERVAL);
+        assert_eq!(announce_interval(false), ANNOUNCE_SCREEN_OFF);
+        assert!(ANNOUNCE_SCREEN_OFF > ANNOUNCE_INTERVAL);
     }
 }

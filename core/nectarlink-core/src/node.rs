@@ -805,6 +805,10 @@ impl Shared {
         }
     }
 
+    pub(crate) fn screen_interactive(&self) -> bool {
+        self.screen_interactive.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
     pub fn away_mode(&self) -> bool {
         self.away_mode.load(std::sync::atomic::Ordering::Relaxed)
     }
@@ -2791,9 +2795,12 @@ impl Node {
     /// [`MDNS_SCREEN_OFF`]. Turning the screen back on restores [`MDNS_SLOW`]
     /// right away.
     pub fn set_screen_interactive(&self, interactive: bool) {
-        self.shared.screen_interactive.store(interactive, std::sync::atomic::Ordering::Relaxed);
+        let was = self.shared.screen_interactive.swap(interactive, std::sync::atomic::Ordering::Relaxed);
         if let Err(e) = apply_mdns_cadence(&self.shared, false) {
             tracing::warn!(error = %e, interactive, "can't change mDNS screen-off cadence");
+        }
+        if was != interactive {
+            self.shared.localsend.on_screen_interactive_changed(interactive);
         }
     }
 
