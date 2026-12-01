@@ -141,15 +141,17 @@ Item {
             compare(page.selectedThreads.length, 0)
         }
 
-        // On this PC it is the conversation that is marked unread, however many messages are chosen.
-        function test_selected_messages_are_marked_unread_by_count() {
+        // On this PC it is the conversation that is marked unread, however many
+        // messages are chosen, and the menu says so.
+        function test_selected_messages_mark_their_conversation_unread() {
             Messages.messages = JSON.stringify(root.messageRows(8))
             Messages.thread = "t1"
             wait(100)
             click(bubbleOf("m2"), Qt.LeftButton, Qt.ControlModifier)
             click(bubbleOf("m4"), Qt.LeftButton, Qt.ControlModifier)
             const labels = page.messageEntries(page.selectedMessages, true).map(e => e.label)
-            verify(labels.some(l => l.indexOf("unread") >= 0 && l.indexOf("conversation") < 0), labels.join("|"))
+            verify(labels.indexOf("Mark conversation as unread") >= 0, labels.join("|"))
+            compare(root.find(page, "unreadSelectedMessages").label, "Mark conversation as unread")
             click(root.find(page, "unreadSelectedMessages"))
             compare(Messages.lastAsk("markOpenUnread"), "t1")
             compare(Messages.askedDevice, "phone")

@@ -10,7 +10,7 @@ change things that need a step from you, and its notes say so.
 
 - **Delete, mark unread and select conversations and messages.** Right-click a conversation (or
   press and hold on a touch screen) in Messages for **Mark as unread** and **Delete**. A message
-  has **Copy text**, **Mark as unread** (**Mark 3 messages as unread** for a selection) and **Delete message** in its own menu, and
+  has **Copy text**, **Mark conversation as unread** and **Delete message** in its own menu, and
   the open conversation has **Mark as unread** and **Delete** in its **More** menu. **Select** (or
   Ctrl+click, Cmd+click on a Mac) picks several, Shift+click a range, **Esc** lets go, and a toolbar
   shows how many with what to do with them. This is on the PC only: the phone keeps every

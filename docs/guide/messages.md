@@ -51,18 +51,18 @@ Right-click a conversation (or press and hold on a touch screen) for what you ca
 
 | Action | What it does |
 | :--- | :--- |
-| **Mark as unread** | Marks the conversation unread, with a badge like any unread one, until you open it. For a message, or several selected (**Mark 3 messages as unread**), it marks the conversation unread, as one unread text, and takes you back to the list. |
+| **Mark as unread** | Marks the conversation unread, with a badge like any unread one, until you open it. For a message, or several selected, **Mark conversation as unread** marks the whole conversation unread, as one unread text, and takes you back to the list. |
 | **Delete** | Removes the conversation, or the message, from this PC after asking: **Removes it from this PC. It stays on your phone.** |
 | **Copy text** | Copies a message's text (several, oldest first, one per line, when more are selected). |
 
-**Select** (the check button above the list, and at the top of an open conversation) lets you choose several: **Ctrl+click** (**Cmd+click** on a Mac) toggles one, **Shift+click** selects everything from the last one you clicked, and once something is selected a plain click toggles too. **Ctrl+A** (**Cmd+A**) selects all, and **Esc** lets go. A toolbar shows how many are selected and offers what applies: for conversations **Mark as unread** and **Delete**; for messages **Copy text**, **Mark as unread** and **Delete**. Right-click on one that is part of the selection to act on the whole selection.
+**Select** (the check button above the list, and at the top of an open conversation) lets you choose several: **Ctrl+click** (**Cmd+click** on a Mac) toggles one, **Shift+click** selects everything from the last one you clicked, and once something is selected a plain click toggles too. **Ctrl+A** (**Cmd+A**) selects all, and **Esc** lets go. A toolbar shows how many are selected and offers what applies: for conversations **Mark as unread** and **Delete**; for messages **Copy text**, **Mark conversation as unread** and **Delete**. Right-click on one that is part of the selection to act on the whole selection.
 
 **This is on your PC only.** Deleting and marking unread are marks NectarLink keeps on the PC. Your phone, and the other PCs paired with it, still have every conversation and message as they were.
 
 - A conversation you delete from the PC is hidden up to its latest message. **A text that arrives later brings it back**, with only the messages that are newer. A message you delete stays hidden when the list is read again.
-- Deleted conversations don't count in the badge on **Messages** or on Home, except that a conversation you marked unread counts as one text.
+- Deleted conversations don't count in the badge on **Messages** or on Home. When one comes back, only the texts after you deleted it count. A conversation you marked unread counts once: as one text, or as its new texts when it has some.
 - A conversation from a chat app (a **Unified Conversation**) is also removed from the PC's own copy of it, when deleted. If the app sends the same messages again in a later notification, they stay hidden.
-- Marks are kept per phone, in `messages-local.json` in NectarLink's data folder, and are dropped when you unpair the phone. **Clear** next to **Cached messages** doesn't remove them.
+- Marks are kept per phone, in `messages-local.json` in NectarLink's data folder, and are dropped when you unpair the phone. **Clear** next to **Cached messages** doesn't remove them. While another program holds the file, NectarLink leaves it as it is and saves once it can read it again. A damaged file is moved aside to `messages-local.json.bad`.
 
 ### Looking at a Picture
 
