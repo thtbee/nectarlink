@@ -3,8 +3,11 @@ package app.nectarlink.android.mirror
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Path
 import android.os.Build
 import android.os.Bundle
@@ -16,6 +19,7 @@ import android.util.Log
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.TouchPhase
@@ -57,14 +61,20 @@ class InputService : AccessibilityService() {
     private val flushScroll = Runnable { flushScroll() }
     private val clearGestureInFlight = Runnable { onGestureFinished() }
 
+    /** Drops what was typed into a password field once the screen goes off. */
+    private var screenOff: BroadcastReceiver? = null
+
     override fun onServiceConnected() {
         instance = this
+        listenForScreenOff()
         (application as NectarlinkApplication).core.refreshNotificationAccess()
     }
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         main.removeCallbacksAndMessages(null)
         gestureInFlight = false
+        stopListeningForScreenOff()
+        forgetFields()
         instance = null
         (application as NectarlinkApplication).core.refreshNotificationAccess()
         return super.onUnbind(intent)
@@ -73,8 +83,28 @@ class InputService : AccessibilityService() {
     override fun onDestroy() {
         main.removeCallbacksAndMessages(null)
         gestureInFlight = false
+        stopListeningForScreenOff()
+        forgetFields()
         if (instance === this) instance = null
         super.onDestroy()
+    }
+
+    private fun listenForScreenOff() {
+        if (screenOff != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action == Intent.ACTION_SCREEN_OFF) forgetFields()
+            }
+        }
+        runCatching {
+            ContextCompat.registerReceiver(this, receiver, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
+        }.onSuccess { screenOff = receiver }.onFailure { Log.w(TAG, "screen off receiver failed", it) }
+    }
+
+    private fun stopListeningForScreenOff() {
+        val receiver = screenOff ?: return
+        screenOff = null
+        runCatching { unregisterReceiver(receiver) }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
@@ -107,7 +137,7 @@ class InputService : AccessibilityService() {
         when (action) {
             TouchPhase.DOWN -> {
                 // A tap can move the cursor or the focus.
-                typing.clear()
+                forgetFields()
                 main.removeCallbacks(longPressRunnable)
                 stroke.clear()
                 stroke.add(x to y)
@@ -239,7 +269,7 @@ class InputService : AccessibilityService() {
     private fun key(key: String) {
         // Anything but moving and deleting in the field (Tab, Enter, Back...)
         // can change the focus or the field's text, so the next edit reads it.
-        if (key !in FIELD_KEYS) typing.clear()
+        if (key !in FIELD_KEYS) forgetFields()
         when (key) {
             "back" -> performGlobalAction(GLOBAL_ACTION_BACK)
             "home" -> performGlobalAction(GLOBAL_ACTION_HOME)
@@ -301,12 +331,24 @@ class InputService : AccessibilityService() {
     /** What was just typed, while the field may still show its old text (main thread only). */
     private val typing = TypingCache()
 
+    /** What was typed into a password field, which never shows it (main thread only). */
+    private val secret = SecretField()
+
+    /** Forgets what Assist typed: the next edit reads the field again. */
+    private fun forgetFields() {
+        typing.clear()
+        secret.clear()
+    }
+
     /** Changes the focused text field: its text and selection in, the new text and cursor out. */
     private fun edit(change: (String, Int, Int) -> Edit?) {
         val node = focused() ?: return
         if (!isNodeEditable(node)) return
         runCatching { node.refresh() }
         val showingHint = node.isShowingHintText
+        if (node.isPassword) return editSecret(node, showingHint, change)
+        // Focus left the password field.
+        secret.clear()
         val rawText = if (showingHint) "" else node.text?.toString().orEmpty()
         val now = SystemClock.uptimeMillis()
         val lagging = typing.lagging(node, rawText, now)
@@ -325,7 +367,30 @@ class InputService : AccessibilityService() {
         }
         val result = change(text, start, end) ?: return
         typing.remember(node, text, result.text, result.cursor, now)
-        if (result.text != text || usePending) {
+        write(node, result, setText = result.text != text || usePending)
+    }
+
+    /**
+     * [edit] for a password field: its text is dots or nothing, so the edit
+     * runs on what Assist typed there itself ([SecretField]). Never writes the
+     * field's shown text back, and logs nothing of what's typed.
+     */
+    private fun editSecret(node: AccessibilityNodeInfo, showingHint: Boolean, change: (String, Int, Int) -> Edit?) {
+        typing.clear()
+        val shown = if (showingHint) 0 else node.text?.length ?: 0
+        val decided = secret.edit(node, shown, node.textSelectionStart, node.textSelectionEnd, SystemClock.uptimeMillis()) { text, start, end ->
+            change(text, start, end)?.let { SecretField.Typed(it.text, it.cursor) }
+        }
+        when (decided) {
+            is SecretField.Edit.Write -> write(node, Edit(decided.typed.text, decided.typed.cursor), decided.setText)
+            SecretField.Edit.Unchanged -> {}
+            SecretField.Edit.Skipped -> Log.i(TAG, "password field changed outside typing; key skipped")
+        }
+    }
+
+    /** Puts [result] in [node]: its text when [setText], then the cursor. */
+    private fun write(node: AccessibilityNodeInfo, result: Edit, setText: Boolean) {
+        if (setText) {
             node.performAction(
                 AccessibilityNodeInfo.ACTION_SET_TEXT,
                 Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, result.text) },
@@ -352,7 +417,7 @@ class InputService : AccessibilityService() {
      */
     private fun pressAction(display: Int?): Boolean {
         // A sent box is emptied by its app: the next letter starts afresh.
-        main.post { typing.clear() }
+        main.post { forgetFields() }
         val field = (if (display == null) focused() else focusedOn(display))
         if (field == null) {
             Log.i(TAG, "send: no text box on display ${display ?: 0}")
@@ -447,7 +512,7 @@ class InputService : AccessibilityService() {
          */
         fun forgetTyping() {
             val service = instance ?: return
-            service.main.post { service.typing.clear() }
+            service.main.post { service.forgetFields() }
         }
 
         /** Whether it's turned on in Settings (it may not be running yet). */

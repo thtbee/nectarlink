@@ -62,6 +62,10 @@ change things that need a step from you, and its notes say so.
   phone took the PC for another PC asking to control it, and wanted its remote input switch,
   which is for PCs. The phone goes by its mirroring switch for that PC again
   ([#895](https://github.com/thtbee/nectarlink/issues/895)).
+- **Typing a password from the PC types the password.** Without `Elevated`, typing into a
+  password box on a mirrored phone could put the box's dots in it instead of what you typed, so
+  the sign-in failed. In a password box that already holds text you didn't type from the PC,
+  select all first.
 - **A connected phone is left alone between real changes.** The PC took every small change in
   the connection's response time for the phone connecting again, so while a phone stayed
   connected it kept asking it for its texts, call log and photos, refreshed Home and Messages,
