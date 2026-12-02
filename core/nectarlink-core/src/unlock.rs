@@ -644,41 +644,37 @@ fn refusal(error: ProtocolError) -> Error {
 }
 
 /// Forgets `user` (or everyone) for `peer`: on a PC its sealed passwords, and
-/// either side tells the other to drop its part. When it can't be told now
-/// (not connected, or the send failed), it's told at the next connection.
+/// either side tells the other to drop its part, now if connected, else at the
+/// next connection.
 pub(crate) async fn forget(shared: &Arc<Shared>, peer: &DeviceId, user: Option<&str>) -> Result<()> {
-    shared.store.remove_unlock(peer, user)?;
-    let sent = match shared.session(peer) {
-        Some(session) => send_forget(&session, user).await,
-        None => false,
-    };
-    if !sent {
-        owe_forget(shared, peer, FORGET_UNLOCK, user);
-    }
+    record_forget(shared, peer, FORGET_UNLOCK, user)?;
+    let _ = deliver_now(shared, peer).await;
     Ok(())
 }
 
-/// [`forget`] as if the message couldn't be sent (tests).
-pub(crate) fn forget_unsent(shared: &Shared, peer: &DeviceId, kind: &str, user: Option<&str>) -> Result<()> {
+/// The part of a forget that happens at once: a PC's sealed passwords go, and
+/// what the other side must be told is noted before anything is sent, so
+/// quitting, a lost send or turning unlocking straight back on can't drop or
+/// reorder it.
+pub(crate) fn record_forget(shared: &Shared, peer: &DeviceId, kind: &str, user: Option<&str>) -> Result<()> {
     if kind == FORGET_UNLOCK {
         shared.store.remove_unlock(peer, user)?;
     }
     shared.store.add_unlock_forget_pending(peer, kind, user)
 }
 
-async fn send_forget(session: &Session, user: Option<&str>) -> bool {
-    let forget = UnlockForget { user: user.map(str::to_owned) };
-    match Envelope::new(types::UNLOCK_FORGET, &forget) {
-        Ok(env) => session.send(env).await.is_ok(),
-        Err(_) => false,
+/// Tells `peer` what it's owed if it's connected. Ok when it isn't.
+pub(crate) async fn deliver_now(shared: &Arc<Shared>, peer: &DeviceId) -> Result<()> {
+    match shared.session(peer) {
+        Some(session) => send_owed_forgets(shared.clone(), session).await,
+        None => Ok(()),
     }
 }
 
-/// Notes a forget `peer` must still be told at its next connection.
-pub(crate) fn owe_forget(shared: &Shared, peer: &DeviceId, kind: &str, user: Option<&str>) {
-    if let Err(error) = shared.store.add_unlock_forget_pending(peer, kind, user) {
-        tracing::warn!(peer = %peer.short(), %error, "couldn't keep an unlock forget for later");
-    }
+async fn send_forget(session: &Session, user: Option<&str>) -> Result<()> {
+    let forget = UnlockForget { user: user.map(str::to_owned) };
+    // A send that fails leaves it owed: the connection is going.
+    session.send(Envelope::new(types::UNLOCK_FORGET, &forget)?).await.map_err(|_| Error::Offline)
 }
 
 /// `user` just enrolled with `peer`: a forget still owed for that user, or for
@@ -695,30 +691,42 @@ pub(crate) fn retry_later(error: &Error) -> bool {
     matches!(error, Error::Offline | Error::Network(_) | Error::Timeout)
 }
 
-/// At a new connection: tells the peer the forgets it missed while away. The
-/// peer is already online here, so a lock-screen request can come first; the
-/// phone then answers it as off (`UNSUPPORTED`), which the PC doesn't count.
-pub(crate) async fn send_owed_forgets(shared: Arc<Shared>, session: Arc<Session>) {
-    let peer = session.peer;
-    let owed = shared.store.take_unlock_forget_pending(&peer, FORGET_UNLOCK).unwrap_or_default();
-    for user in owed {
-        if !send_forget(&session, user.as_deref()).await {
-            owe_forget(&shared, &peer, FORGET_UNLOCK, user.as_deref());
+/// Sends `session`'s peer the forgets it's owed, at a new connection or right
+/// after one is noted. Each stays noted until it's delivered, or refused for
+/// good, and only then is removed, by its id: one noted again meanwhile stays,
+/// and one dropped meanwhile (that user enrolled again, or unlocking turned
+/// back on) isn't sent. One that doesn't get through stays for the next
+/// connection. Returns the first error.
+///
+/// At a new connection the peer is already online, so a lock-screen request
+/// can come first; a phone with unlocking off answers it `UNSUPPORTED`, which
+/// the PC doesn't count.
+pub(crate) async fn send_owed_forgets(shared: Arc<Shared>, session: Arc<Session>) -> Result<()> {
+    let mut first = Ok(());
+    for owed in shared.store.unlock_forget_pending(&session.peer)? {
+        if !shared.store.unlock_forget_pending_has(owed.id)? {
+            continue;
         }
-    }
-    let owed = shared.store.take_unlock_forget_pending(&peer, FORGET_LINUX).unwrap_or_default();
-    for user in owed {
-        let uid = match user.as_deref().map(str::parse::<u32>) {
-            None => None,
-            Some(Ok(uid)) => Some(uid),
-            Some(Err(_)) => continue,
+        let sent = match owed.kind.as_str() {
+            FORGET_UNLOCK => send_forget(&session, owed.user.as_deref()).await,
+            FORGET_LINUX => match owed.user.as_deref().map(str::parse::<u32>) {
+                None => crate::linux_unlock::forget(&session, None).await,
+                Some(Ok(uid)) => crate::linux_unlock::forget(&session, Some(uid)).await,
+                Some(Err(_)) => Err(Error::Protocol("invalid Linux account".into())),
+            },
+            other => Err(Error::Protocol(format!("unknown unlock forget {other}"))),
         };
-        if let Err(error) = crate::linux_unlock::forget(&session, uid).await
-            && retry_later(&error)
+        if let Err(error) = &sent
+            && retry_later(error)
         {
-            owe_forget(&shared, &peer, FORGET_LINUX, user.as_deref());
+            return first.and(sent);
+        }
+        shared.store.remove_unlock_forget_pending(owed.id)?;
+        if first.is_ok() {
+            first = sent;
         }
     }
+    first
 }
 
 fn refused(refused: Refused) -> Error {
@@ -865,7 +873,7 @@ mod tests {
     }
 
     #[test]
-    fn a_forget_that_wasnt_delivered_is_tried_again_only_when_it_didnt_arrive() {
+    fn a_forget_that_wasnt_delivered_is_kept_only_when_it_didnt_arrive() {
         assert!(retry_later(&Error::Offline));
         assert!(retry_later(&Error::Timeout));
         assert!(retry_later(&Error::Network("reset".into())));

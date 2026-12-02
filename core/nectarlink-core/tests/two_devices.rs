@@ -5302,6 +5302,98 @@ async fn linux_unlock_forgets_reach_an_away_phone_later() {
     eventually("sent once", || pc.node.debug_unlock_forgets_owed(&phone_id).is_empty()).await;
 }
 
+/// Turned off and straight back on, on either side while the other is away,
+/// before anything in the background has run: nothing is owed, and the other
+/// side isn't told to drop what's set up afterwards.
+#[tokio::test(flavor = "multi_thread")]
+async fn unlocking_turned_off_and_straight_back_on_owes_nothing() {
+    let (mut pc, mut phone) = unlock_enrolled().await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    part(&mut pc, &mut phone).await;
+    pc.node.set_device_toggle(phone_id, "unlock", false).unwrap();
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", false).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    assert!(pc.node.debug_unlock_forgets_owed(&phone_id).is_empty());
+    assert!(phone.node.debug_unlock_forgets_owed(&pc_id).is_empty());
+    // The background part of "off" has had its time: still nothing owed.
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(pc.node.debug_unlock_forgets_owed(&phone_id).is_empty());
+    assert!(phone.node.debug_unlock_forgets_owed(&pc_id).is_empty());
+    let forgotten = phone.platform.unlock_forgotten.lock().unwrap().len();
+
+    // "Off" dropped the PC's sealed password; set up again once connected.
+    assert!(pc.node.unlock_users(phone_id).unwrap().is_empty());
+    rejoin(&mut pc, &mut phone).await;
+    unlock_enroll(&pc, phone_id).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(pc.node.unlock_users(phone_id).unwrap().len(), 1, "the phone sent no forget");
+    assert_eq!(phone.platform.unlock_forgotten.lock().unwrap().len(), forgotten, "the PC sent no forget");
+    let got = unlock_when_local(&pc, phone_id).await.unwrap();
+    assert_eq!(got.expose(), b"pw");
+}
+
+/// An owed forget stays noted until the other side has it: a delivery cut
+/// off half way leaves it for the next connection, and one whose forget was
+/// dropped meanwhile (unlocking turned back on) doesn't bring it back.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_owed_forget_stays_until_delivered_and_isnt_brought_back() {
+    use nectarlink_core::unlock::FORGET_LINUX;
+    use nectarlink_protocol::messages::linux_unlock::{CAP_KEY, CAP_PC};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[CAP_PC]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[CAP_KEY]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let r = pc.node.linux_unlock_enroll(phone_id, 1000, "bee").await;
+        if r.is_ok() {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "never enrolled: {r:?}");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let owed_1000 = vec![(FORGET_LINUX.to_owned(), Some("1000".to_owned()))];
+
+    // Removed on the PC while the phone is away: noted, not an error.
+    part(&mut pc, &mut phone).await;
+    pc.node.linux_unlock_forget(phone_id, 1000).await.unwrap();
+    assert_eq!(pc.node.debug_unlock_forgets_owed(&phone_id), owed_1000);
+
+    // Back, the phone stalls removing it, and the connection drops: still owed.
+    let (started, wait_started) = tokio::sync::oneshot::channel();
+    let (resume, wait_resume) = std::sync::mpsc::channel();
+    *phone.platform.linux_forget_pause.lock().unwrap() = Some((started, wait_resume));
+    rejoin(&mut pc, &mut phone).await;
+    with_timeout("the phone started removing the key", wait_started).await.unwrap();
+    assert_eq!(pc.node.debug_unlock_forgets_owed(&phone_id), owed_1000, "kept while on its way");
+    part(&mut pc, &mut phone).await;
+    resume.send(()).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(pc.node.debug_unlock_forgets_owed(&phone_id), owed_1000, "kept when it didn't get through");
+
+    // The next connection delivers it, once.
+    rejoin(&mut pc, &mut phone).await;
+    eventually("delivered", || pc.node.debug_unlock_forgets_owed(&phone_id).is_empty()).await;
+
+    // Turned off on the PC; the phone stalls; turned back on; the connection
+    // drops. The stalled delivery mustn't note the dropped forget again.
+    let (started, wait_started) = tokio::sync::oneshot::channel();
+    let (resume, wait_resume) = std::sync::mpsc::channel();
+    *phone.platform.linux_forget_pause.lock().unwrap() = Some((started, wait_resume));
+    pc.node.set_device_toggle(phone_id, "unlock", false).unwrap();
+    with_timeout("the phone started removing the keys", wait_started).await.unwrap();
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    assert!(pc.node.debug_unlock_forgets_owed(&phone_id).is_empty());
+    part(&mut pc, &mut phone).await;
+    resume.send(()).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(pc.node.debug_unlock_forgets_owed(&phone_id).is_empty(), "not brought back");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn voice_recordings_arrive_with_markers_and_respect_capability_and_toggle() {
     use nectarlink_core::{RECORDER, RecordingMarker, TransferFailure};

@@ -35,9 +35,10 @@ its biometric prompt and discards the staged key, leaving any previous
 enrollment intact. A cancel cannot affect requests on a different session or
 remove an existing key.
 Turning the feature off or unpairing clears the phone's keys when the phone
-receives the change. A PC that turns it off while the phone isn't connected
-sends `unlock.linux.v1.forget` at their next connection, unless that account
-enrolls again first or the feature is turned back on for that phone. Administrator removal revokes the local PAM enrollment
+receives the change. A PC that turns it off, or removes an account's key,
+while the phone isn't connected sends `unlock.linux.v1.forget` at their next
+connection, unless that account enrolls again first or the feature is turned
+back on for that phone. Administrator removal revokes the local PAM enrollment
 even when the phone is offline.
 
 ## Signed transcript

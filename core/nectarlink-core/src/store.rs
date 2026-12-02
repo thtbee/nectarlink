@@ -685,11 +685,14 @@ const MIGRATIONS: &[&str] = &[
     // v12: unlock forgets a device couldn't be told when they happened (it was
     // away), sent at its next connection. `kind` is FORGET_UNLOCK or
     // FORGET_LINUX; `user` is a Windows SID or a Linux uid, '' for everyone.
+    // `id` is never reused, so a delivery finishing late can only remove the
+    // forget it sent, never one noted again since.
     "CREATE TABLE unlock_forget_pending (
+        id   INTEGER PRIMARY KEY AUTOINCREMENT,
         peer BLOB NOT NULL REFERENCES peers(id) ON DELETE CASCADE,
         kind TEXT NOT NULL,
         user TEXT NOT NULL,
-        PRIMARY KEY (peer, kind, user)
+        UNIQUE (peer, kind, user)
     ) STRICT;",
 ];
 
@@ -697,6 +700,16 @@ const MIGRATIONS: &[&str] = &[
 pub(crate) const FORGET_UNLOCK: &str = "unlock";
 /// A pending forget of Linux unlock keys (`unlock.linux.v1.forget`).
 pub(crate) const FORGET_LINUX: &str = "linux";
+
+/// An unlock forget a device still has to be told.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwedForget {
+    pub id: i64,
+    /// [`FORGET_UNLOCK`] or [`FORGET_LINUX`].
+    pub kind: String,
+    /// The user (a Windows SID or a Linux uid), `None` for everyone.
+    pub user: Option<String>,
+}
 
 /// One Windows user enrolled to unlock with a phone (ADR 0009).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1273,67 +1286,72 @@ impl Store {
 
     /// Notes that `peer` must be told to forget `user`'s unlock keys (`None`:
     /// everyone's) of `kind` at its next connection. Everyone covers, and
-    /// replaces, single users.
+    /// replaces, single users. Noting one again gives it a new id, so it's
+    /// sent again even if an earlier copy is on its way. An empty user is
+    /// ignored: it must never read as everyone.
     pub fn add_unlock_forget_pending(&self, peer: &DeviceId, kind: &str, user: Option<&str>) -> Result<()> {
+        if user.is_some_and(str::is_empty) {
+            return Ok(());
+        }
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
             let peer = peer.as_bytes().as_slice();
-            match user {
-                None => {
-                    tx.execute(
-                        "DELETE FROM unlock_forget_pending WHERE peer = ?1 AND kind = ?2",
-                        params![peer, kind],
-                    )?;
-                    tx.execute(
-                        "INSERT INTO unlock_forget_pending (peer, kind, user) VALUES (?1, ?2, '')",
-                        params![peer, kind],
-                    )?;
-                }
-                Some(user) => {
-                    tx.execute(
-                        "INSERT OR IGNORE INTO unlock_forget_pending (peer, kind, user)
-                         SELECT ?1, ?2, ?3 WHERE NOT EXISTS (
-                            SELECT 1 FROM unlock_forget_pending WHERE peer = ?1 AND kind = ?2 AND user = '')",
-                        params![peer, kind, user],
-                    )?;
-                }
+            let covered: bool = tx.query_row(
+                "SELECT EXISTS (SELECT 1 FROM unlock_forget_pending WHERE peer = ?1 AND kind = ?2 AND user = '')",
+                params![peer, kind],
+                |r| r.get(0),
+            )?;
+            if user.is_none() || !covered {
+                tx.execute(
+                    "DELETE FROM unlock_forget_pending WHERE peer = ?1 AND kind = ?2 AND (?3 IS NULL OR user = ?3)",
+                    params![peer, kind, user],
+                )?;
+                tx.execute(
+                    "INSERT INTO unlock_forget_pending (peer, kind, user) VALUES (?1, ?2, ?3)",
+                    params![peer, kind, user.unwrap_or_default()],
+                )?;
             }
             tx.commit()?;
             Ok(())
         })
     }
 
-    /// Takes the forgets of `kind` owed to `peer`: the users, `None` for
-    /// everyone. None are left.
-    pub fn take_unlock_forget_pending(&self, peer: &DeviceId, kind: &str) -> Result<Vec<Option<String>>> {
+    /// The forgets owed to `peer`, oldest first.
+    pub fn unlock_forget_pending(&self, peer: &DeviceId) -> Result<Vec<OwedForget>> {
         self.with(|c| {
             let mut stmt =
-                c.prepare("DELETE FROM unlock_forget_pending WHERE peer = ?1 AND kind = ?2 RETURNING user")?;
-            let users = stmt
-                .query_map(params![peer.as_bytes().as_slice(), kind], |r| r.get::<_, String>(0))?
-                .collect::<rusqlite::Result<Vec<_>>>()?;
-            Ok(users.into_iter().map(|u| Some(u).filter(|u| !u.is_empty())).collect())
+                c.prepare("SELECT id, kind, user FROM unlock_forget_pending WHERE peer = ?1 ORDER BY id")?;
+            stmt.query_map([peer.as_bytes().as_slice()], |r| {
+                let user: String = r.get(2)?;
+                Ok(OwedForget { id: r.get(0)?, kind: r.get(1)?, user: Some(user).filter(|u| !u.is_empty()) })
+            })?
+            .collect()
         })
     }
 
-    /// The forgets owed to `peer`, as (kind, user; `None` for everyone).
-    pub fn unlock_forget_pending(&self, peer: &DeviceId) -> Result<Vec<(String, Option<String>)>> {
+    /// Whether the owed forget `id` is still owed.
+    pub fn unlock_forget_pending_has(&self, id: i64) -> Result<bool> {
         self.with(|c| {
-            let mut stmt = c.prepare(
-                "SELECT kind, user FROM unlock_forget_pending WHERE peer = ?1 ORDER BY kind, user",
-            )?;
-            let rows = stmt
-                .query_map([peer.as_bytes().as_slice()], |r| {
-                    Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-                })?
-                .collect::<rusqlite::Result<Vec<_>>>()?;
-            Ok(rows.into_iter().map(|(kind, user)| (kind, Some(user).filter(|u| !u.is_empty()))).collect())
+            c.query_row("SELECT EXISTS (SELECT 1 FROM unlock_forget_pending WHERE id = ?1)", [id], |r| {
+                r.get(0)
+            })
+        })
+    }
+
+    /// The owed forget `id` was delivered (or refused for good).
+    pub fn remove_unlock_forget_pending(&self, id: i64) -> Result<()> {
+        self.with(|c| {
+            c.execute("DELETE FROM unlock_forget_pending WHERE id = ?1", [id])?;
+            Ok(())
         })
     }
 
     /// `user` enrolled again with `peer`: drops owed forgets of `kind` for that
     /// user and for everyone, which would drop the new key.
     pub fn clear_unlock_forget_pending_for(&self, peer: &DeviceId, kind: &str, user: &str) -> Result<()> {
+        if user.is_empty() {
+            return Ok(());
+        }
         self.with(|c| {
             c.execute(
                 "DELETE FROM unlock_forget_pending WHERE peer = ?1 AND kind = ?2 AND user IN (?3, '')",
@@ -3506,15 +3524,36 @@ mod tests {
         let (phone, other) = (DeviceId([4; 32]), DeviceId([5; 32]));
         store.upsert_peer(&phone, &info("Pixel"), 1).unwrap();
         store.upsert_peer(&other, &info("Galaxy"), 1).unwrap();
-        let owed = |peer: &DeviceId| store.unlock_forget_pending(peer).unwrap();
+        let owed = |peer: &DeviceId| {
+            store
+                .unlock_forget_pending(peer)
+                .unwrap()
+                .into_iter()
+                .map(|o| (o.kind, o.user))
+                .collect::<Vec<_>>()
+        };
         let entry = |kind: &str, user: Option<&str>| (kind.to_owned(), user.map(str::to_owned));
+        const A: &str = "S-1-5-21-1-2-3-1001";
+        const B: &str = "S-1-5-21-1-2-3-1002";
 
-        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some("S-1-5-21-1-2-3-1001")).unwrap();
-        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some("S-1-5-21-1-2-3-1001")).unwrap();
-        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some("S-1-5-21-1-2-3-1002")).unwrap();
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some(A)).unwrap();
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some(A)).unwrap();
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some(B)).unwrap();
         store.add_unlock_forget_pending(&phone, FORGET_LINUX, Some("1000")).unwrap();
-        store.add_unlock_forget_pending(&other, FORGET_UNLOCK, Some("S-1-5-21-1-2-3-1001")).unwrap();
+        store.add_unlock_forget_pending(&other, FORGET_UNLOCK, Some(A)).unwrap();
         assert_eq!(owed(&phone).len(), 3, "once each");
+        // An empty user never turns into everyone.
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some("")).unwrap();
+        assert_eq!(owed(&phone).len(), 3);
+        store.clear_unlock_forget_pending_for(&phone, FORGET_UNLOCK, "").unwrap();
+        assert_eq!(owed(&phone).len(), 3);
+
+        // Noted again: a new id, so a delivery of the older copy can't remove it.
+        let first = store.unlock_forget_pending(&phone).unwrap()[0].clone();
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some(A)).unwrap();
+        assert!(!store.unlock_forget_pending_has(first.id).unwrap());
+        store.remove_unlock_forget_pending(first.id).unwrap();
+        assert_eq!(owed(&phone).len(), 3, "the newer copy stays");
 
         // Everyone replaces single users of that kind, and covers later ones.
         store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, None).unwrap();
@@ -3522,19 +3561,18 @@ mod tests {
         assert_eq!(owed(&phone), vec![entry(FORGET_LINUX, Some("1000")), entry(FORGET_UNLOCK, None)]);
 
         // Enrolling a user again drops what would undo it: that user's and everyone's.
-        store.clear_unlock_forget_pending_for(&phone, FORGET_UNLOCK, "S-1-5-21-1-2-3-1001").unwrap();
+        store.clear_unlock_forget_pending_for(&phone, FORGET_UNLOCK, A).unwrap();
         assert_eq!(owed(&phone), vec![entry(FORGET_LINUX, Some("1000"))]);
-        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some("S-1-5-21-1-2-3-1002")).unwrap();
-        store.clear_unlock_forget_pending_for(&phone, FORGET_UNLOCK, "S-1-5-21-1-2-3-1001").unwrap();
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some(B)).unwrap();
+        store.clear_unlock_forget_pending_for(&phone, FORGET_UNLOCK, A).unwrap();
         assert_eq!(owed(&phone).len(), 2, "another user's stays");
 
-        // Taken once, for one kind.
-        assert_eq!(
-            store.take_unlock_forget_pending(&phone, FORGET_LINUX).unwrap(),
-            vec![Some("1000".to_owned())]
-        );
-        assert!(store.take_unlock_forget_pending(&phone, FORGET_LINUX).unwrap().is_empty());
-        assert_eq!(owed(&phone), vec![entry(FORGET_UNLOCK, Some("S-1-5-21-1-2-3-1002"))]);
+        // Delivered: removed by id, the rest stays.
+        let linux = store.unlock_forget_pending(&phone).unwrap()[0].clone();
+        assert_eq!((linux.kind.as_str(), linux.user.as_deref()), (FORGET_LINUX, Some("1000")));
+        assert!(store.unlock_forget_pending_has(linux.id).unwrap());
+        store.remove_unlock_forget_pending(linux.id).unwrap();
+        assert_eq!(owed(&phone), vec![entry(FORGET_UNLOCK, Some(B))]);
 
         // Turned back on: nothing owed. Other devices keep theirs.
         store.clear_unlock_forget_pending(&phone).unwrap();

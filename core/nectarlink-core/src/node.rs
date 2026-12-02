@@ -1780,7 +1780,12 @@ impl Shared {
 
         // Unlock keys it was meant to forget while away. A task of its own: a
         // Linux forget waits for the phone's answer.
-        tokio::spawn(crate::unlock::send_owed_forgets(self.clone(), session.clone()));
+        {
+            let (shared, session) = (self.clone(), session.clone());
+            tokio::spawn(async move {
+                let _ = crate::unlock::send_owed_forgets(shared, session).await;
+            });
+        }
 
         // Bring the peer up to date with state it may have missed.
         let battery = self.local.read().unwrap_or_else(|e| e.into_inner()).battery.clone();
@@ -3088,28 +3093,27 @@ impl Node {
         if let Some(linux_cleanup) = linux_cleanup {
             // Off on either side ends it: this side drops what it kept (the
             // sealed password on a PC, the keys on a phone), and tells the other.
+            // The sealed passwords and what's owed are dealt with here, before
+            // anything runs in the background, so turning it straight back on
+            // (which drops what's owed) or quitting can't lose or outlive it.
+            crate::unlock::record_forget(&self.shared, &peer, crate::unlock::FORGET_UNLOCK, None)?;
+            if self.shared.we_offer(crate::linux_unlock::PC) {
+                crate::unlock::record_forget(&self.shared, &peer, crate::unlock::FORGET_LINUX, None)?;
+            }
             let shared = self.shared.clone();
             self.shared.runtime.spawn(async move {
-                let _ = crate::unlock::forget(&shared, &peer, None).await;
-                let platform = shared.platform.clone();
+                let (platform, still) = (shared.platform.clone(), shared.clone());
                 let cleanup = linux_cleanup.clone();
                 let _ = tokio::task::spawn_blocking(move || {
                     let _cleanup = cleanup;
-                    platform.unlock_forget(&peer, None);
-                    platform.linux_unlock_forget(&peer, None);
+                    // Turned back on meanwhile: any key there now is a new one.
+                    if !still.toggle_on(&peer, crate::unlock::TOGGLE) {
+                        platform.unlock_forget(&peer, None);
+                        platform.linux_unlock_forget(&peer, None);
+                    }
                 })
                 .await;
-                if shared.we_offer(crate::linux_unlock::PC) {
-                    let sent = match shared.session(&peer) {
-                        Some(session) => crate::linux_unlock::forget(&session, None).await,
-                        None => Err(Error::Offline),
-                    };
-                    if let Err(error) = sent
-                        && crate::unlock::retry_later(&error)
-                    {
-                        crate::unlock::owe_forget(&shared, &peer, crate::unlock::FORGET_LINUX, None);
-                    }
-                }
+                let _ = crate::unlock::deliver_now(&shared, &peer).await;
                 drop(linux_cleanup);
             });
         }
@@ -4615,7 +4619,10 @@ impl Node {
     /// `None` for everyone). Tests.
     #[doc(hidden)]
     pub fn debug_unlock_forgets_owed(&self, peer: &DeviceId) -> Vec<(String, Option<String>)> {
-        self.shared.store.unlock_forget_pending(peer).unwrap_or_default()
+        let owed = self.shared.store.unlock_forget_pending(peer).unwrap_or_default();
+        let mut owed: Vec<_> = owed.into_iter().map(|o| (o.kind, o.user)).collect();
+        owed.sort();
+        owed
     }
 
     /// Forgets as if telling `peer` failed (`kind` is [`crate::unlock::FORGET_UNLOCK`]
@@ -4630,7 +4637,7 @@ impl Node {
         owed: bool,
     ) -> Result<()> {
         if owed {
-            crate::unlock::forget_unsent(&self.shared, peer, kind, user)
+            crate::unlock::record_forget(&self.shared, peer, kind, user)
         } else {
             self.shared.store.clear_unlock_forget_pending(peer)
         }
@@ -4656,13 +4663,26 @@ impl Node {
     }
 
     /// Requests deletion of the phone's key. The PAM trust record is managed separately.
+    /// Ok once the phone has dropped it or, when the phone can't be reached
+    /// now, once it's noted for the phone's next connection.
     pub async fn linux_unlock_forget(&self, phone: DeviceId, uid: u32) -> Result<()> {
-        let session = self.connected(&phone)?;
+        if !self.shared.store.is_paired(&phone)? {
+            return Err(Error::NotPaired);
+        }
         if !self.shared.we_offer(crate::linux_unlock::PC) {
             return Err(Error::Unsupported);
         }
         let _cleanup = self.shared.linux_unlock_activity.begin_cleanup(phone);
-        crate::linux_unlock::forget(&session, Some(uid)).await
+        crate::unlock::record_forget(
+            &self.shared,
+            &phone,
+            crate::unlock::FORGET_LINUX,
+            Some(&uid.to_string()),
+        )?;
+        match crate::unlock::deliver_now(&self.shared, &phone).await {
+            Err(error) if crate::unlock::retry_later(&error) => Ok(()),
+            other => other,
+        }
     }
 
     // ---- Remote input (docs/protocol/remote.md) ----

@@ -17,9 +17,10 @@ non-exportable Keystore key that needs a biometric for each use.
 | `unlock.key` | Phone | Can hold a wrapped key for a PC and release it after a strong biometric |
 | `unlock.pc` | PC | Can unlock its locked session with a phone |
 
-Both devices have an `unlock` per-device toggle, **off by default**. Every
-message below is refused with `DENIED` when it's off on the receiving side, and
-only accepted on a direct local path (LAN or USB), never over a relay.
+Both devices have an `unlock` per-device toggle, **off by default**. The
+requests below are refused when it's off on the receiving side (with
+`UNSUPPORTED` for `unlock.enroll` and `unlock.request`), and only accepted on a
+direct local path (LAN or USB), never over a relay.
 
 ## 2. Messages
 
@@ -40,7 +41,8 @@ Windows password there. `user` is the Windows security identifier, `user_name`
 what the phone shows. The phone asks its owner ("Let <pc_name> unlock with
 your fingerprint for <user_name>?"); after a strong biometric it wraps `key`
 with its Keystore key and answers `unlock.wrapped`. Errors: `DENIED` when
-declined or off, `UNSUPPORTED` without a strong biometric.
+declined or the connection isn't local, `UNSUPPORTED` when unlocking is off for
+this PC or the phone has no strong biometric.
 
 The PC seals the password under `key` (AES-256-GCM, associated data binding the
 PC, the phone and `user`), keeps the sealed password and `wrapped`, and
