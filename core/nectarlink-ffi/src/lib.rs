@@ -547,6 +547,8 @@ pub struct Transfer {
     /// True when the sender handed off a single document that should open with
     /// the default app once it arrives (`docs/protocol/files.md`).
     pub open_on_arrival: bool,
+    /// True when the sender wants the receiver to open the system Share sheet
+    /// once the files arrive (`docs/protocol/files.md`).
     pub share_on_arrival: bool,
 }
 

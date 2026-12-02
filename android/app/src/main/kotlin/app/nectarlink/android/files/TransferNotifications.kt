@@ -165,7 +165,8 @@ internal object TransferNotifications {
             sent = transfer.files.toInt(),
             safe = app.nectarlink.core.isSafeHandoffDocument(first.name),
         )
-        if (transfer.shareOnArrival) {
+        val shouldShare = transfer.shareOnArrival && !transfer.recording && !isHandoffDoc
+        if (shouldShare) {
             runCatching { context.startActivity(shareChooser(files, useCachedUris = true)) }
         }
         // The user's choice, made before anything opens or is shown.
@@ -212,7 +213,7 @@ internal object TransferNotifications {
         if (isApp) {
             builder.addAction(0, context.getString(R.string.transfer_install), tap)
         }
-        if (transfer.shareOnArrival) {
+        if (shouldShare) {
             // Android may silently block a background launch. The notification
             // can open the same chooser with the permanent Downloads URIs.
             runCatching {
@@ -230,7 +231,7 @@ internal object TransferNotifications {
         val category = first.substringBefore('/')
         return when {
             types.all { it == first } -> first
-            types.all { it.substringBefore('/') == category } -> "$category/*"
+            category != "*" && types.all { it.substringBefore('/') == category } -> "$category/*"
             else -> "*/*"
         }
     }
@@ -249,7 +250,7 @@ internal object TransferNotifications {
             send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
         }
         // Android propagates URI grants from the chooser's clip data.
-        send.clipData = ClipData(null, arrayOf(mime), ClipData.Item(uris.first())).apply {
+        send.clipData = ClipData("", arrayOf(mime), ClipData.Item(uris.first())).apply {
             uris.drop(1).forEach { addItem(ClipData.Item(it)) }
         }
         return Intent.createChooser(send, null)

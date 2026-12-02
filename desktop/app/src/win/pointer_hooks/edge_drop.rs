@@ -48,6 +48,8 @@ use std::sync::atomic::Ordering;
 const STRIP_DIP: i32 = 8;
 const POLL_MS: u32 = 32;
 const DRAG_STARTED: u32 = WM_APP;
+const IDLE_ALPHA: u8 = 1;
+const HOVER_ALPHA: u8 = 110;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct Active {
@@ -127,11 +129,12 @@ fn run_window(ready: mpsc::SyncSender<u32>) {
         return;
     };
     let active = Rc::new(Cell::new(None));
-    let target: IDropTarget = FileDropTarget { active: active.clone(), entered: Cell::new(None) }.into();
+    let target: IDropTarget =
+        FileDropTarget { hwnd, active: active.clone(), entered: Cell::new(None) }.into();
     // SAFETY: the drop target and window both belong to this STA. The window
     // stays alive and processes messages until its registration is revoked.
     unsafe {
-        let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 110, LWA_ALPHA);
+        let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), IDLE_ALPHA, LWA_ALPHA);
         if RegisterDragDrop(hwnd, &target).is_ok() {
             if ready.send(GetCurrentThreadId()).is_ok() {
                 pump_window(hwnd, &active);
@@ -235,6 +238,7 @@ fn update_strip(hwnd: HWND, active: &Cell<Option<Active>>, next: Option<Active>)
         }
     }
     // SAFETY: a hidden window is skipped by Windows hit testing.
+    let _ = unsafe { SetLayeredWindowAttributes(hwnd, COLORREF(0), IDLE_ALPHA, LWA_ALPHA) };
     let _ = unsafe { ShowWindow(hwnd, SW_HIDE) };
 }
 
@@ -263,7 +267,8 @@ fn strip_for_drag() -> Option<Active> {
         bottom: r.bottom,
     };
     // SAFETY: the monitor was just found above. The scale is a percentage.
-    let scale = unsafe { GetScaleFactorForMonitor(monitor) }.map_or(100, |scale| scale.0);
+    let scale = unsafe { GetScaleFactorForMonitor(monitor) }
+        .map_or(100, |scale| if scale.0 > 0 { scale.0 } else { 100 });
     let rect = edge_strip(desktop(), to_bounds(info.rcMonitor), to_bounds(info.rcWork), target.1, scale)?;
     pc_has_the_mouse().is_none().then_some(Active { target, rect })
 }
@@ -316,6 +321,7 @@ fn hdrop_format() -> FORMATETC {
 
 #[implement(IDropTarget)]
 struct FileDropTarget {
+    hwnd: HWND,
     active: Rc<Cell<Option<Active>>>,
     entered: Cell<Option<Active>>,
 }
@@ -325,6 +331,11 @@ impl FileDropTarget {
         let active = self.active.get()?;
         let r = active.rect;
         (point.x >= r.left && point.x < r.right && point.y >= r.top && point.y < r.bottom).then_some(active)
+    }
+
+    fn set_alpha(&self, alpha: u8) {
+        // SAFETY: `self.hwnd` is owned by this STA and has `WS_EX_LAYERED`.
+        let _ = unsafe { SetLayeredWindowAttributes(self.hwnd, COLORREF(0), alpha, LWA_ALPHA) };
     }
 }
 
@@ -354,6 +365,7 @@ impl IDropTarget_Impl for FileDropTarget_Impl {
             && data.as_ref().is_some_and(|data| unsafe { data.QueryGetData(&hdrop_format()) }.is_ok())
         {
             self.entered.set(active);
+            self.set_alpha(HOVER_ALPHA);
             *effect = DROPEFFECT_COPY;
         }
         Ok(())
@@ -370,6 +382,7 @@ impl IDropTarget_Impl for FileDropTarget_Impl {
 
     fn DragLeave(&self) -> Result<()> {
         self.entered.set(None);
+        self.set_alpha(IDLE_ALPHA);
         Ok(())
     }
 
@@ -383,6 +396,7 @@ impl IDropTarget_Impl for FileDropTarget_Impl {
         // SAFETY: OLE supplies the writable output pointer for this call.
         let Some(effect) = (unsafe { effect.as_mut() }) else { return Ok(()) };
         let entered = self.entered.take();
+        self.set_alpha(IDLE_ALPHA);
         if offer_copy(effect)
             && let Some(active) = self.at(point).filter(|active| Some(*active) == entered)
             && pc_has_the_mouse().is_none()
