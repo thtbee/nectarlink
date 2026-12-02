@@ -247,7 +247,7 @@ pub(crate) async fn dial(
 /// Whether the device on `session` said it offers `cap` (in its last hello
 /// or capability update).
 fn peer_offers(shared: &Shared, session: &Session, cap: &str) -> bool {
-    shared.store.get_peer(&session.peer).ok().flatten().is_some_and(|record| record.caps.contains(cap))
+    shared.store.peer_has_cap(&session.peer, cap).unwrap_or(false)
 }
 
 /// The phone's SIMs, to pick one for [`dial`]; none from a phone that

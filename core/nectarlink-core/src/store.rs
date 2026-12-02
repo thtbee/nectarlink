@@ -793,6 +793,11 @@ pub(crate) struct Store {
     /// flips one. Filled and cleared while `conn` is held, so a write never
     /// leaves an old copy behind.
     toggles: Mutex<HashMap<DeviceId, Arc<HashMap<String, bool>>>>,
+    /// Every paired device, read once: checked on every input packet and API
+    /// call. Loaded on first use; changed or dropped only while `conn` is held,
+    /// after the write succeeded, so a reader never sees a device the database
+    /// no longer has. Lock order: `conn`, then this.
+    peers: Mutex<Option<HashMap<DeviceId, Arc<PeerRecord>>>>,
 }
 
 /// On Unix, takes the group's and others' access off NectarLink's data folder
@@ -884,6 +889,7 @@ impl Store {
             data_dir,
             queue_seal: QueueSeal::default(),
             toggles: Mutex::default(),
+            peers: Mutex::default(),
         })
     }
 
@@ -959,6 +965,45 @@ impl Store {
         self.toggles.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    fn peer_cache(&self) -> MutexGuard<'_, Option<HashMap<DeviceId, Arc<PeerRecord>>>> {
+        self.peers.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Reads `id` again into the cached peers after a write to its row. Call
+    /// with `conn` held (`c`), once the write is committed. Nothing to do
+    /// before the first read; if the row can't be read the copy goes, and the
+    /// next read loads every device afresh.
+    fn refresh_cached_peer(&self, c: &Connection, id: &DeviceId) {
+        // Only a reader holding `conn` loads the cache, so it can't appear
+        // between this check and the one below; readers aren't kept waiting
+        // while the row is read.
+        if self.peer_cache().is_none() {
+            return;
+        }
+        let row = c
+            .prepare_cached(&format!("{SELECT} WHERE id = ?1"))
+            .and_then(|mut stmt| stmt.query_row([id.as_bytes().as_slice()], row_to_peer).optional());
+        let mut cache = self.peer_cache();
+        let Some(peers) = cache.as_mut() else { return };
+        match row {
+            Ok(Some(peer)) => {
+                peers.insert(*id, Arc::new(peer));
+            }
+            Ok(None) => {
+                peers.remove(id);
+            }
+            Err(_) => *cache = None,
+        }
+    }
+
+    /// Takes `id` out of the cached peers once its row is deleted. Call with
+    /// `conn` held, after the commit.
+    fn forget_cached_peer(&self, id: &DeviceId) {
+        if let Some(peers) = self.peer_cache().as_mut() {
+            peers.remove(id);
+        }
+    }
+
     /// Adds or replaces a paired device.
     pub fn upsert_peer(&self, id: &DeviceId, info: &DeviceInfo, paired_at: i64) -> Result<()> {
         self.upsert_peer_skipping(id, info, paired_at, &[])
@@ -999,8 +1044,11 @@ impl Store {
                 ],
             )?;
             cleanup_peers(c, Some(id), skip_ids)?;
-            // A stale copy of this device may be gone, toggles and all.
+            // A stale copy of this device may be gone, toggles and all, and
+            // with it any other identity of the same install: the next read
+            // loads every device again.
             self.toggle_cache().clear();
+            *self.peer_cache() = None;
             Ok(())
         })
     }
@@ -1046,7 +1094,9 @@ impl Store {
                 "UPDATE timeline SET device_name = ?2 WHERE device_id = ?1",
                 params![id.as_bytes().as_slice(), info.name],
             )?;
-            tx.commit()
+            tx.commit()?;
+            self.refresh_cached_peer(c, id);
+            Ok(())
         })
     }
 
@@ -1057,8 +1107,9 @@ impl Store {
             c.execute(
                 "UPDATE peers SET last_seen = ?2, last_addrs = ?3 WHERE id = ?1",
                 params![id.as_bytes().as_slice(), at, addrs.join(",")],
-            )
-            .map(drop)
+            )?;
+            self.refresh_cached_peer(c, id);
+            Ok(())
         })
     }
 
@@ -1075,8 +1126,9 @@ impl Store {
             c.execute(
                 "UPDATE peers SET caps = coalesce(?2, caps), power = coalesce(?3, power) WHERE id = ?1",
                 params![id.as_bytes().as_slice(), caps, power.map(power_to_str)],
-            )
-            .map(drop)
+            )?;
+            self.refresh_cached_peer(c, id);
+            Ok(())
         })
     }
 
@@ -1087,8 +1139,9 @@ impl Store {
             c.execute(
                 "UPDATE peers SET wake_info = ?2 WHERE id = ?1",
                 params![id.as_bytes().as_slice(), encoded],
-            )
-            .map(drop)
+            )?;
+            self.refresh_cached_peer(c, id);
+            Ok(())
         })
     }
 
@@ -1382,6 +1435,7 @@ impl Store {
             let removed = c.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
             // Its toggles went with it.
             self.toggle_cache().remove(id);
+            self.forget_cached_peer(id);
             Ok(removed)
         })
     }
@@ -1406,6 +1460,9 @@ impl Store {
             tx.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)])?;
             let existed = tx.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
             tx.commit()?;
+            // Before `conn` is let go: an unpaired device is never paired again
+            // from an old copy.
+            self.forget_cached_peer(id);
             Ok((existed, rows))
         })?;
         // Its toggles went with it.
@@ -1422,14 +1479,37 @@ impl Store {
     }
 
     pub fn get_peer(&self, id: &DeviceId) -> Result<Option<PeerRecord>> {
+        Ok(self.peer(id)?.map(|peer| (*peer).clone()))
+    }
+
+    /// A paired device as stored, without copying it: for checks made on every
+    /// packet. Read from memory once the devices are loaded.
+    pub fn peer(&self, id: &DeviceId) -> Result<Option<Arc<PeerRecord>>> {
+        let cached = self.peer_cache().as_ref().map(|peers| peers.get(id).cloned());
+        if let Some(peer) = cached {
+            return Ok(peer);
+        }
         self.with(|c| {
-            c.query_row(&format!("{SELECT} WHERE id = ?1"), [id.as_bytes().as_slice()], row_to_peer)
-                .optional()
+            let mut cache = self.peer_cache();
+            if cache.is_none() {
+                let mut stmt = c.prepare_cached(SELECT)?;
+                let peers = stmt
+                    .query_map([], row_to_peer)?
+                    .map(|peer| peer.map(|peer| (peer.id, Arc::new(peer))))
+                    .collect::<rusqlite::Result<HashMap<_, _>>>()?;
+                *cache = Some(peers);
+            }
+            Ok(cache.as_ref().and_then(|peers| peers.get(id).cloned()))
         })
     }
 
+    /// Whether `id` is paired and announced `cap`.
+    pub fn peer_has_cap(&self, id: &DeviceId, cap: &str) -> Result<bool> {
+        Ok(self.peer(id)?.is_some_and(|peer| peer.caps.contains(cap)))
+    }
+
     pub fn is_paired(&self, id: &DeviceId) -> Result<bool> {
-        Ok(self.get_peer(id)?.is_some())
+        Ok(self.peer(id)?.is_some())
     }
 
     pub fn list_peers(&self) -> Result<Vec<PeerRecord>> {
@@ -3428,6 +3508,138 @@ mod tests {
             }),
             install_id: None,
         }
+    }
+
+    /// The device as the database has it, bypassing the cache.
+    fn stored_peer(store: &Store, id: &DeviceId) -> Option<PeerRecord> {
+        store
+            .with(|c| {
+                c.query_row(&format!("{SELECT} WHERE id = ?1"), [id.as_bytes().as_slice()], row_to_peer)
+                    .optional()
+            })
+            .unwrap()
+    }
+
+    fn assert_cache_matches(store: &Store, ids: &[DeviceId]) {
+        for id in ids {
+            assert_eq!(store.get_peer(id).unwrap(), stored_peer(store, id), "cached copy of {id}");
+            assert_eq!(store.is_paired(id).unwrap(), stored_peer(store, id).is_some());
+        }
+    }
+
+    #[test]
+    fn cached_peers_follow_every_write() {
+        let store = Store::in_memory().unwrap();
+        let (phone, pc) = (DeviceId([0x31; 32]), DeviceId([0x32; 32]));
+        // Loaded before the first device exists: absence isn't cached for good.
+        assert!(!store.is_paired(&phone).unwrap());
+        store.upsert_peer(&phone, &info("Pixel"), 100).unwrap();
+        assert_cache_matches(&store, &[phone, pc]);
+        store.upsert_peer(&pc, &DeviceInfo { kind: DeviceKind::Desktop, ..info("Desk") }, 110).unwrap();
+        assert_cache_matches(&store, &[phone, pc]);
+
+        store.update_info(&phone, &DeviceInfo { model: Some("Pixel 9".into()), ..info("Renamed") }).unwrap();
+        assert_eq!(store.get_peer(&phone).unwrap().unwrap().info.name, "Renamed");
+        assert_cache_matches(&store, &[phone, pc]);
+
+        let caps: BTreeSet<String> = ["pointer".to_owned(), "input.inject".to_owned()].into();
+        store.update_capabilities(&phone, Some(&caps), Some(PowerLevel::Assist)).unwrap();
+        assert!(store.peer_has_cap(&phone, "pointer").unwrap());
+        assert!(!store.peer_has_cap(&phone, "input.gamepad").unwrap());
+        assert!(!store.peer_has_cap(&DeviceId([0x99; 32]), "pointer").unwrap());
+        assert_cache_matches(&store, &[phone, pc]);
+
+        store.record_seen(&phone, 500, &["192.168.1.20:42718".parse().unwrap()]).unwrap();
+        assert_eq!(store.get_peer(&phone).unwrap().unwrap().last_seen, Some(500));
+        assert_cache_matches(&store, &[phone, pc]);
+
+        let wake = PcWakeInfo { macs: vec!["aa:bb:cc:dd:ee:ff".into()], broadcasts: vec![] };
+        store.update_wake_info(&pc, Some(&wake)).unwrap();
+        assert_eq!(store.get_peer(&pc).unwrap().unwrap().wake_info, Some(wake));
+        assert_cache_matches(&store, &[phone, pc]);
+
+        // Pairing again replaces the record.
+        store.upsert_peer(&phone, &info("Paired again"), 900).unwrap();
+        assert_eq!(store.get_peer(&phone).unwrap().unwrap().paired_at, 900);
+        assert_cache_matches(&store, &[phone, pc]);
+    }
+
+    #[test]
+    fn a_re_paired_device_s_old_identity_is_not_paired_at_once() {
+        let store = Store::in_memory().unwrap();
+        let (old, new, other) = (DeviceId([0x41; 32]), DeviceId([0x42; 32]), DeviceId([0x43; 32]));
+        let install = |id: &str| DeviceInfo { install_id: Some(id.into()), ..info("Phone") };
+        let reinstalled = "0123456789abcdef0123456789abcdef";
+        store.upsert_peer(&old, &install(reinstalled), 100).unwrap();
+        store.upsert_peer(&other, &install("fedcba9876543210fedcba9876543210"), 110).unwrap();
+        assert!(store.is_paired(&old).unwrap(), "loads the cache with the old identity in it");
+
+        store.upsert_peer(&new, &install(reinstalled), 200).unwrap();
+        assert!(stored_peer(&store, &old).is_none(), "the upsert merged the old identity away");
+        assert!(!store.is_paired(&old).unwrap());
+        assert!(store.peer(&old).unwrap().is_none());
+        assert!(store.is_paired(&new).unwrap());
+        assert!(store.is_paired(&other).unwrap());
+        assert_cache_matches(&store, &[old, new, other]);
+    }
+
+    #[test]
+    fn an_unpaired_device_is_not_paired_at_once() {
+        let store = Store::in_memory().unwrap();
+        let (a, b) = (DeviceId([0x51; 32]), DeviceId([0x52; 32]));
+        store.upsert_peer(&a, &info("A"), 100).unwrap();
+        store.upsert_peer(&b, &info("B"), 110).unwrap();
+        assert!(store.is_paired(&a).unwrap() && store.is_paired(&b).unwrap());
+
+        assert!(store.remove_peer_with_queue(&a).unwrap().0);
+        assert!(!store.is_paired(&a).unwrap());
+        assert!(store.remove_peer(&b).unwrap());
+        assert!(!store.is_paired(&b).unwrap());
+        assert_cache_matches(&store, &[a, b]);
+
+        // And pairing it again brings it back.
+        store.upsert_peer(&a, &info("A"), 300).unwrap();
+        assert!(store.is_paired(&a).unwrap());
+    }
+
+    #[test]
+    fn a_failed_write_leaves_the_cached_peer_alone() {
+        let store = Store::in_memory().unwrap();
+        let id = DeviceId([0x61; 32]);
+        store.upsert_peer(&id, &info("Pixel"), 100).unwrap();
+        let before = store.get_peer(&id).unwrap().unwrap();
+        store
+            .with(|c| {
+                c.execute_batch(
+                    "CREATE TRIGGER no_update BEFORE UPDATE ON peers BEGIN SELECT RAISE(ABORT, 'no'); END;
+                     CREATE TRIGGER no_delete BEFORE DELETE ON peers BEGIN SELECT RAISE(ABORT, 'no'); END;",
+                )
+            })
+            .unwrap();
+
+        assert!(store.update_info(&id, &info("Renamed")).is_err());
+        assert!(store.update_capabilities(&id, Some(&["pointer".to_owned()].into()), None).is_err());
+        assert!(store.record_seen(&id, 500, &[]).is_err());
+        assert!(store.update_wake_info(&id, None).is_err());
+        assert!(store.remove_peer_with_queue(&id).is_err(), "the transaction rolls back");
+        assert_eq!(store.get_peer(&id).unwrap().unwrap(), before);
+        assert!(store.is_paired(&id).unwrap());
+        assert_cache_matches(&store, &[id]);
+    }
+
+    #[test]
+    fn another_store_on_the_same_file_reads_it_afresh() {
+        let dir = tempfile::tempdir().unwrap();
+        let id = DeviceId([0x71; 32]);
+        let first = Store::open(dir.path()).unwrap();
+        assert!(!first.is_paired(&id).unwrap());
+        first.upsert_peer(&id, &info("Pixel"), 100).unwrap();
+        first.update_info(&id, &info("Renamed")).unwrap();
+        assert_eq!(first.get_peer(&id).unwrap().unwrap().info.name, "Renamed");
+
+        let second = Store::open(dir.path()).unwrap();
+        assert_eq!(second.get_peer(&id).unwrap().unwrap().info.name, "Renamed");
+        assert_cache_matches(&second, &[id]);
     }
 
     #[test]

@@ -275,14 +275,14 @@ impl Shared {
     }
 
     pub(crate) fn is_desktop(&self, peer: &DeviceId) -> bool {
-        self.store.get_peer(peer).ok().flatten().is_some_and(|p| role_of(&p.info) == Some(Role::Desktop))
+        self.store.peer(peer).ok().flatten().is_some_and(|p| role_of(&p.info) == Some(Role::Desktop))
     }
 
     /// Whether `peer` shows this device's notifications: a PC does, and a
     /// phone or tablet that offers `notify.show`.
     pub(crate) fn shows_notifications(&self, peer: &DeviceId) -> bool {
         self.store
-            .get_peer(peer)
+            .peer(peer)
             .ok()
             .flatten()
             .is_some_and(|p| role_of(&p.info) == Some(Role::Desktop) || p.caps.contains(SHOW))

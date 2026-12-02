@@ -262,13 +262,7 @@ fn pointer_allowed(shared: &Shared, session: &Session) -> Result<()> {
     if !shared.is_desktop(&session.peer) && !shared.toggle_on(&session.peer, TOGGLE) {
         return Err(Error::Denied);
     }
-    let offers = shared
-        .store
-        .get_peer(&session.peer)
-        .ok()
-        .flatten()
-        .is_some_and(|record| record.caps.contains(mirror::POINTER));
-    if !offers {
+    if !shared.store.peer_has_cap(&session.peer, mirror::POINTER).unwrap_or(false) {
         return Err(Error::Unsupported);
     }
     Ok(())
@@ -1106,7 +1100,7 @@ fn skip_to_keyframe(batch: &mut Vec<(PacketKind, u64, Vec<u8>)>) {
 
 /// Whether this device advertises capability `cap`.
 fn peer_offers(shared: &Shared, peer: &DeviceId, cap: &str) -> bool {
-    shared.store.get_peer(peer).ok().flatten().is_some_and(|record| record.caps.contains(cap))
+    shared.store.peer_has_cap(peer, cap).unwrap_or(false)
 }
 
 /// Whether this device reports video packets as they arrive. Anything else
