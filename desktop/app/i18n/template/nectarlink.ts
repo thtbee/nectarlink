@@ -6694,36 +6694,6 @@ What it needs
         <comment>Side rail label; keep it short</comment>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <location filename="../../qml/MainWindow.qml" line="1074"/>
-        <source>Quit app</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../qml/MainWindow.qml" line="1075"/>
-        <source>Quit NectarLink and stop background services</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../qml/MainWindow.qml" line="1333"/>
-        <source>Quit NectarLink?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../qml/MainWindow.qml" line="1337"/>
-        <source>This closes the app and stops its background activity.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../qml/MainWindow.qml" line="1342"/>
-        <source>Cancel</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../qml/MainWindow.qml" line="1343"/>
-        <source>Quit</source>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
     <name>Media</name>

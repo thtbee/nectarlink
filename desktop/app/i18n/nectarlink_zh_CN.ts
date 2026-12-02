@@ -7059,36 +7059,6 @@ What it needs
         <comment>Side rail label; keep it short</comment>
         <translation>通知</translation>
     </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1074"/>
-        <source>Quit app</source>
-        <translation>退出应用</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1075"/>
-        <source>Quit NectarLink and stop background services</source>
-        <translation>退出 NectarLink 并停止后台服务</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1333"/>
-        <source>Quit NectarLink?</source>
-        <translation>要退出 NectarLink 吗？</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1337"/>
-        <source>This closes the app and stops its background activity.</source>
-        <translation>这将关闭应用并停止其后台活动。</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1342"/>
-        <source>Cancel</source>
-        <translation>取消</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1343"/>
-        <source>Quit</source>
-        <translation>退出</translation>
-    </message>
 </context>
 <context>
     <name>Media</name>

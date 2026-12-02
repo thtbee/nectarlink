@@ -7067,36 +7067,6 @@ Wymagania
         <comment>Side rail label; keep it short</comment>
         <translation>Powiadomienia</translation>
     </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1074"/>
-        <source>Quit app</source>
-        <translation>Zamknij aplikację</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1075"/>
-        <source>Quit NectarLink and stop background services</source>
-        <translation>Zamknij NectarLink i zatrzymaj usługi działające w tle</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1333"/>
-        <source>Quit NectarLink?</source>
-        <translation>Zamknąć NectarLink?</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1337"/>
-        <source>This closes the app and stops its background activity.</source>
-        <translation>Spowoduje to zamknięcie aplikacji i zatrzymanie jej działania w tle.</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1342"/>
-        <source>Cancel</source>
-        <translation>Anuluj</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1343"/>
-        <source>Quit</source>
-        <translation>Zamknij</translation>
-    </message>
 </context>
 <context>
     <name>Media</name>

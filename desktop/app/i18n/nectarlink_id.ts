@@ -6945,36 +6945,6 @@ Kebutuhannya
         <translation>%1 meminta untuk memutar semua yang diputar PC ini, termasuk panggilan, di perangkatnya.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1074"/>
-        <source>Quit app</source>
-        <translation>Keluar dari aplikasi</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1075"/>
-        <source>Quit NectarLink and stop background services</source>
-        <translation>Keluar dari NectarLink dan hentikan layanan latar belakang</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1333"/>
-        <source>Quit NectarLink?</source>
-        <translation>Keluar dari NectarLink?</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1337"/>
-        <source>This closes the app and stops its background activity.</source>
-        <translation>Tindakan ini menutup aplikasi dan menghentikan aktivitasnya di latar belakang.</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1342"/>
-        <source>Cancel</source>
-        <translation>Batal</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1343"/>
-        <source>Quit</source>
-        <translation>Keluar</translation>
-    </message>
-    <message>
         <location filename="../qml/MainWindow.qml" line="952"/>
         <source>Notifications</source>
         <translation>Notifikasi</translation>

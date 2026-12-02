@@ -7055,36 +7055,6 @@ Neler gerekir
         <comment>Side rail label; keep it short</comment>
         <translation>Bildirimler</translation>
     </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1074"/>
-        <source>Quit app</source>
-        <translation>Uygulamadan çık</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1075"/>
-        <source>Quit NectarLink and stop background services</source>
-        <translation>NectarLink uygulamasından çık ve arka plan hizmetlerini durdur</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1333"/>
-        <source>Quit NectarLink?</source>
-        <translation>NectarLink uygulamasından çıkılsın mı?</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1337"/>
-        <source>This closes the app and stops its background activity.</source>
-        <translation>Bu işlem uygulamayı kapatır ve arka plandaki etkinliğini durdurur.</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1342"/>
-        <source>Cancel</source>
-        <translation>İptal</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1343"/>
-        <source>Quit</source>
-        <translation>Çık</translation>
-    </message>
 </context>
 <context>
     <name>Media</name>

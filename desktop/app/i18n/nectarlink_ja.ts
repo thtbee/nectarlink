@@ -7023,36 +7023,6 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <comment>Side rail label; keep it short</comment>
         <translation>通知</translation>
     </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1074"/>
-        <source>Quit app</source>
-        <translation>アプリを終了</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1075"/>
-        <source>Quit NectarLink and stop background services</source>
-        <translation>NectarLink を終了してバックグラウンドサービスを停止</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1333"/>
-        <source>Quit NectarLink?</source>
-        <translation>NectarLink を終了しますか？</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1337"/>
-        <source>This closes the app and stops its background activity.</source>
-        <translation>アプリを閉じ、バックグラウンドでの動作を停止します。</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1342"/>
-        <source>Cancel</source>
-        <translation>キャンセル</translation>
-    </message>
-    <message>
-        <location filename="../qml/MainWindow.qml" line="1343"/>
-        <source>Quit</source>
-        <translation>終了</translation>
-    </message>
 </context>
 <context>
     <name>Media</name>
