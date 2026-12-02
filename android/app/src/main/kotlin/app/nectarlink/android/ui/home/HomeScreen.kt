@@ -71,6 +71,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.produceState
@@ -3499,9 +3500,13 @@ private fun TimelineDialog(
     var deviceFilter by remember { mutableStateOf<String?>(null) }
     var pagedEntries by remember { mutableStateOf<List<TimelineEntry>>(state.timeline) }
     var hasMore by remember { mutableStateOf(state.timelineHasMore) }
+    var loadingMore by remember { mutableStateOf(false) }
+    // Bumped whenever the list starts over, so a page asked for before that is dropped.
+    var listGeneration by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(state.timeline, search, kindFilter, deviceFilter) {
+        listGeneration++
         val trimmed = search.trim().takeIf { it.isNotEmpty() }
         if (trimmed == null && kindFilter == null && deviceFilter == null) {
             pagedEntries = state.timeline
@@ -3635,13 +3640,23 @@ private fun TimelineDialog(
                             if (hasMore) {
                                 item(key = "load_more") {
                                     OutlinedButton(
+                                        // A second tap while a page loads would add that page twice:
+                                        // a repeated key in this list crashes the app (#907, #918).
+                                        enabled = !loadingMore,
                                         onClick = {
+                                            val shown = pagedEntries
+                                            val generation = listGeneration
+                                            loadingMore = true
                                             scope.launch {
-                                                val trimmed = search.trim().takeIf { it.isNotEmpty() }
-                                                val next = queryPage(kindFilter, deviceFilter, trimmed, pagedEntries.size.toUInt())
-                                                if (next != null) {
-                                                    pagedEntries = pagedEntries + next.items
-                                                    hasMore = next.hasMore
+                                                try {
+                                                    val trimmed = search.trim().takeIf { it.isNotEmpty() }
+                                                    val next = queryPage(kindFilter, deviceFilter, trimmed, shown.size.toUInt())
+                                                    if (next != null && generation == listGeneration) {
+                                                        pagedEntries = appendTimelinePage(shown, next.items)
+                                                        hasMore = next.hasMore
+                                                    }
+                                                } finally {
+                                                    loadingMore = false
                                                 }
                                             }
                                         },
@@ -3843,9 +3858,21 @@ private fun TimelineRow(
     }
 }
 
+/** A PC file or folder's key in the files list. */
+private fun RemoteStorageEntry.listKey(): String = path.ifEmpty { name }
+
 /** What a timeline entry shows as its title: a note's text, which it keeps in `detail` (#698). */
 internal fun timelineTitle(entry: TimelineEntry): String =
     if (entry.kind == TimelineKind.MESSAGE) entry.detail else entry.title
+
+/**
+ * [page] after [shown], each entry once: paging by offset repeats a row when
+ * the timeline changed between pages, and the list's keys must be unique.
+ */
+internal fun appendTimelinePage(shown: List<TimelineEntry>, page: List<TimelineEntry>): List<TimelineEntry> {
+    val ids = shown.mapTo(HashSet()) { it.id }
+    return shown + page.filter { ids.add(it.id) }
+}
 
 private fun timelineDayLabels(
     entries: List<TimelineEntry>,
@@ -3922,7 +3949,8 @@ private fun PcFilesSheet(
         loading = true
         onListFiles(currentPath) { folder ->
             problem = folder.problem
-            entries = folder.entries.sortedWith(
+            // The list's keys come from the PC, and a repeated key crashes the app.
+            entries = folder.entries.distinctBy { it.listKey() }.sortedWith(
                 compareBy<RemoteStorageEntry> { !it.isDirectoryEntry() }
                     .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
             )
@@ -4081,7 +4109,7 @@ private fun PcFilesSheet(
                             .heightIn(max = 420.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        items(entries, key = { it.path.ifEmpty { it.name } }) { entry ->
+                        items(entries, key = { it.listKey() }) { entry ->
                             val isDir = entry.isDirectoryEntry()
                             val resolvedPath = entry.path.ifEmpty {
                                 if (currentPath.isEmpty()) entry.name else "$currentPath/${entry.name}"
