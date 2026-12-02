@@ -78,31 +78,55 @@ fn decide_delivery_action(
     target: Option<(isize, &str)>,
     target_still_alive: bool,
 ) -> DeliveryDecision {
-    let (item_cap, item_lower) = match mode {
-        CameraCaptureMode::Photo => ("Photo", "photo"),
-        CameraCaptureMode::Scan => ("Scanned document", "scanned document"),
-    };
+    // Whole sentences for each kind of picture, so a language can order the
+    // words its own way.
+    let scan = matches!(mode, CameraCaptureMode::Scan);
     if let Some((hwnd, raw_title)) = target
         && hwnd != 0
     {
         let trimmed = raw_title.trim();
-        let target_name =
-            if trimmed.is_empty() { "your previous window".to_owned() } else { trimmed.to_owned() };
-        if target_still_alive {
-            return DeliveryDecision::AutoPaste {
-                hwnd,
-                toast: format!("{item_cap} from {device_name} pasted into {target_name}"),
-            };
-        }
-        return DeliveryDecision::PromptMissingTarget {
-            title: format!("{item_cap} ready on clipboard"),
-            body: format!(
-                "“{target_name}” is no longer open, so NectarLink didn’t paste automatically. Switch to the window where you want your {item_lower} from {device_name} and click Paste into active window, or press Ctrl+V anywhere."
-            ),
-            target_name,
+        let target_name = if trimmed.is_empty() {
+            tr!("ContinuityCamera", "your previous window")
+        } else {
+            trimmed.to_owned()
         };
+        if target_still_alive {
+            let toast = if scan {
+                tr!("ContinuityCamera", "Scanned document from %1 pasted into %2", device_name, target_name)
+            } else {
+                tr!("ContinuityCamera", "Photo from %1 pasted into %2", device_name, target_name)
+            };
+            return DeliveryDecision::AutoPaste { hwnd, toast };
+        }
+        let (title, body) = if scan {
+            (
+                tr!("ContinuityCamera", "Scanned document ready on clipboard"),
+                tr!(
+                    "ContinuityCamera",
+                    "“%1” is no longer open, so NectarLink didn’t paste automatically. Switch to the window where you want your scanned document from %2 and click Paste into active window, or press Ctrl+V anywhere.",
+                    target_name,
+                    device_name
+                ),
+            )
+        } else {
+            (
+                tr!("ContinuityCamera", "Photo ready on clipboard"),
+                tr!(
+                    "ContinuityCamera",
+                    "“%1” is no longer open, so NectarLink didn’t paste automatically. Switch to the window where you want your photo from %2 and click Paste into active window, or press Ctrl+V anywhere.",
+                    target_name,
+                    device_name
+                ),
+            )
+        };
+        return DeliveryDecision::PromptMissingTarget { title, body, target_name };
     }
-    DeliveryDecision::ClipboardOnly { toast: format!("{item_cap} from {device_name} copied to clipboard") }
+    let toast = if scan {
+        tr!("ContinuityCamera", "Scanned document from %1 copied to clipboard", device_name)
+    } else {
+        tr!("ContinuityCamera", "Photo from %1 copied to clipboard", device_name)
+    };
+    DeliveryDecision::ClipboardOnly { toast }
 }
 
 fn next_request_id() -> String {
@@ -240,8 +264,10 @@ pub fn start_for_index(preferred_index: usize, mode_raw: &str) {
                             "Allow Photos access for %1 in Settings first.",
                             device_name
                         ),
-                        Error::Unsupported => format!("{device_name} doesn’t support Continuity Camera yet."),
-                        Error::Offline => format!("{device_name} is not connected."),
+                        Error::Unsupported => {
+                            tr!("ContinuityCamera", "%1 doesn’t support Continuity Camera yet.", device_name)
+                        }
+                        Error::Offline => tr!("ContinuityCamera", "%1 is not connected.", device_name),
                         other => {
                             tr!("ContinuityCamera", "Couldn’t open camera on %1: %2", device_name, other)
                         }
@@ -279,8 +305,11 @@ pub fn confirm_paste() {
 
     if let Some((hwnd, title)) = crate::win::tray::snapshot_target_window() {
         spawn_focus_and_paste(hwnd);
-        let label = if title.is_empty() { "active window".to_owned() } else { title };
-        crate::bridge::app::show_message(tr!("ContinuityCamera", "Pasted into %1", label));
+        crate::bridge::app::show_message(if title.is_empty() {
+            tr!("ContinuityCamera", "Pasted into the active window")
+        } else {
+            tr!("ContinuityCamera", "Pasted into %1", title)
+        });
     } else {
         crate::bridge::app::show_message(tr!(
             "ContinuityCamera",

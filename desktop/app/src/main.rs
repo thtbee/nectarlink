@@ -888,10 +888,8 @@ fn main() -> ExitCode {
     // phone storage is unmounted instead of left behind.
     #[cfg(target_os = "linux")]
     win::quit_on_signals(bridge::app::request_quit);
-    // Both take a moment and nothing waits for them: the Jump List is the
-    // shell's, and the window icon is only needed once Qt is up.
-    let jump_list_data_dir = options.data_dir.clone();
-    std::thread::spawn(move || win::jumplist::register(jump_list_data_dir.as_deref()));
+    // Takes a moment and nothing waits for it: the window icon is only
+    // needed once Qt is up.
     let icons = std::thread::spawn(app_icons);
     // Before the core looks for adb: one downloaded for phones on a cable is used too.
     phone_install::init(&data_dir);
@@ -1069,6 +1067,10 @@ fn main() -> ExitCode {
     }
     // Before any QML loads, so every string is right on the first pass.
     i18n::install(&settings.language);
+    // In the app's language, so after it's installed. It takes a moment and
+    // nothing waits for it: the Jump List is the shell's.
+    let jump_list_data_dir = options.data_dir.clone();
+    std::thread::spawn(move || win::jumplist::register(jump_list_data_dir.as_deref()));
     bridge::native::ffi::keep_running_without_windows();
     // Text falls back to system fonts if these are missing, so it's not fatal.
     let fonts = bridge::native::ffi::load_bundled_fonts();

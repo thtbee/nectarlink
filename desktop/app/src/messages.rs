@@ -1868,23 +1868,29 @@ pub fn clear_attachment() {
 }
 
 /// Why a text wasn't sent, for the page.
-pub fn send_problem(error: &Error) -> &'static str {
+pub fn send_problem(error: &Error) -> String {
     match error {
-        Error::Denied => "Messages are turned off for this phone.",
-        Error::Unsupported => {
+        Error::Denied => tr!("Messages", "Messages are turned off for this phone."),
+        Error::Unsupported => tr!(
+            "Messages",
             "The phone doesn't send texts for this PC. Allow it in the NectarLink app on the phone."
+        ),
+        Error::Offline | Error::NotPaired | Error::Timeout => tr!("Messages", "The phone isn't connected."),
+        Error::TooLarge => {
+            tr!("Messages", "That attachment or message is too large (MMS supports up to 900 KB).")
         }
-        Error::Offline | Error::NotPaired | Error::Timeout => "The phone isn't connected.",
-        Error::TooLarge => "That attachment or message is too large (MMS supports up to 900 KB).",
-        _ => "The phone couldn't send it.",
+        _ => tr!("Messages", "The phone couldn't send it."),
     }
 }
 
-fn chat_reply_problem(error: &Error) -> &'static str {
+fn chat_reply_problem(error: &Error) -> String {
     match error {
-        Error::Denied => "Notifications are turned off for this phone.",
-        Error::Offline | Error::NotPaired | Error::Timeout => "The phone isn't connected.",
-        _ => "Couldn't send that reply. The notification may have been dismissed on your phone.",
+        Error::Denied => tr!("Messages", "Notifications are turned off for this phone."),
+        Error::Offline | Error::NotPaired | Error::Timeout => tr!("Messages", "The phone isn't connected."),
+        _ => tr!(
+            "Messages",
+            "Couldn't send that reply. The notification may have been dismissed on your phone."
+        ),
     }
 }
 

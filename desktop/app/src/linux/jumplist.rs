@@ -10,19 +10,40 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::i18n::tr;
+
 /// The command-line flag Jump List tasks pass back to NectarLink.
 pub const ARG: &str = "--task";
 
-/// Jump-list tasks exposed on the launcher / dock right-click menu.
+/// Jump-list tasks exposed on the launcher / dock right-click menu, in the
+/// app's language when the launcher file is written (at start).
 /// Kept in parity with the Windows Jump List (`win/jumplist.rs`) and
 /// `bridge::app::NectarLinkApp::dispatch_jump_task`.
-pub const TASKS: &[(&str, &str, &str)] = &[
-    ("send-files", "Send files to phone", "Open the file picker to send files to your phone"),
-    ("send-clipboard", "Send clipboard to phone", "Send what's currently copied on this PC to your phone"),
-    ("find-phone", "Find my phone", "Make your paired phone ring"),
-    ("take-photo", "Take photo with phone", "Capture a photo with your phone camera and paste it here"),
-    ("open-timeline", "Open Timeline", "Open the chronological activity feed in NectarLink"),
-];
+pub fn tasks() -> [(&'static str, String, String); 5] {
+    [
+        (
+            "send-files",
+            tr!("JumpList", "Send files to phone"),
+            tr!("JumpList", "Open the file picker to send files to your phone"),
+        ),
+        (
+            "send-clipboard",
+            tr!("JumpList", "Send clipboard to phone"),
+            tr!("JumpList", "Send what's currently copied on this PC to your phone"),
+        ),
+        ("find-phone", tr!("JumpList", "Find my phone"), tr!("JumpList", "Make your paired phone ring")),
+        (
+            "take-photo",
+            tr!("JumpList", "Take photo with phone"),
+            tr!("JumpList", "Capture a photo with your phone camera and paste it here"),
+        ),
+        (
+            "open-timeline",
+            tr!("JumpList", "Open Timeline"),
+            tr!("JumpList", "Open the chronological activity feed in NectarLink"),
+        ),
+    ]
+}
 
 fn applications_dir() -> Option<PathBuf> {
     let base = dirs::data_local_dir().filter(|p| p.is_absolute())?;
@@ -70,7 +91,8 @@ pub fn build_desktop_file(exe: &Path, icon_path: &Path, custom_data_dir: Option<
     let icon_str: String =
         icon_path.to_string_lossy().chars().filter(|&c| c != '\n' && c != '\r' && !c.is_control()).collect();
 
-    let actions_list: Vec<&str> = TASKS.iter().map(|(id, _, _)| *id).collect();
+    let tasks = tasks();
+    let actions_list: Vec<&str> = tasks.iter().map(|(id, _, _)| *id).collect();
     let mut content = format!(
         "[Desktop Entry]\n\
          Type=Application\n\
@@ -88,7 +110,9 @@ pub fn build_desktop_file(exe: &Path, icon_path: &Path, custom_data_dir: Option<
         actions_list.join(";")
     );
 
-    for &(action, title, _comment) in TASKS {
+    for (action, title, _comment) in &tasks {
+        // A title is one line of a key file.
+        let title: String = title.chars().filter(|c| !c.is_control()).collect();
         let args = build_task_arguments(action, custom_data_dir);
         content.push_str(&format!(
             "\n[Desktop Action {action}]\n\
@@ -172,10 +196,10 @@ mod tests {
 
     #[test]
     fn all_defined_tasks_have_non_empty_metadata() {
-        assert_eq!(TASKS.len(), 5);
-        let ids: Vec<&str> = TASKS.iter().map(|(id, _, _)| *id).collect();
+        let tasks = tasks();
+        let ids: Vec<&str> = tasks.iter().map(|(id, _, _)| *id).collect();
         assert_eq!(ids, vec!["send-files", "send-clipboard", "find-phone", "take-photo", "open-timeline"]);
-        for &(action, title, tip) in TASKS {
+        for (action, title, tip) in &tasks {
             assert!(!action.is_empty());
             assert!(!title.is_empty());
             assert!(!tip.is_empty());
@@ -200,7 +224,7 @@ mod tests {
         assert!(text.contains("Actions=send-files;send-clipboard;find-phone;take-photo;open-timeline;"));
         assert!(text.contains(&format!("Icon={}", icon.display())));
 
-        for &(action, title, _) in TASKS {
+        for (action, title, _) in tasks() {
             assert!(text.contains(&format!("[Desktop Action {action}]")), "missing section for {action}");
             assert!(text.contains(&format!("Name={title}")), "missing title for {action}");
             assert!(

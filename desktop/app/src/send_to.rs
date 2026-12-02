@@ -257,7 +257,10 @@ fn share(files: Vec<PathBuf>, url: Option<String>, text: Option<String>) {
             request_activation();
         }
         let Some((device_id, device_name)) = target else {
-            failed("No phone paired", "Pair your phone in NectarLink to share with it.");
+            failed(
+                &tr!("SendTo", "No phone paired"),
+                &tr!("SendTo", "Pair your phone in NectarLink to share with it."),
+            );
             return;
         };
         if !files.is_empty() {
@@ -369,7 +372,10 @@ fn send(device: String, paths: Vec<PathBuf>) {
             .ok()
             .and_then(|id| core_host::host().hub.read(|s| s.name_of(&id)).map(|name| (id, name)));
         let Some((id, name)) = name else {
-            return failed("Couldn't send", "That device isn't paired with this PC anymore.");
+            return failed(
+                &tr!("SendTo", "Couldn't send"),
+                &tr!("SendTo", "That device isn't paired with this PC anymore."),
+            );
         };
         let outgoing =
             match tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths)).await {
@@ -377,17 +383,20 @@ fn send(device: String, paths: Vec<PathBuf>) {
                 Ok(Ok(_)) => {
                     return failed(
                         &tr!("SendTo", "Couldn't send to %1", name),
-                        "There's nothing to send in there.",
+                        &tr!("SendTo", "There's nothing to send in there."),
                     );
                 }
                 Ok(Err(Error::TooLarge)) => {
                     return failed(
                         &tr!("SendTo", "Couldn't send to %1", name),
-                        "That's too many files to send at once.",
+                        &tr!("SendTo", "That's too many files to send at once."),
                     );
                 }
                 Ok(Err(_)) | Err(_) => {
-                    return failed(&tr!("SendTo", "Couldn't send to %1", name), "Those files can't be read.");
+                    return failed(
+                        &tr!("SendTo", "Couldn't send to %1", name),
+                        &tr!("SendTo", "Those files can't be read."),
+                    );
                 }
             };
         match node.send_files(id, outgoing).await {
@@ -493,7 +502,7 @@ fn update(map: &mut HashMap<String, Tracked>, transfer: &Transfer) {
                     _ => tr!("SendTo", "Sending to %1…", device),
                 },
                 value: (transfer.total > 0).then(|| transfer.done as f64 / transfer.total as f64),
-                label: format!("{} of {}", size(transfer.done), size(transfer.total)),
+                label: tr!("SendTo", "%1 of %2", size(transfer.done), size(transfer.total)),
             };
             match &tracked.shown {
                 None => toast::show(Toast {

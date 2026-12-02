@@ -481,7 +481,11 @@ pub fn set_stay_awake(window: Window, on: bool) {
     });
     set_notice(
         window,
-        if on { "Keeping phone awake while mirroring" } else { "Phone sleep timeout restored" },
+        if on {
+            tr!("Mirror", "Keeping phone awake while mirroring")
+        } else {
+            tr!("Mirror", "Phone sleep timeout restored")
+        },
     );
     core_host::host().hub.changed(Changes::MIRROR);
     let Some(node) = core_host::node() else { return };
@@ -504,7 +508,14 @@ pub fn set_screen_off(window: Window, on: bool) {
         s.stay_awake.contains(&window.device)
     });
     remember_screen_off(window.device, on);
-    set_notice(window, if on { "Phone screen turned off" } else { "Phone screen turned back on" });
+    set_notice(
+        window,
+        if on {
+            tr!("Mirror", "Phone screen turned off")
+        } else {
+            tr!("Mirror", "Phone screen turned back on")
+        },
+    );
     core_host::host().hub.changed(Changes::MIRROR);
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
@@ -654,7 +665,7 @@ fn latest_bitmap(window: &Window) -> Option<Bitmap> {
 /// Copies the current mirror frame for `window` to the PC clipboard as PNG.
 pub fn screenshot_clipboard(window: Window) {
     let Some(bitmap) = latest_bitmap(&window) else {
-        set_notice(window, "Wait for the screen to appear first");
+        set_notice(window, tr!("Mirror", "Wait for the screen to appear first"));
         show_message(tr!("Mirror", "Wait for the screen to appear first."));
         return;
     };
@@ -663,12 +674,12 @@ pub fn screenshot_clipboard(window: Window) {
         .and_then(|png| crate::win::clipboard::write_image("image/png", &png));
     match copied {
         Ok(()) => {
-            set_notice(window, "Screenshot copied to clipboard");
+            set_notice(window, tr!("Mirror", "Screenshot copied to clipboard"));
             show_message(tr!("Mirror", "Screenshot copied to clipboard."));
         }
         Err(e) => {
             tracing::warn!(error = %e, "can't copy mirror screenshot");
-            set_notice(window, "Couldn't copy screenshot");
+            set_notice(window, tr!("Mirror", "Couldn't copy screenshot"));
             show_message(tr!("Mirror", "The screenshot couldn't be copied to the clipboard."));
         }
     }
@@ -677,7 +688,7 @@ pub fn screenshot_clipboard(window: Window) {
 /// Saves the current mirror frame for `window` to `Downloads\Nectarlink` as a PNG file.
 pub fn screenshot_file(window: Window) {
     let Some(bitmap) = latest_bitmap(&window) else {
-        set_notice(window, "Wait for the screen to appear first");
+        set_notice(window, tr!("Mirror", "Wait for the screen to appear first"));
         show_message(tr!("Mirror", "Wait for the screen to appear first."));
         return;
     };
@@ -685,7 +696,7 @@ pub fn screenshot_file(window: Window) {
         Ok(png) => png,
         Err(e) => {
             tracing::warn!(error = %e, "can't encode mirror screenshot");
-            set_notice(window, "Couldn't save screenshot");
+            set_notice(window, tr!("Mirror", "Couldn't save screenshot"));
             show_message(tr!("Mirror", "The screenshot couldn't be saved."));
             return;
         }
@@ -696,14 +707,14 @@ pub fn screenshot_file(window: Window) {
     if let Err(e) = std::fs::create_dir_all(&dir) {
         let subdir = if cfg!(windows) { "Downloads\\Nectarlink" } else { "Downloads/Nectarlink" };
         tracing::warn!(error = %e, path = %subdir, "can't create the folder");
-        set_notice(window, "Couldn't save screenshot");
+        set_notice(window, tr!("Mirror", "Couldn't save screenshot"));
         show_message(tr!("Mirror", "The screenshot couldn't be saved."));
         return;
     }
     let path = crate::photos::free_path(&dir, &base_name);
     if let Err(e) = std::fs::write(&path, &png) {
         tracing::warn!(error = %e, "can't write mirror screenshot");
-        set_notice(window, "Couldn't save screenshot");
+        set_notice(window, tr!("Mirror", "Couldn't save screenshot"));
         show_message(tr!("Mirror", "The screenshot couldn't be saved."));
         return;
     }
@@ -784,7 +795,7 @@ pub fn toggle_recording(window: Window) {
         return;
     }
     if !matches!(phase(&window), Some(Phase::Showing)) {
-        set_notice(window, "Wait for the screen to appear first");
+        set_notice(window, tr!("Mirror", "Wait for the screen to appear first"));
         show_message(tr!("Mirror", "Wait for the screen to appear first."));
         return;
     }
@@ -794,7 +805,7 @@ pub fn toggle_recording(window: Window) {
     if let Err(e) = std::fs::create_dir_all(&dir) {
         let subdir = if cfg!(windows) { "Downloads\\Nectarlink" } else { "Downloads/Nectarlink" };
         tracing::warn!(error = %e, path = %subdir, "can't create the folder");
-        set_notice(window, "Couldn't start recording");
+        set_notice(window, tr!("Mirror", "Couldn't start recording"));
         show_message(tr!("Mirror", "Couldn't start recording."));
         return;
     }
@@ -827,7 +838,7 @@ pub fn toggle_recording(window: Window) {
     let codec = codec_of(&window);
     if !can_record(codec) {
         tracing::info!(?codec, "this stream's codec can't be recorded here");
-        set_notice(window, "Couldn't start recording");
+        set_notice(window, tr!("Mirror", "Couldn't start recording"));
         show_message(tr!("Mirror", "Couldn't start recording."));
         return;
     }
@@ -847,7 +858,7 @@ pub fn toggle_recording(window: Window) {
         ACTIVE_RECORDERS.store(map.len(), Ordering::Release);
     }
 
-    set_notice(window, "Recording started");
+    set_notice(window, tr!("Mirror", "Recording started"));
     core_host::host().hub.changed(Changes::MIRROR);
     if let Some(node) = core_host::node() {
         core_host::spawn(async move { node.mirror_keyframe(window.device, window.session).await });
@@ -1758,7 +1769,10 @@ pub fn on_event(event: &NodeEvent) {
                 tracing::warn!("the phone couldn't mirror at this quality; asking for Balanced");
                 let (stay_awake, screen_off) = state(|s| power(s, device));
                 set_phase(window, Phase::Asking);
-                set_notice(window, "This phone can't mirror at that quality, so it's using Balanced");
+                set_notice(
+                    window,
+                    tr!("Mirror", "This phone can't mirror at that quality, so it's using Balanced"),
+                );
                 let relayed = on_relay(device);
                 request(window, MirrorStart { stay_awake, screen_off, ..with_frame_rate(OPTIONS, relayed) });
                 return;
@@ -2115,7 +2129,10 @@ pub fn drop_files(window: Window, urls: &QStringList) -> bool {
 /// Requests remote input control from the phone for `key` and shows a guidance banner.
 pub fn request_control(key: &str) {
     let Some(window) = Window::parse(key) else { return };
-    set_notice(window, "On your phone, tap Allow / turn on Control from your PC in NectarLink");
+    set_notice(
+        window,
+        tr!("Mirror", "On your phone, tap Allow / turn on Control from your PC in NectarLink"),
+    );
     input(
         window,
         nectarlink_core::MirrorInput::Touch { action: nectarlink_core::TouchAction::Up, x: 0.5, y: 0.5 },
