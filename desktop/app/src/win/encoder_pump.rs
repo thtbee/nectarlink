@@ -35,6 +35,16 @@ pub const START_STARVED: Duration = Duration::from_millis(1500);
 /// without giving anything back, or hold every frame there is, before it's
 /// rebuilt.
 pub const RUNNING_STALL: Duration = Duration::from_secs(2);
+/// Once it works: how long it may take frames and give back only empty
+/// outputs. A working one sends a keyframe at least every 2 s.
+pub const RUNNING_EMPTY: Duration = Duration::from_secs(10);
+/// How long after its first output the stream's first keyframe may take,
+/// and after a change of the stream's parameters, the next one. Frames
+/// before it are dropped, as the phone can't start from them.
+pub const KEYFRAME_WAIT: Duration = Duration::from_secs(3);
+/// How often a keyframe is asked for again while one is awaited: an
+/// encoder may accept the request and then not act on it.
+pub const KEYFRAME_ASK_AGAIN: Duration = Duration::from_millis(500);
 
 /// An event from the encoder that the pump acts on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,6 +69,10 @@ pub enum Stage {
     Event,
     /// It held every frame it was given, so none could go in.
     FramesHeld,
+    /// It gave frames, but no keyframe for the stream to start from.
+    KeyframeWait,
+    /// It asked for frames and refused each one (`MF_E_NOTACCEPTING`).
+    InputRefused,
 }
 
 impl Stage {
@@ -71,6 +85,8 @@ impl Stage {
             Stage::StreamChange => "stream_change",
             Stage::Event => "event_error",
             Stage::FramesHeld => "frames_held",
+            Stage::KeyframeWait => "keyframe_wait",
+            Stage::InputRefused => "input_refused",
         }
     }
 }
@@ -105,6 +121,19 @@ pub struct Pump {
     starved_since: Option<Instant>,
     /// Since when no frame could be made: the encoder held every texture.
     held_since: Option<Instant>,
+    /// Since when every frame it asked for was refused. Only a frame it
+    /// takes clears this: each new request doesn't.
+    refused_since: Option<Instant>,
+    /// The last output with something in it, and the frames since.
+    last_real_output: Option<Instant>,
+    inputs_since_real: u32,
+    /// A keyframe went out since the start or the stream's last change.
+    keyframe_out: bool,
+    /// Since when one has been awaited: from the first output after the
+    /// start or the change.
+    keyframe_wait: Option<Instant>,
+    /// When a keyframe was last asked for, while one is awaited.
+    keyframe_asked: Option<Instant>,
 }
 
 impl Pump {
@@ -147,6 +176,7 @@ impl Pump {
     /// still stand.
     pub fn input_refused(&mut self, now: Instant) {
         self.starved_since.get_or_insert(now);
+        self.refused_since.get_or_insert(now);
         self.counts.skipped += 1;
     }
 
@@ -158,10 +188,12 @@ impl Pump {
 
     /// A frame went in at `now`.
     pub fn fed(&mut self, now: Instant) {
+        self.refused_since = None;
         self.counts.inputs += 1;
         self.first_input.get_or_insert(now);
         self.progress.get_or_insert(now);
         self.inputs_since_output += 1;
+        self.inputs_since_real += 1;
     }
 
     /// Whether `ProcessOutput` may be called now. Uses up an output event.
@@ -180,6 +212,41 @@ impl Pump {
         self.first_output.get_or_insert(now);
         self.progress = Some(now);
         self.inputs_since_output = 0;
+        self.last_real_output = Some(now);
+        self.inputs_since_real = 0;
+        if !self.keyframe_out {
+            self.keyframe_wait.get_or_insert(now);
+        }
+    }
+
+    /// Whether the stream has its keyframe: frames before it are dropped.
+    pub fn keyframe_out(&self) -> bool {
+        self.keyframe_out
+    }
+
+    /// A keyframe went out.
+    pub fn keyframe_sent(&mut self) {
+        self.keyframe_out = true;
+        self.keyframe_wait = None;
+        self.keyframe_asked = None;
+    }
+
+    /// The stream's parameters changed: frames wait for a keyframe again.
+    pub fn stream_restarted(&mut self) {
+        self.keyframe_out = false;
+        self.keyframe_wait = None;
+    }
+
+    /// Whether to ask for a keyframe at `now`: one is awaited and it wasn't
+    /// asked for in the last [`KEYFRAME_ASK_AGAIN`].
+    pub fn keyframe_due(&self, now: Instant) -> bool {
+        !self.keyframe_out
+            && self.keyframe_asked.is_none_or(|at| now.saturating_duration_since(at) >= KEYFRAME_ASK_AGAIN)
+    }
+
+    /// A keyframe was asked for at `now`.
+    pub fn keyframe_asked(&mut self, now: Instant) {
+        self.keyframe_asked = Some(now);
     }
 
     /// An output came out with nothing in it at `now`: the encoder is
@@ -219,6 +286,9 @@ impl Pump {
         if self.held_since.is_some_and(|since| now.saturating_duration_since(since) >= starved_limit) {
             return Err(Stage::FramesHeld);
         }
+        if self.refused_since.is_some_and(|since| now.saturating_duration_since(since) >= output_limit) {
+            return Err(Stage::InputRefused);
+        }
         if !self.started()
             && self.counts.inputs >= START_GIVE_UP_INPUTS
             && self.first_input.is_some_and(|since| now.saturating_duration_since(since) >= START_GIVE_UP)
@@ -229,6 +299,16 @@ impl Pump {
             && self.progress.is_some_and(|since| now.saturating_duration_since(since) >= output_limit)
         {
             return Err(Stage::OutputWait);
+        }
+        if self.inputs_since_real >= START_INPUTS
+            && self
+                .last_real_output
+                .is_some_and(|since| now.saturating_duration_since(since) >= RUNNING_EMPTY)
+        {
+            return Err(Stage::OutputWait);
+        }
+        if self.keyframe_wait.is_some_and(|since| now.saturating_duration_since(since) >= KEYFRAME_WAIT) {
+            return Err(Stage::KeyframeWait);
         }
         Ok(())
     }
@@ -258,6 +338,8 @@ mod tests {
         allowed_inputs: u32,
         allowed_outputs: u32,
         violations: u32,
+        /// Its outputs are keyframes.
+        keyframes: bool,
     }
 
     impl Script {
@@ -269,6 +351,7 @@ mod tests {
                 allowed_inputs: 0,
                 allowed_outputs: 0,
                 violations: 0,
+                keyframes: true,
             }
         }
 
@@ -320,6 +403,9 @@ mod tests {
                     continue;
                 }
                 self.pump.output(self.at());
+                if self.keyframes {
+                    self.pump.keyframe_sent();
+                }
                 produced += 1;
             }
             produced
@@ -434,6 +520,162 @@ mod tests {
         assert_eq!(stage, Stage::OutputWait);
         assert!(frame as u128 * 33 >= START_GIVE_UP.as_millis() - 33, "given up after {frame} frames");
         assert_eq!(s.pump.counts().empty_outputs, frame + 1);
+    }
+
+    #[test]
+    fn an_encoder_giving_only_empty_outputs_once_running_is_rebuilt() {
+        let mut s = Script::new();
+        let mut change = false;
+        s.need_input();
+        assert!(s.frame());
+        s.have_output();
+        assert_eq!(s.serve(&mut change), 1);
+        s.pump.keyframe_sent();
+        let mut given_up = None;
+        for frame in 0..600u32 {
+            s.need_input();
+            assert!(s.frame());
+            s.have_output();
+            while s.pump.take_output() {
+                s.allowed_outputs -= 1;
+                s.pump.empty_output(s.at());
+            }
+            s.advance(33 * MS);
+            if let Err(stage) = s.pump.check(s.at()) {
+                given_up = Some((frame, stage));
+                break;
+            }
+        }
+        let (frame, stage) = given_up.expect("only empty outputs, once running, isn't working");
+        assert_eq!(stage, Stage::OutputWait);
+        let after = Duration::from_millis(33 * (u64::from(frame) + 1));
+        assert!(after >= RUNNING_EMPTY && after < RUNNING_EMPTY + 100 * MS, "{after:?}");
+    }
+
+    #[test]
+    fn a_keyframe_every_two_seconds_with_empty_outputs_between_is_working() {
+        let mut s = Script::new();
+        s.pump.keyframe_sent();
+        for frame in 0..900u32 {
+            s.need_input();
+            assert!(s.frame());
+            s.have_output();
+            while s.pump.take_output() {
+                s.allowed_outputs -= 1;
+                if frame % 60 == 0 {
+                    s.pump.output(s.at());
+                } else {
+                    s.pump.empty_output(s.at());
+                }
+            }
+            s.advance(33 * MS);
+            assert_eq!(s.pump.check(s.at()), Ok(()), "frame {frame}");
+        }
+    }
+
+    #[test]
+    fn the_first_keyframe_is_asked_for_again_and_then_given_up_on() {
+        let mut s = Script::new();
+        s.keyframes = false;
+        let mut change = false;
+        let mut asked = 0;
+        let mut given_up = None;
+        for frame in 0..200u32 {
+            s.need_input();
+            assert!(s.frame());
+            s.have_output();
+            // Frames come out, but none is a keyframe.
+            assert_eq!(s.serve(&mut change), 1);
+            if s.pump.keyframe_due(s.at()) {
+                s.pump.keyframe_asked(s.at());
+                asked += 1;
+            }
+            s.advance(33 * MS);
+            if let Err(stage) = s.pump.check(s.at()) {
+                given_up = Some((frame, stage));
+                break;
+            }
+        }
+        let (frame, stage) = given_up.expect("no keyframe ever");
+        assert_eq!(stage, Stage::KeyframeWait);
+        let after = Duration::from_millis(33 * u64::from(frame));
+        assert!(after >= KEYFRAME_WAIT - 33 * MS && after < KEYFRAME_WAIT + 100 * MS, "{after:?}");
+        assert_eq!(asked, 6, "every 500 ms over 3 s");
+        assert!(s.pump.started(), "it started: not a failure to remember");
+    }
+
+    #[test]
+    fn a_change_of_the_stream_waits_for_a_keyframe_again() {
+        let mut s = Script::new();
+        s.keyframes = false;
+        let mut change = false;
+        s.need_input();
+        assert!(s.frame());
+        s.have_output();
+        assert_eq!(s.serve(&mut change), 1);
+        assert!(s.pump.keyframe_due(s.at()));
+        s.pump.keyframe_sent();
+        assert!(s.pump.keyframe_out() && !s.pump.keyframe_due(s.at()));
+        s.advance(10 * KEYFRAME_WAIT);
+        assert_eq!(s.pump.check(s.at()), Ok(()), "a running stream doesn't wait");
+        s.pump.stream_restarted();
+        assert!(!s.pump.keyframe_out());
+        s.need_input();
+        assert!(s.frame());
+        s.have_output();
+        assert_eq!(s.serve(&mut change), 1);
+        s.advance(KEYFRAME_WAIT);
+        assert_eq!(s.pump.check(s.at()), Err(Stage::KeyframeWait));
+    }
+
+    #[test]
+    fn an_encoder_refusing_every_frame_it_asks_for_is_given_up_on() {
+        // Before it starts: as long as it has to start.
+        let mut s = Script::new();
+        let mut given_up = None;
+        for frame in 0..200u32 {
+            s.need_input();
+            assert!(s.pump.take_input(s.at()), "it asked");
+            s.allowed_inputs -= 1;
+            s.pump.input_refused(s.at());
+            s.advance(33 * MS);
+            if let Err(stage) = s.pump.check(s.at()) {
+                given_up = Some((frame, stage));
+                break;
+            }
+        }
+        let (frame, stage) = given_up.expect("asking and refusing every frame isn't working");
+        assert_eq!(stage, Stage::InputRefused);
+        let after = Duration::from_millis(33 * (u64::from(frame) + 1));
+        assert!(after >= START_TIME && after < START_TIME + 50 * MS, "{after:?}");
+
+        // Once running: after the running stall.
+        let mut s = Script::new();
+        let mut change = false;
+        s.need_input();
+        assert!(s.frame());
+        s.have_output();
+        assert_eq!(s.serve(&mut change), 1);
+        let mut given_up = None;
+        for frame in 0..200u32 {
+            s.need_input();
+            assert!(s.pump.take_input(s.at()));
+            s.allowed_inputs -= 1;
+            s.pump.input_refused(s.at());
+            s.advance(33 * MS);
+            if let Err(stage) = s.pump.check(s.at()) {
+                given_up = Some((frame, stage));
+                break;
+            }
+        }
+        let (frame, stage) = given_up.expect("refusing every frame once running isn't working either");
+        assert_eq!(stage, Stage::InputRefused);
+        let after = Duration::from_millis(33 * (u64::from(frame) + 1));
+        assert!(after >= RUNNING_STALL && after < RUNNING_STALL + 50 * MS, "{after:?}");
+
+        // One frame taken clears it.
+        s.pump.fed(s.at());
+        assert_eq!(s.pump.check(s.at()), Ok(()));
     }
 
     #[test]

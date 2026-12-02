@@ -881,11 +881,6 @@ mod imp {
         output: OutputInfo,
         output_sample: Option<IMFSample>,
         seq_header: Vec<u8>,
-        /// A keyframe has gone out. Until then frames are dropped: a stream
-        /// starts with one.
-        sent_first_frame: bool,
-        /// A keyframe was asked for since the start or the stream's change.
-        asked_keyframe: bool,
         alternatives: Vec<Candidate>,
         /// Last: see above.
         d3d_manager: Option<(ID3D11Device, IMFDXGIDeviceManager)>,
@@ -1108,8 +1103,6 @@ mod imp {
                     output,
                     output_sample,
                     seq_header,
-                    sent_first_frame: false,
-                    asked_keyframe: false,
                     alternatives: Vec::new(),
                     activation: None,
                     info: CandidateInfo::default(),
@@ -1250,6 +1243,7 @@ mod imp {
                 drv_d = gpu.map(|gpu| gpu.driver[3]),
                 ms = self.pump.time_to_first_output().unwrap_or_default().as_millis() as u64,
                 inputs = counts.inputs,
+                empty_outputs = counts.empty_outputs,
                 stream_changes = counts.stream_changes,
                 "video encoder ready"
             );
@@ -1309,6 +1303,7 @@ mod imp {
                 started = self.pump.started(),
                 inputs = counts.inputs,
                 outputs = counts.outputs,
+                empty_outputs = counts.empty_outputs,
                 need_inputs = counts.need_inputs,
                 have_outputs = counts.have_outputs,
                 stream_changes = counts.stream_changes,
@@ -1515,17 +1510,23 @@ mod imp {
                         }
                         match packet {
                             Ok(Some((keyframe, bytes))) => {
-                                self.pump.output(Instant::now());
+                                let now = Instant::now();
+                                self.pump.output(now);
                                 if self.pump.counts().outputs == 1 {
                                     self.log_ready();
                                     self.remember_success();
                                 }
-                                if keyframe || self.sent_first_frame {
-                                    self.sent_first_frame = true;
+                                if keyframe {
+                                    self.pump.keyframe_sent();
+                                }
+                                if self.pump.keyframe_out() {
                                     out.push((keyframe, bytes));
-                                } else if !self.asked_keyframe {
-                                    // The phone can't start from this one.
-                                    self.asked_keyframe = self.request_keyframe();
+                                } else if self.pump.keyframe_due(now) {
+                                    // The phone can't start from this one. Asked
+                                    // again until one comes: an encoder may take the
+                                    // request and not act on it.
+                                    self.request_keyframe();
+                                    self.pump.keyframe_asked(now);
                                 }
                                 Ok(OutputStep::Frame)
                             }
@@ -1545,12 +1546,19 @@ mod imp {
                         Ok(OutputStep::NeedMoreInput)
                     }
                     Err(e) if e.code() == MF_E_TRANSFORM_STREAM_CHANGE => {
+                        let header = self.seq_header.clone();
                         if let Err(e) = self.take_new_output_type() {
                             return Err(self.fail(Stage::StreamChange, e));
                         }
+                        if self.seq_header != header {
+                            // Frames before the next keyframe need parameters
+                            // the phone doesn't have yet.
+                            self.pump.stream_restarted();
+                        }
                         // Some encoders lose the keyframe they had with the old
                         // type, and the phone needs one with the new parameters.
-                        self.asked_keyframe |= self.request_keyframe();
+                        self.request_keyframe();
+                        self.pump.keyframe_asked(Instant::now());
                         Ok(OutputStep::StreamChange)
                     }
                     Err(e) => {
@@ -1850,7 +1858,8 @@ mod imp {
 
     #[cfg(any(windows, test))]
     fn has_h265_irap(data: &[u8]) -> bool {
-        hevc_nal_types(data).any(|kind| (16..=21).contains(&kind))
+        // BLA, IDR and CRA pictures, and the two IRAP types kept for later.
+        hevc_nal_types(data).any(|kind| (16..=23).contains(&kind))
     }
 
     #[cfg(any(windows, test))]
@@ -4425,6 +4434,7 @@ mod imp {
                 assert!(line.contains("codec=h264 "), "{line}");
                 assert!(line.contains("format=cpu kind=async"), "{line}");
                 assert!(!line.contains("subsys="), "it names the PC's model: {line}");
+                assert!(line.contains("empty_outputs=0"), "{line}");
                 if let Some(identity) = gpu.and_then(adapter_identity) {
                     let [a, b, c, d] = identity.driver;
                     let numbers = format!(
@@ -4499,6 +4509,34 @@ mod imp {
                 if let Some(rest) = Duration::from_millis(33).checked_sub(tick.elapsed()) {
                     std::thread::sleep(rest);
                 }
+            }
+            Ok(packets)
+        }
+
+        /// Feeds frames 33 ms apart for `time`, then collects what's still to
+        /// come.
+        #[cfg(windows)]
+        fn feed_for(
+            encoder: &mut ScreenEncoder,
+            time: Duration,
+        ) -> windows::core::Result<Vec<(bool, Vec<u8>)>> {
+            let nv12 = vec![128u8; 320 * 240 * 3 / 2];
+            let stop = AtomicBool::new(false);
+            let mut packets = Vec::new();
+            let started = Instant::now();
+            let mut tick = 0i64;
+            while started.elapsed() < time {
+                let at = Instant::now();
+                packets.extend(encoder.encode(&nv12, tick * 333_333, 333_333, &stop)?);
+                if let Some(rest) = Duration::from_millis(33).checked_sub(at.elapsed()) {
+                    std::thread::sleep(rest);
+                }
+                tick += 1;
+            }
+            let until = Instant::now() + Duration::from_millis(300);
+            while Instant::now() < until {
+                std::thread::sleep(Duration::from_millis(10));
+                packets.extend(encoder.collect(&stop)?);
             }
             Ok(packets)
         }
@@ -4718,13 +4756,80 @@ mod imp {
         #[cfg(windows)]
         #[test]
         fn empty_outputs_count_as_the_encoder_working() {
-            use crate::win::{encoder_pump::START_TIME, fake_encoder_mft::FakeConfig};
-            let empty = (START_TIME.as_millis() / 33) as u32 + 5;
-            let (mut encoder, log) = fake_encoder(FakeConfig { empty_first: empty, ..FakeConfig::default() });
-            let packets = feed_until(&mut encoder, empty + 10).expect("empty outputs are progress");
-            assert_eq!(packets.len(), 10);
+            use crate::win::{
+                encoder_pump::{START_GIVE_UP, START_INPUTS, START_TIME},
+                fake_encoder_mft::FakeConfig,
+            };
+            // Empty for longer than an encoder has to start, by the clock
+            // however slow the machine, and well short of when one giving
+            // only empty outputs is given up on.
+            let empty_for = START_TIME + Duration::from_millis(300);
+            assert!(empty_for * 2 < START_GIVE_UP);
+            let (mut encoder, log) = fake_encoder(FakeConfig { empty_for, ..FakeConfig::default() });
+            let packets = feed_for(&mut encoder, empty_for + Duration::from_millis(500))
+                .expect("empty outputs are progress");
+            assert!(!packets.is_empty());
             assert!(packets[0].0, "the first real output is the keyframe");
-            assert_eq!(log.lock().unwrap().empty_outputs, empty);
+            let log = log.lock().unwrap();
+            assert!(log.empty_outputs >= START_INPUTS, "{} empty outputs", log.empty_outputs);
+            assert!(log.violations.is_empty());
+        }
+
+        /// An encoder that takes requests for a keyframe and never sends one:
+        /// asked again and again, then given up on so the next one is tried,
+        /// and not remembered as one that fails to start.
+        #[cfg(windows)]
+        #[test]
+        fn a_keyframe_that_never_comes_is_given_up_on() {
+            use crate::win::{encoder_pump::KEYFRAME_WAIT, fake_encoder_mft::FakeConfig};
+            let (mut encoder, log) = fake_encoder(FakeConfig {
+                stream_change: true,
+                drop_idr_on_change: true,
+                ignore_keyframe_requests: true,
+                ..FakeConfig::default()
+            });
+            encoder.info = CandidateInfo {
+                clsid: windows::core::GUID::from_u128(0x0005_c1e9_0303),
+                name: "no keyframes".into(),
+                adapter: Some(0x903_0003),
+            };
+            let started = Instant::now();
+            let error = feed(&mut encoder, 300).expect_err("given up on");
+            assert_eq!(encoder.failure, Some(Stage::KeyframeWait));
+            assert!(started.elapsed() >= KEYFRAME_WAIT, "{:?}", started.elapsed());
+            let asked = log.lock().unwrap().calls.iter().filter(|call| *call == "codecapi:keyframe").count();
+            assert!(asked >= 5, "asked {asked} times");
+            encoder.note_failure(&error);
+            let key = encoder.memory_key().unwrap();
+            let skipped =
+                encoder_memory::with(|memory| memory.skip(&key, encoder_memory::today(), Instant::now()));
+            assert_eq!(skipped, None, "it started: not a failure to start");
+        }
+
+        /// A change of the stream's parameters mid-stream: frames before the
+        /// next keyframe would need parameters the phone doesn't have, so they
+        /// wait for it.
+        #[cfg(windows)]
+        #[test]
+        fn frames_after_a_change_of_parameters_wait_for_the_next_keyframe() {
+            use crate::win::fake_encoder_mft::FakeConfig;
+            let (mut encoder, log) = fake_encoder(FakeConfig {
+                stream_change: true,
+                stream_change_at: 4,
+                keyframe_after: 2,
+                ..FakeConfig::default()
+            });
+            let packets = feed_until(&mut encoder, 12).unwrap();
+            let changed_at = log.lock().unwrap().changed_at.expect("the stream changed");
+            let frame = |bytes: &[u8]| u64::from(*bytes.last().unwrap());
+            assert!(
+                packets.iter().any(|(key, bytes)| !key && frame(bytes) < changed_at),
+                "frames went out before"
+            );
+            let after: Vec<_> = packets.iter().filter(|(_, bytes)| frame(bytes) >= changed_at).collect();
+            assert!(!after.is_empty());
+            assert!(after[0].0, "the first frame after the change is a keyframe");
+            assert!(has_h264_sps(&after[0].1), "with the new parameters");
             assert!(log.lock().unwrap().violations.is_empty());
         }
 
@@ -4747,6 +4852,28 @@ mod imp {
             let log = log.lock().unwrap();
             assert_eq!(log.refused, 1);
             assert_eq!(log.inputs, 9);
+            assert!(log.violations.is_empty(), "{:?}", log.violations);
+        }
+
+        /// An encoder that keeps asking for frames and refuses every one:
+        /// given up on, though each request is new.
+        #[cfg(windows)]
+        #[test]
+        fn an_encoder_refusing_every_frame_it_asks_for_is_given_up_on() {
+            use crate::win::{encoder_pump::START_TIME, fake_encoder_mft::FakeConfig};
+            let (mut encoder, log) = fake_encoder(FakeConfig {
+                refuse_first: u32::MAX,
+                ask_after_refusal: true,
+                ..FakeConfig::default()
+            });
+            let started = Instant::now();
+            let error = feed(&mut encoder, 300).expect_err("a stream with no frames in it");
+            assert_eq!(error.code(), ERROR_TIMEOUT.to_hresult());
+            assert_eq!(encoder.failure, Some(Stage::InputRefused));
+            assert!(started.elapsed() >= START_TIME, "{:?}", started.elapsed());
+            let log = log.lock().unwrap();
+            assert!(log.refused >= 8, "refused {}", log.refused);
+            assert_eq!(log.inputs, 0);
             assert!(log.violations.is_empty(), "{:?}", log.violations);
         }
 
@@ -4930,6 +5057,8 @@ mod imp {
             assert!(has_h265_parameters(&headers));
             assert!(!has_h265_irap(&headers));
             assert!(has_h265_irap(&idr));
+            assert!(has_h265_irap(&[0, 0, 1, 0x2e, 1]), "reserved IRAP, type 23");
+            assert!(!has_h265_irap(&[0, 0, 1, 0x30, 1]), "type 24 isn't one");
             assert!(!has_h265_parameters(&idr));
         }
 
@@ -5178,10 +5307,13 @@ mod imp {
             }
             assert!(!packets.is_empty(), "D3D11-aware encoder must emit H.264 access units");
             assert!(packets[0].0 && has_h264_sps(&packets[0].1), "it starts with a keyframe and its SPS");
-            assert_eq!(
-                converter.pooled_frames(),
-                crate::win::screen_capture::MIN_POOLED_FRAMES,
-                "an encoder that answers each frame needs no more than the few frames take turns between"
+            // A frame's release is reported on a Media Foundation thread, so
+            // one may still be busy at its turn when frames come this fast.
+            let pooled = converter.pooled_frames();
+            let min = crate::win::screen_capture::MIN_POOLED_FRAMES;
+            assert!(
+                (min..=min + 2).contains(&pooled),
+                "{pooled} textures for an encoder that answers each frame"
             );
         }
 

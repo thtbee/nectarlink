@@ -24,7 +24,7 @@ use std::{
     collections::VecDeque,
     mem::ManuallyDrop,
     sync::{Arc, Mutex},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use windows::{
@@ -86,9 +86,12 @@ pub struct FakeConfig {
     /// Refuses this many of the frames it asked for (`MF_E_NOTACCEPTING`),
     /// the first ones. A refused request is used up.
     pub refuse_first: u32,
-    /// Its first this many outputs are empty, as a frame skipped on a still
-    /// screen.
-    pub empty_first: u32,
+    /// Asks for another frame after refusing one, instead of with the next
+    /// frame it takes.
+    pub ask_after_refusal: bool,
+    /// Its outputs are empty for this long after the first frame went in,
+    /// as frames skipped on a still screen.
+    pub empty_for: Duration,
     /// Announces each output this long after its frame went in.
     pub output_delay: Duration,
     /// Sends an `MEError` event after this many frames.
@@ -96,6 +99,12 @@ pub struct FakeConfig {
     /// The stream change loses the first keyframe: frames after it are
     /// P-frames until a keyframe is asked for.
     pub drop_idr_on_change: bool,
+    /// The frame the stream change comes at (0: the first output).
+    pub stream_change_at: u64,
+    /// Outputs between a keyframe being asked for and the keyframe.
+    pub keyframe_after: u32,
+    /// Takes requests for a keyframe and does nothing with them.
+    pub ignore_keyframe_requests: bool,
 }
 
 impl Default for FakeConfig {
@@ -110,10 +119,14 @@ impl Default for FakeConfig {
             keep_textures: 0,
             need_burst: 1,
             refuse_first: 0,
-            empty_first: 0,
+            ask_after_refusal: false,
+            empty_for: Duration::ZERO,
             output_delay: Duration::ZERO,
             error_after: None,
             drop_idr_on_change: false,
+            stream_change_at: 0,
+            keyframe_after: 0,
+            ignore_keyframe_requests: false,
         }
     }
 }
@@ -143,6 +156,8 @@ pub struct FakeLog {
     pub empty_outputs: u32,
     /// Outputs that were keyframes.
     pub keyframes: u32,
+    /// The frame the stream changed at.
+    pub changed_at: Option<u64>,
 }
 
 struct State {
@@ -157,8 +172,9 @@ struct State {
     input_type: Option<IMFMediaType>,
     held: VecDeque<IMFSample>,
     kept_textures: VecDeque<ID3D11Texture2D>,
-    /// A keyframe was asked for and hasn't come out yet.
-    keyframe_asked: bool,
+    /// A keyframe was asked for: outputs to go before it.
+    keyframe_in: Option<u32>,
+    first_input: Option<Instant>,
     refused: u32,
     empty: u32,
 }
@@ -221,7 +237,8 @@ impl FakeEncoder {
                 input_type: None,
                 held: VecDeque::new(),
                 kept_textures: VecDeque::new(),
-                keyframe_asked: false,
+                keyframe_in: None,
+                first_input: None,
                 refused: 0,
                 empty: 0,
             }),
@@ -341,14 +358,19 @@ impl FakeEncoder {
         }
     }
 
-    fn payload(&self, keyframe: bool) -> Vec<u8> {
-        if !keyframe {
-            return P_FRAME.to_vec();
-        }
-        // After a stream change the parameter sets are in the media type
-        // only, as Intel's encoders do; otherwise in the frame.
-        let mut bytes = if self.config.stream_change { Vec::new() } else { SEQUENCE_HEADER.to_vec() };
-        bytes.extend_from_slice(IDR);
+    /// Frame `frame`, its number as its last byte so tests can tell frames
+    /// apart.
+    fn payload(&self, keyframe: bool, frame: u64) -> Vec<u8> {
+        let mut bytes = if !keyframe {
+            P_FRAME.to_vec()
+        } else {
+            // After a stream change the parameter sets are in the media type
+            // only, as Intel's encoders do; otherwise in the frame.
+            let mut bytes = if self.config.stream_change { Vec::new() } else { SEQUENCE_HEADER.to_vec() };
+            bytes.extend_from_slice(IDR);
+            bytes
+        };
+        bytes.push(frame as u8);
         bytes
     }
 }
@@ -513,10 +535,15 @@ impl IMFTransform_Impl for FakeEncoder_Impl {
             return Err(MF_E_NOTACCEPTING.into());
         }
         state.need_input_credits -= 1;
+        state.first_input.get_or_insert_with(Instant::now);
         if state.refused < self.config.refuse_first {
-            // The request is used up; a new one comes with the next frame taken.
+            // The request is used up; a new one comes with the next frame
+            // taken, or right away with `ask_after_refusal`.
             state.refused += 1;
             self.log().refused += 1;
+            if self.config.ask_after_refusal {
+                self.send(&mut state, METransformNeedInput.0 as u32);
+            }
             return Err(MF_E_NOTACCEPTING.into());
         }
         // SAFETY: reads the first buffer of a live sample.
@@ -578,8 +605,10 @@ impl IMFTransform_Impl for FakeEncoder_Impl {
         state.have_output_credits -= 1;
         // SAFETY: the caller passes one writable output buffer and status.
         let buffer = unsafe { &mut *buffers };
-        if self.config.stream_change && !state.changed {
+        if self.config.stream_change && !state.changed && state.frame >= self.config.stream_change_at {
             state.changed = true;
+            let frame = state.frame;
+            self.log().changed_at = Some(frame);
             if self.config.drop_idr_on_change {
                 // The keyframe it had is gone with the old type.
                 state.frame += 1;
@@ -594,14 +623,21 @@ impl IMFTransform_Impl for FakeEncoder_Impl {
             self.send(&mut state, METransformHaveOutput.0 as u32);
             return Err(MF_E_TRANSFORM_STREAM_CHANGE.into());
         }
-        let empty = state.empty < self.config.empty_first;
-        let keyframe = !empty && (state.frame == 0 || std::mem::take(&mut state.keyframe_asked));
+        let empty = state.first_input.is_some_and(|at| at.elapsed() < self.config.empty_for);
+        let asked = !empty && state.keyframe_in == Some(0);
+        if !empty && let Some(left) = state.keyframe_in.as_mut() {
+            *left = left.saturating_sub(1);
+        }
+        let keyframe = !empty && (state.frame == 0 || asked);
+        if keyframe {
+            state.keyframe_in = None;
+        }
         let payload = if empty {
             state.empty += 1;
             Vec::new()
         } else {
             state.frame += 1;
-            self.payload(keyframe)
+            self.payload(keyframe, state.frame - 1)
         };
         // SAFETY: Media Foundation buffer calls on live objects; the copy
         // stays inside the locked buffer's maximum length.
@@ -760,8 +796,11 @@ impl ICodecAPI_Impl for FakeEncoder_Impl {
         // SAFETY: checked for null; the caller passes a GUID.
         let name = codec_api_name(unsafe { &*api });
         self.log().calls.push(format!("codecapi:{name}"));
-        if name == "keyframe" {
-            self.state().keyframe_asked = true;
+        if name == "keyframe" && !self.config.ignore_keyframe_requests {
+            let mut state = self.state();
+            if state.keyframe_in.is_none() {
+                state.keyframe_in = Some(self.config.keyframe_after);
+            }
         }
         Ok(())
     }
