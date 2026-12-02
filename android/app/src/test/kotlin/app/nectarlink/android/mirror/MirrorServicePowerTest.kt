@@ -22,4 +22,11 @@ class MirrorServicePowerTest {
     fun `nothing streaming lets the phone rest`() {
         assertFalse(MirrorService.streaming(screen = false, elevatedScreen = false, sound = false))
     }
+
+    @Test
+    fun `playback capture quiets the phone speaker while sound streams`() {
+        assertTrue(MirrorService.shouldQuietPhone(soundActive = true, usesPlaybackCapture = true))
+        assertFalse(MirrorService.shouldQuietPhone(soundActive = true, usesPlaybackCapture = false))
+        assertFalse(MirrorService.shouldQuietPhone(soundActive = false, usesPlaybackCapture = true))
+    }
 }

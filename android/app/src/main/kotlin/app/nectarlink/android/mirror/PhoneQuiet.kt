@@ -7,7 +7,7 @@ import android.util.Log
 import androidx.core.content.edit
 
 /**
- * Keeps the phone quiet while its sound plays on the PC on its own (#94).
+ * Keeps the phone quiet while its sound plays on the PC (#94, #732).
  *
  * Android's playback capture runs at full volume whatever the media volume is
  * (a loopback mix is fixed volume, `SwAudioOutputDescriptor::isFixedVolume`),

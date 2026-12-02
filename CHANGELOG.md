@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Mirroring with sound quiets the phone's speaker.** Mirroring the phone's screen with audio
+  silences the phone while media would play on its built-in speaker (when using playback
+  capture) and restores the phone's volume if earbuds, USB audio or a Bluetooth speaker are
+  connected, or when sound is toggled off or mirroring ends
+  ([#732](https://github.com/thtbee/nectarlink/issues/732)).
 - **Dismiss the media pill from Nectar Island.** Hover the media pill and click **×**, or
   middle-click the pill, to hide that playback session from Nectar Island without pausing it.
   It stays hidden through brief pauses and comes back when a different player starts, the session

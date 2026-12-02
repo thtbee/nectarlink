@@ -410,19 +410,30 @@ class MirrorService : Service() {
                 endSharing()
                 return@post
             }
+            var created: SoundCapture? = null
             val capture = SoundCapture(running, stream) {
                 // Some phones refuse the helper's capture. Screen-capture consent
                 // still works. Not when this was stopped on purpose: `sound` is gone then.
                 val current = sound
                 if (soundOnly && running == null && current != null && !current.sentSound) askForSound(pc)
+                main.post {
+                    if (sound === created) {
+                        sound = null
+                        PhoneQuiet.end(this@MirrorService)
+                        applyPower()
+                    }
+                }
                 endSharing()
             }
+            created = capture
             sound = capture
             capture.start()
             // Sound alone also needs the phone awake and its Wi-Fi out of power save (#94).
             applyPower()
-            // Only the sound, so it's heard on the PC instead of the phone (#94).
-            if (soundOnly && sound?.usesPlaybackCapture == true) PhoneQuiet.start(this)
+            // Playback capture leaves the phone's speaker playing; quiet it while the PC plays it (#94, #732).
+            if (shouldQuietPhone(soundActive = sound != null, usesPlaybackCapture = sound?.usesPlaybackCapture == true)) {
+                PhoneQuiet.start(this)
+            }
             // Its volume keys set how loud it plays there (#577).
             if (soundOnly) PcSoundVolume.start(this, pc)
         }
@@ -679,6 +690,7 @@ class MirrorService : Service() {
                 } else {
                     service.sound?.stop()
                     service.sound = null
+                    PhoneQuiet.end(service)
                     service.applyPower()
                 }
             }
@@ -690,6 +702,10 @@ class MirrorService : Service() {
          */
         internal fun streaming(screen: Boolean, elevatedScreen: Boolean, sound: Boolean): Boolean =
             screen || elevatedScreen || sound
+
+        /** Whether the phone's media volume should be turned to 0 while its sound plays on the PC (#94, #732). */
+        internal fun shouldQuietPhone(soundActive: Boolean, usesPlaybackCapture: Boolean): Boolean =
+            soundActive && usesPlaybackCapture
 
         /** The PC turned the mirrored screen (#473); needs Elevated. */
         fun rotate(pcId: String, landscape: Boolean) {
