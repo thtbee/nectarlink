@@ -80,6 +80,8 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         // A build the phone sees in a feed is passed on to its PCs.
         updater.onFeedSeen = { channel, version -> core.announceUpdate(channel, version) }
 
+        // After Quit, opening NectarLink in any way starts it again.
+        registerActivityLifecycleCallbacks(ResumeOnOpen(::resumeAfterQuit))
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         getSharedPreferences("appearance", Context.MODE_PRIVATE)
             .registerOnSharedPreferenceChangeListener(prefListener)

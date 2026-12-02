@@ -139,7 +139,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        resumeAfterQuitFromLauncher(intent)
         val core = (application as NectarlinkApplication).core
         val preferences = Preferences(this)
         // One ask at a time: the Discord card waits while the star ask is new.
@@ -289,7 +288,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        resumeAfterQuitFromLauncher(intent)
         handlePairingLink(intent)
         handleRemoteIntent(intent)
         handleDeckIntent(intent)
@@ -311,12 +309,6 @@ class MainActivity : ComponentActivity() {
         val rid = intent?.getStringExtra(app.nectarlink.android.diag.ReportNotices.EXTRA_OPEN_REPORTS) ?: return
         intent.removeExtra(app.nectarlink.android.diag.ReportNotices.EXTRA_OPEN_REPORTS)
         app.nectarlink.android.diag.ReportNotices.requestOpen(rid)
-    }
-
-    private fun resumeAfterQuitFromLauncher(intent: Intent) {
-        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
-            (application as NectarlinkApplication).resumeAfterQuit()
-        }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
