@@ -8382,6 +8382,45 @@ async fn usb_tunnel_pairing_needs_adb_to_be_possible() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_usb_listener_adb_did_not_vouch_for_pairs_with_the_pc_only_in_pairing_mode() {
+    // Something on the phone took the tunnel's port, and adb said it isn't the phone's
+    // app, so the PC's hello carries no nonce. The tunnel still runs, but when that
+    // listener asks the PC to pair over it, the PC refuses without pairing mode.
+    let mut squatter = start_usb_device("Not the app", DeviceKind::Phone, Some(0), &[]).await;
+    let mut pc = start_usb_device("Desktop USB", DeviceKind::Desktop, None, &[]).await;
+    let pc_id = pc.node.device_id();
+    let usb_port = squatter.node.usb_port().expect("the listener is up");
+    let tunnel_addr: SocketAddr = ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), usb_port).into();
+    pc.node.connect_usb_tunnel(tunnel_addr, None).await.expect("the tunnel itself still opens");
+    // The PC asks first, over the tunnel it opened, and the listener isn't pairing.
+    let refused = wait_for(&mut pc, "the PC's own pairing refused", |e| match e {
+        NodeEvent::Pairing(PairingEvent::Failed(r)) => Some(r.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(refused, PairingFailure::NotPairing);
+
+    let initiator = squatter.node.clone();
+    let task = tokio::spawn(async move { initiator.pairing_start_nearby(pc_id).await });
+    wait_for(&mut squatter, "the PC refused", |e| match e {
+        NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::NotPairing)) => Some(()),
+        NodeEvent::Pairing(PairingEvent::SasCode { .. }) => panic!("the PC took it without pairing mode"),
+        NodeEvent::Pairing(PairingEvent::Failed(other)) => panic!("failed as {other:?}"),
+        _ => None,
+    })
+    .await;
+    let result = with_timeout("pairing towards the PC", task).await.unwrap();
+    assert!(result.is_err(), "the PC isn't in pairing mode");
+    while let Ok(Ok(ev)) = tokio::time::timeout(Duration::from_millis(300), pc.events.recv()).await {
+        assert!(!matches!(ev, NodeEvent::Pairing(PairingEvent::SasCode { .. })), "the PC showed a code");
+    }
+    assert!(pc.node.paired_devices().unwrap().is_empty());
+
+    pc.node.shutdown().await;
+    squatter.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn two_profiles_on_one_phone_each_get_their_own_usb_port() {
     // Android profiles (personal, work, a cloned app) share one loopback: both apps ask
     // for the same port, and the second takes the next one rather than a random port the

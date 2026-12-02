@@ -207,7 +207,17 @@ pub(crate) async fn connect(shared: &Arc<Shared>, forwarded_tcp: SocketAddr) -> 
         node.bt_bridge_ports.lock().unwrap_or_else(|e| e.into_inner()).remove(&bridge_port);
         tracing::info!(peer = %phone_id.short(), "Bluetooth link down");
     });
-    shared.on_usb_tunnel_connected(phone_id, phone_name, bridge_addr, tunnel_cancel, false, None, None);
+    // A Bluetooth link never counts as a cable, let alone one adb opened.
+    shared.on_usb_tunnel_connected(
+        phone_id,
+        phone_name,
+        bridge_addr,
+        tunnel_cancel,
+        false,
+        false,
+        None,
+        None,
+    );
     tracing::info!(peer = %phone_id.short(), "Bluetooth link up");
     Ok(phone_id)
 }

@@ -45,7 +45,20 @@ class AdbProbeTest {
     fun theShellOrRootInAnotherUserCounts() {
         assertTrue(AdbProbe.isShellOrRoot(1002000))
         assertTrue(AdbProbe.isShellOrRoot(1000000))
+        assertTrue(AdbProbe.isShellOrRoot(15_002_000))
         assertFalse(AdbProbe.isShellOrRoot(1002001))
+    }
+
+    @Test
+    fun sandboxedProcessesAreNeverTheShell() {
+        // Isolated processes (99000-99999), app zygotes (90000-98999) and the SDK sandbox
+        // (20000-29999), in the first user and in a later one.
+        for (appId in listOf(99_000, 99_999, 90_000, 98_999, 20_000, 22_000, 29_999)) {
+            for (user in listOf(0, 10, 150)) {
+                val uid = user * 100_000 + appId
+                assertFalse("uid $uid", AdbProbe.isShellOrRoot(uid))
+            }
+        }
     }
 
     @Test

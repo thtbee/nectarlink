@@ -14,12 +14,15 @@ package app.nectarlink.android.usb
  * asks for it).
  */
 internal object AdbProbe {
-    const val AUTHORITY_SUFFIX = ".adbprobe"
     const val COLUMN = "phone"
 
     private const val ROOT_UID = 0
     private const val SHELL_UID = 2000
-    /** UIDs per Android user: an app's ID is its UID modulo this. */
+    /**
+     * UIDs per Android user (`UserHandle.PER_USER_RANGE`, the same on every version): an
+     * app's ID is its UID modulo this, as `UserHandle.getAppId` works it out. Worked out
+     * here so the unit tests check the real arithmetic, not android.jar's stub.
+     */
     private const val PER_USER_RANGE = 100_000
     private const val USB = "usb"
     private val PC = Regex("[a-km-uw-z13-9]{52}")

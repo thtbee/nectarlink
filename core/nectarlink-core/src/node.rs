@@ -1240,6 +1240,8 @@ impl Shared {
         let port = bridge_addr.port();
         if from_adb {
             lock(&self.usb_adb_ports).insert(port);
+        } else {
+            lock(&self.usb_adb_ports).remove(&port);
         }
         if let Some(old) = lock(&self.usb_pending).insert(
             port,
@@ -1267,6 +1269,9 @@ impl Shared {
         });
     }
 
+    /// PC: this PC opened a tunnel to `peer`. `from_adb` when it went through adb and adb
+    /// didn't say something other than the phone's app answered it: only then may `peer`
+    /// pair over it without pairing mode ([`Shared::may_pair_over_usb`]).
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn on_usb_tunnel_connected(
         self: &Arc<Self>,
@@ -1275,16 +1280,18 @@ impl Shared {
         bridge_addr: SocketAddr,
         cancel: CancellationToken,
         auto_pair: bool,
+        from_adb: bool,
         serial: Option<(String, SocketAddr)>,
         on_verified: Option<Box<dyn FnOnce() + Send>>,
     ) {
         let port = bridge_addr.port();
-        // This PC opened it, through adb (or through a Bluetooth link, which never
-        // counts as a cable). Unless it already ended: the port may come back for another.
-        // Under the bridge ports' lock, so it can't end in between.
+        // Unless it already ended: the port may come back for another. Under the bridge
+        // ports' lock, so it can't end in between.
         let bridges = lock(&self.usb_bridge_ports);
-        if bridges.contains_key(&port) {
+        if from_adb && bridges.contains_key(&port) {
             lock(&self.usb_adb_ports).insert(port);
+        } else {
+            lock(&self.usb_adb_ports).remove(&port);
         }
         drop(bridges);
         if let Some(old) = lock(&self.usb_pending).insert(
@@ -2691,7 +2698,8 @@ impl Node {
     /// Connects a PC-side USB tunnel to a forwarded phone loopback TCP address
     /// (`127.0.0.1:<port>`) and returns the phone's [`DeviceId`]. `nonce` is one
     /// the phone was just given for this PC through adb ([`Node::allow_usb_pairing`]):
-    /// without it, the phone pairs over this tunnel only in pairing mode.
+    /// without it, adb didn't vouch for the listener, and pairing over this tunnel, from
+    /// either side, needs pairing mode.
     pub async fn connect_usb_tunnel(
         &self,
         forwarded_tcp: SocketAddr,

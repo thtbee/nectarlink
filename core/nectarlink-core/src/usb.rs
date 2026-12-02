@@ -215,6 +215,56 @@ const PROBE_COLUMN: &str = "phone";
 const PROBE_OUTPUT_LIMIT: usize = 1024;
 /// Android users probed at most, beyond the default one (work profiles, cloned apps).
 const MAX_PROBED_USERS: usize = 8;
+/// How long one probe's adb command may take: a phone that is slow to answer is refused.
+const PROBE_COMMAND_LIMIT: Duration = Duration::from_secs(5);
+/// How long all of one tunnel's probes may take together.
+const PROBE_LIMIT: Duration = Duration::from_secs(20);
+/// After adb refused a listener, the first wait before asking again; it doubles each time
+/// up to [`REFUSED_MAX_DELAY`], so a listener that keeps answering as someone new can't
+/// keep this PC asking.
+const REFUSED_RETRY_DELAY: Duration = Duration::from_secs(2);
+const REFUSED_MAX_DELAY: Duration = Duration::from_secs(60);
+
+/// Asks adb which package owns [`PROBE_AUTHORITY`]: it lists the authority under the
+/// phone's app only when that app declares it, and the app's `versionCode` shows that
+/// the package was found at all.
+fn owner_command() -> String {
+    format!("dumpsys package {PHONE_PACKAGE} | grep -A1 -F -e '[{PROBE_AUTHORITY}]:' -e 'versionCode='")
+}
+
+/// Who answers [`probe_command`] on this phone, from [`owner_command`]'s output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ProbeOwner {
+    /// The phone's app declares the provider: only its answer counts.
+    App,
+    /// The phone's app is there but is older than the provider. Another app may have
+    /// taken the authority, so it isn't asked.
+    OlderApp,
+    /// No phone app, or adb didn't say: nothing is vouched for.
+    Unknown,
+}
+
+/// Reads [`owner_command`]'s output: `[<authority>]:` with `Provider{.. <package>/..}` on
+/// the next line, and `versionCode=` for the package.
+fn probe_owner(output: &str) -> ProbeOwner {
+    let found = output.lines().any(|line| line.trim_start().starts_with("versionCode="));
+    if !found {
+        return ProbeOwner::Unknown;
+    }
+    let header = format!("[{PROBE_AUTHORITY}]:");
+    let provider = format!(" {PHONE_PACKAGE}/");
+    let mut lines = output.lines();
+    while let Some(line) = lines.next() {
+        if line.trim() == header
+            && lines
+                .next()
+                .is_some_and(|next| next.trim_start().starts_with("Provider{") && next.contains(&provider))
+        {
+            return ProbeOwner::App;
+        }
+    }
+    ProbeOwner::OlderApp
+}
 
 /// Asks the phone's app, through adb, to keep `nonce` for `pc` and say which device it
 /// is. Only the shell or root gets an answer (the provider checks the caller's UID).
@@ -224,25 +274,14 @@ fn probe_command(user: Option<u32>, pc: &DeviceId, nonce: &str) -> String {
     format!("content query {user}--uri content://{PROBE_AUTHORITY}/usb/{pc}/{nonce}")
 }
 
-/// What one probe printed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ProbeAnswer {
-    /// The app kept the nonce; this is the device it is.
-    Phone(DeviceId),
-    /// The provider is there but gave no answer.
-    Nothing,
-    /// No such provider (an app older than the probe, or none in that user), or adb failed.
-    NoProvider,
-}
-
-/// Reads `content query`'s output: `Row: 0 phone=<id>`, `No result found.`, or an error.
-fn probe_answer(output: &str) -> ProbeAnswer {
+/// The device a probe's answer names: `content query` prints `Row: 0 phone=<id>`. Anything
+/// else is no answer: `No result found.`, an error (`Could not find provider`, which the
+/// app's own provider also gets while the phone is locked after a restart), or nothing.
+fn probe_answer(output: &str) -> Option<DeviceId> {
     let key = format!("{PROBE_COLUMN}=");
-    if let Some(at) = output.find(&key) {
-        let id: String = output[at + key.len()..].chars().take_while(char::is_ascii_alphanumeric).collect();
-        return id.parse().map_or(ProbeAnswer::Nothing, ProbeAnswer::Phone);
-    }
-    if output.contains("No result found") { ProbeAnswer::Nothing } else { ProbeAnswer::NoProvider }
+    let at = output.find(&key)?;
+    let id: String = output[at + key.len()..].chars().take_while(char::is_ascii_alphanumeric).collect();
+    id.parse().ok()
 }
 
 /// The Android user ids in `pm list users` (`UserInfo{10:Work:1030} running`).
@@ -265,28 +304,33 @@ fn parse_users(output: &str) -> Vec<u32> {
 enum TunnelProof {
     /// The phone's app keeps the nonce for this PC and is `phone`.
     Vouched,
-    /// The phone's app answered, but isn't `phone`: something else answered the hello.
+    /// The phone's app didn't say it is `phone`: something else answered the hello, or
+    /// the app couldn't answer (the phone is locked, adb failed or was too slow).
     Refused,
-    /// No app answered the probe: one older than it, which takes the wake broadcast's nonce.
+    /// The phone's app is older than the probe: it takes the wake broadcast's nonce.
     Unsupported,
 }
 
-/// Probes the phone through `shell` (one adb shell command, its output or `None`) for
-/// the default user, then each other user, until one is `phone`.
+/// Probes the phone through `shell` (one adb shell command, its output or `None`): who
+/// owns the provider, then the default user, then each other user, until one is `phone`.
+/// Only a phone whose app adb shows without the provider counts as an older app; any
+/// other failure refuses.
 async fn prove_tunnel<F, Fut>(mut shell: F, pc: &DeviceId, nonce: &str, phone: &DeviceId) -> TunnelProof
 where
     F: FnMut(String) -> Fut,
     Fut: std::future::Future<Output = Option<String>>,
 {
-    let mut answered = false;
+    match probe_owner(&shell(owner_command()).await.unwrap_or_default()) {
+        ProbeOwner::App => {}
+        ProbeOwner::OlderApp => return TunnelProof::Unsupported,
+        ProbeOwner::Unknown => return TunnelProof::Refused,
+    }
     let mut users: Vec<Option<u32>> = vec![None];
     let mut listed = false;
     while let Some(user) = users.pop() {
         let output = shell(probe_command(user, pc, nonce)).await.unwrap_or_default();
-        match probe_answer(&output) {
-            ProbeAnswer::Phone(id) if id == *phone => return TunnelProof::Vouched,
-            ProbeAnswer::Phone(_) | ProbeAnswer::Nothing => answered = true,
-            ProbeAnswer::NoProvider => {}
+        if probe_answer(&output) == Some(*phone) {
+            return TunnelProof::Vouched;
         }
         if !listed {
             listed = true;
@@ -294,7 +338,7 @@ where
             users = parse_users(&output).into_iter().take(MAX_PROBED_USERS).rev().map(Some).collect();
         }
     }
-    if answered { TunnelProof::Refused } else { TunnelProof::Unsupported }
+    TunnelProof::Refused
 }
 
 /// Gives the phone `nonce` through adb. Returns whether `am` says it went through.
@@ -554,6 +598,8 @@ pub(crate) fn start_phone_listener(shared: &Arc<Shared>, preferred_port: u16) ->
 /// session connection (if paired) or USB auto-pairing (if unpaired).
 ///
 /// `nonce` is one the phone was just given through adb, so it may pair over this tunnel.
+/// Without one, adb didn't vouch for the listener, and it may not pair with this PC over
+/// the tunnel without pairing mode either.
 pub(crate) async fn connect_usb_tunnel(
     shared: &Arc<Shared>,
     forwarded_tcp: SocketAddr,
@@ -589,7 +635,17 @@ pub(crate) async fn connect_usb_tunnel(
         node.on_usb_tunnel_disconnected(phone_id, bridge_addr).await;
     });
 
-    shared.on_usb_tunnel_connected(phone_id, phone_name, bridge_addr, tunnel_cancel, true, None, None);
+    let from_adb = nonce.is_some();
+    shared.on_usb_tunnel_connected(
+        phone_id,
+        phone_name,
+        bridge_addr,
+        tunnel_cancel,
+        true,
+        from_adb,
+        None,
+        None,
+    );
     Ok(phone_id)
 }
 
@@ -759,6 +815,7 @@ async fn run_port_worker(
     let mut wake_gate = WakeGate::default();
     // What adb just said about this port, for the next tunnel's hello.
     let mut pass = TunnelPass::None;
+    let mut refused_delay = REFUSED_RETRY_DELAY;
     while !cancel.is_cancelled() {
         if !nectarlink_adb::is_serial_allowed(&serial) {
             return;
@@ -791,6 +848,18 @@ async fn run_port_worker(
                 // it, so a phone that didn't gets a tunnel all the same, without pairing.
                 pass = pass_for(adb_addr, &serial, &shared.id, phone).await;
                 wake_gate.answered();
+                if matches!(pass, TunnelPass::Refused(_)) {
+                    // A listener that answers each hello as someone new would otherwise
+                    // keep this PC probing: wait longer each time. A poke doesn't cut it
+                    // short.
+                    tokio::select! {
+                        _ = cancel.cancelled() => return,
+                        _ = tokio::time::sleep(refused_delay) => {}
+                    }
+                    refused_delay = (refused_delay * 2).min(REFUSED_MAX_DELAY);
+                } else {
+                    refused_delay = REFUSED_RETRY_DELAY;
+                }
                 continue;
             }
         }
@@ -827,9 +896,16 @@ async fn run_port_worker(
 async fn pass_for(adb_addr: SocketAddr, serial: &str, pc: &DeviceId, phone: DeviceId) -> TunnelPass {
     let nonce = new_nonce();
     let shell = |command: String| async move {
-        nectarlink_adb::shell_output(adb_addr, serial, &command, PROBE_OUTPUT_LIMIT).await.ok()
+        let output = nectarlink_adb::shell_output(adb_addr, serial, &command, PROBE_OUTPUT_LIMIT);
+        tokio::time::timeout(PROBE_COMMAND_LIMIT, output).await.ok()?.ok()
     };
-    match prove_tunnel(shell, pc, &nonce, &phone).await {
+    let proof = tokio::time::timeout(PROBE_LIMIT, prove_tunnel(shell, pc, &nonce, &phone))
+        .await
+        .unwrap_or_else(|_| {
+            tracing::debug!(serial = %shown_serial(serial), "a USB phone's probe took too long");
+            TunnelProof::Refused
+        });
+    match proof {
         TunnelProof::Vouched => {
             tracing::debug!(serial = %shown_serial(serial), peer = %phone.short(), "a USB phone keeps a tunnel nonce");
             TunnelPass::Nonce { nonce, phone: Some(phone) }
@@ -949,8 +1025,11 @@ async fn run_forwarded_session(
     let Ok(bridge_addr) = udp.local_addr() else { return Tunnel::Ended };
     let bridge_port = bridge_addr.port();
 
+    // adb said something else than the phone's app answered: no pairing over the tunnel
+    // without pairing mode, from either side.
+    let from_adb = vouched != Some(false);
     let auto_pair = target.auto_pair
-        && vouched != Some(false)
+        && from_adb
         && !target.profiles.lock().unwrap_or_else(|e| e.into_inner()).another_is_paired(target.phone_port);
     let profiles = target.profiles.clone();
     let phone_port = target.phone_port;
@@ -968,6 +1047,7 @@ async fn run_forwarded_session(
         bridge_addr,
         tunnel_cancel.clone(),
         auto_pair,
+        from_adb,
         Some((target.serial.clone(), target.adb_addr)),
         Some(on_verified),
     );
@@ -1310,19 +1390,50 @@ mod tests {
         assert!(command.chars().all(|c| c.is_ascii_alphanumeric() || " ._/:-".contains(c)), "{command}");
     }
 
+    /// What `content query` printed on an API 37 emulator for a provider it couldn't find:
+    /// no such app or provider, a user without the app, or the app's own provider while the
+    /// phone is locked after a restart.
+    const NOT_FOUND: &str = "Error while accessing provider:app.nectarlink.adbprobe\njava.lang.IllegalStateException: Could not find provider: app.nectarlink.adbprobe\n\tat com.android.commands.content.Content$Command.execute(Content.java:519)\n\tat com.android.commands.content.Content.main(Content.java:735)\n";
+
     #[test]
     fn the_probes_answer_reads_from_contents_output() {
-        assert_eq!(probe_answer(&format!("Row: 0 phone={PHONE}\n")), ProbeAnswer::Phone(PHONE));
-        assert_eq!(probe_answer(&format!("Row: 0 phone={PHONE}")), ProbeAnswer::Phone(PHONE), "no newline");
-        assert_eq!(probe_answer("No result found.\n"), ProbeAnswer::Nothing);
-        assert_eq!(probe_answer("Row: 0 phone=NULL\n"), ProbeAnswer::Nothing, "not an id");
-        assert_eq!(probe_answer("Row: 0 phone=ybndrfg8\n"), ProbeAnswer::Nothing, "too short");
+        assert_eq!(probe_answer(&format!("Row: 0 phone={PHONE}\n")), Some(PHONE));
+        assert_eq!(probe_answer(&format!("Row: 0 phone={PHONE}")), Some(PHONE), "no newline");
         for none in [
+            "No result found.\n",
+            "Row: 0 phone=NULL\n",
+            "Row: 0 phone=ybndrfg8\n",
+            NOT_FOUND,
             "",
-            "Error while accessing provider:app.nectarlink.adbprobe\njava.lang.IllegalArgumentException: Unknown authority app.nectarlink.adbprobe\n\tat com.android",
             "/system/bin/sh: content: not found\n",
         ] {
-            assert_eq!(probe_answer(none), ProbeAnswer::NoProvider, "{none:?}");
+            assert_eq!(probe_answer(none), None, "{none:?}");
+        }
+    }
+
+    /// What `owner_command` printed on an API 37 emulator for the app with the provider.
+    const OWNED: &str = "  [app.nectarlink.adbprobe]:\n    Provider{989daed app.nectarlink/.android.usb.AdbProbeProvider}\n--\n    versionCode=106999 minSdk=26 targetSdk=37\n    minExtensionVersions=[]\n";
+    /// The same for an app without it.
+    const NOT_OWNED: &str = "    versionCode=106999 minSdk=26 targetSdk=37\n    minExtensionVersions=[]\n";
+
+    #[test]
+    fn the_providers_owner_reads_from_dumpsys() {
+        assert_eq!(
+            owner_command(),
+            "dumpsys package app.nectarlink | grep -A1 -F -e '[app.nectarlink.adbprobe]:' -e 'versionCode='"
+        );
+        assert_eq!(probe_owner(OWNED), ProbeOwner::App);
+        assert_eq!(probe_owner(&OWNED.replace('\n', "\r\n")), ProbeOwner::App, "CRLF");
+        assert_eq!(probe_owner(NOT_OWNED), ProbeOwner::OlderApp);
+        // Another package has the authority: dumpsys lists it only under that package.
+        let other = OWNED.replace(" app.nectarlink/", " evil.app/");
+        assert_eq!(probe_owner(&other), ProbeOwner::OlderApp);
+        let lookalike = OWNED.replace(" app.nectarlink/", " app.nectarlink.evil/");
+        assert_eq!(probe_owner(&lookalike), ProbeOwner::OlderApp);
+        // No such package, adb failed, or dumpsys was cut off before the package.
+        let cut = OWNED.split("--").next().unwrap();
+        for unknown in ["", "Unable to find package: app.nectarlink\n", NOT_FOUND, cut] {
+            assert_eq!(probe_owner(unknown), ProbeOwner::Unknown, "{unknown:?}");
         }
     }
 
@@ -1358,9 +1469,9 @@ mod tests {
     #[test]
     fn the_phone_that_answers_the_probe_is_vouched_for() {
         let row = format!("Row: 0 phone={PHONE}\n");
-        let (proof, asked) = prove(&[("content query --uri", &row)]);
+        let (proof, asked) = prove(&[("dumpsys", OWNED), ("content query --uri", &row)]);
         assert_eq!(proof, TunnelProof::Vouched);
-        assert_eq!(asked.len(), 1, "one command for a phone with one user: {asked:?}");
+        assert_eq!(asked.len(), 2, "two commands for a phone with one user: {asked:?}");
     }
 
     #[test]
@@ -1368,42 +1479,62 @@ mod tests {
         let row = format!("Row: 0 phone={PHONE}\n");
         let other = format!("Row: 0 phone={OTHER_PC}\n");
         let (proof, asked) = prove(&[
+            ("dumpsys", OWNED),
             ("content query --uri", &other),
             ("pm list users", USERS),
             ("content query --user 0 ", &other),
             ("content query --user 10 ", &row),
         ]);
         assert_eq!(proof, TunnelProof::Vouched);
-        assert_eq!(asked.len(), 4, "{asked:?}");
+        assert_eq!(asked.len(), 5, "{asked:?}");
     }
 
     #[test]
     fn a_listener_the_phones_app_isnt_is_refused() {
         // Something else took the tunnel's port: the app answers, as another device.
         let other = format!("Row: 0 phone={OTHER_PC}\n");
-        let (proof, _) = prove(&[("content query", &other), ("pm list users", USERS)]);
+        let (proof, _) = prove(&[("dumpsys", OWNED), ("content query", &other), ("pm list users", USERS)]);
         assert_eq!(proof, TunnelProof::Refused);
         // Or the app answers nothing (it wasn't asked by the shell, or its core is down).
-        let (proof, _) = prove(&[("content query", "No result found.\n"), ("pm list users", USERS)]);
+        let nothing = "No result found.\n";
+        let (proof, _) = prove(&[("dumpsys", OWNED), ("content query", nothing), ("pm list users", USERS)]);
         assert_eq!(proof, TunnelProof::Refused);
     }
 
     #[test]
-    fn an_app_without_the_probe_is_unsupported() {
-        let unknown = "Error while accessing provider:app.nectarlink.adbprobe\njava.lang.IllegalArgumentException: Unknown authority";
-        let (proof, asked) = prove(&[("content query", unknown), ("pm list users", USERS)]);
+    fn an_app_with_the_probe_that_cant_answer_is_refused_not_taken_for_an_older_one() {
+        // The phone is locked after a restart (the provider reads as missing), adb fails,
+        // or prints nothing: never the wake broadcast's nonce, which trusts any listener.
+        for failed in [NOT_FOUND, "", "error: closed\n"] {
+            let (proof, asked) =
+                prove(&[("dumpsys", OWNED), ("content query", failed), ("pm list users", USERS)]);
+            assert_eq!(proof, TunnelProof::Refused, "{failed:?}");
+            assert_eq!(asked.len(), 5, "the owner, then each user: {asked:?}");
+        }
+        let (proof, _) = prove(&[("dumpsys", OWNED)]);
+        assert_eq!(proof, TunnelProof::Refused, "adb fails after dumpsys");
+    }
+
+    #[test]
+    fn only_an_app_adb_shows_without_the_probe_is_older() {
+        let (proof, asked) = prove(&[("dumpsys", NOT_OWNED)]);
         assert_eq!(proof, TunnelProof::Unsupported);
-        assert_eq!(asked.len(), 4, "each user tried: {asked:?}");
-        // adb failing altogether reads the same: the wake broadcast is the fallback.
-        assert_eq!(prove(&[]).0, TunnelProof::Unsupported);
+        assert_eq!(asked.len(), 1, "a provider someone else may own isn't asked: {asked:?}");
+        // No app, or adb failing: nothing is vouched for, and no provider is asked.
+        for unknown in [Some(""), None] {
+            let answers: Vec<(&str, &str)> = unknown.map(|out| ("dumpsys", out)).into_iter().collect();
+            let (proof, asked) = prove(&answers);
+            assert_eq!(proof, TunnelProof::Refused, "{unknown:?}");
+            assert_eq!(asked.len(), 1, "{asked:?}");
+        }
     }
 
     #[test]
     fn only_a_few_users_are_probed() {
         let many: String = (0..20).map(|u| format!("\tUserInfo{{{u}:U:0}}\n")).collect();
-        let (proof, asked) = prove(&[("pm list users", &many)]);
-        assert_eq!(proof, TunnelProof::Unsupported);
-        assert_eq!(asked.len(), 2 + MAX_PROBED_USERS, "{asked:?}");
+        let (proof, asked) = prove(&[("dumpsys", OWNED), ("pm list users", &many)]);
+        assert_eq!(proof, TunnelProof::Refused);
+        assert_eq!(asked.len(), 3 + MAX_PROBED_USERS, "{asked:?}");
     }
 
     #[test]
