@@ -149,7 +149,7 @@ mod imp {
     }
 
     #[cfg(target_os = "linux")]
-    const PIPEWIRE_EXACT_TARGET: &str =
+    pub(crate) const PIPEWIRE_EXACT_TARGET: &str =
         "stream-properties=props,node.dont-fallback=true,node.dont-reconnect=true";
 
     #[cfg(target_os = "linux")]
@@ -2454,7 +2454,7 @@ mod imp {
             let remote = runtime.block_on(portal.open_remote())?;
             let raw = remote.as_raw_fd();
             let mut cmd = Command::new("gst-launch-1.0");
-            cmd.args(pipeline_args(target, dst_w, dst_h, mode))
+            cmd.args(pipeline_args(target, dst_w, dst_h, mode, pipewire_source_property))
                 .stdin(Stdio::null())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped());
@@ -2633,29 +2633,46 @@ mod imp {
     }
 
     #[cfg(target_os = "linux")]
-    fn pipewire_target(source: ScreenSource) -> String {
-        if let Some(serial) = source.serial.filter(|_| pipewire_source_property("target-object")) {
+    fn pipewire_target(source: ScreenSource, has_target_object: bool) -> String {
+        if let Some(serial) = source.serial.filter(|_| has_target_object) {
             format!("target-object={serial}")
         } else {
             format!("path={}", source.node_id)
         }
     }
 
+    #[cfg(target_os = "linux")]
+    fn check_pipewire_target(stream_count: usize, stream_properties: bool) -> anyhow::Result<()> {
+        anyhow::ensure!(
+            stream_count <= 1 || stream_properties,
+            "sharing multiple Wayland streams requires pipewiresrc with stream-properties"
+        );
+        Ok(())
+    }
+
     /// gst-launch arguments: read the selected stream through the portal's
     /// PipeWire connection (fd 3) and write raw BGRx frames to stdout.
     #[cfg(target_os = "linux")]
-    fn pipeline_args(target: &str, dst_w: u32, dst_h: u32, mode: WaylandCaptureMode) -> Vec<String> {
+    fn pipeline_args(
+        target: &str,
+        dst_w: u32,
+        dst_h: u32,
+        mode: WaylandCaptureMode,
+        has_property: impl Fn(&str) -> bool,
+    ) -> Vec<String> {
         let mut args = vec![
             "-q".to_owned(),
             "pipewiresrc".to_owned(),
             format!("fd={}", WaylandScreenCaster::REMOTE_FD),
             target.to_owned(),
-            PIPEWIRE_EXACT_TARGET.to_owned(),
             "do-timestamp=true".to_owned(),
             // Static desktops can go without damage events.
             "keepalive-time=1000".to_owned(),
         ];
-        if pipewire_source_property("on-disconnect") {
+        if has_property("stream-properties") {
+            args.push(PIPEWIRE_EXACT_TARGET.to_owned());
+        }
+        if has_property("on-disconnect") {
             args.push("on-disconnect=error".to_owned());
         }
         if mode.uses_gl() {
@@ -2876,6 +2893,7 @@ mod imp {
         force_keyframe: &AtomicBool,
         portal: &mut ScreenPortal,
     ) -> anyhow::Result<()> {
+        check_pipewire_target(portal.stream_count, pipewire_source_property("stream-properties"))?;
         {
             let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
             let Some(selection) =
@@ -2969,15 +2987,25 @@ mod imp {
                     active.input_portal = portal.input_portal(source);
                 }
             }
-            let target = pipewire_target(source);
+            let target = pipewire_target(source, pipewire_source_property("target-object"));
             let caster = {
                 let raw_target = Some(target);
                 #[cfg(linux_gst_nvenc)]
                 let mut raw_target = raw_target;
                 #[cfg(linux_gst_nvenc)]
-                if codec == "h265" && win::gst_nvenc::enabled() {
+                if let Some(target) = raw_target.as_deref()
+                    && codec == "h265"
+                    && win::gst_nvenc::enabled()
+                {
                     let worker = runtime.block_on(portal.open_remote()).and_then(|remote| {
-                        Ok(win::gst_nvenc::Capture::start(remote, source.node_id, dims, fps, max_bitrate)?)
+                        Ok(win::gst_nvenc::Capture::start(
+                            remote,
+                            target,
+                            pipewire_source_property("stream-properties"),
+                            dims,
+                            fps,
+                            max_bitrate,
+                        )?)
                     });
                     match worker {
                         Ok(worker) => {
@@ -3796,18 +3824,30 @@ mod imp {
         #[cfg(target_os = "linux")]
         #[test]
         fn wayland_capture_reads_the_stream_through_the_portal_connection() {
-            let args = pipeline_args("path=57", 1280, 720, WaylandCaptureMode::PipeWire);
+            let source = ScreenSource { id: 11, node_id: 57, serial: Some(4_294_967_296), size: None };
+            let legacy = pipewire_target(source, false);
+            assert_eq!(legacy, "path=57");
+            let target = pipewire_target(source, true);
+            assert_eq!(target, "target-object=4294967296");
+            assert!(check_pipewire_target(1, false).is_ok());
+            assert!(check_pipewire_target(2, false).is_err());
+            assert!(check_pipewire_target(2, true).is_ok());
+            let args = pipeline_args(&legacy, 1280, 720, WaylandCaptureMode::PipeWire, |_| false);
             assert_eq!(args[1], "pipewiresrc");
             assert!(args.contains(&"fd=3".to_owned()), "the portal's PipeWire connection, as fd 3");
             assert!(args.contains(&"path=57".to_owned()));
-            assert!(args.contains(&PIPEWIRE_EXACT_TARGET.to_owned()));
+            assert!(!args.contains(&PIPEWIRE_EXACT_TARGET.to_owned()));
+            assert!(!args.contains(&"on-disconnect=error".to_owned()));
             assert!(args.contains(&"video/x-raw,format=BGRx,width=1280,height=720".to_owned()));
             assert_eq!(args.last().map(String::as_str), Some("fd=1"));
             assert!(!args.iter().any(|a| a.starts_with("gl")));
             assert!(args.windows(3).any(|args| args == ["video/x-raw", "!", "videoconvert"]));
 
             // Through OpenGL: GPU buffers downloaded as RGBA, then the same tail.
-            let gl = pipeline_args("path=57", 1280, 720, WaylandCaptureMode::OpenGl);
+            let gl = pipeline_args(&target, 1280, 720, WaylandCaptureMode::OpenGl, |_| true);
+            assert!(gl.contains(&target));
+            assert!(gl.contains(&PIPEWIRE_EXACT_TARGET.to_owned()));
+            assert!(gl.contains(&"on-disconnect=error".to_owned()));
             let at = |name: &str| gl.iter().position(|a| a == name).unwrap_or(usize::MAX);
             assert!(gl.windows(5).any(|args| {
                 args == [
@@ -3823,7 +3863,7 @@ mod imp {
             assert!(!gl.iter().any(|arg| arg == "video/x-raw"));
             assert!(gl.contains(&"video/x-raw,format=BGRx,width=1280,height=720".to_owned()));
 
-            let retry_gl = pipeline_args("path=57", 1280, 720, WaylandCaptureMode::LastOpenGl);
+            let retry_gl = pipeline_args(&target, 1280, 720, WaylandCaptureMode::LastOpenGl, |_| true);
             assert!(retry_gl.iter().any(|arg| arg == "glupload"));
             assert!(!retry_gl.iter().any(|arg| arg == "glcolorscale"));
         }

@@ -80,6 +80,8 @@ pub(crate) struct ScreenPortal {
     path: OwnedObjectPath,
     closed: MessageStream,
     pub(crate) sources: Vec<ScreenSource>,
+    /// Number of streams granted by the portal, including ones we don't list.
+    pub(crate) stream_count: usize,
     input: bool,
     screencast_pointer: Option<Arc<RemoteDesktopPortal>>,
 }
@@ -261,11 +263,21 @@ impl PortalRequest {
             .into_iter()
             .find_map(|(key, value)| (key == "streams").then_some(value))
             .context("missing PipeWire streams in the portal response")?;
-        let sources = screen_sources(streams.try_into()?);
+        let streams: Vec<(u32, Response)> = streams.try_into()?;
+        let stream_count = streams.len();
+        let sources = screen_sources(streams);
         if sources.is_empty() {
             bail!("the portal returned no monitor to share");
         }
-        Ok(ScreenPortal { conn: self.conn.clone(), path, closed, sources, input, screencast_pointer: None })
+        Ok(ScreenPortal {
+            conn: self.conn.clone(),
+            path,
+            closed,
+            sources,
+            stream_count,
+            input,
+            screencast_pointer: None,
+        })
     }
 
     async fn input_available(&self) -> bool {
