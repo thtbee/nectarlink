@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Finding names typed in Chinese (#857).
+//! Finding and ordering names typed in Chinese (#857).
 //!
 //! Search boxes compare a folded query (lowercase, full-width letters made
 //! narrow) against folded text, and when that misses, against the pinyin of
 //! a name's Chinese characters: `weixin`, `wx` or `wxin` all find 微信, and
 //! every reading of a character counts, so `zsyh` finds 招商银行 even though
-//! 行 is usually read xing.
+//! 行 is usually read xing. Lists of names sort by the same pinyin, so 微信
+//! sits under W among the Latin names, the way a phone's launcher lists it.
 //!
 //! The readings come from the `pinyin` crate's tables, built into the app;
 //! nothing is looked up or cached at run time.
 
-use pinyin::{PinyinMulti, ToPinyinMulti};
+use pinyin::{Pinyin, PinyinMulti, ToPinyin, ToPinyinMulti};
 
 /// The longest query, in letters, that's tried as pinyin.
 const MAX_PINYIN_QUERY: usize = 32;
@@ -215,6 +216,34 @@ impl<'q, 'u, 'n> Speller<'q, 'u, 'n> {
     }
 }
 
+/// The order a list of names sorts in: by pinyin, with each Chinese
+/// character read by its first reading, among the Latin names (微信 as
+/// weixin, under W). Digits come first, then a to z, then other scripts in
+/// their own order (Japanese kana stay in gojūon order). Names that read
+/// the same fall back to the folded name, so homophones still sort by
+/// character and case alone doesn't reorder anything.
+pub fn sort_key(label: &str) -> (String, String) {
+    let folded = fold(label);
+    let mut key = String::with_capacity(folded.len() * 2);
+    for c in folded.chars() {
+        match c.to_pinyin() {
+            Some(reading) => key.extend(spelled(reading)),
+            None => key.push(c),
+        }
+    }
+    (key, folded)
+}
+
+/// A reading in plain letters, ü written v as pinyin keyboards do, which
+/// also sorts lü after lu.
+fn spelled(reading: Pinyin) -> impl Iterator<Item = char> {
+    reading.plain().chars().map(|c| match c {
+        'ü' => 'v',
+        'ê' => 'e',
+        c => c,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -325,6 +354,43 @@ mod tests {
         assert!(!matches("zs", "", &late));
     }
 
+    fn sorted(labels: &[&str]) -> Vec<String> {
+        let mut out: Vec<String> = labels.iter().map(|s| s.to_string()).collect();
+        out.sort_by_cached_key(|l| sort_key(l));
+        out
+    }
+
+    #[test]
+    fn chinese_names_sort_by_pinyin_among_latin_ones() {
+        assert_eq!(
+            sorted(&["支付宝", "Chrome", "微信", "抖音", "2048", "Alipay", "百度"]),
+            ["2048", "Alipay", "百度", "Chrome", "抖音", "微信", "支付宝"]
+        );
+    }
+
+    #[test]
+    fn case_and_width_alone_dont_reorder() {
+        // A stable sort keeps the phone's order for names that fold the same.
+        assert_eq!(sorted(&["Zoom", "ｚｏｏｍ", "zoom"]), ["Zoom", "ｚｏｏｍ", "zoom"]);
+        assert_eq!(sorted(&["b", "A", "a", "B"]), ["A", "a", "b", "B"]);
+    }
+
+    #[test]
+    fn names_that_read_the_same_sort_by_character() {
+        let key_a = sort_key("微博");
+        let key_b = sort_key("微波");
+        assert_eq!(key_a.0, key_b.0);
+        assert_ne!(key_a, key_b);
+        assert_eq!(sorted(&["维修", "微信", "微博"]), ["微博", "微信", "维修"]);
+    }
+
+    #[test]
+    fn other_scripts_come_after_latin_and_chinese() {
+        // 中国 reads zhongguo, before zoom; hiragana come before katakana.
+        assert_eq!(sorted(&["ガイド", "らくらく", "Zoom", "中国"]), ["中国", "Zoom", "らくらく", "ガイド"]);
+    }
+
+    /// Chinese names to search: 2-5 characters spread over the common block.
     fn generated_names(count: usize) -> Vec<String> {
         (0..count)
             .map(|i| {
