@@ -8243,6 +8243,16 @@ Kebutuhannya
         <translation>Kontrol lainnya</translation>
     </message>
     <message>
+        <location filename="../qml/components/NowPlaying.qml" line="167"/>
+        <source>Open %1</source>
+        <translation>Buka %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="167"/>
+        <source>Open app</source>
+        <translation>Buka aplikasi</translation>
+    </message>
+    <message>
         <location filename="../qml/components/NowPlaying.qml" line="529"/>
         <location filename="../qml/components/NowPlaying.qml" line="694"/>
         <source>Previous</source>

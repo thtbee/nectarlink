@@ -8658,6 +8658,16 @@ What it needs
         <translation>更多控制</translation>
     </message>
     <message>
+        <location filename="../qml/components/NowPlaying.qml" line="167"/>
+        <source>Open %1</source>
+        <translation>打开 %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="167"/>
+        <source>Open app</source>
+        <translation>打开应用</translation>
+    </message>
+    <message>
         <location filename="../qml/components/NowPlaying.qml" line="529"/>
         <location filename="../qml/components/NowPlaying.qml" line="694"/>
         <source>Previous</source>

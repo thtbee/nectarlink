@@ -8,6 +8,7 @@
 
 use std::{
     collections::{HashMap, HashSet},
+    path::Path,
     sync::{Mutex, OnceLock, mpsc},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -22,8 +23,14 @@ use windows::{
     },
     Media::MediaPlaybackType,
     Storage::Streams::DataReader,
-    Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx},
-    core::HSTRING,
+    Win32::{
+        System::Com::{CLSCTX_LOCAL_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx},
+        UI::{
+            Shell::{AO_NONE, ApplicationActivationManager, IApplicationActivationManager},
+            WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow},
+        },
+    },
+    core::{HSTRING, PCWSTR},
 };
 
 use super::toast::AUMID;
@@ -706,6 +713,55 @@ fn readable_name(id: &str) -> String {
         "applemusicwin" => "Apple Music".into(),
         _ => base.to_owned(),
     }
+}
+
+pub const CAN_OPEN_APP: bool = true;
+
+fn activate_aumid(aumid: &str) -> bool {
+    if aumid.trim().is_empty() {
+        return false;
+    }
+    // SAFETY: initializes COM on this worker thread and invokes Windows Shell's local COM activation manager.
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let _ = AllowSetForegroundWindow(ASFW_ANY);
+        let Ok(manager) = CoCreateInstance::<_, IApplicationActivationManager>(
+            &ApplicationActivationManager,
+            None,
+            CLSCTX_LOCAL_SERVER,
+        ) else {
+            return false;
+        };
+        manager.ActivateApplication(&HSTRING::from(aumid), PCWSTR::null(), AO_NONE).is_ok()
+    }
+}
+
+fn focus_running_window(player: &str, title: &str) -> bool {
+    let Some(win) = crate::win::browser::focus_window_for(player, title) else {
+        return false;
+    };
+    crate::win::tray::focus_window(win.hwnd.0 as isize)
+}
+
+/// Opens or brings to the foreground the application owning local media session `player` (#868).
+pub fn open_app(player: &str, title: &str) -> bool {
+    let player = player.trim();
+    if player.is_empty() {
+        return false;
+    }
+    if !player.contains('!') && focus_running_window(player, title) {
+        return true;
+    }
+    if activate_aumid(player) {
+        return true;
+    }
+    if player.contains('!') && focus_running_window(player, title) {
+        return true;
+    }
+    let path = Path::new(player);
+    path.is_file()
+        && path.extension().and_then(|e| e.to_str()).is_some_and(|ext| ext.eq_ignore_ascii_case("exe"))
+        && crate::win::shell::launch_app(path).is_ok()
 }
 
 /// Runs a phone's command on one of this PC's sessions.

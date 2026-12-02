@@ -34,6 +34,7 @@ Card {
     property int phoneVolume: 65
     signal sourceSelected(string source)
     signal playerSelected(string playerId)
+    signal sourceAppOpened()
 
     // Compact by default; user can expand/collapse at any time.
     property bool expanded: false
@@ -162,6 +163,8 @@ Card {
     readonly property int remainingSeconds: Math.floor(Math.max(0, card.duration - card.shown) / 1000)
 
     readonly property bool isLocalPc: card.deviceId === "local"
+    readonly property bool canOpenSourceApp: card.isLocalPc && MediaList.canOpenApp && card.playerId.length > 0
+    readonly property string openAppLabel: card.app.length > 0 ? qsTr("Open %1").arg(card.app) : qsTr("Open app")
     property int dragVolume: -1
     readonly property int currentVolume: dragVolume >= 0
         ? dragVolume
@@ -169,6 +172,12 @@ Card {
     readonly property bool currentMuted: isLocalPc ? DeckController.muted : (currentVolume <= 0)
 
     function send(action, to) { MediaList.command(deviceId, playerId, action, to === undefined ? 0 : to) }
+    function openSourceApp() {
+        if (!card.canOpenSourceApp)
+            return
+        card.send("open_app")
+        card.sourceAppOpened()
+    }
     function skipBy(deltaMs) {
         if (!card.canSeek || card.duration <= 0) return
         const target = Math.round(Math.max(0, Math.min(card.duration, card.shown + deltaMs)))
@@ -427,6 +436,17 @@ Card {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
 
+                IconButton {
+                    objectName: "openSourceAppBtn"
+                    visible: card.canOpenSourceApp
+                    width: 24; height: 24
+                    iconSize: 13
+                    iconPath: Icons.openExternal
+                    iconColor: Theme.surfaceContentVariant
+                    label: card.openAppLabel
+                    onClicked: card.openSourceApp()
+                }
+
                 // Play on phone: this PC's player, on the phone (streamed, or in the service's app).
                 IconButton {
                     visible: card.isLocalPc && MediaList.playOnPhoneName !== ""
@@ -560,14 +580,21 @@ Card {
                     source: card.art
                     sourceSize: Qt.size(160, 160)
                 }
+                Accessible.role: Accessible.Button
+                Accessible.name: card.canOpenSourceApp
+                    ? card.openAppLabel
+                    : (card.expanded ? qsTr("Compact player") : qsTr("More controls"))
+                Accessible.onPressAction: card.canOpenSourceApp ? card.openSourceApp() : (card.expanded = !card.expanded)
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler {
                     gesturePolicy: TapHandler.ReleaseWithinBounds
-                    onTapped: card.expanded = !card.expanded
+                    onTapped: card.canOpenSourceApp ? card.openSourceApp() : (card.expanded = !card.expanded)
                 }
             }
 
             Column {
                 id: metaCol
+                objectName: "mediaMetaColumn"
                 anchors.left: cover.right
                 anchors.leftMargin: 11
                 anchors.right: compactControls.visible ? compactControls.left : parent.right
@@ -575,6 +602,16 @@ Card {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: card.expanded ? 3 : 1
                 transform: Translate { id: metaSlide; x: 0 }
+
+                HoverHandler {
+                    enabled: card.canOpenSourceApp
+                    cursorShape: card.canOpenSourceApp ? Qt.PointingHandCursor : Qt.ArrowCursor
+                }
+                TapHandler {
+                    enabled: card.canOpenSourceApp
+                    gesturePolicy: TapHandler.ReleaseWithinBounds
+                    onTapped: card.openSourceApp()
+                }
 
                 ParallelAnimation {
                     id: trackSwitchAnim

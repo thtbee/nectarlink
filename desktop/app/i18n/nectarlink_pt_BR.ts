@@ -8648,6 +8648,16 @@ O que precisa
         <translation>Mais controles</translation>
     </message>
     <message>
+        <location filename="../qml/components/NowPlaying.qml" line="167"/>
+        <source>Open %1</source>
+        <translation>Abrir %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="167"/>
+        <source>Open app</source>
+        <translation>Abrir app</translation>
+    </message>
+    <message>
         <location filename="../qml/components/NowPlaying.qml" line="529"/>
         <location filename="../qml/components/NowPlaying.qml" line="694"/>
         <source>Previous</source>

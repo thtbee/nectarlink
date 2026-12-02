@@ -8654,6 +8654,16 @@ Neler gerekir
         <translation>Daha fazla kontrol</translation>
     </message>
     <message>
+        <location filename="../qml/components/NowPlaying.qml" line="167"/>
+        <source>Open %1</source>
+        <translation>%1 uygulamasını aç</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="167"/>
+        <source>Open app</source>
+        <translation>Uygulamayı aç</translation>
+    </message>
+    <message>
         <location filename="../qml/components/NowPlaying.qml" line="529"/>
         <location filename="../qml/components/NowPlaying.qml" line="694"/>
         <source>Previous</source>

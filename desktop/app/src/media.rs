@@ -216,6 +216,21 @@ pub fn command(device: DeviceId, player: String, action: MediaAction, position: 
     send(device, player, action, position, true);
 }
 
+/// Whether opening/focusing a local PC player's source application is supported on this OS (#868).
+pub fn can_open_app() -> bool {
+    crate::win::media_sessions::CAN_OPEN_APP
+}
+
+/// Opens or brings to the foreground the application owning a local PC media session (#868).
+pub fn open_app(device: DeviceId, player: String, title: String) {
+    if device != LOCAL_DEVICE || player.trim().is_empty() {
+        return;
+    }
+    std::thread::spawn(move || {
+        let _ = crate::win::media_sessions::open_app(&player, &title);
+    });
+}
+
 /// Picks the player that tray actions target: a playing phone first, then a
 /// playing PC player, then a paused phone, then a paused PC player.
 fn pick_current_player(

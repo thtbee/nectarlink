@@ -150,8 +150,9 @@ Control what plays on your phone or this PC without opening the main window.
 
 1. Right-click the tray icon and pick **Now playing**. A small flyout opens beside the icon, on the screen and taskbar edge that hold the tray.
 2. It shows the same card as Home: title, artist or app, artwork, previous, play or pause, next, and the seek bar, volume and player switcher when the player has them.
-3. Click outside it, switch to another window or press **Esc** to close it. Opened by hovering, or while a full-screen app runs, it doesn't take focus until you click it.
-4. In PC **Settings › General**, pick what the tray icon does:
+3. On Windows, for something playing on this PC, click the artwork, the title or the open button to bring the app that plays it to the front (Spotify, a browser, a media player), or open it when it isn't running. The flyout closes. The card's own expand button shows more controls.
+4. Click outside it, switch to another window or press **Esc** to close it. Opened by hovering, or while a full-screen app runs, it doesn't take focus until you click it.
+5. In PC **Settings › General**, pick what the tray icon does:
    - **Tray left-click**: open NectarLink (default) or Now playing.
    - **Tray middle-click**: nothing (default), play or pause, or Now playing.
    - **Tray hover** (Windows): off (default) or Now playing after a short pause. It takes the place of the icon's tooltip.

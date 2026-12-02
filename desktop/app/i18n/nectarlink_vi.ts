@@ -8623,6 +8623,16 @@ Nó cần gì
         <translation>Thêm điều khiển</translation>
     </message>
     <message>
+        <location filename="../qml/components/NowPlaying.qml" line="167"/>
+        <source>Open %1</source>
+        <translation>Mở %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="167"/>
+        <source>Open app</source>
+        <translation>Mở ứng dụng</translation>
+    </message>
+    <message>
         <location filename="../qml/components/NowPlaying.qml" line="529"/>
         <location filename="../qml/components/NowPlaying.qml" line="694"/>
         <source>Previous</source>

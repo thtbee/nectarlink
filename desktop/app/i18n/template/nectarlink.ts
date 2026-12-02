@@ -8289,6 +8289,16 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../../qml/components/NowPlaying.qml" line="167"/>
+        <source>Open %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/components/NowPlaying.qml" line="167"/>
+        <source>Open app</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../../qml/components/NowPlaying.qml" line="529"/>
         <location filename="../../qml/components/NowPlaying.qml" line="694"/>
         <source>Previous</source>

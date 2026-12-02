@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Jump to the app that's playing on this PC.** On Windows, click the artwork, the title or the
+  open button of something playing on this PC, on Home or in the tray's Now playing, and the app
+  that plays it (Spotify, a browser, a media player) comes to the front, or opens if it isn't
+  running. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) and
+  [@jed84](https://github.com/jed84) ([#875](https://github.com/thtbee/nectarlink/pull/875),
+  [#868](https://github.com/thtbee/nectarlink/issues/868)).
 - **Keep Messages to SMS only when you want.** Turn off **Show chat apps in Messages** in
   Settings to hide mirrored Telegram, WhatsApp and other third-party chat-app threads from the
   Messages tab and its unread count while keeping SMS, RCS from your phone's SMS app, and all
