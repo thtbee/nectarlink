@@ -192,6 +192,10 @@ impl Platform for DesktopPlatform {
     ) -> Result<(), MediaError> {
         win::media_sessions::command(player, action, position)
     }
+    #[cfg(target_os = "linux")]
+    fn ordered_pc_mirror_control(&self) -> bool {
+        pc_mirror::wayland_session()
+    }
     fn mirror_requested(
         &self,
         peer: &nectarlink_core::DeviceId,
@@ -200,11 +204,10 @@ impl Platform for DesktopPlatform {
         if options.session != nectarlink_core::MIRROR_SCREEN {
             return Err("unsupported mirror session on PC".into());
         }
-        pc_mirror::start(*peer, options.clone());
-        Ok(())
+        pc_mirror::start(*peer, options.clone())
     }
     #[cfg(windows)]
-    fn mirror_displays(&self) -> Vec<nectarlink_core::MirrorDisplay> {
+    fn mirror_displays(&self, _peer: &nectarlink_core::DeviceId) -> Vec<nectarlink_core::MirrorDisplay> {
         win::displays::list()
             .into_iter()
             .map(|d| nectarlink_core::MirrorDisplay {
@@ -214,6 +217,10 @@ impl Platform for DesktopPlatform {
                 primary: d.primary,
             })
             .collect()
+    }
+    #[cfg(target_os = "linux")]
+    fn mirror_displays(&self, peer: &nectarlink_core::DeviceId) -> Vec<nectarlink_core::MirrorDisplay> {
+        pc_mirror::displays(peer)
     }
     fn mirror_stop_requested(&self, peer: &nectarlink_core::DeviceId, session: u32) {
         if session == nectarlink_core::MIRROR_SCREEN {

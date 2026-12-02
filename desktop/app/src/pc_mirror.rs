@@ -19,7 +19,7 @@ mod imp {
 
     use nectarlink_core::{DeviceId, KeyMod, MirrorInput, MirrorStart, mirror_keys};
     #[cfg(any(windows, target_os = "linux"))]
-    use nectarlink_core::{MirrorConfig, MirrorSend, PacketKind};
+    use nectarlink_core::{MirrorConfig, MirrorSend, Node, PacketKind};
     #[cfg(windows)]
     use windows::Win32::{
         Foundation::{E_FAIL, E_INVALIDARG, E_NOTIMPL, ERROR_TIMEOUT, POINT, RECT},
@@ -65,6 +65,8 @@ mod imp {
         screen_capture::{DxgiScreenCapture, GpuFrameConverter, cursor_hotspot},
     };
     use crate::{core_host, win};
+    #[cfg(target_os = "linux")]
+    use win::screen_portal::{ScreenPortal, ScreenSource};
 
     struct ActiveSession {
         peer: DeviceId,
@@ -78,9 +80,87 @@ mod imp {
         area: Option<RECT>,
         #[cfg(target_os = "linux")]
         input_portal: Option<Arc<win::input::RemoteDesktopPortal>>,
+        #[cfg(target_os = "linux")]
+        wayland: Option<WaylandSelection>,
     }
 
     static ACTIVE: Mutex<Option<ActiveSession>> = Mutex::new(None);
+
+    impl ActiveSession {
+        #[cfg(target_os = "linux")]
+        fn displays_for(&self, peer: &DeviceId) -> &[nectarlink_core::MirrorDisplay] {
+            self.wayland
+                .as_ref()
+                .filter(|_| self.peer == *peer)
+                .and_then(|selection| selection.displays.as_deref())
+                .unwrap_or(&[])
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[derive(Default)]
+    struct WaylandSelection {
+        // None until the portal grants access; a grant can have no listable displays.
+        displays: Option<Vec<nectarlink_core::MirrorDisplay>>,
+        view_only: bool,
+        multiple_sources: bool,
+        pending: Option<MirrorStart>,
+        closing: bool,
+    }
+
+    #[cfg(target_os = "linux")]
+    impl WaylandSelection {
+        fn replace_with(&mut self, mut options: MirrorStart) -> Result<(), String> {
+            if let Some(displays) = &self.displays {
+                if options.display.is_some_and(|id| !displays.iter().any(|d| d.id == id)) {
+                    return Err("that monitor isn't shared in this Wayland session".into());
+                }
+            } else {
+                options.display = None;
+            }
+            self.pending = Some(options);
+            Ok(())
+        }
+
+        fn finish_capture(&mut self, failed: bool) -> Option<MirrorStart> {
+            let next = self.pending.take().filter(|_| !failed);
+            if next.is_none() {
+                // Stop accepting requests before releasing the lock and closing the portal.
+                self.closing = true;
+                self.displays = None;
+            }
+            next
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn wayland_displays(sources: &[ScreenSource]) -> Vec<nectarlink_core::MirrorDisplay> {
+        // The Android button treats the first entry as the initial picture.
+        if sources.first().is_none_or(|source| source.size.is_none()) {
+            return Vec::new();
+        }
+        sources
+            .iter()
+            .filter_map(|source| {
+                let (width, height) = source.size?;
+                Some(nectarlink_core::MirrorDisplay { id: source.id, width, height, primary: false })
+            })
+            .take(nectarlink_protocol::messages::mirror::MAX_DISPLAYS)
+            .collect()
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(crate) const PIPEWIRE_EXACT_TARGET: &str =
+        "stream-properties=props,node.dont-fallback=true,node.dont-reconnect=true";
+
+    #[cfg(target_os = "linux")]
+    pub fn displays(peer: &DeviceId) -> Vec<nectarlink_core::MirrorDisplay> {
+        ACTIVE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map_or_else(Vec::new, |active| active.displays_for(peer).to_vec())
+    }
 
     /// How long Play on phone looks for the player's window before streaming
     /// the screen instead.
@@ -168,15 +248,39 @@ mod imp {
     }
 
     /// Starts or replaces the active PC-to-phone screen mirror stream for `peer`.
-    pub fn start(peer: DeviceId, options: MirrorStart) {
-        let stop = Arc::new(AtomicBool::new(false));
-        let force_keyframe = Arc::new(AtomicBool::new(false));
-        let previous = {
+    pub fn start(peer: DeviceId, options: MirrorStart) -> Result<(), String> {
+        #[cfg(target_os = "linux")]
+        let mut options = options;
+        #[cfg(target_os = "linux")]
+        let use_portal = options.watch.is_none() && wayland_session();
+        let (previous, stop, force_keyframe) = {
             let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+            #[cfg(target_os = "linux")]
+            if use_portal {
+                if let Some(active) = guard.as_mut().filter(|s| s.peer == peer)
+                    && let Some(wayland) = active.wayland.as_mut().filter(|s| !s.closing)
+                {
+                    return wayland.replace_with(options);
+                }
+                // A stale selection must not take over another phone's active capture.
+                if options.display.is_some() && guard.as_ref().is_some_and(|s| s.peer != peer) {
+                    return Err("start Wayland screen sharing before selecting a monitor".into());
+                }
+                options.display = None;
+            }
             if let Some(previous) = guard.as_ref() {
                 previous.stop.store(true, Ordering::Release);
+                #[cfg(target_os = "linux")]
+                if previous.peer != peer
+                    && previous.wayland.is_some()
+                    && let Some(node) = core_host::node()
+                {
+                    node.set_pc_mirror_session_allowed(previous.peer, false);
+                }
             }
-            guard.replace(ActiveSession {
+            let stop = Arc::new(AtomicBool::new(false));
+            let force_keyframe = Arc::new(AtomicBool::new(false));
+            let previous = guard.replace(ActiveSession {
                 peer,
                 stop: Arc::clone(&stop),
                 force_keyframe: Arc::clone(&force_keyframe),
@@ -186,13 +290,21 @@ mod imp {
                 area: None,
                 #[cfg(target_os = "linux")]
                 input_portal: None,
-            })
+                #[cfg(target_os = "linux")]
+                wayland: use_portal.then(WaylandSelection::default),
+            });
+            (previous, stop, force_keyframe)
         };
         if let Some(previous) = previous {
             win::input::release_held_buttons();
             crate::input_share::leave_remote();
-            // A stop for this phone could arrive after the replacement started.
-            if previous.peer != peer {
+            // A separate stop could arrive after switching back to this phone.
+            // On Wayland the old worker already closes its video stream.
+            #[cfg(target_os = "linux")]
+            let send_stop = previous.wayland.is_none();
+            #[cfg(windows)]
+            let send_stop = true;
+            if previous.peer != peer && send_stop {
                 notify_stopped(previous.peer);
             }
         }
@@ -207,7 +319,12 @@ mod imp {
             // Not a session that claims to share with nothing behind it.
             tracing::warn!(error = %e, "can't start sharing this PC's screen");
             cleanup_session(&stop_on_failure);
+            #[cfg(target_os = "linux")]
+            if use_portal {
+                return Err(e.to_string());
+            }
         }
+        Ok(())
     }
 
     /// Stops PC-to-phone mirroring if `peer` matches the active viewer.
@@ -270,13 +387,26 @@ mod imp {
         }
     }
 
+    #[cfg(target_os = "linux")]
+    pub(crate) fn release_screencast_pointer(peer: &DeviceId) {
+        let portal = ACTIVE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .filter(|s| s.peer == *peer && s.wayland.as_ref().is_some_and(|w| w.multiple_sources))
+            .and_then(|s| s.input_portal.clone());
+        if let Some(portal) = portal {
+            portal.reset_screencast_pointer(false);
+        }
+    }
+
     /// Injects touch, scroll, key, or text input from a phone viewing the PC screen.
     pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
         if session != nectarlink_core::MIRROR_SCREEN {
             return;
         }
         #[cfg(target_os = "linux")]
-        let input_portal;
+        let (input_portal, scoped_pointer);
         {
             let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
             let Some(active) = guard.as_ref().filter(|s| s.peer == *peer && !s.watching && s.video_ready)
@@ -285,12 +415,32 @@ mod imp {
             };
             #[cfg(target_os = "linux")]
             {
+                if active.wayland.as_ref().is_some_and(|s| s.view_only) {
+                    return;
+                }
+                scoped_pointer = active.wayland.as_ref().is_some_and(|s| s.multiple_sources)
+                    && matches!(&input, MirrorInput::Touch { .. } | MirrorInput::Scroll { .. });
                 input_portal = active.input_portal.clone();
             }
             // Taps go to the screen this session shows, whatever another
             // session set before it.
             #[cfg(windows)]
             win::input::set_absolute_area(active.area);
+        }
+        #[cfg(target_os = "linux")]
+        if scoped_pointer {
+            // A global pointer fallback could act on a different monitor.
+            if let Some(portal) = input_portal {
+                portal.screencast_pointer(input, || {
+                    // This input may have waited for an earlier portal call to finish.
+                    remote_input_allowed(*peer)
+                        && ACTIVE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|s| {
+                            s.input_portal.as_ref().is_some_and(|current| Arc::ptr_eq(current, &portal))
+                                && s.wayland.as_ref().is_some_and(|w| w.pending.is_none())
+                        })
+                });
+            }
+            return;
         }
         if !remote_input_allowed(*peer) {
             return;
@@ -2215,7 +2365,7 @@ mod imp {
     }
 
     #[cfg(target_os = "linux")]
-    fn wayland_session() -> bool {
+    pub(crate) fn wayland_session() -> bool {
         std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty())
     }
 
@@ -2269,7 +2419,7 @@ mod imp {
 
     #[cfg(target_os = "linux")]
     struct WaylandScreenCaster {
-        portal: win::screen_portal::ScreenPortal,
+        target: String,
         started: Instant,
         child: std::process::Child,
         latest_frame: LatestFrame,
@@ -2295,7 +2445,8 @@ mod imp {
         /// raw BGRx frames of `dst_w` x `dst_h` to its stdout.
         fn spawn_pipeline(
             runtime: &tokio::runtime::Runtime,
-            portal: &win::screen_portal::ScreenPortal,
+            portal: &ScreenPortal,
+            target: &str,
             (dst_w, dst_h): (u32, u32),
             mode: WaylandCaptureMode,
         ) -> anyhow::Result<(std::process::Child, LatestFrame)> {
@@ -2306,9 +2457,8 @@ mod imp {
 
             let remote = runtime.block_on(portal.open_remote())?;
             let raw = remote.as_raw_fd();
-            let node_id = portal.node_id;
             let mut cmd = Command::new("gst-launch-1.0");
-            cmd.args(pipeline_args(node_id, dst_w, dst_h, mode))
+            cmd.args(pipeline_args(target, dst_w, dst_h, mode, pipewire_source_property))
                 .stdin(Stdio::null())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped());
@@ -2336,14 +2486,16 @@ mod imp {
             let frame_slot = Arc::clone(&latest_frame);
             let frame_bytes = (dst_w as usize) * (dst_h as usize) * 4;
             let started = Instant::now();
+            let log_target = target.to_owned();
             let diagnostics =
                 std::thread::Builder::new().name("wayland-screencast-log".into()).spawn(move || {
                     for (index, line) in BufReader::new(stderr).lines().map_while(Result::ok).enumerate() {
                         if index < 20 {
-                            tracing::warn!(node_id, ?mode, detail = %line, "GStreamer screen capture");
+                            tracing::warn!(target = %log_target, ?mode, detail = %line, "GStreamer screen capture");
                         }
                     }
                 });
+            let log_target = target.to_owned();
             let readers = diagnostics.and_then(|_| {
                 std::thread::Builder::new().name("wayland-screencast-reader".into()).spawn(move || {
                     let mut buf = vec![0u8; frame_bytes];
@@ -2354,7 +2506,7 @@ mod imp {
                         if first_frame {
                             first_frame = false;
                             tracing::info!(
-                                node_id,
+                                target = %log_target,
                                 ?mode,
                                 elapsed_ms = started.elapsed().as_millis() as u64,
                                 "received the first Wayland screen capture frame"
@@ -2384,24 +2536,30 @@ mod imp {
 
         fn start(
             runtime: &tokio::runtime::Runtime,
-            portal: win::screen_portal::ScreenPortal,
+            portal: &ScreenPortal,
+            target: String,
             size: (u32, u32),
         ) -> anyhow::Result<Self> {
             let mode = WaylandCaptureMode::PipeWire;
-            let (child, latest_frame) = Self::spawn_pipeline(runtime, &portal, size, mode)?;
-            Ok(Self { portal, started: Instant::now(), child, latest_frame, size, mode })
+            let (child, latest_frame) = Self::spawn_pipeline(runtime, portal, &target, size, mode)?;
+            Ok(Self { target, started: Instant::now(), child, latest_frame, size, mode })
         }
 
-        fn recover(&mut self, runtime: &tokio::runtime::Runtime, reason: &str) -> anyhow::Result<bool> {
+        fn recover(
+            &mut self,
+            runtime: &tokio::runtime::Runtime,
+            portal: &ScreenPortal,
+            reason: &str,
+        ) -> anyhow::Result<bool> {
             let Some(next) = self.mode.fallback().filter(|next| !next.uses_gl() || gl_elements_installed())
             else {
                 anyhow::bail!("{reason}");
             };
-            tracing::warn!(node_id = self.portal.node_id, from = ?self.mode, to = ?next, reason,
+            tracing::warn!(target = %self.target, from = ?self.mode, to = ?next, reason,
                 "switching Wayland screen capture pipeline");
             let _ = self.child.kill();
             let _ = self.child.wait();
-            let (child, latest_frame) = Self::spawn_pipeline(runtime, &self.portal, self.size, next)?;
+            let (child, latest_frame) = Self::spawn_pipeline(runtime, portal, &self.target, self.size, next)?;
             self.child = child;
             self.latest_frame = latest_frame;
             self.started = Instant::now();
@@ -2409,14 +2567,16 @@ mod imp {
             Ok(false)
         }
 
-        fn capture(&mut self, runtime: &tokio::runtime::Runtime, bgra: &mut Vec<u8>) -> anyhow::Result<bool> {
+        fn capture(
+            &mut self,
+            runtime: &tokio::runtime::Runtime,
+            portal: &ScreenPortal,
+            bgra: &mut Vec<u8>,
+        ) -> anyhow::Result<bool> {
             const FRAME_TIMEOUT: Duration = Duration::from_secs(8);
             const TRY_GL_AFTER: Duration = Duration::from_secs(3);
-            if self.portal.is_closed() {
-                anyhow::bail!("the Wayland portal closed the screen sharing session");
-            }
             if let Some(status) = self.child.try_wait()? {
-                return self.recover(runtime, &format!("GStreamer capture exited ({status})"));
+                return self.recover(runtime, portal, &format!("GStreamer capture exited ({status})"));
             }
             let latest = self.latest_frame.lock().unwrap_or_else(|e| e.into_inner());
             let reason = match latest.as_ref() {
@@ -2441,12 +2601,12 @@ mod imp {
                     {
                         return Ok(false);
                     }
-                    return self.recover(runtime, "PipeWire capture supplied no frame in 3 seconds");
+                    return self.recover(runtime, portal, "PipeWire capture supplied no frame in 3 seconds");
                 }
                 None => return Ok(false),
             };
             drop(latest);
-            self.recover(runtime, reason)
+            self.recover(runtime, portal, reason)
         }
     }
 
@@ -2462,25 +2622,61 @@ mod imp {
         })
     }
 
-    /// gst-launch arguments: read stream `node_id` through the portal's
+    #[cfg(target_os = "linux")]
+    fn pipewire_source_property(name: &str) -> bool {
+        static INSPECT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        INSPECT
+            .get_or_init(|| {
+                win::run_cmd_timeout("gst-inspect-1.0", &["pipewiresrc"], Duration::from_secs(2))
+                    .filter(|out| out.status.success())
+                    .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
+                    .unwrap_or_default()
+            })
+            .lines()
+            .any(|line| line.split_whitespace().next() == Some(name))
+    }
+
+    #[cfg(target_os = "linux")]
+    fn pipewire_target(source: ScreenSource, has_target_object: bool) -> String {
+        if let Some(serial) = source.serial.filter(|_| has_target_object) {
+            format!("target-object={serial}")
+        } else {
+            format!("path={}", source.node_id)
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn check_pipewire_target(stream_count: usize, stream_properties: bool) -> anyhow::Result<()> {
+        anyhow::ensure!(
+            stream_count <= 1 || stream_properties,
+            "sharing multiple Wayland streams requires pipewiresrc with stream-properties"
+        );
+        Ok(())
+    }
+
+    /// gst-launch arguments: read the selected stream through the portal's
     /// PipeWire connection (fd 3) and write raw BGRx frames to stdout.
     #[cfg(target_os = "linux")]
-    fn pipeline_args(node_id: u32, dst_w: u32, dst_h: u32, mode: WaylandCaptureMode) -> Vec<String> {
-        static HAS_ON_DISCONNECT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    fn pipeline_args(
+        target: &str,
+        dst_w: u32,
+        dst_h: u32,
+        mode: WaylandCaptureMode,
+        has_property: impl Fn(&str) -> bool,
+    ) -> Vec<String> {
         let mut args = vec![
             "-q".to_owned(),
             "pipewiresrc".to_owned(),
             format!("fd={}", WaylandScreenCaster::REMOTE_FD),
-            format!("path={node_id}"),
+            target.to_owned(),
             "do-timestamp=true".to_owned(),
             // Static desktops can go without damage events.
             "keepalive-time=1000".to_owned(),
         ];
-        if *HAS_ON_DISCONNECT.get_or_init(|| {
-            win::run_cmd_timeout("gst-inspect-1.0", &["pipewiresrc"], Duration::from_secs(2)).is_some_and(
-                |out| out.status.success() && String::from_utf8_lossy(&out.stdout).contains("on-disconnect "),
-            )
-        }) {
+        if has_property("stream-properties") {
+            args.push(PIPEWIRE_EXACT_TARGET.to_owned());
+        }
+        if has_property("on-disconnect") {
             args.push("on-disconnect=error".to_owned());
         }
         if mode.uses_gl() {
@@ -2636,6 +2832,137 @@ mod imp {
             cleanup_session(&stop);
             return;
         };
+        #[cfg(target_os = "linux")]
+        let runtime = &core_host::host().runtime;
+        // Dropping the portal's zbus signal stream schedules a Tokio task.
+        #[cfg(target_os = "linux")]
+        let _runtime_guard = runtime.enter();
+        #[cfg(target_os = "linux")]
+        if options.watch.is_none() && wayland_session() {
+            if let Err(error) = run_wayland_session(runtime, &node, peer, options, &stop, &force_keyframe) {
+                finish_failed_capture(peer, &stop, &error);
+            } else {
+                cleanup_session(&stop);
+            }
+            return;
+        }
+        let _ = capture_once(
+            &node,
+            peer,
+            &options,
+            &stop,
+            &force_keyframe,
+            #[cfg(target_os = "linux")]
+            None,
+        );
+        cleanup_session(&stop);
+    }
+
+    #[cfg(target_os = "linux")]
+    fn run_wayland_session(
+        runtime: &tokio::runtime::Runtime,
+        node: &Node,
+        peer: DeviceId,
+        options: MirrorStart,
+        stop: &Arc<AtomicBool>,
+        force_keyframe: &AtomicBool,
+    ) -> anyhow::Result<()> {
+        // A viewer can be replaced while its worker is still unwinding. Wait
+        // until its capture and portal have closed before opening another.
+        static CAPTURE: Mutex<()> = Mutex::new(());
+        let _capture = CAPTURE.lock().unwrap_or_else(|e| e.into_inner());
+        if stop.load(Ordering::Acquire) {
+            return Ok(());
+        }
+        anyhow::ensure!(
+            pipewire_capture_installed(),
+            "sharing the screen on Wayland needs GStreamer's PipeWire plugin (gst-launch-1.0 and pipewiresrc)"
+        );
+        let mut portal = runtime.block_on(ScreenPortal::open(
+            remote_input_allowed(peer),
+            &core_host::host().data_dir,
+            || stop.load(Ordering::Acquire),
+        ))?;
+        let result = share_wayland(node, peer, options, stop, force_keyframe, &mut portal);
+        runtime.block_on(portal.close());
+        result
+    }
+
+    #[cfg(target_os = "linux")]
+    fn share_wayland(
+        node: &Node,
+        peer: DeviceId,
+        mut options: MirrorStart,
+        stop: &Arc<AtomicBool>,
+        force_keyframe: &AtomicBool,
+        portal: &mut ScreenPortal,
+    ) -> anyhow::Result<()> {
+        check_pipewire_target(portal.stream_count, pipewire_source_property("stream-properties"))?;
+        {
+            let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+            let Some(selection) =
+                guard.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)).and_then(|s| s.wayland.as_mut())
+            else {
+                return Ok(());
+            };
+            selection.multiple_sources = portal.sources.len() > 1;
+            selection.view_only = portal.view_only;
+            selection.displays =
+                Some(if portal.view_only { Vec::new() } else { wayland_displays(&portal.sources) });
+            if let Some(next) = selection.pending.take() {
+                options = next;
+            }
+        }
+        while !stop.load(Ordering::Acquire) {
+            let mut result = capture_once(node, peer, &options, stop, force_keyframe, Some(portal));
+            if !portal.finish_pointer() && result.is_ok() && !stop.load(Ordering::Acquire) {
+                // Don't reuse a portal session that may still have the button held down.
+                result = Err(anyhow::anyhow!("couldn't release the Wayland screen sharing pointer"));
+            }
+            let next = {
+                let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+                let Some(active) = guard.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)) else {
+                    return Ok(());
+                };
+                active.video_ready = false;
+                active.input_portal = None;
+                active.wayland.as_mut().and_then(|s| s.finish_capture(result.is_err()))
+            };
+            result?;
+            let Some(next) = next else { break };
+            if portal.sources.len() == 1 && !portal.view_only {
+                win::input::release_held_buttons();
+            }
+            tracing::debug!(peer = %peer.short(), display = ?next.display, "restarting Wayland capture in the same portal session");
+            options = next;
+        }
+        Ok(())
+    }
+
+    #[cfg(target_os = "linux")]
+    fn wayland_replacement_pending(stop: &Arc<AtomicBool>) -> bool {
+        ACTIVE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .filter(|s| Arc::ptr_eq(&s.stop, stop))
+            .and_then(|s| s.wayland.as_ref())
+            .is_some_and(|s| s.pending.is_some())
+    }
+
+    #[cfg(target_os = "linux")]
+    type CaptureResult = anyhow::Result<()>;
+    #[cfg(windows)]
+    type CaptureResult = Result<(), std::convert::Infallible>;
+
+    fn capture_once(
+        node: &Node,
+        peer: DeviceId,
+        options: &MirrorStart,
+        stop: &Arc<AtomicBool>,
+        force_keyframe: &AtomicBool,
+        #[cfg(target_os = "linux")] mut portal: Option<&mut ScreenPortal>,
+    ) -> CaptureResult {
         let runtime = &core_host::host().runtime;
         let fps = options.fps.clamp(10, 60);
         let max_bitrate = options.bitrate.clamp(500_000, 20_000_000);
@@ -2645,64 +2972,72 @@ mod imp {
             "h264".to_owned()
         };
         #[cfg(linux_gst_nvenc)]
-        let (mut nvenc_portal, mut nvenc) = (None, None);
-        // Dropping the Wayland portal's zbus signal stream schedules a Tokio task.
-        // Keep the runtime entered through capture and teardown on this thread.
+        let (mut nvenc_target, mut nvenc) = (None, None);
         #[cfg(target_os = "linux")]
-        let _runtime_guard = runtime.enter();
-        #[cfg(target_os = "linux")]
-        let (mut wayland, wayland_dims) = if options.watch.is_none() && wayland_session() {
-            if !pipewire_capture_installed() {
-                let error = anyhow::anyhow!(
-                    "sharing the screen on Wayland needs GStreamer's PipeWire plugin (gst-launch-1.0 and pipewiresrc)"
-                );
-                finish_failed_capture(peer, &stop, &error);
-                return;
+        let (mut wayland, wayland_dims) = if let Some(portal) = portal.as_deref_mut() {
+            anyhow::ensure!(!portal.is_closed(), "the Wayland portal closed the screen sharing session");
+            if wayland_replacement_pending(stop) {
+                return Ok(());
             }
-            let portal = runtime.block_on(win::screen_portal::ScreenPortal::open(
-                remote_input_allowed(peer),
-                &core_host::host().data_dir,
-                || stop.load(Ordering::Acquire),
-            ));
-            match portal.and_then(|portal| {
-                let dims = target_dimensions(portal.size.0, portal.size.1, options.max_size);
-                if portal.input {
-                    let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-                    if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, &stop)) {
-                        active.input_portal = Some(Arc::new(portal.input_portal()));
-                    }
+            let source = match options.display {
+                Some(id) => portal.sources.iter().find(|s| s.id == id),
+                None => portal.sources.first(),
+            }
+            .copied()
+            .ok_or_else(|| anyhow::anyhow!("that monitor isn't shared in this Wayland session"))?;
+            let (w, h) = source.size.unwrap_or((1920, 1080));
+            let dims = target_dimensions(w, h, options.max_size);
+            {
+                let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+                if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)) {
+                    active.input_portal = portal.input_portal(source);
                 }
+            }
+            let target = pipewire_target(source, pipewire_source_property("target-object"));
+            let caster = {
+                let raw_target = Some(target);
                 #[cfg(linux_gst_nvenc)]
-                if codec == "h265" && win::gst_nvenc::enabled() {
+                let mut raw_target = raw_target;
+                #[cfg(linux_gst_nvenc)]
+                if let Some(target) = raw_target.as_deref()
+                    && codec == "h265"
+                    && win::gst_nvenc::enabled()
+                {
                     let worker = runtime.block_on(portal.open_remote()).and_then(|remote| {
-                        Ok(win::gst_nvenc::Capture::start(remote, portal.node_id, dims, fps, max_bitrate)?)
+                        Ok(win::gst_nvenc::Capture::start(
+                            remote,
+                            target,
+                            pipewire_source_property("stream-properties"),
+                            dims,
+                            fps,
+                            max_bitrate,
+                        )?)
                     });
                     match worker {
                         Ok(worker) => {
                             nvenc = Some(ScreenEncoder::Nvenc(worker));
-                            nvenc_portal = Some(portal);
-                            return Ok((None, Some(dims)));
+                            nvenc_target = raw_target.take();
                         }
                         Err(error) => {
                             tracing::info!(%error, "NVENC worker unavailable; using raw Wayland capture")
                         }
                     }
                 }
-                WaylandScreenCaster::start(runtime, portal, dims).map(|caster| (Some(caster), Some(dims)))
-            }) {
-                Ok(result) => result,
-                Err(error) => {
-                    finish_failed_capture(peer, &stop, &error);
-                    return;
-                }
-            }
+                raw_target
+                    .map(|target| WaylandScreenCaster::start(runtime, portal, target, dims))
+                    .transpose()?
+            };
+            (caster, Some(dims))
         } else {
             (None, None)
         };
 
         if stop.load(Ordering::Acquire) {
-            cleanup_session(&stop);
-            return;
+            return Ok(());
+        }
+        #[cfg(target_os = "linux")]
+        if portal.is_some() && wayland_replacement_pending(stop) {
+            return Ok(());
         }
         let sender = match runtime.block_on(node.mirror_open(peer)) {
             Ok(sender) => sender,
@@ -2710,12 +3045,9 @@ mod imp {
                 tracing::warn!(peer = %peer.short(), %error, "couldn't open PC mirror stream to phone");
                 #[cfg(target_os = "linux")]
                 if wayland_dims.is_some() {
-                    drop(wayland);
-                    finish_failed_capture(peer, &stop, &error.into());
-                    return;
+                    return Err(error.into());
                 }
-                cleanup_session(&stop);
-                return;
+                return Ok(());
             }
         };
 
@@ -2748,7 +3080,7 @@ mod imp {
         #[cfg(windows)]
         let set_area = |area: Option<RECT>| {
             let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, &stop)) {
+            if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)) {
                 active.area = area;
             }
         };
@@ -2824,6 +3156,17 @@ mod imp {
         let mut last_video = None;
         while !stop.load(Ordering::Relaxed) && !sender.is_closed() {
             let tick_start = Instant::now();
+            #[cfg(target_os = "linux")]
+            if let Some(portal) = portal.as_deref_mut() {
+                if portal.is_closed() {
+                    capture_failed =
+                        Some(anyhow::anyhow!("the Wayland portal closed the screen sharing session"));
+                    break;
+                }
+                if wayland_replacement_pending(stop) {
+                    break;
+                }
+            }
 
             #[cfg(windows)]
             if watched.is_none() && screens_checked.elapsed() >= Duration::from_secs(2) {
@@ -2939,8 +3282,8 @@ mod imp {
             };
 
             #[cfg(target_os = "linux")]
-            if let Some(caster) = wayland.as_mut() {
-                match caster.capture(runtime, &mut bgra) {
+            if let (Some(caster), Some(portal)) = (wayland.as_mut(), portal.as_deref()) {
+                match caster.capture(runtime, portal, &mut bgra) {
                     Ok(true) => {
                         if last_video.is_none() && encoder.is_some() {
                             force_keyframe.store(true, Ordering::Relaxed);
@@ -2970,7 +3313,7 @@ mod imp {
                 requested_kf && encoder.as_mut().is_some_and(|enc| enc.request_keyframe());
             #[cfg(linux_gst_nvenc)]
             let keyframe_in_place = keyframe_in_place
-                || if requested_kf && nvenc_portal.is_some() {
+                || if requested_kf && nvenc_target.is_some() {
                     force_keyframe.store(true, Ordering::Relaxed);
                     true
                 } else {
@@ -3022,7 +3365,7 @@ mod imp {
                             break;
                         }
                         let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-                        if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, &stop)) {
+                        if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)) {
                             active.video_ready = true;
                         }
                         encoder = Some(enc);
@@ -3057,10 +3400,8 @@ mod imp {
                                     let time_us = started.elapsed().as_micros() as u64;
                                     let hns = (time_us * 10) as i64;
                                     if let Some(enc) = encoder.as_mut() {
-                                        encoded = Some((
-                                            time_us,
-                                            enc.encode_surface(nv12_tex, hns, dur_hns, &stop),
-                                        ));
+                                        encoded =
+                                            Some((time_us, enc.encode_surface(nv12_tex, hns, dur_hns, stop)));
                                     }
                                 }
                                 Err(error) => {
@@ -3084,10 +3425,8 @@ mod imp {
                                     let time_us = started.elapsed().as_micros() as u64;
                                     let hns = (time_us * 10) as i64;
                                     if let Some(enc) = encoder.as_mut() {
-                                        encoded = Some((
-                                            time_us,
-                                            enc.encode_surface(nv12_tex, hns, dur_hns, &stop),
-                                        ));
+                                        encoded =
+                                            Some((time_us, enc.encode_surface(nv12_tex, hns, dur_hns, stop)));
                                     }
                                 }
                                 Err(error) => {
@@ -3155,7 +3494,7 @@ mod imp {
                     bgra_to_nv12(&bgra, dst_w as usize, dst_h as usize, &mut nv12);
                     let time_us = started.elapsed().as_micros() as u64;
                     let hns = (time_us * 10) as i64;
-                    Some((time_us, enc.encode(&nv12, hns, dur_hns, &stop)))
+                    Some((time_us, enc.encode(&nv12, hns, dur_hns, stop)))
                 } else {
                     None
                 }
@@ -3163,7 +3502,7 @@ mod imp {
 
             // The NVENC worker captures and encodes on its own.
             #[cfg(linux_gst_nvenc)]
-            let worker_encodes = nvenc_portal.is_some();
+            let worker_encodes = nvenc_target.is_some();
             #[cfg(all(target_os = "linux", not(linux_gst_nvenc)))]
             let worker_encodes = false;
             #[cfg(target_os = "linux")]
@@ -3185,7 +3524,7 @@ mod imp {
                     bgra_to_nv12(&bgra, dst_w as usize, dst_h as usize, &mut nv12);
                     let time_us = started.elapsed().as_micros() as u64;
                     let hns = (time_us * 10) as i64;
-                    Some((time_us, enc.encode(&nv12, hns, dur_hns, &stop)))
+                    Some((time_us, enc.encode(&nv12, hns, dur_hns, stop)))
                 } else {
                     None
                 }
@@ -3280,10 +3619,10 @@ mod imp {
                             break;
                         }
                         #[cfg(linux_gst_nvenc)]
-                        if let Some(portal) = nvenc_portal.take() {
+                        if let (Some(target), Some(portal)) = (nvenc_target.take(), portal.as_deref()) {
                             tracing::warn!(error = %e, "NVENC worker failed; using raw Wayland capture");
                             encoder = None;
-                            match WaylandScreenCaster::start(runtime, portal, (dst_w, dst_h)) {
+                            match WaylandScreenCaster::start(runtime, portal, target, (dst_w, dst_h)) {
                                 Ok(caster) => {
                                     wayland = Some(caster);
                                     continue;
@@ -3346,16 +3685,14 @@ mod imp {
             if wayland_dims.is_some() && sender.is_closed() && !stop.load(Ordering::Acquire) {
                 capture_failed.get_or_insert_with(|| anyhow::anyhow!("the video stream disconnected"));
             }
-            drop(wayland);
             if let Some(error) = capture_failed {
                 sender.close();
-                finish_failed_capture(peer, &stop, &error);
-                return;
+                return Err(error);
             }
         }
         tracing::info!(peer = %peer.short(), "stopped sharing this PC's screen");
         sender.close();
-        cleanup_session(&stop);
+        Ok(())
     }
 
     #[cfg(target_os = "linux")]
@@ -3503,17 +3840,30 @@ mod imp {
         #[cfg(target_os = "linux")]
         #[test]
         fn wayland_capture_reads_the_stream_through_the_portal_connection() {
-            let args = pipeline_args(57, 1280, 720, WaylandCaptureMode::PipeWire);
+            let source = ScreenSource { id: 11, node_id: 57, serial: Some(4_294_967_296), size: None };
+            let legacy = pipewire_target(source, false);
+            assert_eq!(legacy, "path=57");
+            let target = pipewire_target(source, true);
+            assert_eq!(target, "target-object=4294967296");
+            assert!(check_pipewire_target(1, false).is_ok());
+            assert!(check_pipewire_target(2, false).is_err());
+            assert!(check_pipewire_target(2, true).is_ok());
+            let args = pipeline_args(&legacy, 1280, 720, WaylandCaptureMode::PipeWire, |_| false);
             assert_eq!(args[1], "pipewiresrc");
             assert!(args.contains(&"fd=3".to_owned()), "the portal's PipeWire connection, as fd 3");
             assert!(args.contains(&"path=57".to_owned()));
+            assert!(!args.contains(&PIPEWIRE_EXACT_TARGET.to_owned()));
+            assert!(!args.contains(&"on-disconnect=error".to_owned()));
             assert!(args.contains(&"video/x-raw,format=BGRx,width=1280,height=720".to_owned()));
             assert_eq!(args.last().map(String::as_str), Some("fd=1"));
             assert!(!args.iter().any(|a| a.starts_with("gl")));
             assert!(args.windows(3).any(|args| args == ["video/x-raw", "!", "videoconvert"]));
 
             // Through OpenGL: GPU buffers downloaded as RGBA, then the same tail.
-            let gl = pipeline_args(57, 1280, 720, WaylandCaptureMode::OpenGl);
+            let gl = pipeline_args(&target, 1280, 720, WaylandCaptureMode::OpenGl, |_| true);
+            assert!(gl.contains(&target));
+            assert!(gl.contains(&PIPEWIRE_EXACT_TARGET.to_owned()));
+            assert!(gl.contains(&"on-disconnect=error".to_owned()));
             let at = |name: &str| gl.iter().position(|a| a == name).unwrap_or(usize::MAX);
             assert!(gl.windows(5).any(|args| {
                 args == [
@@ -3529,9 +3879,76 @@ mod imp {
             assert!(!gl.iter().any(|arg| arg == "video/x-raw"));
             assert!(gl.contains(&"video/x-raw,format=BGRx,width=1280,height=720".to_owned()));
 
-            let retry_gl = pipeline_args(57, 1280, 720, WaylandCaptureMode::LastOpenGl);
+            let retry_gl = pipeline_args(&target, 1280, 720, WaylandCaptureMode::LastOpenGl, |_| true);
             assert!(retry_gl.iter().any(|arg| arg == "glupload"));
             assert!(!retry_gl.iter().any(|arg| arg == "glcolorscale"));
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn wayland_selects_only_current_approved_ids() {
+            let a = ScreenSource { id: 11, node_id: 85, serial: None, size: Some((2560, 1440)) };
+            let b = ScreenSource { id: 12, node_id: 92, serial: Some(1024), size: Some((1440, 2560)) };
+            let missing_size = ScreenSource { id: 13, node_id: 93, serial: None, size: None };
+            assert!(wayland_displays(&[missing_size, a, b]).is_empty());
+            assert_eq!(wayland_displays(&[a, missing_size]).len(), 1);
+            let displays = wayland_displays(&[a, missing_size, b]);
+            assert_eq!(displays.iter().map(|d| d.id).collect::<Vec<_>>(), [a.id, b.id]);
+            assert_eq!((displays[1].width, displays[1].height), (1440, 2560));
+
+            let request = |display| MirrorStart {
+                max_size: 1280,
+                fps: 30,
+                bitrate: 4_000_000,
+                audio: false,
+                session: nectarlink_core::MIRROR_SCREEN,
+                app: None,
+                stay_awake: false,
+                screen_off: false,
+                watch: None,
+                sound_only: false,
+                display,
+                app_user: None,
+            };
+            let mut selection = WaylandSelection::default();
+            selection.replace_with(request(Some(b.id))).unwrap();
+            assert_eq!(selection.pending.take().unwrap().display, None, "default before consent");
+            selection.displays = Some(Vec::new());
+            assert!(selection.replace_with(request(Some(b.id))).is_err(), "an empty grant is still a grant");
+            selection.displays = Some(displays);
+            assert!(selection.replace_with(request(Some(b.node_id))).is_err(), "not a public ID");
+            assert!(selection.replace_with(request(Some(missing_size.id))).is_err(), "not in the list");
+            assert!(selection.pending.is_none(), "keep the current picture");
+            selection.replace_with(request(Some(a.id))).unwrap();
+            assert!(selection.replace_with(request(Some(b.node_id))).is_err());
+            assert_eq!(selection.pending.as_ref().unwrap().display, Some(a.id));
+            selection.replace_with(request(Some(b.id))).unwrap();
+            assert_eq!(selection.finish_capture(false).and_then(|r| r.display), Some(b.id));
+            assert!(!selection.closing);
+            selection.replace_with(request(None)).unwrap();
+            assert!(selection.finish_capture(true).is_none(), "don't reuse a failed portal");
+            assert!(selection.closing && selection.displays.is_none(), "don't offer IDs from a closed grant");
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn only_the_current_viewer_lists_the_wayland_grant() {
+            let viewer = DeviceId([1; 32]);
+            let other = DeviceId([2; 32]);
+            let mut active = ActiveSession {
+                peer: viewer,
+                stop: Arc::default(),
+                force_keyframe: Arc::default(),
+                watching: false,
+                video_ready: false,
+                input_portal: None,
+                wayland: Some(WaylandSelection::default()),
+            };
+            assert!(active.displays_for(&viewer).is_empty(), "not granted");
+            let source = ScreenSource { id: 11, node_id: 85, serial: None, size: Some((2560, 1440)) };
+            active.wayland.as_mut().unwrap().displays = Some(wayland_displays(&[source]));
+            assert_eq!(active.displays_for(&viewer).len(), 1);
+            assert!(active.displays_for(&other).is_empty());
         }
 
         #[cfg(target_os = "linux")]
@@ -3878,7 +4295,9 @@ mod imp {
 
     pub fn stop_watching() {}
 
-    pub fn start(_peer: DeviceId, _options: MirrorStart) {}
+    pub fn start(_peer: DeviceId, _options: MirrorStart) -> Result<(), String> {
+        Ok(())
+    }
 
     pub fn stop_for(_peer: &DeviceId) {}
 

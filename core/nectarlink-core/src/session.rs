@@ -783,7 +783,11 @@ async fn reader(session: &Arc<Session>, mut recv: RecvStream, shared: &Weak<Shar
             }
             continue;
         }
-        if is_background_rpc(&env.t) {
+        // The opted-in platform schedules capture without waiting for permission.
+        let ordered_start = env.t == types::MIRROR_START
+            && shared.platform.ordered_pc_mirror_control()
+            && env.body::<MirrorSession>().is_ok_and(|command| command.session == mirror::SCREEN);
+        if is_background_rpc(&env.t) && !ordered_start {
             // Waiting for a slot would hold up heartbeats behind slow
             // requests, so past the limit a request is turned away instead.
             // An opt-out must reach the phone even when unrelated background requests are full.

@@ -1966,7 +1966,9 @@ impl qobject::AppController {
             Changes::REMOTE
         });
         if let Some(opts) = options {
-            crate::pc_mirror::start(id, opts);
+            if let Err(reason) = crate::pc_mirror::start(id, opts) {
+                tracing::warn!(%reason, "can't share this PC's screen");
+            }
         } else {
             core_host::refresh_capabilities();
         }
@@ -1987,8 +1989,10 @@ impl qobject::AppController {
             }
             Changes::REMOTE
         });
-        if let Some(opts) = options {
-            crate::pc_mirror::start(id, opts);
+        if let Some(opts) = options
+            && let Err(reason) = crate::pc_mirror::start(id, opts)
+        {
+            tracing::warn!(%reason, "can't share this PC's screen");
         }
     }
 
@@ -2188,6 +2192,8 @@ impl qobject::AppController {
         }
         if name_str == "remote_input" {
             if !on {
+                #[cfg(target_os = "linux")]
+                crate::pc_mirror::release_screencast_pointer(&id);
                 crate::remote::stop_all();
             }
             core_host::host().hub.update(|s| {

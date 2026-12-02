@@ -113,12 +113,15 @@ means 0, so PCs and phones that predate sessions work as before.
   POCO phones do until **USB debugging (Security settings)** is on). A PC
   sends `pc_capture_failed` for session 0 if it cannot start or continue
   sharing its screen. Viewers ignore unknown codes and send no reply.
-- `mirror.displays` (phone → PC): the PC's screens, its main one first, at
-  most 16. Only to a PC offering `mirror.displays` that shares its screen
-  with this phone. The phone names one in `mirror.start`'s `display` for a
-  session 0 view of that PC; a PC shows its main screen when `display` is
-  missing or no longer there, and its taps land on the screen shown. A PC
-  from before this ignores `display`.
+- `mirror.displays` (phone → PC): up to 16 screens available to this phone,
+  default first. Only to a PC offering `mirror.displays` that shares its
+  screen with this phone. A screen-sharing portal may return no list until
+  sharing starts and may limit the list to the sources approved for this
+  session. The phone names one in `mirror.start`'s `display` for a session 0
+  view of that PC, or omits it for the default. IDs can expire; a PC may
+  reject an unavailable ID instead of sharing a different screen. Sizes in
+  a portal list may be logical rather than physical; use the stream config
+  to size the video. A PC from before this ignores `display`.
 
 ## 3. The video stream
 
