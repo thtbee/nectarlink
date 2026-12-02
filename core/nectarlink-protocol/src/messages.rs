@@ -1309,6 +1309,8 @@ pub mod wake {
     pub const MAX_ADAPTERS: usize = 8;
     /// Maximum directed subnet broadcast addresses in a `pc.wake_info` message.
     pub const MAX_BROADCASTS: usize = 16;
+    /// Maximum IPv4 unicast addresses in a `pc.wake_info` message (`addrs`).
+    pub const MAX_ADDRS: usize = 16;
     /// Size of a standard Wake-on-LAN magic packet (`6 + 16 * 6`).
     pub const MAGIC_PACKET_BYTES: usize = 102;
     /// Standard UDP ports for Wake-on-LAN magic packets.
@@ -1380,6 +1382,29 @@ fn parse_wake_broadcast(s: &str) -> Option<std::net::Ipv4Addr> {
     Some(ip)
 }
 
+/// A PC's own IPv4 address for a unicast magic packet: no broadcast,
+/// unspecified, loopback, link-local or multicast address.
+fn parse_wake_addr(s: &str) -> Option<std::net::Ipv4Addr> {
+    parse_wake_broadcast(s).filter(|ip| !ip.is_broadcast())
+}
+
+/// Keeps the valid entries of `items` once each, normalized, up to `max`.
+fn clean_ipv4s(items: Vec<String>, parse: fn(&str) -> Option<std::net::Ipv4Addr>, max: usize) -> Vec<String> {
+    let mut out = Vec::new();
+    for item in items {
+        if let Some(ip) = parse(&item) {
+            let norm = ip.to_string();
+            if !out.contains(&norm) {
+                out.push(norm);
+                if out.len() >= max {
+                    break;
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Body of `pc.wake_info` (`docs/protocol/actions.md` §2.3): the PC's
 /// wake-capable adapter MAC addresses and directed subnet broadcast addresses.
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -1391,6 +1416,11 @@ pub struct PcWakeInfo {
     /// Directed IPv4 subnet broadcast addresses (e.g. `"192.168.1.255"`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub broadcasts: Vec<String>,
+    /// The PC's own IPv4 addresses on those adapters (e.g. `"192.168.1.20"`),
+    /// for a unicast magic packet where a router drops broadcasts (#923).
+    /// Added in 0.1.7; older apps ignore it, and older PCs leave it out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub addrs: Vec<String>,
 }
 
 /// Never prints hardware or IP addresses in logs (protocol v0 §11).
@@ -1399,6 +1429,7 @@ impl std::fmt::Debug for PcWakeInfo {
         f.debug_struct("PcWakeInfo")
             .field("macs", &self.macs.len())
             .field("broadcasts", &self.broadcasts.len())
+            .field("addrs", &self.addrs.len())
             .finish()
     }
 }
@@ -1407,8 +1438,10 @@ impl PcWakeInfo {
     pub fn is_valid(&self) -> bool {
         self.macs.len() <= wake::MAX_ADAPTERS
             && self.broadcasts.len() <= wake::MAX_BROADCASTS
+            && self.addrs.len() <= wake::MAX_ADDRS
             && self.macs.iter().all(|m| parse_mac(m).is_some())
             && self.broadcasts.iter().all(|b| parse_wake_broadcast(b).is_some())
+            && self.addrs.iter().all(|a| parse_wake_addr(a).is_some())
     }
 
     /// Normalizes MAC addresses to lowercase `"aa:bb:cc:dd:ee:ff"`, filters out
@@ -1430,28 +1463,24 @@ impl PcWakeInfo {
         if macs.is_empty() {
             return Self::default();
         }
-        let mut broadcasts = Vec::new();
-        for b in self.broadcasts {
-            if let Some(ip) = parse_wake_broadcast(&b) {
-                let norm = ip.to_string();
-                if !broadcasts.contains(&norm) {
-                    broadcasts.push(norm);
-                    if broadcasts.len() >= wake::MAX_BROADCASTS {
-                        break;
-                    }
-                }
-            }
+        Self {
+            macs,
+            broadcasts: clean_ipv4s(self.broadcasts, parse_wake_broadcast, wake::MAX_BROADCASTS),
+            addrs: clean_ipv4s(self.addrs, parse_wake_addr, wake::MAX_ADDRS),
         }
-        Self { macs, broadcasts }
     }
 
-    /// Encodes as `"mac1,mac2|bcast1,bcast2"` for the `peers.wake_info` column.
+    /// Encodes as `"mac1,mac2|bcast1,bcast2|addr1,addr2"` for the
+    /// `peers.wake_info` column, without the last part when there are no
+    /// `addrs` (the form apps before 0.1.7 read).
     pub fn to_storage_string(&self) -> String {
         let clean = self.clone().sanitized();
         if clean.macs.is_empty() {
             String::new()
-        } else {
+        } else if clean.addrs.is_empty() {
             format!("{}|{}", clean.macs.join(","), clean.broadcasts.join(","))
+        } else {
+            format!("{}|{}|{}", clean.macs.join(","), clean.broadcasts.join(","), clean.addrs.join(","))
         }
     }
 
@@ -1461,12 +1490,11 @@ impl PcWakeInfo {
         if s.is_empty() {
             return None;
         }
-        let (macs_part, bcasts_part) = s.split_once('|').unwrap_or((s, ""));
-        let info = Self {
-            macs: macs_part.split(',').filter(|p| !p.is_empty()).map(str::to_owned).collect(),
-            broadcasts: bcasts_part.split(',').filter(|p| !p.is_empty()).map(str::to_owned).collect(),
-        }
-        .sanitized();
+        let mut parts = s.splitn(3, '|');
+        let mut list = || -> Vec<String> {
+            parts.next().unwrap_or("").split(',').filter(|p| !p.is_empty()).map(str::to_owned).collect()
+        };
+        let info = Self { macs: list(), broadcasts: list(), addrs: list() }.sanitized();
         (!info.macs.is_empty()).then_some(info)
     }
 }
@@ -7059,6 +7087,7 @@ name"
         let info = PcWakeInfo {
             macs: vec!["00:00:5e:00:53:01".into(), "00:00:5e:00:53:02".into()],
             broadcasts: vec!["192.168.1.255".into()],
+            addrs: Vec::new(),
         };
         assert!(info.is_valid());
         let debug = format!("{info:?}");
@@ -7087,12 +7116,16 @@ name"
             "00:00:5e:00:53:01:00",
             "00:00:5e:00:53:zz",
         ] {
-            assert!(!PcWakeInfo { macs: vec![bad_mac.into()], broadcasts: vec![] }.is_valid(), "{bad_mac}");
+            assert!(!PcWakeInfo { macs: vec![bad_mac.into()], ..Default::default() }.is_valid(), "{bad_mac}");
         }
         for bad_ip in ["", "0.0.0.0", "127.0.0.1", "169.254.1.255", "224.0.0.251", "not-an-ip"] {
             assert!(
-                !PcWakeInfo { macs: vec!["00:00:5e:00:53:01".into()], broadcasts: vec![bad_ip.into()] }
-                    .is_valid(),
+                !PcWakeInfo {
+                    macs: vec!["00:00:5e:00:53:01".into()],
+                    broadcasts: vec![bad_ip.into()],
+                    ..Default::default()
+                }
+                .is_valid(),
                 "{bad_ip}"
             );
         }
@@ -7100,10 +7133,82 @@ name"
         let messy = PcWakeInfo {
             macs: vec!["00-00-5E-00-53-01".into(), "00:00:5e:00:53:01".into(), "00:00:00:00:00:00".into()],
             broadcasts: vec!["192.168.1.255".into(), "192.168.1.255".into(), "127.0.0.1".into()],
+            addrs: vec!["192.168.1.20".into(), "255.255.255.255".into(), "192.168.1.20".into()],
         }
         .sanitized();
         assert_eq!(messy.macs, vec!["00:00:5e:00:53:01"]);
         assert_eq!(messy.broadcasts, vec!["192.168.1.255"]);
+        assert_eq!(messy.addrs, vec!["192.168.1.20"]);
+    }
+
+    /// The PC's own addresses (#923) travel and are stored, and stay
+    /// readable both ways with apps from before them.
+    #[test]
+    fn wake_info_addrs_are_optional_both_ways() {
+        let info = PcWakeInfo {
+            macs: vec!["00:00:5e:00:53:01".into()],
+            broadcasts: vec!["192.168.1.255".into()],
+            addrs: vec!["192.168.1.20".into(), "10.0.0.7".into()],
+        };
+        assert!(info.is_valid());
+        assert!(!format!("{info:?}").contains("192.168"));
+        let back: PcWakeInfo =
+            Envelope::from_cbor(&Envelope::new(types::PC_WAKE_INFO, &info).unwrap().to_cbor())
+                .unwrap()
+                .body()
+                .unwrap();
+        assert_eq!(back, info);
+
+        // A body from a 0.1.6 PC has no `addrs`.
+        #[derive(Serialize, Deserialize)]
+        struct Old {
+            macs: Vec<String>,
+            #[serde(default, skip_serializing_if = "Vec::is_empty")]
+            broadcasts: Vec<String>,
+        }
+        let old = Old { macs: info.macs.clone(), broadcasts: info.broadcasts.clone() };
+        let from_old: PcWakeInfo =
+            Envelope::from_cbor(&Envelope::new(types::PC_WAKE_INFO, &old).unwrap().to_cbor())
+                .unwrap()
+                .body()
+                .unwrap();
+        assert_eq!(from_old.addrs, Vec::<String>::new());
+        assert!(from_old.is_valid());
+        // And a 0.1.6 phone reads a new body, ignoring `addrs`.
+        let as_old: Old = Envelope::from_cbor(&Envelope::new(types::PC_WAKE_INFO, &info).unwrap().to_cbor())
+            .unwrap()
+            .body()
+            .unwrap();
+        assert_eq!(as_old.macs, info.macs);
+        assert_eq!(as_old.broadcasts, info.broadcasts);
+
+        // Stored: three parts with addresses, the old two without.
+        let stored = info.to_storage_string();
+        assert_eq!(stored, "00:00:5e:00:53:01|192.168.1.255|192.168.1.20,10.0.0.7");
+        assert_eq!(PcWakeInfo::from_storage_str(&stored), Some(info.clone()));
+        let without = PcWakeInfo { addrs: Vec::new(), ..info.clone() };
+        assert_eq!(without.to_storage_string(), "00:00:5e:00:53:01|192.168.1.255");
+        assert_eq!(PcWakeInfo::from_storage_str("00:00:5e:00:53:01|192.168.1.255"), Some(without));
+        assert_eq!(
+            PcWakeInfo::from_storage_str("00:00:5e:00:53:01||192.168.1.20").map(|w| (w.broadcasts, w.addrs)),
+            Some((Vec::new(), vec!["192.168.1.20".to_owned()]))
+        );
+
+        for bad in ["255.255.255.255", "0.0.0.0", "127.0.0.1", "169.254.3.4", "224.0.0.251", "x"] {
+            let info = PcWakeInfo {
+                macs: vec!["00:00:5e:00:53:01".into()],
+                addrs: vec![bad.into()],
+                ..Default::default()
+            };
+            assert!(!info.is_valid(), "{bad}");
+        }
+        let too_many = PcWakeInfo {
+            macs: vec!["00:00:5e:00:53:01".into()],
+            addrs: (1..=wake::MAX_ADDRS as u8 + 1).map(|i| format!("10.0.0.{i}")).collect(),
+            ..Default::default()
+        };
+        assert!(!too_many.is_valid());
+        assert_eq!(too_many.sanitized().addrs.len(), wake::MAX_ADDRS);
     }
 
     #[test]

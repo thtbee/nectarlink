@@ -3745,12 +3745,20 @@ impl Node {
     }
 
     /// Sends Wake-on-LAN magic packets for a paired PC over UDP to its stored
-    /// subnet broadcasts and `255.255.255.255` on ports 9 and 7, repeated a
-    /// few times over ~2 s.
+    /// subnet broadcasts, `255.255.255.255` and its own addresses on ports 9
+    /// and 7, repeated a few times over ~2 s.
     pub async fn wake(&self, peer: DeviceId) -> Result<()> {
+        self.wake_on(peer, crate::WakeRoute::default()).await
+    }
+
+    /// [`Self::wake`], also on `route`'s network and to the phone's own subnet
+    /// broadcast there (Android). Fails with [`Error::Network`] when not one
+    /// packet went out.
+    pub async fn wake_on(&self, peer: DeviceId, route: crate::WakeRoute) -> Result<()> {
         crate::actions::wake(
             &self.shared,
             &peer,
+            route,
             nectarlink_protocol::messages::wake::DEFAULT_PORTS,
             &[],
             4,
@@ -3767,7 +3775,16 @@ impl Node {
         ports: &[u16],
         extra_targets: &[std::net::Ipv4Addr],
     ) -> Result<()> {
-        crate::actions::wake(&self.shared, &peer, ports, extra_targets, 2, Duration::from_millis(40)).await
+        crate::actions::wake(
+            &self.shared,
+            &peer,
+            crate::WakeRoute::default(),
+            ports,
+            extra_targets,
+            2,
+            Duration::from_millis(40),
+        )
+        .await
     }
 
     /// Asks a connected paired peer on the target LAN to broadcast a Wake-on-LAN

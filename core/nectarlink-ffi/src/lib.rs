@@ -31,6 +31,29 @@ pub enum DeviceKind {
     Unknown,
 }
 
+/// The phone's Wi-Fi or Ethernet network, for Wake-on-LAN (#923): its
+/// Android network handle (`Network.getNetworkHandle()`) and the phone's own
+/// IPv4 address and prefix length there.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct WakeNetwork {
+    pub handle: u64,
+    pub address: String,
+    pub prefix_len: u8,
+}
+
+impl WakeNetwork {
+    fn route(&self) -> core::WakeRoute {
+        core::WakeRoute {
+            network: Some(self.handle),
+            local_broadcast: self
+                .address
+                .parse()
+                .ok()
+                .and_then(|ip| core::ipv4_broadcast(ip, self.prefix_len)),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
 pub struct ScreenRect {
     pub x: f32,
@@ -4806,12 +4829,15 @@ impl NectarlinkNode {
     }
 
     /// Sends Wake-on-LAN magic packets for a paired PC over UDP to its stored
-    /// subnet broadcasts and `255.255.255.255` on ports 9 and 7, repeated a
-    /// few times over ~2 s.
-    pub async fn wake(&self, id: String) -> Result<()> {
+    /// subnet broadcasts, `255.255.255.255` and its own addresses on ports 9
+    /// and 7, repeated a few times over ~2 s; also on `network` and to the
+    /// phone's own subnet broadcast there, when given.
+    /// `NectarlinkError::Network` when not one packet went out.
+    pub async fn wake(&self, id: String, network: Option<WakeNetwork>) -> Result<()> {
         let id = parse_id(&id)?;
+        let route = network.map(|n| n.route()).unwrap_or_default();
         let node = self.node.clone();
-        self.run(async move { Ok(node.wake(id).await?) }).await
+        self.run(async move { Ok(node.wake_on(id, route).await?) }).await
     }
 
     /// Opens a web link on a paired PC.
@@ -6406,6 +6432,22 @@ pub fn report_reply_max_chars() -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_wake_network_gives_the_phones_own_subnet_broadcast() {
+        let wifi = WakeNetwork { handle: 432_902_426_637, address: "192.168.0.42".into(), prefix_len: 24 };
+        assert_eq!(
+            wifi.route(),
+            core::WakeRoute {
+                network: Some(432_902_426_637),
+                local_broadcast: Some("192.168.0.255".parse().unwrap())
+            }
+        );
+        let odd = WakeNetwork { handle: 7, address: "not an address".into(), prefix_len: 24 };
+        assert_eq!(odd.route(), core::WakeRoute { network: Some(7), local_broadcast: None });
+        let point_to_point = WakeNetwork { handle: 7, address: "10.0.0.2".into(), prefix_len: 32 };
+        assert_eq!(point_to_point.route().local_broadcast, None);
+    }
 
     #[test]
     fn errors_map_to_actionable_variants() {

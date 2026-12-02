@@ -57,7 +57,7 @@ pub mod usb;
 pub mod webcam;
 pub mod whats_new;
 
-pub use actions::{PC_WAKE, PowerAction};
+pub use actions::{PC_WAKE, PowerAction, WakeRoute};
 /// Offered by PCs that can hibernate right now.
 pub const PC_HIBERNATE: &str = nectarlink_protocol::messages::pc_power::HIBERNATE;
 /// Offered by PCs a phone may shut down.

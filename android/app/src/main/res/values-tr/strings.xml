@@ -332,6 +332,7 @@
     <string name="wake_timeout_title">%1$s henüz uyanmadı</string>
     <string name="wake_timeout_text">Şunları kontrol edin:\n• Wake-on-LAN, BIOS/UEFI\'de ve Windows\'ta ağ bağdaştırıcısının ayarlarında (Güç Yönetimi ve Wake on Magic Packet) etkin.\n• %1$s kapatıldıysa Ethernet\'e bağlı (Wi-Fi ile uyandırma, kapalı durumdan nadiren çalışır).\n• Bu telefon %1$s ile aynı ağda.</string>
     <string name="wake_not_ready">Bu telefonun ağ adresini öğrenmesi için %1$s cihazına bir kez bağlanın.</string>
+    <string name="wake_not_sent">%1$s için uyandırma sinyali gönderilemedi. Bu telefonun bilgisayarla aynı Wi-Fi ağında olduğundan emin olun.</string>
     <string name="pc_locked">%1$s kilitlendi.</string>
     <string name="pc_sleeping">%1$s uyku moduna geçiyor.</string>
     <string name="pc_hibernating">%1$s hazırda bekletmeye geçiyor.</string>

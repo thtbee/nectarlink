@@ -3553,7 +3553,7 @@ mod tests {
         assert_eq!(store.get_peer(&phone).unwrap().unwrap().last_seen, Some(500));
         assert_cache_matches(&store, &[phone, pc]);
 
-        let wake = PcWakeInfo { macs: vec!["aa:bb:cc:dd:ee:ff".into()], broadcasts: vec![] };
+        let wake = PcWakeInfo { macs: vec!["aa:bb:cc:dd:ee:ff".into()], ..Default::default() };
         store.update_wake_info(&pc, Some(&wake)).unwrap();
         assert_eq!(store.get_peer(&pc).unwrap().unwrap().wake_info, Some(wake));
         assert_cache_matches(&store, &[phone, pc]);
@@ -3878,8 +3878,11 @@ mod tests {
     fn wake_info_persists_across_reopen() {
         let dir = tempfile::tempdir().unwrap();
         let id = DeviceId([7; 32]);
-        let wake =
-            PcWakeInfo { macs: vec!["00:00:5e:00:53:01".into()], broadcasts: vec!["192.168.1.255".into()] };
+        let wake = PcWakeInfo {
+            macs: vec!["00:00:5e:00:53:01".into()],
+            broadcasts: vec!["192.168.1.255".into()],
+            addrs: vec!["192.168.1.20".into()],
+        };
         {
             let store = Store::open(dir.path()).unwrap();
             store.upsert_peer(&id, &info("Studio"), 42).unwrap();
@@ -4366,6 +4369,7 @@ mod tests {
                 let wake = PcWakeInfo {
                     macs: vec!["aa:bb:cc:dd:ee:ff".into()],
                     broadcasts: vec!["192.168.1.255".into()],
+                    addrs: Vec::new(),
                 };
                 conn.execute(
                     "UPDATE peers SET wake_info = ?2 WHERE id = ?1",

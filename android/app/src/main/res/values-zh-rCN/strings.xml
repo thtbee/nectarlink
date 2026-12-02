@@ -324,6 +324,7 @@
     <string name="wake_timeout_title">%1$s 尚未唤醒</string>
     <string name="wake_timeout_text">请检查：\n• 已在 BIOS/UEFI 和 Windows 的网卡设置中启用网络唤醒（电源管理与“魔术封包唤醒”）。\n• 若 %1$s 是关机状态，请使用有线网络（关机状态下 Wi-Fi 唤醒通常无效）。\n• 本手机与 %1$s 处于同一网络。</string>
     <string name="wake_not_ready">请先连接一次 %1$s，让本手机获取它的网络地址。</string>
+    <string name="wake_not_sent">无法向 %1$s 发送唤醒信号。请确认本手机与电脑连接的是同一个 Wi-Fi。</string>
     <string name="pc_locked">%1$s 已锁定。</string>
     <string name="pc_sleeping">%1$s 正在进入睡眠。</string>
     <string name="pc_hibernating">%1$s 正在进入休眠。</string>

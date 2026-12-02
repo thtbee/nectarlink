@@ -329,6 +329,7 @@
 <string name="wake_timeout_title">%1$s vẫn chưa thức dậy</string>
 <string name="wake_timeout_text">Kiểm tra rằng:\n• Đã bật Wake-on-LAN trong BIOS/UEFI và trong cài đặt bộ điều hợp mạng trên Windows (Power Management và Wake on Magic Packet).\n• %1$s đang dùng Ethernet nếu máy đã tắt nguồn (đánh thức qua Wi-Fi hiếm khi hoạt động từ trạng thái tắt).\n• Điện thoại này nằm trên cùng mạng với %1$s.</string>
 <string name="wake_not_ready">Hãy kết nối với %1$s ít nhất một lần để điện thoại này ghi nhớ địa chỉ mạng của nó.</string>
+<string name="wake_not_sent">Không gửi được tín hiệu đánh thức tới %1$s. Hãy kiểm tra xem điện thoại này có đang dùng cùng mạng Wi-Fi với PC không.</string>
 <string name="pc_locked">%1$s đã bị khóa.</string>
 <string name="pc_sleeping">%1$s sắp chuyển sang chế độ ngủ.</string>
 <string name="pc_hibernating">%1$s sắp chuyển sang chế độ ngủ đông.</string>

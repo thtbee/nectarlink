@@ -100,7 +100,10 @@ pub fn query_wake_status() -> WakeStatus {
         }
     }
 
-    WakeStatus { info: PcWakeInfo { macs, broadcasts: broadcast_set.into_iter().collect() }, adapters }
+    WakeStatus {
+        info: PcWakeInfo { macs, broadcasts: broadcast_set.into_iter().collect(), ..Default::default() },
+        adapters,
+    }
 }
 
 pub fn is_virtual_interface_name(name: &str) -> bool {

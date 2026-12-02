@@ -59,6 +59,8 @@ pub struct WakeAdapter {
     pub mac: String,
     /// Directed IPv4 subnet broadcast addresses on this adapter.
     pub broadcasts: Vec<String>,
+    /// This adapter's own IPv4 addresses, for a unicast magic packet (#923).
+    pub addrs: Vec<String>,
     /// Whether Magic Packet wake is enabled according to the registry.
     pub support: WakeSupport,
 }
@@ -302,6 +304,7 @@ pub fn query_wake_status() -> WakeStatus {
             let support = reg.map_or(WakeSupport::Unknown, RegAdapterInfo::wake_support);
 
             let mut broadcasts = Vec::new();
+            let mut addrs = Vec::new();
             let mut unicast = a.FirstUnicastAddress;
             while let Some(u) = unicast.as_ref() {
                 unicast = u.Next;
@@ -314,6 +317,10 @@ pub fn query_wake_status() -> WakeStatus {
                         if !broadcasts.contains(&s) {
                             broadcasts.push(s);
                         }
+                        let own = ip.to_string();
+                        if !addrs.contains(&own) {
+                            addrs.push(own);
+                        }
                     }
                 }
             }
@@ -325,7 +332,7 @@ pub fn query_wake_status() -> WakeStatus {
                 (f, d) => format!("{f} ({d})"),
             };
 
-            adapters.push(WakeAdapter { label, wired, mac, broadcasts, support });
+            adapters.push(WakeAdapter { label, wired, mac, broadcasts, addrs, support });
         }
     }
 
@@ -345,6 +352,7 @@ pub fn query_wake_status() -> WakeStatus {
 
     let mut macs = Vec::new();
     let mut broadcasts = Vec::new();
+    let mut addrs = Vec::new();
     for a in &adapters {
         if !macs.contains(&a.mac) {
             macs.push(a.mac.clone());
@@ -354,8 +362,13 @@ pub fn query_wake_status() -> WakeStatus {
                 broadcasts.push(b.clone());
             }
         }
+        for ip in &a.addrs {
+            if !addrs.contains(ip) {
+                addrs.push(ip.clone());
+            }
+        }
     }
-    let info = PcWakeInfo { macs, broadcasts }.sanitized();
+    let info = PcWakeInfo { macs, broadcasts, addrs }.sanitized();
 
     WakeStatus { info, adapters }
 }

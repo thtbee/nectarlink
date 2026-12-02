@@ -103,12 +103,113 @@ pub(crate) async fn send_wake_info(shared: &Arc<Shared>, session: &Session) {
     }
 }
 
-/// Sends Wake-on-LAN magic packets (`6 × 0xFF` + 16 × MAC) over UDP to the
-/// stored subnet broadcasts and `255.255.255.255` on `ports`, repeated `bursts`
-/// times separated by `interval`.
+/// Where this phone sends a wake from, when the app knows (Android): the
+/// Wi-Fi or Ethernet network to send on, and the phone's own subnet broadcast
+/// there.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct WakeRoute {
+    /// The Android network handle (`Network.getNetworkHandle()`) to send on
+    /// as well, so a VPN or mobile data being the default doesn't carry the
+    /// packets away from the LAN (#923).
+    pub network: Option<u64>,
+    /// The phone's own directed subnet broadcast on that network.
+    pub local_broadcast: Option<Ipv4Addr>,
+}
+
+/// Where a wake goes, each address once: the PC's subnet broadcasts, the
+/// phone's own subnet broadcast, `255.255.255.255`, the PC's own addresses
+/// (unicast reaches a sleeping PC where a router drops broadcasts, #923),
+/// then `extra`.
+pub(crate) fn wake_targets(
+    info: &PcWakeInfo,
+    local_broadcast: Option<Ipv4Addr>,
+    extra: &[Ipv4Addr],
+) -> Vec<Ipv4Addr> {
+    let parsed = |list: &[String]| list.iter().filter_map(|a| a.parse::<Ipv4Addr>().ok()).collect::<Vec<_>>();
+    let mut targets: Vec<Ipv4Addr> = Vec::new();
+    let all = parsed(&info.broadcasts)
+        .into_iter()
+        .chain(local_broadcast)
+        .chain([Ipv4Addr::BROADCAST])
+        .chain(parsed(&info.addrs))
+        .chain(extra.iter().copied());
+    for ip in all {
+        if !targets.contains(&ip) {
+            targets.push(ip);
+        }
+    }
+    targets
+}
+
+/// How the packets of one wake went: how many went out, and why the others
+/// didn't (error kinds only: no addresses in logs, protocol v0 §11).
+#[derive(Debug, Default)]
+pub(crate) struct WakeTally {
+    sent: usize,
+    failed: usize,
+    kinds: Vec<std::io::ErrorKind>,
+}
+
+impl WakeTally {
+    pub(crate) fn record(&mut self, result: &std::io::Result<usize>) {
+        match result {
+            Ok(_) => self.sent += 1,
+            Err(e) => {
+                self.failed += 1;
+                if !self.kinds.contains(&e.kind()) {
+                    self.kinds.push(e.kind());
+                }
+            }
+        }
+    }
+
+    /// Logs the outcome; an error when no packet went out at all, so the
+    /// app can say so instead of waiting for a PC that was never asked.
+    pub(crate) fn finish(self, sockets: usize, on_network: bool) -> Result<()> {
+        let kinds = self.kinds.iter().map(|k| format!("{k:?}")).collect::<Vec<_>>().join(", ");
+        tracing::info!(sent = self.sent, failed = self.failed, sockets, on_network, kinds = %kinds, "Wake-on-LAN");
+        if self.sent == 0 {
+            return Err(Error::Network(format!("no Wake-on-LAN packet went out ({kinds})")));
+        }
+        Ok(())
+    }
+}
+
+/// A UDP socket that sends on Android network `handle` whatever the default
+/// network is (`android_setsocknetwork`, API 23).
+#[cfg(target_os = "android")]
+#[allow(unsafe_code)]
+fn socket_on_network(handle: u64) -> std::io::Result<tokio::net::UdpSocket> {
+    use std::os::fd::AsRawFd;
+
+    #[link(name = "android")]
+    unsafe extern "C" {
+        fn android_setsocknetwork(network: u64, fd: std::ffi::c_int) -> std::ffi::c_int;
+    }
+
+    let socket = std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))?;
+    // SAFETY: `socket` owns this open descriptor for the whole call; the
+    // function only reads its two integer arguments.
+    if unsafe { android_setsocknetwork(handle, socket.as_raw_fd()) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    socket.set_nonblocking(true)?;
+    tokio::net::UdpSocket::from_std(socket)
+}
+
+#[cfg(not(target_os = "android"))]
+fn socket_on_network(_handle: u64) -> std::io::Result<tokio::net::UdpSocket> {
+    Err(std::io::ErrorKind::Unsupported.into())
+}
+
+/// Sends Wake-on-LAN magic packets (`6 × 0xFF` + 16 × MAC) over UDP to
+/// [`wake_targets`] on `ports`, repeated `bursts` times separated by
+/// `interval`: on the default network, and on `route`'s network too. Fails
+/// with [`Error::Network`] when not one packet went out.
 pub(crate) async fn wake(
     shared: &Arc<Shared>,
     peer: &DeviceId,
+    route: WakeRoute,
     ports: &[u16],
     extra_targets: &[Ipv4Addr],
     bursts: usize,
@@ -123,47 +224,50 @@ pub(crate) async fn wake(
     if packets.is_empty() {
         return Err(Error::Unsupported);
     }
+    let targets = wake_targets(&info, route.local_broadcast, extra_targets);
 
-    let mut targets: Vec<Ipv4Addr> = Vec::new();
-    for b in &info.broadcasts {
-        if let Ok(ip) = b.parse::<Ipv4Addr>()
-            && !targets.contains(&ip)
-        {
-            targets.push(ip);
+    let mut sockets = Vec::new();
+    match tokio::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).await {
+        Ok(socket) => sockets.push(socket),
+        Err(e) => tracing::info!(error = %e, "can't open the Wake-on-LAN socket"),
+    }
+    let mut on_network = false;
+    if let Some(handle) = route.network {
+        match socket_on_network(handle) {
+            Ok(socket) => {
+                sockets.push(socket);
+                on_network = true;
+            }
+            Err(e) => tracing::info!(error = %e, "can't send Wake-on-LAN on the Wi-Fi network itself"),
         }
     }
-    if !targets.contains(&Ipv4Addr::BROADCAST) {
-        targets.push(Ipv4Addr::BROADCAST);
+    if sockets.is_empty() {
+        return Err(Error::Network("can't open a socket for Wake-on-LAN".into()));
     }
-    for &ip in extra_targets {
-        if !targets.contains(&ip) {
-            targets.push(ip);
+    for socket in &sockets {
+        if let Err(e) = socket.set_broadcast(true) {
+            tracing::info!(error = %e, "the Wake-on-LAN socket can't broadcast");
         }
     }
-
-    let sock = tokio::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))
-        .await
-        .map_err(|e| Error::Internal(format!("can't bind Wake-on-LAN UDP socket: {e}")))?;
-    let _ = sock.set_broadcast(true);
 
     shared.nudge_reconnect();
-    let bursts = bursts.max(1);
-    for burst in 0..bursts {
+    let mut tally = WakeTally::default();
+    for burst in 0..bursts.max(1) {
         if burst > 0 {
             tokio::time::sleep(interval).await;
         }
         for pkt in &packets {
             for &ip in &targets {
                 for &port in ports {
-                    if let Err(e) = sock.send_to(pkt, SocketAddrV4::new(ip, port)).await {
-                        tracing::debug!(%ip, port, error = %e, "Wake-on-LAN UDP send failed");
+                    for socket in &sockets {
+                        tally.record(&socket.send_to(pkt, SocketAddrV4::new(ip, port)).await);
                     }
                 }
             }
         }
     }
     shared.nudge_reconnect();
-    Ok(())
+    tally.finish(sockets.len(), on_network)
 }
 
 /// What a phone can ask a PC to do.
@@ -586,6 +690,67 @@ mod tests {
             assert!(!valid_link(bad), "{bad}");
         }
         assert!(!valid_link(&format!("https://a.com/{}", "x".repeat(8192))));
+    }
+
+    #[test]
+    fn wake_goes_to_broadcasts_then_the_pcs_own_addresses_once_each() {
+        let info = PcWakeInfo {
+            macs: vec!["00:00:5e:00:53:01".into()],
+            broadcasts: vec!["192.168.1.255".into(), "10.0.0.255".into()],
+            addrs: vec!["192.168.1.20".into(), "10.0.0.7".into()],
+        };
+        let ip = |s: &str| s.parse::<Ipv4Addr>().unwrap();
+        assert_eq!(
+            wake_targets(&info, Some(ip("192.168.1.255")), &[ip("10.0.0.7"), Ipv4Addr::LOCALHOST]),
+            vec![
+                ip("192.168.1.255"),
+                ip("10.0.0.255"),
+                Ipv4Addr::BROADCAST,
+                ip("192.168.1.20"),
+                ip("10.0.0.7"),
+                Ipv4Addr::LOCALHOST
+            ]
+        );
+        // The phone's own subnet, when it differs from what the PC said (another router in between).
+        assert_eq!(
+            wake_targets(&info, Some(ip("192.168.0.255")), &[]),
+            vec![
+                ip("192.168.1.255"),
+                ip("10.0.0.255"),
+                ip("192.168.0.255"),
+                Ipv4Addr::BROADCAST,
+                ip("192.168.1.20"),
+                ip("10.0.0.7")
+            ]
+        );
+        // A PC from before `addrs`, and a phone that doesn't know its network: as before.
+        let old = PcWakeInfo { macs: info.macs.clone(), ..Default::default() };
+        assert_eq!(wake_targets(&old, None, &[]), vec![Ipv4Addr::BROADCAST]);
+    }
+
+    #[test]
+    fn a_wake_where_nothing_went_out_is_an_error() {
+        let denied = || Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied));
+        let unreachable = || Err(std::io::Error::from(std::io::ErrorKind::NetworkUnreachable));
+
+        let mut none = WakeTally::default();
+        none.record(&denied());
+        none.record(&unreachable());
+        none.record(&denied());
+        assert_eq!(none.failed, 3);
+        match none.finish(1, false) {
+            Err(Error::Network(msg)) => {
+                assert_eq!(msg, "no Wake-on-LAN packet went out (PermissionDenied, NetworkUnreachable)")
+            }
+            other => panic!("{other:?}"),
+        }
+
+        let mut some = WakeTally::default();
+        some.record(&denied());
+        some.record(&Ok(102));
+        assert!(some.finish(2, true).is_ok(), "one packet out is enough");
+
+        assert!(matches!(WakeTally::default().finish(1, false), Err(Error::Network(_))));
     }
 
     #[test]

@@ -64,6 +64,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Wake PC reaches more networks, and says when it can't.** The phone now also sends the wake
+  signal straight to the PC's own address, which gets through routers and mesh systems that drop
+  broadcasts, and to its own Wi-Fi network even when a VPN or mobile data is the default. If not
+  one packet could leave the phone, it tells you instead of waiting a minute for nothing. Sending
+  to the PC's address needs the PC app on Windows updated as well
+  ([#923](https://github.com/thtbee/nectarlink/issues/923)).
 - **Phone apps in name order for Chinese too.** Apps with Chinese names are sorted by their
   pinyin among the others, the way the phone's launcher lists them, instead of after all the
   Latin names in no clear order ([#857](https://github.com/thtbee/nectarlink/issues/857)).

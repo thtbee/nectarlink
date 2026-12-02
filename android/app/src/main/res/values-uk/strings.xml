@@ -334,6 +334,7 @@
     <string name="wake_timeout_title">%1$s ще не прокинувся</string>
     <string name="wake_timeout_text">Перевірте, що:\n• Wake-on-LAN увімкнено в BIOS/UEFI і в налаштуваннях мережевого адаптера у Windows (Керування живленням і «Пробудження за Magic Packet»).\n• %1$s підключено через Ethernet, якщо його вимкнено (пробудження через Wi-Fi після вимкнення рідко працює).\n• Цей телефон у тій самій мережі, що й %1$s.</string>
     <string name="wake_not_ready">Підключіться до %1$s один раз, щоб цей телефон дізнався його мережеву адресу.</string>
+    <string name="wake_not_sent">Не вдалося надіслати сигнал пробудження на %1$s. Перевірте, що телефон підключено до тієї самої мережі Wi-Fi, що й ПК.</string>
     <string name="pc_locked">%1$s заблоковано.</string>
     <string name="pc_sleeping">%1$s переходить у сон.</string>
     <string name="pc_hibernating">%1$s переходить у глибокий сон.</string>

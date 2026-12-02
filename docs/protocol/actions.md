@@ -103,6 +103,13 @@ network adapters or IPv4 addresses change:
   addresses (e.g. `"192.168.1.255"`) computed from those adapters' current
   IPv4 addresses and prefix lengths (`ip | !mask` for prefix lengths
   `1..=30`).
+- `addrs` *(optional, since 0.1.7)*: up to 16 of those adapters' own IPv4
+  addresses (e.g. `"192.168.1.20"`), for a unicast magic packet. Many
+  routers and mesh systems drop broadcasts from Wi-Fi to the wired side, but
+  pass a unicast packet, which a sleeping network card still answers ARP
+  for. Unspecified, loopback, link-local, multicast and broadcast addresses
+  are invalid. Apps before 0.1.7 ignore the field, and a phone treats a
+  missing one as empty.
 
 When the user turns the `pc_actions` device toggle off for a phone, the PC
 sends `pc.wake_info` with an empty `macs` list so the phone clears any
@@ -112,8 +119,12 @@ The phone persists the latest `pc.wake_info` per PC in its store so it
 survives restarts. To wake an offline PC, the phone sends the standard
 102-byte Wake-on-LAN magic packet (`6 × 0xFF` followed by the 6-byte MAC
 repeated 16 times) over UDP to ports `9` and `7`, addressed to each stored
-subnet broadcast address and `255.255.255.255`, repeated a few times over
-~2 seconds. When the phone is away from the LAN, it can also ask another
+subnet broadcast address, its own subnet broadcast, `255.255.255.255` and
+each stored `addrs` entry, repeated a few times over ~2 seconds. On Android
+it sends on the default network and, as well, on its Wi-Fi or Ethernet
+network, so a VPN or mobile data as the default network doesn't carry the
+packets away from the LAN. When not one packet could be sent, the phone
+says so instead of waiting for the PC. When the phone is away from the LAN, it can also ask another
 online device on the PC's network to broadcast the magic packet on its
 behalf via `wake.relay { mac, broadcast? }`; the relay only honours `mac`
 and `broadcast` values that match a paired PC's stored `pc.wake_info`.

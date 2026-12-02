@@ -2770,6 +2770,7 @@ async fn start_node(cli: &Cli) -> Result<Node> {
         node.set_wake_info(nectarlink_core::PcWakeInfo {
             macs: vec!["02:00:5e:10:00:01".into()],
             broadcasts: vec!["192.0.2.255".into()],
+            addrs: Vec::new(),
         })
         .await;
         let _ = node

@@ -3060,7 +3060,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             startJob?.join()
             val node = node ?: return@launch
             try {
-                node.wake(id)
+                node.wake(id, wakeNetwork())
                 node.refresh()
             } catch (e: NectarlinkException) {
                 wakeTimers.remove(id)?.cancel()
@@ -3068,12 +3068,37 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 val name = _state.value.nameOf(id).orEmpty()
                 val msg = when (e) {
                     is NectarlinkException.Unsupported -> context.getString(R.string.wake_not_ready, name)
+                    // Not one packet left the phone (#923).
+                    is NectarlinkException.Network -> context.getString(R.string.wake_not_sent, name)
                     else -> describe(e)
                 }
                 _messages.tryEmit(msg)
             }
         }
     }
+
+    /**
+     * The phone's Wi-Fi or Ethernet network for Wake-on-LAN, so the packets
+     * go out there even when a VPN or mobile data is the default network
+     * (#923), with the phone's own address on it. Null when it isn't on one.
+     */
+    @Suppress("DEPRECATION")
+    private fun wakeNetwork(): app.nectarlink.core.WakeNetwork? = runCatching {
+        val manager = context.getSystemService(android.net.ConnectivityManager::class.java) ?: return null
+        (listOfNotNull(manager.activeNetwork) + manager.allNetworks).distinct().firstNotNullOfOrNull { network ->
+            val caps = manager.getNetworkCapabilities(network) ?: return@firstNotNullOfOrNull null
+            val lan = caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)
+            if (!lan || caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) return@firstNotNullOfOrNull null
+            val address = manager.getLinkProperties(network)?.linkAddresses
+                ?.firstOrNull { it.address is java.net.Inet4Address } ?: return@firstNotNullOfOrNull null
+            app.nectarlink.core.WakeNetwork(
+                handle = network.networkHandle.toULong(),
+                address = address.address.hostAddress.orEmpty(),
+                prefixLen = address.prefixLength.coerceIn(0, 32).toUByte(),
+            )
+        }
+    }.getOrNull()
 
     /** Opens a link, video with timestamp, or map location on a PC; returns what to tell the user. */
     suspend fun openLinkOnPc(id: String, url: String): String {

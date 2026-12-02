@@ -1206,7 +1206,7 @@ async fn state_sent_on_connect_comes_after_the_peer_is_online() {
 
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PC_WAKE, TOGGLES_SHOW]).await;
     let mut phone = device_with("Pixel", DeviceKind::Phone, &[TOGGLES_READ]).await;
-    pc.node.set_wake_info(PcWakeInfo { macs: vec!["00:00:5E:00:53:01".into()], broadcasts: vec![] }).await;
+    pc.node.set_wake_info(PcWakeInfo { macs: vec!["00:00:5E:00:53:01".into()], ..Default::default() }).await;
     pc.node.announce_update("stable".into(), "0.1.5".into()).await;
     let toggles = PhoneToggles {
         dnd: false,
@@ -5672,9 +5672,7 @@ async fn wake_relay_is_only_for_a_paired_pcs_own_address() {
     use nectarlink_core::{PC_WAKE, PcWakeInfo};
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PC_WAKE]).await;
     let mut phone = device("Pixel", DeviceKind::Phone).await;
-    pc.node
-        .set_wake_info(PcWakeInfo { macs: vec!["00:00:5E:00:53:01".into()], broadcasts: Vec::new() })
-        .await;
+    pc.node.set_wake_info(PcWakeInfo { macs: vec!["00:00:5E:00:53:01".into()], ..Default::default() }).await;
     pair_qr(&mut pc, &mut phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
     wait_for(&mut phone, "wake info", |e| match e {
@@ -5715,6 +5713,7 @@ async fn wake_info_syncs_persists_respects_toggle_and_sends_magic_packet() {
         .set_wake_info(PcWakeInfo {
             macs: vec!["00:00:5E:00:53:01".into()],
             broadcasts: vec!["192.168.1.255".into()],
+            addrs: vec!["192.168.1.20".into()],
         })
         .await;
 
@@ -5729,7 +5728,11 @@ async fn wake_info_syncs_persists_respects_toggle_and_sends_magic_packet() {
     .await;
     assert_eq!(
         phone.node.wake_info(pc_id).unwrap(),
-        Some(PcWakeInfo { macs: vec!["00:00:5e:00:53:01".into()], broadcasts: vec!["192.168.1.255".into()] })
+        Some(PcWakeInfo {
+            macs: vec!["00:00:5e:00:53:01".into()],
+            broadcasts: vec!["192.168.1.255".into()],
+            addrs: vec!["192.168.1.20".into()],
+        })
     );
     assert!(phone.node.paired_devices().unwrap().iter().any(|d| d.id == pc_id && d.can_wake));
 
@@ -5738,6 +5741,7 @@ async fn wake_info_syncs_persists_respects_toggle_and_sends_magic_packet() {
         .set_wake_info(PcWakeInfo {
             macs: vec!["00:00:5E:00:53:01".into(), "aa-bb-cc-dd-ee-ff".into()],
             broadcasts: vec!["192.168.1.255".into(), "10.0.0.255".into()],
+            addrs: Vec::new(),
         })
         .await;
     let phone_node = phone.node.clone();
@@ -5790,6 +5794,14 @@ async fn wake_info_syncs_persists_respects_toggle_and_sends_magic_packet() {
     let (n, _) = with_timeout("receive magic packet", listener.recv_from(&mut buf)).await.unwrap();
     assert_eq!(n, 102);
     assert_eq!(&buf[..102], &magic_packet(&[0x00, 0x00, 0x5E, 0x00, 0x53, 0x01])[..]);
+
+    // When not one packet can go out (UDP port 0 is refused everywhere), the
+    // phone hears about it instead of waiting for a PC that was never asked (#923).
+    let none = phone.node.wake_on_ports(pc_id, &[0], &[]).await;
+    assert!(
+        matches!(none, Err(Error::Network(ref msg)) if msg.starts_with("no Wake-on-LAN packet went out")),
+        "{none:?}"
+    );
     phone.node.shutdown().await;
 }
 
