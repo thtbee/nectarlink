@@ -61,6 +61,7 @@ mod imp {
 
     #[cfg(windows)]
     use crate::win::{
+        encoder_pump::{Event, Pump, Stage, output_wait},
         h264::{ensure_mf_started, video_adapters},
         screen_capture::{DxgiScreenCapture, GpuFrameConverter, cursor_hotspot},
     };
@@ -605,20 +606,39 @@ mod imp {
             Ok(Self { generator, table, cookie, callback, receiver, pending: false })
         }
 
-        fn receive(&mut self, timeout: Duration) -> windows::core::Result<Option<u32>> {
+        /// Asks for the next event, unless a request is already out.
+        fn arm(&mut self) -> windows::core::Result<()> {
             if !self.pending {
                 // SAFETY: only one event request is pending at a time.
                 unsafe { self.generator.BeginGetEvent(&self.callback, None)? };
                 self.pending = true;
             }
-            match self.receiver.recv_timeout(timeout) {
-                Ok(event) => {
-                    self.pending = false;
-                    event.map(Some)
+            Ok(())
+        }
+
+        /// The next event, waiting up to `timeout` for it; with no wait, only
+        /// one that has already arrived.
+        fn receive(&mut self, timeout: Duration) -> windows::core::Result<Option<u32>> {
+            self.arm()?;
+            let event = if timeout.is_zero() {
+                match self.receiver.try_recv() {
+                    Ok(event) => event,
+                    Err(std::sync::mpsc::TryRecvError::Empty) => return Ok(None),
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => return Err(E_FAIL.into()),
                 }
-                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => Ok(None),
-                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => Err(E_INVALIDARG.into()),
-            }
+            } else {
+                match self.receiver.recv_timeout(timeout) {
+                    Ok(event) => event,
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => return Ok(None),
+                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return Err(E_FAIL.into()),
+                }
+            };
+            self.pending = false;
+            let kind = event?;
+            // The next request goes out at once, so the events that come
+            // between two frames are all here when the next frame is.
+            self.arm()?;
+            Ok(Some(kind))
         }
     }
 
@@ -637,8 +657,10 @@ mod imp {
         /// Kept after `transform` so the MFT finishes flushing while the DXGI device manager is valid.
         d3d_manager: Option<(ID3D11Device, IMFDXGIDeviceManager)>,
         async_events: Option<EncoderEvents>,
-        pending_input: u32,
-        pending_output: u32,
+        /// When to feed and drain it, for an asynchronous encoder; counts for both kinds.
+        pump: Pump,
+        /// The step that failed, once one has.
+        failure: Option<Stage>,
         /// The encoder's settings interface, when it has one: keyframes on demand and live
         /// bitrate changes without rebuilding the encoder.
         codec_api: Option<ICodecAPI>,
@@ -790,16 +812,11 @@ mod imp {
                 in_type.SetUINT64(&MF_MT_PIXEL_ASPECT_RATIO, (1u64 << 32) | 1)?;
                 transform.SetInputType(0, Some(&in_type), 0)?;
 
-                let mut seq_header = Vec::new();
-                if let Ok(cur_out) = transform.GetOutputCurrentType(0)
-                    && let Ok(len) = cur_out.GetBlobSize(&MF_MT_MPEG_SEQUENCE_HEADER)
-                    && len > 0
-                {
-                    let mut buf = vec![0u8; len as usize];
-                    if cur_out.GetBlob(&MF_MT_MPEG_SEQUENCE_HEADER, &mut buf, None).is_ok() {
-                        seq_header = buf;
-                    }
-                }
+                let seq_header = transform
+                    .GetOutputCurrentType(0)
+                    .ok()
+                    .and_then(|t| sequence_header(&t))
+                    .unwrap_or_default();
 
                 let info = transform.GetOutputStreamInfo(0)?;
                 let provides_samples = (info.dwFlags & (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES.0 as u32)) != 0;
@@ -810,7 +827,11 @@ mod imp {
                 // Periodic keyframes allow recovery after packet loss without restarting the encoder.
                 let codec_api: Option<ICodecAPI> = windows::core::Interface::cast(&transform).ok();
                 let async_events = if is_async {
-                    Some(EncoderEvents::new(windows::core::Interface::cast(&transform)?)?)
+                    let mut events = EncoderEvents::new(windows::core::Interface::cast(&transform)?)?;
+                    // Listening before streaming starts, so its first request
+                    // for a frame is here by the first frame.
+                    events.arm()?;
+                    Some(events)
                 } else {
                     None
                 };
@@ -827,8 +848,8 @@ mod imp {
                     transform,
                     d3d_manager,
                     async_events,
-                    pending_input: 0,
-                    pending_output: 0,
+                    pump: Pump::default(),
+                    failure: None,
                     codec_api,
                     width,
                     height,
@@ -889,7 +910,7 @@ mod imp {
             // SAFETY: Media Foundation sample creation and MFT ProcessInput/ProcessOutput.
             unsafe {
                 let sample = make_sample(&nv12[..expected], hns, dur_hns)?;
-                self.encode_sample(&sample, stop)
+                self.encode_sample(&sample, dur_hns, stop)
             }
         }
 
@@ -905,197 +926,372 @@ mod imp {
             // SAFETY: wraps `tex` in a DXGI surface buffer and submits it to the MFT.
             unsafe {
                 let sample = make_dxgi_sample(tex, hns, dur_hns)?;
-                self.encode_sample(&sample, stop)
+                self.encode_sample(&sample, dur_hns, stop)
             }
+        }
+
+        /// Logs the encoder's first output: it works.
+        fn log_ready(&self) {
+            let counts = self.pump.counts();
+            tracing::info!(
+                codec = self.codec,
+                kind = if self.async_events.is_some() { "async" } else { "sync" },
+                ms = self.pump.time_to_first_output().unwrap_or_default().as_millis() as u64,
+                inputs = counts.inputs,
+                stream_changes = counts.stream_changes,
+                "video encoder ready"
+            );
+        }
+
+        /// Logs which step failed and what the encoder had done by then.
+        fn log_failure(&self, error: &windows::core::Error) {
+            let counts = self.pump.counts();
+            tracing::warn!(
+                codec = self.codec,
+                state = self.failure.map_or("unknown", Stage::as_str),
+                error = %error,
+                started = self.pump.started(),
+                inputs = counts.inputs,
+                outputs = counts.outputs,
+                need_inputs = counts.need_inputs,
+                have_outputs = counts.have_outputs,
+                stream_changes = counts.stream_changes,
+                skipped = counts.skipped,
+                "video encoder failed"
+            );
+        }
+
+        fn fail(&mut self, stage: Stage, error: windows::core::Error) -> windows::core::Error {
+            self.failure = Some(stage);
+            error
         }
 
         unsafe fn encode_sample(
             &mut self,
             sample: &IMFSample,
+            dur_hns: i64,
             stop: &AtomicBool,
         ) -> windows::core::Result<Vec<(bool, Vec<u8>)>> {
-            self.wait_for_async_event(METransformNeedInput.0 as u32, stop)?;
+            let mut out = Vec::new();
             // SAFETY: Media Foundation MFT ProcessInput/ProcessOutput on live COM interfaces.
             unsafe {
-                let mut out = Vec::new();
-                match self.transform.ProcessInput(0, sample, 0) {
-                    Ok(()) => {
-                        self.wait_for_async_event(METransformHaveOutput.0 as u32, stop)?;
-                        self.drain(&mut out)?;
-                    }
-                    Err(e) if e.code() == MF_E_NOTACCEPTING => {
-                        self.wait_for_async_event(METransformHaveOutput.0 as u32, stop)?;
-                        self.drain(&mut out)?;
-                        self.wait_for_async_event(METransformNeedInput.0 as u32, stop)?;
-                        self.transform.ProcessInput(0, sample, 0)?;
-                        self.wait_for_async_event(METransformHaveOutput.0 as u32, stop)?;
-                        self.drain(&mut out)?;
-                    }
-                    Err(e) => return Err(e),
+                if self.async_events.is_some() {
+                    self.encode_async(sample, dur_hns, stop, &mut out)?;
+                } else {
+                    self.encode_sync(sample, &mut out)?;
                 }
-                Ok(out)
             }
+            Ok(out)
         }
 
-        fn wait_for_async_event(&mut self, expected: u32, stop: &AtomicBool) -> windows::core::Result<()> {
+        /// Feeds `sample` if the encoder asked for a frame, and collects every
+        /// output it announced. One call of each per event, never more.
+        unsafe fn encode_async(
+            &mut self,
+            sample: &IMFSample,
+            dur_hns: i64,
+            stop: &AtomicBool,
+            out: &mut Vec<(bool, Vec<u8>)>,
+        ) -> windows::core::Result<()> {
+            if stop.load(Ordering::Relaxed) {
+                return Err(MF_E_OPERATION_CANCELLED.into());
+            }
+            // One budget for this frame: waiting for the encoder to ask for it,
+            // then for its output, so an encoder that answers at once has it
+            // out on this tick.
+            let deadline = Instant::now() + output_wait(dur_hns);
+            // SAFETY: one ProcessInput per NeedInput event, one ProcessOutput per HaveOutput event.
+            unsafe {
+                self.poll_events(Duration::ZERO)?;
+                self.serve_outputs(out)?;
+                while !self.pump.wants_input() && self.wait_for_events(deadline, stop)? {
+                    self.serve_outputs(out)?;
+                }
+                let now = Instant::now();
+                if self.pump.take_input(now) {
+                    match self.transform.ProcessInput(0, sample, 0) {
+                        Ok(()) => self.pump.fed(now),
+                        Err(e) if e.code() == MF_E_NOTACCEPTING => self.pump.input_refused(now),
+                        Err(e) => return Err(self.fail(Stage::ProcessInput, e)),
+                    }
+                    let before = self.pump.counts().outputs;
+                    while self.pump.counts().outputs == before && self.wait_for_events(deadline, stop)? {
+                        self.serve_outputs(out)?;
+                    }
+                }
+            }
+            if let Err(stage) = self.pump.check(Instant::now()) {
+                return Err(self.fail(stage, ERROR_TIMEOUT.to_hresult().into()));
+            }
+            Ok(())
+        }
+
+        /// Waits a moment for events, until `deadline`. False once it's passed.
+        fn wait_for_events(&mut self, deadline: Instant, stop: &AtomicBool) -> windows::core::Result<bool> {
+            if stop.load(Ordering::Relaxed) {
+                return Err(MF_E_OPERATION_CANCELLED.into());
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Ok(false);
+            }
+            // Short waits, so a stop is noticed.
+            self.poll_events(left.min(Duration::from_millis(5)))?;
+            Ok(true)
+        }
+
+        /// Takes in the encoder's events: the first waiting up to `timeout`,
+        /// then all that have already arrived.
+        fn poll_events(&mut self, timeout: Duration) -> windows::core::Result<()> {
             let Some(events) = self.async_events.as_mut() else {
                 return Ok(());
             };
-            let deadline = Instant::now() + Duration::from_secs(2);
+            let mut wait = timeout;
             loop {
-                if stop.load(Ordering::Relaxed) {
-                    return Err(windows::core::Error::from(MF_E_OPERATION_CANCELLED));
+                match events.receive(wait) {
+                    Ok(Some(kind)) => self.pump.on_event(if kind == METransformNeedInput.0 as u32 {
+                        Event::NeedInput
+                    } else if kind == METransformHaveOutput.0 as u32 {
+                        Event::HaveOutput
+                    } else {
+                        Event::Other
+                    }),
+                    Ok(None) => return Ok(()),
+                    Err(error) => {
+                        self.failure = Some(Stage::Event);
+                        return Err(error);
+                    }
                 }
-                let pending = if expected == METransformNeedInput.0 as u32 {
-                    &mut self.pending_input
-                } else {
-                    &mut self.pending_output
-                };
-                if *pending > 0 {
-                    *pending -= 1;
+                wait = Duration::ZERO;
+            }
+        }
+
+        /// One `ProcessOutput` for each output event received.
+        unsafe fn serve_outputs(&mut self, out: &mut Vec<(bool, Vec<u8>)>) -> windows::core::Result<()> {
+            while self.pump.take_output() {
+                // SAFETY: allowed by the output event just taken.
+                if unsafe { self.process_output(out)? } == OutputStep::StreamChange {
+                    // That used up the event: the frame comes with the next one.
+                    self.pump.stream_change();
+                }
+            }
+            Ok(())
+        }
+
+        /// A synchronous encoder (Microsoft's software one): feed, then drain
+        /// until it wants more.
+        unsafe fn encode_sync(
+            &mut self,
+            sample: &IMFSample,
+            out: &mut Vec<(bool, Vec<u8>)>,
+        ) -> windows::core::Result<()> {
+            // SAFETY: a synchronous MFT takes ProcessInput and ProcessOutput at any time.
+            unsafe {
+                let now = Instant::now();
+                match self.transform.ProcessInput(0, sample, 0) {
+                    Ok(()) => {}
+                    Err(e) if e.code() == MF_E_NOTACCEPTING => {
+                        self.drain_sync(out)?;
+                        if let Err(e) = self.transform.ProcessInput(0, sample, 0) {
+                            return Err(self.fail(Stage::ProcessInput, e));
+                        }
+                    }
+                    Err(e) => return Err(self.fail(Stage::ProcessInput, e)),
+                }
+                self.pump.fed(now);
+                self.drain_sync(out)
+            }
+        }
+
+        unsafe fn drain_sync(&mut self, out: &mut Vec<(bool, Vec<u8>)>) -> windows::core::Result<()> {
+            // A synchronous MFT may be asked again after a stream change; the
+            // cap is for one that keeps saying it has output and gives none.
+            for _ in 0..64 {
+                // SAFETY: a synchronous MFT takes ProcessOutput at any time.
+                if unsafe { self.process_output(out)? } == OutputStep::NeedMoreInput {
                     return Ok(());
                 }
-                if Instant::now() >= deadline {
-                    return Err(windows::core::Error::from(ERROR_TIMEOUT.to_hresult()));
-                }
-                let remaining = deadline.saturating_duration_since(Instant::now());
-                let Some(kind) = events.receive(remaining.min(Duration::from_millis(20)))? else {
-                    continue;
+            }
+            Ok(())
+        }
+
+        /// One `ProcessOutput` call.
+        unsafe fn process_output(
+            &mut self,
+            out: &mut Vec<(bool, Vec<u8>)>,
+        ) -> windows::core::Result<OutputStep> {
+            // SAFETY: MFT output draining with reused pre-allocated or MFT-provided sample.
+            unsafe {
+                let allocated = if self.provides_samples {
+                    None
+                } else {
+                    let s = match self.output_sample.take() {
+                        Some(s) => s,
+                        None => allocate_output_sample(self.output_size)?,
+                    };
+                    if let Ok(b) = s.GetBufferByIndex(0) {
+                        let _ = b.SetCurrentLength(0);
+                    }
+                    Some(s)
                 };
-                if kind == METransformNeedInput.0 as u32 {
-                    self.pending_input += 1;
-                } else if kind == METransformHaveOutput.0 as u32 {
-                    self.pending_output += 1;
+                let mut data = MFT_OUTPUT_DATA_BUFFER {
+                    dwStreamID: 0,
+                    pSample: ManuallyDrop::new(allocated),
+                    dwStatus: 0,
+                    pEvents: ManuallyDrop::new(None),
+                };
+                let mut status = 0u32;
+                let res = self.transform.ProcessOutput(0, std::slice::from_mut(&mut data), &mut status);
+                let sample = ManuallyDrop::take(&mut data.pSample);
+                let _ = ManuallyDrop::take(&mut data.pEvents);
+
+                match res {
+                    Ok(()) => {
+                        let Some(sample) = sample else {
+                            return Ok(OutputStep::Empty);
+                        };
+                        let packet = self.extract_packet(&sample);
+                        if !self.provides_samples {
+                            self.output_sample = Some(sample);
+                        }
+                        match packet {
+                            Ok(Some(packet)) => {
+                                self.sent_first_frame = true;
+                                out.push(packet);
+                                self.pump.output(Instant::now());
+                                if self.pump.counts().outputs == 1 {
+                                    self.log_ready();
+                                }
+                                Ok(OutputStep::Frame)
+                            }
+                            Ok(None) => Ok(OutputStep::Empty),
+                            Err(e) => Err(self.fail(Stage::ProcessOutput, e)),
+                        }
+                    }
+                    Err(e) if e.code() == MF_E_TRANSFORM_NEED_MORE_INPUT => {
+                        if !self.provides_samples
+                            && let Some(s) = sample
+                        {
+                            self.output_sample = Some(s);
+                        }
+                        Ok(OutputStep::NeedMoreInput)
+                    }
+                    Err(e) if e.code() == MF_E_TRANSFORM_STREAM_CHANGE => {
+                        if let Err(e) = self.take_new_output_type() {
+                            return Err(self.fail(Stage::StreamChange, e));
+                        }
+                        Ok(OutputStep::StreamChange)
+                    }
+                    Err(e) => {
+                        if !self.provides_samples
+                            && let Some(s) = sample
+                        {
+                            self.output_sample = Some(s);
+                        }
+                        Err(self.fail(Stage::ProcessOutput, e))
+                    }
                 }
             }
         }
 
-        unsafe fn drain(&mut self, out: &mut Vec<(bool, Vec<u8>)>) -> windows::core::Result<()> {
-            loop {
-                // SAFETY: MFT output draining with reused pre-allocated or MFT-provided sample.
-                unsafe {
-                    let allocated = if self.provides_samples {
-                        None
-                    } else {
-                        let s = match self.output_sample.take() {
-                            Some(s) => s,
-                            None => allocate_output_sample(self.output_size)?,
-                        };
-                        if let Ok(b) = s.GetBufferByIndex(0) {
-                            let _ = b.SetCurrentLength(0);
-                        }
-                        Some(s)
+        /// The encoded frame in `sample`, with the parameter sets in front of
+        /// a keyframe that lacks them.
+        unsafe fn extract_packet(
+            &mut self,
+            sample: &IMFSample,
+        ) -> windows::core::Result<Option<(bool, Vec<u8>)>> {
+            // SAFETY: locks the sample's contiguous buffer and unlocks it before returning.
+            unsafe {
+                let clean = sample.GetUINT32(&MFSampleExtension_CleanPoint).map(|v| v != 0).unwrap_or(false);
+                let buf: IMFMediaBuffer = sample.ConvertToContiguousBuffer()?;
+                let mut ptr = std::ptr::null_mut();
+                let mut len = 0u32;
+                buf.Lock(&mut ptr, None, Some(&mut len))?;
+                let slice = std::slice::from_raw_parts(ptr, len as usize);
+                let is_idr = !self.sent_first_frame
+                    || clean
+                    || match self.codec.as_str() {
+                        "h265" => has_h265_irap(slice),
+                        _ => has_h264_idr(slice),
                     };
-                    let mut data = MFT_OUTPUT_DATA_BUFFER {
-                        dwStreamID: 0,
-                        pSample: ManuallyDrop::new(allocated),
-                        dwStatus: 0,
-                        pEvents: ManuallyDrop::new(None),
-                    };
-                    let mut status = 0u32;
-                    let res = self.transform.ProcessOutput(0, std::slice::from_mut(&mut data), &mut status);
-                    let sample = ManuallyDrop::take(&mut data.pSample);
-                    let _ = ManuallyDrop::take(&mut data.pEvents);
-
-                    match res {
-                        Ok(()) => {
-                            if let Some(sample) = sample {
-                                let extract_result = (|| -> windows::core::Result<()> {
-                                    let clean = sample
-                                        .GetUINT32(&MFSampleExtension_CleanPoint)
-                                        .map(|v| v != 0)
-                                        .unwrap_or(false);
-                                    let buf: IMFMediaBuffer = sample.ConvertToContiguousBuffer()?;
-                                    let mut ptr = std::ptr::null_mut();
-                                    let mut len = 0u32;
-                                    buf.Lock(&mut ptr, None, Some(&mut len))?;
-                                    let slice = std::slice::from_raw_parts(ptr, len as usize);
-                                    let is_idr = !self.sent_first_frame
-                                        || clean
-                                        || match self.codec.as_str() {
-                                            "h265" => has_h265_irap(slice),
-                                            _ => has_h264_idr(slice),
-                                        };
-                                    let mut bytes = Vec::new();
-                                    let has_parameters = match self.codec.as_str() {
-                                        "h265" => has_h265_parameters(slice),
-                                        _ => has_h264_sps(slice),
-                                    };
-                                    if is_idr && !has_parameters {
-                                        if self.seq_header.is_empty()
-                                            && let Ok(cur_out) = self.transform.GetOutputCurrentType(0)
-                                            && let Ok(hdr_len) =
-                                                cur_out.GetBlobSize(&MF_MT_MPEG_SEQUENCE_HEADER)
-                                            && hdr_len > 0
-                                        {
-                                            let mut hdr = vec![0u8; hdr_len as usize];
-                                            if cur_out
-                                                .GetBlob(&MF_MT_MPEG_SEQUENCE_HEADER, &mut hdr, None)
-                                                .is_ok()
-                                            {
-                                                self.seq_header = hdr;
-                                            }
-                                        }
-                                        if !self.seq_header.is_empty() {
-                                            bytes.extend_from_slice(&self.seq_header);
-                                        }
-                                    }
-                                    bytes.extend_from_slice(slice);
-                                    buf.Unlock()?;
-                                    if !bytes.is_empty() {
-                                        self.sent_first_frame = true;
-                                        out.push((is_idr, bytes));
-                                    }
-                                    Ok(())
-                                })();
-                                if !self.provides_samples {
-                                    self.output_sample = Some(sample);
-                                }
-                                extract_result?;
-                            }
-                            // Each METransformHaveOutput event permits one ProcessOutput call.
-                            if self.async_events.is_some() {
-                                return Ok(());
-                            }
-                        }
-                        Err(e) if e.code() == MF_E_TRANSFORM_NEED_MORE_INPUT => {
-                            if !self.provides_samples
-                                && let Some(s) = sample
-                            {
-                                self.output_sample = Some(s);
-                            }
-                            return Ok(());
-                        }
-                        Err(e) if e.code() == MF_E_TRANSFORM_STREAM_CHANGE => {
-                            self.output_sample = None;
-                            if let Ok(cur_out) = self.transform.GetOutputAvailableType(0, 0) {
-                                self.transform.SetOutputType(0, Some(&cur_out), 0)?;
-                                if let Ok(len) = cur_out.GetBlobSize(&MF_MT_MPEG_SEQUENCE_HEADER)
-                                    && len > 0
-                                {
-                                    let mut buf = vec![0u8; len as usize];
-                                    if cur_out.GetBlob(&MF_MT_MPEG_SEQUENCE_HEADER, &mut buf, None).is_ok() {
-                                        self.seq_header = buf;
-                                    }
-                                }
-                            }
-                            if let Ok(info) = self.transform.GetOutputStreamInfo(0) {
-                                self.provides_samples =
-                                    (info.dwFlags & (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES.0 as u32)) != 0;
-                                self.output_size = info.cbSize.max(256 * 1024);
-                            }
-                        }
-                        Err(e) => {
-                            if !self.provides_samples
-                                && let Some(s) = sample
-                            {
-                                self.output_sample = Some(s);
-                            }
-                            return Err(e);
-                        }
+                let has_parameters = match self.codec.as_str() {
+                    "h265" => has_h265_parameters(slice),
+                    _ => has_h264_sps(slice),
+                };
+                let mut bytes = Vec::new();
+                if is_idr && !has_parameters {
+                    if self.seq_header.is_empty()
+                        && let Ok(cur_out) = self.transform.GetOutputCurrentType(0)
+                        && let Some(header) = sequence_header(&cur_out)
+                    {
+                        self.seq_header = header;
                     }
+                    bytes.extend_from_slice(&self.seq_header);
                 }
+                bytes.extend_from_slice(slice);
+                buf.Unlock()?;
+                Ok((!bytes.is_empty()).then_some((is_idr, bytes)))
             }
+        }
+
+        /// After `MF_E_TRANSFORM_STREAM_CHANGE`: sets the output type the
+        /// encoder now offers and reads its new sequence header and stream info.
+        unsafe fn take_new_output_type(&mut self) -> windows::core::Result<()> {
+            let subtype = match self.codec.as_str() {
+                "h265" => MFVideoFormat_HEVC,
+                _ => MFVideoFormat_H264,
+            };
+            // SAFETY: Media Foundation media type negotiation on a live MFT.
+            unsafe {
+                let mut first = None;
+                let mut chosen = None;
+                for index in 0..32 {
+                    let Ok(offered) = self.transform.GetOutputAvailableType(0, index) else {
+                        break;
+                    };
+                    if offered.GetGUID(&MF_MT_SUBTYPE).is_ok_and(|g| g == subtype) {
+                        chosen = Some(offered);
+                        break;
+                    }
+                    first.get_or_insert(offered);
+                }
+                let new_type = chosen.or(first).ok_or_else(|| windows::core::Error::from(E_FAIL))?;
+                self.transform.SetOutputType(0, Some(&new_type), 0)?;
+                let header = sequence_header(&new_type).or_else(|| {
+                    self.transform.GetOutputCurrentType(0).ok().and_then(|t| sequence_header(&t))
+                });
+                if let Some(header) = header {
+                    self.seq_header = header;
+                }
+                self.output_sample = None;
+                let info = self.transform.GetOutputStreamInfo(0)?;
+                self.provides_samples = (info.dwFlags & (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES.0 as u32)) != 0;
+                self.output_size = info.cbSize.max(256 * 1024);
+                Ok(())
+            }
+        }
+    }
+
+    /// What one `ProcessOutput` call gave.
+    #[cfg(windows)]
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum OutputStep {
+        Frame,
+        /// It succeeded with nothing in it.
+        Empty,
+        NeedMoreInput,
+        StreamChange,
+    }
+
+    /// The parameter sets in a media type (`MF_MT_MPEG_SEQUENCE_HEADER`), if any.
+    #[cfg(windows)]
+    fn sequence_header(media_type: &IMFMediaType) -> Option<Vec<u8>> {
+        // SAFETY: reads a blob attribute into a buffer of its size.
+        unsafe {
+            let len = media_type.GetBlobSize(&MF_MT_MPEG_SEQUENCE_HEADER).ok().filter(|&len| len > 0)?;
+            let mut buf = vec![0u8; len as usize];
+            media_type.GetBlob(&MF_MT_MPEG_SEQUENCE_HEADER, &mut buf, None).ok()?;
+            Some(buf)
         }
     }
 
@@ -3279,6 +3475,8 @@ mod imp {
                         if stop.load(Ordering::Relaxed) {
                             break;
                         }
+                        #[cfg(windows)]
+                        enc.log_failure(&e);
                         #[cfg(linux_gst_nvenc)]
                         if let Some(portal) = nvenc_portal.take() {
                             tracing::warn!(error = %e, "NVENC worker failed; using raw Wayland capture");
@@ -3511,36 +3709,109 @@ mod imp {
             (encoder, log)
         }
 
-        /// #903/#116: an encoder that wants a few frames before its first
-        /// output. Waiting for an output after each frame times out.
+        /// Feeds `frames` grey frames 33 ms apart, as the capture loop does,
+        /// and returns what came out.
         #[cfg(windows)]
-        #[test]
-        fn a_buffering_async_encoder_times_out_in_lockstep() {
-            use crate::win::fake_encoder_mft::FakeConfig;
-            let (mut encoder, log) = fake_encoder(FakeConfig { depth: 3, ..FakeConfig::default() });
+        fn feed(encoder: &mut ScreenEncoder, frames: i64) -> windows::core::Result<Vec<(bool, Vec<u8>)>> {
             let nv12 = vec![128u8; 320 * 240 * 3 / 2];
             let stop = AtomicBool::new(false);
-            let error = encoder.encode(&nv12, 0, 333_333, &stop).unwrap_err();
-            assert_eq!(error.code(), ERROR_TIMEOUT.to_hresult());
+            let mut packets = Vec::new();
+            for i in 0..frames {
+                let tick = Instant::now();
+                packets.extend(encoder.encode(&nv12, i * 333_333, 333_333, &stop)?);
+                if let Some(rest) = Duration::from_millis(33).checked_sub(tick.elapsed()) {
+                    std::thread::sleep(rest);
+                }
+            }
+            Ok(packets)
+        }
+
+        /// #903/#116: an encoder that wants a few frames before its first
+        /// output (this timed out after 2 s when each frame waited for its
+        /// output). It gets them, and answers in a few frames.
+        #[cfg(windows)]
+        #[test]
+        fn a_buffering_async_encoder_gets_frames_until_it_answers() {
+            use crate::win::fake_encoder_mft::FakeConfig;
+            let (mut encoder, log) = fake_encoder(FakeConfig { depth: 3, ..FakeConfig::default() });
+            let started = Instant::now();
+            let packets = feed(&mut encoder, 10).unwrap();
+            assert!(started.elapsed() < Duration::from_secs(1), "no timeout on the way");
+            assert!(packets.len() >= 6, "{} packets", packets.len());
+            assert!(packets[0].0 && has_h264_idr(&packets[0].1), "it starts with a keyframe");
+            assert!(packets[1..].iter().all(|(key, _)| !key));
+            assert!(encoder.pump.started());
             let log = log.lock().unwrap();
-            assert_eq!(log.inputs, 1, "one frame in, then waits for an output that needs more");
-            assert_eq!(log.outputs, 0);
+            assert!(log.violations.is_empty(), "{:?}", log.violations);
+            assert!(log.inputs >= 8, "{} frames went in", log.inputs);
         }
 
         /// #903/#116: an encoder that answers its first output with a stream
-        /// change. Asking again without a new METransformHaveOutput gets
-        /// E_UNEXPECTED.
+        /// change (this got E_UNEXPECTED when ProcessOutput was called again
+        /// at once). The frame comes with the next output event, with the
+        /// new sequence header in front of it.
         #[cfg(windows)]
         #[test]
-        fn a_stream_change_on_an_async_encoder_gets_e_unexpected() {
-            use crate::win::fake_encoder_mft::FakeConfig;
+        fn a_stream_change_on_an_async_encoder_waits_for_the_next_output_event() {
+            use crate::win::fake_encoder_mft::{FakeConfig, SEQUENCE_HEADER};
             let (mut encoder, log) =
                 fake_encoder(FakeConfig { stream_change: true, ..FakeConfig::default() });
+            let packets = feed(&mut encoder, 4).unwrap();
+            assert!(!packets.is_empty());
+            let (key, first) = &packets[0];
+            assert!(*key);
+            assert!(first.starts_with(SEQUENCE_HEADER), "the new sequence header leads the keyframe");
+            assert!(has_h264_idr(first));
+            let log = log.lock().unwrap();
+            assert!(log.violations.is_empty(), "{:?}", log.violations);
+            assert_eq!(log.stream_changes, 1);
+            assert_eq!(encoder.pump.counts().stream_changes, 1);
+        }
+
+        /// Both, with the encoder filling samples the client allocates.
+        #[cfg(windows)]
+        #[test]
+        fn a_buffering_encoder_with_a_stream_change_fills_our_samples() {
+            use crate::win::fake_encoder_mft::FakeConfig;
+            let (mut encoder, log) = fake_encoder(FakeConfig {
+                depth: 4,
+                stream_change: true,
+                provides_samples: false,
+                ..FakeConfig::default()
+            });
+            let packets = feed(&mut encoder, 12).unwrap();
+            assert!(packets.len() >= 6, "{} packets", packets.len());
+            assert!(packets[0].0 && has_h264_sps(&packets[0].1));
+            assert!(log.lock().unwrap().violations.is_empty());
+        }
+
+        /// One that takes frames and never answers is given up on in under a
+        /// second, not 2 s a frame.
+        #[cfg(windows)]
+        #[test]
+        fn an_async_encoder_that_never_answers_times_out_once() {
+            use crate::win::fake_encoder_mft::FakeConfig;
+            let (mut encoder, log) = fake_encoder(FakeConfig { depth: u32::MAX, ..FakeConfig::default() });
+            let started = Instant::now();
+            let error = feed(&mut encoder, 60).unwrap_err();
+            assert_eq!(error.code(), ERROR_TIMEOUT.to_hresult());
+            assert_eq!(encoder.failure, Some(Stage::OutputWait));
+            let took = started.elapsed();
+            assert!(took >= crate::win::encoder_pump::START_TIME, "{took:?}");
+            assert!(took < Duration::from_millis(1200), "{took:?}");
+            assert!(!encoder.pump.started());
+            assert!(log.lock().unwrap().violations.is_empty());
+        }
+
+        #[cfg(windows)]
+        #[test]
+        fn async_encoding_honors_cancellation() {
+            use crate::win::fake_encoder_mft::FakeConfig;
+            let (mut encoder, _log) = fake_encoder(FakeConfig::default());
             let nv12 = vec![128u8; 320 * 240 * 3 / 2];
-            let stop = AtomicBool::new(false);
+            let stop = AtomicBool::new(true);
             let error = encoder.encode(&nv12, 0, 333_333, &stop).unwrap_err();
-            assert_eq!(error.code(), windows::Win32::Foundation::E_UNEXPECTED);
-            assert_eq!(log.lock().unwrap().violations, ["ProcessOutput without METransformHaveOutput"]);
+            assert_eq!(error.code(), MF_E_OPERATION_CANCELLED);
         }
 
         #[cfg(target_os = "linux")]
@@ -3629,32 +3900,6 @@ mod imp {
             assert!(!has_h265_irap(&headers));
             assert!(has_h265_irap(&idr));
             assert!(!has_h265_parameters(&idr));
-        }
-
-        #[cfg(windows)]
-        #[test]
-        fn async_encoder_waits_time_out_and_honor_cancellation() {
-            let mut encoder = match ScreenEncoder::new_for_codec("h265", 1280, 720, 30, 2_000_000) {
-                Ok(encoder) if encoder.async_events.is_some() => encoder,
-                _ => {
-                    eprintln!("No asynchronous HEVC encoder available");
-                    return;
-                }
-            };
-            let stop = AtomicBool::new(false);
-            let cancelled = std::thread::scope(|scope| {
-                scope.spawn(|| {
-                    std::thread::sleep(Duration::from_millis(50));
-                    stop.store(true, Ordering::Relaxed);
-                });
-                encoder.wait_for_async_event(METransformHaveOutput.0 as u32, &stop).unwrap_err()
-            });
-            assert_eq!(cancelled.code(), MF_E_OPERATION_CANCELLED);
-
-            stop.store(false, Ordering::Relaxed);
-            // No frame has been submitted, so an output event cannot arrive.
-            let timeout = encoder.wait_for_async_event(METransformHaveOutput.0 as u32, &stop).unwrap_err();
-            assert_eq!(timeout.code(), ERROR_TIMEOUT.to_hresult());
         }
 
         #[test]
