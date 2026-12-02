@@ -62,6 +62,10 @@ change things that need a step from you, and its notes say so.
   phone took the PC for another PC asking to control it, and wanted its remote input switch,
   which is for PCs. The phone goes by its mirroring switch for that PC again
   ([#895](https://github.com/thtbee/nectarlink/issues/895)).
+- **Unlock with phone keeps working after NectarLink updates or restarts while the PC is
+  locked.** The lock screen asked for the password first, as after a Windows restart. Now only
+  a Windows restart, or signing in again, asks for your password once. The update from 0.1.6
+  still asks once, because 0.1.6 doesn't know to remember it.
 - **Typing a password from the PC types the password.** Without `Elevated`, typing into a
   password box on a mirrored phone could put the box's dots in it instead of what you typed, so
   the sign-in failed. In a password box that already holds text you didn't type from the PC,

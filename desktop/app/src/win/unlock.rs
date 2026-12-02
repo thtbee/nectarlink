@@ -52,7 +52,12 @@ use windows::{
                 GetNamedPipeClientSessionId, ImpersonateNamedPipeClient, PIPE_READMODE_MESSAGE,
                 PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_MESSAGE, PIPE_WAIT,
             },
-            Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegDeleteTreeW, RegGetValueW},
+            Registry::{
+                HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_WRITE, REG_CREATE_KEY_DISPOSITION,
+                REG_CREATED_NEW_KEY, REG_OPEN_CREATE_OPTIONS, REG_OPTION_NON_VOLATILE, REG_OPTION_VOLATILE,
+                REG_SZ, RRF_RT_REG_SZ, RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegGetValueW,
+                RegSetValueExW,
+            },
             RemoteDesktop::{
                 ProcessIdToSessionId, WTS_CURRENT_SERVER_HANDLE, WTSFreeMemory, WTSINFOEXW,
                 WTSQuerySessionInformationW, WTSSessionInfoEx,
@@ -106,6 +111,8 @@ const CLASSES: &str = r"SOFTWARE\Classes\CLSID";
 const PROVIDERS: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers";
 /// `WTS_SESSIONSTATE_LOCK` in `WTSINFOEX_LEVEL1_W::SessionFlags`.
 const SESSION_LOCKED: i32 = 0;
+/// `WTS_SESSIONSTATE_UNLOCK` in `WTSINFOEX_LEVEL1_W::SessionFlags`.
+const SESSION_UNLOCKED: i32 = 1;
 
 fn dll_path() -> Option<PathBuf> {
     Some(std::env::current_exe().ok()?.parent()?.join("nectarlink_credprov.dll"))
@@ -490,7 +497,17 @@ fn this_session() -> Option<u32> {
     Some(session)
 }
 
-fn session_locked(session: u32) -> bool {
+/// What Windows says about a session's lock.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SessionState {
+    Locked,
+    Unlocked,
+    /// Windows didn't say (the call failed, or `WTS_SESSIONSTATE_UNKNOWN`).
+    Unknown,
+}
+
+/// A session's lock state and logon time (a FILETIME, 0 when Windows has none).
+fn session_info(session: u32) -> (SessionState, i64) {
     let mut info = PWSTR::null();
     let mut len = 0u32;
     // SAFETY: Windows allocates `info`, freed with WTSFreeMemory below.
@@ -505,17 +522,32 @@ fn session_locked(session: u32) -> bool {
     }
     .is_err()
     {
-        return false;
+        return (SessionState::Unknown, 0);
     }
-    let locked = (len as usize) >= std::mem::size_of::<WTSINFOEXW>() && {
+    let level1 = if (len as usize) >= std::mem::size_of::<WTSINFOEXW>() {
         // SAFETY: Windows filled `info` with a WTSINFOEXW of at least that size.
         let ex = unsafe { std::ptr::read_unaligned(info.0.cast::<WTSINFOEXW>()) };
-        // SAFETY: level 1 is the only level Windows returns.
-        ex.Level == 1 && unsafe { ex.Data.WTSInfoExLevel1.SessionFlags } == SESSION_LOCKED
+        // SAFETY: level 1 is the only level Windows returns; its fields are plain
+        // integers, valid for any bytes, and kept only when the level says 1.
+        (ex.Level == 1).then_some(unsafe { ex.Data.WTSInfoExLevel1 })
+    } else {
+        None
     };
     // SAFETY: allocated by WTSQuerySessionInformationW.
     unsafe { WTSFreeMemory(info.0.cast()) };
-    locked
+    let Some(level1) = level1 else {
+        return (SessionState::Unknown, 0);
+    };
+    let state = match level1.SessionFlags {
+        SESSION_LOCKED => SessionState::Locked,
+        SESSION_UNLOCKED => SessionState::Unlocked,
+        _ => SessionState::Unknown,
+    };
+    (state, level1.LogonTime)
+}
+
+fn session_locked(session: u32) -> bool {
+    session_info(session).0 == SessionState::Locked
 }
 
 /// Whether the pipe's client is LogonUI in `session`: running as SYSTEM (as
@@ -612,18 +644,147 @@ static SERVING: AtomicBool = AtomicBool::new(false);
 static UNLOCKED_SINCE_START: AtomicBool = AtomicBool::new(false);
 
 /// Notes whether the session is unlocked now; while it isn't, checks again every
-/// few seconds until it is.
-fn watch_first_unlock(session: u32) {
-    if !session_locked(session) {
+/// few seconds until it is. Only Windows saying "unlocked" counts: a session
+/// whose state can't be read is treated as locked.
+///
+/// A NectarLink restart inside the same Windows logon (an update installed
+/// while the PC was locked, a crash) isn't a Windows restart, so a logon that
+/// was already unlocked is noted in [`LOGON_MARKER`] and taken as unlocked again.
+fn watch_first_unlock(session: u32, user: &str) {
+    let (state, logon) = session_info(session);
+    if state == SessionState::Unlocked {
+        return unlocked(session, logon, user);
+    }
+    if state == SessionState::Locked
+        && read_marker().is_some_and(|marker| marker_accepted(&marker, session, logon, user))
+    {
+        tracing::info!("unlock: same logon as before the restart");
         UNLOCKED_SINCE_START.store(true, Ordering::SeqCst);
         return;
     }
+    let user = user.to_owned();
     let _ = std::thread::Builder::new().name("unlock-first".into()).spawn(move || {
-        while session_locked(session) {
+        loop {
+            let (state, logon) = session_info(session);
+            if state == SessionState::Unlocked {
+                return unlocked(session, logon, &user);
+            }
             std::thread::sleep(std::time::Duration::from_secs(2));
         }
-        UNLOCKED_SINCE_START.store(true, Ordering::SeqCst);
     });
+}
+
+/// The session was seen unlocked: noted for this app and for this logon.
+fn unlocked(session: u32, logon: i64, user: &str) {
+    UNLOCKED_SINCE_START.store(true, Ordering::SeqCst);
+    if !should_record(SessionState::Unlocked, logon) {
+        return;
+    }
+    let (parent, child, value) = LOGON_MARKER;
+    if let Err(error) =
+        write_volatile(HKEY_CURRENT_USER, parent, child, value, &marker_text(session, logon, user))
+    {
+        tracing::warn!(%error, "unlock: couldn't note this logon as unlocked");
+    }
+}
+
+/// Where an unlocked logon is noted, under `HKEY_CURRENT_USER`: a key, a
+/// volatile key under it (gone at sign-out and at a restart, with nothing to
+/// clean up) and the value. The app runs as a plain Win32 app even with its
+/// package identity, so this is the user's real registry.
+const LOGON_MARKER: (&str, &str, &str) = (r"Software\Nectarlink", "Volatile", "UnlockedLogon");
+
+/// Only a positive "unlocked" with a real logon time is noted: an error or an
+/// unknown state must not turn the password-first rule off for a whole logon.
+fn should_record(state: SessionState, logon: i64) -> bool {
+    state == SessionState::Unlocked && logon > 0
+}
+
+/// The note for an unlocked logon: the session, its logon time and the user's
+/// SID. No secret: no password, key or token.
+fn marker_text(session: u32, logon: i64, user: &str) -> String {
+    format!("v1;{session};{logon};{user}")
+}
+
+/// Whether `marker` says this exact logon (session, logon time and user) was
+/// unlocked. Anything else, another format included, doesn't count.
+fn marker_accepted(marker: &str, session: u32, logon: i64, user: &str) -> bool {
+    logon > 0 && !user.is_empty() && marker == marker_text(session, logon, user)
+}
+
+fn read_marker() -> Option<String> {
+    let (parent, child, value) = LOGON_MARKER;
+    crate::win::reg_string(HKEY_CURRENT_USER, &format!(r"{parent}\{child}"), value)
+}
+
+/// Sets `value` to `data` in `root\parent\child`, where `child` is a volatile
+/// key. `REG_OPTION_VOLATILE` is ignored for a key that already exists, which
+/// may not be volatile, so an existing one is deleted and made again.
+fn write_volatile(root: HKEY, parent: &str, child: &str, value: &str, data: &str) -> Result<(), String> {
+    // The parent is a normal key: a volatile one can't hold normal keys.
+    let (parent_key, _) = create_key(root, parent, REG_OPTION_NON_VOLATILE)?;
+    let result = (|| {
+        let (mut key, disposition) = create_key(parent_key, child, REG_OPTION_VOLATILE)?;
+        if disposition != REG_CREATED_NEW_KEY {
+            close_key(key);
+            // SAFETY: a live key handle and a valid wide string.
+            let status = unsafe { RegDeleteTreeW(parent_key, &HSTRING::from(child)) };
+            if status != ERROR_SUCCESS {
+                return Err(format!("RegDeleteTreeW({child}) failed: {}", status.0));
+            }
+            let (again, disposition) = create_key(parent_key, child, REG_OPTION_VOLATILE)?;
+            if disposition != REG_CREATED_NEW_KEY {
+                close_key(again);
+                return Err(format!("{child} came back before it could be made volatile"));
+            }
+            key = again;
+        }
+        let mut wide: Vec<u16> = data.encode_utf16().collect();
+        wide.push(0);
+        // SAFETY: `wide` outlives the call; the byte view covers exactly it.
+        let bytes = unsafe { std::slice::from_raw_parts(wide.as_ptr().cast::<u8>(), wide.len() * 2) };
+        // SAFETY: a live key handle, a valid name and a REG_SZ buffer.
+        let status = unsafe { RegSetValueExW(key, &HSTRING::from(value), Some(0), REG_SZ, Some(bytes)) };
+        close_key(key);
+        if status != ERROR_SUCCESS {
+            return Err(format!("RegSetValueExW({value}) failed: {}", status.0));
+        }
+        Ok(())
+    })();
+    close_key(parent_key);
+    result
+}
+
+fn create_key(
+    root: HKEY,
+    subkey: &str,
+    options: REG_OPEN_CREATE_OPTIONS,
+) -> Result<(HKEY, REG_CREATE_KEY_DISPOSITION), String> {
+    let mut key = HKEY::default();
+    let mut disposition = REG_CREATE_KEY_DISPOSITION::default();
+    // SAFETY: valid out pointers; the caller closes the key.
+    let status = unsafe {
+        RegCreateKeyExW(
+            root,
+            &HSTRING::from(subkey),
+            Some(0),
+            PCWSTR::null(),
+            options,
+            KEY_WRITE,
+            None,
+            &mut key,
+            Some(&mut disposition),
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return Err(format!("RegCreateKeyExW({subkey}) failed: {}", status.0));
+    }
+    Ok((key, disposition))
+}
+
+fn close_key(key: HKEY) {
+    // SAFETY: a key from create_key, closed once.
+    let _ = unsafe { RegCloseKey(key) };
 }
 
 /// Starts serving the unlock pipe if the credential provider is registered, the
@@ -657,7 +818,7 @@ impl Drop for Pipe {
 fn run_pipe() -> Result<(), String> {
     let session = this_session().ok_or("no session")?;
     let user = current_user_sid().ok_or("no user")?;
-    watch_first_unlock(session);
+    watch_first_unlock(session, &user);
     // Only SYSTEM (LogonUI) may open it: never the user's own processes, so
     // nothing running as the user can ask for the password. OWNER RIGHTS keeps
     // the user, who owns it, from changing that: an owner may otherwise always
@@ -965,4 +1126,98 @@ mod tests {
 
     // No test tries a wrong password: each failed check counts toward Windows'
     // account lockout on the PC running the tests.
+
+    const SID: &str = "S-1-5-21-1004336348-1177238915-682003330-1001";
+    const LOGON: i64 = 134_090_000_000_000_000;
+
+    #[test]
+    fn the_logon_marker_counts_only_for_the_same_logon() {
+        let marker = marker_text(3, LOGON, SID);
+        assert!(marker_accepted(&marker, 3, LOGON, SID));
+        // Another session, a new sign-in, another user.
+        assert!(!marker_accepted(&marker, 4, LOGON, SID));
+        assert!(!marker_accepted(&marker, 3, LOGON + 1, SID));
+        assert!(!marker_accepted(&marker, 3, LOGON, "S-1-5-21-1-2-3-1002"));
+        // Another format, junk, extra fields, nothing.
+        assert!(!marker_accepted(&format!("v2;3;{LOGON};{SID}"), 3, LOGON, SID));
+        assert!(!marker_accepted("junk", 3, LOGON, SID));
+        assert!(!marker_accepted(&format!("{marker};x"), 3, LOGON, SID));
+        assert!(!marker_accepted(&format!(" {marker}"), 3, LOGON, SID));
+        assert!(!marker_accepted("", 3, LOGON, SID));
+        // A session Windows gives no logon time, or no user: never.
+        assert!(!marker_accepted(&marker_text(3, 0, SID), 3, 0, SID));
+        assert!(!marker_accepted(&marker_text(3, LOGON, ""), 3, LOGON, ""));
+    }
+
+    #[test]
+    fn only_windows_saying_unlocked_is_noted() {
+        assert!(should_record(SessionState::Unlocked, LOGON));
+        assert!(!should_record(SessionState::Unknown, LOGON));
+        assert!(!should_record(SessionState::Locked, LOGON));
+        assert!(!should_record(SessionState::Unlocked, 0));
+        assert!(!should_record(SessionState::Unlocked, -1));
+    }
+
+    #[test]
+    fn this_session_reads_with_a_logon_time() {
+        let (state, logon) = session_info(this_session().unwrap());
+        // Tests run signed in; CI runs them in a service session that may say neither.
+        if state != SessionState::Unknown {
+            assert!(logon > 0);
+        }
+    }
+
+    /// Whether `key` is volatile: Windows refuses a normal key under a volatile one.
+    fn is_volatile(key: &str) -> bool {
+        let (parent, _) = create_key(HKEY_CURRENT_USER, key, REG_OPTION_NON_VOLATILE).unwrap();
+        let mut child = HKEY::default();
+        // SAFETY: valid out pointer; closed below when made.
+        let status = unsafe {
+            RegCreateKeyExW(
+                parent,
+                &HSTRING::from("Normal"),
+                Some(0),
+                PCWSTR::null(),
+                REG_OPTION_NON_VOLATILE,
+                KEY_WRITE,
+                None,
+                &mut child,
+                None,
+            )
+        };
+        if status == ERROR_SUCCESS {
+            close_key(child);
+            // SAFETY: a live key handle and a valid wide string.
+            let _ = unsafe { RegDeleteTreeW(parent, &HSTRING::from("Normal")) };
+        }
+        close_key(parent);
+        status == windows::Win32::Foundation::ERROR_CHILD_MUST_BE_VOLATILE
+    }
+
+    #[test]
+    fn the_logon_marker_is_written_to_a_volatile_key() {
+        let base = format!(r"Software\NectarlinkTest_Unlock_{}", std::process::id());
+        let volatile = format!(r"{base}\Volatile");
+        let read = || crate::win::reg_string(HKEY_CURRENT_USER, &volatile, "UnlockedLogon");
+
+        write_volatile(HKEY_CURRENT_USER, &base, "Volatile", "UnlockedLogon", "first").unwrap();
+        assert_eq!(read().as_deref(), Some("first"));
+        assert!(is_volatile(&volatile));
+        // Written again over its own key.
+        write_volatile(HKEY_CURRENT_USER, &base, "Volatile", "UnlockedLogon", "second").unwrap();
+        assert_eq!(read().as_deref(), Some("second"));
+
+        // A normal key in its place, with a stale value, is replaced by a volatile one.
+        // SAFETY: a valid wide string.
+        let _ = unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(volatile.as_str())) };
+        crate::win::vcam::create_and_set(HKEY_CURRENT_USER, &volatile, &[(Some("UnlockedLogon"), "stale")])
+            .unwrap();
+        assert!(!is_volatile(&volatile));
+        write_volatile(HKEY_CURRENT_USER, &base, "Volatile", "UnlockedLogon", "third").unwrap();
+        assert_eq!(read().as_deref(), Some("third"));
+        assert!(is_volatile(&volatile));
+
+        // SAFETY: a valid wide string.
+        let _ = unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(base.as_str())) };
+    }
 }

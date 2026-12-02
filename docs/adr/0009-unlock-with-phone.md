@@ -115,10 +115,15 @@ What each side holds:
   already signed in to this session (WTS session user), and only while that
   user's NectarLink serves the pipe. At the first sign-in after a restart nobody
   is signed in, so there's no tile; the app also answers only while the session
-  is locked. A restart always asks for the real password once: when Windows
-  signs in by itself after an update and locks the session ("use my sign-in
-  info to finish setting up"), NectarLink answers only once the session has
-  been unlocked some other way since it started.
+  is locked. A Windows restart always asks for the real password once: when
+  Windows signs in by itself after an update and locks the session ("use my
+  sign-in info to finish setting up"), NectarLink answers only once Windows
+  has reported the session unlocked since that sign-in. It remembers that for
+  the logon in a volatile registry value (gone at sign-out or restart) holding
+  the session, its logon time and the user's SID, so a NectarLink restart or
+  update inside the same logon doesn't ask again. It's noted only when Windows
+  positively says "unlocked" and gives a logon time; an error or an unknown
+  state counts as locked.
 - **The pipe:** only SYSTEM may open it, and OWNER RIGHTS keeps the user who
   owns it from rewriting that. The tile talks only to a server that is the
   NectarLink next to its DLL, running as the session's account in that session,
@@ -163,7 +168,7 @@ What each side holds:
 | Someone at the locked PC with a stolen, unlocked phone | Still needs the biometric for each unlock |
 | Replay of an old response | Single-use request IDs, a 30-second expiry, and the session's own encryption |
 | A different paired device answering | Responses only from the enrolled phone's identity, bound into the ciphertext's associated data |
-| Malware running as the user on the PC | Out of scope for any unlock feature (it already has the session), but it must not learn the password: the app keeps it only sealed to a machine key only SYSTEM can use, so even `K` (from an approved prompt, or from memory) yields nothing it can open. It can still make the phone ask, which the phone's own per-PC limit caps. |
+| Malware running as the user on the PC | Out of scope for any unlock feature (it already has the session), but it must not learn the password: the app keeps it only sealed to a machine key only SYSTEM can use, so even `K` (from an approved prompt, or from memory) yields nothing it can open. It can still make the phone ask, which the phone's own per-PC limit caps. It could also write the note that this logon was unlocked (the user's registry is its own), which only lets the phone's prompt unlock a session it already runs inside. |
 | Bugs in the credential provider locking the user out | It only adds a tile; the normal password tile stays. Tested in a VM with recovery snapshots before any real machine. |
 | Brute force via the lock screen | Rate limit and lockout above |
 
