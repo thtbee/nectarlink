@@ -46,6 +46,16 @@ pub enum Surface {
     Cpu,
 }
 
+impl Surface {
+    /// As logged (`format=`).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Surface::Gpu => "gpu",
+            Surface::Cpu => "cpu",
+        }
+    }
+}
+
 /// The GPU a hardware encoder runs on, as it stays across reboots.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Adapter {

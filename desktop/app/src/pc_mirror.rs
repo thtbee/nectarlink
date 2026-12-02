@@ -1212,12 +1212,34 @@ mod imp {
             Ok(out)
         }
 
-        /// Logs the encoder's first output: it works.
+        /// The encoder's class, as logged (`code=`).
+        fn clsid_text(&self) -> String {
+            format!("{:?}", self.info.clsid)
+        }
+
+        fn kind(&self) -> &'static str {
+            if self.async_events.is_some() { "async" } else { "sync" }
+        }
+
+        /// Logs the encoder's first output: it works. Which encoder and GPU
+        /// it is goes as numbers, a driver's version too: as text it reads
+        /// like an address, which the log hides.
         fn log_ready(&self) {
             let counts = self.pump.counts();
+            let gpu = self.info.adapter.and_then(adapter_identity);
             tracing::info!(
                 codec = self.codec,
-                kind = if self.async_events.is_some() { "async" } else { "sync" },
+                backend = self.info.name,
+                code = self.clsid_text(),
+                format = self.surface().as_str(),
+                kind = self.kind(),
+                vendor = gpu.map(|gpu| gpu.vendor),
+                gpu_device = gpu.map(|gpu| gpu.device),
+                subsys = gpu.map(|gpu| gpu.subsys),
+                drv_a = gpu.map(|gpu| gpu.driver[0]),
+                drv_b = gpu.map(|gpu| gpu.driver[1]),
+                drv_c = gpu.map(|gpu| gpu.driver[2]),
+                drv_d = gpu.map(|gpu| gpu.driver[3]),
                 ms = self.pump.time_to_first_output().unwrap_or_default().as_millis() as u64,
                 inputs = counts.inputs,
                 stream_changes = counts.stream_changes,
@@ -1261,8 +1283,20 @@ mod imp {
         /// Logs which step failed and what the encoder had done by then.
         fn log_failure(&self, error: &windows::core::Error) {
             let counts = self.pump.counts();
+            let gpu = self.info.adapter.and_then(adapter_identity);
             tracing::warn!(
                 codec = self.codec,
+                backend = self.info.name,
+                code = self.clsid_text(),
+                format = self.surface().as_str(),
+                kind = self.kind(),
+                vendor = gpu.map(|gpu| gpu.vendor),
+                gpu_device = gpu.map(|gpu| gpu.device),
+                subsys = gpu.map(|gpu| gpu.subsys),
+                drv_a = gpu.map(|gpu| gpu.driver[0]),
+                drv_b = gpu.map(|gpu| gpu.driver[1]),
+                drv_c = gpu.map(|gpu| gpu.driver[2]),
+                drv_d = gpu.map(|gpu| gpu.driver[3]),
                 state = self.failure.map_or("unknown", Stage::as_str),
                 error = %error,
                 started = self.pump.started(),
@@ -3988,7 +4022,7 @@ mod imp {
                 let secs = stats_since.elapsed().as_secs_f64();
                 tracing::info!(
                     peer = %peer.short(),
-                    fps = format!("{:.1}", stats.frames as f64 / secs),
+                    fps = (stats.frames as f64 / secs * 10.0).round() / 10.0,
                     kbps = (stats.bytes as f64 * 8.0 / secs / 1000.0) as u64,
                     keyframes = stats.keyframes,
                     dropped = stats.dropped,
@@ -4314,6 +4348,59 @@ mod imp {
                 assert_eq!(adapter_identity(adapter.luid), Some(identity));
             }
             assert_eq!(adapter_identity(0x903_0001), None);
+        }
+
+        /// What a problem report needs to know of an encoder that worked or
+        /// failed reaches the log, the GPU's driver version as numbers the
+        /// log doesn't take for an address.
+        #[cfg(windows)]
+        #[test]
+        fn encoder_logs_say_which_encoder_and_gpu() {
+            use nectarlink_core::diag::{RingLayer, RingLog};
+            use tracing_subscriber::prelude::*;
+
+            use crate::win::fake_encoder_mft::FakeConfig;
+            let dir = tempfile::tempdir().unwrap();
+            let ring = Arc::new(RingLog::open(dir.path(), 1 << 20).unwrap());
+            let gpu = video_adapters().unwrap_or_default().first().map(|adapter| adapter.luid);
+            let info = CandidateInfo {
+                clsid: windows::core::GUID::from_u128(0x966f107c_8ea2_425d_b822_e4a71bef01d7),
+                name: "Fake H.264 Encoder MFT".into(),
+                adapter: gpu,
+            };
+            let subscriber = tracing_subscriber::registry().with(RingLayer::new(ring.clone()));
+            tracing::subscriber::with_default(subscriber, || {
+                let (mut working, _log) = fake_encoder(FakeConfig::default());
+                working.info = info.clone();
+                assert!(!feed(&mut working, 4).unwrap().is_empty());
+                let (mut silent, _log) =
+                    fake_encoder(FakeConfig { depth: u32::MAX, ..FakeConfig::default() });
+                silent.info = info.clone();
+                let error = feed(&mut silent, 60).unwrap_err();
+                silent.log_failure(&error);
+            });
+            let out = std::fs::read_to_string(&ring.files()[0]).unwrap();
+            let ready = out.lines().find(|line| line.contains("video encoder ready")).expect(&out);
+            let failed = out.lines().find(|line| line.contains("video encoder failed")).expect(&out);
+            for line in [ready, failed] {
+                assert!(line.contains("nectarlink_desktop::pc_mirror"), "{line}");
+                assert!(!line.contains("<hidden>"), "{line}");
+                assert!(line.contains("backend=\"Fake H.264 Encoder MFT\""), "{line}");
+                assert!(line.contains("code=966F107C-8EA2-425D-B822-E4A71BEF01D7"), "{line}");
+                assert!(line.contains("codec=h264 "), "{line}");
+                assert!(line.contains("format=cpu kind=async"), "{line}");
+                if let Some(identity) = gpu.and_then(adapter_identity) {
+                    let [a, b, c, d] = identity.driver;
+                    let numbers = format!(
+                        "vendor={} gpu_device={} subsys={} drv_a={a} drv_b={b} drv_c={c} drv_d={d}",
+                        identity.vendor, identity.device, identity.subsys
+                    );
+                    assert!(line.contains(&numbers), "{line}");
+                }
+            }
+            assert!(failed.contains("state=output_wait"), "{failed}");
+            assert!(failed.contains("started=false"), "{failed}");
+            assert!(ready.contains(" ms="), "{ready}");
         }
 
         /// A hardware encoder that never answers is skipped for the rest of
