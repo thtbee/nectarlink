@@ -129,6 +129,7 @@ windows = { workspace = true, features = [
     "Win32_Networking_NetworkListManager",
     "Win32_Networking_WinHttp",
     "Win32_System_Ole",
+    "Win32_System_SystemServices",
     "Win32_System_Variant",
     "Win32_Networking_WinSock",
     "Win32_Media_Audio",

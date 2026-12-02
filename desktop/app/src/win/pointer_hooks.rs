@@ -15,12 +15,15 @@
 //! (`pointer_in` over there), and its keys as remote input (`remote.input`),
 //! with this PC's modifiers and keyboard layout.
 //!
-//! The hook procedures only read two atomics and queue an event: Windows
-//! drops a low-level hook that's slow to answer.
+//! The hook procedures only track buttons and queue events: Windows drops a
+//! low-level hook that's slow to answer. OLE file drops use a separate STA.
 
+mod edge_drop;
+
+use std::path::PathBuf;
 use std::sync::{
     Mutex,
-    atomic::{AtomicBool, AtomicI32, Ordering},
+    atomic::{AtomicBool, AtomicI32, AtomicU8, Ordering},
     mpsc,
 };
 
@@ -30,18 +33,22 @@ use windows::Win32::{
     Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint},
     System::Threading::GetCurrentThreadId,
     UI::{
-        Input::KeyboardAndMouse::{GetKeyState, GetKeyboardLayout, ToUnicodeEx},
+        HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext},
+        Input::KeyboardAndMouse::{
+            GetAsyncKeyState, GetKeyState, GetKeyboardLayout, ToUnicodeEx, VK_LBUTTON, VK_MBUTTON,
+            VK_RBUTTON, VK_XBUTTON1, VK_XBUTTON2,
+        },
         Shell::{
             QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
         },
         WindowsAndMessaging::{
             CURSOR_SHOWING, CURSORINFO, CallNextHookEx, GetClipCursor, GetCursorInfo, GetCursorPos,
-            GetMessageW, GetSystemMetrics, HC_ACTION, KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT,
-            PostThreadMessageW, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
-            SetCursorPos, SetWindowsHookExW, UnhookWindowsHookEx, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN,
-            WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE,
-            WM_MOUSEWHEEL, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_XBUTTONDOWN,
-            WM_XBUTTONUP,
+            GetMessageW, GetSystemMetrics, HC_ACTION, KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT, PM_NOREMOVE,
+            PeekMessageW, PostThreadMessageW, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN,
+            SM_YVIRTUALSCREEN, SetCursorPos, SetWindowsHookExW, UnhookWindowsHookEx, WH_KEYBOARD_LL,
+            WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP,
+            WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
+            WM_XBUTTONDOWN, WM_XBUTTONUP,
         },
     },
 };
@@ -49,10 +56,15 @@ use windows::Win32::{
 use crate::pointer_flow::{self, Bounds, EdgeWatch, Held, KeyAction, OnPhone, PcKey, Report, Side, vk};
 
 /// What the hooks saw, and what came back from the phone.
-#[derive(Debug)]
 enum Event {
     /// The PC's mouse moved (while it's on the PC).
-    Moved(i32, i32),
+    Moved(i32, i32, bool),
+    /// A shell drop accepted at the edge that faces the phone.
+    FilesDropped {
+        x: i32,
+        y: i32,
+        paths: Vec<PathBuf>,
+    },
     /// The mouse moved by this much while on the phone (the cursor stays put).
     Delta(i32, i32),
     /// Bits: 1 left, 2 right, 4 middle.
@@ -75,6 +87,8 @@ enum Event {
 
 /// The mouse is on the phone: the hooks hold the cursor and swallow input.
 static ON_PHONE: AtomicBool = AtomicBool::new(false);
+/// Held PC mouse buttons. A drag stays local until OLE accepts its drop.
+static HELD_BUTTONS: AtomicU8 = AtomicU8::new(0);
 /// Where the cursor is held while on the phone: the middle of the screen it
 /// left, so Windows doesn't clip a move towards the edge to nothing.
 static PARK_X: AtomicI32 = AtomicI32::new(0);
@@ -100,6 +114,28 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+fn phone_target() -> Option<(DeviceId, Side)> {
+    let target = (*lock(&TARGET))?;
+    use nectarlink_core::DeviceKind;
+    crate::core_host::host()
+        .hub
+        .read(|s| {
+            s.devices
+                .iter()
+                .any(|d| d.id == target.0 && matches!(d.info.kind, DeviceKind::Phone | DeviceKind::Tablet))
+        })
+        .then_some(target)
+}
+
+fn queue_drop(target: (DeviceId, Side), event: Event) -> bool {
+    // Hold TARGET until the event reaches its flow. configure() changes
+    // TARGET and EVENTS under the same lock, in that order.
+    let current = lock(&TARGET);
+    *current == Some(target)
+        && !ON_PHONE.load(Ordering::Acquire)
+        && lock(&EVENTS).as_ref().is_some_and(|tx| tx.send(event).is_ok())
+}
+
 /// Sets which phone sits beside the PC, and on which side, or none: starts
 /// or stops watching the mouse. Setting what's already set does nothing.
 pub fn configure(target: Option<(DeviceId, Side)>) {
@@ -122,10 +158,10 @@ pub fn configure(target: Option<(DeviceId, Side)>) {
         }
         Some((device, side)) => {
             let (tx, rx) = mpsc::channel();
-            *lock(&EVENTS) = Some(tx);
+            *lock(&EVENTS) = Some(tx.clone());
             std::thread::Builder::new()
                 .name("pointer-flow".into())
-                .spawn(move || Flow::new(device, side).run(rx))
+                .spawn(move || Flow::new(device, side, tx).run(rx))
                 .ok();
             if hooks.is_none() {
                 *hooks = start_hooks();
@@ -155,6 +191,15 @@ pub fn on_event(event: &nectarlink_core::NodeEvent) {
 }
 
 fn hook_thread(ready: mpsc::SyncSender<Option<u32>>) {
+    let _drop_thread = edge_drop::EdgeDropThread::start();
+    // SAFETY: these calls just read the buttons' physical state.
+    let held = unsafe {
+        [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2]
+            .into_iter()
+            .enumerate()
+            .fold(0, |held, (i, key)| held | (u8::from(GetAsyncKeyState(i32::from(key.0)) < 0) << i))
+    };
+    HELD_BUTTONS.store(held, Ordering::Relaxed);
     // SAFETY: plain thread-wide low-level hooks with procedures that live
     // for the whole program; removed before the thread ends.
     let hooks = unsafe {
@@ -176,9 +221,10 @@ fn hook_thread(ready: mpsc::SyncSender<Option<u32>>) {
         }
         return;
     };
-    // SAFETY: no preconditions.
-    let _ = ready.send(Some(unsafe { GetCurrentThreadId() }));
     let mut msg = MSG::default();
+    // SAFETY: create the message queue before configure() can post to it.
+    let _ = unsafe { PeekMessageW(&mut msg, None, 0, 0, PM_NOREMOVE) };
+    let _ = ready.send(Some(unsafe { GetCurrentThreadId() }));
     // SAFETY: the message loop low-level hooks need on their thread.
     unsafe { while GetMessageW(&mut msg, None, 0, 0).as_bool() {} }
     ON_PHONE.store(false, Ordering::Release);
@@ -194,6 +240,7 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
         // SAFETY: for HC_ACTION, lparam points at an MSLLHOOKSTRUCT.
         let info = unsafe { &*(lparam.0 as *const MSLLHOOKSTRUCT) };
         let msg = wparam.0 as u32;
+        track_buttons(msg, info.mouseData);
         if ON_PHONE.load(Ordering::Acquire) {
             match msg {
                 WM_MOUSEMOVE => {
@@ -223,11 +270,34 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
             return LRESULT(1);
         }
         if msg == WM_MOUSEMOVE {
-            queue(Event::Moved(info.pt.x, info.pt.y));
+            // Windows marks mouse messages promoted from a pen or touch.
+            // Leave those gestures on the PC. A real OLE file drop is handled
+            // by its own callbacks regardless of how the source started it.
+            let from_pen_or_touch = info.dwExtraInfo & 0xffff_ff00 == 0xff51_5700;
+            let can_push = HELD_BUTTONS.load(Ordering::Relaxed) == 0 && !from_pen_or_touch;
+            queue(Event::Moved(info.pt.x, info.pt.y, can_push));
         }
     }
     // SAFETY: passing the event on, as every hook must.
     unsafe { CallNextHookEx(None, code, wparam, lparam) }
+}
+
+fn track_buttons(msg: u32, data: u32) {
+    let (bit, down) = match msg {
+        WM_LBUTTONDOWN => (1, true),
+        WM_LBUTTONUP => (1, false),
+        WM_RBUTTONDOWN => (2, true),
+        WM_RBUTTONUP => (2, false),
+        WM_MBUTTONDOWN => (4, true),
+        WM_MBUTTONUP => (4, false),
+        WM_XBUTTONDOWN | WM_XBUTTONUP => (if data >> 16 == 1 { 8 } else { 16 }, msg == WM_XBUTTONDOWN),
+        _ => return,
+    };
+    if down {
+        HELD_BUTTONS.fetch_or(bit, Ordering::Relaxed);
+    } else {
+        HELD_BUTTONS.fetch_and(!bit, Ordering::Relaxed);
+    }
 }
 
 unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
@@ -422,6 +492,7 @@ struct Flow {
     side: Side,
     state: State,
     mods: Mods,
+    events: mpsc::Sender<Event>,
     /// Another PC, not a phone (D432).
     to_pc: bool,
 }
@@ -438,17 +509,21 @@ fn is_pc(device: DeviceId) -> bool {
 }
 
 impl Flow {
-    fn new(device: DeviceId, side: Side) -> Self {
+    fn new(device: DeviceId, side: Side, events: mpsc::Sender<Event>) -> Self {
         Flow {
             device,
             side,
             state: State::Watching(EdgeWatch::new(side)),
             mods: Mods::default(),
+            events,
             to_pc: is_pc(device),
         }
     }
 
     fn run(mut self, rx: mpsc::Receiver<Event>) {
+        // SAFETY: this thread uses screen coordinates from the low-level
+        // hooks and the drop target, both in physical pixels.
+        let _ = unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
         while let Ok(event) = rx.recv() {
             if matches!(event, Event::Stop) {
                 self.come_back(None);
@@ -461,7 +536,11 @@ impl Flow {
 
     fn handle(&mut self, event: Event) {
         match (&mut self.state, event) {
-            (State::Watching(watch), Event::Moved(x, y)) => {
+            (State::Watching(watch), Event::Moved(x, y, can_push)) => {
+                if !can_push {
+                    watch.clear_push();
+                    return;
+                }
                 if watch.moved(x, y, desktop()) {
                     if let Some(why) = pc_has_the_mouse() {
                         tracing::debug!(why, "the mouse stays: an app here has it");
@@ -469,10 +548,25 @@ impl Flow {
                         return;
                     }
                     tracing::debug!(x, y, "the mouse pushed against the edge facing the phone");
-                    self.go_over(x, y);
+                    if HELD_BUTTONS.load(Ordering::Relaxed) == 0 {
+                        self.go_over(x, y);
+                    }
                 }
             }
+            (state, Event::FilesDropped { x, y, paths }) => {
+                let watching = matches!(state, State::Watching(_));
+                if watching {
+                    self.go_over(x, y);
+                }
+                crate::transfers::send_share(self.device, paths);
+            }
             (State::Entering { at, y }, Event::Entered(Ok(screen))) => {
+                // A new local gesture can begin while the phone answers.
+                if HELD_BUTTONS.load(Ordering::Relaxed) != 0 || pc_has_the_mouse().is_some() {
+                    let _ = sender(self.device).send(Out::Leave);
+                    self.come_back(None);
+                    return;
+                }
                 let ((x, py), fraction) = (*at, *y);
                 // The hook sees where a push would have gone, past the edge:
                 // it comes back to the edge itself.
@@ -654,12 +748,13 @@ impl Flow {
         let fraction = pointer_flow::fraction(y, screen.top, screen.bottom);
         self.state = State::Entering { at: (x, y), y: fraction };
         let (device, edge) = (self.device, self.side.phone_edge());
+        let events = self.events.clone();
         crate::core_host::spawn(async move {
             let result = match crate::core_host::node() {
                 Some(node) => node.pointer_enter(device, edge, fraction).await.map_err(|e| e.to_string()),
                 None => Err("not started".into()),
             };
-            queue(Event::Entered(result));
+            let _ = events.send(Event::Entered(result));
         });
     }
 
@@ -726,8 +821,7 @@ fn pc_has_the_mouse() -> Option<&'static str> {
     }
 }
 
-/// Where the cursor is now (for tests and the first push).
-#[allow(dead_code)]
+/// The cursor's current position, in the calling thread's screen coordinates.
 pub fn cursor() -> Option<(i32, i32)> {
     let mut p = POINT::default();
     // SAFETY: GetCursorPos writes the point.
