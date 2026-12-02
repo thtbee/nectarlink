@@ -15,6 +15,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Phone as speaker plays each sound once with FxSound and other mixers.** With **Phone as
+  speaker** and **Phone sound on PC** both on, a program that plays every app's sound again,
+  like FxSound or Voicemeeter, made the phone get it twice. NectarLink now takes back out what
+  such programs replay. An app playing to another output, a headset say, is left out of what
+  the phone gets too. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#281](https://github.com/thtbee/nectarlink/issues/281), [#848](https://github.com/thtbee/nectarlink/pull/848)).
 - **Files over 10 GB send from the PC.** A single file bigger than 10 GB was refused with
   "Queue is full", although NectarLink reads a file sent from the PC from where it is and keeps
   no copy. Only the copies it keeps while they wait (files shared from the phone, clipboard
