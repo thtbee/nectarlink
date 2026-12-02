@@ -252,6 +252,10 @@ internal class PhonePlatform(
     override fun mirrorKeyframeRequested(pcId: String, session: UInt) =
         if (session == SCREEN) MirrorService.keyframe(pcId) else appWindows.keyframe(pcId, session)
 
+    override fun mirrorOpenNotification(pcId: String, session: UInt, key: String) {
+        appWindows.openNotification(pcId, session, key)
+    }
+
     override fun mirrorResizeRequested(pcId: String, session: UInt, width: UInt, height: UInt, zoom: UInt) {
         if (session != SCREEN) appWindows.resize(pcId, session, width.toInt(), height.toInt(), zoom.toInt())
     }

@@ -116,6 +116,7 @@ pub mod types {
     /// if its user had turned it on; answered `ok`.
     pub const MIRROR_LISTEN_ASK: &str = "mirror.listen.ask";
     pub const MIRROR_KEYFRAME: &str = "mirror.keyframe";
+    pub const MIRROR_OPEN_NOTIFICATION: &str = "mirror.open_notification";
     pub const MIRROR_RESIZE: &str = "mirror.resize";
     pub const MIRROR_INPUT: &str = "mirror.input";
     pub const MIRROR_APPS: &str = "mirror.apps";
@@ -1982,6 +1983,25 @@ impl MirrorWindows {
                     && (1..=1024).contains(&w.title.len())
                     && w.preview.len() <= mirror::MAX_PREVIEW_BYTES
             })
+    }
+}
+
+/// Body of `mirror.open_notification`: open a notification in an existing app window.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct MirrorOpenNotification {
+    pub session: u32,
+    pub key: String,
+}
+
+impl std::fmt::Debug for MirrorOpenNotification {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MirrorOpenNotification").field("session", &self.session).finish_non_exhaustive()
+    }
+}
+
+impl MirrorOpenNotification {
+    pub fn is_valid(&self) -> bool {
+        self.session != mirror::SCREEN && (1..=notify_limits::KEY_BYTES).contains(&self.key.len())
     }
 }
 

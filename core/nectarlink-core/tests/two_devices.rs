@@ -264,6 +264,9 @@ impl Platform for RecordingPlatform {
     fn mirror_keyframe_requested(&self, _peer: &nectarlink_core::DeviceId, session: u32) {
         self.mirror_asks.lock().unwrap().push(format!("keyframe {session}"));
     }
+    fn mirror_open_notification(&self, _peer: &nectarlink_core::DeviceId, session: u32, key: &str) {
+        self.mirror_asks.lock().unwrap().push(format!("open notification {session} {key}"));
+    }
     fn mirror_resize_requested(
         &self,
         _peer: &nectarlink_core::DeviceId,
@@ -3918,6 +3921,11 @@ async fn phone_apps_open_in_windows_of_their_own() {
     assert!(matches!(pc.node.mirror_resize(phone_id, 7, 10, 600, 100).await, Err(Error::Protocol(_))));
     assert!(matches!(pc.node.mirror_resize(phone_id, 7, 1024, 768, 400).await, Err(Error::Protocol(_))));
     pc.node.mirror_resize(phone_id, 7, 1024, 768, 100).await.unwrap();
+    assert!(matches!(
+        pc.node.mirror_open_notification(phone_id, 0, "synthetic-key".into()).await,
+        Err(Error::Protocol(_))
+    ));
+    pc.node.mirror_open_notification(phone_id, 7, "synthetic-key".into()).await.unwrap();
     pc.node.mirror_input(phone_id, 7, MirrorInput::Key { key: "back".into() }).await.unwrap();
     pc.node.mirror_keyframe(phone_id, 7).await;
     pc.node.mirror_stop(phone_id, 7).await;
@@ -3933,6 +3941,7 @@ async fn phone_apps_open_in_windows_of_their_own() {
         "start 1280 com.example.chat@999 as 9",
         "start 1280 com.example.chat as 7",
         "resize 7 1024x768",
+        "open notification 7 synthetic-key",
         "Key(back) on 7",
         "keyframe 7",
         "stop 7",

@@ -61,6 +61,11 @@ pub mod qobject {
     impl cxx_qt::Initialize for Mirror {}
 
     unsafe extern "RustQt" {
+        /// Brings an existing mirrored app window forward.
+        #[qsignal]
+        #[cxx_name = "focusRequested"]
+        fn focus_requested(self: Pin<&mut Mirror>, key: QString);
+
         /// Asks a phone for its screen (a window opens).
         #[qinvokable]
         fn start(self: &Mirror, device: &QString);
@@ -377,6 +382,9 @@ impl qobject::Mirror {
         let json = serde_json::Value::Array(windows).to_string();
         if self.windows.to_string() != json {
             self.as_mut().set_windows(QString::from(&json));
+        }
+        if let Some(window) = mirror::take_focus_request() {
+            self.as_mut().focus_requested(QString::from(&window.key()));
         }
         self.as_mut().set_muted(mirror::muted());
         let keep = serde_json::Value::from(crate::settings::keep_screen_off_phones()).to_string();

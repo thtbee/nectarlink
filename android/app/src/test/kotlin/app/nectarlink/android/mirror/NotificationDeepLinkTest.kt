@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.mirror
 
+import android.app.Notification
 import android.app.PendingIntent
 import android.os.Bundle
 import org.junit.Assert.assertEquals
@@ -32,6 +33,38 @@ class NotificationDeepLinkTest {
         assertTrue(ok)
         assertEquals(7, sentDisplay)
         assertEquals(null, sentBundle)
+    }
+
+    @Test
+    fun dismissesAutoCancelNotificationAfterSendingItsIntent() {
+        val calls = mutableListOf<String>()
+        assertTrue(NotificationDeepLink.openWith(
+            pkg = "com.example.chat",
+            key = "k",
+            displayId = 4,
+            lookup = {
+                NotificationDeepLink.Target("com.example.chat", true, Notification.FLAG_AUTO_CANCEL) {
+                    calls.add("sent")
+                }
+            },
+            dismiss = { calls.add("dismissed $it") },
+            buildOptions = { null },
+        ))
+        assertEquals(listOf("sent", "dismissed k"), calls)
+    }
+
+    @Test
+    fun keepsNotificationWithoutAutoCancelAfterSendingItsIntent() {
+        var dismissed = false
+        assertTrue(NotificationDeepLink.openWith(
+            pkg = "com.example.chat",
+            key = "k",
+            displayId = 4,
+            lookup = { NotificationDeepLink.Target("com.example.chat", true, Notification.FLAG_ONGOING_EVENT) {} },
+            dismiss = { dismissed = true },
+            buildOptions = { null },
+        ))
+        assertFalse(dismissed)
     }
 
     @Test
@@ -76,6 +109,7 @@ class NotificationDeepLinkTest {
 
     @Test
     fun fallsBackCleanlyWhenPendingIntentIsCanceledOrBlocked() {
+        var dismissed = false
         for (ex in listOf(
             PendingIntent.CanceledException("expired"),
             SecurityException("oem app lock"),
@@ -86,11 +120,13 @@ class NotificationDeepLinkTest {
                 key = "k",
                 displayId = 5,
                 lookup = {
-                    NotificationDeepLink.Target("com.example.chat", isActivity = true) { throw ex }
+                    NotificationDeepLink.Target("com.example.chat", true, Notification.FLAG_AUTO_CANCEL) { throw ex }
                 },
+                dismiss = { dismissed = true },
                 buildOptions = { null },
             )
             assertFalse("expected graceful fallback for ${ex::class.simpleName}", ok)
         }
+        assertFalse(dismissed)
     }
 }

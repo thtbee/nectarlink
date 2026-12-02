@@ -18,8 +18,6 @@ import app.nectarlink.android.elevated.AppDisplay
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.elevated.ElevatedDisplayStream
 import app.nectarlink.android.elevated.InputServer
-import app.nectarlink.android.notifications.ActionStarts
-import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.MirrorOptions
 import app.nectarlink.core.MirrorSendResult
@@ -33,6 +31,7 @@ import java.io.EOFException
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -65,12 +64,13 @@ class AppWindows(
         val dpi: Int,
         val maxSize: Int,
         val pkg: String,
-        val notificationKey: String? = null,
+        val userId: Int,
     ) {
         /** The PC's zoom, in percent of [dpi]. */
         @Volatile var zoom: Int = 100
         @Volatile var display: Int = -1
-        @Volatile var notificationOpened: Boolean = false
+        val notifications = Channel<String>(Channel.BUFFERED)
+        var notificationWorkerStarted = false
     }
 
     private val windows = ConcurrentHashMap<Pair<String, UInt>, Window>()
@@ -117,10 +117,11 @@ class AppWindows(
             dpi,
             maxSize,
             pkg = pkg,
-            notificationKey = options.notificationKey?.takeIf { it.isNotEmpty() },
+            userId = userId,
         )
+        options.notificationKey?.let { window.notifications.trySend(it) }
         power[pc] = options.stayAwake to options.screenOff
-        windows.put(pc to options.session, window)?.let { runCatching { it.socket.close() } }
+        windows.put(pc to options.session, window)?.let(::close)
         changed()
         scope.launch(Dispatchers.IO) {
             val stream = runCatching { open(pc) }.getOrElse {
@@ -154,11 +155,11 @@ class AppWindows(
                         stream.send(VideoPacketKind.CONFIG, 0u, mirrorConfig(w.toUInt(), h.toUInt(), window.session))
                     }
                     AppDisplay.KIND_KEYFRAME -> {
-                        maybeOpenNotificationTarget(window)
+                        startNotificationWorker(window)
                         stream.send(VideoPacketKind.KEYFRAME, time, data)
                     }
                     AppDisplay.KIND_FRAME -> {
-                        maybeOpenNotificationTarget(window)
+                        startNotificationWorker(window)
                         stream.send(VideoPacketKind.FRAME, time, data)
                     }
                     AppDisplay.KIND_END -> {
@@ -185,15 +186,19 @@ class AppWindows(
         }
     }
 
-    private fun maybeOpenNotificationTarget(window: Window) {
-        if (window.notificationOpened) return
-        val key = window.notificationKey ?: return
-        val display = window.display
-        if (display < 0) return
-        window.notificationOpened = true
+    /** Wait for the first frame before opening targets so the app is on its display. */
+    private fun startNotificationWorker(window: Window) {
+        if (window.notificationWorkerStarted || window.display < 0) return
+        window.notificationWorkerStarted = true
         scope.launch(Dispatchers.IO) {
-            NotificationDeepLink.open(context, window.pkg, key, display)
+            for (key in window.notifications) {
+                NotificationDeepLink.open(context, window.pkg, window.userId, key, window.display)
+            }
         }
+    }
+
+    fun openNotification(pc: String, session: UInt, key: String) {
+        windows[pc to session]?.notifications?.trySend(key)
     }
 
     /** The PC closed a window. */
@@ -202,6 +207,7 @@ class AppWindows(
     }
 
     private fun close(window: Window) {
+        window.notifications.cancel()
         runCatching { window.socket.close() }
         if (windows.remove(window.pc to window.session, window)) changed()
     }
@@ -487,7 +493,7 @@ class AppWindows(
             return apps
         }
 
-        private fun userIdOf(handle: android.os.UserHandle): Int {
+        internal fun userIdOf(handle: android.os.UserHandle): Int {
             val parcel = android.os.Parcel.obtain()
             return try {
                 handle.writeToParcel(parcel, 0)
