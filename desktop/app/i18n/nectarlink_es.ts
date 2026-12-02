@@ -6734,6 +6734,11 @@ Qué necesitas
         <source>Live calls, transfers &amp; media</source>
         <translation>Llamadas, transferencias y contenido multimedia en directo</translation>
     </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1390"/>
+        <source>Hide media</source>
+        <translation>Ocultar multimedia</translation>
+    </message>
 </context>
 <context>
     <name>Links</name>

@@ -6692,6 +6692,11 @@ What it needs
         <source>Live calls, transfers &amp; media</source>
         <translation>Дзвінки, передачі й медіа наживо</translation>
     </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1390"/>
+        <source>Hide media</source>
+        <translation>Сховати медіа</translation>
+    </message>
 </context>
 <context>
     <name>Links</name>

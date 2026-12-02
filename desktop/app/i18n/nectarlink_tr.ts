@@ -6750,6 +6750,11 @@ Neler gerekir
         <source>Live calls, transfers &amp; media</source>
         <translation>Canlı aramalar, aktarımlar ve medya</translation>
     </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1390"/>
+        <source>Hide media</source>
+        <translation>Medyayı gizle</translation>
+    </message>
 </context>
 <context>
     <name>Links</name>

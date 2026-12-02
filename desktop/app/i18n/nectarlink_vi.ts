@@ -6731,6 +6731,11 @@ Nó cần gì
         <source>Live calls, transfers &amp; media</source>
         <translation>Cuộc gọi trực tiếp, chuyển tệp &amp; media</translation>
     </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1390"/>
+        <source>Hide media</source>
+        <translation>Ẩn media</translation>
+    </message>
 </context>
 <context>
     <name>Links</name>

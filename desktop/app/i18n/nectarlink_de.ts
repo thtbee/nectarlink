@@ -6753,6 +6753,11 @@ Voraussetzungen
         <source>Live calls, transfers &amp; media</source>
         <translation>Aktive Anrufe, Übertragungen &amp; Medien</translation>
     </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1390"/>
+        <source>Hide media</source>
+        <translation>Medien ausblenden</translation>
+    </message>
 </context>
 <context>
     <name>Links</name>

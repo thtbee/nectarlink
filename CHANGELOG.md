@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Dismiss the media pill from Nectar Island.** Hover the media pill and click **×**, or
+  middle-click the pill, to hide that playback session from Nectar Island without pausing it.
+  It stays hidden through brief pauses and comes back when a different player starts, the session
+  closes, or playback resumes after more than five minutes paused, while calls, transfers and
+  notifications keep showing
+  ([#876](https://github.com/thtbee/nectarlink/issues/876)).
 - **The phone says when your laptop's battery is low.** When a connected laptop drops to 15%
   unplugged, the phone shows a notification, the way the PC already does for the phone's
   battery. It's said once, and again only after the laptop was plugged in or charged back up.

@@ -14,6 +14,24 @@ Item {
         id: island
     }
 
+    SignalSpy { id: activateSpy; target: AppController; signalName: "activateRequested" }
+
+    // Walk visual children from `contentItem`: QML children of `Window` are
+    // QObject-parented to the Window rather than `contentItem` (#876).
+    function findByObjectName(item, name) {
+        if (!item)
+            return null
+        if (item.objectName === name)
+            return item
+        const kids = item.children || []
+        for (let i = 0; i < kids.length; i++) {
+            const found = findByObjectName(kids[i], name)
+            if (found)
+                return found
+        }
+        return null
+    }
+
     TestCase {
         name: "IslandWindow"
         when: windowShown
@@ -49,6 +67,18 @@ Item {
             island.transferFailed = false
             island.finishedTransferTitle = ""
             TransferList.active = 0
+            MediaList.clear()
+            MediaList.lastCommands = []
+            island.mediaPick = ""
+            island.pausedKeepMs = 5 * 60 * 1000
+            island.dismissedMedia = ({})
+            island.recomputeMedia()
+            Preferences.nectarIslandPcMedia = false
+            NotificationList.count = 0
+            NotificationList.latestApp = ""
+            NotificationList.latestTitle = ""
+            ring(false)
+            activateSpy.clear()
         }
 
         function test_a_finished_transfer_says_complete() {
@@ -233,6 +263,141 @@ Item {
             setStatus(start("a", "holiday.mp4"), "failed")
             tryCompare(island, "mode", "idle", 5000)
             compare(island.transferFailed, false)
+        }
+
+        function test_dismiss_button_hides_media_without_pausing_and_keeps_hidden_across_short_pause() {
+            player("phone1", "spotify", "First Song")
+            try {
+                compare(island.mode, "media")
+                tryVerify(() => island.visible)
+                waitForRendering(island.contentItem)
+                const pill = root.findByObjectName(island.contentItem, "islandPill")
+                verify(pill !== null)
+                mouseMove(pill, 2, 2)
+                mouseMove(pill, pill.width / 2, pill.height / 2)
+                tryCompare(island, "expanded", true, 1500)
+
+                const dismissBtn = root.findByObjectName(island.contentItem, "mediaDismissButton")
+                tryVerify(() => dismissBtn !== null && dismissBtn.visible && dismissBtn.width > 0)
+                waitForRendering(dismissBtn)
+                mouseClick(dismissBtn)
+
+                compare(island.mode, "idle")
+                compare(MediaList.lastCommands.length, 0, "dismissing does not pause playback")
+                compare(activateSpy.count, 0, "clicking dismiss does not open NectarLink")
+
+                // Another track from the same session stays hidden while playback continues.
+                MediaList.setProperty(0, "title", "Next Song")
+                compare(island.mode, "idle")
+
+                // A brief pause and resume keeps that session hidden.
+                MediaList.setProperty(0, "playing", false)
+                wait(50)
+                compare(island.mode, "idle")
+                MediaList.setProperty(0, "playing", true)
+                compare(island.mode, "idle")
+            } finally {
+                mouseMove(island.contentItem, 0, 0)
+            }
+        }
+
+        function test_dismissed_media_returns_after_paused_window_expires_or_session_leaves() {
+            island.pausedKeepMs = 80
+            player("phone1", "spotify", "First Song")
+            island.dismissMedia()
+            compare(island.mode, "idle")
+
+            // After pausing past the Island's paused window, playing again brings it back.
+            MediaList.setProperty(0, "playing", false)
+            wait(140)
+            compare(island.mode, "idle", "stays hidden while still paused")
+            MediaList.setProperty(0, "playing", true)
+            compare(island.mode, "media")
+            compare(island.primaryLabel, "First Song")
+
+            // Leaving MediaList clears the dismiss too.
+            island.dismissMedia()
+            compare(island.mode, "idle")
+            MediaList.remove(0)
+            player("phone1", "spotify", "Back Again")
+            compare(island.mode, "media")
+            compare(island.primaryLabel, "Back Again")
+        }
+
+        function test_middle_click_dismisses_media_and_a_different_player_brings_island_back() {
+            player("phone1", "spotify", "Phone Song")
+            try {
+                compare(island.mode, "media")
+                tryVerify(() => island.visible)
+                waitForRendering(island.contentItem)
+                const pill = root.findByObjectName(island.contentItem, "islandPill")
+                verify(pill !== null)
+                mouseClick(pill, pill.width / 2, pill.height / 2, Qt.MiddleButton)
+
+                compare(island.mode, "idle")
+                compare(MediaList.lastCommands.length, 0)
+                compare(activateSpy.count, 0)
+
+                // A different player starting shows right away.
+                Preferences.nectarIslandPcMedia = true
+                player("local", "chrome", "Browser Video")
+                compare(island.mode, "media")
+                compare(island.primaryLabel, "Browser Video")
+                compare(island.mediaSources, 1)
+            } finally {
+                mouseMove(island.contentItem, 0, 0)
+            }
+        }
+
+        function test_dismissing_paused_media_hides_it_through_short_pause_until_window_runs_out() {
+            island.pausedKeepMs = 80
+            player("phone1", "spotify", "Paused Song")
+            compare(island.mode, "media")
+            MediaList.setProperty(0, "playing", false)
+            compare(island.mode, "media", "paused track stays on the Island briefly")
+
+            island.dismissMedia()
+            compare(island.mode, "idle")
+            MediaList.setProperty(0, "title", "Updated Title")
+            MediaList.setProperty(0, "playing", true)
+            compare(island.mode, "idle", "resuming right away keeps it hidden")
+
+            MediaList.setProperty(0, "playing", false)
+            wait(140)
+            MediaList.setProperty(0, "playing", true)
+            compare(island.mode, "media")
+            compare(island.primaryLabel, "Updated Title")
+        }
+
+        function test_calls_transfers_and_notifications_still_show_while_media_is_dismissed() {
+            player("phone1", "spotify", "Playing Song")
+            island.dismissMedia()
+            compare(island.mode, "idle")
+
+            const t = start("t1", "photo.jpg")
+            compare(island.mode, "transfer")
+            tryVerify(() => island.visible)
+            waitForRendering(island.contentItem)
+            const pill = root.findByObjectName(island.contentItem, "islandPill")
+            verify(pill !== null)
+            mouseClick(pill, pill.width / 2, pill.height / 2, Qt.MiddleButton)
+            compare(island.mode, "transfer", "middle-click only dismisses media")
+            setStatus(t, "cancelled")
+            compare(island.mode, "idle")
+
+            ring(true)
+            compare(island.mode, "call")
+            mouseClick(pill, pill.width / 2, pill.height / 2, Qt.MiddleButton)
+            compare(island.mode, "call")
+            ring(false)
+            compare(island.mode, "idle")
+
+            NotificationList.latestApp = "Signal"
+            NotificationList.latestTitle = "Sam"
+            NotificationList.count = 1
+            compare(island.mode, "notification")
+            NotificationList.count = 0
+            compare(island.mode, "idle")
         }
     }
 }
