@@ -62,7 +62,7 @@ mod imp {
     #[cfg(windows)]
     use crate::win::{
         h264::{ensure_mf_started, video_adapters},
-        screen_capture::{DxgiScreenCapture, GpuBgraToNv12, cursor_hotspot},
+        screen_capture::{DxgiScreenCapture, GpuFrameConverter, cursor_hotspot},
     };
     use crate::{core_host, win};
 
@@ -1753,7 +1753,7 @@ mod imp {
 
     #[cfg(windows)]
     fn convert_to_gpu_nv12<'a>(
-        gpu_nv12: &'a mut Option<GpuBgraToNv12>,
+        gpu_nv12: &'a mut Option<GpuFrameConverter>,
         device: &ID3D11Device,
         src_tex: &ID3D11Texture2D,
         dst_w: u32,
@@ -1765,7 +1765,7 @@ mod imp {
         let src_size = (desc.Width, desc.Height);
         let dst_size = (dst_w, dst_h);
         if !gpu_nv12.as_ref().is_some_and(|conv| conv.matches(device, src_size, dst_size)) {
-            *gpu_nv12 = Some(GpuBgraToNv12::new(device, src_size, dst_size)?);
+            *gpu_nv12 = Some(GpuFrameConverter::nv12(device, src_size, dst_size)?);
         }
         gpu_nv12.as_mut().ok_or_else(|| windows::core::Error::from(E_FAIL))?.convert(src_tex, None)
     }
@@ -2755,6 +2755,14 @@ mod imp {
         #[cfg(windows)]
         let mut screen_area = shown_area();
         #[cfg(windows)]
+        let screen_size = |area: Option<RECT>| {
+            area.map_or_else(primary_screen_dimensions, |r| {
+                ((r.right - r.left).max(1) as u32, (r.bottom - r.top).max(1) as u32)
+            })
+        };
+        #[cfg(windows)]
+        let mut screen_dims = screen_size(screen_area);
+        #[cfg(windows)]
         set_area(screen_area);
         #[cfg(windows)]
         let mut screens_checked = Instant::now();
@@ -2807,7 +2815,7 @@ mod imp {
         #[cfg(windows)]
         let mut dxgi_wait_started: Option<Instant> = None;
         #[cfg(windows)]
-        let mut gpu_nv12: Option<GpuBgraToNv12> = None;
+        let mut gpu_nv12: Option<GpuFrameConverter> = None;
         #[cfg(windows)]
         let mut gpu_pipeline_disabled = false;
         #[cfg(target_os = "linux")]
@@ -2818,12 +2826,14 @@ mod imp {
             let tick_start = Instant::now();
 
             #[cfg(windows)]
-            if options.display.is_some() && screens_checked.elapsed() >= Duration::from_secs(2) {
+            if watched.is_none() && screens_checked.elapsed() >= Duration::from_secs(2) {
                 screens_checked = Instant::now();
                 let now = shown_area();
-                if now != screen_area {
-                    // Moved, resized or gone (then the main screen): a new stream config.
+                let dims = screen_size(now);
+                if now != screen_area || dims != screen_dims {
+                    // Refresh the stream config when the selected screen or its dimensions change.
                     screen_area = now;
+                    screen_dims = dims;
                     set_area(screen_area);
                     dxgi_capture = None;
                     dxgi_retry_after = None;
@@ -2919,9 +2929,7 @@ mod imp {
                 Some(dims) => dims,
                 None => {
                     #[cfg(windows)]
-                    let (src_w, src_h) = screen_area.map_or_else(primary_screen_dimensions, |a| {
-                        ((a.right - a.left).max(1) as u32, (a.bottom - a.top).max(1) as u32)
-                    });
+                    let (src_w, src_h) = screen_dims;
                     #[cfg(target_os = "linux")]
                     let (src_w, src_h) = primary_screen_dimensions();
                     let dims = target_dimensions(src_w, src_h, options.max_size);
@@ -3104,7 +3112,9 @@ mod imp {
                             }
                         }
                         Err(error) => {
-                            tracing::info!(%error, "DXGI desktop duplication lost; falling back to GDI");
+                            tracing::info!(%error, "DXGI screen capture unavailable; falling back to GDI");
+                            // An adapter without rotation support will not recover on retry.
+                            gpu_pipeline_disabled |= error.code() == E_NOTIMPL;
                             dxgi_capture = None;
                             dxgi_wait_started = None;
                             dxgi_retry_after = Some(Instant::now() + Duration::from_secs(2));
@@ -3553,6 +3563,8 @@ mod imp {
 
         #[test]
         fn computes_target_dimensions_and_nv12() {
+            assert_eq!(target_dimensions(1080, 1920, 1280), (720, 1280));
+            assert_eq!(target_dimensions(2160, 3840, 1920), (1072, 1920));
             let (w, h) = target_dimensions(1920, 1080, 1280);
             assert_eq!(w % 16, 0);
             assert_eq!(h % 16, 0);
@@ -3784,7 +3796,7 @@ mod imp {
             }
             let (src_w, src_h) = (640u32, 360u32);
             let (dst_w, dst_h) = target_dimensions(src_w, src_h, 1280);
-            let Ok(mut converter) = GpuBgraToNv12::new(&device, (src_w, src_h), (dst_w, dst_h)) else {
+            let Ok(mut converter) = GpuFrameConverter::nv12(&device, (src_w, src_h), (dst_w, dst_h)) else {
                 eprintln!("ID3D11VideoProcessor BGRA->NV12 unavailable");
                 return;
             };
