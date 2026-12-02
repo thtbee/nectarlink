@@ -36,6 +36,7 @@ mod i18n;
 mod icons;
 mod input_share;
 mod launch;
+mod link_change;
 mod links;
 mod local_api;
 mod local_contacts;

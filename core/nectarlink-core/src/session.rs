@@ -267,8 +267,15 @@ impl<F: FnOnce(Arc<Session>)> Drop for SessionEnd<F> {
     }
 }
 
+/// Numbers sessions in the order they're made, process-wide ([`Session::epoch`]).
+static NEXT_EPOCH: AtomicU64 = AtomicU64::new(1);
+
 pub(crate) struct Session {
     pub peer: DeviceId,
+    /// This session's number: a session that replaces another, even on the
+    /// same path with no "offline" between, has a different one
+    /// ([`crate::Node::session_epoch`]).
+    pub(crate) epoch: u64,
     /// Who opened the connection; used to resolve duplicate connections.
     pub dialer: DeviceId,
     pub conn: Connection,
@@ -355,6 +362,7 @@ impl Session {
         let (outbox, outbox_rx) = mpsc::channel(OUTBOX_CAPACITY);
         let session = Arc::new(Session {
             peer,
+            epoch: NEXT_EPOCH.fetch_add(1, Ordering::Relaxed),
             dialer,
             conn,
             ring_command: Default::default(),

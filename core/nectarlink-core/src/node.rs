@@ -2956,6 +2956,16 @@ impl Node {
         }
     }
 
+    /// Which session `peer` is connected through, as a number that changes
+    /// with every new session; `None` while it's offline. A `LinkChanged`
+    /// that keeps the path can still be a new connection: when the peer's
+    /// app restarts and dials again, the new session replaces the old one
+    /// and no "offline" goes out between them. Comparing this tells the two
+    /// apart from a new round-trip time on the same session.
+    pub fn session_epoch(&self, peer: &DeviceId) -> Option<u64> {
+        self.shared.session(peer).map(|s| s.epoch)
+    }
+
     /// How many heartbeat pings this device sent `peer` on the current
     /// session (tests: a quiet healthy link sends none after the first).
     #[doc(hidden)]

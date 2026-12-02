@@ -44,6 +44,14 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A connected phone is left alone between real changes.** The PC took every small change in
+  the connection's response time for the phone connecting again, so while a phone stayed
+  connected it kept asking it for its texts, call log and photos, refreshed Home and Messages,
+  and ran "When phone connects" automations again. Now that happens when the phone connects,
+  including after its app restarts, and Home and Messages also refresh when it moves between
+  Wi-Fi, cable, Bluetooth and the internet. "When phone connects" no longer runs on such a move,
+  so leaving home with the phone doesn't set it off. Related to the idle battery use reported
+  in [#852](https://github.com/thtbee/nectarlink/issues/852).
 - **NectarLink installs and starts on Windows N editions.** Windows N and KN editions come
   without Windows' media components, and both the installer and the app stopped with
   "mfplat.dll was not found". NectarLink now starts without them, and the mirror window says

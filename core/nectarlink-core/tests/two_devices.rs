@@ -1658,6 +1658,7 @@ async fn reconnects_after_a_restart() {
 
     let old_ports: std::collections::BTreeSet<u16> =
         phone.node.direct_addrs().await.iter().map(SocketAddr::port).collect();
+    let first_session = pc.node.session_epoch(&phone_id).expect("connected through a session");
     // The phone restarts (app update, reboot...).
     phone.node.shutdown().await;
     wait_for(&mut pc, "peer offline", |e| match e {
@@ -1665,6 +1666,7 @@ async fn reconnects_after_a_restart() {
         _ => None,
     })
     .await;
+    assert_eq!(pc.node.session_epoch(&phone_id), None, "no session while it's offline");
 
     let ports = |addrs: Vec<SocketAddr>| {
         addrs.iter().map(SocketAddr::port).collect::<std::collections::BTreeSet<_>>()
@@ -1686,6 +1688,8 @@ async fn reconnects_after_a_restart() {
     wait_online_after_start(&mut phone, pc_id).await;
     wait_online(&mut pc, phone_id).await;
     with_timeout("ring after reconnect", pc.node.ring(phone_id, true)).await.expect("ring works again");
+    let second_session = pc.node.session_epoch(&phone_id).expect("connected again");
+    assert_ne!(second_session, first_session, "a new connection is a new session");
 }
 
 /// "Stop reconnecting" (GitHub #48): the device disconnects and stays
