@@ -1205,8 +1205,9 @@ pub fn on_done(transfer: Transfer) {
             let final_path_str = final_path.to_string_lossy();
             let detail = match transfer.markers.len() {
                 0 => String::new(),
-                1 => "1 marker".to_owned(),
-                n => format!("{n} markers"),
+                // Stored with the row, so in the language at the time.
+                1 => tr!("Recordings", "1 marker"),
+                n => tr!("Recordings", "%1 markers", n),
             };
             node.update_timeline_by_ref(
                 &transfer.id,

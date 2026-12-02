@@ -19,18 +19,39 @@ use windows::{
 };
 
 use super::with_com;
+use crate::i18n::tr;
 
 /// The command-line flag Jump List tasks pass back to NectarLink.
 pub const ARG: &str = "--task";
 
-/// The 5 user tasks shown in the Windows Taskbar Jump List: `(action, title, description)`.
-pub const TASKS: &[(&str, &str, &str)] = &[
-    ("send-files", "Send files", "Choose files to send to your phone"),
-    ("send-clipboard", "Send clipboard", "Send what's copied on this PC to your phone"),
-    ("find-phone", "Find my phone", "Make your phone ring, even on silent"),
-    ("take-photo", "Take photo with phone", "Take a photo with your phone's camera and paste it here"),
-    ("open-timeline", "Open Timeline", "Open your cross-device Timeline"),
-];
+/// The 5 user tasks shown in the Windows Taskbar Jump List: `(action,
+/// title, description)`, in the app's language when the list is made (at
+/// start, so a new language shows from the next one).
+pub fn tasks() -> [(&'static str, String, String); 5] {
+    [
+        ("send-files", tr!("JumpList", "Send files"), tr!("JumpList", "Choose files to send to your phone")),
+        (
+            "send-clipboard",
+            tr!("JumpList", "Send clipboard"),
+            tr!("JumpList", "Send what's copied on this PC to your phone"),
+        ),
+        (
+            "find-phone",
+            tr!("JumpList", "Find my phone"),
+            tr!("JumpList", "Make your phone ring, even on silent"),
+        ),
+        (
+            "take-photo",
+            tr!("JumpList", "Take photo with phone"),
+            tr!("JumpList", "Take a photo with your phone's camera and paste it here"),
+        ),
+        (
+            "open-timeline",
+            tr!("JumpList", "Open Timeline"),
+            tr!("JumpList", "Open your cross-device Timeline"),
+        ),
+    ]
+}
 
 /// Builds the command-line arguments for a Jump List task, preserving
 /// `--data-dir` when running with a custom data directory.
@@ -65,16 +86,16 @@ fn try_register(exe: &Path, custom_data_dir: Option<&Path>) -> windows::core::Re
                 CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER)?;
             let exe_h = HSTRING::from(exe.as_os_str());
 
-            for &(action, title, description) in TASKS {
+            for (action, title, description) in tasks() {
                 let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
                 link.SetPath(&exe_h)?;
                 let args = build_task_arguments(action, custom_data_dir);
                 link.SetArguments(&HSTRING::from(args.as_str()))?;
-                link.SetDescription(&HSTRING::from(description))?;
+                link.SetDescription(&HSTRING::from(description.as_str()))?;
                 link.SetIconLocation(&exe_h, 0)?;
 
                 let store: IPropertyStore = link.cast()?;
-                store.SetValue(&PKEY_Title, &PROPVARIANT::from(title))?;
+                store.SetValue(&PKEY_Title, &PROPVARIANT::from(title.as_str()))?;
                 store.Commit()?;
 
                 collection.AddObject(&link)?;
@@ -113,6 +134,7 @@ mod tests {
             build_task_arguments("find-phone", Some(custom)),
             r#"--data-dir "C:\Temp\nectarlink-test" --task find-phone"#
         );
-        assert_eq!(TASKS.len(), 5);
+        let ids: Vec<&str> = tasks().iter().map(|(id, _, _)| *id).collect();
+        assert_eq!(ids, ["send-files", "send-clipboard", "find-phone", "take-photo", "open-timeline"]);
     }
 }

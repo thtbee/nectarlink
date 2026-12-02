@@ -693,7 +693,7 @@ pub fn install_update_in_background() {
         }
         object.as_mut().set_update_busy(true);
         object.as_mut().set_update_progress(-1.0);
-        object.as_mut().set_update_status(QString::from("Downloading the update…"));
+        object.as_mut().set_update_status(QString::from(&tr!("App", "Downloading the update…")));
         let qt = object.qt_thread();
         std::thread::spawn(move || {
             let progress_qt = qt.clone();
@@ -717,9 +717,10 @@ pub fn install_update_in_background() {
             let _ = qt.queue(move |mut object| match result {
                 Ok(()) => {
                     object.as_mut().set_update_progress(-1.0);
-                    object
-                        .as_mut()
-                        .set_update_status(QString::from("Installing. NectarLink reopens by itself."));
+                    object.as_mut().set_update_status(QString::from(&tr!(
+                        "App",
+                        "Installing. NectarLink reopens by itself."
+                    )));
                 }
                 Err(message) => {
                     object.as_mut().set_update_busy(false);
@@ -1155,14 +1156,14 @@ fn dispatch_jump_task(qt: &CxxQtThread<qobject::AppController>, action: String) 
             if let Some(device) = selected_device(object.current_device) {
                 crate::clipboard::send_now(device);
             } else {
-                object.toast(QString::from("No paired phone is connected."));
+                object.toast(QString::from(&tr!("App", "No paired phone is connected.")));
             }
         }
         "find-phone" => {
             if let Some(device) = selected_device(object.current_device) {
                 ring_device(device, true);
             } else {
-                object.toast(QString::from("No paired phone is connected."));
+                object.toast(QString::from(&tr!("App", "No paired phone is connected.")));
             }
         }
         "take-photo" => {
@@ -1425,7 +1426,7 @@ fn phone_colors_json(devices: &[crate::state::DeviceView]) -> String {
             "id": "",
             "key": "phone",
             "name": "",
-            "label": "My phone's colors",
+            "label": tr!("App", "My phone's colors"),
             "hasAccent": false,
             "scheme": serde_json::Value::Null,
         }])
@@ -2508,7 +2509,7 @@ impl qobject::AppController {
         if failed {
             show_message(tr!("App", "Some history couldn't be cleared. Try again."));
         } else {
-            self.toast(QString::from("Cleared all local history and caches"));
+            self.toast(QString::from(&tr!("App", "Cleared all local history and caches")));
         }
     }
 
@@ -3617,7 +3618,7 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
                     "kind": "text",
                     "text": t,
                     "imageDataUrl": "",
-                    "deviceName": "This PC",
+                    "deviceName": tr!("App", "This PC"),
                     "localPath": "",
                 }),
                 _ => serde_json::Value::Null,

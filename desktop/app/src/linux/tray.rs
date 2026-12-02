@@ -1142,16 +1142,17 @@ fn bind_portal_global_shortcuts(
     use zbus::zvariant::Value;
 
     let (photo, scan, palette, shelf) = specs;
+    // The desktop lists these in its shortcut settings, in the app's language.
     let specs = [
-        ("take-photo", "Take photo with phone", photo.as_str()),
-        ("scan-document", "Scan document with phone", scan.as_str()),
-        ("command-palette", "Open Command Palette", palette.as_str()),
-        ("shelf", "Open File Shelf", shelf.as_str()),
+        ("take-photo", crate::i18n::tr!("Shortcuts", "Take photo with phone"), photo.as_str()),
+        ("scan-document", crate::i18n::tr!("Shortcuts", "Scan document with phone"), scan.as_str()),
+        ("command-palette", crate::i18n::tr!("Shortcuts", "Open Command Palette"), palette.as_str()),
+        ("shelf", crate::i18n::tr!("Shortcuts", "Open File Shelf"), shelf.as_str()),
     ];
 
     let mut shortcuts: Vec<(&str, HashMap<&str, Value<'_>>)> = Vec::new();
     let mut triggers: Vec<String> = Vec::new();
-    for (_, _, spec) in specs {
+    for (_, _, spec) in &specs {
         triggers.push(hotkey_to_portal_trigger(spec).unwrap_or_default());
     }
     for ((id, desc, _), trigger) in specs.iter().zip(triggers.iter()) {
@@ -1159,7 +1160,7 @@ fn bind_portal_global_shortcuts(
             continue;
         }
         let mut meta: HashMap<&str, Value<'_>> = HashMap::new();
-        meta.insert("description", Value::from(*desc));
+        meta.insert("description", Value::from(desc.as_str()));
         meta.insert("preferred_trigger", Value::from(trigger.as_str()));
         shortcuts.push((*id, meta));
     }
