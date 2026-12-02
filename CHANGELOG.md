@@ -47,6 +47,10 @@ change things that need a step from you, and its notes say so.
   download for 64-bit ARM Linux with glibc 2.39 or newer (Ubuntu 24.04 and later, for example).
   It doesn't include the desktop app. Thanks to [@localzet](https://github.com/localzet)
   ([#853](https://github.com/thtbee/nectarlink/pull/853), [#791](https://github.com/thtbee/nectarlink/issues/791)).
+- **Hide or fold Now playing on Android Home.** Use the card's chevron to make room for the
+  device controls, or turn off **Show Now playing on Home** under **Settings › Appearance**.
+  Thanks to [@w-rakeeb](https://github.com/w-rakeeb) ([#902](https://github.com/thtbee/nectarlink/pull/902),
+  [#900](https://github.com/thtbee/nectarlink/issues/900)).
 
 ### Fixed
 

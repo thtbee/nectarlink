@@ -727,6 +727,7 @@
     <string name="settings_seed_sage">Adaçayı</string>
     <string name="settings_seed_black">Siyah</string>
     <string name="settings_home_card_color">Ana ekran kartı rengi</string>
+    <string name="settings_show_now_playing">Ana ekranda “Şimdi çalıyor” kartını göster</string>
     <string name="settings_home_card_color_default">Temayı izle</string>
     <string name="settings_home_card_color_custom">Özel renk</string>
     <string name="settings_home_card_color_hex">Onaltılık renk</string>

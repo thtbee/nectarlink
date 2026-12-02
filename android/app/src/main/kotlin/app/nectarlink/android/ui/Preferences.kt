@@ -25,6 +25,9 @@ class Preferences(context: Context) {
     private val _suggestClipboardActions = MutableStateFlow(prefs.getBoolean(SUGGEST_CLIPBOARD_ACTIONS, true))
     val suggestClipboardActions: StateFlow<Boolean> = _suggestClipboardActions.asStateFlow()
 
+    private val _showNowPlaying = MutableStateFlow(prefs.getBoolean(SHOW_NOW_PLAYING, true))
+    val showNowPlaying: StateFlow<Boolean> = _showNowPlaying.asStateFlow()
+
     private val _volumeKeysControlPc = MutableStateFlow(prefs.getBoolean(VOLUME_KEYS_CONTROL_PC, true))
     val volumeKeysControlPc: StateFlow<Boolean> = _volumeKeysControlPc.asStateFlow()
 
@@ -163,6 +166,11 @@ class Preferences(context: Context) {
         }
     }
 
+    fun updateShowNowPlaying(enabled: Boolean) {
+        prefs.edit { putBoolean(SHOW_NOW_PLAYING, enabled) }
+        _showNowPlaying.value = enabled
+    }
+
     fun updateVolumeKeysControlPc(enabled: Boolean) {
         prefs.edit { putBoolean(VOLUME_KEYS_CONTROL_PC, enabled) }
         _volumeKeysControlPc.value = enabled
@@ -230,6 +238,7 @@ class Preferences(context: Context) {
         private const val COMMUNITY_AT = "community_invite_at"
         private const val TOUCHPAD_SENSITIVITY = "touchpad_sensitivity"
         private const val SUGGEST_CLIPBOARD_ACTIONS = "suggest_clipboard_actions"
+        private const val SHOW_NOW_PLAYING = "show_now_playing"
         private const val VOLUME_KEYS_CONTROL_PC = "volume_keys_control_pc"
         private const val QUIET_WHILE_USING_PC = "quiet_while_using_pc"
         private const val PC_SOUND_BUFFER_MS = "pc_sound_buffer_ms"
