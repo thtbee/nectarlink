@@ -29,7 +29,7 @@ const DEFAULT_FILTER: &str = "info,iroh=warn,iroh_quinn=warn,iroh_quinn_proto=wa
 /// What "Detailed log" adds: the USB cable, the connection, the call's sound and the
 /// encoders sharing the PC's screen, at the level that says what each step did. Still
 /// within the private log's rules.
-const DETAILED_FILTER: &str = ",nectarlink_core::usb=debug,nectarlink_adb=debug,nectarlink_core::session=debug,nectarlink_core::node=debug,nectarlink_desktop::call_audio=debug,nectarlink_desktop::pc_mirror=debug";
+const DETAILED_FILTER: &str = ",nectarlink_core::usb=debug,nectarlink_adb=debug,nectarlink_core::session=debug,nectarlink_core::node=debug,nectarlink_desktop::call_audio=debug,nectarlink_desktop::pc_mirror=debug,nectarlink_desktop::win::encoder_memory=debug,nectarlink_desktop::win::screen_capture=debug";
 
 /// Changes what's logged while the app runs.
 static FILTER: OnceLock<reload::Handle<EnvFilter, Registry>> = OnceLock::new();
