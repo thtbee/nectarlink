@@ -335,6 +335,7 @@
     <string name="wake_timeout_title">%1$s aún no se ha despertado</string>
     <string name="wake_timeout_text">Comprueba que:\n• Wake-on-LAN esté habilitado en la BIOS/UEFI y en la configuración del adaptador de red en Windows (Administración de energía y Wake on Magic Packet).\n• %1$s esté conectado por Ethernet si se apagó (la reactivación por Wi-Fi rara vez funciona desde el apagado).\n• Este teléfono esté en la misma red que %1$s.</string>
     <string name="wake_not_ready">Conéctate una vez a %1$s para que este teléfono aprenda su dirección de red.</string>
+    <string name="wake_send_failed">No se pudo enviar el paquete de activación a %1$s. Comprueba que el Wi-Fi esté activado y que ninguna VPN esté bloqueando el tráfico local.</string>
     <string name="pc_locked">%1$s está bloqueado.</string>
     <string name="pc_sleeping">%1$s va a suspenderse.</string>
     <string name="pc_hibernating">%1$s va a hibernar.</string>

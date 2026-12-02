@@ -331,6 +331,7 @@
     <string name="wake_timeout_title">%1$sはまだ起動していません</string>
     <string name="wake_timeout_text">以下を確認してください：\n• BIOS/UEFIおよびWindowsのネットワーク アダプター設定（電源の管理とマジック パケットによるウェイクアップ）で、Wake-on-LANが有効になっていること。\n• %1$s がシャットダウンされていた場合は、有線LAN（イーサネット）に接続されていること（シャットダウン状態からのWi-Fiによるウェイクアップはほとんど機能しません）。\n• このスマートフォンが %1$s と同じネットワークに接続されていること。</string>
     <string name="wake_not_ready">このスマートフォンがネットワークアドレスを認識できるよう、一度だけ%1$sに接続してください。</string>
+    <string name="wake_send_failed">%1$s にウェイクパケットを送信できませんでした。Wi-Fi がオンになっており、VPN がローカル通信をブロックしていないか確認してください。</string>
     <string name="pc_locked">%1$s はロックされています。</string>
     <string name="pc_sleeping">%1$s がスリープします。</string>
     <string name="pc_hibernating">%1$s は休止状態です。</string>

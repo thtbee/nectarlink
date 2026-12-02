@@ -23,6 +23,7 @@
     <string name="wake_timeout_title">%1$s belum bangun</string>
     <string name="wake_timeout_text">Pastikan:\n• Wake-on-LAN aktif di BIOS/UEFI dan di pengaturan adaptor jaringan di Windows (Power Management dan Wake on Magic Packet).\n• %1$s memakai Ethernet jika dimatikan (bangun lewat Wi-Fi jarang berhasil dari kondisi mati).\n• Ponsel ini berada di jaringan yang sama dengan %1$s.</string>
     <string name="wake_not_ready">Hubungkan ke %1$s sekali agar ponsel ini mengenali alamat jaringannya.</string>
+    <string name="wake_send_failed">Gagal mengirim paket bangun ke %1$s. Pastikan Wi-Fi aktif dan tidak ada VPN yang memblokir lalu lintas lokal.</string>
     <string name="watch_offer_title">Tonton dari %1$s</string>
     <string name="watch_offer_untitled">Yang sedang diputar di PC Anda</string>
     <string name="watch_back_10">Mundur 10 detik</string>
