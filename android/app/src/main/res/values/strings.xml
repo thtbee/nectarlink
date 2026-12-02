@@ -334,6 +334,7 @@
     <string name="wake_timeout_title">%1$s hasn\'t woken up yet</string>
     <string name="wake_timeout_text">Check that:\n• Wake-on-LAN is enabled in BIOS/UEFI and in the network adapter\'s settings in Windows (Power Management and Wake on Magic Packet).\n• %1$s is on Ethernet if it was shut down (Wi-Fi wake rarely works from shutdown).\n• This phone is on the same network as %1$s.</string>
     <string name="wake_not_ready">Connect to %1$s once so this phone learns its network address.</string>
+    <string name="wake_send_failed">Couldn\'t send the wake packet to %1$s. Check that Wi-Fi is on and no VPN is blocking local traffic.</string>
     <string name="pc_locked">%1$s is locked.</string>
     <string name="pc_sleeping">%1$s is going to sleep.</string>
     <string name="pc_hibernating">%1$s is hibernating.</string>

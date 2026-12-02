@@ -3065,9 +3065,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } catch (e: NectarlinkException) {
                 wakeTimers.remove(id)?.cancel()
                 _state.update { it.withWakeState(id, WakeState.Idle) }
-                val name = _state.value.nameOf(id).orEmpty()
+                val name = _state.value.nameOf(id).orEmpty().ifBlank { context.getString(R.string.your_pc) }
                 val msg = when (e) {
                     is NectarlinkException.Unsupported -> context.getString(R.string.wake_not_ready, name)
+                    is NectarlinkException.Network -> context.getString(R.string.wake_send_failed, name)
                     else -> describe(e)
                 }
                 _messages.tryEmit(msg)

@@ -64,6 +64,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Wake PC also sends to the PC's IP and reports send failures.** Wake-on-LAN now sends magic
+  packets to the PC's last known local IPv4 address alongside subnet and global broadcasts (for
+  routers that drop broadcasts), and the phone now shows a message if no wake packet could go out.
 - **Phone apps in name order for Chinese too.** Apps with Chinese names are sorted by their
   pinyin among the others, the way the phone's launcher lists them, instead of after all the
   Latin names in no clear order ([#857](https://github.com/thtbee/nectarlink/issues/857)).

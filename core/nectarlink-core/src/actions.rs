@@ -3,7 +3,7 @@
 //! sleep a PC, and open a link on the other device.
 
 use std::{
-    net::{Ipv4Addr, SocketAddrV4},
+    net::{IpAddr, Ipv4Addr, SocketAddr, SocketAddrV4},
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
@@ -103,9 +103,88 @@ pub(crate) async fn send_wake_info(shared: &Arc<Shared>, session: &Session) {
     }
 }
 
+fn routable_unicast_ipv4(addr: SocketAddr) -> Option<Ipv4Addr> {
+    let ip = match addr.ip() {
+        IpAddr::V4(ip) => ip,
+        IpAddr::V6(ip) => ip.to_ipv4_mapped()?,
+    };
+    if ip.is_unspecified() || ip.is_loopback() || ip.is_link_local() || ip.is_multicast() || ip.is_broadcast()
+    {
+        None
+    } else {
+        Some(ip)
+    }
+}
+
+fn wake_targets(info: &PcWakeInfo, last_addrs: &[SocketAddr], extra_targets: &[Ipv4Addr]) -> Vec<Ipv4Addr> {
+    let mut targets = Vec::new();
+    let mut push_unique = |ip: Ipv4Addr| {
+        if !targets.contains(&ip) {
+            targets.push(ip);
+        }
+    };
+    for b in &info.broadcasts {
+        if let Ok(ip) = b.parse::<Ipv4Addr>() {
+            push_unique(ip);
+        }
+    }
+    for &addr in last_addrs {
+        if let Some(ip) = routable_unicast_ipv4(addr) {
+            push_unique(ip);
+        }
+    }
+    push_unique(Ipv4Addr::BROADCAST);
+    for &ip in extra_targets {
+        push_unique(ip);
+    }
+    targets
+}
+
+async fn send_wake_bursts<'a, Fut>(
+    packets: &'a [[u8; wake::MAGIC_PACKET_BYTES]],
+    targets: &'a [Ipv4Addr],
+    ports: &'a [u16],
+    bursts: usize,
+    interval: Duration,
+    mut send_one: impl FnMut(&'a [u8; wake::MAGIC_PACKET_BYTES], SocketAddrV4) -> Fut,
+) -> Result<()>
+where
+    Fut: std::future::Future<Output = std::io::Result<usize>>,
+{
+    if packets.is_empty() || targets.is_empty() || ports.is_empty() {
+        return Err(Error::Network("no wake packets sent".into()));
+    }
+    let bursts = bursts.max(1);
+    let mut sent = 0usize;
+    let mut last_err: Option<std::io::Error> = None;
+    for burst in 0..bursts {
+        if burst > 0 && !interval.is_zero() {
+            tokio::time::sleep(interval).await;
+        }
+        for pkt in packets {
+            for &ip in targets {
+                for &port in ports {
+                    match send_one(pkt, SocketAddrV4::new(ip, port)).await {
+                        Ok(_) => sent += 1,
+                        Err(e) => {
+                            last_err = Some(e);
+                            tracing::debug!(%ip, port, "Wake-on-LAN UDP send failed");
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if sent == 0 {
+        let reason = last_err.map_or_else(|| "no wake packets sent".to_owned(), |e| e.to_string());
+        return Err(Error::Network(reason));
+    }
+    Ok(())
+}
+
 /// Sends Wake-on-LAN magic packets (`6 × 0xFF` + 16 × MAC) over UDP to the
-/// stored subnet broadcasts and `255.255.255.255` on `ports`, repeated `bursts`
-/// times separated by `interval`.
+/// stored subnet broadcasts, the PC's last known local IPv4 address(es), and
+/// `255.255.255.255` on `ports`, repeated `bursts` times separated by `interval`.
 pub(crate) async fn wake(
     shared: &Arc<Shared>,
     peer: &DeviceId,
@@ -124,44 +203,14 @@ pub(crate) async fn wake(
         return Err(Error::Unsupported);
     }
 
-    let mut targets: Vec<Ipv4Addr> = Vec::new();
-    for b in &info.broadcasts {
-        if let Ok(ip) = b.parse::<Ipv4Addr>()
-            && !targets.contains(&ip)
-        {
-            targets.push(ip);
-        }
-    }
-    if !targets.contains(&Ipv4Addr::BROADCAST) {
-        targets.push(Ipv4Addr::BROADCAST);
-    }
-    for &ip in extra_targets {
-        if !targets.contains(&ip) {
-            targets.push(ip);
-        }
-    }
-
+    let targets = wake_targets(&info, &record.last_addrs, extra_targets);
     let sock = tokio::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))
         .await
-        .map_err(|e| Error::Internal(format!("can't bind Wake-on-LAN UDP socket: {e}")))?;
+        .map_err(|e| Error::Network(format!("can't bind Wake-on-LAN UDP socket: {e}")))?;
     let _ = sock.set_broadcast(true);
 
-    shared.nudge_reconnect();
-    let bursts = bursts.max(1);
-    for burst in 0..bursts {
-        if burst > 0 {
-            tokio::time::sleep(interval).await;
-        }
-        for pkt in &packets {
-            for &ip in &targets {
-                for &port in ports {
-                    if let Err(e) = sock.send_to(pkt, SocketAddrV4::new(ip, port)).await {
-                        tracing::debug!(%ip, port, error = %e, "Wake-on-LAN UDP send failed");
-                    }
-                }
-            }
-        }
-    }
+    send_wake_bursts(&packets, &targets, ports, bursts, interval, |pkt, addr| sock.send_to(pkt, addr))
+        .await?;
     shared.nudge_reconnect();
     Ok(())
 }
@@ -600,5 +649,63 @@ mod tests {
             assert_eq!(PowerAction::parse(action.as_str()), Some(action));
         }
         assert_eq!(PowerAction::parse("reboot"), None);
+    }
+
+    #[test]
+    fn wake_targets_includes_stored_lan_ips_and_skips_non_routable_addrs() {
+        use std::net::{IpAddr, Ipv6Addr};
+
+        let info = PcWakeInfo {
+            macs: vec!["00:00:5e:00:53:01".into()],
+            broadcasts: vec!["192.168.1.255".into(), "192.168.1.255".into()],
+        };
+        let last_addrs = vec![
+            SocketAddr::new(IpAddr::V4(Ipv4Addr::new(192, 168, 1, 42)), 47123),
+            SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 47123),
+            SocketAddr::new(IpAddr::V4(Ipv4Addr::new(169, 254, 1, 10)), 47123),
+            SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), 47123),
+            SocketAddr::new(IpAddr::V4(Ipv4Addr::new(224, 0, 0, 1)), 47123),
+            SocketAddr::new(IpAddr::V6(Ipv4Addr::new(10, 0, 0, 15).to_ipv6_mapped()), 47123),
+            SocketAddr::new(IpAddr::V6("2001:db8::1".parse::<Ipv6Addr>().unwrap()), 47123),
+            // Duplicate LAN IPv4 is deduplicated.
+            SocketAddr::new(IpAddr::V4(Ipv4Addr::new(192, 168, 1, 42)), 47124),
+        ];
+        let targets = wake_targets(&info, &last_addrs, &[Ipv4Addr::LOCALHOST]);
+        assert_eq!(
+            targets,
+            vec![
+                Ipv4Addr::new(192, 168, 1, 255),
+                Ipv4Addr::new(192, 168, 1, 42),
+                Ipv4Addr::new(10, 0, 0, 15),
+                Ipv4Addr::BROADCAST,
+                Ipv4Addr::LOCALHOST,
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn wake_send_reports_network_error_only_when_every_attempt_fails() {
+        let pkt = magic_packet(&[0x00, 0x00, 0x5e, 0x00, 0x53, 0x01]);
+        let packets = [pkt];
+        let targets = [Ipv4Addr::new(192, 168, 1, 255), Ipv4Addr::new(192, 168, 1, 42)];
+
+        // Every attempt fails -> Network error.
+        let err = send_wake_bursts(&packets, &targets, &[9], 1, Duration::ZERO, |_, _| async {
+            Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied))
+        })
+        .await
+        .unwrap_err();
+        assert!(matches!(err, Error::Network(_)), "got {err:?}");
+
+        // Broadcast fails, direct PC IP succeeds -> Ok(()).
+        send_wake_bursts(&packets, &targets, &[9], 1, Duration::ZERO, |_, addr| async move {
+            if *addr.ip() == Ipv4Addr::new(192, 168, 1, 42) {
+                Ok(wake::MAGIC_PACKET_BYTES)
+            } else {
+                Err(std::io::Error::from(std::io::ErrorKind::NetworkUnreachable))
+            }
+        })
+        .await
+        .expect("direct IP delivery succeeds even if broadcast fails");
     }
 }
