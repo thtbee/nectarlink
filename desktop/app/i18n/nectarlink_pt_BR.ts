@@ -6738,6 +6738,11 @@ O que precisa
         <source>Live calls, transfers &amp; media</source>
         <translation>Chamadas, transferências e mídia em tempo real</translation>
     </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1390"/>
+        <source>Hide media</source>
+        <translation>Ocultar mídia</translation>
+    </message>
 </context>
 <context>
     <name>Links</name>

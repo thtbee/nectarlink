@@ -6726,6 +6726,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>Live calls, transfers &amp; media</source>
         <translation>通話、転送、メディア</translation>
     </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1390"/>
+        <source>Hide media</source>
+        <translation>メディアを非表示</translation>
+    </message>
 </context>
 <context>
     <name>Links</name>

@@ -56,6 +56,8 @@ To set it up:
    - **Alerts** (off by default): Phone notifications, one-time verification codes, active timers/Live Updates, and incoming voice recordings.
 3. Hover over or click `Nectar Island` to expand its interactive controls, or let it collapse back into a minimal pill when idle. `Nectar Island` automatically hides itself when you are running a full-screen game or video, or when Windows Do Not Disturb is active.
 
+To put the media pill away without pausing playback, hover it and click **×**, or middle-click the pill. That session stays hidden from Nectar Island through short pauses, until it closes or pauses for more than five minutes, or a different player starts; calls, transfers, and notifications still show.
+
 ### 3. Cross-Device `Timeline`
 
 The `Timeline` gives you one searchable local log of everything that has moved between your phone and your PC:

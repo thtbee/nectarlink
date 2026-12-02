@@ -6750,6 +6750,11 @@ What it needs
         <source>Live calls, transfers &amp; media</source>
         <translation>实时通话、传输与媒体</translation>
     </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1390"/>
+        <source>Hide media</source>
+        <translation>隐藏媒体</translation>
+    </message>
 </context>
 <context>
     <name>Links</name>

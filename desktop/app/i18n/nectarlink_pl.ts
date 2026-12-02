@@ -6756,6 +6756,11 @@ Wymagania
         <source>Live calls, transfers &amp; media</source>
         <translation>Bieżące rozmowy, transfery i multimedia</translation>
     </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1390"/>
+        <source>Hide media</source>
+        <translation>Ukryj multimedia</translation>
+    </message>
 </context>
 <context>
     <name>Links</name>
