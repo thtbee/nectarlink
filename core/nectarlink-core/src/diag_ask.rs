@@ -137,6 +137,9 @@ fn from_wire(part: DiagPart) -> report::DevicePart {
                 thread: None,
                 version: clean(c.version),
                 at: c.at,
+                frames: c.frames.map(clean),
+                cause: c.cause.map(clean),
+                build: c.build,
             })
             .collect(),
         log: Vec::new(),
@@ -251,6 +254,9 @@ fn own_part(facts: Option<(report::DeviceFacts, Vec<(String, String)>)>) -> Diag
                 message: c.message,
                 version: c.version,
                 at: c.at,
+                frames: c.frames,
+                cause: c.cause,
+                build: c.build,
             })
             .collect(),
         log: DiagLogState::NotAsked,
@@ -297,12 +303,25 @@ mod tests {
                 hardware: vec!["/storage/emulated/0/Secret Photos/x.jpg".into()],
                 ..DiagFacts::default()
             },
-            crashes: vec![DiagCrash { location: "C:\\Users\\alice\\x.rs".into(), ..DiagCrash::default() }],
+            crashes: vec![DiagCrash {
+                location: "C:\\Users\\alice\\x.rs".into(),
+                frames: Some("app.nectarlink.android.X.y:12 at /storage/emulated/0/Secret/x.jpg".into()),
+                cause: Some("android.widget.Toast.<init>:3".into()),
+                build: Some(10_700),
+                ..DiagCrash::default()
+            }],
             ..DiagPart::default()
         };
         let out = from_wire(part);
         assert!(!out.facts.os.contains("192.168"), "{}", out.facts.os);
         assert!(!out.facts.hardware[0].contains("Secret"), "{:?}", out.facts.hardware);
-        assert!(!out.crashes[0].location.contains("alice"), "{}", out.crashes[0].location);
+        let crash = &out.crashes[0];
+        assert!(!crash.location.contains("alice"), "{}", crash.location);
+        // The frames and the build come through, cleaned like the rest.
+        let frames = crash.frames.as_deref().unwrap();
+        assert!(frames.starts_with("app.nectarlink.android.X.y:12"), "{frames}");
+        assert!(!frames.contains("Secret"), "{frames}");
+        assert_eq!(crash.cause.as_deref(), Some("android.widget.Toast.<init>:3"));
+        assert_eq!(crash.build, Some(10_700));
     }
 }

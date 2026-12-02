@@ -5350,6 +5350,15 @@ pub struct DiagCrash {
     pub message: String,
     pub version: String,
     pub at: u64,
+    /// `location` with line numbers (0.1.7 phones).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frames: Option<String>,
+    /// The root cause's top frames in any code, with line numbers (0.1.7 phones).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cause: Option<String>,
+    /// The version code (0.1.7 phones).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build: Option<u64>,
 }
 
 /// What became of the log a `diag.ask` asked for.
@@ -5416,6 +5425,9 @@ impl DiagPart {
         self.crashes.truncate(diag::MAX_CRASHES);
         for c in &mut self.crashes {
             for s in [&mut c.sig, &mut c.kind, &mut c.location, &mut c.message, &mut c.version] {
+                cut(s);
+            }
+            for s in [&mut c.frames, &mut c.cause].into_iter().flatten() {
                 cut(s);
             }
         }
@@ -7991,6 +8003,48 @@ name"
     }
 
     #[test]
+    fn crash_frames_travel_both_ways_with_0_1_6_devices() {
+        // A 0.1.6 device's DiagCrash, as it was.
+        #[derive(Debug, PartialEq, Serialize, Deserialize)]
+        struct Old {
+            sig: String,
+            kind: String,
+            location: String,
+            message: String,
+            version: String,
+            at: u64,
+        }
+        let new = DiagCrash {
+            sig: "0123456789ab".into(),
+            kind: "exception".into(),
+            location: "app.nectarlink.android.X.y".into(),
+            message: "java.lang.IllegalStateException".into(),
+            version: "0.1.7".into(),
+            at: 5,
+            frames: Some("app.nectarlink.android.X.y:12".into()),
+            cause: Some("android.widget.Toast.<init>:3".into()),
+            build: Some(10_700),
+        };
+        let wire = crate::Envelope::new(types::DIAG_PART, &new).unwrap().to_cbor();
+        let env = crate::Envelope::from_cbor(&wire).unwrap();
+        assert_eq!(env.body::<DiagCrash>().unwrap(), new);
+        let old: Old = env.body().unwrap();
+        assert_eq!(old.location, new.location);
+        // And from a 0.1.6 device: the new fields stay empty.
+        let from_old = Old {
+            sig: new.sig.clone(),
+            kind: new.kind.clone(),
+            location: new.location.clone(),
+            message: new.message.clone(),
+            version: "0.1.6".into(),
+            at: 5,
+        };
+        let wire = crate::Envelope::new(types::DIAG_PART, &from_old).unwrap().to_cbor();
+        let read: DiagCrash = crate::Envelope::from_cbor(&wire).unwrap().body().unwrap();
+        assert_eq!((read.frames, read.cause, read.build), (None, None, None));
+    }
+
+    #[test]
     fn diag_parts_stay_within_limits() {
         let long = "x".repeat(500);
         let part = DiagPart {
@@ -8002,10 +8056,21 @@ name"
             },
             checks: vec![("a".into(), "ok".into()); 40],
             health: vec![DiagDay { day: "2026-11-20".into(), counts: vec![] }; 30],
-            crashes: vec![DiagCrash::default(); 9],
+            crashes: vec![
+                DiagCrash {
+                    frames: Some(long.clone()),
+                    cause: Some(long.clone()),
+                    ..DiagCrash::default()
+                };
+                9
+            ],
             log: DiagLogState::Asking,
         }
         .sanitized();
+        assert!(part.crashes.iter().all(|c| {
+            c.frames.as_ref().is_some_and(|f| f.len() == diag::MAX_TEXT)
+                && c.cause.as_ref().is_some_and(|f| f.len() == diag::MAX_TEXT)
+        }));
         assert_eq!(part.facts.os.chars().count(), diag::MAX_TEXT);
         assert_eq!(part.facts.hardware.len(), diag::MAX_ITEMS);
         assert!(part.facts.extra.iter().all(|(n, v)| n.len() == diag::MAX_TEXT && v.len() == diag::MAX_TEXT));

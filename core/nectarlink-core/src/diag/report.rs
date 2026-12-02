@@ -267,9 +267,10 @@ impl Report {
             if p.crashes && !device.crashes.is_empty() {
                 let _ = write!(out, "\n## Crashes on the {}\n\n", role.to_ascii_lowercase());
                 for c in device.crashes.iter().take(3) {
+                    let build = c.build.map(|b| format!(", build {b}")).unwrap_or_default();
                     let _ = writeln!(
                         out,
-                        "- {} {} at {}: {} (version {}, {})",
+                        "- {} {} at {}: {} (version {}{build}, {})",
                         c.sig,
                         c.kind,
                         c.location,
@@ -277,6 +278,12 @@ impl Report {
                         c.version,
                         utc(c.at)
                     );
+                    if let Some(frames) = &c.frames {
+                        let _ = writeln!(out, "  - frames: {frames}");
+                    }
+                    if let Some(cause) = &c.cause {
+                        let _ = writeln!(out, "  - cause: {cause}");
+                    }
                 }
             }
         }
@@ -561,6 +568,40 @@ mod tests {
         assert!(text.contains("## About the pc\n\n- NectarLink 0.1.6 (stable, setup)"));
         assert!(text.contains("- firewall: ok"));
         assert!(text.contains("## Recent activity log (PC)"));
+    }
+
+    #[test]
+    fn a_phone_crash_shows_its_frames_cause_and_build() {
+        let mut r = report();
+        let crash = |frames: Option<&str>, build: Option<u64>| CrashRecord {
+            sig: "0123456789ab".into(),
+            kind: "exception".into(),
+            location: "app.nectarlink.android.X.y".into(),
+            message: "java.lang.IllegalArgumentException".into(),
+            thread: None,
+            version: "0.1.7".into(),
+            at: 0,
+            frames: frames.map(str::to_owned),
+            cause: frames
+                .map(|_| "androidx.compose.ui.layout.LayoutNodeSubcompositionsState.subcompose:1499".into()),
+            build,
+        };
+        r.devices[0].crashes = vec![crash(Some("app.nectarlink.android.X.y:12"), Some(10_700))];
+        let text = r.render();
+        assert!(
+            text.contains(
+                "- 0123456789ab exception at app.nectarlink.android.X.y: java.lang.IllegalArgumentException \
+                 (version 0.1.7, build 10700, 1970-01-01 00:00 UTC)\n  \
+                 - frames: app.nectarlink.android.X.y:12\n  \
+                 - cause: androidx.compose.ui.layout.LayoutNodeSubcompositionsState.subcompose:1499\n"
+            ),
+            "{text}"
+        );
+        // A record without them (a PC's, or a 0.1.6 phone's) reads as before.
+        r.devices[0].crashes = vec![crash(None, None)];
+        let text = r.render();
+        assert!(text.contains("(version 0.1.7, 1970-01-01 00:00 UTC)\n"), "{text}");
+        assert!(!text.contains("frames:") && !text.contains("cause:"), "{text}");
     }
 
     #[test]

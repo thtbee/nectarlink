@@ -78,27 +78,42 @@ import kotlinx.coroutines.delay
 internal sealed interface MediaEntry {
     val player: MediaPlayer
     val atElapsedMs: Long
+
+    /** The pager's key, unique among the entries shown; commands use [player]'s id. */
     val key: String
 
-    data class OnPc(val pc: PcMedia.Player, val deckState: DeckState?) : MediaEntry {
+    data class OnPc(val pc: PcMedia.Player, val deckState: DeckState?, override val key: String) : MediaEntry {
         override val player get() = pc.player
         override val atElapsedMs get() = pc.atElapsedMs
-        override val key get() = "pc/${pc.pc}/${pc.player.id}"
     }
 
-    data class OnPhone(override val player: MediaPlayer, override val atElapsedMs: Long) : MediaEntry {
-        override val key get() = "phone/${player.id}"
-    }
+    data class OnPhone(override val player: MediaPlayer, override val atElapsedMs: Long, override val key: String) : MediaEntry
 }
 
-/** What the media center shows, playing players first, the phone's after a PC's at the same. */
+/**
+ * What the media center shows, playing players first, the phone's after a
+ * PC's at the same. A 0.1.6 Windows PC gives every window of one player the
+ * same id, and a repeated pager key crashes the app (#907, #918), so repeats
+ * get #2, #3 on the key. Keys are given before sorting so each stays with
+ * its player when play and pause reorder them.
+ */
 internal fun mediaEntries(
     pc: List<PcMedia.Player>,
     phone: PhoneMedia.Players,
     deckStates: Map<String, DeckState?>,
-): List<MediaEntry> =
-    (pc.map { MediaEntry.OnPc(it, deckStates[it.pc]) } + phone.players.map { MediaEntry.OnPhone(it, phone.atElapsedMs) })
-        .sortedByDescending { it.player.playing }
+): List<MediaEntry> {
+    val used = HashSet<String>()
+    fun unique(base: String): String {
+        var key = base
+        var n = 1
+        while (!used.add(key)) key = "$base#${++n}"
+        return key
+    }
+    return (
+        pc.map { MediaEntry.OnPc(it, deckStates[it.pc], unique("pc/${it.pc}/${it.player.id}")) } +
+            phone.players.map { MediaEntry.OnPhone(it, phone.atElapsedMs, unique("phone/${it.id}")) }
+        ).sortedByDescending { it.player.playing }
+}
 
 @Composable
 internal fun MediaCenterCard(

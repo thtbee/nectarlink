@@ -50,6 +50,17 @@ pub struct CrashRecord {
     pub version: String,
     /// Seconds since 1970 (UTC).
     pub at: u64,
+    /// [`location`](Self::location) with line numbers, from the phone's
+    /// Java and Kotlin crashes: with the version's mapping file they say
+    /// which code ran where R8 merged classes. Not part of the signature.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frames: Option<String>,
+    /// The root cause's top frames in any code, with line numbers (the phone's).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cause: Option<String>,
+    /// The version code (the phone's): builds with one version name told apart.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build: Option<u64>,
 }
 
 /// How the previous run ended.
@@ -185,6 +196,9 @@ fn panic_record(
         thread: thread.map(|t| cut(&super::redact::text(&t))),
         version: version.to_owned(),
         at,
+        frames: None,
+        cause: None,
+        build: None,
     }
 }
 
@@ -506,6 +520,9 @@ mod tests {
             thread: None,
             version: version.into(),
             at,
+            frames: None,
+            cause: None,
+            build: None,
         };
         fs::create_dir_all(dir.path().join(CRASH_DIR)).unwrap();
         for c in [
@@ -535,6 +552,33 @@ mod tests {
     }
 
     #[test]
+    fn a_phone_record_keeps_its_frames_and_an_old_one_still_reads() {
+        let dir = tempfile::tempdir().unwrap();
+        let crashes = dir.path().join(CRASH_DIR);
+        fs::create_dir_all(&crashes).unwrap();
+        // As Crashes.kt writes them: 0.1.6, then 0.1.7 with the new fields.
+        fs::write(
+            crashes.join("00000000001-aaaaaaaaaaaa.json"),
+            r#"{"sig":"aaaaaaaaaaaa","kind":"exception","location":"app.nectarlink.android.X.y","message":"java.lang.IllegalStateException","version":"0.1.6","at":1,"thread":"main"}"#,
+        )
+        .unwrap();
+        fs::write(
+            crashes.join("00000000002-aaaaaaaaaaaa.json"),
+            r#"{"sig":"aaaaaaaaaaaa","kind":"exception","location":"app.nectarlink.android.X.y","message":"java.lang.IllegalStateException","version":"0.1.7","at":2,"thread":"main","frames":"app.nectarlink.android.X.y:12","cause":"android.widget.Toast.<init>:3","build":10700}"#,
+        )
+        .unwrap();
+        let kept = records(dir.path());
+        assert_eq!(kept.len(), 2);
+        assert_eq!(kept[0].frames.as_deref(), Some("app.nectarlink.android.X.y:12"));
+        assert_eq!(kept[0].cause.as_deref(), Some("android.widget.Toast.<init>:3"));
+        assert_eq!(kept[0].build, Some(10_700));
+        assert_eq!((&kept[1].frames, &kept[1].cause, kept[1].build), (&None, &None, None));
+        // A record without them is written as before.
+        let json = serde_json::to_string(&kept[1]).unwrap();
+        assert!(!json.contains("frames") && !json.contains("build"), "{json}");
+    }
+
+    #[test]
     fn a_caught_exception_never_gets_the_crash_card() {
         let dir = tempfile::tempdir().unwrap();
         let now = 2_000_000_000;
@@ -546,6 +590,9 @@ mod tests {
             thread: None,
             version: "0.1.6".into(),
             at: now - 60,
+            frames: None,
+            cause: None,
+            build: None,
         };
         fs::create_dir_all(dir.path().join(CRASH_DIR)).unwrap();
         fs::write(dir.path().join(CRASH_DIR).join("caught.json"), serde_json::to_vec(&caught).unwrap())

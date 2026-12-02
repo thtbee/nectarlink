@@ -46,6 +46,74 @@ class CrashesTest {
     }
 
     @Test
+    fun framesKeepTheirLinesAndTheRootCauseOutsideOurCode() {
+        // As #907 looked: a lazy list's repeated key, thrown in Compose under one of our lambdas.
+        val root = IllegalArgumentException("Key \"pc/desk/vlc\" was already used.")
+        root.stackTrace = arrayOf(
+            StackTraceElement("androidx.compose.ui.layout.LayoutNodeSubcompositionsState", "subcompose", "L.kt", 1499),
+            StackTraceElement("androidx.compose.foundation.lazy.layout.LazyLayoutKt", "measure", "L.kt", 2017),
+            StackTraceElement("androidx.compose.runtime.Recomposer", "run", "R.kt", 3),
+            StackTraceElement("java.lang.reflect.Method", "invoke", null, -2),
+        )
+        val error = RuntimeException(root)
+        error.stackTrace = arrayOf(
+            StackTraceElement("app.nectarlink.android.ui.WhatsNewKt\$\$ExternalSyntheticLambda6", "invoke", "W.kt", 2020),
+            StackTraceElement("app.nectarlink.android.core.Core\$remoteKey\$1", "invokeSuspend", "C.kt", 77),
+        )
+        val record = Crashes.exceptionRecord(error, "main", "0.1.6", 100, build = 10_617)
+        assertEquals(
+            "app.nectarlink.android.ui.WhatsNewKt\$\$ExternalSyntheticLambda6.invoke:2020 < " +
+                "app.nectarlink.android.core.Core\$remoteKey\$1.invokeSuspend:77",
+            record.frames,
+        )
+        assertEquals(
+            "androidx.compose.ui.layout.LayoutNodeSubcompositionsState.subcompose:1499 < " +
+                "androidx.compose.foundation.lazy.layout.LazyLayoutKt.measure:2017 < " +
+                "androidx.compose.runtime.Recomposer.run:3",
+            record.cause,
+        )
+        assertEquals(10_617L, record.build)
+        assertFalse(record.toString().contains("vlc"))
+        // The extra fields leave the signature as it was, so earlier reports still group.
+        val plain = Crashes.Record(record.kind, record.location, record.message, record.thread, record.version, record.at)
+        assertEquals(plain.sig, record.sig)
+    }
+
+    @Test
+    fun framesWithoutALineSayOnlyWhere() {
+        val frames = listOf(StackTraceElement("java.lang.Thread", "run", null, -2))
+        assertEquals("java.lang.Thread.run", Crashes.framesWithLines(frames))
+        assertEquals(null, Crashes.framesWithLines(emptyList()))
+    }
+
+    @Test
+    fun framesStopAtWholeFramesWithinTheLimit() {
+        val long = "app.nectarlink.android." + "x".repeat(60)
+        val frames = (1..3).map { StackTraceElement(long, "m", "X.kt", it) }
+        assertEquals("$long.m:1 < $long.m:2", Crashes.framesWithLines(frames))
+    }
+
+    @Test
+    fun aRecordFileCarriesTheNewFieldsAndReadsAsBefore() {
+        val dir = java.nio.file.Files.createTempDirectory("crashes").toFile()
+        try {
+            val error = IllegalStateException().apply {
+                stackTrace = arrayOf(StackTraceElement("app.nectarlink.android.X", "y", "X.kt", 12))
+            }
+            val record = Crashes.exceptionRecord(error, "main", "0.1.7", 100, build = 10_700)
+            Crashes.save(dir, record)
+            val json = org.json.JSONObject(dir.listFiles()!!.single().readText())
+            assertEquals(record.sig, json.getString("sig"))
+            assertEquals("app.nectarlink.android.X.y", json.getString("location"))
+            assertEquals("app.nectarlink.android.X.y:12", json.getString("frames"))
+            assertEquals("app.nectarlink.android.X.y:12", json.getString("cause"))
+            assertEquals(10_700L, json.getLong("build"))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun aCauseIsNamedToo() {
         val error = RuntimeException(IllegalArgumentException("x"))
         error.stackTrace = arrayOf(StackTraceElement("app.nectarlink.android.X", "y", "X.kt", 1))

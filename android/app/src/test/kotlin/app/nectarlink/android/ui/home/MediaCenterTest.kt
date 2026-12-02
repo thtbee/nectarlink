@@ -44,6 +44,37 @@ class MediaCenterTest {
     }
 
     @Test
+    fun twoPlayersWithOneIdFromAPcGetDistinctKeys() {
+        // A 0.1.6 Windows PC sends every window of one player with the same id (#907, #918).
+        val pc = listOf(
+            PcMedia.Player("pc", "Desk", player("vlc", false), null, 0),
+            PcMedia.Player("pc", "Desk", player("vlc", true), null, 0),
+            PcMedia.Player("pc", "Desk", player("vlc#2", false), null, 0),
+        )
+        val phone = PhoneMedia.Players(listOf(player("vlc", false)), 0)
+        val entries = mediaEntries(pc, phone, mapOf("pc" to null))
+        assertEquals(entries.size, entries.map { it.key }.toSet().size)
+        assertEquals(setOf("pc/pc/vlc", "pc/pc/vlc#2", "pc/pc/vlc#2#2", "phone/vlc"), entries.map { it.key }.toSet())
+        // Commands still name the player as the PC knows it.
+        assertEquals(listOf("vlc", "vlc", "vlc", "vlc#2"), entries.map { it.player.id }.sorted())
+    }
+
+    @Test
+    fun aKeyStaysWithItsPlayerWhenThePlayingOrderFlips() {
+        fun keysByTitle(firstPlaying: Boolean): Map<String, String> {
+            val pc = listOf(
+                PcMedia.Player("pc", "Desk", player("vlc", firstPlaying).copy(title = "first"), null, 0),
+                PcMedia.Player("pc", "Desk", player("vlc", !firstPlaying).copy(title = "second"), null, 0),
+            )
+            return mediaEntries(pc, PhoneMedia.Players(emptyList(), 0), emptyMap()).associate { it.player.title!! to it.key }
+        }
+        val before = keysByTitle(firstPlaying = true)
+        val after = keysByTitle(firstPlaying = false)
+        assertEquals(mapOf("first" to "pc/pc/vlc", "second" to "pc/pc/vlc#2"), before)
+        assertEquals(before, after)
+    }
+
+    @Test
     fun nothingPlayingIsNothingToShow() {
         assertEquals(emptyList<MediaEntry>(), mediaEntries(emptyList(), PhoneMedia.Players(emptyList(), 0), emptyMap()))
     }
