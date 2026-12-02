@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
@@ -59,6 +60,8 @@ class MirrorService : Service() {
     @Volatile private var elevatedSocket: ElevatedDisplayStream? = null
     /** Opening the helper's screen stream (off the main thread), before [elevatedSocket] is set. */
     @Volatile private var elevatedStarting = false
+    /** When this session started sharing (elapsed realtime). */
+    @Volatile private var startedAtMs = 0L
     private var elevatedDisplayListener: android.hardware.display.DisplayManager.DisplayListener? = null
     private var sound: SoundCapture? = null
     private var pcId: String? = null
@@ -113,6 +116,7 @@ class MirrorService : Service() {
             }
             pcId = pc
             current = this
+            startedAtMs = SystemClock.elapsedRealtime()
             _session.value = MirrorSession(
                 active = true,
                 pcId = pc,
@@ -156,6 +160,7 @@ class MirrorService : Service() {
         projection = granted
         pcId = pc
         current = this
+        startedAtMs = SystemClock.elapsedRealtime()
         _session.value = MirrorSession(
             active = true,
             pcId = pc,
@@ -474,6 +479,8 @@ class MirrorService : Service() {
         if (current === this) current = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
+        // The same PC asked for a new session while this one was still on (#893).
+        main.post { launchPendingElevated() }
     }
 
     override fun onDestroy() {
@@ -553,11 +560,53 @@ class MirrorService : Service() {
          * the Elevated shell helper, without a `MediaProjection` consent prompt.
          */
         fun startElevated(context: Context, request: MirrorRequest): Boolean {
-            if (!app.nectarlink.android.elevated.Elevated.hasCapability(NectarlinkServiceContract.CAP_SCREEN_MIRROR) ||
-                current != null
-            ) {
+            if (!app.nectarlink.android.elevated.Elevated.hasCapability(NectarlinkServiceContract.CAP_SCREEN_MIRROR)) {
                 return false
             }
+            val running = current
+            return when (elevatedStart(running?.pcId, running != null, request.pcId)) {
+                ElevatedStart.Now -> launchElevated(context, request)
+                ElevatedStart.AfterCurrent -> {
+                    // The PC goes from its sound alone (or a session it just ended)
+                    // to the screen, and its stop can come after this start: take
+                    // over once that session has stopped instead of asking for
+                    // screen-capture consent (#893, #894).
+                    pendingElevated = PendingElevated(context.applicationContext, request, SystemClock.elapsedRealtime())
+                    if (running != null) running.main.post { if (running.pcId == request.pcId) running.stopSharing() }
+                    true
+                }
+                ElevatedStart.No -> false
+            }
+        }
+
+        /**
+         * Nothing running: start now. A session for the same PC: start after it
+         * ends. Another PC's session, or one not yet tied to a PC: leave it be.
+         */
+        internal fun elevatedStart(runningPc: String?, running: Boolean, requestPc: String): ElevatedStart = when {
+            !running -> ElevatedStart.Now
+            runningPc == requestPc -> ElevatedStart.AfterCurrent
+            else -> ElevatedStart.No
+        }
+
+        /** How long a start waiting for the previous session may wait. */
+        internal const val PENDING_ELEVATED_MS = 10_000L
+
+        private class PendingElevated(val context: Context, val request: MirrorRequest, val atMs: Long)
+
+        /** An Elevated start waiting for the same PC's previous session to stop. */
+        @Volatile private var pendingElevated: PendingElevated? = null
+
+        /** Starts the waiting Elevated session, if it's recent and nothing else runs. */
+        private fun launchPendingElevated() {
+            val pending = pendingElevated ?: return
+            pendingElevated = null
+            if (current != null || SystemClock.elapsedRealtime() - pending.atMs > PENDING_ELEVATED_MS) return
+            lastTakeover = pending.request.pcId to SystemClock.elapsedRealtime()
+            launchElevated(pending.context, pending.request)
+        }
+
+        private fun launchElevated(context: Context, request: MirrorRequest): Boolean {
             val intent = Intent(context, MirrorService::class.java)
                 .putExtra(EXTRA_PC, request.pcId)
                 .putExtra(EXTRA_ELEVATED, true)
@@ -579,8 +628,29 @@ class MirrorService : Service() {
         /** The PC stopped watching. */
         fun stop(pcId: String) {
             val service = current ?: return
+            // A 0.1.6 PC's stop for the session this one took over from can come
+            // after it started: that stop isn't for it (#893).
+            val takeover = lastTakeover
+            if (lateStop(takeover?.first, takeover?.second, pcId, service.startedAtMs, SystemClock.elapsedRealtime())) {
+                lastTakeover = null
+                return
+            }
             service.main.post { if (service.pcId == pcId) service.stopSharing() }
         }
+
+        /** The PC whose session was taken over, and when (elapsed realtime). */
+        @Volatile private var lastTakeover: Pair<String, Long>? = null
+
+        /** How long after a takeover a stop for that PC may still be the old session's. */
+        internal const val LATE_STOP_MS = 3_000L
+
+        /**
+         * Whether a stop for [pcId] is the late stop of the session taken over at
+         * [takeoverAt]: it's for that PC, the running session started after the
+         * takeover, and it's soon after.
+         */
+        internal fun lateStop(takeoverPc: String?, takeoverAt: Long?, pcId: String, startedAt: Long, now: Long): Boolean =
+            takeoverPc == pcId && takeoverAt != null && startedAt >= takeoverAt && now - takeoverAt < LATE_STOP_MS
 
         /** Stops any active screen mirroring session from the UI. */
         fun stopCurrent() {
@@ -643,3 +713,6 @@ class MirrorService : Service() {
         }
     }
 }
+
+/** What to do with an Elevated start, given the session running now (if any). */
+internal enum class ElevatedStart { Now, AfterCurrent, No }

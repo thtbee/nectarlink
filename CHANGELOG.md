@@ -50,6 +50,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Mirroring with Elevated doesn't ask for approval on the phone after Phone sound.** With
+  **Phone sound on this PC** playing, starting screen mirroring could show Android's
+  screen-capture prompt and wait there, even with Elevated running, until mirroring was turned
+  off and on: the PC's stop for the sound and its request for the screen could cross. The PC
+  now asks for the screen once the sound has stopped, and the phone takes over from a session
+  for the same PC instead of asking ([#893](https://github.com/thtbee/nectarlink/issues/893),
+  [#894](https://github.com/thtbee/nectarlink/issues/894)).
 - **Beside this PC works again with Elevated on.** Since 0.1.6, moving the PC's mouse over the
   edge onto a phone with Elevated running was refused ("the operation was denied"): the
   phone took the PC for another PC asking to control it, and wanted its remote input switch,

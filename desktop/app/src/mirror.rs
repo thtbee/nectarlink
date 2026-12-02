@@ -1472,13 +1472,19 @@ fn request(window: Window, mut options: MirrorStart) {
         options.audio = false;
     }
     let attempt = next_attempt(window);
-    if window.session == MIRROR_SCREEN {
-        crate::phone_sound::stop_for_window(window.device);
-    }
+    let sound_stop = if window.session == MIRROR_SCREEN {
+        crate::phone_sound::stop_before_screen(window.device)
+    } else {
+        None
+    };
     core_host::host().hub.changed(Changes::MIRROR);
     let Some(node) = core_host::node() else { return };
     let app = options.app.is_some();
     core_host::spawn(async move {
+        // The phone's sound session ends before its screen is asked for (#893).
+        if let Some(stop) = sound_stop {
+            stop.await;
+        }
         if let Err(e) = node.mirror_start(window.device, options).await {
             let reason = match e {
                 Error::Denied => tr!("Mirror", "Mirroring is turned off for this phone."),
