@@ -46,6 +46,8 @@ pub mod qobject {
         #[qproperty(QString, play_on_phone_name, cxx_name = "playOnPhoneName")]
         /// Whether a video plays on this PC that Play on phone can take.
         #[qproperty(bool, can_play_on_phone, cxx_name = "canPlayOnPhone")]
+        /// Whether clicking a local PC player can open or focus its source application (#868).
+        #[qproperty(bool, can_open_app, cxx_name = "canOpenApp")]
         /// Play on phone: "off", "asking" (the phone's notification is up) or "watching".
         #[qproperty(QString, play_on_phone_state, cxx_name = "playOnPhoneState")]
         type MediaList = super::MediaListRust;
@@ -149,6 +151,7 @@ pub struct MediaListRust {
     active_colors: QString,
     play_on_phone_name: QString,
     can_play_on_phone: bool,
+    can_open_app: bool,
     play_on_phone_state: QString,
     rows: Vec<PlayerView>,
 }
@@ -241,7 +244,8 @@ fn role_value(row: &PlayerView, role: &str) -> QVariant {
 }
 
 impl cxx_qt::Initialize for qobject::MediaList {
-    fn initialize(self: Pin<&mut Self>) {
+    fn initialize(mut self: Pin<&mut Self>) {
+        self.as_mut().set_can_open_app(media::can_open_app());
         super::subscribe(
             self.qt_thread(),
             Changes::MEDIA | Changes::DEVICES | Changes::CAPABILITIES | Changes::REMOTE,
@@ -390,6 +394,19 @@ impl qobject::MediaList {
         if action_str == "play_on_phone" {
             if device == media::LOCAL_DEVICE {
                 crate::play_on_phone::play(String::from(player));
+            }
+            return;
+        }
+        if action_str == "open_app" {
+            if device == media::LOCAL_DEVICE {
+                let player = String::from(player);
+                let title = self
+                    .rows
+                    .iter()
+                    .find(|r| r.device == media::LOCAL_DEVICE && r.player.id == player)
+                    .and_then(|r| r.player.title.clone())
+                    .unwrap_or_default();
+                media::open_app(device, player, title);
             }
             return;
         }

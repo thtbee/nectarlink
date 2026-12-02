@@ -62,6 +62,15 @@ pub fn programs_for(player: &str) -> Vec<String> {
         // browsers) have hashes of their own: their window is found by its
         // title (see `window_for`).
         ("308046b0af4a39cb", "firefox.exe"),
+        ("spotify", "spotify.exe"),
+        ("applemusic", "applemusic.exe"),
+        ("vlc", "vlc.exe"),
+        ("foobar2000", "foobar2000.exe"),
+        ("aimp", "aimp.exe"),
+        ("mpv", "mpv.exe"),
+        ("potplayer", "potplayermini64.exe"),
+        ("musicbee", "musicbee.exe"),
+        ("itunes", "itunes.exe"),
     ];
     let mut programs: Vec<String> =
         known.iter().filter(|(id, _)| lower.contains(id)).map(|(_, exe)| (*exe).to_owned()).collect();
@@ -190,6 +199,17 @@ pub fn window_for(player: &str, title: &str) -> Option<Window> {
     let all = windows_and_minimized();
     let candidates: Vec<Window> = all.iter().filter(|w| programs.contains(&w.program)).cloned().collect();
     pick(candidates, title).or_else(|| by_title(all, title))
+}
+
+/// Best running top-level window belonging to `player` to bring to the front (#868):
+/// prefers a window matching `title`, then the program's frontmost window, then a
+/// unique title match across all windows (for browsers with hashed AUMIDs).
+pub fn focus_window_for(player: &str, title: &str) -> Option<Window> {
+    let programs = programs_for(player);
+    let all = windows_and_minimized();
+    let candidates: Vec<Window> = all.iter().filter(|w| programs.contains(&w.program)).cloned().collect();
+    let fallback = candidates.first().cloned();
+    pick(candidates, title).or(fallback).or_else(|| by_title(all, title))
 }
 
 /// The one window (of any program but this app) whose title has the
@@ -413,6 +433,10 @@ mod tests {
         assert!(by_title(vec![zen.clone(), zen.clone()], "A Trailer").is_none());
         assert!(by_title(vec![zen], "A").is_none());
         assert!(programs_for("F0DC299D809B9700").is_empty());
+        assert_eq!(programs_for("Spotify.exe"), vec!["spotify.exe"]);
+        assert_eq!(programs_for("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"), vec!["spotify.exe"]);
+        assert_eq!(programs_for("VideoLAN.VLC"), vec!["vlc.exe"]);
+        assert_eq!(programs_for(r"C:\Program Files\AIMP\AIMP.exe"), vec!["aimp.exe"]);
         assert!(is_browser("zen.exe"));
     }
 
