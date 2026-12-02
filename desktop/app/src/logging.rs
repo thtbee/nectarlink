@@ -26,9 +26,10 @@ const FULL_ROTATE_AT_BYTES: u64 = 4 * 1024 * 1024;
 /// reach (a disconnected VPN, Hyper-V's), which buried everything else.
 const DEFAULT_FILTER: &str = "info,iroh=warn,iroh_quinn=warn,iroh_quinn_proto=warn,swarm_discovery=error";
 
-/// What "Detailed log" adds: the USB cable, the connection and the call's sound, at the
-/// level that says what each step did. Still within the private log's rules.
-const DETAILED_FILTER: &str = ",nectarlink_core::usb=debug,nectarlink_adb=debug,nectarlink_core::session=debug,nectarlink_core::node=debug,nectarlink_desktop::call_audio=debug";
+/// What "Detailed log" adds: the USB cable, the connection, the call's sound and the
+/// encoders sharing the PC's screen, at the level that says what each step did. Still
+/// within the private log's rules.
+const DETAILED_FILTER: &str = ",nectarlink_core::usb=debug,nectarlink_adb=debug,nectarlink_core::session=debug,nectarlink_core::node=debug,nectarlink_desktop::call_audio=debug,nectarlink_desktop::pc_mirror=debug,nectarlink_desktop::win::encoder_memory=debug,nectarlink_desktop::win::screen_capture=debug";
 
 /// Changes what's logged while the app runs.
 static FILTER: OnceLock<reload::Handle<EnvFilter, Registry>> = OnceLock::new();
