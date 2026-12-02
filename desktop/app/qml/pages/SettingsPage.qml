@@ -1463,7 +1463,7 @@ Item {
 
                         Divider { width: parent.width }
 
-                        // Row 1: Start with Windows | Stay in system tray
+                        // Row 1: Start with Windows | When closing the window
                         Item {
                             id: startupPairRow
                             width: parent.width
