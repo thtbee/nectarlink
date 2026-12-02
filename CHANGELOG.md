@@ -178,6 +178,10 @@ change things that need a step from you, and its notes say so.
   no longer shows it sideways and squeezed, and the pointer lines up in both views. Thanks to
   [@w-rakeeb](https://github.com/w-rakeeb) ([#906](https://github.com/thtbee/nectarlink/pull/906),
   [#905](https://github.com/thtbee/nectarlink/issues/905)).
+- **A click beside the photo viewer's arrows stays in the viewer.** Clicking just past the
+  previous or next arrow in Photos no longer closes the photo and opens whichever album sat behind
+  it, and clicks and scrolls in a chat's picture viewer stay in it too. Thanks to [@SolomonNumb1](https://github.com/SolomonNumb1)
+  ([#915](https://github.com/thtbee/nectarlink/pull/915)).
 
 ## 0.1.6 (2026-12-02)
 

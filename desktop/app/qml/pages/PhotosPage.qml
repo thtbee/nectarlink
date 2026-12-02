@@ -1034,8 +1034,15 @@ Item {
         color: Theme.surface
         z: 10
 
-        // Absorb background clicks.
-        TapHandler { onTapped: {} }
+        // Absorb background clicks, hover, and wheel events so they do not
+        // pass through to the album sidebar or photo grid underneath.
+        MouseArea {
+            anchors.fill: parent
+            enabled: viewer.opened
+            acceptedButtons: Qt.AllButtons
+            hoverEnabled: true
+            onWheel: (wheel) => wheel.accepted = true
+        }
 
         // Viewer top bar.
         Item {
