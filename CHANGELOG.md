@@ -186,6 +186,19 @@ change things that need a step from you, and its notes say so.
   your video player, the viewer behind it said the photo's format can't be shown at full size.
   Thanks to [@SolomonNumb1](https://github.com/SolomonNumb1)
   ([#916](https://github.com/thtbee/nectarlink/pull/916)).
+- **The phone no longer crashes when a Wireless debugging pairing fails while Do Not Disturb is
+  on.** Since 0.1.6, a wrong pairing code or a pairing dialog that couldn't be found closed the
+  app under Do Not Disturb or Bedtime mode. The note about Do Not Disturb now shows once, when you
+  ask for the code ([#899](https://github.com/thtbee/nectarlink/issues/899)).
+- **The phone no longer crashes on Home when a PC lists the same player twice.** A Windows PC on
+  0.1.6 sends every window of one player, such as two browser windows playing, under one name,
+  and Now playing on Home couldn't tell them apart. Tapping **Load more** twice in the timeline
+  could do the same ([#907](https://github.com/thtbee/nectarlink/issues/907),
+  [#918](https://github.com/thtbee/nectarlink/issues/918)).
+- **The phone picture on the PC's Home stays the same size for wide screens, so the name stays
+  readable.** An unfolded foldable or a landscape tablet drew a picture so wide that it squeezed
+  the name and details beside it. Thanks to [@jed84](https://github.com/jed84)
+  ([#917](https://github.com/thtbee/nectarlink/issues/917)).
 
 ## 0.1.6 (2026-12-02)
 
