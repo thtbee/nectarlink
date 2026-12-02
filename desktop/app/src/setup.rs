@@ -189,18 +189,18 @@ pub enum Step {
 }
 
 impl Step {
-    /// What the window says while this step runs.
-    pub fn label(self) -> &'static str {
+    /// What the window says while this step runs. Call on the Qt thread.
+    pub fn label(self) -> String {
         match self {
-            Step::Closing => "Closing NectarLink",
-            Step::Files => "Copying files",
+            Step::Closing => tr!("Setup", "Closing NectarLink"),
+            Step::Files => tr!("Setup", "Copying files"),
             #[cfg(not(target_os = "linux"))]
-            Step::Firewall => "Allowing through Windows Firewall",
+            Step::Firewall => tr!("Setup", "Allowing through Windows Firewall"),
             #[cfg(target_os = "linux")]
-            Step::Firewall => "Configure Linux firewall rules",
-            Step::Updates => "Setting up updates",
-            Step::Shortcuts => "Adding shortcuts",
-            Step::Cleanup => "Removing files",
+            Step::Firewall => tr!("Setup", "Setting up the firewall"),
+            Step::Updates => tr!("Setup", "Setting up updates"),
+            Step::Shortcuts => tr!("Setup", "Adding shortcuts"),
+            Step::Cleanup => tr!("Setup", "Removing files"),
         }
     }
 

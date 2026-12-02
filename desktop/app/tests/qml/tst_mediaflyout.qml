@@ -64,6 +64,7 @@ Item {
             function init() {
                 MediaList.clear()
                 MediaList.lastCommands = []
+                MediaList.canOpenApp = false
                 MediaList.revision++
                 AppController.mediaFlyoutOpen = true
                 AppController.mediaFlyoutHover = false
@@ -147,6 +148,23 @@ Item {
                 compare(closedSpy.count, 1)
                 compare(closedSpy.signalArguments[0][0], false)
                 compare(AppController.closeFlyoutCalls, 1)
+                compare(AppController.mediaFlyoutOpen, false)
+            }
+
+            function test_open_source_app_sends_command_and_closes_flyout() {
+                MediaList.canOpenApp = true
+                flyout.addTrack("local", "Spotify.exe", "Spotify", "Golden Hour", "JVKE", true)
+                waitForRendering(flyout.contentItem)
+
+                const openBtn = flyout.findByAccessibleName("Open Spotify")[0]
+                verify(openBtn !== undefined, "Open Spotify button present")
+                mouseClick(openBtn)
+
+                compare(MediaList.lastCommands.length, 1)
+                compare(MediaList.lastCommands[0].device, "local")
+                compare(MediaList.lastCommands[0].player, "Spotify.exe")
+                compare(MediaList.lastCommands[0].action, "open_app")
+                compare(closedSpy.count, 1)
                 compare(AppController.mediaFlyoutOpen, false)
             }
         }

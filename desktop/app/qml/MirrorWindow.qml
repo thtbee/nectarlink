@@ -491,13 +491,14 @@ Window {
         layer.effect: ShaderEffect {
             fragmentShader: "qrc:/shaders/darken.frag.qsb"
         }
-        windowAppId: win.info.app && (win.info.pkg || "").length > 0
-            ? "Nectarlink.App." + (win.info.device || "").slice(0, 8) + "." + win.info.pkg
+        windowAppId: win.info.app && (win.info.appKey || win.info.pkg || "").length > 0
+            ? "Nectarlink.App." + (win.info.device || "").slice(0, 8) + "." + (win.info.appKey || win.info.pkg)
             : ""
         // Pinned to the taskbar, it opens this app again (#465).
         windowRelaunch: {
-            if (!win.info.app || (win.info.pkg || "").length === 0) return ""
-            const relaunch = Mirror.relaunch(win.info.device || "", win.info.pkg)
+            const k = win.info.appKey || win.info.pkg || ""
+            if (!win.info.app || k.length === 0) return ""
+            const relaunch = Mirror.relaunch(win.info.device || "", k)
             if (relaunch.length === 0) return ""
             const r = JSON.parse(relaunch)
             r.name = (win.info.title || win.info.pkg).replace(/^@+/, "")

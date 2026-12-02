@@ -1147,6 +1147,12 @@ fn pause_for_call_blocking() {
     }
 }
 
+pub const CAN_OPEN_APP: bool = false;
+
+pub fn open_app(_player: &str, _title: &str) -> bool {
+    false
+}
+
 pub fn resume_after_call() {
     let _ = std::thread::Builder::new().name("call-media-resume".into()).spawn(resume_after_call_blocking);
 }

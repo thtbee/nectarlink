@@ -22,8 +22,8 @@ The **Messages** page on your PC brings together your phone's SMS and MMS text t
 1. Click **Messages** in the left navigation bar on your PC.
 2. The left pane lists your conversations ordered by most recent activity:
    - **SMS and MMS threads** are synced directly from your phone's system telephony database, including group MMS conversations and inline picture attachments.
-   - **Unified Conversations** capture incoming messages from chat apps that use Android's `MessagingStyle` notification format (such as Google Messages RCS, WhatsApp, Telegram, Signal, Discord, and Slack). Each thread badge shows which app it belongs to. NectarLink automatically deduplicates SMS notifications against the system SMS provider so texts never appear twice.
-3. When chat apps are present, chips at the top of the list filter conversations by app. The search box filters threads by contact name, phone number, app, or message text.
+   - **Unified Conversations** capture incoming messages from chat apps that use Android's `MessagingStyle` notification format (such as Google Messages RCS, WhatsApp, Telegram, Signal, Discord, and Slack). Each thread badge shows which app it belongs to. NectarLink automatically deduplicates SMS notifications against the system SMS provider so texts never appear twice. You can hide third-party chat apps from Messages in **Settings › General › Show chat apps in Messages** (keeping SMS, RCS from your phone's SMS app, and all notifications).
+3. When chat apps are present, chips at the top of the list filter conversations by app. The search box filters threads by contact name, phone number, app, or message text. Chinese names match their pinyin too (`zs` or `zhangsan` for 张三).
 
 ### Sending Texts and Replying to Chat Apps
 
@@ -85,6 +85,7 @@ When an SMS or chat message contains a verification code, NectarLink displays a 
 - **Contacts toggle** (`Settings › Devices` on PC, **On** by default): Syncs contact names, phone numbers, and avatars so threads display people's names instead of raw numbers.
 - **Also use the Mac's Contacts** (`Settings › Camera & Audio` on a Mac, see [Calls](calls.md#what-the-options-do)): Adds the Mac's Contacts to the people a new message suggests, and names conversations the phone has no name for.
 - **Mark texts read on the phone** (`Settings › General` on PC, **Off** by default): Marks an SMS conversation read on the phone as well when you read it on the PC, through its messaging app's own **Mark as read** notification button (and, with `Elevated`, in the phone's messages).
+- **Show chat apps in Messages** (`Settings › General` on PC, **On** by default): Includes Unified Conversations from third-party messaging apps alongside SMS in **Messages**. When turned off, SMS and RCS conversations from your phone's SMS app stay in **Messages**, and notifications from chat apps keep arriving as usual.
 - **Copy one-time codes** (`Settings › General` on PC, **Off** by default): Copies verification codes from incoming SMS messages to the PC clipboard automatically.
 - **Delete and mark unread** (right-click a conversation, or **Select**, see [Deleting, Marking Unread, and Selecting](#deleting-marking-unread-and-selecting)): Only on this PC; your phone keeps everything.
 - **Cached messages** (`Settings › Storage & Privacy` on PC and `Settings › Features & Data › Data & storage` on Android): Shows how many chat threads, messages, and MMS attachment bytes are cached locally, with a **Clear** button to wipe the local cache at any time.

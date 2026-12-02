@@ -20,15 +20,16 @@ Item {
 
     readonly property var callLog: { try { return JSON.parse(PhoneCall.callLog) } catch (e) { return [] } }
     readonly property var contacts: { try { return JSON.parse(PhoneCall.contacts) } catch (e) { return [] } }
-    readonly property string query: search.text.trim().toLocaleLowerCase()
+    // Chinese names also match their pinyin (search.rs).
+    readonly property string query: search.text.trim()
 
     readonly property var shownCalls: query.length === 0 ? callLog
-        : callLog.filter(c => ((c.name || "") + " " + c.number).toLocaleLowerCase().indexOf(query) >= 0)
+        : callLog.filter(c => AppController.textMatches(query, (c.name || "") + " " + c.number, c.name || ""))
 
     readonly property var shownContacts: query.length === 0 ? contacts
         : contacts.filter(c => {
             const nums = (c.numbers || []).map(n => n.number + " " + (n.label || "")).join(" ")
-            return (c.name + " " + nums).toLocaleLowerCase().indexOf(query) >= 0
+            return AppController.textMatches(query, c.name + " " + nums, c.name)
         })
 
     // Digits for matching a typed number to a contact.
@@ -271,7 +272,7 @@ Item {
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: search.text.length === 0
+                    visible: Theme.hintShown(search)
                     role: "body"
                     muted: true
                     text: page.tab === "recent" ? qsTr("Search calls") : qsTr("Search contacts")
@@ -656,7 +657,7 @@ Item {
                                 Keys.onEnterPressed: page.placeCall(dialInput.text)
                                 Txt {
                                     anchors.centerIn: parent
-                                    visible: dialInput.text.length === 0
+                                    visible: Theme.hintShown(dialInput)
                                     role: "body"
                                     muted: true
                                     text: qsTr("Enter a number")

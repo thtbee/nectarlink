@@ -35,6 +35,12 @@ class AppDisplay(
     private val codecName: String = "h264",
     /** Wakes the phone; a window on a plain display needs it awake (#152). */
     private val wakePhone: () -> Unit = {},
+    /** Whether this phone's window displays sleep with it, whatever they say ([WindowWake]). */
+    private val sleepsWithPhone: Boolean = false,
+    /** Whether the phone is woken, dark, for app windows now. */
+    private val wokenForWindows: () -> Boolean = { false },
+    /** Counts as use of the phone's own screen while it's woken for windows, every few seconds. */
+    private val keepPhoneActive: () -> Unit = {},
 ) {
     private data class EncodedSurface(
         val codecName: String,
@@ -60,7 +66,7 @@ class AppDisplay(
         private set
 
     /** Streams until [stop] or until [out] fails; starts [pkg] on the display first (or mirrors the main screen when `pkg == "-"`). */
-    fun run(pkg: String, out: OutputStream) {
+    fun run(pkg: String, out: OutputStream, userId: Int = 0) {
         val fullScreen = pkg == "-"
         var curW = width
         var curH = height
@@ -85,7 +91,7 @@ class AppDisplay(
             codecForKeyframes = first.codec
             writeConfig(data, curW, curH, displayId, first.codecName)
             if (!fullScreen) {
-                launch(pkg, displayId)
+                launch(pkg, displayId, userId)
                 watchActivities(displayId)
                 keepActive(displayId)
                 stayInteractive(displayId)
@@ -423,27 +429,30 @@ class AppDisplay(
         }
     }
 
-    private fun launch(pkg: String, display: Int) {
+    private fun launch(pkg: String, display: Int, userId: Int = 0) {
         // By its launcher activity's name: a package-only launcher intent isn't resolved on some
         // phones (Samsung's One UI answers "intent not resolved"), and nothing would open.
-        val target = launcherActivity(pkg)?.let { arrayOf("-n", it) }
+        val target = launcherActivity(pkg, userId)?.let { arrayOf("-n", it) }
+            ?: userId.takeIf { it > 0 }?.let { launcherActivity(pkg, 0)?.let { act -> arrayOf("-n", act) } }
             ?: arrayOf("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg)
-        val command = arrayOf("am", "start", "--display", display.toString(), "--windowingMode", "1") + target +
+        val userArgs = if (userId > 0) arrayOf("--user", userId.toString()) else emptyArray()
+        val command = arrayOf("am", "start") + userArgs +
+            arrayOf("--display", display.toString(), "--windowingMode", "1") + target +
             arrayOf("-f", (FLAG_NEW_TASK or FLAG_MULTIPLE_TASK).toString())
         val process = Runtime.getRuntime().exec(command)
         val said = process.inputStream.bufferedReader().readText() + process.errorStream.bufferedReader().readText()
         process.waitFor()
         if (said.contains("Error", ignoreCase = true) || said.contains("Warning", ignoreCase = true)) {
-            System.err.println("launching $pkg: ${said.trim().lines().joinToString(" | ")}")
+            System.err.println("launching $pkg (user $userId): ${said.trim().lines().joinToString(" | ")}")
         }
         launchError = launchFailure(said)
     }
 
-    /** `pkg/.Activity` for the package's launcher activity, or null. */
-    private fun launcherActivity(pkg: String): String? = runCatching {
+    /** `pkg/.Activity` for the package's launcher activity in [userId], or null. */
+    private fun launcherActivity(pkg: String, userId: Int = 0): String? = runCatching {
         val process = Runtime.getRuntime().exec(
             arrayOf(
-                "cmd", "package", "resolve-activity", "--brief", "--user", "0",
+                "cmd", "package", "resolve-activity", "--brief", "--user", userId.toString(),
                 "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", pkg,
             ),
         )
@@ -463,6 +472,7 @@ class AppDisplay(
         Thread({
             try {
                 while (running && signal()) {
+                    keepPhoneActive()
                     Thread.sleep(KEEP_ACTIVE_MS)
                 }
             } catch (_: InterruptedException) {
@@ -471,6 +481,19 @@ class AppDisplay(
             isDaemon = true
             start()
         }
+    }
+
+    /** Whether [display] is interactive (null: Android can't say); set once it's made. */
+    @Volatile private var displayInteractive: (() -> Boolean?)? = null
+    private val phoneInteractive: (() -> Boolean?)? by lazy { UserActivity.interactive() }
+
+    /**
+     * Whether input sent to this window now would be dropped, its display
+     * asleep ([WindowWake.asleep]). Asked before a touch goes to it.
+     */
+    fun asleepForInput(): Boolean {
+        val phone = if (sleepsWithPhone) phoneInteractive?.invoke() else null
+        return WindowWake.asleep(displayInteractive?.invoke(), phone, sleepsWithPhone)
     }
 
     /**
@@ -483,16 +506,22 @@ class AppDisplay(
      * wakes the phone again (with its own screen kept dark), checked twice a
      * second. A virtual device's display is asked about on its own, so one
      * that stays awake doesn't wake the phone; where Android can't say, only
-     * a plain display's window does.
+     * a plain display's window does. A phone whose window displays sleep with
+     * it but say they don't is woken by input instead ([WindowWake]); this
+     * only sees its power button pressed while it was.
      */
     private fun stayInteractive(display: Int) {
         val interactive = UserActivity.interactiveDisplay(display)
             ?: UserActivity.interactive().takeIf { device == null }
-            ?: return
+        displayInteractive = interactive
+        if (interactive == null && !sleepsWithPhone) return
         Thread({
             try {
                 while (running) {
-                    if (interactive() == false) wakePhone()
+                    val woken = sleepsWithPhone && wokenForWindows()
+                    // The phone is only asked about when its answer can count.
+                    val phone = if (woken) phoneInteractive?.invoke() else null
+                    if (WindowWake.wakeWhileIdle(interactive?.invoke(), phone, sleepsWithPhone, woken)) wakePhone()
                     Thread.sleep(INTERACTIVE_CHECK_MS)
                 }
             } catch (_: InterruptedException) {

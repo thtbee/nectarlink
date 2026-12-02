@@ -414,6 +414,8 @@ pub(crate) async fn enroll(shared: &Shared, session: &Session, uid: u32, user_na
     if !enrolled.is_valid() {
         return Err(Error::Protocol("invalid Linux public key".into()));
     }
+    // A forget still owed to the phone would drop the key it just made.
+    unlock::enrolled(shared, &session.peer, unlock::FORGET_LINUX, &uid.to_string());
     Ok(enrolled.public_key)
 }
 

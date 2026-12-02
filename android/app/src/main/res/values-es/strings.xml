@@ -148,6 +148,7 @@
     <string name="mirror_request_text_sound">Toca para compartirlo. Android pide compartir la pantalla, pero solo se envía el sonido al PC.</string>
     <string name="mirror_sharing">Compartiendo tu pantalla con %1$s</string>
     <string name="mirror_sharing_sound">Compartiendo el sonido de tu teléfono con %1$s</string>
+    <string name="mirror_start_failed">No se pudo empezar a compartir la pantalla. Vuelve a intentarlo.</string>
     <string name="action_stop">Detener</string>
     <plurals name="app_windows_title">
         <item quantity="one">%1$d aplicación está abierta en una ventana de un PC</item>
@@ -735,6 +736,7 @@
     <string name="settings_seed_sage">Salvia</string>
     <string name="settings_seed_black">Negro</string>
     <string name="settings_home_card_color">Color de la tarjeta de Inicio</string>
+    <string name="settings_show_now_playing">Mostrar «Reproduciendo» en Inicio</string>
     <string name="settings_home_card_color_default">Según el tema</string>
     <string name="settings_home_card_color_custom">Color personalizado</string>
     <string name="settings_home_card_color_hex">Color hexadecimal</string>
@@ -1634,6 +1636,9 @@
     <string name="report_peer_offline">%1$s no está conectado, así que solo se incluye lo que compartió al emparejarlo.</string>
     <string name="report_peer_old">%1$s necesita una actualización para añadir sus datos.</string>
     <string name="channel_report_replies">Respuestas a tus informes</string>
+    <string name="channel_pc_battery">Batería del PC</string>
+    <string name="pc_battery_low_title">La batería de %1$s está baja</string>
+    <string name="pc_battery_low_text">Queda %1$d%%. Cárgalo pronto.</string>
     <string name="report_reply_title">Hay una respuesta a tu informe</string>
     <string name="report_closed_title">Tu informe se cerró</string>
     <string name="crash_card_sent">Gracias, el informe de fallo se envió</string>

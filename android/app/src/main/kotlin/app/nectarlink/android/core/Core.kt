@@ -168,7 +168,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val session = WebcamService.session.value
             if (session.active && session.pcId == pc && WebcamService.hasPermission(this.context)) {
                 WebcamService.start(this.context, pc, request.height, request.fps, request.camera)
-                true
             } else {
                 _state.update { it.copy(webcamRequest = request) }
                 WebcamRequests.show(this.context, request, _state.value.nameOf(pc).orEmpty())
@@ -294,6 +293,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private val _timelineRevision = MutableStateFlow(0)
     private val _chatUnsupported = MutableStateFlow<Set<String>>(emptySet())
     @Volatile private var node: NectarlinkNode? = null
+
+    /** The session each PC was last seen connected through ([LinkChanges.sameConnection]). */
+    private val sessionEpochs = java.util.concurrent.ConcurrentHashMap<String, ULong>()
     @Volatile private var screenInteractive: Boolean =
         this.context.getSystemService(android.os.PowerManager::class.java)?.isInteractive != false
     @Volatile private var startJob: Job? = null
@@ -1018,6 +1020,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val previousLink = (event as? Event.LinkChanged)?.let { changed ->
             _state.value.devices.firstOrNull { it.id == changed.id }?.link
         }
+        // And which session it was on, against the one now: a PC whose app restarted
+        // dialed again on the same path, with no Offline between.
+        val (previousSession, session) = (event as? Event.LinkChanged)?.let { changed ->
+            val now = runCatching { node?.sessionEpoch(changed.id) }.getOrNull()
+            val before = if (now != null) sessionEpochs.put(changed.id, now) else sessionEpochs[changed.id]
+            before to now
+        } ?: (null to null)
         if (event.affectsCoreState()) {
             _state.update { it.reduce(event) }
         }
@@ -1121,7 +1130,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 // new connection: the round-trip time changes every few heartbeats on
                 // Wi-Fi, and redoing all this each time cost battery for nothing.
                 val link = event.link
-                if (sameConnection(previousLink, link)) return
+                if (LinkChanges.sameConnection(previousLink, link, previousSession, session)) return
                 // After the state has the new link: learn the network, or count the wait (#397).
                 onDialing {
                     learnNetwork(link)
@@ -1145,10 +1154,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.UpdateHint -> (context.applicationContext as? app.nectarlink.android.NectarlinkApplication)
                 ?.updater?.onHint(event.channel, event.version)
             is Event.DeviceRemoved -> {
+                sessionEpochs.remove(event.id)
                 wakeTimers.remove(event.id)?.cancel()
                 taskTimers.remove(event.id)?.cancel()
                 app.nectarlink.android.notifications.TaskNotifications.cancelRunning(context, event.id)
                 app.nectarlink.android.chat.ChatNotifications.cancel(context, event.id)
+                app.nectarlink.android.notifications.PcBatteryAlerts.forget(context, event.id)
                 _chatUnsupported.update { it - event.id }
                 // Paired again later, it asks again until chosen again.
                 PcAutoStart.set(context, event.id, false)
@@ -1203,6 +1214,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.DiagLogAsked ->
                 app.nectarlink.android.diag.LogRequests.show(context, event.id, _state.value.nameOf(event.id).orEmpty())
             is Event.ReportLogArrived -> _reportLogs.tryEmit(event.id)
+            // A laptop running low is said here, as the PC says it about the phone.
+            is Event.Battery -> {
+                val (peer, name) = peerOf(event.id)
+                if (!peer) app.nectarlink.android.notifications.PcBatteryAlerts.onBattery(context, event.id, name, event.battery)
+            }
             else -> {}
         }
     }
@@ -1343,10 +1359,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             }
         }
     }
-
-    /** Whether [now] is the same connection as [before], with only its round-trip time changed. */
-    private fun sameConnection(before: Link?, now: Link): Boolean =
-        before is Link.Online && now is Link.Online && before.relayed == now.relayed && before.usb == now.usb
 
     private fun retryWaitingRecordings(pcId: String) {
         val activeIds = _state.value.transfers.filterNot { it.isFinished() }.map { it.id }.toSet()
@@ -2002,14 +2014,15 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /**
-     * Hands the core a nonce a PC sent through adb ([app.nectarlink.android.usb.UsbNonce]),
-     * so the USB tunnel it opens next may pair. Nothing to do while the core isn't running:
-     * the PC sends one only to a phone that answered it.
+     * Hands the core a nonce the PC [pc] sent through adb
+     * ([app.nectarlink.android.usb.AdbProbeProvider], which answers only the shell), so the
+     * USB tunnel that PC opens next may pair. Returns this phone's device ID, or null while
+     * the core isn't running: the PC asks only a phone that answered it.
      */
-    fun allowUsbNonce(nonce: String) {
-        runCatching { node?.allowUsbNonce(nonce) }
+    fun allowUsbPairing(pc: String, nonce: String): String? =
+        runCatching { node?.allowUsbPairing(pc, nonce) }
             .onFailure { Log.w(TAG, "couldn't hand the core a USB nonce", it) }
-    }
+            .getOrNull()
 
     /** Lets PCs reach this phone over Bluetooth when nothing else does, or stops it (#313). */
     fun setBluetoothLink(enabled: Boolean) {
@@ -2731,7 +2744,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_APP_VIRTUAL_DISPLAY) &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                     context.packageManager.hasSystemFeature(PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS)) {
-                listOf("mirror.virtual_display")
+                if (Elevated.supportsAppProfiles) {
+                    listOf("mirror.virtual_display", "mirror.app_profiles")
+                } else {
+                    listOf("mirror.virtual_display")
+                }
             } else {
                 emptyList()
             }) +

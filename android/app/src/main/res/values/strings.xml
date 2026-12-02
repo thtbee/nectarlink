@@ -148,6 +148,7 @@
     <string name="mirror_request_text_sound">Tap to share it. Android asks to share your screen; only the sound goes to the PC.</string>
     <string name="mirror_sharing">Sharing your screen with %1$s</string>
     <string name="mirror_sharing_sound">Sharing your phone\'s sound with %1$s</string>
+    <string name="mirror_start_failed">Couldn\'t start screen sharing. Try again.</string>
     <string name="action_stop">Stop</string>
     <plurals name="app_windows_title">
         <item quantity="one">%1$d app is open in a window on a PC</item>
@@ -728,6 +729,7 @@
     <string name="settings_seed_sage">Sage</string>
     <string name="settings_seed_black">Black</string>
     <string name="settings_home_card_color">Home card color</string>
+    <string name="settings_show_now_playing">Show Now playing on Home</string>
     <string name="settings_home_card_color_default">Follow theme</string>
     <string name="settings_home_card_color_custom">Custom color</string>
     <string name="settings_home_card_color_hex">Hex color</string>
@@ -1625,6 +1627,9 @@
     <string name="report_peer_offline">%1$s isn\'t connected, so only what it shared when you paired is included.</string>
     <string name="report_peer_old">%1$s needs an update to add its details.</string>
     <string name="channel_report_replies">Replies to your reports</string>
+    <string name="channel_pc_battery">PC battery</string>
+    <string name="pc_battery_low_title">%1$s\'s battery is low</string>
+    <string name="pc_battery_low_text">%1$d%% left. Charge it soon.</string>
     <string name="report_reply_title">There\'s a reply to your report</string>
     <string name="report_closed_title">Your report was closed</string>
     <string name="crash_card_sent">Thanks, the crash report is sent</string>

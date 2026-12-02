@@ -146,6 +146,7 @@
     <string name="mirror_request_text_sound">Tippe, um ihn zu teilen. Android fragt nach der Bildschirmfreigabe; nur der Ton geht an den PC.</string>
     <string name="mirror_sharing">Bildschirm wird mit %1$s geteilt</string>
     <string name="mirror_sharing_sound">Ton deines Telefons wird mit %1$s geteilt</string>
+    <string name="mirror_start_failed">Die Bildschirmfreigabe konnte nicht gestartet werden. Versuche es erneut.</string>
     <string name="action_stop">Beenden</string>
     <plurals name="app_windows_title">
         <item quantity="one">%1$d App ist in einem Fenster auf einem PC geöffnet</item>
@@ -726,6 +727,7 @@
     <string name="settings_seed_sage">Salbei</string>
     <string name="settings_seed_black">Schwarz</string>
     <string name="settings_home_card_color">Farbe der Startseitenkarte</string>
+    <string name="settings_show_now_playing">„Läuft gerade“ auf der Startseite anzeigen</string>
     <string name="settings_home_card_color_default">Wie App-Design</string>
     <string name="settings_home_card_color_custom">Eigene Farbe</string>
     <string name="settings_home_card_color_hex">Hex-Farbe</string>
@@ -1624,6 +1626,9 @@
     <string name="report_peer_offline">%1$s ist nicht verbunden, daher ist nur enthalten, was beim Koppeln geteilt wurde.</string>
     <string name="report_peer_old">%1$s braucht ein Update, um seine Angaben hinzuzufügen.</string>
     <string name="channel_report_replies">Antworten auf deine Berichte</string>
+    <string name="channel_pc_battery">PC-Akku</string>
+    <string name="pc_battery_low_title">Akku von %1$s ist fast leer</string>
+    <string name="pc_battery_low_text">Noch %1$d%% verbleibend. Bitte bald laden.</string>
     <string name="report_reply_title">Es gibt eine Antwort auf deinen Bericht</string>
     <string name="report_closed_title">Dein Bericht wurde geschlossen</string>
     <string name="crash_card_sent">Danke, der Absturzbericht ist gesendet</string>

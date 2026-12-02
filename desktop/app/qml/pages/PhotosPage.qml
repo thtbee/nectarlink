@@ -1034,8 +1034,15 @@ Item {
         color: Theme.surface
         z: 10
 
-        // Absorb background clicks.
-        TapHandler { onTapped: {} }
+        // Absorb background clicks, hover, and wheel events so they do not
+        // pass through to the album sidebar or photo grid underneath.
+        MouseArea {
+            anchors.fill: parent
+            enabled: viewer.opened
+            acceptedButtons: Qt.AllButtons
+            hoverEnabled: true
+            onWheel: (wheel) => wheel.accepted = true
+        }
 
         // Viewer top bar.
         Item {
@@ -1189,7 +1196,7 @@ Item {
                 // read, from a phone app before 0.1.6, which sends no JPEG of
                 // it, #559): the preview stays, and Open in Photos shows it.
                 property bool fullFailed: false
-                readonly property string fullUrl: page.viewedItem && page.viewedItem.fullUrl ? page.viewedItem.fullUrl : ""
+                readonly property string fullUrl: page.viewedItem && !page.viewedItem.isVideo && page.viewedItem.fullUrl ? page.viewedItem.fullUrl : ""
                 onFullUrlChanged: fullFailed = false
                 source: {
                     if (!page.viewedItem) return ""
@@ -1204,7 +1211,7 @@ Item {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 20
                 anchors.horizontalCenter: parent.horizontalCenter
-                visible: stageImage.fullFailed
+                visible: stageImage.fullFailed && page.viewedItem !== null && !page.viewedItem.isVideo
                 width: Math.min(parent.width - 48, cannotShow.implicitWidth + 28)
                 height: cannotShow.implicitHeight + 16
                 radius: Theme.radiusMd

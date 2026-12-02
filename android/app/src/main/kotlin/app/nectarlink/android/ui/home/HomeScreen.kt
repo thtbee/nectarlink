@@ -76,7 +76,9 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -179,6 +181,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun HomeScreen(
     state: CoreState,
+    showNowPlaying: Boolean,
     /** The crash card, when there's a crash to offer to report. */
     crashCard: (@Composable () -> Unit)? = null,
     onRing: (id: String, on: Boolean) -> Unit,
@@ -758,35 +761,37 @@ fun HomeScreen(
         }
         // Everything that plays, on the PCs and here (#536). A single PC player
         // is already on its PC's card, so this shows for two or more, or the phone's own.
-        item(key = "media_center", contentType = "media_center") {
-            val context = LocalContext.current
-            val core = remember(context) { (context.applicationContext as? NectarlinkApplication)?.core }
-            if (core != null) {
-                val pcPlayers by core.pcMedia.all.collectAsStateWithLifecycle()
-                val phonePlayers by core.phoneMedia.players.collectAsStateWithLifecycle()
-                val entries = remember(pcPlayers, phonePlayers, state.devices) {
-                    mediaEntries(pcPlayers, phonePlayers, state.devices.associate { it.id to it.deckState })
-                }
-                if (entries.size > 1 || entries.any { it is MediaEntry.OnPhone }) {
-                    MediaCenterCard(
-                        entries = entries,
-                        onPcCommand = { pc, player, action, position ->
-                            if (action == app.nectarlink.core.MediaAction.SEEK && position != null) {
-                                core.pcMedia.seek(pc, player, position.toLong())
-                            } else {
-                                core.pcMedia.command(pc, player, action)
-                            }
-                        },
-                        onPhoneCommand = { player, action, position -> core.phoneMedia.control(player, action, position) },
-                        onSetPcAudio = onSetPcAudio,
-                        onPickPcOutput = core::setPcAudioOutput,
-                    )
+        if (showNowPlaying) {
+            item(key = "media_center", contentType = "media_center") {
+                val context = LocalContext.current
+                val core = remember(context) { (context.applicationContext as? NectarlinkApplication)?.core }
+                if (core != null) {
+                    val pcPlayers by core.pcMedia.all.collectAsStateWithLifecycle()
+                    val phonePlayers by core.phoneMedia.players.collectAsStateWithLifecycle()
+                    val entries = remember(pcPlayers, phonePlayers, state.devices) {
+                        mediaEntries(pcPlayers, phonePlayers, state.devices.associate { it.id to it.deckState })
+                    }
+                    if (entries.size > 1 || entries.any { it is MediaEntry.OnPhone }) {
+                        MediaCenterCard(
+                            entries = entries,
+                            onPcCommand = { pc, player, action, position ->
+                                if (action == app.nectarlink.core.MediaAction.SEEK && position != null) {
+                                    core.pcMedia.seek(pc, player, position.toLong())
+                                } else {
+                                    core.pcMedia.command(pc, player, action)
+                                }
+                            },
+                            onPhoneCommand = { player, action, position -> core.phoneMedia.control(player, action, position) },
+                            onSetPcAudio = onSetPcAudio,
+                            onPickPcOutput = core::setPcAudioOutput,
+                        )
+                    }
                 }
             }
         }
-        // The paired devices: PCs first. Two or more swipe from one to the
-        // next instead of stacking down the page (#651).
-        val deviceCards = state.devices.filter { !it.isAndroid } + state.devices.filter { it.isAndroid }
+        // The paired devices: connected first, then PCs. Two or more swipe from
+        // one to the next instead of stacking down the page (#651).
+        val deviceCards = homeDeviceCards(state.devices, state.connectedOrder)
         if (deviceCards.size > 1) {
             item(key = DEVICE_PAGER_KEY, contentType = "device_pager") {
                 DevicePager(devices = deviceCards) { device -> deviceCard(device) }
@@ -4228,7 +4233,7 @@ private val SendArrowIcon: ImageVector by lazy {
     )
 }
 
-private val ChevronDownIcon: ImageVector by lazy {
+internal val ChevronDownIcon: ImageVector by lazy {
     softContinuousVector(
         name = "ChevronDown",
         svgPath = "M6,9L12,15L18,9",
@@ -4324,11 +4329,26 @@ private fun queueKindLabel(kind: FfiQueueKind): Int = when (kind) {
 
 /**
  * Two or more paired devices' cards, side by side: a swipe goes from one to
- * the next, and dots say which is shown (#651).
+ * the next, and dots say which is shown (#651). When the order changes (a
+ * device connects or goes away) the card shown stays in view.
  */
 @Composable
 private fun DevicePager(devices: List<Device>, card: @Composable (Device) -> Unit) {
     val pager = androidx.compose.foundation.pager.rememberPagerState(pageCount = { devices.size })
+    val latest by rememberUpdatedState(devices)
+    var shown by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.currentPage }.collect { shown = latest.getOrNull(it)?.id }
+    }
+    LaunchedEffect(devices) {
+        val page = devices.indexOfFirst { it.id == shown }
+        if (page < 0) {
+            // The one shown was unpaired: the card now in its place is.
+            shown = devices.getOrNull(pager.currentPage)?.id
+        } else if (page != pager.currentPage && !pager.isScrollInProgress) {
+            pager.scrollToPage(page)
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         androidx.compose.foundation.pager.HorizontalPager(
             state = pager,

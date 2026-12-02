@@ -33,15 +33,16 @@ import kotlin.concurrent.thread
  * Any of these after `@display ` goes to that display (an app window's).
  *
  * A connection whose first line (after the token) is
- *   V width height dpi bitrate fps package
+ *   V width height dpi bitrate fps package [codec [userId]]
  * is an app window instead: the helper makes it a display of its own, runs
  * the app there and streams the display's video back on that connection
  * (see [AppDisplay]); a `K` line asks for a keyframe; closing the
  * connection closes the window.
  *
  * A first line of `A` streams the phone's sound instead, `CALL` carries the
- * call in progress both ways, and `CALLCHECK` says whether this phone lets it
- * (see [CallAudio]).
+ * call in progress both ways, `CALLCHECK` says whether this phone lets it
+ * (see [CallAudio]), and `APPS` lists launchable apps in secondary user profiles
+ * (cloned/twin/work users).
  */
 /**
  * Compiles NectarLink ahead of time from its startup profile, as Android does
@@ -63,6 +64,7 @@ object InputServer {
     private const val AUTH_TIMEOUT_MS = 2_000
     internal const val MAX_TOKEN_CHARS = 128
     internal const val MAX_LINE_CHARS = 256 * 1024
+    internal const val MAX_APP_USER = 100_000
     private const val MAX_CLIENTS = 16
     // The installed package, so a build with an applicationIdSuffix (".dev")
     // grants itself and gets the attach broadcast, not the release app.
@@ -86,6 +88,13 @@ object InputServer {
     @Volatile private var wokenForWindows = false
     private var lastWokenForWindows = 0L
     private const val WAKE_SETTLE_MS = 2_000L
+    /** How long input to a window waits for the phone to wake for it. */
+    private const val INPUT_WAKE_WAIT_MS = 500L
+    private const val INPUT_WAKE_POLL_MS = 20L
+    /** When input last waited for a wake that didn't take. */
+    @Volatile private var lastInputWakeMissed = 0L
+    /** Use of the phone's own screen, while it's woken for windows (#528). */
+    private val phoneScreenActivity by lazy { UserActivity.forDisplay(android.view.Display.DEFAULT_DISPLAY) }
     @Volatile private var savedBrightness: Int? = null
 
     /** The only fixed shell commands the app may run through the helper. */
@@ -579,6 +588,10 @@ object InputServer {
             if (first == "A") return streamDeviceAudio(client.getOutputStream(), injector)
             if (first == "CALL") return CallAudio.serve(client)
             if (first == "CALLCHECK") return CallAudio.check(client)
+            if (first == "APPS" || (first != null && first.startsWith("APPS "))) {
+                val ownerId = first.removePrefix("APPS").trim().toIntOrNull()?.takeIf { it in 0..MAX_APP_USER } ?: 0
+                return listSecondaryApps(client.getOutputStream(), ownerId)
+            }
             val writer = java.io.OutputStreamWriter(client.getOutputStream(), Charsets.UTF_8)
             controlOut = writer
             blockedReported = false
@@ -910,6 +923,235 @@ object InputServer {
         }
     }
 
+    internal data class OwnedProfile(val userId: Int, val kind: String)
+
+    @Volatile private var allowedSecondaryApps: Set<Pair<Int, String>> = emptySet()
+
+    private const val FLAG_GUEST = 0x00000004
+    private const val FLAG_MANAGED_PROFILE = 0x00000020
+    private const val FLAG_DISABLED = 0x00000040
+    private const val FLAG_QUIET_MODE = 0x00000080
+    private const val FLAG_PROFILE = 0x00001000
+
+    internal fun parseAppWindowUser(arg: String?): Int? =
+        arg?.toIntOrNull()?.takeIf { it in 0..MAX_APP_USER }
+
+    internal fun isExcludedProfileType(userType: String): Boolean {
+        if (userType.isEmpty()) return false
+        if (userType.startsWith("android.os.usertype.full.")) return true
+        val upper = userType.uppercase(java.util.Locale.ROOT)
+        return upper == "PRIVATE" ||
+            upper.endsWith(".PRIVATE") ||
+            "SECURE_FOLDER" in upper ||
+            "SECUREFOLDER" in upper ||
+            "KNOX" in upper
+    }
+
+    /**
+     * Samsung Knox / Secure Folder containers historically allocate user IDs starting at 150
+     * (keeping AOSP work/clone `10..`, Samsung Dual Messenger `95`, Huawei App Twin `128`,
+     * and Xiaomi/OnePlus `999` untouched). Fail closed even if a build uses generic `MANAGED`
+     * flags/types without a real Samsung capture.
+     */
+    internal fun isExcludedProfileId(userId: Int): Boolean = userId in 150..160
+
+    private val EXCLUDED_PROFILE_NAMES = setOf(
+        "secure folder",
+        "securefolder",
+        "knox",
+        "private space",
+        "安全文件夹",
+        "安全資料夾",
+        "보안 폴더",
+        "sicherer ordner",
+        "dossier sécurisé",
+        "carpeta segura",
+        "pasta segura",
+        "folder aman",
+        "セキュリティフォルダ",
+        "защищённая папка",
+        "защищенная папка",
+    )
+
+    internal fun isExcludedProfileName(name: String): Boolean {
+        val normalized = name.trim().lowercase(java.util.Locale.ROOT)
+        if (normalized.isEmpty()) return false
+        return EXCLUDED_PROFILE_NAMES.any { it in normalized }
+    }
+
+    /**
+     * Evaluates Samsung Secure Folder exclusion fail-closed:
+     * - Always excludes known Secure Folder user IDs ([isExcludedProfileId]).
+     * - On Samsung devices, trusts `SemPersonaManager.isSecureFolderId` when available,
+     *   and fails closed (excludes) for managed/work profiles if reflection fails or returns null
+     *   so an unrecognized One UI build never exposes an open Secure Folder as a work profile.
+     */
+    internal fun shouldExcludeSamsungProfile(
+        userId: Int,
+        kind: String,
+        isSamsungDevice: Boolean,
+        reflectionResult: Boolean?,
+    ): Boolean {
+        if (isExcludedProfileId(userId)) return true
+        if (reflectionResult == true) return true
+        if (isSamsungDevice && reflectionResult == null && kind == "work") return true
+        return false
+    }
+
+    @android.annotation.SuppressLint("PrivateApi")
+    private fun isSamsungSecureFolder(userId: Int, kind: String): Boolean {
+        val isSamsung = android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+        val reflected: Boolean? = if (isSamsung) {
+            runCatching {
+                Class.forName("com.samsung.android.knox.SemPersonaManager")
+                    .getMethod("isSecureFolderId", Int::class.javaPrimitiveType)
+                    .invoke(null, userId) as? Boolean
+            }.getOrNull()
+        } else {
+            false
+        }
+        return shouldExcludeSamsungProfile(userId, kind, isSamsung, reflected)
+    }
+
+    internal fun parseOwnedSecondaryProfiles(dumpsysUserOutput: String, ownerUserId: Int = 0): List<OwnedProfile> {
+        val header = Regex("""UserInfo\{(\d+):([^:]*):([0-9a-fA-F]+)\}""")
+        val parentRegex = Regex("""\bparentId=(-?\d+)\b""")
+        val typeRegex = Regex("""(?:^|\s)Type:\s*([^\s,]+)""")
+        val flagsLineRegex = Regex("""(?:^|\s)Flags:\s*-?\d+\s*\(([^)]*)\)""")
+        val stateRegex = Regex("""(?:^|\s)State:\s*([A-Z0-9_]+)""")
+        val lines = dumpsysUserOutput.lines()
+        val profiles = ArrayList<OwnedProfile>()
+        val seen = HashSet<Int>()
+
+        var i = 0
+        while (i < lines.size) {
+            val line = lines[i]
+            val match = header.find(line)
+            if (match == null) {
+                i++
+                continue
+            }
+            val userId = match.groupValues[1].toIntOrNull()
+            val profileName = match.groupValues[2]
+            val headerFlags = match.groupValues[3].toIntOrNull(16) ?: 0
+            val parentId = parentRegex.find(line)?.groupValues?.get(1)?.toIntOrNull()
+            val headerUnusable = line.contains("<removing>") ||
+                line.contains("<partial>") ||
+                line.contains("<pre-created>")
+            val block = ArrayList<String>()
+            i++
+            while (i < lines.size && header.find(lines[i]) == null) {
+                val sub = lines[i]
+                if (sub.isNotBlank() && !sub.startsWith("    ")) break
+                block += sub
+                i++
+            }
+            if (userId == null || userId == ownerUserId || userId !in 1..MAX_APP_USER || userId in seen) continue
+            if (isExcludedProfileId(userId) || isExcludedProfileName(profileName)) continue
+            if (headerUnusable || parentId != ownerUserId) continue
+            if ((headerFlags and FLAG_PROFILE) == 0) continue
+            if ((headerFlags and (FLAG_GUEST or FLAG_DISABLED or FLAG_QUIET_MODE)) != 0) continue
+
+            val text = block.joinToString("\n")
+            val userType = typeRegex.find(text)?.groupValues?.get(1).orEmpty()
+            if (isExcludedProfileType(userType)) continue
+
+            val flagsNames = flagsLineRegex.find(text)?.groupValues?.get(1).orEmpty()
+            if (Regex("""\b(GUEST|DISABLED|QUIET_MODE|PRIVATE_PROFILE|SECURE_FOLDER|KNOX|KNOX_WORKSPACE)\b""").containsMatchIn(flagsNames)) continue
+
+            val state = stateRegex.find(text)?.groupValues?.get(1)
+            if (state != "RUNNING_UNLOCKED") continue
+
+            val kind = if (userType == "android.os.usertype.profile.MANAGED" ||
+                (headerFlags and FLAG_MANAGED_PROFILE) != 0 ||
+                Regex("""\bMANAGED_PROFILE\b""").containsMatchIn(flagsNames)
+            ) {
+                "work"
+            } else {
+                "clone"
+            }
+            seen += userId
+            profiles += OwnedProfile(userId, kind)
+        }
+        return profiles
+    }
+
+    internal fun parseQueryActivitiesPackages(output: String): List<String> =
+        Regex("""([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+)/[^\s}]+""")
+            .findAll(output)
+            .map { it.groupValues[1] }
+            .distinct()
+            .toList()
+
+    /** Lists `<userId>\t<kind>\t<pkg>\t<label>` lines for launchable apps in owned unlocked secondary profiles. */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun listSecondaryApps(out: java.io.OutputStream, ownerUserId: Int) {
+        val usersText = runCatching {
+            val proc = Runtime.getRuntime().exec(arrayOf("dumpsys", "user"))
+            val text = proc.inputStream.bufferedReader().readText()
+            proc.waitFor()
+            text
+        }.getOrDefault("")
+        val allow = HashSet<Pair<Int, String>>()
+        val writer = java.io.OutputStreamWriter(out, Charsets.UTF_8)
+        for (profile in parseOwnedSecondaryProfiles(usersText, ownerUserId)) {
+            if (isSamsungSecureFolder(profile.userId, profile.kind)) continue
+            val apps = querySecondaryUserAppsViaBinder(profile.userId) ?: querySecondaryUserAppsViaCmd(profile.userId)
+            val seen = HashSet<String>()
+            for ((pkg, label) in apps) {
+                if (pkg == PKG || !PACKAGE.matches(pkg) || !seen.add(pkg)) continue
+                allow += profile.userId to pkg
+                writer.write("${profile.userId}\t${profile.kind}\t$pkg\t$label\n")
+            }
+        }
+        allowedSecondaryApps = allow
+        writer.flush()
+    }
+
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun querySecondaryUserAppsViaBinder(userId: Int): List<Pair<String, String>>? = runCatching {
+        val binder = Class.forName("android.os.ServiceManager")
+            .getMethod("getService", String::class.java)
+            .invoke(null, "package") as? android.os.IBinder ?: return@runCatching null
+        val ipm = Class.forName("android.content.pm.IPackageManager\$Stub")
+            .getMethod("asInterface", android.os.IBinder::class.java)
+            .invoke(null, binder) ?: return@runCatching null
+        val method = ipm.javaClass.methods.firstOrNull {
+            it.name == "queryIntentActivities" && it.parameterTypes.size == 4
+        } ?: return@runCatching null
+        val flags: Any = if (method.parameterTypes[2] == Long::class.javaPrimitiveType) 0L else 0
+        val launcher = android.content.Intent(android.content.Intent.ACTION_MAIN)
+            .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+        val slice = method.invoke(ipm, launcher, null, flags, userId) ?: return@runCatching null
+        val items = slice.javaClass.getMethod("getList").invoke(slice) as? List<*> ?: return@runCatching null
+        val pm = runCatching { ShellContext.get().packageManager }.getOrNull()
+        items.mapNotNull { item ->
+            val info = item as? android.content.pm.ResolveInfo ?: return@mapNotNull null
+            val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+            val label = if (pm != null) {
+                runCatching { info.loadLabel(pm).toString() }.getOrDefault("")
+            } else {
+                ""
+            }
+            val cleanLabel = label.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ').trim().take(100)
+            pkg to cleanLabel
+        }
+    }.getOrNull()?.takeIf { it.isNotEmpty() }
+
+    private fun querySecondaryUserAppsViaCmd(userId: Int): List<Pair<String, String>> = runCatching {
+        val proc = Runtime.getRuntime().exec(
+            arrayOf(
+                "cmd", "package", "query-activities", "--brief",
+                "-a", android.content.Intent.ACTION_MAIN,
+                "-c", android.content.Intent.CATEGORY_LAUNCHER,
+                "--user", userId.toString(),
+            ),
+        )
+        val text = proc.inputStream.bufferedReader().readText()
+        proc.waitFor()
+        parseQueryActivitiesPackages(text).map { it to "" }
+    }.getOrDefault(emptyList())
+
     /** An app window (or full-screen mirror when `pkg == "-"`) on this connection, until it closes. */
     private fun appWindow(client: Socket, request: String, reader: java.io.BufferedReader) {
         val parts = request.split(' ')
@@ -918,8 +1160,23 @@ object InputServer {
         val (width, height, dpi, bitrate, fps) = numbers
         val pkg = parts.getOrNull(6)?.takeIf { it == "-" || PACKAGE.matches(it) } ?: return
         val codec = parts.getOrNull(7)?.takeIf { it in setOf("h264", "h265", "av1") } ?: "h264"
+        val userArg = parts.getOrNull(8)?.takeIf { it.isNotEmpty() }
+        val userId = if (userArg != null) parseAppWindowUser(userArg) ?: return else 0
+        if (pkg == "-" && userId != 0) return
+        if (userId > 0 && (userId to pkg) !in allowedSecondaryApps) return
         if (width !in 16..4096 || height !in 16..4096 || dpi !in 72..1000) return
-        val window = AppDisplay(width, height, dpi, bitrate.coerceIn(500_000, 40_000_000), fps.coerceIn(1, 120), codec, ::wakeForWindow)
+        val window = AppDisplay(
+            width,
+            height,
+            dpi,
+            bitrate.coerceIn(500_000, 40_000_000),
+            fps.coerceIn(1, 120),
+            codec,
+            wakePhone = ::wakeForWindow,
+            sleepsWithPhone = WindowWake.sleepsWithPhone,
+            wokenForWindows = { wokenForWindows },
+            keepPhoneActive = ::keepPhoneActiveForWindows,
+        )
         windows.add(window)
         // Further lines: keyframe or resize requests; the end of them closes the window.
         Thread {
@@ -946,7 +1203,7 @@ object InputServer {
             window.stop()
         }.start()
         try {
-            runCatching { window.run(pkg, client.getOutputStream()) }.onFailure { e ->
+            runCatching { window.run(pkg, client.getOutputStream(), userId) }.onFailure { e ->
                 // Reflection wraps the real failure; report the innermost one, with where it happened.
                 var cause: Throwable = e
                 while (cause.cause != null && cause.cause !== cause) cause = cause.cause!!
@@ -987,6 +1244,41 @@ object InputServer {
                 wokenForWindows = true
                 runCatching { setDisplayPower(false) }
             }
+        }
+    }
+
+    /**
+     * A phone woken, dark, for windows counts its own screen as used, so it
+     * doesn't time out and sleep between taps: its windows would drop the next
+     * touch, and waking it again would take that for its power button.
+     */
+    private fun keepPhoneActiveForWindows() {
+        if (WindowWake.keepPhoneActive(wokenForWindows, displayTurnedOff)) phoneScreenActivity?.invoke()
+    }
+
+    /**
+     * Input for the window on [display], while that window's display is
+     * asleep, wakes the phone first and waits (briefly) for it, so the touch
+     * isn't dropped. This is how a phone whose windows sleep with it is woken
+     * at all ([WindowWake]).
+     */
+    private fun wakeBeforeInput(display: Int) {
+        val window = synchronized(windows) { windows.firstOrNull { it.displayId == display } } ?: return
+        if (!window.asleepForInput()) return
+        wakeForWindow()
+        // A wake that didn't take a moment ago won't now: the input goes on
+        // as it is rather than a wheel's every step waiting in turn.
+        val now = SystemClock.uptimeMillis()
+        if (now - lastInputWakeMissed < WAKE_SETTLE_MS) return
+        System.err.println("input for display $display while it's asleep: woke the phone")
+        val until = now + INPUT_WAKE_WAIT_MS
+        while (window.asleepForInput()) {
+            if (SystemClock.uptimeMillis() >= until) {
+                lastInputWakeMissed = SystemClock.uptimeMillis()
+                System.err.println("display $display still asleep after waking the phone")
+                return
+            }
+            Thread.sleep(INPUT_WAKE_POLL_MS)
         }
     }
 
@@ -1090,6 +1382,11 @@ object InputServer {
         }
 
         private fun send(event: InputEvent) {
+            if (display > 0 && event is MotionEvent &&
+                WindowWake.startsInput(event.actionMasked, event.isFromSource(InputDevice.SOURCE_JOYSTICK))
+            ) {
+                wakeBeforeInput(display)
+            }
             if (display >= 0) setDisplayId?.invoke(event, display)
             // 0: asynchronous; the app doesn't wait for the target app.
             try {

@@ -73,6 +73,8 @@ pub mod qobject {
         #[qproperty(bool, auto_copy_otp)]
         /// Mark a text conversation read on the phone when it's read here.
         #[qproperty(bool, mark_read_on_phone)]
+        /// Show mirrored chat-app conversations (WhatsApp, Telegram, etc.) in Messages (#865).
+        #[qproperty(bool, show_chat_apps_in_messages)]
         /// Pause PC media playback while a phone call is ringing or active.
         #[qproperty(bool, pause_media_on_call)]
         /// Mute this PC while a phone watches its playback (Play on phone).
@@ -81,6 +83,9 @@ pub mod qobject {
         #[qproperty(QString, own_name, cxx_name = "ownName")]
         /// The app's language: "" for the system's, "en", "zh_CN".
         #[qproperty(QString, language)]
+        /// The language the app shows: `language`, or the system's when that's
+        /// "". Set by the app, for QML to follow a language switch.
+        #[qproperty(QString, ui_language, cxx_name = "uiLanguage")]
         /// What Now playing's right-hand time shows: "remaining", "total" or "both" (#658).
         #[qproperty(QString, media_time)]
         /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
@@ -260,6 +265,8 @@ pub mod qobject {
         #[qproperty(bool, hide_from_screen_capture_supported)]
         /// Exclude NectarLink windows, mirrored screens, and popups from screen sharing and screenshots.
         #[qproperty(bool, hide_from_screen_capture)]
+        /// Remove cached photo thumbnails and viewer previews as soon as a phone disconnects.
+        #[qproperty(bool, clear_photo_thumbnails_on_disconnect)]
         type Preferences = super::PreferencesRust;
 
         /// Resets the setup walkthrough to step 0 and opens it again.
@@ -495,10 +502,12 @@ pub struct PreferencesRust {
     suggest_clipboard_actions: bool,
     auto_copy_otp: bool,
     mark_read_on_phone: bool,
+    show_chat_apps_in_messages: bool,
     pause_media_on_call: bool,
     mute_while_watched: bool,
     own_name: QString,
     language: QString,
+    ui_language: QString,
     media_time: QString,
     sync_dnd: bool,
     enter_sends: bool,
@@ -593,6 +602,7 @@ pub struct PreferencesRust {
     window_maximized: bool,
     hide_from_screen_capture_supported: bool,
     hide_from_screen_capture: bool,
+    clear_photo_thumbnails_on_disconnect: bool,
     /// What the user chose (`start_with_windows` shows the default until then).
     start_choice: Option<bool>,
     /// Custom recordings folder if chosen (`None` means default).
@@ -633,10 +643,13 @@ impl cxx_qt::Initialize for qobject::Preferences {
         crate::notifications::set_auto_copy_otp(settings.auto_copy_otp);
         self.as_mut().set_mark_read_on_phone(settings.mark_read_on_phone);
         crate::messages::set_mark_read_on_phone(settings.mark_read_on_phone);
+        self.as_mut().set_show_chat_apps_in_messages(settings.show_chat_apps_in_messages);
+        crate::messages::set_show_chat_apps(settings.show_chat_apps_in_messages);
         self.as_mut().set_pause_media_on_call(settings.pause_media_on_call);
         self.as_mut().set_mute_while_watched(settings.mute_while_watched);
         self.as_mut().set_own_name(QString::from(&settings.own_name));
         self.as_mut().set_language(QString::from(&settings.language));
+        self.as_mut().set_ui_language(QString::from(&crate::i18n::effective(&settings.language)));
         self.as_mut().set_media_time(QString::from(&settings.media_time));
         crate::pc_mirror::set_mute_while_watched(settings.mute_while_watched);
         crate::calls::set_pause_media_on_call(settings.pause_media_on_call);
@@ -749,6 +762,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
             crate::bridge::native::ffi::hide_from_screen_capture_supported(),
         );
         self.as_mut().set_hide_from_screen_capture(settings.hide_from_screen_capture);
+        self.as_mut().set_clear_photo_thumbnails_on_disconnect(settings.clear_photo_thumbnails_on_disconnect);
         crate::win::tray::update_hotkeys(
             &settings.continuity_photo_hotkey,
             &settings.continuity_scan_hotkey,
@@ -841,8 +855,15 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
         self.as_mut()
-            .on_language_changed(|p| {
-                crate::i18n::install(&String::from(&p.language));
+            .on_show_chat_apps_in_messages_changed(|p| {
+                crate::messages::set_show_chat_apps(p.show_chat_apps_in_messages);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_language_changed(|mut p| {
+                let shown = crate::i18n::install(&String::from(&p.language));
+                p.as_mut().set_ui_language(QString::from(&shown));
                 p.save();
             })
             .release();
@@ -1216,6 +1237,17 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_hide_from_screen_capture_changed(|p| {
                 crate::bridge::native::ffi::set_hide_from_screen_capture(p.hide_from_screen_capture);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_clear_photo_thumbnails_on_disconnect_changed(|p| {
+                crate::settings::set_clear_photo_thumbnails_on_disconnect(
+                    p.clear_photo_thumbnails_on_disconnect,
+                );
+                if p.clear_photo_thumbnails_on_disconnect {
+                    crate::photos::clear_offline_devices_cache();
+                }
                 p.save();
             })
             .release();
@@ -1709,6 +1741,7 @@ impl qobject::Preferences {
             suggest_clipboard_actions: p.suggest_clipboard_actions,
             auto_copy_otp: p.auto_copy_otp,
             mark_read_on_phone: p.mark_read_on_phone,
+            show_chat_apps_in_messages: p.show_chat_apps_in_messages,
             pause_media_on_call: p.pause_media_on_call,
             mute_while_watched: p.mute_while_watched,
             own_name: String::from(&p.own_name).trim().to_owned(),
@@ -1821,6 +1854,7 @@ impl qobject::Preferences {
             window_maximized: win_max,
             hide_from_screen_capture: p.hide_from_screen_capture,
             ring_sound: p.ring_sound.clone(),
+            clear_photo_thumbnails_on_disconnect: p.clear_photo_thumbnails_on_disconnect,
         }
     }
 

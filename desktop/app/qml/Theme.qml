@@ -277,6 +277,10 @@ QtObject {
     function pill(height) { return graphite || fluent ? shape.full : height / 2 }
 
     // ---- Type ----
+    // The app is in Chinese, Japanese or Korean, written mostly in characters
+    // that tight tracking crowds. Follows a language switch live; the text
+    // drawing choice (#733) can key off it too.
+    readonly property bool cjk: /^(zh|ja|ko)/.test(Preferences.uiLanguage)
     // Bundled with the app (assets/fonts).
     // Fluent uses Windows' own Segoe UI Variable where it's installed.
     function firstFont(names, fallback) {
@@ -316,6 +320,15 @@ QtObject {
             && (item.focusReason === undefined
                 || item.focusReason === Qt.TabFocusReason
                 || item.focusReason === Qt.BacktabFocusReason)
+    }
+
+    // A text field's grey hint shows only while the field is empty. What an
+    // input method is still composing (pinyin before it's committed, #857)
+    // is in preeditText, not text, so the hint has to check both or it sits
+    // on top of the letters being typed.
+    function hintShown(field) {
+        return field !== null && field !== undefined && field.text.length === 0
+            && (field.preeditText === undefined || field.preeditText.length === 0)
     }
 
     // ---- Motion ----

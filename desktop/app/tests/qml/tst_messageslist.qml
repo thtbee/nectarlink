@@ -192,5 +192,21 @@ Item {
             verify(top >= -1 && top + item.height <= list.height + 1, "and inside the view")
             Messages.focusMessage = ""
         }
+
+        // Searching asks the app, which also finds Chinese names by pinyin and
+        // folds case and width itself: the page passes the query as typed and
+        // the conversation's names apart from the rest.
+        function test_search_goes_through_the_app_matcher() {
+            const field = root.find(page, "threadSearch")
+            verify(field)
+            field.text = "  PERSON 7 "
+            compare(page.shownThreads.length, 1)
+            compare(page.shownThreads[0].title, "Person 7")
+            compare(AppController.lastTextMatch.query, "PERSON 7")
+            verify(AppController.lastTextMatch.names.startsWith("Person "))
+            verify(AppController.lastTextMatch.plain.indexOf("hello ") > 0)
+            field.text = ""
+            compare(page.shownThreads.length, 40)
+        }
     }
 }

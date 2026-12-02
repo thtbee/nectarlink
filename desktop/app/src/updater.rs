@@ -782,7 +782,7 @@ fn task_registered() -> bool {
 /// Blocking. Returns what went wrong, in words for the user. On success the
 /// app is about to quit for the installer.
 pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
-    let update = available().ok_or("There's no update to install.")?;
+    let update = available().ok_or_else(|| tr!("Updater", "There's no update to install."))?;
     let staged = stage(&update, progress).map_err(|e| {
         tracing::warn!(error = %e, "update download failed");
         e.for_user()

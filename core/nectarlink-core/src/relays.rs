@@ -131,6 +131,23 @@ impl RelaySettings {
         self.entries().filter_map(|(config, _, _, enabled)| enabled.then_some(config)).collect()
     }
 
+    /// The enabled relays `full` cut down to the `home` relay, for a phone
+    /// whose every device it keeps connected is on a local path. All of them
+    /// while no home relay is picked or it isn't among them.
+    ///
+    /// iroh opens a fresh QUIC handshake to every relay in the map on each
+    /// network check, every 20 to 26 s, and drops the slowest unfinished:
+    /// their late replies were the "authentication failed" lines (#852). The
+    /// home relay stays, and with it the phone's relay address and its
+    /// sessions' relay paths (iroh reaches a peer's relay whether or not it's
+    /// in the map), so nothing changes for a device away from home.
+    pub(crate) fn probe_scope(full: RelayMap, home: Option<&RelayUrl>) -> RelayMap {
+        match home.and_then(|url| full.get(url)) {
+            Some(home) => RelayMap::from((*home).clone()),
+            None => full,
+        }
+    }
+
     pub(crate) fn edit(&mut self, input: &str, action: RelayEdit) -> Result<(), RelayEditError> {
         let url = parse_address(input)?;
         let preset = presets().into_iter().find(|(config, _, _, _)| same_address(&config.url, &url));
@@ -255,5 +272,24 @@ mod tests {
         assert!(restored.enabled_map(false).is_empty());
         restored.edit("http://192.168.0.2:8080", RelayEdit::Remove).unwrap();
         assert_eq!(restored.enabled_map(true).len(), 3);
+    }
+
+    #[test]
+    fn probe_scope_keeps_only_the_home_relay() {
+        let full = RelaySettings::default().enabled_map(true);
+        let home = prod::default_ap_relay().url;
+
+        let trimmed = RelaySettings::probe_scope(full.clone(), Some(&home));
+        assert_eq!(trimmed.urls::<Vec<_>>(), vec![home.clone()]);
+        assert_eq!(trimmed.get(&home), full.get(&home), "the home relay keeps its QUIC port");
+
+        assert_eq!(RelaySettings::probe_scope(full.clone(), None), full, "no home relay picked yet");
+        let elsewhere: RelayUrl = "https://relay.example.org".parse().unwrap();
+        assert_eq!(
+            RelaySettings::probe_scope(full.clone(), Some(&elsewhere)),
+            full,
+            "a home relay that's no longer enabled"
+        );
+        assert!(RelaySettings::probe_scope(RelayMap::empty(), Some(&home)).is_empty(), "Away mode off");
     }
 }

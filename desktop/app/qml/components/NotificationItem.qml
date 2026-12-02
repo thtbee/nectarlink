@@ -618,7 +618,7 @@ Item {
 
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: input.text.length === 0
+                    visible: Theme.hintShown(input)
                     role: "body"
                     muted: true
                     text: qsTr("Reply to %1").arg(item.title.length > 0 ? item.title : item.appName)

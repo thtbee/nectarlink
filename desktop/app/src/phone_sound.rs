@@ -272,6 +272,7 @@ fn start(device: DeviceId, name: String, quiet: bool) {
             watch: None,
             sound_only: true,
             display: None,
+            app_user: None,
         };
         if let Err(e) = node.mirror_start(device, options).await {
             *remote = None;
@@ -327,12 +328,34 @@ fn stop_remote(session: Session) {
     });
 }
 
-/// The mirror window is about to ask `device` for its screen, which brings
-/// the sound too: the phone shares one or the other, so this one ends first.
+/// Stops playing `device`'s sound here and tells the phone.
 pub fn stop_for_window(device: DeviceId) {
     if let Some(session) = active().filter(|s| s.device == device) {
         stop(session);
     }
+}
+
+/// The mirror window is about to ask `device` for its screen, which brings
+/// the sound too: the phone shares one or the other, so this one ends first.
+/// The returned stop is awaited before the screen is asked for, so the phone
+/// gets the two in order; started side by side, the screen request could
+/// reach the phone while its sound session was still on, and the phone then
+/// asked for screen-capture consent even with Elevated running (#893).
+pub fn stop_before_screen(
+    device: DeviceId,
+) -> Option<impl std::future::Future<Output = ()> + Send + 'static> {
+    let session = active().filter(|s| s.device == device)?;
+    if !clear_current(session, None) {
+        return None;
+    }
+    let node = core_host::node()?;
+    Some(async move {
+        let mut remote = REMOTE.lock().await;
+        if remote.is_some_and(|s| s.request == session.request) {
+            *remote = None;
+            node.mirror_stop(session.device, MIRROR_SCREEN).await;
+        }
+    })
 }
 
 /// The sink for `device`'s sound stream while it plays here without a window.

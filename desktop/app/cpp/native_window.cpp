@@ -375,15 +375,29 @@ private:
             if (hitInteractiveControl(children[i], scenePos))
                 return true;
         }
-        // A Flickable that doesn't flick (the room around the rail and pages,
-        // #607) still takes the left button. It isn't a control: counting it
-        // left nothing in the title bar to drag or resize by (#757).
         if (item != window_->contentItem()
             && item->acceptedMouseButtons() != Qt::NoButton
-            && !(item->inherits("QQuickFlickable") && !item->property("interactive").toBool())) {
+            && !isStillFlickable(item)) {
             return true;
         }
         return false;
+    }
+
+    // A Flickable that doesn't flick (the room around the rail and pages,
+    // #607) still takes the left button, and its content item takes every
+    // button once a pointer handler is declared in it (the room's
+    // WheelHandler lands there). Neither is a control: counting them left
+    // nothing in the title bar to drag or resize by (#757). What's inside
+    // still counts.
+    static bool isStillFlickable(const QQuickItem *item)
+    {
+        const auto still = [](const QQuickItem *flick) {
+            return flick && flick->inherits("QQuickFlickable") && !flick->property("interactive").toBool();
+        };
+        if (still(item))
+            return true;
+        const QQuickItem *parent = item->parentItem();
+        return still(parent) && parent->property("contentItem").value<QQuickItem *>() == item;
     }
 
     NativeWindow *window_ = nullptr;

@@ -108,6 +108,10 @@ If plugging your phone into your PC with a USB cable does not trigger USB auto-p
 
 - If the whole mirror window stays black only while a specific app (such as a banking app, password manager, or DRM video player) is open on your phone, that app sets Android's `FLAG_SECURE` window flag to block screen capture. Switching back to your phone's home screen restores the image immediately.
 
+### "Needs Windows' Media Feature Pack" on Windows N Editions
+
+Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) come without Windows' media components. NectarLink starts and connects without them, but showing the phone's video (mirroring and app windows), sharing the PC's screen, recordings and the phone webcam need them. Add them in **Settings › System › Optional features › View features**: search for **Media Feature Pack**, install it, and restart the PC.
+
 ### No Sound on PC During Screen Mirroring
 
 - Make sure your phone is running **Android 10 or newer** (earlier Android versions do not support internal audio capture).

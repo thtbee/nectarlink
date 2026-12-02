@@ -180,12 +180,24 @@ const val PHONE_SPEAKER_OUTPUT = "nectarlink:phone_speaker"
 private val deviceOrder: Comparator<Device> =
     compareByDescending<Device> { it.online }.thenBy { it.pairedAt }
 
+/**
+ * The connected devices' ids, the one connected longest first: [previous] without those no longer
+ * online in [devices], then the newly online ones in [devices]' order.
+ */
+internal fun nextConnectedOrder(previous: List<String>, devices: List<Device>): List<String> {
+    val online = devices.filter { it.online }.map { it.id }
+    val kept = previous.filter { it in online }
+    return kept + online.filterNot { it in kept }
+}
+
 /** Everything the UI renders, folded from core events. */
 @androidx.compose.runtime.Immutable
 data class CoreState(
     val status: CoreStatus = CoreStatus.Starting,
     /** Paired devices, online first then in pairing order. */
     val devices: List<Device> = emptyList(),
+    /** The connected devices' ids, the one connected longest (as this app saw it) first. */
+    val connectedOrder: List<String> = emptyList(),
     val discovered: List<DiscoveredDevice> = emptyList(),
     val pairing: PairingState = PairingState.Idle,
     /** ID of the device making this phone ring, or null. */
@@ -326,7 +338,7 @@ data class CoreState(
                     controlAllowed = p.id in controlAllowed,
                 )
             }.sortedWith(deviceOrder),
-        )
+        ).withConnectedOrder()
     }
 
     fun withWakeState(id: String, state: WakeState): CoreState =
@@ -361,10 +373,19 @@ data class CoreState(
         }.sortedWith(deviceOrder),
         keyboardFromPc = emptySet(),
         micRequestFrom = null,
-    )
+    ).withConnectedOrder()
+
+    private fun withConnectedOrder(): CoreState {
+        val next = nextConnectedOrder(connectedOrder, devices)
+        return if (next == connectedOrder) this else copy(connectedOrder = next)
+    }
 
     /** Folds one core event into the state. */
-    fun reduce(event: Event): CoreState = when (event) {
+    fun reduce(event: Event): CoreState = reduceEvent(event).let { next ->
+        if (next.devices === devices) next else next.withConnectedOrder()
+    }
+
+    private fun reduceEvent(event: Event): CoreState = when (event) {
         is Event.DeviceAdded -> {
             val device = event.device.toDevice()
             copy(devices = (devices.filterNot { it.id == device.id } + device).sortedWith(deviceOrder))

@@ -264,6 +264,7 @@
     <string name="settings_seed_sage">Sage</string>
     <string name="settings_seed_black">Hitam</string>
     <string name="settings_home_card_color">Warna kartu beranda</string>
+    <string name="settings_show_now_playing">Tampilkan “Sedang diputar” di Beranda</string>
     <string name="settings_home_card_color_default">Ikuti tema</string>
     <string name="settings_home_card_color_custom">Warna kustom</string>
     <string name="settings_home_card_color_hex">Warna hex</string>
@@ -626,6 +627,9 @@
     <string name="channel_updates">Pembaruan</string>
     <string name="channel_report_requests">Permintaan laporan masalah</string>
     <string name="channel_report_replies">Balasan atas laporan Anda</string>
+    <string name="channel_pc_battery">Baterai PC</string>
+    <string name="pc_battery_low_title">Baterai %1$s lemah</string>
+    <string name="pc_battery_low_text">Tersisa %1$d%%. Segera isi daya.</string>
     <string name="channel_device_control">Kendali dari ponsel lain</string>
     <string name="channel_chat">Obrolan</string>
 
@@ -1350,6 +1354,7 @@
     <string name="mirror_request_text_sound">Ketuk untuk membagikannya. Android meminta izin berbagi layar; hanya suara yang dikirim ke PC.</string>
     <string name="mirror_sharing">Berbagi layar dengan %1$s</string>
     <string name="mirror_sharing_sound">Berbagi suara ponsel dengan %1$s</string>
+    <string name="mirror_start_failed">Tidak dapat memulai berbagi layar. Coba lagi.</string>
     <string name="action_stop">Hentikan</string>
     <plurals name="app_windows_title">
         <item quantity="other">%1$d aplikasi terbuka di jendela pada PC</item>

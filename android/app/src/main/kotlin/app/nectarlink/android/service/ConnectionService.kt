@@ -399,7 +399,7 @@ class ConnectionService : LifecycleService() {
         private const val CHANNEL_CONNECTION = "connection"
         private const val CHANNEL_RINGING = "ringing"
         private const val ACTION_STOP_RINGING = "app.nectarlink.action.STOP_RINGING"
-        /** Sent by a PC's adb (the shell holds the DUMP permission both components ask for), see usb.rs. */
+        /** Sent by a PC's adb, see usb.rs. Both components ask for DUMP, which a user can grant any app, so it only wakes. */
         internal const val ACTION_USB_WAKE = "app.nectarlink.action.USB_WAKE"
         private const val USB_IDLE_GRACE_MS = 5_000L
         internal const val ACTION_STOP_SERVICE = "app.nectarlink.action.STOP_SERVICE"

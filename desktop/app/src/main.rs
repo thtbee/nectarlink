@@ -36,6 +36,7 @@ mod i18n;
 mod icons;
 mod input_share;
 mod launch;
+mod link_change;
 mod links;
 mod local_api;
 mod local_contacts;
@@ -67,12 +68,15 @@ mod pointer_in;
 // The arithmetic builds and is tested everywhere; only Windows takes the mouse so far.
 #[cfg_attr(not(windows), allow(dead_code))]
 mod pointer_flow;
+#[cfg(test)]
+mod qml_hints;
 mod qr;
 mod quit_watchdog;
 mod recordings;
 mod remote;
 mod report_requests;
 mod ring_sound;
+mod search;
 mod send_to;
 mod settings;
 mod setup;
@@ -891,15 +895,19 @@ fn main() -> ExitCode {
     // phone storage is unmounted instead of left behind.
     #[cfg(target_os = "linux")]
     win::quit_on_signals(bridge::app::request_quit);
-    // Both take a moment and nothing waits for them: the Jump List is the
-    // shell's, and the window icon is only needed once Qt is up.
-    let jump_list_data_dir = options.data_dir.clone();
-    std::thread::spawn(move || win::jumplist::register(jump_list_data_dir.as_deref()));
+    // Takes a moment and nothing waits for it: the window icon is only
+    // needed once Qt is up.
     let icons = std::thread::spawn(app_icons);
     // Before the core looks for adb: one downloaded for phones on a cable is used too.
     phone_install::init(&data_dir);
-    // The core reads it once, as it starts: off, it never asks phones for USB debugging (#439).
-    settings::set_usb_debugging(settings::Settings::load(&data_dir).usb_debugging);
+    // Before the core starts: USB debugging is read once, and any leftover
+    // photo thumbnails from the last run go while Clear on disconnect is on (#802).
+    let startup_settings = settings::Settings::load(&data_dir);
+    settings::set_usb_debugging(startup_settings.usb_debugging);
+    settings::set_clear_photo_thumbnails_on_disconnect(startup_settings.clear_photo_thumbnails_on_disconnect);
+    if startup_settings.clear_photo_thumbnails_on_disconnect {
+        photos::clear_cache_at(&data_dir);
+    }
     if let Err(e) = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform)) {
         tracing::error!(error = %e, "can't start the core runtime");
         return ExitCode::FAILURE;
@@ -952,6 +960,7 @@ fn main() -> ExitCode {
     clipboard::set_suggest_actions(settings.suggest_clipboard_actions);
     notifications::set_auto_copy_otp(settings.auto_copy_otp);
     messages::set_mark_read_on_phone(settings.mark_read_on_phone);
+    messages::set_show_chat_apps(settings.show_chat_apps_in_messages);
     // Paused pop-ups stay paused after a restart, if the user chose that (#442).
     notifications::set_paused(settings.keep_popups_paused && settings.popups_paused);
     notifications::set_sync_dnd(settings.sync_dnd);
@@ -1065,6 +1074,10 @@ fn main() -> ExitCode {
     }
     // Before any QML loads, so every string is right on the first pass.
     i18n::install(&settings.language);
+    // In the app's language, so after it's installed. It takes a moment and
+    // nothing waits for it: the Jump List is the shell's.
+    let jump_list_data_dir = options.data_dir.clone();
+    std::thread::spawn(move || win::jumplist::register(jump_list_data_dir.as_deref()));
     bridge::native::ffi::keep_running_without_windows();
     // Text falls back to system fonts if these are missing, so it's not fatal.
     let fonts = bridge::native::ffi::load_bundled_fonts();

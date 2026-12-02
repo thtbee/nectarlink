@@ -140,6 +140,7 @@
     <string name="mirror_request_text_sound">Нажмите, чтобы поделиться. Android спросит про показ экрана, но на ПК пойдёт только звук.</string>
     <string name="mirror_sharing">Экран показывается на %1$s</string>
     <string name="mirror_sharing_sound">Звук телефона передаётся на %1$s</string>
+    <string name="mirror_start_failed">Не удалось начать показ экрана. Попробуйте снова.</string>
     <string name="action_stop">Остановить</string>
     <plurals name="app_windows_title">
         <item quantity="one">%1$d приложение открыто в окне на ПК</item>
@@ -704,6 +705,7 @@
     <string name="settings_seed_sage">Шалфей</string>
     <string name="settings_seed_black">Чёрный</string>
     <string name="settings_home_card_color">Цвет карточки на главном экране</string>
+    <string name="settings_show_now_playing">Показывать «Сейчас играет» на главном экране</string>
     <string name="settings_home_card_color_default">Как в теме</string>
     <string name="settings_home_card_color_custom">Свой цвет</string>
     <string name="settings_home_card_color_hex">Цвет в формате HEX</string>
@@ -1496,6 +1498,9 @@
     <string name="report_peer_offline">%1$s не подключён, поэтому в отчёте только то, что он передал при сопряжении.</string>
     <string name="report_peer_old">%1$s нужно обновить, чтобы добавить его данные.</string>
     <string name="channel_report_replies">Ответы на ваши отчёты</string>
+    <string name="channel_pc_battery">Батарея ПК</string>
+    <string name="pc_battery_low_title">У %1$s низкий заряд</string>
+    <string name="pc_battery_low_text">Осталось %1$d%%. Скоро нужно зарядить.</string>
     <string name="report_reply_title">На ваш отчёт ответили</string>
     <string name="report_closed_title">Ваш отчёт закрыт</string>
     <string name="crash_card_sent">Спасибо, отчёт о сбое отправлен</string>

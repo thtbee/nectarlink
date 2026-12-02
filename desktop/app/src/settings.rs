@@ -606,6 +606,18 @@ fn default_phone_sound_volume() -> u8 {
 
 static PHONE_SOUND_VOLUME: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(100);
 
+static CLEAR_PHOTO_THUMBNAILS_ON_DISCONNECT: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// Whether cached photo thumbnails and viewer previews are removed as soon as a phone disconnects (#802).
+pub fn clear_photo_thumbnails_on_disconnect() -> bool {
+    CLEAR_PHOTO_THUMBNAILS_ON_DISCONNECT.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_clear_photo_thumbnails_on_disconnect(on: bool) {
+    CLEAR_PHOTO_THUMBNAILS_ON_DISCONNECT.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// How loud a phone's sound plays here, `0..=100` of what it sends (#577).
 pub fn phone_sound_volume() -> u8 {
     PHONE_SOUND_VOLUME.load(std::sync::atomic::Ordering::Relaxed)
@@ -893,6 +905,11 @@ pub struct Settings {
     /// (needs Elevated on the phone).
     #[serde(alias = "mark_read_on_phone")]
     pub mark_read_on_phone: bool,
+    /// Show mirrored messaging-app conversations (WhatsApp, Telegram, etc.)
+    /// alongside SMS in the Messages tab (#865). Notifications for those apps
+    /// are unaffected when off.
+    #[serde(default = "default_true", alias = "show_chat_apps_in_messages")]
+    pub show_chat_apps_in_messages: bool,
     /// Pause PC media playback while a phone call is ringing or active.
     #[serde(alias = "pause_media_on_call", alias = "auto_pause_media")]
     pub pause_media_on_call: bool,
@@ -1217,6 +1234,9 @@ pub struct Settings {
     /// The sound file this PC rings with when a phone finds it (`None` is the default sound).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ring_sound: Option<PathBuf>,
+    /// Remove cached photo thumbnails and viewer previews as soon as a phone disconnects (#802).
+    #[serde(default, alias = "clear_photo_thumbnails_on_disconnect")]
+    pub clear_photo_thumbnails_on_disconnect: bool,
 }
 
 /// The ask to join Discord comes at most once in this long.
@@ -1275,6 +1295,7 @@ impl Default for Settings {
             suggest_clipboard_actions: true,
             auto_copy_otp: false,
             mark_read_on_phone: false,
+            show_chat_apps_in_messages: true,
             pause_media_on_call: true,
             mute_while_watched: true,
             own_name: String::new(),
@@ -1378,6 +1399,7 @@ impl Default for Settings {
             window_maximized: false,
             hide_from_screen_capture: false,
             ring_sound: None,
+            clear_photo_thumbnails_on_disconnect: false,
         }
     }
 }
@@ -1470,6 +1492,7 @@ impl Settings {
         );
         crate::bridge::native::ffi::set_hide_from_screen_capture(self.hide_from_screen_capture);
         set_ring_sound(self.ring_sound.clone());
+        set_clear_photo_thumbnails_on_disconnect(self.clear_photo_thumbnails_on_disconnect);
     }
 
     /// Loads the settings, falling back to defaults if the file is missing.
@@ -1701,6 +1724,7 @@ mod tests {
             suggest_clipboard_actions: false,
             auto_copy_otp: true,
             mark_read_on_phone: true,
+            show_chat_apps_in_messages: false,
             pause_media_on_call: false,
             mute_while_watched: false,
             own_name: "Study PC".into(),
@@ -1807,6 +1831,7 @@ mod tests {
             window_maximized: true,
             hide_from_screen_capture: true,
             ring_sound: Some(PathBuf::from(r"C:\Sounds\bell.ogg")),
+            clear_photo_thumbnails_on_disconnect: true,
         };
         settings.save(dir.path()).unwrap();
         assert_eq!(Settings::load(dir.path()), settings);
@@ -1821,6 +1846,18 @@ mod tests {
         assert!(!text.contains("ringSound"));
         fs::write(dir.path().join(FILE_NAME), r#"{ "ringSound": "/home/me/bell.ogg" }"#).unwrap();
         assert_eq!(Settings::load(dir.path()).ring_sound, Some(PathBuf::from("/home/me/bell.ogg")));
+    }
+
+    #[test]
+    fn clear_photo_thumbnails_on_disconnect_defaults_to_false_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().clear_photo_thumbnails_on_disconnect);
+        assert!(!Settings::load(dir.path()).clear_photo_thumbnails_on_disconnect);
+
+        let settings = Settings { clear_photo_thumbnails_on_disconnect: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        let loaded = Settings::load(dir.path());
+        assert!(loaded.clear_photo_thumbnails_on_disconnect);
     }
 
     #[test]
@@ -2289,5 +2326,16 @@ mod tests {
         let json = serde_json::to_string(&Settings::default()).unwrap();
         assert!(!json.contains("receivedFolder"), "the default isn't written");
         assert_eq!(serde_json::from_str::<Settings>("{}").unwrap().received_folder, None);
+    }
+
+    #[test]
+    fn show_chat_apps_in_messages_defaults_on_and_roundtrips() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(Settings::load(dir.path()).show_chat_apps_in_messages);
+
+        let custom = Settings { show_chat_apps_in_messages: false, ..Settings::default() };
+        custom.save(dir.path()).unwrap();
+        assert!(!Settings::load(dir.path()).show_chat_apps_in_messages);
     }
 }

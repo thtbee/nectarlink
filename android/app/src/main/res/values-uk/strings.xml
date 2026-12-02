@@ -146,6 +146,7 @@
     <string name="mirror_request_text_sound">Натисніть, щоб поділитися. Android попросить дозволу на показ екрана; на ПК піде лише звук.</string>
     <string name="mirror_sharing">Екран показується на %1$s</string>
     <string name="mirror_sharing_sound">Звук телефона передається на %1$s</string>
+    <string name="mirror_start_failed">Не вдалося почати показ екрана. Спробуйте ще раз.</string>
     <string name="action_stop">Зупинити</string>
     <plurals name="app_windows_title">
         <item quantity="one">%1$d застосунок відкрито у вікні на ПК</item>
@@ -740,6 +741,7 @@
     <string name="settings_seed_sage">Шавлія</string>
     <string name="settings_seed_black">Чорний</string>
     <string name="settings_home_card_color">Колір картки на головній</string>
+    <string name="settings_show_now_playing">Показувати «Зараз грає» на головному екрані</string>
     <string name="settings_home_card_color_default">Як у темі</string>
     <string name="settings_home_card_color_custom">Власний колір</string>
     <string name="settings_home_card_color_hex">Колір у HEX</string>
@@ -1636,6 +1638,9 @@
     <string name="report_peer_offline">%1$s не підключено, тож додано лише те, чим він поділився під час спарювання.</string>
     <string name="report_peer_old">%1$s потребує оновлення, щоб додати свої дані.</string>
     <string name="channel_report_replies">Відповіді на ваші звіти</string>
+    <string name="channel_pc_battery">Батарея ПК</string>
+    <string name="pc_battery_low_title">На %1$s низький заряд</string>
+    <string name="pc_battery_low_text">Залишилося %1$d%%. Скоро зарядіть.</string>
     <string name="report_reply_title">На ваш звіт відповіли</string>
     <string name="report_closed_title">Ваш звіт закрито</string>
     <string name="crash_card_sent">Дякуємо, звіт про збій надіслано</string>

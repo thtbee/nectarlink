@@ -143,6 +143,7 @@
 <string name="mirror_request_text_sound">Chạm để chia sẻ. Android yêu cầu chia sẻ màn hình; chỉ âm thanh được gửi tới PC.</string>
 <string name="mirror_sharing">Đang chia sẻ màn hình với %1$s</string>
 <string name="mirror_sharing_sound">Đang chia sẻ âm thanh của điện thoại với %1$s</string>
+<string name="mirror_start_failed">Không thể bắt đầu chia sẻ màn hình. Hãy thử lại.</string>
 <string name="action_stop">Dừng</string>
 <plurals name="app_windows_title">
         <item quantity="one">%1$d ứng dụng đang mở trong một cửa sổ trên PC</item>
@@ -710,6 +711,7 @@
 <string name="settings_seed_sage">Sage</string>
 <string name="settings_seed_black">Black</string>
     <string name="settings_home_card_color">Màu thẻ màn hình chính</string>
+    <string name="settings_show_now_playing">Hiện “Đang phát” trên Trang chủ</string>
     <string name="settings_home_card_color_default">Theo chủ đề</string>
     <string name="settings_home_card_color_custom">Màu tùy chỉnh</string>
     <string name="settings_home_card_color_hex">Mã màu hex</string>
@@ -1549,6 +1551,9 @@
     <string name="report_peer_offline">%1$s chưa kết nối, nên chỉ có thông tin đã chia sẻ khi ghép nối.</string>
     <string name="report_peer_old">%1$s cần cập nhật để thêm thông tin của nó.</string>
     <string name="channel_report_replies">Phản hồi cho báo cáo của bạn</string>
+    <string name="channel_pc_battery">Pin máy tính</string>
+    <string name="pc_battery_low_title">Pin của %1$s sắp hết</string>
+    <string name="pc_battery_low_text">Còn %1$d%% pin. Hãy sạc sớm.</string>
     <string name="report_reply_title">Có phản hồi cho báo cáo của bạn</string>
     <string name="report_closed_title">Báo cáo của bạn đã được đóng</string>
     <string name="crash_card_sent">Cảm ơn, đã gửi báo cáo sự cố treo</string>

@@ -23,7 +23,7 @@ NectarLink streams your phone's screen to your PC in a dedicated window at up to
 1. On your PC, click **Mirror screen** on the **Home** screen (or press `Ctrl+Alt+Space` and choose **Mirror phone screen**). You can also start mirroring from your phone by tapping **Mirror to PC** on the Android Home screen.
 2. If your phone is at `Standard` or `Assist`, tap the notification on your phone and approve Android's screen-sharing dialog. If your phone is at `Elevated`, the `mirror` window opens immediately on your PC without a prompt on the phone.
 3. Your phone's screen streams at up to 1920 pixels on the long edge and 60 fps by default. NectarLink automatically negotiates the best hardware codec supported by both devices (**AV1**, **H.265/HEVC**, or **H.264/AVC**) and adapts when you rotate your phone between portrait and landscape.
-4. On Android 10 and newer, your phone's media and game audio plays through your PC's speakers automatically during mirroring. Click the speaker icon in the `mirror` window toolbar at any time to mute or unmute the phone's audio on your PC.
+4. On Android 10 and newer, your phone's media and game audio plays through your PC's speakers automatically during mirroring. Click the speaker icon in the `mirror` window toolbar at any time to mute or unmute the phone's audio on your PC. While the phone's own speaker would play it, the phone goes quiet so the sound isn't heard twice; connecting earbuds or a Bluetooth speaker restores the phone's volume. Some audio (apps that opt out of playback capture, navigation voice, the Assistant, and apps targeting Android 9 or older) can't be captured by Android and won't play on the PC.
 
 ### Controlling Your Phone from the Mirror Window
 
@@ -34,6 +34,7 @@ Once `Assist` or `Elevated` is enabled on your phone:
 - **Right-click**: Triggers Android **Back**.
 - **Middle-click**: Triggers Android **Home**.
 - **Keyboard typing and shortcuts**: Type directly into any focused Android field. At `Elevated` (when `/dev/uhid` is permitted by your phone's kernel/SELinux policy), NectarLink registers a virtual gamepad so connected Xbox/XInput controllers work natively inside Android apps and games.
+  In a password box that already has text in it, typing without `Elevated` adds nothing until you select all.
 - **Clipboard and file drop inside the mirror**: Pressing `Ctrl+C` or `Ctrl+V` while the `mirror` window is focused syncs your clipboard, and dragging files from Windows File Explorer onto the `mirror` window sends them straight to `Download/Nectarlink` on your phone.
 - **Stylus / Pen**: Windows Ink pen pressure, tilt, and barrel buttons are forwarded to the phone screen at `Elevated`.
 
@@ -75,7 +76,7 @@ With `Elevated` on Android 11 or newer, you can run individual phone apps in sep
 </p>
 
 1. Click **Apps** in the PC sidebar to see every app on your phone. You can also click **Open an app** on **Home**, or any phone notification in the feed, Notification history, or a Windows notification popup.
-2. **Apps** shows a **Recent** row (apps you opened from the PC and apps that recently posted notifications) above your phone's full app list. Type to search, and press Enter to open the first match. Apps already open on the PC are marked with a dot.
+2. **Apps** shows a **Recent** row (apps you opened from the PC and apps that recently posted notifications) above your phone's full app list. Apps are in name order, Chinese names by their pinyin among the others. Type to search, and press Enter to open the first match. Chinese app names also match their pinyin, in full or by initials (`weixin` or `wx` for 微信). Apps already open on the PC are marked with a dot.
 
 <p align="center">
   <img src="images/apps-page.png" alt="The Apps page on the PC listing the phone's apps" width="760">
@@ -85,6 +86,7 @@ With `Elevated` on Android 11 or newer, you can run individual phone apps in sep
 4. The app runs independently beside whatever is shown on your phone's physical screen, and typing from your PC does not pop up the on-screen soft keyboard on your phone.
 5. Resize the `app window` on your PC and the Android app re-lays out to fill the window's new shape when you let go of the edge; while you hold it, the window shows the app blurred under its icon. Hold `Ctrl` and turn the mouse wheel to make the app draw bigger or smaller (50% to 200%). For an app that doesn't take odd shapes well, turn off **Flex mode** in the window's toolbar: the app restarts at your phone's resolution and the window keeps that shape. Flex mode and zoom are remembered for each app. NectarLink remembers each app's window size and screen position for the next time you open it. You can open multiple `app window` instances side by side in tabs or separate windows.
 6. The phone's sound comes to your PC with its app windows, and the phone itself goes quiet. It's the phone's whole sound, so with several app windows open you hear all of them. The speaker icon in any `app window` toolbar mutes it on the PC, and the sound stops when you close the last `app window`.
+7. **Work and cloned apps**: When both your phone and PC support it, **Apps** also includes launchable apps from your unlocked Work profile and cloned / OEM twin profiles (for example Xiaomi Dual Apps / XSpace, Samsung Dual Messenger, ColorOS, or Honor App Twin). Cloned apps show a badge on the icon, while Work-profile apps keep Android's briefcase badge. Locked profiles, profiles in quiet mode, Private Space, Guests, and other device users are never listed or launchable.
 
 ### Desktop Display Mode (DeX / Desktop Mode)
 

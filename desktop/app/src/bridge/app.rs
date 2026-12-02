@@ -310,6 +310,10 @@ pub mod qobject {
         /// of a device (see docs/architecture/capabilities.md).
         #[qinvokable]
         fn feature_state(self: &AppController, device: &QString, feature: &QString) -> QMap_QString_QVariant;
+        /// Whether a search box's `query` finds an entry: in its `plain` text
+        /// as typed, or in its `names`, Chinese ones also by pinyin (search.rs).
+        #[qinvokable]
+        fn text_matches(self: &AppController, query: &QString, plain: &QString, names: &QString) -> bool;
         /// `[{ name, on }]`: what the user allows this device to do.
         #[qinvokable]
         fn device_toggles(self: &AppController, device: &QString) -> QList_QVariant;
@@ -689,7 +693,7 @@ pub fn install_update_in_background() {
         }
         object.as_mut().set_update_busy(true);
         object.as_mut().set_update_progress(-1.0);
-        object.as_mut().set_update_status(QString::from("Downloading the update…"));
+        object.as_mut().set_update_status(QString::from(&tr!("App", "Downloading the update…")));
         let qt = object.qt_thread();
         std::thread::spawn(move || {
             let progress_qt = qt.clone();
@@ -713,9 +717,10 @@ pub fn install_update_in_background() {
             let _ = qt.queue(move |mut object| match result {
                 Ok(()) => {
                     object.as_mut().set_update_progress(-1.0);
-                    object
-                        .as_mut()
-                        .set_update_status(QString::from("Installing. NectarLink reopens by itself."));
+                    object.as_mut().set_update_status(QString::from(&tr!(
+                        "App",
+                        "Installing. NectarLink reopens by itself."
+                    )));
                 }
                 Err(message) => {
                     object.as_mut().set_update_busy(false);
@@ -1135,7 +1140,9 @@ fn dispatch_jump_task(qt: &CxxQtThread<qobject::AppController>, action: String) 
     // A phone app's shortcut (#370): it opens in an app window, nothing else shows.
     if let Some((device, pkg)) = crate::app_shortcuts::parse_task(&action) {
         let data_dir = &core_host::host().data_dir;
-        let label = crate::mirror::saved_label(data_dir, &device, &pkg).unwrap_or_else(|| pkg.clone());
+        let fallback = nectarlink_core::parse_app_key(&pkg)
+            .map_or_else(|| pkg.clone(), |(raw_pkg, _)| raw_pkg.to_owned());
+        let label = crate::mirror::saved_label(data_dir, &device, &pkg).unwrap_or(fallback);
         crate::mirror::start_app(device, pkg, label);
         return;
     }
@@ -1149,14 +1156,14 @@ fn dispatch_jump_task(qt: &CxxQtThread<qobject::AppController>, action: String) 
             if let Some(device) = selected_device(object.current_device) {
                 crate::clipboard::send_now(device);
             } else {
-                object.toast(QString::from("No paired phone is connected."));
+                object.toast(QString::from(&tr!("App", "No paired phone is connected.")));
             }
         }
         "find-phone" => {
             if let Some(device) = selected_device(object.current_device) {
                 ring_device(device, true);
             } else {
-                object.toast(QString::from("No paired phone is connected."));
+                object.toast(QString::from(&tr!("App", "No paired phone is connected.")));
             }
         }
         "take-photo" => {
@@ -1419,7 +1426,7 @@ fn phone_colors_json(devices: &[crate::state::DeviceView]) -> String {
             "id": "",
             "key": "phone",
             "name": "",
-            "label": "My phone's colors",
+            "label": tr!("App", "My phone's colors"),
             "hasAccent": false,
             "scheme": serde_json::Value::Null,
         }])
@@ -2036,6 +2043,10 @@ impl qobject::AppController {
         }
     }
 
+    pub fn text_matches(&self, query: &QString, plain: &QString, names: &QString) -> bool {
+        crate::search::matches(&String::from(query), &String::from(plain), &String::from(names))
+    }
+
     pub fn feature_state(&self, device: &QString, feature: &QString) -> QMap<QMapPair_QString_QVariant> {
         let feature = String::from(feature);
         let state = super::parse_device(device).and_then(|id| {
@@ -2504,7 +2515,7 @@ impl qobject::AppController {
         if failed {
             show_message(tr!("App", "Some history couldn't be cleared. Try again."));
         } else {
-            self.toast(QString::from("Cleared all local history and caches"));
+            self.toast(QString::from(&tr!("App", "Cleared all local history and caches")));
         }
     }
 
@@ -3613,7 +3624,7 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
                     "kind": "text",
                     "text": t,
                     "imageDataUrl": "",
-                    "deviceName": "This PC",
+                    "deviceName": tr!("App", "This PC"),
                     "localPath": "",
                 }),
                 _ => serde_json::Value::Null,

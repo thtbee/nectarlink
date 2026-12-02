@@ -7,10 +7,10 @@ use std::{
     sync::{Mutex, OnceLock},
 };
 
-use nectarlink_core::{DeviceId, LinkState, NodeEvent};
+use nectarlink_core::{DeviceId, NodeEvent};
 use serde::{Deserialize, Serialize};
 
-use crate::{deck, settings, win};
+use crate::{deck, link_change::LinkChange, settings, win};
 
 /// Supported automation trigger identifiers.
 pub const TRIGGER_PHONE_CONNECTED: &str = "phone_connected";
@@ -115,22 +115,30 @@ fn action_label(action: &str) -> String {
 /// Evaluates all enabled rules in `settings::automation_rules()` matching `trigger`
 /// and runs their configured actions.
 pub fn fire_trigger(trigger: &str) {
+    #[cfg(test)]
+    FIRED.with(|f| f.borrow_mut().push(trigger.to_owned()));
     let rules = settings::automation_rules();
     for rule in matching_rules(&rules, trigger) {
         execute_rule(rule);
     }
 }
 
-/// Hooks into the main `NodeEvent` loop to fire triggers on device link, call,
-/// and battery transitions.
+/// Fires the phone triggers on a real connect or disconnect only. A new
+/// round-trip time is neither, and nor is a move to another path: leaving
+/// home moves the phone to the internet without it disconnecting, and a
+/// "When phone connects: Lock PC" rule mustn't lock the PC then.
+pub fn on_link_change(change: LinkChange) {
+    match change {
+        LinkChange::Connected => fire_trigger(TRIGGER_PHONE_CONNECTED),
+        LinkChange::Disconnected => fire_trigger(TRIGGER_PHONE_DISCONNECTED),
+        LinkChange::RoundTrip | LinkChange::Moved | LinkChange::StillOffline => {}
+    }
+}
+
+/// Hooks into the main `NodeEvent` loop to fire triggers on call and battery
+/// transitions (links come through [`on_link_change`]).
 pub fn on_event(event: &NodeEvent) {
     match event {
-        NodeEvent::LinkChanged { link: LinkState::Online { .. }, .. } => {
-            fire_trigger(TRIGGER_PHONE_CONNECTED);
-        }
-        NodeEvent::LinkChanged { link: LinkState::Offline { .. }, .. } => {
-            fire_trigger(TRIGGER_PHONE_DISCONNECTED);
-        }
         NodeEvent::Call { call, .. } => match call.state.as_str() {
             "ringing" => fire_trigger(TRIGGER_CALL_RINGING),
             "ended" => fire_trigger(TRIGGER_CALL_ENDED),
@@ -154,9 +162,64 @@ pub fn on_event(event: &NodeEvent) {
     }
 }
 
+// The triggers fired on this thread (tests).
+#[cfg(test)]
+thread_local! {
+    static FIRED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::link_change::LinkTracker;
+    use nectarlink_core::{ConnectionPath, LinkState};
+
+    /// The triggers a run of links for one phone fires, as dispatch hands them on.
+    fn fired_by(links: &[(LinkState, Option<u64>)]) -> Vec<String> {
+        FIRED.with(|f| f.borrow_mut().clear());
+        let mut tracker = LinkTracker::default();
+        for (link, session) in links {
+            let change = tracker.observe(DeviceId([7; 32]), link, *session, false);
+            if change != LinkChange::RoundTrip {
+                on_link_change(change);
+            }
+        }
+        FIRED.with(|f| f.borrow().clone())
+    }
+
+    fn lan(rtt_ms: u32) -> LinkState {
+        LinkState::Online { path: ConnectionPath::Lan, rtt_ms }
+    }
+
+    #[test]
+    fn round_trip_jitter_fires_nothing_after_the_connect() {
+        // What the core sends on heartbeats whose round trip moved 5 ms or more.
+        let links = [10, 40, 12, 30].map(|rtt| (lan(rtt), Some(1)));
+        assert_eq!(fired_by(&links), [TRIGGER_PHONE_CONNECTED]);
+    }
+
+    #[test]
+    fn a_reconnect_fires_once_each_way() {
+        let offline = LinkState::Offline { last_seen: Some(1) };
+        let links = [(lan(10), Some(1)), (offline, None), (lan(10), Some(2)), (lan(30), Some(2))];
+        assert_eq!(
+            fired_by(&links),
+            [TRIGGER_PHONE_CONNECTED, TRIGGER_PHONE_DISCONNECTED, TRIGGER_PHONE_CONNECTED]
+        );
+    }
+
+    #[test]
+    fn a_replaced_session_fires_connected() {
+        let links = [(lan(10), Some(1)), (lan(16), Some(2))];
+        assert_eq!(fired_by(&links), [TRIGGER_PHONE_CONNECTED, TRIGGER_PHONE_CONNECTED]);
+    }
+
+    #[test]
+    fn a_path_change_fires_nothing() {
+        let relay = LinkState::Online { path: ConnectionPath::Relay, rtt_ms: 90 };
+        let links = [(lan(10), Some(1)), (relay, Some(1)), (lan(10), Some(1))];
+        assert_eq!(fired_by(&links), [TRIGGER_PHONE_CONNECTED]);
+    }
 
     #[test]
     fn matching_rules_filters_by_trigger_and_enabled_flag() {

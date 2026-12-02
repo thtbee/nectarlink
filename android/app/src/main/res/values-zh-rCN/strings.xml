@@ -140,6 +140,7 @@
     <string name="mirror_request_text_sound">点按即可共享。Android 会请求共享屏幕；只有声音会发送到电脑。</string>
     <string name="mirror_sharing">正在与 %1$s 共享屏幕</string>
     <string name="mirror_sharing_sound">正在与 %1$s 共享手机声音</string>
+    <string name="mirror_start_failed">无法开始屏幕共享。请重试。</string>
     <string name="action_stop">停止</string>
     <plurals name="app_windows_title">
         <item quantity="one">有 %1$d 个应用在电脑上的窗口中打开</item>
@@ -689,6 +690,7 @@
     <string name="settings_seed_sage">鼠尾草</string>
     <string name="settings_seed_black">黑色</string>
     <string name="settings_home_card_color">首页卡片颜色</string>
+    <string name="settings_show_now_playing">在首页显示“正在播放”</string>
     <string name="settings_home_card_color_default">跟随主题</string>
     <string name="settings_home_card_color_custom">自定义颜色</string>
     <string name="settings_home_card_color_hex">十六进制颜色</string>
@@ -1482,6 +1484,9 @@
     <string name="report_peer_offline">%1$s 未连接，因此只包含配对时它分享的信息。</string>
     <string name="report_peer_old">%1$s 需要更新才能添加它的信息。</string>
     <string name="channel_report_replies">你的报告收到的回复</string>
+    <string name="channel_pc_battery">电脑电量</string>
+    <string name="pc_battery_low_title">%1$s 的电量不足</string>
+    <string name="pc_battery_low_text">剩余 %1$d%%，请尽快充电。</string>
     <string name="report_reply_title">你的报告有新回复</string>
     <string name="report_closed_title">你的报告已关闭</string>
     <string name="crash_card_sent">谢谢，崩溃报告已发送</string>

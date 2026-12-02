@@ -251,6 +251,9 @@ impl VirtualCameraHandle {
     /// Creates and starts the `"NectarLink Webcam"` session-lifetime virtual camera.
     /// Succeeds when `nectarlink_vcam.dll` is registered in `HKLM`.
     pub fn start() -> Result<Self, String> {
+        if !super::h264::media_foundation_available() {
+            return Err(super::h264::MF_MISSING.to_owned());
+        }
         let create =
             create_virtual_camera().ok_or_else(|| "the virtual camera needs Windows 11".to_owned())?;
         unsafe {

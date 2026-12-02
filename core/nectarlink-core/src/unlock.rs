@@ -18,7 +18,7 @@ use std::{
 };
 
 use nectarlink_protocol::{
-    DeviceId, Envelope, ErrorCode,
+    DeviceId, Envelope, ErrorCode, ProtocolError,
     messages::{UnlockEnroll, UnlockForget, UnlockRelease, UnlockRequest, UnlockWrapped, types, unlock},
 };
 use ring::{
@@ -48,6 +48,15 @@ pub const FAILURE_WINDOW: Duration = Duration::from_secs(15 * 60);
 pub const LOCKOUT: Duration = Duration::from_secs(15 * 60);
 /// Separates this use of the key from any other.
 const DOMAIN: &[u8] = b"nectarlink-unlock-v1\0";
+/// A pending forget of Windows unlock keys (`unlock.forget`).
+pub const FORGET_UNLOCK: &str = crate::store::FORGET_UNLOCK;
+/// A pending forget of Linux unlock keys (`unlock.linux.v1.forget`).
+pub const FORGET_LINUX: &str = crate::store::FORGET_LINUX;
+/// What a phone answers when unlocking is off for the PC. Phones before 0.1.7
+/// sent it with `DENIED`, also when the connection wasn't local.
+const OFF: &str = "unlocking is off";
+/// What a phone before 0.1.7 answered with `DENIED` after too many unconfirmed prompts.
+const RESTING: &str = "too many tries";
 
 /// Secret bytes (`K`, or the password): overwritten when dropped, never printed.
 pub struct Secret(Vec<u8>);
@@ -310,6 +319,17 @@ fn allowed(shared: &Shared, session: &Session) -> bool {
     shared.toggle_on(&session.peer, TOGGLE) && on_local_network(shared, session)
 }
 
+/// Phone side: the answer to an unlock request while it isn't [`allowed`]: off
+/// for this PC, or not on its network. Neither is the owner's no, so neither is
+/// `DENIED`, which the PC counts toward its lockout.
+fn not_allowed(shared: &Shared, session: &Session) -> Envelope {
+    if on_local_network(shared, session) || !shared.toggle_on(&session.peer, TOGGLE) {
+        Envelope::error(ErrorCode::Unsupported, OFF)
+    } else {
+        Envelope::error(ErrorCode::Other(unlock::ERR_AWAY.into()), "not on this network")
+    }
+}
+
 /// Whether `session` runs over the USB cable or a direct path to an address on this
 /// network (`Shared::is_unlock_local_ip`). Never a relay, a tailnet or an internet
 /// address, even with away mode on, and not while no path is selected.
@@ -347,6 +367,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 } else if !on_local_network(shared, session) {
                     Envelope::error(ErrorCode::Denied, "not on this network")
                 } else {
+                    let user = enroll.user.clone();
                     let ask = Ask {
                         pc_name: shown_name(&shared.peer_name(&session.peer)),
                         user_name: enroll.user_name,
@@ -363,6 +384,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                         Ok(Ok(Ok(wrapped)))
                             if !wrapped.is_empty() && wrapped.len() <= unlock::MAX_WRAPPED =>
                         {
+                            // A forget this phone still owes the PC would drop the new key.
+                            enrolled(shared, &session.peer, FORGET_UNLOCK, &user);
                             Envelope::new(types::UNLOCK_WRAPPED, &UnlockWrapped { wrapped })?
                         }
                         Ok(Ok(Err(refusal))) => refusal.reply(),
@@ -380,10 +403,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     .get(&session.peer)
                     .is_some_and(|p| p.locked_out(now).is_some());
                 if !allowed(shared, session) {
-                    Envelope::error(ErrorCode::Denied, "unlocking is off")
+                    not_allowed(shared, session)
                 } else if prompts_locked {
                     // Too many prompts from this PC went unconfirmed: don't ask again for now.
-                    Envelope::error(ErrorCode::Denied, "too many tries")
+                    Envelope::error(ErrorCode::Other(unlock::ERR_RESTING.into()), RESTING)
                 } else {
                     // The phone names the PC as it knows it, not as the PC says.
                     let ask = Ask {
@@ -402,9 +425,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     match key {
                         // Turned off, or off the network, while the owner was asked: the key
                         // stays here.
-                        Ok(Ok(Ok(_))) if !allowed(shared, session) => {
-                            Envelope::error(ErrorCode::Denied, "unlocking is off")
-                        }
+                        Ok(Ok(Ok(_))) if !allowed(shared, session) => not_allowed(shared, session),
                         Ok(Ok(Ok(key))) if key.len() == unlock::KEY_LEN => {
                             counted.succeeded();
                             let key = Secret::new(key);
@@ -505,6 +526,8 @@ pub(crate) async fn enroll(
     if !wrapped.is_valid() {
         return Err(Error::Protocol("invalid unlock.wrapped".into()));
     }
+    // Before saving: a forget still owed to the phone would drop the key it just made.
+    enrolled(shared, &session.peer, FORGET_UNLOCK, user);
     let sealed = seal(password, &key, &binding(shared.id, session.peer, user))
         .map_err(|e| Error::Internal(e.to_string()))?;
     shared.store.save_unlock(
@@ -544,12 +567,14 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
         wrapped: entry.wrapped.clone(),
     };
     let reply = session.request(Envelope::new(types::UNLOCK_REQUEST, &request)?, REQUEST_TTL).await;
-    let release: UnlockRelease = match reply.and_then(|r| Ok(r.expect_body(types::UNLOCK_RELEASE)?)) {
+    let release = reply.and_then(|r| r.expect_body::<UnlockRelease>(types::UNLOCK_RELEASE).map_err(refusal));
+    let release = match release {
         Ok(release) => release,
         Err(e) => {
             // The request is used up; a key that's gone means enrolling again. A
             // declined or unanswered prompt counts toward the lockout, so the lock
-            // screen can't keep asking the phone's owner.
+            // screen can't keep asking the phone's owner. A phone with unlocking
+            // off, away or resting said nothing about the owner: not counted.
             let now = Instant::now();
             let mut requests = lock(&shared.unlock_requests);
             let _ = requests.answer(&id, session.peer, now);
@@ -566,9 +591,19 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
         .store
         .unlock_entry(&session.peer, user)?
         .is_some_and(|now| now.enrolled_at == entry.enrolled_at && now.wrapped == entry.wrapped);
-    if !still_enrolled || !allowed(shared, session) {
+    // Not counted, and not a decline either: say what changed.
+    let changed = if !still_enrolled {
+        Some(Error::NotFound)
+    } else if !shared.toggle_on(&session.peer, TOGGLE) {
+        Some(Error::Unsupported)
+    } else if !on_local_network(shared, session) {
+        Some(Error::Offline)
+    } else {
+        None
+    };
+    if let Some(changed) = changed {
         let _ = lock(&shared.unlock_requests).answer(&id, session.peer, Instant::now());
-        return Err(Error::Denied);
+        return Err(changed);
     }
     let now = Instant::now();
     let mut requests = lock(&shared.unlock_requests);
@@ -589,15 +624,109 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
     }
 }
 
-/// PC side: forgets `user` (or everyone) for `phone`, and tells the phone to
-/// drop its keys if it's connected.
-pub(crate) async fn forget(shared: &Arc<Shared>, phone: &DeviceId, user: Option<&str>) -> Result<()> {
-    shared.store.remove_unlock(phone, user)?;
-    if let Some(session) = shared.session(phone) {
-        let forget = UnlockForget { user: user.map(str::to_owned) };
-        let _ = session.send(Envelope::new(types::UNLOCK_FORGET, &forget)?).await;
+/// What a phone's error answer to `unlock.request` means here. Only the owner's
+/// no stays [`Error::Denied`], which counts toward the lockout; unlocking off
+/// on the phone and the phone resting are [`Error::Unsupported`], and a phone
+/// that doesn't see the connection as local is [`Error::Offline`]. Then the PC
+/// goes on to its other phones.
+fn refusal(error: ProtocolError) -> Error {
+    if let ProtocolError::Remote { code, msg } = &error {
+        match code {
+            // Phones before 0.1.7 said these with DENIED. The texts are frozen in
+            // those releases; drop this once they're gone.
+            ErrorCode::Denied if msg == OFF || msg == RESTING => return Error::Unsupported,
+            ErrorCode::Other(code) if code == unlock::ERR_AWAY => return Error::Offline,
+            ErrorCode::Other(code) if code == unlock::ERR_RESTING => return Error::Unsupported,
+            _ => {}
+        }
     }
+    error.into()
+}
+
+/// Forgets `user` (or everyone) for `peer`: on a PC its sealed passwords, and
+/// either side tells the other to drop its part, now if connected, else at the
+/// next connection.
+pub(crate) async fn forget(shared: &Arc<Shared>, peer: &DeviceId, user: Option<&str>) -> Result<()> {
+    record_forget(shared, peer, FORGET_UNLOCK, user)?;
+    let _ = deliver_now(shared, peer).await;
     Ok(())
+}
+
+/// The part of a forget that happens at once: a PC's sealed passwords go, and
+/// what the other side must be told is noted before anything is sent, so
+/// quitting, a lost send or turning unlocking straight back on can't drop or
+/// reorder it.
+pub(crate) fn record_forget(shared: &Shared, peer: &DeviceId, kind: &str, user: Option<&str>) -> Result<()> {
+    if kind == FORGET_UNLOCK {
+        shared.store.remove_unlock(peer, user)?;
+    }
+    shared.store.add_unlock_forget_pending(peer, kind, user)
+}
+
+/// Tells `peer` what it's owed if it's connected. Ok when it isn't.
+pub(crate) async fn deliver_now(shared: &Arc<Shared>, peer: &DeviceId) -> Result<()> {
+    match shared.session(peer) {
+        Some(session) => send_owed_forgets(shared.clone(), session).await,
+        None => Ok(()),
+    }
+}
+
+async fn send_forget(session: &Session, user: Option<&str>) -> Result<()> {
+    let forget = UnlockForget { user: user.map(str::to_owned) };
+    // A send that fails leaves it owed: the connection is going.
+    session.send(Envelope::new(types::UNLOCK_FORGET, &forget)?).await.map_err(|_| Error::Offline)
+}
+
+/// `user` just enrolled with `peer`: a forget still owed for that user, or for
+/// everyone, is older than the new key and would drop it, so it goes.
+pub(crate) fn enrolled(shared: &Shared, peer: &DeviceId, kind: &str, user: &str) {
+    if let Err(error) = shared.store.clear_unlock_forget_pending_for(peer, kind, user) {
+        tracing::warn!(peer = %peer.short(), %error, "couldn't drop an owed unlock forget");
+    }
+}
+
+/// Whether a forget that failed with `error` is worth sending again later: the
+/// other side didn't get it, rather than refused it.
+pub(crate) fn retry_later(error: &Error) -> bool {
+    matches!(error, Error::Offline | Error::Network(_) | Error::Timeout)
+}
+
+/// Sends `session`'s peer the forgets it's owed, at a new connection or right
+/// after one is noted. Each stays noted until it's delivered, or refused for
+/// good, and only then is removed, by its id: one noted again meanwhile stays,
+/// and one dropped meanwhile (that user enrolled again, or unlocking turned
+/// back on) isn't sent. One that doesn't get through stays for the next
+/// connection. Returns the first error.
+///
+/// At a new connection the peer is already online, so a lock-screen request
+/// can come first; a phone with unlocking off answers it `UNSUPPORTED`, which
+/// the PC doesn't count.
+pub(crate) async fn send_owed_forgets(shared: Arc<Shared>, session: Arc<Session>) -> Result<()> {
+    let mut first = Ok(());
+    for owed in shared.store.unlock_forget_pending(&session.peer)? {
+        if !shared.store.unlock_forget_pending_has(owed.id)? {
+            continue;
+        }
+        let sent = match owed.kind.as_str() {
+            FORGET_UNLOCK => send_forget(&session, owed.user.as_deref()).await,
+            FORGET_LINUX => match owed.user.as_deref().map(str::parse::<u32>) {
+                None => crate::linux_unlock::forget(&session, None).await,
+                Some(Ok(uid)) => crate::linux_unlock::forget(&session, Some(uid)).await,
+                Some(Err(_)) => Err(Error::Protocol("invalid Linux account".into())),
+            },
+            other => Err(Error::Protocol(format!("unknown unlock forget {other}"))),
+        };
+        if let Err(error) = &sent
+            && retry_later(error)
+        {
+            return first.and(sent);
+        }
+        shared.store.remove_unlock_forget_pending(owed.id)?;
+        if first.is_ok() {
+            first = sent;
+        }
+    }
+    first
 }
 
 fn refused(refused: Refused) -> Error {
@@ -694,6 +823,63 @@ mod tests {
         );
 
         assert_eq!(requests.answer(&[0; 16], phone, now).unwrap_err(), Refused::Unknown);
+    }
+
+    fn remote(code: ErrorCode, msg: &str) -> ProtocolError {
+        ProtocolError::Remote { code, msg: msg.into() }
+    }
+
+    #[test]
+    fn only_the_owners_no_counts_as_a_decline() {
+        let counted = |e: &Error| matches!(e, Error::Denied | Error::Timeout);
+        let declined = refusal(remote(ErrorCode::Denied, "declined"));
+        assert!(matches!(declined, Error::Denied) && counted(&declined));
+        // A busy phone, as before.
+        assert!(matches!(refusal(remote(ErrorCode::Busy, "busy")), Error::Denied));
+
+        let off = refusal(remote(ErrorCode::Unsupported, OFF));
+        assert!(matches!(off, Error::Unsupported) && !counted(&off));
+        let away = refusal(remote(ErrorCode::Other(unlock::ERR_AWAY.into()), "not on this network"));
+        assert!(matches!(away, Error::Offline) && !counted(&away));
+        let resting = refusal(remote(ErrorCode::Other(unlock::ERR_RESTING.into()), RESTING));
+        assert!(matches!(resting, Error::Unsupported) && !counted(&resting));
+        assert!(matches!(refusal(remote(ErrorCode::NotFound, "key gone")), Error::NotFound));
+
+        // An unknown code isn't counted.
+        let unknown = refusal(remote(ErrorCode::Other("UNLOCK_SOMETHING_NEW".into()), "?"));
+        assert!(matches!(unknown, Error::Protocol(_)) && !counted(&unknown));
+    }
+
+    #[test]
+    fn a_0_1_6_phone_off_or_away_and_resting_isnt_counted() {
+        // 0.1.6 phones sent these exact texts with DENIED; "unlocking is off"
+        // there also meant "not on this network". Either way it's not a no.
+        assert_eq!(OFF, "unlocking is off");
+        assert_eq!(RESTING, "too many tries");
+        assert!(matches!(refusal(remote(ErrorCode::Denied, "unlocking is off")), Error::Unsupported));
+        assert!(matches!(refusal(remote(ErrorCode::Denied, "too many tries")), Error::Unsupported));
+        // Only exactly those.
+        assert!(matches!(refusal(remote(ErrorCode::Denied, "unlocking is off ")), Error::Denied));
+        assert!(matches!(refusal(remote(ErrorCode::Denied, "Too many tries")), Error::Denied));
+    }
+
+    #[test]
+    fn the_new_codes_keep_their_wire_names() {
+        assert_eq!(unlock::ERR_AWAY.parse::<ErrorCode>().unwrap(), ErrorCode::Other("UNLOCK_AWAY".into()));
+        assert_eq!(
+            unlock::ERR_RESTING.parse::<ErrorCode>().unwrap(),
+            ErrorCode::Other("UNLOCK_RESTING".into())
+        );
+    }
+
+    #[test]
+    fn a_forget_that_wasnt_delivered_is_kept_only_when_it_didnt_arrive() {
+        assert!(retry_later(&Error::Offline));
+        assert!(retry_later(&Error::Timeout));
+        assert!(retry_later(&Error::Network("reset".into())));
+        assert!(!retry_later(&Error::Denied));
+        assert!(!retry_later(&Error::Unsupported));
+        assert!(!retry_later(&Error::Protocol("bad".into())));
     }
 
     #[test]

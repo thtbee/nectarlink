@@ -792,6 +792,26 @@
         <source>your phone</source>
         <translation>你的手机</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="10"/>
+        <source>Cleared all local history and caches</source>
+        <translation>已清除所有本地历史记录和缓存</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="18"/>
+        <source>Installing. NectarLink reopens by itself.</source>
+        <translation>正在安装。NectarLink 会自动重新打开。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="26"/>
+        <source>No paired phone is connected.</source>
+        <translation>没有已配对的手机处于连接状态。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="45"/>
+        <source>This PC</source>
+        <translation>本机</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -983,6 +1003,31 @@
         <source>Uninstall</source>
         <translation>卸载</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="331"/>
+        <source>%1 (Work)</source>
+        <translation>%1（工作）</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="332"/>
+        <source>%1 (Clone)</source>
+        <translation>%1（分身）</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="337"/>
+        <source>%1 (Work), open</source>
+        <translation>%1（工作），已打开</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="338"/>
+        <source>%1 (Clone), open</source>
+        <translation>%1（分身），已打开</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="395"/>
+        <source>Clone</source>
+        <translation>分身</translation>
+    </message>
 </context>
 <context>
     <name>AppsSheet</name>
@@ -1026,6 +1071,21 @@
         <location filename="../qml/components/AppsSheet.qml" line="224"/>
         <source>All apps</source>
         <translation>全部应用</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AppsSheet.qml" line="162"/>
+        <source>%1 (Work)</source>
+        <translation>%1（工作）</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AppsSheet.qml" line="163"/>
+        <source>%1 (Clone)</source>
+        <translation>%1（分身）</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AppsSheet.qml" line="216"/>
+        <source>Clone</source>
+        <translation>分身</translation>
     </message>
 </context>
 <context>
@@ -1278,6 +1338,26 @@
         <location filename="rust_strings.h" line="80"/>
         <source>Unmute</source>
         <translation>取消静音</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="69"/>
+        <source>Calls are turned off for this phone.</source>
+        <translation>此手机的通话功能已关闭。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="83"/>
+        <source>The phone couldn&apos;t place that call.</source>
+        <translation>手机无法拨打该电话。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="84"/>
+        <source>The phone doesn&apos;t place calls for this PC. Allow it in the NectarLink app on the phone.</source>
+        <translation>手机不允许此电脑拨打电话。请在手机上的 NectarLink 应用中允许。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="85"/>
+        <source>The phone isn&apos;t connected.</source>
+        <translation>手机未连接。</translation>
     </message>
 </context>
 <context>
@@ -2377,9 +2457,319 @@
         <translation>已在 %1 上就绪网络唤醒（手机可以唤醒此电脑）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="174"/>
-        <source>Wake-on-LAN on %1 is %2. Check Settings.</source>
-        <translation>%1 上的网络唤醒状态为 %2。请检查设置。</translation>
+        <location filename="rust_strings.h" line="91"/>
+        <source>%1 · Clone</source>
+        <translation>%1 · 分身</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="92"/>
+        <source>%1 · Work</source>
+        <translation>%1 · 工作</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="111"/>
+        <source>%1 (offline)</source>
+        <translation>%1（离线）</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="114"/>
+        <source>Actions</source>
+        <translation>操作</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="115"/>
+        <source>Appearance, hotkeys, webcam, recordings, and permissions</source>
+        <translation>外观、快捷键、摄像头、录制和权限</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="116"/>
+        <source>Bluetooth turned off</source>
+        <translation>蓝牙已关闭</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="117"/>
+        <source>Bluetooth turned on</source>
+        <translation>蓝牙已开启</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="121"/>
+        <source>Call history, contacts, and dialpad</source>
+        <translation>通话记录、联系人和拨号盘</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="123"/>
+        <source>Calls</source>
+        <translation>通话</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="124"/>
+        <source>Can&apos;t tell whether Wake-on-LAN is on for %1</source>
+        <translation>无法确定 %1 上是否已开启网络唤醒</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="125"/>
+        <source>Can&apos;t tell whether Wake-on-LAN is on for %1. Check Settings.</source>
+        <translation>无法确定 %1 上是否已开启网络唤醒。请检查设置。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="128"/>
+        <source>Clipboard</source>
+        <translation>剪贴板</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="129"/>
+        <source>Connected</source>
+        <translation>已连接</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="132"/>
+        <source>Continuity</source>
+        <translation>接续</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="136"/>
+        <source>Current phone notifications, inline replies, and actions</source>
+        <translation>手机的当前通知、快捷回复和操作</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="137"/>
+        <source>Device</source>
+        <translation>设备</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="138"/>
+        <source>Device status, quick toggles, transfers, and notifications</source>
+        <translation>设备状态、快捷开关、传输和通知</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="140"/>
+        <source>Dial</source>
+        <translation>拨号</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="141"/>
+        <source>Do Not Disturb turned off</source>
+        <translation>勿扰模式已关闭</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="142"/>
+        <source>Do Not Disturb turned on</source>
+        <translation>勿扰模式已开启</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="144"/>
+        <source>File</source>
+        <translation>文件</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="147"/>
+        <source>Flashlight turned off</source>
+        <translation>手电筒已关闭</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="148"/>
+        <source>Flashlight turned on</source>
+        <translation>手电筒已开启</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="150"/>
+        <source>Go to Apps &amp; Mirroring</source>
+        <translation>转到应用与投屏</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="151"/>
+        <source>Go to Calls</source>
+        <translation>转到通话</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="152"/>
+        <source>Go to Features guide</source>
+        <translation>转到功能指南</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="153"/>
+        <source>Go to Home</source>
+        <translation>转到首页</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="154"/>
+        <source>Go to Media &amp; Deck</source>
+        <translation>转到媒体与 Deck</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="155"/>
+        <source>Go to Messages</source>
+        <translation>转到消息</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="156"/>
+        <source>Go to Notifications</source>
+        <translation>转到通知</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="157"/>
+        <source>Go to Photos</source>
+        <translation>转到照片</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="158"/>
+        <source>Go to Settings</source>
+        <translation>转到设置</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="159"/>
+        <source>Go to Timeline</source>
+        <translation>转到 Timeline</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="160"/>
+        <source>Guide</source>
+        <translation>指南</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="162"/>
+        <source>Handoff</source>
+        <translation>接力</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="169"/>
+        <source>Messages</source>
+        <translation>消息</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="173"/>
+        <source>Mirror your phone screen or open individual apps</source>
+        <translation>投屏手机屏幕或单独打开应用</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="175"/>
+        <source>Navigation</source>
+        <translation>导航</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="176"/>
+        <source>New</source>
+        <translation>新建</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="178"/>
+        <source>Now Playing controls and audio output switcher</source>
+        <translation>正在播放控制和音频输出切换</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="179"/>
+        <source>Off</source>
+        <translation>关</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="180"/>
+        <source>Offline</source>
+        <translation>离线</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="181"/>
+        <source>On</source>
+        <translation>开</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="195"/>
+        <source>Page</source>
+        <translation>页面</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="198"/>
+        <source>Photo</source>
+        <translation>照片</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="199"/>
+        <source>Pinned</source>
+        <translation>已固定</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="206"/>
+        <source>Recent photos, screenshots, and videos from your phone</source>
+        <translation>手机中最近的照片、截图和视频</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="209"/>
+        <source>Recording</source>
+        <translation>录音</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="211"/>
+        <source>Ringer set to silent</source>
+        <translation>铃声已设为静音</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="212"/>
+        <source>Ringer set to sound</source>
+        <translation>铃声已设为响铃</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="213"/>
+        <source>Ringer set to vibrate</source>
+        <translation>铃声已设为振动</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="218"/>
+        <source>SMS, MMS, RCS, and chat conversations</source>
+        <translation>短信、彩信、RCS 和聊天对话</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="221"/>
+        <source>Searchable guide to every feature, status badge, and shortcut</source>
+        <translation>可搜索的指南，涵盖每项功能、状态标记和快捷键</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="223"/>
+        <source>Send a web URL, video with timestamp, or map location on your clipboard to your phone</source>
+        <translation>将剪贴板中的网址、带时间点的视频或地图位置发送到手机</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="231"/>
+        <source>Setup</source>
+        <translation>初始设置</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="233"/>
+        <source>Shelf</source>
+        <translation>Shelf</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="259"/>
+        <source>Unified history of files, photos, clips, and calls</source>
+        <translation>文件、照片、剪贴内容和通话的统一历史记录</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="261"/>
+        <source>Wake PC</source>
+        <translation>唤醒电脑</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="262"/>
+        <source>Wake-on-LAN</source>
+        <translation>网络唤醒</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="263"/>
+        <source>Wake-on-LAN is off on %1</source>
+        <translation>%1 上的网络唤醒已关闭</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="264"/>
+        <source>Wake-on-LAN is off on %1. Check Settings.</source>
+        <translation>%1 上的网络唤醒已关闭。请检查设置。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="266"/>
+        <source>Wi-Fi turned off</source>
+        <translation>Wi-Fi 已关闭</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="267"/>
+        <source>Wi-Fi turned on</source>
+        <translation>Wi-Fi 已开启</translation>
     </message>
 </context>
 <context>
@@ -2448,6 +2838,66 @@
         <location filename="rust_strings.h" line="187"/>
         <source>Take a photo on %1…</source>
         <translation>在 %1 上拍照…</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="268"/>
+        <source>%1 doesn’t support Continuity Camera yet.</source>
+        <translation>%1 暂不支持接续相机。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="269"/>
+        <source>%1 is not connected.</source>
+        <translation>%1 未连接。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="281"/>
+        <source>Pasted into the active window</source>
+        <translation>已粘贴到当前窗口</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="282"/>
+        <source>Photo from %1 copied to clipboard</source>
+        <translation>来自 %1 的照片已复制到剪贴板</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="283"/>
+        <source>Photo from %1 pasted into %2</source>
+        <translation>来自 %1 的照片已粘贴到 %2</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="284"/>
+        <source>Photo ready on clipboard</source>
+        <translation>照片已复制到剪贴板</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="286"/>
+        <source>Scanned document from %1 copied to clipboard</source>
+        <translation>来自 %1 的扫描文档已复制到剪贴板</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="287"/>
+        <source>Scanned document from %1 pasted into %2</source>
+        <translation>来自 %1 的扫描文档已粘贴到 %2</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="288"/>
+        <source>Scanned document ready on clipboard</source>
+        <translation>扫描文档已复制到剪贴板</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="290"/>
+        <source>your previous window</source>
+        <translation>之前的窗口</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="291"/>
+        <source>“%1” is no longer open, so NectarLink didn’t paste automatically. Switch to the window where you want your photo from %2 and click Paste into active window, or press Ctrl+V anywhere.</source>
+        <translation>“%1”已关闭，所以 NectarLink 没有自动粘贴。请切换到要放入来自 %2 的照片的窗口，然后点击“粘贴到当前窗口”，或在任意位置按 Ctrl+V。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="292"/>
+        <source>“%1” is no longer open, so NectarLink didn’t paste automatically. Switch to the window where you want your scanned document from %2 and click Paste into active window, or press Ctrl+V anywhere.</source>
+        <translation>“%1”已关闭，所以 NectarLink 没有自动粘贴。请切换到要放入来自 %2 的扫描文档的窗口，然后点击“粘贴到当前窗口”，或在任意位置按 Ctrl+V。</translation>
     </message>
 </context>
 <context>
@@ -3658,6 +4108,16 @@
         <location filename="rust_strings.h" line="1"/>
         <source>A VPN is on: %1</source>
         <translation>VPN 已开启：%1</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="353"/>
+        <source>Install %1 with your package manager for background clipboard sync and opening files or links.</source>
+        <translation>请用包管理器安装 %1，以便在后台同步剪贴板并打开文件或链接。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="376"/>
+        <source>Optional helper tools not found: %1</source>
+        <translation>未找到可选的辅助工具：%1</translation>
     </message>
 </context>
 <context>
@@ -6700,6 +7160,99 @@ What it needs
         <source>Live calls, transfers &amp; media</source>
         <translation>实时通话、传输与媒体</translation>
     </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1390"/>
+        <source>Hide media</source>
+        <translation>隐藏媒体</translation>
+    </message>
+</context>
+<context>
+    <name>JumpList</name>
+    <message>
+        <location filename="rust_strings.h" line="496"/>
+        <source>Capture a photo with your phone camera and paste it here</source>
+        <translation>用手机相机拍照并粘贴到这里</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="497"/>
+        <source>Choose files to send to your phone</source>
+        <translation>选择要发送到手机的文件</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="498"/>
+        <source>Find my phone</source>
+        <translation>查找我的手机</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="499"/>
+        <source>Make your paired phone ring</source>
+        <translation>让已配对的手机响铃</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="500"/>
+        <source>Make your phone ring, even on silent</source>
+        <translation>让手机响铃，即使处于静音状态</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="501"/>
+        <source>Open Timeline</source>
+        <translation>打开 Timeline</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="502"/>
+        <source>Open the chronological activity feed in NectarLink</source>
+        <translation>在 NectarLink 中打开按时间排列的活动记录</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="503"/>
+        <source>Open the file picker to send files to your phone</source>
+        <translation>打开文件选择器，将文件发送到手机</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="504"/>
+        <source>Open your cross-device Timeline</source>
+        <translation>打开跨设备的 Timeline</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="505"/>
+        <source>Send clipboard</source>
+        <translation>发送剪贴板</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="506"/>
+        <source>Send clipboard to phone</source>
+        <translation>将剪贴板发送到手机</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="507"/>
+        <source>Send files</source>
+        <translation>发送文件</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="508"/>
+        <source>Send files to phone</source>
+        <translation>将文件发送到手机</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="509"/>
+        <source>Send what&apos;s copied on this PC to your phone</source>
+        <translation>将此电脑上复制的内容发送到手机</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="510"/>
+        <source>Send what&apos;s currently copied on this PC to your phone</source>
+        <translation>将此电脑上当前复制的内容发送到手机</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="511"/>
+        <source>Take a photo with your phone&apos;s camera and paste it here</source>
+        <translation>用手机相机拍照并粘贴到这里</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="512"/>
+        <source>Take photo with phone</source>
+        <translation>用手机拍照</translation>
+    </message>
 </context>
 <context>
     <name>Links</name>
@@ -7174,6 +7727,41 @@ What it needs
         <location filename="rust_strings.h" line="414"/>
         <source>The share sheet couldn&apos;t be opened.</source>
         <translation>无法打开分享面板。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="529"/>
+        <source>Couldn&apos;t send that reply. The notification may have been dismissed on your phone.</source>
+        <translation>无法发送该回复。手机上的通知可能已被清除。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="531"/>
+        <source>Messages are turned off for this phone.</source>
+        <translation>此手机的消息功能已关闭。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="532"/>
+        <source>Notifications are turned off for this phone.</source>
+        <translation>此手机的通知功能已关闭。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="535"/>
+        <source>That attachment or message is too large (MMS supports up to 900 KB).</source>
+        <translation>附件或消息太大（彩信最大支持 900 KB）。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="536"/>
+        <source>The phone couldn&apos;t send it.</source>
+        <translation>手机无法发送。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="537"/>
+        <source>The phone doesn&apos;t send texts for this PC. Allow it in the NectarLink app on the phone.</source>
+        <translation>手机不允许此电脑发送短信。请在手机上的 NectarLink 应用中允许。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="538"/>
+        <source>The phone isn&apos;t connected.</source>
+        <translation>手机未连接。</translation>
     </message>
 </context>
 <context>
@@ -7777,6 +8365,11 @@ What it needs
         <translation>此电脑无法解码手机的视频。</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="454"/>
+        <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
+        <translation>显示手机的视频需要 Windows 的 Media Feature Pack。请在“设置 › 系统 › 可选功能”中添加。</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="406"/>
         <source>This PC keeps up again: sharper picture</source>
         <translation>这台电脑又跟得上了：画面更清晰</translation>
@@ -7810,6 +8403,66 @@ What it needs
         <location filename="rust_strings.h" line="441"/>
         <source>The phone couldn&apos;t start the app: %1</source>
         <translation>手机无法启动该应用：%1</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="542"/>
+        <source>Couldn&apos;t copy screenshot</source>
+        <translation>无法复制截图</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="543"/>
+        <source>Couldn&apos;t save screenshot</source>
+        <translation>无法保存截图</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="544"/>
+        <source>Couldn&apos;t start recording</source>
+        <translation>无法开始录制</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="546"/>
+        <source>Keeping phone awake while mirroring</source>
+        <translation>投屏时保持手机唤醒</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="551"/>
+        <source>On your phone, tap Allow / turn on Control from your PC in NectarLink</source>
+        <translation>请在手机上点按“允许”，或在 NectarLink 中开启“从电脑控制”</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="553"/>
+        <source>Phone screen turned back on</source>
+        <translation>手机屏幕已重新打开</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="554"/>
+        <source>Phone screen turned off</source>
+        <translation>手机屏幕已关闭</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="555"/>
+        <source>Phone sleep timeout restored</source>
+        <translation>已恢复手机的休眠时间</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="558"/>
+        <source>Recording started</source>
+        <translation>已开始录制</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="562"/>
+        <source>Screenshot copied to clipboard</source>
+        <translation>截图已复制到剪贴板</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="579"/>
+        <source>This phone can&apos;t mirror at that quality, so it&apos;s using Balanced</source>
+        <translation>此手机无法以该画质投屏，因此正在使用“均衡”</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="583"/>
+        <source>Wait for the screen to appear first</source>
+        <translation>请等待画面出现</translation>
     </message>
 </context>
 <context>
@@ -8601,6 +9254,16 @@ What it needs
         <location filename="../qml/components/NowPlaying.qml" line="416"/>
         <source>More controls</source>
         <translation>更多控制</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="167"/>
+        <source>Open %1</source>
+        <translation>打开 %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="167"/>
+        <source>Open app</source>
+        <translation>打开应用</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlaying.qml" line="529"/>
@@ -10090,6 +10753,16 @@ What it needs
         <source>%1 · 1 marker</source>
         <translation>%1 · 1 个标记</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="673"/>
+        <source>%1 markers</source>
+        <translation>%1 个标记</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="676"/>
+        <source>1 marker</source>
+        <translation>1 个标记</translation>
+    </message>
 </context>
 <context>
     <name>RelaySheet</name>
@@ -10650,6 +11323,46 @@ What it needs
         <source>Paused</source>
         <translation>已暂停</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="698"/>
+        <source>%1 of %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="702"/>
+        <source>Couldn&apos;t send</source>
+        <translation>无法发送</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="708"/>
+        <source>No phone paired</source>
+        <translation>未配对手机</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="709"/>
+        <source>Pair your phone in NectarLink to share with it.</source>
+        <translation>请先在 NectarLink 中配对手机，才能分享到它。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="715"/>
+        <source>That device isn&apos;t paired with this PC anymore.</source>
+        <translation>该设备已不再与此电脑配对。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="716"/>
+        <source>That&apos;s too many files to send at once.</source>
+        <translation>文件太多，无法一次发送。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="718"/>
+        <source>There&apos;s nothing to send in there.</source>
+        <translation>那里没有可发送的内容。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="719"/>
+        <source>Those files can&apos;t be read.</source>
+        <translation>无法读取这些文件。</translation>
+    </message>
 </context>
 <context>
     <name>SettingsPage</name>
@@ -10722,6 +11435,16 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="3790"/>
         <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
         <translation>在屏幕共享和截图中不显示 NectarLink 窗口、镜像画面和弹出窗口。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="4357"/>
+        <source>Clear photo thumbnails when disconnected</source>
+        <translation>断开时清除照片缩略图</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="4358"/>
+        <source>Remove cached photo thumbnails from this PC as soon as a phone disconnects.</source>
+        <translation>手机断开连接后，立即从此电脑删除已缓存的照片缩略图。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="96"/>
@@ -13308,6 +14031,17 @@ What it needs
         <translation>在这里读过的对话，在手机的短信应用里也会标为已读。</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1951"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1954"/>
+        <source>Show chat apps in Messages</source>
+        <translation>在消息中显示聊天应用</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1952"/>
+        <source>Include conversations from messaging apps like Telegram and WhatsApp alongside SMS. Notifications still appear when off.</source>
+        <translation>在短信旁显示 Telegram、WhatsApp 等聊天应用的对话。关闭后仍会收到通知。</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>单色图标会随菜单栏变为白色或黑色。</translation>
@@ -13588,6 +14322,61 @@ What it needs
         <location filename="rust_strings.h" line="522"/>
         <source>Updates here will ask for your permission each time.</source>
         <translation>在这里，每次更新都会请求你的许可。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="721"/>
+        <source>Adding shortcuts</source>
+        <translation>正在添加快捷方式</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="722"/>
+        <source>Allowing through Windows Firewall</source>
+        <translation>正在添加 Windows 防火墙许可</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="725"/>
+        <source>Closing NectarLink</source>
+        <translation>正在关闭 NectarLink</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="726"/>
+        <source>Copying files</source>
+        <translation>正在复制文件</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="729"/>
+        <source>Not enough space on the disk.</source>
+        <translation>磁盘空间不足。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="730"/>
+        <source>Removing files</source>
+        <translation>正在删除文件</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="731"/>
+        <source>Setting up the firewall</source>
+        <translation>正在设置防火墙</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="732"/>
+        <source>Setting up updates</source>
+        <translation>正在设置更新</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="735"/>
+        <source>Setup needs your permission to install. Nothing was changed.</source>
+        <translation>安装需要你的许可。未做任何更改。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="743"/>
+        <source>Uninstalling needs your permission. Nothing was changed.</source>
+        <translation>卸载需要你的许可。未做任何更改。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="745"/>
+        <source>Waiting for permission</source>
+        <translation>正在等待许可</translation>
     </message>
 </context>
 <context>
@@ -14010,6 +14799,29 @@ What it needs
     </message>
 </context>
 <context>
+    <name>Shortcuts</name>
+    <message>
+        <location filename="rust_strings.h" line="746"/>
+        <source>Open Command Palette</source>
+        <translation>打开命令面板</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="747"/>
+        <source>Open File Shelf</source>
+        <translation>打开 Shelf</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="748"/>
+        <source>Scan document with phone</source>
+        <translation>用手机扫描文档</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="749"/>
+        <source>Take photo with phone</source>
+        <translation>用手机拍照</translation>
+    </message>
+</context>
+<context>
     <name>StarPrompt</name>
     <message>
         <location filename="../qml/components/StarPrompt.qml" line="311"/>
@@ -14053,6 +14865,11 @@ What it needs
         <location filename="rust_strings.h" line="525"/>
         <source>On the phone, turn on Browse this phone&apos;s storage in File Explorer in NectarLink.</source>
         <translation>请在手机的 NectarLink 中打开“在文件资源管理器中浏览此手机的存储”。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="753"/>
+        <source>Phone storage folder is not available</source>
+        <translation>手机存储文件夹不可用</translation>
     </message>
 </context>
 <context>
@@ -14724,6 +15541,11 @@ What it needs
         <source>Update</source>
         <translation>更新</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="815"/>
+        <source>There&apos;s no update to install.</source>
+        <translation>没有可安装的更新。</translation>
+    </message>
 </context>
 <context>
     <name>WalkthroughPage</name>
@@ -15286,6 +16108,11 @@ What it needs
         <location filename="rust_strings.h" line="581"/>
         <source>Streaming %1 × %2 · %3 fps from %4</source>
         <translation>正在从 %4 传输 %1 × %2 · %3 fps</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="821"/>
+        <source>This PC can&apos;t decode the phone&apos;s camera video.</source>
+        <translation>此电脑无法解码手机摄像头的视频。</translation>
     </message>
 </context>
 <context>

@@ -474,10 +474,16 @@ fn main() {
         println!("cargo:rustc-link-lib=ole32");
         println!("cargo:rustc-link-lib=shell32");
         println!("cargo:rustc-link-lib=user32");
-        // Trimmed Windows builds can lack the Cloud Files API. Load it on first
-        // use so the app still starts there; storage.rs checks for it first.
+        // Trimmed Windows builds can lack the Cloud Files API, and Windows N
+        // editions lack Media Foundation until the Media Feature Pack is added
+        // (#883). Load them on first use so the app (and the installer, which
+        // runs it) still starts there: storage.rs checks for the Cloud Files
+        // API first, and every Media Foundation use goes through
+        // `win::h264::ensure_mf_started`, which checks for it.
         if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
-            println!("cargo:rustc-link-arg=/DELAYLOAD:cldapi.dll");
+            for dll in ["cldapi.dll", "mfplat.dll", "mfreadwrite.dll", "mf.dll"] {
+                println!("cargo:rustc-link-arg=/DELAYLOAD:{dll}");
+            }
             println!("cargo:rustc-link-lib=delayimp");
         }
     } else if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {

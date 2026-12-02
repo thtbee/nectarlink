@@ -56,6 +56,8 @@ To set it up:
    - **Alerts** (off by default): Phone notifications, one-time verification codes, active timers/Live Updates, and incoming voice recordings.
 3. Hover over or click `Nectar Island` to expand its interactive controls, or let it collapse back into a minimal pill when idle. `Nectar Island` automatically hides itself when you are running a full-screen game or video, or when Windows Do Not Disturb is active.
 
+To put the media pill away without pausing playback, hover it and click **×**, or middle-click the pill. That session stays hidden from Nectar Island through short pauses, until it closes or pauses for more than five minutes, or a different player starts; calls, transfers, and notifications still show.
+
 ### 3. Cross-Device `Timeline`
 
 The `Timeline` gives you one searchable local log of everything that has moved between your phone and your PC:
@@ -89,6 +91,7 @@ Press **`Ctrl+Alt+Space`** from anywhere in Windows to open NectarLink's `Comman
    - **Go to Notifications** / **Open phone storage in File Explorer**
    - **Open Setup walkthrough** / **Open Features guide**
    - **Run Connection Doctor**
+   Chinese app names, contacts and conversations also match their pinyin, in full or by initials (`wx` finds **Mirror 微信**).
 2. You can also type or paste a web URL or text directly into the `Command Palette` to send it to your phone immediately.
 3. Use the **Up** and **Down** arrow keys and press **Enter** to run the highlighted command, or press **Escape** to close the palette.
 
@@ -150,8 +153,9 @@ Control what plays on your phone or this PC without opening the main window.
 
 1. Right-click the tray icon and pick **Now playing**. A small flyout opens beside the icon, on the screen and taskbar edge that hold the tray.
 2. It shows the same card as Home: title, artist or app, artwork, previous, play or pause, next, and the seek bar, volume and player switcher when the player has them.
-3. Click outside it, switch to another window or press **Esc** to close it. Opened by hovering, or while a full-screen app runs, it doesn't take focus until you click it.
-4. In PC **Settings › General**, pick what the tray icon does:
+3. On Windows, for something playing on this PC, click the artwork, the title or the open button to bring the app that plays it to the front (Spotify, a browser, a media player), or open it when it isn't running. The flyout closes. The card's own expand button shows more controls.
+4. Click outside it, switch to another window or press **Esc** to close it. Opened by hovering, or while a full-screen app runs, it doesn't take focus until you click it.
+5. In PC **Settings › General**, pick what the tray icon does:
    - **Tray left-click**: open NectarLink (default) or Now playing.
    - **Tray middle-click**: nothing (default), play or pause, or Now playing.
    - **Tray hover** (Windows): off (default) or Now playing after a short pause. It takes the place of the icon's tooltip.

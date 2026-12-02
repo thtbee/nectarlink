@@ -146,6 +146,7 @@
     <string name="mirror_request_text_sound">Dotknij, aby go udostępnić. Android poprosi o udostępnienie ekranu, ale na komputer trafi tylko dźwięk.</string>
     <string name="mirror_sharing">Udostępnianie ekranu urządzeniu %1$s</string>
     <string name="mirror_sharing_sound">Udostępnianie dźwięku z telefonu urządzeniu %1$s</string>
+    <string name="mirror_start_failed">Nie udało się rozpocząć udostępniania ekranu. Spróbuj ponownie.</string>
     <string name="action_stop">Zatrzymaj</string>
     <plurals name="app_windows_title">
         <item quantity="one">%1$d aplikacja jest otwarta w oknie na PC</item>
@@ -740,6 +741,7 @@
     <string name="settings_seed_sage">Szałwia</string>
     <string name="settings_seed_black">Czerń</string>
     <string name="settings_home_card_color">Kolor karty na ekranie głównym</string>
+    <string name="settings_show_now_playing">Pokaż „Teraz odtwarzane” na ekranie głównym</string>
     <string name="settings_home_card_color_default">Zgodnie z motywem</string>
     <string name="settings_home_card_color_custom">Własny kolor</string>
     <string name="settings_home_card_color_hex">Kolor szesnastkowy</string>
@@ -1638,6 +1640,9 @@
     <string name="report_peer_offline">%1$s nie jest połączony, więc jest tylko to, co udostępnił przy parowaniu.</string>
     <string name="report_peer_old">%1$s wymaga aktualizacji, aby dodać swoje dane.</string>
     <string name="channel_report_replies">Odpowiedzi na twoje zgłoszenia</string>
+    <string name="channel_pc_battery">Bateria komputera</string>
+    <string name="pc_battery_low_title">%1$s: niski poziom baterii</string>
+    <string name="pc_battery_low_text">Pozostało %1$d%%. Wkrótce podłącz ładowarkę.</string>
     <string name="report_reply_title">Jest odpowiedź na twoje zgłoszenie</string>
     <string name="report_closed_title">Twoje zgłoszenie zostało zamknięte</string>
     <string name="crash_card_sent">Dzięki, raport o awarii został wysłany</string>

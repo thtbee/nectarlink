@@ -153,7 +153,7 @@ Sheet {
                     anchors.margins: 10
                     text: "https://relay.example.com"
                     muted: true
-                    visible: address.text.length === 0
+                    visible: Theme.hintShown(address)
                 }
                 TextInput {
                     id: address

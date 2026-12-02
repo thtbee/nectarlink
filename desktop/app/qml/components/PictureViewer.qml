@@ -86,8 +86,14 @@ FocusScope {
     Rectangle {
         anchors.fill: parent
         color: Theme.surface
-        // Clicks stay in the viewer.
-        TapHandler { onTapped: {} }
+        // Clicks, hover, and wheel events stay in the viewer.
+        MouseArea {
+            anchors.fill: parent
+            enabled: viewer.opened
+            acceptedButtons: Qt.AllButtons
+            hoverEnabled: true
+            onWheel: (wheel) => wheel.accepted = true
+        }
     }
 
     Item {

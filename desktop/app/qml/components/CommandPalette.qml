@@ -125,7 +125,7 @@ Item {
 
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: searchInput.text.length === 0
+                        visible: Theme.hintShown(searchInput)
                         text: qsTr("Type a command, contact, or app…")
                         role: "body"
                         muted: true

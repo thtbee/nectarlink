@@ -34,7 +34,11 @@ Text {
     font.pixelSize: Math.max(1, Math.round(size))
     font.weight: weight
     font.variableAxes: family === Theme.fontUi ? { "wght": weight } : {}
-    font.letterSpacing: Theme.fluent ? 0 : (graphiteLabel ? Theme.labelStyle.tracking : spec.tracking) * size
+    // No tracking for Chinese, Japanese or Korean: the headings' negative
+    // tracking crowds their characters, and labels' positive tracking spreads
+    // them apart.
+    font.letterSpacing: Theme.fluent || Theme.cjk ? 0
+        : (graphiteLabel ? Theme.labelStyle.tracking : spec.tracking) * size
     font.capitalization: graphiteLabel ? Font.AllUppercase : Font.MixedCase
     // Token line heights are CSS-style (a multiple of the font size), not
     // a multiple of the font's own line spacing.

@@ -368,9 +368,11 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
         checks.push(check(
             "linux-tools",
             Outcome::Warn,
-            format!("Optional helper tools not found: {list}"),
-            format!(
-                "Install {list} with your package manager for background clipboard sync and opening files or links."
+            tr!("Doctor", "Optional helper tools not found: %1", list),
+            tr!(
+                "Doctor",
+                "Install %1 with your package manager for background clipboard sync and opening files or links.",
+                list
             ),
             None,
         ));

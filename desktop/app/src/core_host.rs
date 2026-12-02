@@ -21,7 +21,10 @@ use tokio::{
     sync::{Notify, broadcast::error::RecvError},
 };
 
-use crate::state::{Changes, CoreStatus, Hub};
+use crate::{
+    link_change::{LinkChange, LinkTracker},
+    state::{Changes, CoreStatus, Hub},
+};
 
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(2);
 
@@ -134,6 +137,7 @@ pub fn compute_capabilities(
         nectarlink_core::SMS_SHOW.into(),
         nectarlink_core::TOGGLES_SHOW.into(),
         nectarlink_core::MIRROR_VIEW.into(),
+        nectarlink_core::MIRROR_APP_PROFILES.into(),
         nectarlink_core::MIRROR_LISTEN.into(),
         nectarlink_core::MIRROR_LISTEN_ASK.into(),
         nectarlink_core::MIRROR_VOLUME.into(),
@@ -452,11 +456,13 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
 
     // What the UI was given, so after a lag it gets only what it missed.
     let mut given = nectarlink_core::Resync::new();
+    // What the app last saw of each device's link (see `dispatch`).
+    let mut links = LinkTracker::default();
     loop {
         match events.recv().await {
             Ok(event) => {
                 given.note(&event);
-                dispatch(host, &event);
+                dispatch(host, &mut links, &event, false);
             }
             Err(RecvError::Lagged(missed)) => {
                 // Resynchronize what can be re-read; transient events are lost.
@@ -472,6 +478,10 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
                     .unwrap_or_default();
                 let send_queue =
                     host.node.get().map(|n| n.send_queue(None).unwrap_or_default()).unwrap_or_default();
+                // A device's coming online may be among what was lost: the
+                // links are given again, so pages refresh and a real connect
+                // still counts as one.
+                let links_missed = links.missed(&devices);
                 host.hub.update(|s| {
                     let mut changes = s.set_devices(devices);
                     for (id, t) in toggles {
@@ -480,10 +490,13 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
                     changes |= s.set_send_queue(send_queue);
                     changes
                 });
+                for event in links_missed {
+                    dispatch(host, &mut links, &event, true);
+                }
                 // Transfers, rings and pairing only ever come as events.
                 if let Some(node) = host.node.get() {
                     for event in given.missed(node.latest_state()) {
-                        dispatch(host, &event);
+                        dispatch(host, &mut links, &event, true);
                     }
                 }
             }
@@ -492,8 +505,23 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     }
 }
 
-/// Hands one core event to everything in the app that follows it.
-fn dispatch(host: &CoreHost, event: &nectarlink_core::NodeEvent) {
+/// Hands one core event to everything in the app that follows it. A
+/// `LinkChanged` that only brings a new round-trip time goes to the hub and
+/// nowhere else: to every module, `LinkChanged` online means the phone came
+/// online or moved, and they ask it for what they show. `replayed` events
+/// are given again after the app fell behind.
+fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::NodeEvent, replayed: bool) {
+    let change = match event {
+        nectarlink_core::NodeEvent::LinkChanged { device, link } => {
+            let session = host.node.get().and_then(|n| n.session_epoch(device));
+            Some(links.observe(*device, link, session, replayed))
+        }
+        nectarlink_core::NodeEvent::DeviceRemoved(device) => {
+            links.forget(device);
+            None
+        }
+        _ => None,
+    };
     if matches!(
         event,
         nectarlink_core::NodeEvent::QueueChanged | nectarlink_core::NodeEvent::QueueDroppedOnUnpair { .. }
@@ -512,7 +540,11 @@ fn dispatch(host: &CoreHost, event: &nectarlink_core::NodeEvent) {
             peer_name
         ));
     }
+    // The hub keeps the new number for Devices and the Doctor.
     crate::notifications::apply(event);
+    if change == Some(LinkChange::RoundTrip) {
+        return;
+    }
     crate::media::on_event(event);
     crate::notifications::update_toasts(event);
     crate::clipboard::on_event(event);
@@ -536,6 +568,9 @@ fn dispatch(host: &CoreHost, event: &nectarlink_core::NodeEvent) {
     crate::phone_mic::on_event(event);
     crate::report_requests::on_event(event);
     crate::automations::on_event(event);
+    if let Some(change) = change {
+        crate::automations::on_link_change(change);
+    }
     crate::agents::on_event(event);
     #[cfg(windows)]
     crate::win::pointer_hooks::on_event(event);

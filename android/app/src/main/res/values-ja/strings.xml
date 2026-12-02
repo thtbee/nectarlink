@@ -146,6 +146,7 @@
     <string name="mirror_request_text_sound">タップして共有します。Androidから画面共有を求められますが、PCには音声のみ伝わります。</string>
     <string name="mirror_sharing">%1$s と画面を共有</string>
     <string name="mirror_sharing_sound">スマートフォンの音声を%1$sと共有する</string>
+    <string name="mirror_start_failed">画面共有を開始できませんでした。もう一度お試しください。</string>
     <string name="action_stop">停止</string>
     <plurals name="app_windows_title">
         <item quantity="other">%1$d 個のアプリが PC のウィンドウで開いています</item>
@@ -719,6 +720,7 @@
     <string name="settings_seed_sage">セージ</string>
     <string name="settings_seed_black">黒</string>
     <string name="settings_home_card_color">ホームカードの色</string>
+    <string name="settings_show_now_playing">ホームに「再生中」を表示</string>
     <string name="settings_home_card_color_default">テーマに合わせる</string>
     <string name="settings_home_card_color_custom">カスタムカラー</string>
     <string name="settings_home_card_color_hex">カラーコード（16進数）</string>
@@ -1614,6 +1616,9 @@
     <string name="report_peer_offline">%1$s が接続されていないため、ペア設定時に共有された情報だけが含まれます。</string>
     <string name="report_peer_old">%1$s の情報を追加するにはアップデートが必要です。</string>
     <string name="channel_report_replies">レポートへの返信</string>
+    <string name="channel_pc_battery">PCのバッテリー</string>
+    <string name="pc_battery_low_title">%1$sのバッテリー残量が少なくなっています</string>
+    <string name="pc_battery_low_text">残り %1$d%%。早めに充電してください。</string>
     <string name="report_reply_title">レポートに返信があります</string>
     <string name="report_closed_title">レポートがクローズされました</string>
     <string name="crash_card_sent">ありがとうございます。クラッシュレポートを送信しました</string>

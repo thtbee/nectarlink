@@ -147,6 +147,7 @@ const OPTIONS: MirrorStart = MirrorStart {
     watch: None,
     sound_only: false,
     display: None,
+    app_user: None,
 };
 /// A short burst, rather than seconds of old frames behind the user's input.
 const BACKLOG: usize = 8;
@@ -219,6 +220,17 @@ pub struct App {
     pub label: String,
     /// The icon, saved for QML.
     pub icon: Option<PathBuf>,
+    /// Secondary Android user profile (`None` for the main user `0`).
+    pub user_id: Option<u32>,
+    /// Secondary profile kind (`"work"` or `"clone"`), or `None` for main user.
+    pub profile_kind: Option<String>,
+}
+
+impl App {
+    /// Canonical key identifying this app (and profile when cloned).
+    pub fn key(&self) -> String {
+        nectarlink_core::app_key(&self.pkg, self.user_id)
+    }
 }
 
 /// Remembered window position and size on this PC for an app window.
@@ -469,7 +481,11 @@ pub fn set_stay_awake(window: Window, on: bool) {
     });
     set_notice(
         window,
-        if on { "Keeping phone awake while mirroring" } else { "Phone sleep timeout restored" },
+        if on {
+            tr!("Mirror", "Keeping phone awake while mirroring")
+        } else {
+            tr!("Mirror", "Phone sleep timeout restored")
+        },
     );
     core_host::host().hub.changed(Changes::MIRROR);
     let Some(node) = core_host::node() else { return };
@@ -492,7 +508,14 @@ pub fn set_screen_off(window: Window, on: bool) {
         s.stay_awake.contains(&window.device)
     });
     remember_screen_off(window.device, on);
-    set_notice(window, if on { "Phone screen turned off" } else { "Phone screen turned back on" });
+    set_notice(
+        window,
+        if on {
+            tr!("Mirror", "Phone screen turned off")
+        } else {
+            tr!("Mirror", "Phone screen turned back on")
+        },
+    );
     core_host::host().hub.changed(Changes::MIRROR);
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
@@ -642,7 +665,7 @@ fn latest_bitmap(window: &Window) -> Option<Bitmap> {
 /// Copies the current mirror frame for `window` to the PC clipboard as PNG.
 pub fn screenshot_clipboard(window: Window) {
     let Some(bitmap) = latest_bitmap(&window) else {
-        set_notice(window, "Wait for the screen to appear first");
+        set_notice(window, tr!("Mirror", "Wait for the screen to appear first"));
         show_message(tr!("Mirror", "Wait for the screen to appear first."));
         return;
     };
@@ -651,12 +674,12 @@ pub fn screenshot_clipboard(window: Window) {
         .and_then(|png| crate::win::clipboard::write_image("image/png", &png));
     match copied {
         Ok(()) => {
-            set_notice(window, "Screenshot copied to clipboard");
+            set_notice(window, tr!("Mirror", "Screenshot copied to clipboard"));
             show_message(tr!("Mirror", "Screenshot copied to clipboard."));
         }
         Err(e) => {
             tracing::warn!(error = %e, "can't copy mirror screenshot");
-            set_notice(window, "Couldn't copy screenshot");
+            set_notice(window, tr!("Mirror", "Couldn't copy screenshot"));
             show_message(tr!("Mirror", "The screenshot couldn't be copied to the clipboard."));
         }
     }
@@ -665,7 +688,7 @@ pub fn screenshot_clipboard(window: Window) {
 /// Saves the current mirror frame for `window` to `Downloads\Nectarlink` as a PNG file.
 pub fn screenshot_file(window: Window) {
     let Some(bitmap) = latest_bitmap(&window) else {
-        set_notice(window, "Wait for the screen to appear first");
+        set_notice(window, tr!("Mirror", "Wait for the screen to appear first"));
         show_message(tr!("Mirror", "Wait for the screen to appear first."));
         return;
     };
@@ -673,7 +696,7 @@ pub fn screenshot_file(window: Window) {
         Ok(png) => png,
         Err(e) => {
             tracing::warn!(error = %e, "can't encode mirror screenshot");
-            set_notice(window, "Couldn't save screenshot");
+            set_notice(window, tr!("Mirror", "Couldn't save screenshot"));
             show_message(tr!("Mirror", "The screenshot couldn't be saved."));
             return;
         }
@@ -684,14 +707,14 @@ pub fn screenshot_file(window: Window) {
     if let Err(e) = std::fs::create_dir_all(&dir) {
         let subdir = if cfg!(windows) { "Downloads\\Nectarlink" } else { "Downloads/Nectarlink" };
         tracing::warn!(error = %e, path = %subdir, "can't create the folder");
-        set_notice(window, "Couldn't save screenshot");
+        set_notice(window, tr!("Mirror", "Couldn't save screenshot"));
         show_message(tr!("Mirror", "The screenshot couldn't be saved."));
         return;
     }
     let path = crate::photos::free_path(&dir, &base_name);
     if let Err(e) = std::fs::write(&path, &png) {
         tracing::warn!(error = %e, "can't write mirror screenshot");
-        set_notice(window, "Couldn't save screenshot");
+        set_notice(window, tr!("Mirror", "Couldn't save screenshot"));
         show_message(tr!("Mirror", "The screenshot couldn't be saved."));
         return;
     }
@@ -772,7 +795,7 @@ pub fn toggle_recording(window: Window) {
         return;
     }
     if !matches!(phase(&window), Some(Phase::Showing)) {
-        set_notice(window, "Wait for the screen to appear first");
+        set_notice(window, tr!("Mirror", "Wait for the screen to appear first"));
         show_message(tr!("Mirror", "Wait for the screen to appear first."));
         return;
     }
@@ -782,7 +805,7 @@ pub fn toggle_recording(window: Window) {
     if let Err(e) = std::fs::create_dir_all(&dir) {
         let subdir = if cfg!(windows) { "Downloads\\Nectarlink" } else { "Downloads/Nectarlink" };
         tracing::warn!(error = %e, path = %subdir, "can't create the folder");
-        set_notice(window, "Couldn't start recording");
+        set_notice(window, tr!("Mirror", "Couldn't start recording"));
         show_message(tr!("Mirror", "Couldn't start recording."));
         return;
     }
@@ -815,7 +838,7 @@ pub fn toggle_recording(window: Window) {
     let codec = codec_of(&window);
     if !can_record(codec) {
         tracing::info!(?codec, "this stream's codec can't be recorded here");
-        set_notice(window, "Couldn't start recording");
+        set_notice(window, tr!("Mirror", "Couldn't start recording"));
         show_message(tr!("Mirror", "Couldn't start recording."));
         return;
     }
@@ -835,7 +858,7 @@ pub fn toggle_recording(window: Window) {
         ACTIVE_RECORDERS.store(map.len(), Ordering::Release);
     }
 
-    set_notice(window, "Recording started");
+    set_notice(window, tr!("Mirror", "Recording started"));
     core_host::host().hub.changed(Changes::MIRROR);
     if let Some(node) = core_host::node() {
         core_host::spawn(async move { node.mirror_keyframe(window.device, window.session).await });
@@ -1311,27 +1334,30 @@ pub fn keyboard_paste(device: DeviceId) {
 
 /// Opens one of the phone's apps in a window of its own (or does nothing
 /// when it's already open; reuses an ended window for that app).
-pub fn start_app(device: DeviceId, pkg: String, label: String) {
+pub fn start_app(device: DeviceId, app_key: String, label: String) {
+    let Some((raw_pkg, app_user)) = nectarlink_core::parse_app_key(&app_key) else { return };
+    let pkg = raw_pkg.to_owned();
+    let key = nectarlink_core::app_key(&pkg, app_user);
     let window = state(|s| {
         if s.windows.iter().any(|(w, shown)| {
             w.device == device
-                && shown.pkg.as_deref() == Some(pkg.as_str())
+                && shown.pkg.as_deref() == Some(key.as_str())
                 && matches!(shown.phase, Phase::Asking | Phase::Showing)
         }) {
             return None;
         }
-        record_recent(s, &device, &pkg);
+        record_recent(s, &device, &key);
         let ended = s
             .windows
             .iter()
-            .find(|(w, shown)| w.device == device && shown.pkg.as_deref() == Some(pkg.as_str()))
+            .find(|(w, shown)| w.device == device && shown.pkg.as_deref() == Some(key.as_str()))
             .map(|(w, _)| *w);
         let window =
             ended.unwrap_or_else(|| Window { device, session: NEXT_SESSION.fetch_add(1, Ordering::Relaxed) });
         s.reset_screen_off(&device);
         s.windows.insert(
             window,
-            Shown { phase: Phase::Asking, app: Some(label), pkg: Some(pkg.clone()), restarting: false },
+            Shown { phase: Phase::Asking, app: Some(label), pkg: Some(key.clone()), restarting: false },
         );
         Some(window)
     });
@@ -1347,6 +1373,7 @@ pub fn start_app(device: DeviceId, pkg: String, label: String) {
             audio: false,
             session: window.session,
             app: Some(pkg),
+            app_user,
             stay_awake,
             screen_off,
             ..options
@@ -1360,15 +1387,16 @@ pub fn reopen(window: Window) {
         start(window.device);
         return;
     }
-    let pkg = state(|s| {
+    let app_key = state(|s| {
         s.reset_screen_off(&window.device);
         let shown = s.windows.get_mut(&window)?;
-        let pkg = shown.pkg.clone()?;
+        let app_key = shown.pkg.clone()?;
         shown.phase = Phase::Asking;
-        record_recent(s, &window.device, &pkg);
-        Some(pkg)
+        record_recent(s, &window.device, &app_key);
+        Some(app_key)
     });
-    let Some(pkg) = pkg else { return };
+    let Some(app_key) = app_key else { return };
+    let Some((raw_pkg, app_user)) = nectarlink_core::parse_app_key(&app_key) else { return };
     let (stay_awake, screen_off) = app_power(&window);
     let relayed = on_relay(&window.device);
     let quality = crate::settings::mirror_quality().for_device(&window.device);
@@ -1379,7 +1407,8 @@ pub fn reopen(window: Window) {
         MirrorStart {
             audio: false,
             session: window.session,
-            app: Some(pkg),
+            app: Some(raw_pkg.to_owned()),
+            app_user,
             stay_awake,
             screen_off,
             ..options
@@ -1454,13 +1483,19 @@ fn request(window: Window, mut options: MirrorStart) {
         options.audio = false;
     }
     let attempt = next_attempt(window);
-    if window.session == MIRROR_SCREEN {
-        crate::phone_sound::stop_for_window(window.device);
-    }
+    let sound_stop = if window.session == MIRROR_SCREEN {
+        crate::phone_sound::stop_before_screen(window.device)
+    } else {
+        None
+    };
     core_host::host().hub.changed(Changes::MIRROR);
     let Some(node) = core_host::node() else { return };
     let app = options.app.is_some();
     core_host::spawn(async move {
+        // The phone's sound session ends before its screen is asked for (#893).
+        if let Some(stop) = sound_stop {
+            stop.await;
+        }
         if let Err(e) = node.mirror_start(window.device, options).await {
             let reason = match e {
                 Error::Denied => tr!("Mirror", "Mirroring is turned off for this phone."),
@@ -1734,7 +1769,10 @@ pub fn on_event(event: &NodeEvent) {
                 tracing::warn!("the phone couldn't mirror at this quality; asking for Balanced");
                 let (stay_awake, screen_off) = state(|s| power(s, device));
                 set_phase(window, Phase::Asking);
-                set_notice(window, "This phone can't mirror at that quality, so it's using Balanced");
+                set_notice(
+                    window,
+                    tr!("Mirror", "This phone can't mirror at that quality, so it's using Balanced"),
+                );
                 let relayed = on_relay(device);
                 request(window, MirrorStart { stay_awake, screen_off, ..with_frame_rate(OPTIONS, relayed) });
                 return;
@@ -1802,7 +1840,9 @@ pub fn load_apps(device: DeviceId) {
     let shown = state(|s| match s.apps.get(&device) {
         Some(Apps::Ready(_)) => true,
         _ => match saved_apps(&data_dir, &device) {
-            Some(saved) => {
+            Some(mut saved) => {
+                // Saved by a version that kept the phone's order.
+                sort_apps(&mut saved);
                 s.apps.insert(device, Apps::Ready(saved));
                 true
             }
@@ -1819,14 +1859,22 @@ pub fn load_apps(device: DeviceId) {
         let loaded = match node.mirror_apps(device).await {
             Ok(apps) => {
                 let apps = tokio::task::spawn_blocking(move || {
-                    let apps: Vec<App> = apps
+                    let mut apps: Vec<App> = apps
                         .into_iter()
-                        .map(|a| App {
-                            icon: a.icon.and_then(|png| crate::icons::save(&data_dir, &a.pkg, &png).ok()),
-                            pkg: a.pkg,
-                            label: a.label,
+                        .map(|a| {
+                            let user_id = a.user_id.filter(|&u| u > 0);
+                            let profile_kind = user_id.and(a.profile_kind);
+                            let key = nectarlink_core::app_key(&a.pkg, user_id);
+                            App {
+                                icon: a.icon.and_then(|png| crate::icons::save(&data_dir, &key, &png).ok()),
+                                pkg: a.pkg,
+                                label: a.label,
+                                user_id,
+                                profile_kind,
+                            }
                         })
                         .collect();
+                    sort_apps(&mut apps);
                     save_apps(&data_dir, &device, &apps);
                     apps
                 })
@@ -1855,6 +1903,15 @@ pub fn load_apps(device: DeviceId) {
     });
 }
 
+/// Puts a phone's apps in name order, Chinese names by their pinyin among
+/// the others (微信 under W), the way the phone's launcher lists them; the
+/// phone itself sends them in code point order, which leaves Chinese names
+/// in no order a reader can follow (#857). An app and its clone keep the
+/// main profile first.
+fn sort_apps(apps: &mut [App]) {
+    apps.sort_by_cached_key(|a| (crate::search::sort_key(&a.label), a.user_id.unwrap_or(0)));
+}
+
 fn saved_apps_path(data_dir: &Path, device: &DeviceId) -> PathBuf {
     data_dir.join("cache").join("apps").join(format!("{device}.json"))
 }
@@ -1863,11 +1920,25 @@ fn saved_apps_path(data_dir: &Path, device: &DeviceId) -> PathBuf {
 struct SavedApp {
     pkg: String,
     label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    user_id: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    profile_kind: Option<String>,
 }
 
-/// What a phone calls `pkg`, as its saved app list says.
-pub fn saved_label(data_dir: &Path, device: &DeviceId, pkg: &str) -> Option<String> {
-    saved_apps(data_dir, device)?.into_iter().find(|a| a.pkg == pkg).map(|a| a.label)
+/// What a phone calls `app_key`, as its saved app list says.
+pub fn saved_label(data_dir: &Path, device: &DeviceId, app_key: &str) -> Option<String> {
+    saved_apps(data_dir, device)?.into_iter().find(|a| a.key() == app_key).map(|a| a.label)
+}
+
+/// Known secondary profile kind (`"work"` or `"clone"`) for a cached app key.
+pub fn app_profile_kind(device: &DeviceId, app_key: &str) -> Option<String> {
+    state(|s| match s.apps.get(device) {
+        Some(Apps::Ready(list)) => {
+            list.iter().find(|a| a.key() == app_key).and_then(|a| a.profile_kind.clone())
+        }
+        _ => None,
+    })
 }
 
 /// The phone's apps as an earlier run saved them, with the icons it kept.
@@ -1877,15 +1948,41 @@ fn saved_apps(data_dir: &Path, device: &DeviceId) -> Option<Vec<App>> {
     let apps: Vec<App> = saved
         .into_iter()
         .filter(|a| nectarlink_core::is_package_name(&a.pkg))
-        .map(|a| App { icon: crate::icons::existing(data_dir, &a.pkg), pkg: a.pkg, label: a.label })
+        .filter_map(|a| {
+            let user_id = match a.user_id {
+                None | Some(0) => None,
+                Some(u) if u <= nectarlink_core::MIRROR_MAX_APP_USER => Some(u),
+                Some(_) => return None,
+            };
+            let profile_kind = match (user_id, a.profile_kind.as_deref()) {
+                (Some(_), Some("work")) => Some("work".to_owned()),
+                (Some(_), Some("clone")) => Some("clone".to_owned()),
+                _ => None,
+            };
+            let key = nectarlink_core::app_key(&a.pkg, user_id);
+            Some(App {
+                icon: crate::icons::existing(data_dir, &key),
+                pkg: a.pkg,
+                label: a.label,
+                user_id,
+                profile_kind,
+            })
+        })
         .collect();
     (!apps.is_empty()).then_some(apps)
 }
 
 fn save_apps(data_dir: &Path, device: &DeviceId, apps: &[App]) {
     let path = saved_apps_path(data_dir, device);
-    let saved: Vec<SavedApp> =
-        apps.iter().map(|a| SavedApp { pkg: a.pkg.clone(), label: a.label.clone() }).collect();
+    let saved: Vec<SavedApp> = apps
+        .iter()
+        .map(|a| SavedApp {
+            pkg: a.pkg.clone(),
+            label: a.label.clone(),
+            user_id: a.user_id,
+            profile_kind: a.profile_kind.clone(),
+        })
+        .collect();
     let written = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| {
         let tmp = path.with_extension("json.tmp");
         std::fs::write(&tmp, serde_json::to_vec(&saved).map_err(std::io::Error::other)?)?;
@@ -1896,10 +1993,10 @@ fn save_apps(data_dir: &Path, device: &DeviceId, apps: &[App]) {
     }
 }
 
-/// Returns cached `(pkg, label)` pairs for `device` synchronously (0 ms) for
-/// the Command Palette, placing recently mirrored apps first and triggering a
-/// background app list load if not yet cached.
-pub fn palette_apps(device: DeviceId) -> Vec<(String, String)> {
+/// Returns cached `(app_key, label, profile_kind)` tuples for `device`
+/// synchronously (0 ms) for the Command Palette, placing recently mirrored apps
+/// first and triggering a background app list load if not yet cached.
+pub fn palette_apps(device: DeviceId) -> Vec<(String, String, Option<String>)> {
     let recent = recent_apps(&device);
     let current = apps(&device);
     let (app_names, can_load) = core_host::host().hub.read(|s| {
@@ -1924,27 +2021,30 @@ pub fn palette_apps(device: DeviceId) -> Vec<(String, String)> {
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
 
-    for pkg in &recent {
-        let pkg_trim = pkg.trim();
-        if pkg_trim.is_empty() {
+    for key in &recent {
+        let key_trim = key.trim();
+        if key_trim.is_empty() {
             continue;
         }
-        let label = ready_list
-            .iter()
-            .find(|a| a.pkg == pkg_trim)
+        let raw_pkg = nectarlink_core::parse_app_key(key_trim).map_or(key_trim, |(pkg, _)| pkg);
+        let matched = ready_list.iter().find(|a| a.key() == key_trim);
+        let label = matched
             .map(|a| a.label.clone())
-            .or_else(|| app_names.get(pkg_trim).cloned())
-            .unwrap_or_else(|| pkg_trim.rsplit('.').next().unwrap_or(pkg_trim).to_owned());
-        if !label.trim().is_empty() && seen.insert(pkg_trim.to_owned()) {
-            out.push((pkg_trim.to_owned(), label));
+            .or_else(|| app_names.get(raw_pkg).cloned())
+            .unwrap_or_else(|| raw_pkg.rsplit('.').next().unwrap_or(raw_pkg).to_owned());
+        let profile_kind = matched.and_then(|a| a.profile_kind.clone()).or_else(|| {
+            nectarlink_core::parse_app_key(key_trim).and_then(|(_, u)| u.map(|_| "clone".to_owned()))
+        });
+        if !label.trim().is_empty() && seen.insert(key_trim.to_owned()) {
+            out.push((key_trim.to_owned(), label, profile_kind));
         }
     }
 
     for a in ready_list {
-        let pkg_trim = a.pkg.trim();
+        let key = a.key();
         let label_trim = a.label.trim();
-        if !pkg_trim.is_empty() && !label_trim.is_empty() && seen.insert(pkg_trim.to_owned()) {
-            out.push((pkg_trim.to_owned(), label_trim.to_owned()));
+        if !key.trim().is_empty() && !label_trim.is_empty() && seen.insert(key.clone()) {
+            out.push((key, label_trim.to_owned(), a.profile_kind));
         }
     }
 
@@ -1952,7 +2052,7 @@ pub fn palette_apps(device: DeviceId) -> Vec<(String, String)> {
         let pkg_trim = pkg.trim();
         let label_trim = label.trim();
         if !pkg_trim.is_empty() && !label_trim.is_empty() && seen.insert(pkg_trim.to_owned()) {
-            out.push((pkg_trim.to_owned(), label_trim.to_owned()));
+            out.push((pkg_trim.to_owned(), label_trim.to_owned(), None));
         }
     }
 
@@ -2029,7 +2129,10 @@ pub fn drop_files(window: Window, urls: &QStringList) -> bool {
 /// Requests remote input control from the phone for `key` and shows a guidance banner.
 pub fn request_control(key: &str) {
     let Some(window) = Window::parse(key) else { return };
-    set_notice(window, "On your phone, tap Allow / turn on Control from your PC in NectarLink");
+    set_notice(
+        window,
+        tr!("Mirror", "On your phone, tap Allow / turn on Control from your PC in NectarLink"),
+    );
     input(
         window,
         nectarlink_core::MirrorInput::Touch { action: nectarlink_core::TouchAction::Up, x: 0.5, y: 0.5 },
@@ -2759,7 +2862,20 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
         Ok(decoder) => decoder,
         Err(e) => {
             tracing::error!(error = %e, "no H.264 decoder");
-            set_phase(window, Phase::Ended(Some(tr!("Mirror", "This PC can't decode the phone's video."))));
+            // Windows N editions have no decoder until the Media Feature Pack is added (#883).
+            #[cfg(windows)]
+            let needs_media_pack = !crate::win::h264::media_foundation_available();
+            #[cfg(not(windows))]
+            let needs_media_pack = false;
+            let message = if needs_media_pack {
+                tr!(
+                    "Mirror",
+                    "Showing the phone's video needs Windows' Media Feature Pack. Add it in Settings › System › Optional features."
+                )
+            } else {
+                tr!("Mirror", "This PC can't decode the phone's video.")
+            };
+            set_phase(window, Phase::Ended(Some(message)));
             return;
         }
     };
@@ -3322,7 +3438,8 @@ Error type 3
 
     use super::{
         App, GamepadState, LEFT_THUMB_DEADZONE, RIGHT_THUMB_DEADZONE, TRIGGER_THRESHOLD, dropped_paths,
-        merge_recent_apps, normalize_gamepad_state, save_apps, saved_apps, saved_apps_path,
+        merge_recent_apps, normalize_gamepad_state, save_apps, saved_apps, saved_apps_path, saved_label,
+        sort_apps,
     };
 
     #[test]
@@ -3405,6 +3522,43 @@ Error type 3
     }
 
     #[test]
+    fn a_phones_apps_sort_by_name_with_chinese_names_by_pinyin() {
+        let app = |label: &str, user_id: Option<u32>| App {
+            pkg: format!("org.example.{}", label.len()),
+            label: label.into(),
+            icon: None,
+            user_id,
+            profile_kind: None,
+        };
+        // In the phone's code point order.
+        let mut apps = vec![
+            app("2048", None),
+            app("Alipay", None),
+            app("Chrome", None),
+            app("微信", Some(999)),
+            app("微信", None),
+            app("抖音", None),
+            app("支付宝", None),
+            app("百度", None),
+        ];
+        sort_apps(&mut apps);
+        let order: Vec<(&str, Option<u32>)> = apps.iter().map(|a| (a.label.as_str(), a.user_id)).collect();
+        assert_eq!(
+            order,
+            [
+                ("2048", None),
+                ("Alipay", None),
+                ("百度", None),
+                ("Chrome", None),
+                ("抖音", None),
+                ("微信", None),
+                ("微信", Some(999)),
+                ("支付宝", None),
+            ]
+        );
+    }
+
+    #[test]
     fn a_phones_apps_are_kept_for_the_next_run_with_their_icons() {
         let dir = tempfile::tempdir().unwrap();
         let phone = nectarlink_core::DeviceId([0x22; 32]);
@@ -3412,12 +3566,34 @@ Error type 3
 
         let png = b"\x89PNG\r\n\x1a\nicon";
         let icon = crate::icons::save(dir.path(), "org.example.maps", png).unwrap();
+        let clone_png = b"\x89PNG\r\n\x1a\ntwin";
+        let clone_icon = crate::icons::save(dir.path(), "org.example.maps.999", clone_png).unwrap();
         let apps = vec![
-            App { pkg: "org.example.maps".into(), label: "Maps".into(), icon: Some(icon.clone()) },
-            App { pkg: "org.example.notes".into(), label: "Notes".into(), icon: None },
+            App {
+                pkg: "org.example.maps".into(),
+                label: "Maps".into(),
+                icon: Some(icon.clone()),
+                user_id: None,
+                profile_kind: None,
+            },
+            App {
+                pkg: "org.example.maps".into(),
+                label: "Maps".into(),
+                icon: Some(clone_icon.clone()),
+                user_id: Some(999),
+                profile_kind: Some("clone".into()),
+            },
+            App {
+                pkg: "org.example.notes".into(),
+                label: "Notes".into(),
+                icon: None,
+                user_id: None,
+                profile_kind: None,
+            },
         ];
         save_apps(dir.path(), &phone, &apps);
         assert_eq!(saved_apps(dir.path(), &phone), Some(apps));
+        assert_eq!(saved_label(dir.path(), &phone, "org.example.maps.999").as_deref(), Some("Maps"));
 
         // Another phone has its own list; a damaged file is no list.
         assert!(saved_apps(dir.path(), &nectarlink_core::DeviceId([0x33; 32])).is_none());

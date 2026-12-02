@@ -9,6 +9,7 @@ ListModel {
     property string activeColors: ""
     property string playOnPhoneName: ""
     property bool canPlayOnPhone: false
+    property bool canOpenApp: false
     property string playOnPhoneState: "off"
     property var lastCommands: []
 

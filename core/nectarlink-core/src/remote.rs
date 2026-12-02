@@ -139,7 +139,7 @@ impl RemoteState {
 }
 
 fn peer_offers(shared: &Shared, peer: &DeviceId, cap: &str) -> Result<bool> {
-    Ok(shared.store.get_peer(peer)?.is_some_and(|p| p.caps.contains(cap)))
+    shared.store.peer_has_cap(peer, cap)
 }
 
 fn check_allowed_with(
@@ -209,10 +209,11 @@ pub(crate) async fn input(shared: &Arc<Shared>, session: &Arc<Session>, event: R
     if !event.is_valid() {
         return Err(Error::Protocol("invalid remote input".into()));
     }
-    if !peer_offers(shared, &session.peer, INPUT_INJECT)?
-        || (is_pad(&event) && !peer_offers(shared, &session.peer, INPUT_GAMEPAD)?)
-        || (matches!(event, RemoteInput::Gesture { .. })
-            && !peer_offers(shared, &session.peer, INPUT_GESTURES)?)
+    let peer = shared.store.peer(&session.peer)?;
+    let offers = |cap: &str| peer.as_ref().is_some_and(|peer| peer.caps.contains(cap));
+    if !offers(INPUT_INJECT)
+        || (is_pad(&event) && !offers(INPUT_GAMEPAD))
+        || (matches!(event, RemoteInput::Gesture { .. }) && !offers(INPUT_GESTURES))
     {
         return Err(Error::Unsupported);
     }
@@ -273,10 +274,15 @@ pub(crate) async fn pad(shared: &Arc<Shared>, session: &Arc<Session>, pad: PadSt
     if !event.is_valid() {
         return Err(Error::Protocol("invalid controller state".into()));
     }
-    if !peer_offers(shared, &session.peer, INPUT_GAMEPAD)? {
+    // One look at the PC for both: this runs for every controller packet.
+    let offers = shared
+        .store
+        .peer(&session.peer)?
+        .is_some_and(|peer| peer.caps.contains(INPUT_GAMEPAD) && peer.caps.contains(INPUT_INJECT));
+    if !offers {
         return Err(Error::Unsupported);
     }
-    send_datagram(shared, session, &event).await
+    send_offered_datagram(session, &event).await
 }
 
 /// Sends a laser pointer update. While `on` is `true`, positions travel in
@@ -305,6 +311,11 @@ async fn send_datagram(shared: &Arc<Shared>, session: &Arc<Session>, event: &Rem
     if !peer_offers(shared, &session.peer, INPUT_INJECT)? {
         return Err(Error::Unsupported);
     }
+    send_offered_datagram(session, event).await
+}
+
+/// [`send_datagram`] once the PC is known to offer `INPUT_INJECT`.
+async fn send_offered_datagram(session: &Arc<Session>, event: &RemoteInput) -> Result<()> {
     let bytes = Bytes::from(event.to_datagram());
     if session.send_datagram(bytes).is_ok() {
         return Ok(());

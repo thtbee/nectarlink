@@ -154,7 +154,7 @@ Column {
                     anchors.margins: 10
                     text: qsTr("My agent")
                     muted: true
-                    visible: agentName.text.length === 0
+                    visible: Theme.hintShown(agentName)
                 }
                 TextInput {
                     id: agentName

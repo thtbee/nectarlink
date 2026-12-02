@@ -736,7 +736,7 @@ Item {
                     Keys.onEscapePressed: text = ""
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: searchInput.text.length === 0
+                        visible: Theme.hintShown(searchInput)
                         role: "body"
                         muted: true
                         text: qsTr("Search settings")
@@ -1318,7 +1318,7 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width
                                         elide: Text.ElideRight
-                                        visible: ownNameInput.text.length === 0 && !ownNameInput.activeFocus
+                                        visible: Theme.hintShown(ownNameInput) && !ownNameInput.activeFocus
                                         role: "bodySmall"
                                         muted: true
                                         text: Preferences.hostName()
@@ -1944,6 +1944,21 @@ Item {
 
                         Divider { width: parent.width }
 
+                        // Show chat apps in Messages (#865)
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.messages
+                            title: qsTr("Show chat apps in Messages")
+                            description: qsTr("Include conversations from messaging apps like Telegram and WhatsApp alongside SMS. Notifications still appear when off.")
+                            Toggle {
+                                label: qsTr("Show chat apps in Messages")
+                                checked: Preferences.showChatAppsInMessages
+                                onToggled: (on) => Preferences.showChatAppsInMessages = on
+                            }
+                        }
+
+                        Divider { width: parent.width }
+
                         // Row 5: Suggest clipboard actions
                         ListRow {
                             width: parent.width
@@ -2275,7 +2290,7 @@ Item {
                                             onAccepted: unlockSetUpButton.clicked()
                                             Txt {
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                visible: unlockPassword.text.length === 0 && !unlockPassword.activeFocus
+                                                visible: Theme.hintShown(unlockPassword) && !unlockPassword.activeFocus
                                                 role: "bodySmall"
                                                 muted: true
                                                 text: qsTr("Windows password")
@@ -3981,7 +3996,7 @@ Item {
                                     Accessible.name: qsTr("OBS WebSocket password")
                                     Txt {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        visible: obsPasswordEdit.text.length === 0 && !obsPasswordEdit.activeFocus
+                                        visible: Theme.hintShown(obsPasswordEdit) && !obsPasswordEdit.activeFocus
                                         role: "bodySmall"
                                         muted: true
                                         text: obsCard.hasPassword ? qsTr("Saved") : qsTr("None")
@@ -4367,6 +4382,19 @@ Item {
                                         qsTr("Deletes the list of past transfers. The files stay where they were saved."),
                                         () => AppController.clearReceivedFileHistory())
                                 }
+                            }
+                        }
+
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.photo
+                            title: qsTr("Clear photo thumbnails when disconnected")
+                            description: qsTr("Remove cached photo thumbnails from this PC as soon as a phone disconnects.")
+                            Toggle {
+                                label: qsTr("Clear photo thumbnails when disconnected")
+                                checked: Preferences.clearPhotoThumbnailsOnDisconnect
+                                onToggled: (on) => Preferences.clearPhotoThumbnailsOnDisconnect = on
                             }
                         }
 
@@ -5100,7 +5128,7 @@ Item {
                     }
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: phoneFolderInput.text.length === 0
+                        visible: Theme.hintShown(phoneFolderInput)
                         role: "body"
                         muted: true
                         text: qsTr("Another folder, like WhatsApp/Media")
@@ -5411,7 +5439,7 @@ Item {
                         onTextChanged: logSheet.refresh()
                         Txt {
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: logFilter.text.length === 0
+                            visible: Theme.hintShown(logFilter)
                             role: "body"
                             muted: true
                             text: qsTr("Only lines with…")

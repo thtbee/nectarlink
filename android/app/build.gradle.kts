@@ -17,15 +17,17 @@ val appVersion: String = rootProject.file("../Cargo.toml").readLines()
  */
 val appVersionCode: Int = run {
     // A canary (`+canary.<commit>`) is its nightly's code: it installs over that
-    // nightly and other canaries, and the next nightly still updates it.
+    // nightly and other canaries, and the next nightly still updates it. One
+    // built before the first nightly after a release is nightly 0.
     val plain = appVersion.substringBefore('+')
+    val first = if (appVersion.substringAfter('+', "").startsWith("canary.")) 0 else 1
     val (major, minor, patch) = plain.substringBefore('-').split('.').map(String::toInt)
     require(major <= 213 && minor <= 99 && patch <= 99) { "version $appVersion doesn't fit an Android version code" }
     val pre = plain.substringAfter('-', "")
     val build = when {
         pre.isEmpty() -> 999
         pre.startsWith("nightly.") -> pre.removePrefix("nightly.").toInt()
-            .also { require(it in 1..998) { "nightly number $it must be 1 to 998" } }
+            .also { require(it in first..998) { "nightly number $it must be $first to 998" } }
         else -> error("only releases and nightlies get an Android version code, not $appVersion")
     }
     major * 10_000_000 + minor * 100_000 + patch * 1_000 + build
@@ -37,7 +39,10 @@ val rustAbis: List<String> =
 
 android {
     namespace = "app.nectarlink.android"
-    compileSdk = 37
+    // 37.1: Compose 1.13 needs it to build against; targetSdk stays 37.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     ndkVersion = "30.0.16248370"
 
     defaultConfig {

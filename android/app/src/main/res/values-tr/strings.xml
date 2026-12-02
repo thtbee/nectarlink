@@ -146,6 +146,7 @@
     <string name="mirror_request_text_sound">Paylaşmak için dokunun. Android ekranınızı paylaşmak için izin ister; bilgisayara yalnızca ses gider.</string>
     <string name="mirror_sharing">Ekranınız %1$s ile paylaşılıyor</string>
     <string name="mirror_sharing_sound">Telefonunuzun sesi %1$s ile paylaşılıyor</string>
+    <string name="mirror_start_failed">Ekran paylaşımı başlatılamadı. Tekrar deneyin.</string>
     <string name="action_stop">Durdur</string>
     <plurals name="app_windows_title">
         <item quantity="one">%1$d uygulama bir bilgisayarda pencerede açık</item>
@@ -726,6 +727,7 @@
     <string name="settings_seed_sage">Adaçayı</string>
     <string name="settings_seed_black">Siyah</string>
     <string name="settings_home_card_color">Ana ekran kartı rengi</string>
+    <string name="settings_show_now_playing">Ana ekranda “Şimdi çalıyor” kartını göster</string>
     <string name="settings_home_card_color_default">Temayı izle</string>
     <string name="settings_home_card_color_custom">Özel renk</string>
     <string name="settings_home_card_color_hex">Onaltılık renk</string>
@@ -1623,6 +1625,9 @@
     <string name="report_peer_offline">%1$s bağlı değil, bu yüzden yalnızca eşleştirirken paylaştıkları ekleniyor.</string>
     <string name="report_peer_old">%1$s bilgilerini eklemek için güncelleme gerekiyor.</string>
     <string name="channel_report_replies">Raporlarına gelen yanıtlar</string>
+    <string name="channel_pc_battery">Bilgisayar pili</string>
+    <string name="pc_battery_low_title">%1$s cihazının pili zayıf</string>
+    <string name="pc_battery_low_text">%%%1$d kaldı. Yakında şarj edin.</string>
     <string name="report_reply_title">Raporuna bir yanıt var</string>
     <string name="report_closed_title">Raporun kapatıldı</string>
     <string name="crash_card_sent">Teşekkürler, çökme raporu gönderildi</string>

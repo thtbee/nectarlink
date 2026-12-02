@@ -132,6 +132,8 @@ fun SettingsScreen(
     onClearClipboardHistory: () -> Unit = {},
     suggestClipboardActions: Boolean = true,
     onSetSuggestClipboardActions: (Boolean) -> Unit = {},
+    showNowPlaying: Boolean,
+    onShowNowPlaying: (Boolean) -> Unit,
     volumeKeysControlPc: Boolean = true,
     onSetVolumeKeysControlPc: (Boolean) -> Unit = {},
     pcSoundBufferMs: Int = 40,
@@ -375,6 +377,21 @@ fun SettingsScreen(
                     SettingRowDivider()
                     HomeCardColorSetting(appearance.homeCardSeed) { seed ->
                         onAppearance { it.copy(homeCardSeed = seed) }
+                    }
+                    SettingRowDivider()
+                    val nowPlayingTitle = stringResource(R.string.settings_show_now_playing)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            nowPlayingTitle,
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f).padding(end = 12.dp),
+                        )
+                        Switch(
+                            checked = showNowPlaying,
+                            onCheckedChange = onShowNowPlaying,
+                            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                            modifier = Modifier.semantics { contentDescription = nowPlayingTitle },
+                        )
                     }
                     if (AppLanguage.supported) {
                         // System and English, plus the language picked from the list (or More).

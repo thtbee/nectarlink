@@ -1,17 +1,17 @@
 # Building and Testing
 
-This document covers the pinned toolchain versions, environment variables, build commands, and test suites required to build and verify NectarLink on Windows and Android.
+This document covers the pinned toolchain versions, environment variables, build commands, and test suites required to build and verify NectarLink on Windows, Linux and Android.
 
 ## Pinned Toolchains
 
 | Component | Required Version | Configuration File / Default Path |
 |---|---|---|
 | **Rust Toolchain** | `1.100.0` (pinned in [`rust-toolchain.toml`](../../rust-toolchain.toml)) | [`rust-toolchain.toml`](../../rust-toolchain.toml) |
-| **Rust Targets** | `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc`, `aarch64-linux-android`, `x86_64-linux-android` | Installed via `rustup target add` |
+| **Rust Targets** | `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc`, `aarch64-unknown-linux-gnu`, `aarch64-linux-android`, `x86_64-linux-android` | Installed via `rustup target add` |
 | **MSVC Build Tools** | Visual Studio 2022 Build Tools (C++, `x64` and `ARM64/ARM64EC`) | Windows 11 SDK |
 | **Qt 6** | `Qt 6.12` (`msvc2022_64` and `msvc2022_arm64`, QtQuick, QtQuickControls2, QtShaderTools, QtMultimedia) | `C:\Qt\6.12.0\msvc2022_64` / `msvc2022_arm64` |
 | **JDK** | JDK `17` or newer (`21` supported) | `JAVA_HOME` |
-| **Android SDK** | Platform `37` (`compileSdk = 37`, `targetSdk = 37`, `minSdk = 26` / Android 8.0) | `%LOCALAPPDATA%\Android\Sdk` |
+| **Android SDK** | Platform `37.1` (`compileSdk = 37.1`, `targetSdk = 37`, `minSdk = 26` / Android 8.0) | `%LOCALAPPDATA%\Android\Sdk` |
 | **Android NDK** | `30.0.16248370` (or side-by-side NDK configured in `android/app/build.gradle.kts`) | `%LOCALAPPDATA%\Android\Sdk\ndk` |
 | **`cargo-ndk`** | `>= 3.5` | Used by Gradle (`buildRustAndroid`) to cross-compile `libnectarlink_ffi.so` |
 | **NSIS** | NSIS `3.x` (`makensis.exe`) | Used by `scripts/package.ps1` (`desktop/installer/nectarlink.nsi`) to build the Windows setup installer |
@@ -48,6 +48,14 @@ To run the headless CLI (`core/nectarlink-cli/`):
 ```powershell
 cargo run -p nectarlink-cli -- --help
 ```
+
+On 64-bit ARM Linux, the CLI can be built natively with:
+
+```sh
+cargo build --locked --release -p nectarlink-cli
+```
+
+The release archive is built on Ubuntu 24.04 ARM and needs glibc 2.39 or newer.
 
 ### 2. Windows Desktop Application (`nectarlink-desktop`)
 

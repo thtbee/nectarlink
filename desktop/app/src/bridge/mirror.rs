@@ -270,9 +270,15 @@ impl qobject::Mirror {
                     Phase::Showing => ("showing", String::new()),
                     Phase::Ended(reason) => ("ended", reason.unwrap_or_default()),
                 };
-                let pkg = shown.pkg.clone().unwrap_or_default();
-                let icon = (!pkg.is_empty())
-                    .then(|| crate::icons::existing(data_dir, &pkg))
+                let app_key = shown.pkg.clone().unwrap_or_default();
+                let (pkg, user_id) = nectarlink_core::parse_app_key(&app_key)
+                    .map_or_else(|| (app_key.clone(), None), |(p, u)| (p.to_owned(), u));
+                let profile_kind = (!app_key.is_empty())
+                    .then(|| mirror::app_profile_kind(&window.device, &app_key))
+                    .flatten()
+                    .or_else(|| user_id.map(|_| "clone".to_owned()));
+                let icon = (!app_key.is_empty())
+                    .then(|| crate::icons::existing(data_dir, &app_key))
                     .flatten()
                     .as_deref()
                     .map(crate::icons::file_url)
@@ -280,7 +286,7 @@ impl qobject::Mirror {
                 let geom = if window.session == MIRROR_SCREEN {
                     mirror::geometry(&window.device, mirror::SCREEN_GEOMETRY)
                 } else {
-                    (!pkg.is_empty()).then(|| mirror::geometry(&window.device, &pkg)).flatten()
+                    (!app_key.is_empty()).then(|| mirror::geometry(&window.device, &app_key)).flatten()
                 };
                 serde_json::json!({
                     "key": window.key(),
@@ -289,6 +295,10 @@ impl qobject::Mirror {
                     "name": name,
                     "title": shown.app.clone().unwrap_or_else(|| name.clone()),
                     "pkg": pkg,
+                    "appKey": app_key,
+                    "userId": user_id.unwrap_or(0),
+                    "profileKind": profile_kind.as_deref().unwrap_or(""),
+                    "cloned": user_id.is_some() && profile_kind.as_deref() != Some("work"),
                     "icon": icon,
                     "app": shown.app.is_some(),
                     "phase": phase,
@@ -344,11 +354,15 @@ impl qobject::Mirror {
         let recent_pkgs = mirror::recent_apps(&device);
         let recent: Vec<serde_json::Value> = recent_pkgs
             .iter()
-            .filter_map(|pkg| apps.iter().find(|a| &a.pkg == pkg))
+            .filter_map(|key| apps.iter().find(|a| &a.key() == key))
             .take(6)
             .map(|a| {
                 serde_json::json!({
+                    "key": a.key(),
                     "pkg": a.pkg,
+                    "userId": a.user_id.unwrap_or(0),
+                    "profileKind": a.profile_kind.as_deref().unwrap_or(""),
+                    "cloned": a.user_id.is_some() && a.profile_kind.as_deref() != Some("work"),
                     "label": a.label,
                     "icon": a.icon.as_deref().map(crate::icons::file_url).unwrap_or_default(),
                 })
@@ -358,7 +372,11 @@ impl qobject::Mirror {
             .into_iter()
             .map(|a| {
                 serde_json::json!({
+                    "key": a.key(),
                     "pkg": a.pkg,
+                    "userId": a.user_id.unwrap_or(0),
+                    "profileKind": a.profile_kind.as_deref().unwrap_or(""),
+                    "cloned": a.user_id.is_some() && a.profile_kind.as_deref() != Some("work"),
                     "label": a.label,
                     "icon": a.icon.as_deref().map(crate::icons::file_url).unwrap_or_default(),
                 })
@@ -467,7 +485,7 @@ impl qobject::Mirror {
 
     pub fn start_app(&self, device: &QString, pkg: &QString, label: &QString) {
         let pkg = String::from(pkg);
-        if let (Some(device), true) = (super::parse_device(device), nectarlink_core::is_package_name(&pkg)) {
+        if let (Some(device), true) = (super::parse_device(device), nectarlink_core::is_app_key(&pkg)) {
             mirror::start_app(device, pkg, String::from(label));
         }
     }

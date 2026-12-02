@@ -17,9 +17,10 @@ non-exportable Keystore key that needs a biometric for each use.
 | `unlock.key` | Phone | Can hold a wrapped key for a PC and release it after a strong biometric |
 | `unlock.pc` | PC | Can unlock its locked session with a phone |
 
-Both devices have an `unlock` per-device toggle, **off by default**. Every
-message below is refused with `DENIED` when it's off on the receiving side, and
-only accepted on a direct local path (LAN or USB), never over a relay.
+Both devices have an `unlock` per-device toggle, **off by default**. The
+requests below are refused when it's off on the receiving side (with
+`UNSUPPORTED` for `unlock.enroll` and `unlock.request`), and only accepted on a
+direct local path (LAN or USB), never over a relay.
 
 ## 2. Messages
 
@@ -40,7 +41,8 @@ Windows password there. `user` is the Windows security identifier, `user_name`
 what the phone shows. The phone asks its owner ("Let <pc_name> unlock with
 your fingerprint for <user_name>?"); after a strong biometric it wraps `key`
 with its Keystore key and answers `unlock.wrapped`. Errors: `DENIED` when
-declined or off, `UNSUPPORTED` without a strong biometric.
+declined or the connection isn't local, `UNSUPPORTED` when unlocking is off for
+this PC or the phone has no strong biometric.
 
 The PC seals the password under `key` (AES-256-GCM, associated data binding the
 PC, the phone and `user`), keeps the sealed password and `wrapped`, and
@@ -53,17 +55,30 @@ random and single use; the phone must answer within 30 seconds. `user` names
 the Keystore key to use; `pc_name` and `user_name` are what the prompt shows. The phone
 shows its biometric prompt ("Unlock <pc_name> for <user_name>?"), unwraps
 `wrapped`, and answers `unlock.release` with the same `request` and `key`.
-Errors: `DENIED` (declined or off), `NOT_FOUND` (the Keystore key is gone,
-for example after a new fingerprint: the PC asks the user to enroll again).
+Errors: `DENIED` when the owner declined or didn't answer, `UNSUPPORTED` when
+unlocking is off for this PC, `UNLOCK_AWAY` when the phone doesn't see the
+connection as local, `UNLOCK_RESTING` when the phone has stopped asking its
+owner for a while after too many unconfirmed prompts, `NOT_FOUND` when the
+Keystore key is gone (for example after a new fingerprint: the PC asks the user
+to enroll again). Phones before 0.1.7 send `DENIED` for all but the last, with
+the message `unlocking is off` or `too many tries` for the two that aren't a
+decline; a PC treats those two exactly as `UNSUPPORTED`.
 
-The PC opens the sealed password with `key`. A key that doesn't open it counts
-as a failure; five failures in 15 minutes lock the feature for 15 minutes.
+The PC opens the sealed password with `key`. Only `DENIED`, no answer in time,
+or a key that doesn't open the password count as failures; five failures in 15
+minutes lock the feature for 15 minutes. For any other answer the PC goes on to
+its next enrolled phone. `UNLOCK_AWAY` and `UNLOCK_RESTING` are codes of this
+feature only; a receiver that doesn't know them treats them as any other error.
 
 ### 2.3 `unlock.forget` (either way)
 
 Ends it: the phone deletes its Keystore key for this PC (or for `user`), the PC
 deletes the sealed password and the wrapped key. Sent when either side turns
-the toggle off or unpairs.
+the toggle off or unpairs. A device that can't send it because the other one
+isn't connected (or the send fails) sends it at their next connection, unless
+that user enrolls again first or unlocking is turned back on for that device.
+The other side may already be online and send an `unlock.request` before it
+arrives; a phone with unlocking off answers that with `UNSUPPORTED`.
 
 Both requests can take as long as the phone's owner does, so a receiver handles
 them off the control stream (they never hold up other messages).

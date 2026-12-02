@@ -5,9 +5,12 @@ import QtQuick
 // Stands in for the Rust Preferences in QML tests: Bloom, light.
 QtObject {
     property string theme: "bloom"
+    property string uiLanguage: "en"
     property string colorMode: "light"
     property bool amoled: false
     property bool enterSends: false
+    property bool markReadOnPhone: false
+    property bool showChatAppsInMessages: true
     property bool starPromptDone: false
     property bool starPromptUpdated: false
     property int starPromptMinutes: 0
@@ -36,6 +39,7 @@ QtObject {
     property string newSettings: "[]"
     property bool hideFromScreenCapture: false
     property bool hideFromScreenCaptureSupported: false
+    property bool clearPhotoThumbnailsOnDisconnect: false
     property bool rightClickLongPress: false
     property bool hideMirrorToolbar: false
     property bool mirrorToolbarBottom: false

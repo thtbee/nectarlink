@@ -154,7 +154,7 @@ impl StorageState {
 }
 
 fn peer_offers(shared: &Shared, peer: &DeviceId, cap: &str) -> Result<bool> {
-    Ok(shared.store.get_peer(peer)?.is_some_and(|p| p.caps.contains(cap)))
+    shared.store.peer_has_cap(peer, cap)
 }
 
 /// Checks if the client user explicitly turned `storage` (a PC browsing a

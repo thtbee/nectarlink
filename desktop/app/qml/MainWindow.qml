@@ -606,6 +606,8 @@ NativeWindow {
         boundsBehavior: Flickable.StopAtBounds
         clip: overflows
 
+        // A handler here sits on the content item, which then takes every
+        // button; the title bar's hit test on Linux skips it (#757).
         WheelHandler {
             target: null
             enabled: shell.overflows

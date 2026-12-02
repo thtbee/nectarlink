@@ -143,6 +143,11 @@ pub(crate) fn diff<T: PartialEq, K: Eq + std::hash::Hash>(
         rows.insert(row, (k, item));
         edits.push(Edit::Insert(row));
     }
+    // Drop leftover trailing rows when duplicate keys shrink (e.g. closing one of several windows).
+    for row in (new.len()..rows.len()).rev() {
+        rows.remove(row);
+        edits.push(Edit::Remove(row));
+    }
     edits
 }
 
@@ -319,5 +324,20 @@ mod tests {
         assert_eq!(diff(&rows, &rows, |r| r.0), []);
         let moved = [(3, "c"), (1, "a"), (2, "b")];
         assert_eq!(diff(&rows, &moved, |r| r.0), [Edit::Remove(2), Edit::Insert(0)]);
+    }
+
+    #[test]
+    fn duplicate_keys_shrink_grow_and_reorder_cleanly() {
+        type Rows<'a> = &'a [(u8, &'a str)];
+        let cases: &[(Rows, Rows)] = &[
+            (&[(1, "a"), (1, "b"), (1, "c")], &[(1, "b")]),
+            (&[(1, "a"), (1, "b"), (1, "c")], &[(1, "a"), (1, "c")]),
+            (&[(1, "a")], &[(1, "a"), (1, "b"), (1, "c")]),
+            (&[(1, "a"), (2, "x"), (1, "b"), (1, "c")], &[(2, "x"), (1, "c")]),
+            (&[(1, "a"), (1, "b")], &[]),
+        ];
+        for (old, new) in cases {
+            assert_eq!(apply(old, new), owned(new), "{old:?} -> {new:?}");
+        }
     }
 }
