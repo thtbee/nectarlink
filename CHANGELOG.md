@@ -141,6 +141,11 @@ change things that need a step from you, and its notes say so.
   same connection: voice recordings waiting for that PC stayed waiting, and a PC updated
   meanwhile wasn't offered notes, until the PC disconnected for real. The phone now counts a
   new connection as one, whichever way it comes.
+- **Connected devices come first among the cards on the phone's Home.** With two or more paired
+  devices, the cards you swipe through now start with the connected ones, the one connected
+  longest first, then the rest as before. The card you're looking at stays in view when another
+  device connects or disconnects. Thanks to [@kedar284](https://github.com/kedar284)
+  ([#651](https://github.com/thtbee/nectarlink/issues/651)).
 
 ## 0.1.6 (2026-12-02)
 
