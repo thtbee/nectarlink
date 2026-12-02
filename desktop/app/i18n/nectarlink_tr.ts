@@ -14246,6 +14246,16 @@ Neler gerekir
         <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
         <translation>Windows bunu yalnızca Program Files&apos;taki NectarLink&apos;ten yükler. Varsayılan klasörüne yeniden kur, sonra bunu kapatıp yeniden aç.</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Play one at a time</source>
+        <translation>Tek seferde bir tane çal</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.</source>
+        <translation>NectarLink&apos;te Oynat&apos;a basmak, bu bilgisayarda ve telefonlarınızda çalan diğer her şeyi duraklatır.</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>

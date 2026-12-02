@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Play one thing at a time.** Turn on **Play one at a time** in **Settings › General** and
+  pressing Play on Now playing, in the tray flyout or on Nectar Island pauses whatever else is
+  playing on the PC and your phones. It's off by default, so several players can still play
+  together. Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#867](https://github.com/thtbee/nectarlink/issues/867)).
 - **Search Chinese names by pinyin.** The Apps page, the Apps drawer, Calls, Messages and the
   Command Palette find Chinese app names, contacts and conversations by their pinyin, in full or
   by initials (`weixin` or `wx` finds 微信), with every reading of a character, so `zsyh` finds

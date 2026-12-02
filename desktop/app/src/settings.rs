@@ -913,6 +913,10 @@ pub struct Settings {
     /// Pause PC media playback while a phone call is ringing or active.
     #[serde(alias = "pause_media_on_call", alias = "auto_pause_media")]
     pub pause_media_on_call: bool,
+    /// Play one at a time (#867): pressing Play in NectarLink first pauses
+    /// every other player it shows, this PC's and the phones'.
+    #[serde(alias = "exclusive_playback")]
+    pub exclusive_playback: bool,
     /// The app's language: a locale name from `i18n::LANGUAGES`, or "" for
     /// the system's.
     pub language: String,
@@ -1297,6 +1301,7 @@ impl Default for Settings {
             mark_read_on_phone: false,
             show_chat_apps_in_messages: true,
             pause_media_on_call: true,
+            exclusive_playback: false,
             mute_while_watched: true,
             own_name: String::new(),
             language: String::new(),
@@ -1726,6 +1731,7 @@ mod tests {
             mark_read_on_phone: true,
             show_chat_apps_in_messages: false,
             pause_media_on_call: false,
+            exclusive_playback: true,
             mute_while_watched: false,
             own_name: "Study PC".into(),
             language: "zh_CN".into(),
@@ -1858,6 +1864,18 @@ mod tests {
         settings.save(dir.path()).unwrap();
         let loaded = Settings::load(dir.path());
         assert!(loaded.clear_photo_thumbnails_on_disconnect);
+    }
+
+    #[test]
+    fn exclusive_playback_is_off_by_default() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().exclusive_playback);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(!Settings::load(dir.path()).exclusive_playback, "a file without the field");
+
+        let settings = Settings { exclusive_playback: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        assert!(Settings::load(dir.path()).exclusive_playback);
     }
 
     #[test]

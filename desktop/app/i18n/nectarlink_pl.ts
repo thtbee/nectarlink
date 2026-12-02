@@ -14276,6 +14276,16 @@ Wymagania
         <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
         <translation>Windows wczytuje to tylko z NectarLink w Program Files. Zainstaluj go ponownie w domyślnym folderze, a potem wyłącz i włącz tę opcję.</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Play one at a time</source>
+        <translation>Odtwarzaj jedno naraz</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.</source>
+        <translation>Naciśnięcie Odtwórz w NectarLink wstrzymuje wszystko inne, co gra na tym komputerze i Twoich telefonach.</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>

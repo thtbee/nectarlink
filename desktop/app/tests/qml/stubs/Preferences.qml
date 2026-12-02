@@ -24,6 +24,7 @@ QtObject {
     property string commandPaletteHotkey: ""
     property bool streamPcAudioToPhone: false
     property string mediaTime: "remaining"
+    property bool exclusivePlayback: false
     property bool nectarIsland: true
     property bool nectarIslandCalls: true
     property bool nectarIslandMedia: true

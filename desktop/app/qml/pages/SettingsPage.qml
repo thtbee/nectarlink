@@ -1349,6 +1349,22 @@ Item {
 
                         Divider { width: parent.width }
 
+                        // Play in NectarLink pauses the other players (#867).
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.pause
+                            title: qsTr("Play one at a time")
+                            newKey: "play-one-at-a-time"
+                            description: qsTr("Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.")
+                            Toggle {
+                                label: qsTr("Play one at a time")
+                                checked: Preferences.exclusivePlayback
+                                onToggled: (on) => Preferences.exclusivePlayback = on
+                            }
+                        }
+
+                        Divider { width: parent.width }
+
                         // Row 1: Start with Windows | Stay in system tray
                         Item {
                             id: startupPairRow

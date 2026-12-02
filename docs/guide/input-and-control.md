@@ -148,6 +148,8 @@ On a Windows or Linux PC that has them, the PC's card on the phone's Home and th
 
 The PC's Home shows what plays on the phone and on this PC, with **Phone** and **PC** to switch between them. When several players run on this PC, such as Spotify and a video player, their names sit in a row under the header: click one to control it. The card stays on that player until it closes or another player starts playing, which it then follows.
 
+To have one thing play at a time, turn on **Play one at a time** in **Settings › General**: pressing Play in NectarLink then pauses whatever else plays on the PC and your phones.
+
 ### 4. Phone Controls on PC Home
 
 The **Phone controls** section on your PC's Home screen lets you check and toggle your phone's hardware and sound settings from your desk:

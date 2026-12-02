@@ -8,7 +8,10 @@ use crate::i18n::tr;
 use std::{
     collections::HashMap,
     path::PathBuf,
-    sync::{Mutex, MutexGuard, OnceLock},
+    sync::{
+        Mutex, MutexGuard, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use nectarlink_core::{DeviceId, Error, MediaAction, NodeEvent};
@@ -205,15 +208,65 @@ pub fn on_flyout(device: DeviceId, player: String, action: MediaAction, position
 /// Sentinel DeviceId representing this PC's own local media players in QML `MediaList`.
 pub const LOCAL_DEVICE: DeviceId = DeviceId([0; 32]);
 
+/// Play one at a time (#867): Play pressed in NectarLink pauses the others first.
+static EXCLUSIVE_PLAYBACK: AtomicBool = AtomicBool::new(false);
+
+pub fn set_exclusive_playback(on: bool) {
+    EXCLUSIVE_PLAYBACK.store(on, Ordering::Relaxed);
+}
+
+fn exclusive_playback() -> bool {
+    EXCLUSIVE_PLAYBACK.load(Ordering::Relaxed)
+}
+
+/// The players to pause before `target` plays, with Play one at a time on:
+/// every other one that's playing and can pause, on the phones and this PC.
+fn players_to_pause(
+    target: (DeviceId, &str),
+    phones: &[PlayerView],
+    locals: &[PlayerView],
+) -> Vec<(DeviceId, String)> {
+    phones
+        .iter()
+        .chain(locals)
+        .filter(|p| p.player.playing && p.player.actions.iter().any(|a| a == "pause"))
+        .filter(|p| (p.device, p.player.id.as_str()) != target)
+        .map(|p| (p.device, p.player.id.clone()))
+        .collect()
+}
+
 /// Runs a command on a phone's player (or this PC's local player if `device == LOCAL_DEVICE`); says so if it didn't work.
 pub fn command(device: DeviceId, player: String, action: MediaAction, position: Option<u64>) {
-    if device == LOCAL_DEVICE {
-        std::thread::spawn(move || {
-            let _ = crate::win::media_sessions::command(&player, action, position);
-        });
-        return;
+    let others = if action == MediaAction::Play && exclusive_playback() {
+        let phones = core_host::host().hub.read(|s| s.media.clone());
+        players_to_pause((device, &player), &phones, &local_views())
+    } else {
+        Vec::new()
+    };
+    let (local_pauses, phone_pauses): (Vec<_>, Vec<_>) =
+        others.into_iter().partition(|(d, _)| *d == LOCAL_DEVICE);
+    for (phone, id) in phone_pauses {
+        send(phone, id, MediaAction::Pause, None, false);
     }
-    send(device, player, action, position, true);
+    let local_target = device == LOCAL_DEVICE;
+    if local_target || !local_pauses.is_empty() {
+        // This PC's sessions block for a moment, so they're driven off this
+        // thread: the pauses first, then what was asked, never overlapping.
+        let player = player.clone();
+        std::thread::spawn(move || {
+            for (_, id) in local_pauses {
+                if let Err(e) = crate::win::media_sessions::command(&id, MediaAction::Pause, None) {
+                    tracing::debug!(error = ?e, "couldn't pause another player");
+                }
+            }
+            if local_target {
+                let _ = crate::win::media_sessions::command(&player, action, position);
+            }
+        });
+    }
+    if !local_target {
+        send(device, player, action, position, true);
+    }
 }
 
 /// Whether opening/focusing a local PC player's source application is supported on this OS (#868).
@@ -607,6 +660,82 @@ mod tests {
         assert!(newer.exists() && newest.exists());
         assert!(phones.exists(), "a phone's artwork isn't this one's to remove");
         assert_eq!(prune_local_art(dir.path(), 10, &[]), 0);
+    }
+
+    fn player(device: DeviceId, id: &str, playing: bool, actions: &[&str]) -> PlayerView {
+        PlayerView {
+            device,
+            player: nectarlink_core::MediaPlayer {
+                id: id.into(),
+                app: id.into(),
+                title: None,
+                artist: None,
+                album: None,
+                playing,
+                duration: None,
+                position: None,
+                actions: actions.iter().map(|a| (*a).to_owned()).collect(),
+                art_key: None,
+                art: None,
+            },
+            art: None,
+            at: std::time::UNIX_EPOCH,
+        }
+    }
+
+    #[test]
+    fn players_to_pause_skips_the_one_pressed() {
+        let locals = [
+            player(LOCAL_DEVICE, "spotify", true, &["pause"]),
+            player(LOCAL_DEVICE, "aimp", true, &["pause"]),
+        ];
+        assert_eq!(
+            players_to_pause((LOCAL_DEVICE, "aimp"), &[], &locals),
+            [(LOCAL_DEVICE, "spotify".to_owned())]
+        );
+    }
+
+    #[test]
+    fn players_to_pause_skips_paused_players() {
+        let locals = [
+            player(LOCAL_DEVICE, "spotify", false, &["play"]),
+            player(LOCAL_DEVICE, "aimp", false, &["play"]),
+        ];
+        assert!(players_to_pause((LOCAL_DEVICE, "aimp"), &[], &locals).is_empty());
+    }
+
+    #[test]
+    fn players_to_pause_skips_players_that_cannot_pause() {
+        let locals = [player(LOCAL_DEVICE, "radio", true, &["next"])];
+        assert!(players_to_pause((LOCAL_DEVICE, "aimp"), &[], &locals).is_empty());
+    }
+
+    #[test]
+    fn players_to_pause_includes_phone_and_pc_players() {
+        let phone = DeviceId([7; 32]);
+        let other_phone = DeviceId([8; 32]);
+        let phones = [
+            player(phone, "com.music", true, &["pause"]),
+            // Same player ID on another phone: a different player.
+            player(other_phone, "aimp", true, &["pause", "next"]),
+        ];
+        let locals = [
+            player(LOCAL_DEVICE, "spotify", true, &["pause"]),
+            player(LOCAL_DEVICE, "aimp", false, &["play"]),
+        ];
+        assert_eq!(
+            players_to_pause((LOCAL_DEVICE, "aimp"), &phones, &locals),
+            [
+                (phone, "com.music".to_owned()),
+                (other_phone, "aimp".to_owned()),
+                (LOCAL_DEVICE, "spotify".to_owned())
+            ]
+        );
+        // Pressed on a phone: this PC's playing player pauses, the phone's own doesn't.
+        assert_eq!(
+            players_to_pause((phone, "com.music"), &phones, &locals),
+            [(other_phone, "aimp".to_owned()), (LOCAL_DEVICE, "spotify".to_owned())]
+        );
     }
 
     #[test]
