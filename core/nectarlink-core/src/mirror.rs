@@ -827,7 +827,10 @@ fn pointer_taken(
     if !shared.we_offer(mirror::POINTER) {
         return Err((ErrorCode::Unsupported, "this device doesn't take the PC's mouse"));
     }
-    if shared.is_desktop(peer) && shared.we_offer(crate::remote::INPUT_INJECT) {
+    // Only a PC taking another PC's mouse. A phone with Elevated offers
+    // `input.inject` too, for another phone's touchpad (#651), but a PC's mouse
+    // beside it goes by its mirroring switch, as before (#895).
+    if we_are_desktop(shared) && shared.is_desktop(peer) && shared.we_offer(crate::remote::INPUT_INJECT) {
         if ask {
             return crate::remote::check_allowed(shared, peer);
         }
@@ -841,6 +844,12 @@ fn pointer_taken(
         return Err((ErrorCode::Denied, "mirroring is off for this device"));
     }
     Ok(())
+}
+
+/// Whether this device is a PC (desktop or laptop), not a phone or tablet.
+fn we_are_desktop(shared: &Shared) -> bool {
+    let local = shared.local.read().unwrap_or_else(|e| e.into_inner());
+    crate::features::role_of(&local.device) == Some(crate::features::Role::Desktop)
 }
 
 /// Normalizes main user `0` -> `None`, drops invalid packages/users, clears

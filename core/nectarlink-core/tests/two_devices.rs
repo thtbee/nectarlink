@@ -3383,11 +3383,17 @@ async fn the_pcs_mouse_goes_over_to_a_phone_that_takes_it() {
 
     // A phone that doesn't offer it (no Elevated) is never asked.
     assert!(matches!(pc.node.pointer_enter(phone_id, PointerEdge::Left, 0.5).await, Err(Error::Unsupported)));
+    // With Elevated a phone also takes another phone's touchpad (#651): that
+    // must not make it treat the PC's mouse as one PC driving another (#895).
     phone
         .node
         .update_power(
             PowerLevel::Elevated,
-            vec![nectarlink_core::MIRROR_CAPTURE.into(), nectarlink_core::MIRROR_POINTER.into()],
+            vec![
+                nectarlink_core::MIRROR_CAPTURE.into(),
+                nectarlink_core::MIRROR_POINTER.into(),
+                nectarlink_core::INPUT_INJECT.into(),
+            ],
         )
         .await;
     let deadline = tokio::time::Instant::now() + WAIT;
