@@ -50,6 +50,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Closed player windows no longer stay in Now playing.** Closing one of several windows of the
+  same media player (such as MPC-BE) on Windows now removes its session from the Now playing
+  controller, the tray flyout, and paired phones, and keeps each open window's controls distinct.
 - **Mirroring with Elevated doesn't ask for approval on the phone after Phone sound.** With
   **Phone sound on this PC** playing, starting screen mirroring could show Android's
   screen-capture prompt and wait there, even with Elevated running, until mirroring was turned
