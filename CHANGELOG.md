@@ -240,6 +240,9 @@ change things that need a step from you, and its notes say so.
   running. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) and
   [@jed84](https://github.com/jed84) ([#875](https://github.com/thtbee/nectarlink/pull/875),
   [#868](https://github.com/thtbee/nectarlink/issues/868)).
+- **Open phone notifications in context.** With `Elevated`, clicking a notification on your PC
+  can open its conversation or screen in the app window, including one that's already open.
+
 - **Keep Messages to SMS only when you want.** Turn off **Show chat apps in Messages** in
   Settings to hide mirrored Telegram, WhatsApp and other third-party chat-app threads from the
   Messages tab and its unread count while keeping SMS, RCS from your phone's SMS app, and all
