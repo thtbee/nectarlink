@@ -1534,6 +1534,18 @@ pub mod mirror {
     /// Offered by phones that run an app on a display of its own, shown in
     /// a window of its own (Elevated).
     pub const VIRTUAL_DISPLAY: &str = "mirror.virtual_display";
+    /// Offered by both devices that distinguish secondary Android app profiles
+    /// (`user_id` and `profile_kind` on `mirror.apps`, `app_user` on `mirror.start`).
+    pub const APP_PROFILES: &str = "mirror.app_profiles";
+    /// Android work profile (`profile_kind` on `PhoneApp`).
+    pub const PROFILE_WORK: &str = "work";
+    /// Cloned or OEM twin profile (`profile_kind` on `PhoneApp`).
+    pub const PROFILE_CLONE: &str = "clone";
+
+    /// Whether `kind` is a known secondary app profile kind.
+    pub fn is_profile_kind(kind: &str) -> bool {
+        matches!(kind, PROFILE_WORK | PROFILE_CLONE)
+    }
     /// Offered by phones that uninstall an app a PC asks for (Elevated, D349).
     pub const APP_UNINSTALL: &str = "mirror.apps.uninstall";
     /// The session of the phone's own screen; app windows have others.
@@ -1555,6 +1567,8 @@ pub mod mirror {
     pub const DISPLAYS: &str = "mirror.displays";
     /// Screens in a `mirror.displays` answer, at most.
     pub const MAX_DISPLAYS: usize = 16;
+    /// Highest secondary Android user profile id (`user_id` / `app_user`).
+    pub const MAX_APP_USER: u32 = 100_000;
 }
 
 /// Whether `name` looks like an Android package name.
@@ -1566,6 +1580,39 @@ pub fn is_package_name(name: &str) -> bool {
             part.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
                 && part.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
         })
+}
+
+/// Canonical identifier for a phone app on this PC: `"pkg"` for the main
+/// user (`0`), or `"pkg.<user_id>"` for a cloned/secondary Android profile
+/// (`1..=mirror::MAX_APP_USER`). Disjoint from [`is_package_name`] because Java
+/// package segments cannot start with a digit.
+pub fn app_key(pkg: &str, user_id: Option<u32>) -> String {
+    match user_id.filter(|&u| (1..=mirror::MAX_APP_USER).contains(&u)) {
+        Some(u) => format!("{pkg}.{u}"),
+        None => pkg.to_owned(),
+    }
+}
+
+/// Splits an app key (`"pkg"` or `"pkg.<user_id>"`) into `(pkg, user_id)`.
+pub fn parse_app_key(key: &str) -> Option<(&str, Option<u32>)> {
+    if is_package_name(key) {
+        return Some((key, None));
+    }
+    let (pkg, uid_str) = key.rsplit_once('.')?;
+    if !is_package_name(pkg)
+        || uid_str.is_empty()
+        || uid_str.starts_with('0')
+        || !uid_str.bytes().all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    let uid: u32 = uid_str.parse().ok()?;
+    (1..=mirror::MAX_APP_USER).contains(&uid).then_some((pkg, Some(uid)))
+}
+
+/// Whether `key` is a valid phone app key (`"pkg"` or `"pkg.<user_id>"`).
+pub fn is_app_key(key: &str) -> bool {
+    parse_app_key(key).is_some()
 }
 
 /// Body of `mirror.start`: show me your screen.
@@ -1607,6 +1654,11 @@ pub struct MirrorStart {
     /// to a PC that offers [`mirror::DISPLAYS`]; its main one when `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display: Option<u32>,
+    /// Secondary Android user profile that runs [`MirrorStart::app`]
+    /// (`1..=mirror::MAX_APP_USER` for cloned/twin/work profiles; main user `0`
+    /// when `None`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app_user: Option<u32>,
 }
 
 impl MirrorStart {
@@ -1617,6 +1669,7 @@ impl MirrorStart {
             return self.session == mirror::SCREEN
                 && self.audio
                 && self.app.is_none()
+                && self.app_user.is_none()
                 && self.watch.is_none()
                 && !self.stay_awake
                 && !self.screen_off;
@@ -1627,10 +1680,11 @@ impl MirrorStart {
             .is_none_or(|p| self.app.is_none() && (1..=media_limits::ID_BYTES).contains(&p.len()));
         watch_ok
             && match &self.app {
-                None => self.session == mirror::SCREEN,
+                None => self.session == mirror::SCREEN && self.app_user.is_none(),
                 Some(app) => {
                     self.session != mirror::SCREEN
                         && is_package_name(app)
+                        && self.app_user.is_none_or(|u| (1..=mirror::MAX_APP_USER).contains(&u))
                         && !self.stay_awake
                         && !self.screen_off
                 }
@@ -1789,12 +1843,22 @@ pub struct PhoneApp {
     /// A small icon (PNG), at most [`mirror::MAX_ICON_BYTES`].
     #[serde(default, skip_serializing_if = "Option::is_none", with = "serde_bytes")]
     pub icon: Option<Vec<u8>>,
+    /// Android user profile owning this app (`None` for the main user `0`;
+    /// `Some(u)` with `1..=mirror::MAX_APP_USER` for cloned/twin/work profiles).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<u32>,
+    /// Kind of secondary Android profile owning this app (`"work"` or `"clone"`),
+    /// or `None` for main-user apps.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile_kind: Option<String>,
 }
 
 impl std::fmt::Debug for PhoneApp {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("PhoneApp")
             .field("pkg", &self.pkg)
+            .field("user_id", &self.user_id)
+            .field("profile_kind", &self.profile_kind)
             .field("icon", &self.icon.as_ref().map(Vec::len))
             .finish_non_exhaustive()
     }
@@ -5777,10 +5841,12 @@ name"
             watch: None,
             sound_only: true,
             display: None,
+            app_user: None,
         };
         assert!(sound.is_valid());
         assert!(!MirrorStart { audio: false, ..sound.clone() }.is_valid(), "the sound is the point");
         assert!(!MirrorStart { session: 2, app: Some("com.example.app".into()), ..sound.clone() }.is_valid());
+        assert!(!MirrorStart { app_user: Some(999), ..sound.clone() }.is_valid());
         assert!(!MirrorStart { watch: Some("Chrome".into()), ..sound.clone() }.is_valid());
         assert!(!MirrorStart { screen_off: true, ..sound.clone() }.is_valid(), "nothing about the screen");
         // It survives the trip, and a request without it is the screen, as before.
@@ -7313,6 +7379,7 @@ name"
             watch: Some("Chrome".into()),
             sound_only: false,
             display: None,
+            app_user: None,
         };
         assert!(screen.is_valid());
         // Watching is of the PC's screen session only, never with an app.
@@ -7320,6 +7387,7 @@ name"
         assert!(
             !MirrorStart { session: 3, app: Some("com.example.app".into()), ..screen.clone() }.is_valid()
         );
+        assert!(!MirrorStart { app_user: Some(10), ..screen.clone() }.is_valid());
         assert!(!MirrorStart { watch: Some(String::new()), ..screen.clone() }.is_valid());
         // Older PCs and phones leave it out.
         let plain = MirrorStart { watch: None, ..screen };
@@ -7328,6 +7396,62 @@ name"
         assert!(on_second.is_valid());
         let env = crate::Envelope::new(types::MIRROR_START, &on_second).unwrap();
         assert_eq!(env.body::<MirrorStart>().unwrap().display, Some(1));
+        // Secondary/cloned Android user profiles require a valid app and non-zero user id.
+        let cloned_app = MirrorStart {
+            session: 2,
+            app: Some("com.example.chat".into()),
+            app_user: Some(999),
+            ..plain.clone()
+        };
+        assert!(cloned_app.is_valid());
+        assert!(
+            !MirrorStart { app_user: Some(0), ..cloned_app.clone() }.is_valid(),
+            "main user 0 travels as None"
+        );
+        assert!(
+            !MirrorStart { app_user: Some(mirror::MAX_APP_USER + 1), ..cloned_app.clone() }.is_valid(),
+            "user id out of range"
+        );
+        let env = crate::Envelope::new(types::MIRROR_START, &cloned_app).unwrap();
+        assert_eq!(env.body::<MirrorStart>().unwrap().app_user, Some(999));
+
+        assert_eq!(app_key("com.example.chat", None), "com.example.chat");
+        assert_eq!(app_key("com.example.chat", Some(0)), "com.example.chat");
+        assert_eq!(app_key("com.example.chat", Some(999)), "com.example.chat.999");
+        assert_eq!(parse_app_key("com.example.chat"), Some(("com.example.chat", None)));
+        assert_eq!(parse_app_key("com.example.chat.999"), Some(("com.example.chat", Some(999))));
+        assert_eq!(parse_app_key("com.example.chat.0"), None);
+        assert_eq!(parse_app_key("com.example.chat.09"), None);
+        assert_eq!(parse_app_key("not a package.999"), None);
+        assert_eq!(parse_app_key("com.example.chat.100001"), None);
+
+        let apps = PhoneApps {
+            apps: vec![
+                PhoneApp {
+                    pkg: "com.example.chat".into(),
+                    label: "Chat".into(),
+                    icon: None,
+                    user_id: None,
+                    profile_kind: None,
+                },
+                PhoneApp {
+                    pkg: "com.example.chat".into(),
+                    label: "Chat".into(),
+                    icon: None,
+                    user_id: Some(10),
+                    profile_kind: Some("work".into()),
+                },
+                PhoneApp {
+                    pkg: "com.example.chat".into(),
+                    label: "Chat".into(),
+                    icon: None,
+                    user_id: Some(999),
+                    profile_kind: Some("clone".into()),
+                },
+            ],
+        };
+        let env = crate::Envelope::new(types::MIRROR_APPS, &apps).unwrap();
+        assert_eq!(env.body::<PhoneApps>().unwrap(), apps);
         let many = MirrorDisplays {
             displays: (0..=mirror::MAX_DISPLAYS as u32)
                 .map(|id| MirrorDisplay { id, width: 1920, height: 1080, primary: id == 0 })

@@ -26,13 +26,15 @@ Item {
             return []
         try { return JSON.parse(Mirror.recentApps) } catch (e) { return [] }
     }
+    function appKey(app) { return app ? (app.key || app.pkg || "") : "" }
     // Packages with a window open on this PC.
     readonly property var openPkgs: {
         try {
             const open = {}
             JSON.parse(Mirror.windows).forEach(w => {
-                if (w.device === page.deviceId && w.app && w.pkg && w.phase !== "ended")
-                    open[w.pkg] = true
+                const k = w.appKey || w.pkg
+                if (w.device === page.deviceId && w.app && k && w.phase !== "ended")
+                    open[k] = true
             })
             return open
         } catch (e) {
@@ -44,15 +46,15 @@ Item {
         Preferences.pinsRevision
         try { return JSON.parse(Preferences.pinnedApps(deviceId)) } catch (e) { return [] }
     }
-    readonly property var pinned: pinnedPkgs.map(pkg => apps.find(a => a.pkg === pkg)).filter(a => a !== undefined)
-    function isPinned(app) { return app && pinnedPkgs.indexOf(app.pkg) >= 0 }
+    readonly property var pinned: pinnedPkgs.map(key => apps.find(a => page.appKey(a) === key)).filter(a => a !== undefined)
+    function isPinned(app) { return app && pinnedPkgs.indexOf(appKey(app)) >= 0 }
     readonly property string query: search.text.trim().toLocaleLowerCase()
     readonly property var shown: query.length === 0 ? apps
         : apps.filter(a => a.label.toLocaleLowerCase().indexOf(query) >= 0 || a.pkg.indexOf(query) >= 0)
     readonly property string loadState: Mirror.appsDevice === deviceId ? Mirror.appsState : ""
 
     function launch(app) {
-        Mirror.startApp(deviceId, app.pkg, app.label)
+        Mirror.startApp(deviceId, appKey(app), app.label)
     }
 
     // An app's other actions: right-click, the Menu key, or a long press.
@@ -65,7 +67,7 @@ Item {
     readonly property bool canUninstall: uninstallFeature.state === "available"
     function showActions(app) {
         actionApp = app
-        actionHasShortcut = Mirror.appShortcutsSupported() && Mirror.hasAppShortcut(deviceId, app.pkg)
+        actionHasShortcut = Mirror.appShortcutsSupported() && Mirror.hasAppShortcut(deviceId, appKey(app))
         confirmUninstall = false
         appActions.open()
     }
@@ -323,11 +325,18 @@ Item {
     component AppCell: Item {
         id: cell
         property var app: ({})
-        readonly property bool isOpen: page.openPkgs[app.pkg] === true
+        readonly property bool isOpen: page.openPkgs[page.appKey(app)] === true
+        readonly property string profileLabel: app.profileKind === "work"
+            ? qsTr("%1 (Work)").arg(app.label || "")
+            : (app.profileKind === "clone" || app.cloned === true ? qsTr("%1 (Clone)").arg(app.label || "") : (app.label || ""))
         height: grid.cellHeight
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
-        Accessible.name: isOpen ? qsTr("%1, open").arg(app.label) : app.label
+        Accessible.name: isOpen
+            ? (app.profileKind === "work"
+                ? qsTr("%1 (Work), open").arg(app.label || "")
+                : (app.profileKind === "clone" || app.cloned === true ? qsTr("%1 (Clone), open").arg(app.label || "") : qsTr("%1, open").arg(app.label || "")))
+            : profileLabel
         Accessible.onPressAction: page.launch(app)
         Keys.onReturnPressed: page.launch(app)
         Keys.onEnterPressed: page.launch(app)
@@ -369,6 +378,27 @@ Item {
                     anchors.fill: parent
                     visible: icon.status !== Image.Ready
                     name: cell.app.label || ""
+                }
+                // Cloned / secondary user profile badge (#841). Work profiles already carry Android's briefcase badge.
+                Rectangle {
+                    visible: cell.app.profileKind === "clone"
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.rightMargin: -3
+                    anchors.bottomMargin: -2
+                    width: 18; height: 18
+                    radius: 9
+                    color: Theme.primary
+                    border.width: 2
+                    border.color: Theme.surface
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: qsTr("Clone")
+                    Icon {
+                        anchors.centerIn: parent
+                        width: 10; height: 10
+                        path: Icons.copy
+                        color: Theme.graphite ? Theme.surface : Theme.primaryContent
+                    }
                 }
                 // Open in a window on this PC.
                 Rectangle {
@@ -428,7 +458,7 @@ Item {
                 onClicked: {
                     const app = page.actionApp
                     appActions.close()
-                    Preferences.setAppPinned(page.deviceId, app.pkg, !page.isPinned(app))
+                    Preferences.setAppPinned(page.deviceId, page.appKey(app), !page.isPinned(app))
                 }
             }
             // A shortcut that opens it straight in a window (#370).
@@ -441,17 +471,19 @@ Item {
                     ? (Qt.platform.os === "windows" ? qsTr("Remove from desktop") : qsTr("Remove from app menu"))
                     : (Qt.platform.os === "windows" ? qsTr("Add to desktop") : qsTr("Add to app menu"))
                 onClicked: {
+                    const k = page.appKey(page.actionApp)
                     appActions.close()
                     if (page.actionHasShortcut)
-                        Mirror.removeAppShortcut(page.deviceId, page.actionApp.pkg, page.actionApp.label)
+                        Mirror.removeAppShortcut(page.deviceId, k, page.actionApp.label)
                     else
-                        Mirror.addAppShortcut(page.deviceId, page.actionApp.pkg, page.actionApp.label)
+                        Mirror.addAppShortcut(page.deviceId, k, page.actionApp.label)
                 }
             }
             // Through Elevated, after a second press confirms it (D349).
+            // Secondary profiles (Work/Clone/Twin) must not offer single-user pm uninstall without --user.
             Button {
                 width: parent.width
-                visible: page.canUninstall
+                visible: page.canUninstall && !!page.actionApp && !(page.actionApp.userId > 0)
                 variant: page.confirmUninstall ? "fill" : "outline"
                 iconPath: Icons.trash
                 text: page.confirmUninstall

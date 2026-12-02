@@ -13,6 +13,12 @@ change things that need a step from you, and its notes say so.
   Messages tab and its unread count while keeping SMS, RCS from your phone's SMS app, and all
   notifications. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#874](https://github.com/thtbee/nectarlink/pull/874), [#865](https://github.com/thtbee/nectarlink/issues/865)).
+- **Work and cloned apps in their own windows.** With `Elevated` on the phone, the Apps drawer,
+  Apps page and Command Palette also list the apps in the phone's work profile and its cloned
+  or twin apps, each with its own icon, recents and window position. Private Space, Samsung
+  Secure Folder, locked or paused profiles, guests and other users stay out. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#849](https://github.com/thtbee/nectarlink/pull/849), [#841](https://github.com/thtbee/nectarlink/issues/841)).
 - **The command-line tool on 64-bit ARM Linux.** The `nectarlink` command now comes as its own
   download for 64-bit ARM Linux with glibc 2.39 or newer (Ubuntu 24.04 and later, for example).
   It doesn't include the desktop app. Thanks to [@localzet](https://github.com/localzet)

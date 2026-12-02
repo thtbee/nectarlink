@@ -134,6 +134,7 @@ pub fn compute_capabilities(
         nectarlink_core::SMS_SHOW.into(),
         nectarlink_core::TOGGLES_SHOW.into(),
         nectarlink_core::MIRROR_VIEW.into(),
+        nectarlink_core::MIRROR_APP_PROFILES.into(),
         nectarlink_core::MIRROR_LISTEN.into(),
         nectarlink_core::MIRROR_LISTEN_ASK.into(),
         nectarlink_core::MIRROR_VOLUME.into(),

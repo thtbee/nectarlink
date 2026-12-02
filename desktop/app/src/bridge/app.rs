@@ -1135,7 +1135,9 @@ fn dispatch_jump_task(qt: &CxxQtThread<qobject::AppController>, action: String) 
     // A phone app's shortcut (#370): it opens in an app window, nothing else shows.
     if let Some((device, pkg)) = crate::app_shortcuts::parse_task(&action) {
         let data_dir = &core_host::host().data_dir;
-        let label = crate::mirror::saved_label(data_dir, &device, &pkg).unwrap_or_else(|| pkg.clone());
+        let fallback = nectarlink_core::parse_app_key(&pkg)
+            .map_or_else(|| pkg.clone(), |(raw_pkg, _)| raw_pkg.to_owned());
+        let label = crate::mirror::saved_label(data_dir, &device, &pkg).unwrap_or(fallback);
         crate::mirror::start_app(device, pkg, label);
         return;
     }

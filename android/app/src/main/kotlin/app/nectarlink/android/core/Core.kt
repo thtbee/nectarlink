@@ -2731,7 +2731,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_APP_VIRTUAL_DISPLAY) &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                     context.packageManager.hasSystemFeature(PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS)) {
-                listOf("mirror.virtual_display")
+                if (Elevated.supportsAppProfiles) {
+                    listOf("mirror.virtual_display", "mirror.app_profiles")
+                } else {
+                    listOf("mirror.virtual_display")
+                }
             } else {
                 emptyList()
             }) +
