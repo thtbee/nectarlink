@@ -5817,6 +5817,9 @@ pub fn record_crash(kind: String, location: String, message: String, thread: Opt
         thread: thread.map(|t| clean(&t)),
         version: crash::version(),
         at,
+        frames: None,
+        cause: None,
+        build: None,
     };
     crash::record(&record);
     core::diag::health::count(core::diag::health::Feature::Crash, core::diag::health::Code::Ok);
