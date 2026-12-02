@@ -7796,6 +7796,11 @@ Nó cần gì
         <translation>PC này không thể giải mã video của điện thoại.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="454"/>
+        <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
+        <translation>Để hiển thị video của điện thoại, Windows cần Media Feature Pack. Hãy thêm trong Cài đặt › Hệ thống › Tính năng tùy chọn.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="406"/>
         <source>This PC keeps up again: sharper picture</source>
         <translation>PC này đã theo kịp: hình ảnh nét hơn</translation>

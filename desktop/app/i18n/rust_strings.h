@@ -451,6 +451,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "Sending %1…"), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "Set up Wireless debugging in NectarLink on the phone to open its apps here."), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "Show in folder"), // desktop/app/src/mirror.rs
+    QT_TRANSLATE_NOOP("Mirror", "Showing the phone's video needs Windows' Media Feature Pack. Add it in Settings › System › Optional features."), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "The app didn't open on the phone. Try again, or open NectarLink on the phone to check Wireless debugging."), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "The phone couldn't start the app: %1"), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings)."), // desktop/app/src/mirror.rs

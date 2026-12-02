@@ -7791,6 +7791,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>このPCではスマートフォンの動画をデコードできません。</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="454"/>
+        <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
+        <translation>スマートフォンの動画を表示するには、Windows の Media Feature Pack が必要です。[設定] › [システム] › [オプション機能] から追加してください。</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="406"/>
         <source>This PC keeps up again: sharper picture</source>
         <translation>この PC が追いつけるようになりました：画質を上げます</translation>

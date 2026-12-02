@@ -7462,6 +7462,11 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../rust_strings.h" line="454"/>
+        <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../rust_strings.h" line="406"/>
         <source>This PC keeps up again: sharper picture</source>
         <translation type="unfinished"></translation>

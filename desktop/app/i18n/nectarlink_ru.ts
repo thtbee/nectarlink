@@ -7820,6 +7820,11 @@ What it needs
         <translation>Этот ПК не может декодировать видео с телефона.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="454"/>
+        <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
+        <translation>Чтобы показывать видео с телефона, Windows нужен пакет Media Feature Pack. Добавьте его в Параметры › Система › Дополнительные компоненты.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="406"/>
         <source>This PC keeps up again: sharper picture</source>
         <translation>ПК снова успевает: изображение чётче</translation>

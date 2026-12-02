@@ -7827,6 +7827,11 @@ What it needs
         <translation>此电脑无法解码手机的视频。</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="454"/>
+        <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
+        <translation>显示手机的视频需要 Windows 的 Media Feature Pack。请在“设置 › 系统 › 可选功能”中添加。</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="406"/>
         <source>This PC keeps up again: sharper picture</source>
         <translation>这台电脑又跟得上了：画面更清晰</translation>

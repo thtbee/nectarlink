@@ -26,6 +26,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **NectarLink installs and starts on Windows N editions.** Windows N and KN editions come
+  without Windows' media components, and both the installer and the app stopped with
+  "mfplat.dll was not found". NectarLink now starts without them, and the mirror window says
+  to add the **Media Feature Pack**, which mirroring, screen sharing, recordings and the phone
+  webcam need ([#883](https://github.com/thtbee/nectarlink/issues/883)).
 - **Mirroring, the microphone and the webcam no longer crash the phone app when Android won't
   start them.** Android 12 and later can refuse to start their service while NectarLink is in
   the background. The phone now says when mirroring can't start, and the PC hears that the

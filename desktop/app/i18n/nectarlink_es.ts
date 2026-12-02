@@ -7808,6 +7808,11 @@ Qué necesitas
         <translation>Este PC no puede decodificar el vídeo del teléfono.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="454"/>
+        <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
+        <translation>Para mostrar el vídeo del teléfono, Windows necesita el Media Feature Pack. Añádelo en Configuración › Sistema › Características opcionales.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="406"/>
         <source>This PC keeps up again: sharper picture</source>
         <translation>Este PC vuelve a seguir el ritmo: imagen más nítida</translation>

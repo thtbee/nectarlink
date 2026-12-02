@@ -101,11 +101,44 @@ impl Colors {
     }
 }
 
+/// The Media Foundation DLLs build.rs delay-loads.
+const MF_DLLS: [windows::core::PCWSTR; 3] =
+    [windows::core::w!("mfplat.dll"), windows::core::w!("mfreadwrite.dll"), windows::core::w!("mf.dll")];
+
+/// The error (for the log) of a feature that needs Media Foundation on a PC
+/// without it. What the user sees is translated where it's shown.
+pub(crate) const MF_MISSING: &str = "Windows' media components are missing. Add the Media Feature Pack in Settings › System › Optional features.";
+
+/// Whether this PC has Media Foundation. Windows N editions come without it
+/// until the Media Feature Pack is added, so build.rs delay-loads its DLLs
+/// and nothing may call into them unless this is true (#883): a call into a
+/// missing delay-loaded DLL ends the process.
+pub(crate) fn media_foundation_available() -> bool {
+    use windows::Win32::System::LibraryLoader::{LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW};
+    static AVAILABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *AVAILABLE.get_or_init(|| {
+        // SAFETY: loads system DLLs by name from System32 only; they stay
+        // loaded for the delay-load stubs to use.
+        let found = MF_DLLS.iter().all(|dll| unsafe { LoadLibraryExW(*dll, None, LOAD_LIBRARY_SEARCH_SYSTEM32) }.is_ok());
+        if !found {
+            tracing::warn!("Media Foundation is missing from this Windows install (an N edition?); mirroring video, screen sharing and recordings are off");
+        }
+        found
+    })
+}
+
 /// Initializes COM on the calling thread and starts Media Foundation once for
 /// the process so concurrent decoders and transcoders never tear down Media
-/// Foundation's platform work queues under each other.
+/// Foundation's platform work queues under each other. Fails without touching
+/// Media Foundation when it's missing ([`media_foundation_available`]).
 pub(crate) fn ensure_mf_started() -> windows::core::Result<()> {
     static MF_STARTED: Mutex<bool> = Mutex::new(false);
+    if !media_foundation_available() {
+        return Err(windows::core::Error::new(
+            windows::Win32::Foundation::ERROR_MOD_NOT_FOUND.to_hresult(),
+            MF_MISSING,
+        ));
+    }
     // SAFETY: plain COM and Media Foundation startup calls.
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);

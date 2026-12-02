@@ -2827,7 +2827,20 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
         Ok(decoder) => decoder,
         Err(e) => {
             tracing::error!(error = %e, "no H.264 decoder");
-            set_phase(window, Phase::Ended(Some(tr!("Mirror", "This PC can't decode the phone's video."))));
+            // Windows N editions have no decoder until the Media Feature Pack is added (#883).
+            #[cfg(windows)]
+            let needs_media_pack = !crate::win::h264::media_foundation_available();
+            #[cfg(not(windows))]
+            let needs_media_pack = false;
+            let message = if needs_media_pack {
+                tr!(
+                    "Mirror",
+                    "Showing the phone's video needs Windows' Media Feature Pack. Add it in Settings › System › Optional features."
+                )
+            } else {
+                tr!("Mirror", "This PC can't decode the phone's video.")
+            };
+            set_phase(window, Phase::Ended(Some(message)));
             return;
         }
     };
