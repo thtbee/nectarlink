@@ -1298,7 +1298,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
         // Out of the app's cache, into Downloads, then tell the user.
         scope.launch(Dispatchers.IO) {
-            val published = done.saved.flatMap { ReceivedFiles.publish(context, java.io.File(it)) }
+            if (transfer.shareOnArrival) pruneOldTempCaches()
+            val published = done.saved.flatMap {
+                ReceivedFiles.publish(context, java.io.File(it), forSharing = transfer.shareOnArrival)
+            }
             if (published.isNotEmpty()) {
                 if (published.size == 1 && transfer.files <= 1u && !transfer.recording) {
                     val first = published.first()
@@ -2666,6 +2669,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     private fun pruneOldTempCaches() {
         val cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000
+        ReceivedFiles.pruneShareCache(context, cutoff)
         listOf("continuity_camera", "clipboard").forEach { dirName ->
             java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
                 if (file.isFile && file.lastModified() in 1 until cutoff) {
@@ -2723,8 +2727,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun clearReceivedFileHistory() {
         scope.launch(Dispatchers.IO) {
             startJob?.join()
-            java.io.File(context.cacheDir, "received").listFiles()?.forEach { file ->
-                runCatching { file.deleteRecursively() }
+            listOf("received", ReceivedFiles.SHARE_CACHE).forEach { dirName ->
+                java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
+                    runCatching { file.deleteRecursively() }
+                }
             }
             _state.update { s -> s.copy(transfers = s.transfers.filterNot { it.isFinished() }) }
             runCatching { node?.clearReceivedFileHistory() }.onFailure {
@@ -2742,7 +2748,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val failed = runCatching { node?.clearAllLocalData() }
                 .onFailure { Log.w(TAG, "couldn't clear local data", it) }
                 .isFailure
-            listOf("mms", "continuity_camera", "clipboard", "received").forEach { dirName ->
+            listOf("mms", "continuity_camera", "clipboard", "received", ReceivedFiles.SHARE_CACHE).forEach { dirName ->
                 java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
                     runCatching { file.deleteRecursively() }
                 }
