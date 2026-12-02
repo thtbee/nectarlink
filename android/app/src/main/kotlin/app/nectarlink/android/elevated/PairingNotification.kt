@@ -45,11 +45,14 @@ object PairingNotification {
      * Asks for the code; false if notifications are off for the app. [collapsed]
      * is all a collapsed notification shows, and many phones keep it collapsed,
      * which hides the Enter code button: by default it says how to get to it.
+     * [dndHint] is for the user's own request; status updates leave it off,
+     * so one attempt explains Do Not Disturb once.
      */
     fun show(
         context: Context,
         text: String = context.getString(R.string.elevated_pair_text),
         collapsed: String = context.getString(R.string.elevated_pair_collapsed),
+        dndHint: Boolean = true,
     ): Boolean {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             return false
@@ -63,11 +66,12 @@ object PairingNotification {
             NotificationChannel(CHANNEL, context.getString(R.string.channel_elevated), NotificationManager.IMPORTANCE_HIGH)
                 .apply { setBypassDnd(true) },
         )
-        val dnd = manager.currentInterruptionFilter.let {
-            it != NotificationManager.INTERRUPTION_FILTER_ALL && it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
-        }
-        if (dnd) {
-            Toast.makeText(context, R.string.elevated_pair_dnd, Toast.LENGTH_LONG).show()
+        if (showsDndHint(dndHint, manager.currentInterruptionFilter)) {
+            // Pairing updates run on an IO thread, and a Toast made off a
+            // Looper thread crashes the app on Android 11 and later (#899).
+            ContextCompat.getMainExecutor(context).execute {
+                Toast.makeText(context, R.string.elevated_pair_dnd, Toast.LENGTH_LONG).show()
+            }
         }
         val reply = PendingIntent.getBroadcast(
             context, ID, Intent(context, Receiver::class.java),
@@ -94,6 +98,12 @@ object PairingNotification {
         return runCatching { NotificationManagerCompat.from(context).notify(ID, notification) }.isSuccess
     }
 
+    /** Whether to say why the code may not come through: asked for, and a mode that holds some notifications back. */
+    internal fun showsDndHint(dndHint: Boolean, interruptionFilter: Int): Boolean =
+        dndHint &&
+            interruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL &&
+            interruptionFilter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
+
     fun dismiss(context: Context) = NotificationManagerCompat.from(context).cancel(ID)
 
     /** Why the last pairing failed, as a message. */
@@ -111,14 +121,14 @@ object PairingNotification {
     internal fun pair(context: Context, code: String, onDone: (Int?) -> Unit = {}) {
         val app = context.applicationContext
         val pairing = app.getString(R.string.elevated_pairing)
-        show(app, pairing, collapsed = pairing)
+        show(app, pairing, collapsed = pairing, dndHint = false)
         scope.launch {
             val why = if (Elevated.pair(code)) null else failure()
             if (why == null) {
                 dismiss(app)
             } else {
                 val message = app.getString(why)
-                show(app, message, collapsed = message)
+                show(app, message, collapsed = message, dndHint = false)
             }
             onDone(why)
         }
@@ -132,13 +142,13 @@ object PairingNotification {
             // No reply at all: the field didn't show or gave nothing back (#669).
             if (typed.isNullOrBlank()) {
                 val message = app.getString(R.string.elevated_pair_no_reply)
-                show(app, message, collapsed = message)
+                show(app, message, collapsed = message, dndHint = false)
                 return
             }
             val code = PairingCode.parse(typed)
             if (code == null) {
                 val message = app.getString(R.string.elevated_wrong_code)
-                show(app, message, collapsed = message)
+                show(app, message, collapsed = message, dndHint = false)
                 return
             }
             val pending = goAsync()
