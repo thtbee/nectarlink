@@ -112,7 +112,7 @@ A standalone Windows Media Foundation virtual camera COM DLL (`nectarlink_vcam.d
 
 ### 7. `android/app` (`app.nectarlink.android`)
 
-The Android application written in Kotlin with Jetpack Compose (`compileSdk = 37`, `targetSdk = 37`, `minSdk = 26`).
+The Android application written in Kotlin with Jetpack Compose (`compileSdk = 37.1`, `targetSdk = 37`, `minSdk = 26`).
 
 - **Foreground Service (`service/ConnectionService.kt`)**: Hosts the `NectarlinkNode` singleton, maintains wake/Wi-Fi locks as needed, and coordinates the feature handlers, one package per area (`sms`, `calls`, `contacts`, `media`, `photos`, `storage`, `recorder`, `toggles`, `webcam`, `mirror`).
 - **Notification Listener (`notifications/NotificationListener.kt`)**: Implements `NotificationListenerService` to stream active notifications, `MessagingStyle` conversation threads, inline replies, and action invocations.

@@ -39,7 +39,10 @@ val rustAbis: List<String> =
 
 android {
     namespace = "app.nectarlink.android"
-    compileSdk = 37
+    // 37.1: Compose 1.13 needs it to build against; targetSdk stays 37.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     ndkVersion = "30.0.16248370"
 
     defaultConfig {
