@@ -17,6 +17,8 @@ pub mod clipboard;
 pub mod displays;
 pub mod doctor;
 pub mod elevated;
+#[cfg(test)]
+pub mod fake_encoder_mft;
 pub mod gpu_video;
 pub mod h264;
 pub mod http;

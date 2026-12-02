@@ -3500,6 +3500,49 @@ mod imp {
             assert!(!encoder.next_encoder("h264", 320, 240, 30, 2_000_000));
         }
 
+        #[cfg(windows)]
+        fn fake_encoder(
+            config: crate::win::fake_encoder_mft::FakeConfig,
+        ) -> (ScreenEncoder, Arc<Mutex<crate::win::fake_encoder_mft::FakeLog>>) {
+            ensure_mf_started().unwrap();
+            let (transform, log) = crate::win::fake_encoder_mft::FakeEncoder::create(config);
+            let encoder =
+                ScreenEncoder::from_transform("h264", transform, 320, 240, 30, 2_000_000, None).unwrap();
+            (encoder, log)
+        }
+
+        /// #903/#116: an encoder that wants a few frames before its first
+        /// output. Waiting for an output after each frame times out.
+        #[cfg(windows)]
+        #[test]
+        fn a_buffering_async_encoder_times_out_in_lockstep() {
+            use crate::win::fake_encoder_mft::FakeConfig;
+            let (mut encoder, log) = fake_encoder(FakeConfig { depth: 3, ..FakeConfig::default() });
+            let nv12 = vec![128u8; 320 * 240 * 3 / 2];
+            let stop = AtomicBool::new(false);
+            let error = encoder.encode(&nv12, 0, 333_333, &stop).unwrap_err();
+            assert_eq!(error.code(), ERROR_TIMEOUT.to_hresult());
+            let log = log.lock().unwrap();
+            assert_eq!(log.inputs, 1, "one frame in, then waits for an output that needs more");
+            assert_eq!(log.outputs, 0);
+        }
+
+        /// #903/#116: an encoder that answers its first output with a stream
+        /// change. Asking again without a new METransformHaveOutput gets
+        /// E_UNEXPECTED.
+        #[cfg(windows)]
+        #[test]
+        fn a_stream_change_on_an_async_encoder_gets_e_unexpected() {
+            use crate::win::fake_encoder_mft::FakeConfig;
+            let (mut encoder, log) =
+                fake_encoder(FakeConfig { stream_change: true, ..FakeConfig::default() });
+            let nv12 = vec![128u8; 320 * 240 * 3 / 2];
+            let stop = AtomicBool::new(false);
+            let error = encoder.encode(&nv12, 0, 333_333, &stop).unwrap_err();
+            assert_eq!(error.code(), windows::Win32::Foundation::E_UNEXPECTED);
+            assert_eq!(log.lock().unwrap().violations, ["ProcessOutput without METransformHaveOutput"]);
+        }
+
         #[cfg(target_os = "linux")]
         #[test]
         fn wayland_capture_reads_the_stream_through_the_portal_connection() {
