@@ -792,6 +792,16 @@
         <source>your phone</source>
         <translation>你的手机</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="24"/>
+        <source>No phone is connected.</source>
+        <translation>未连接手机。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="47"/>
+        <source>phone</source>
+        <translation>手机</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -13577,6 +13587,42 @@ What it needs
         <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
         <translation>Windows 只会从 Program Files 中的 NectarLink 加载此功能。请重新安装到默认文件夹，然后关闭再打开此开关。</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3334"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3340"/>
+        <source>Screen-edge file drop</source>
+        <translation>屏幕边缘拖放文件</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3336"/>
+        <source>Slide out a drop pill when you drag files to the screen edge.</source>
+        <translation>将文件拖到屏幕边缘时滑出拖放胶囊。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3337"/>
+        <source>Windows only.</source>
+        <translation>仅限 Windows。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3354"/>
+        <source>Drop edge</source>
+        <translation>拖放边缘</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3355"/>
+        <source>Which screen edge catches dragged files.</source>
+        <translation>由哪一侧屏幕边缘接收拖放的文件。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3358"/>
+        <source>Left edge</source>
+        <translation>左侧边缘</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3359"/>
+        <source>Right edge</source>
+        <translation>右侧边缘</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -15861,6 +15907,54 @@ What it needs
         <location filename="../qml/components/ContextMenu.qml" line="62"/>
         <source>Actions</source>
         <translation>操作</translation>
+    </message>
+</context>
+<context>
+    <name>EdgeDropWindow</name>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="13"/>
+        <source>NectarLink Drop</source>
+        <translation>NectarLink 拖放</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="33"/>
+        <source>phone</source>
+        <translation>手机</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="49"/>
+        <source>Sent %1 files to %2</source>
+        <translation>已向 %2 发送 %1 个文件</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="50"/>
+        <source>Queued %1 files for %2</source>
+        <translation>已将 %1 个文件加入 %2 的队列</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="53"/>
+        <source>Sent to %1</source>
+        <translation>已发送到 %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="54"/>
+        <source>Queued for %1</source>
+        <translation>已加入 %1 的发送队列</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="57"/>
+        <source>No phone connected</source>
+        <translation>未连接手机</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="60"/>
+        <source>Drop to send &amp; open on %1</source>
+        <translation>松开以发送到 %1 并打开</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="61"/>
+        <source>Drop to send to %1</source>
+        <translation>松开以发送到 %1</translation>
     </message>
 </context>
 </TS>

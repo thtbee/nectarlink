@@ -792,6 +792,16 @@
         <source>your phone</source>
         <translation>telefonunuz</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="24"/>
+        <source>No phone is connected.</source>
+        <translation>Bağlı telefon yok.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="47"/>
+        <source>phone</source>
+        <translation>telefon</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -13573,6 +13583,42 @@ Neler gerekir
         <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
         <translation>Windows bunu yalnızca Program Files&apos;taki NectarLink&apos;ten yükler. Varsayılan klasörüne yeniden kur, sonra bunu kapatıp yeniden aç.</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3334"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3340"/>
+        <source>Screen-edge file drop</source>
+        <translation>Ekran kenarına dosya bırakma</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3336"/>
+        <source>Slide out a drop pill when you drag files to the screen edge.</source>
+        <translation>Dosyaları ekran kenarına sürüklediğinizde bir bırakma çubuğu kaydırır.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3337"/>
+        <source>Windows only.</source>
+        <translation>Yalnızca Windows&apos;ta.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3354"/>
+        <source>Drop edge</source>
+        <translation>Bırakma kenarı</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3355"/>
+        <source>Which screen edge catches dragged files.</source>
+        <translation>Sürüklenen dosyaları hangi ekran kenarının yakalayacağı.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3358"/>
+        <source>Left edge</source>
+        <translation>Sol kenar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3359"/>
+        <source>Right edge</source>
+        <translation>Sağ kenar</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -15853,6 +15899,54 @@ Neler gerekir
         <location filename="../qml/components/ContextMenu.qml" line="62"/>
         <source>Actions</source>
         <translation>İşlemler</translation>
+    </message>
+</context>
+<context>
+    <name>EdgeDropWindow</name>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="13"/>
+        <source>NectarLink Drop</source>
+        <translation>NectarLink Bırakma</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="33"/>
+        <source>phone</source>
+        <translation>telefon</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="49"/>
+        <source>Sent %1 files to %2</source>
+        <translation>%2 cihazına %1 dosya gönderildi</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="50"/>
+        <source>Queued %1 files for %2</source>
+        <translation>%2 için %1 dosya sıraya alındı</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="53"/>
+        <source>Sent to %1</source>
+        <translation>%1 cihazına gönderildi</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="54"/>
+        <source>Queued for %1</source>
+        <translation>%1 için sıraya alındı</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="57"/>
+        <source>No phone connected</source>
+        <translation>Bağlı telefon yok</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="60"/>
+        <source>Drop to send &amp; open on %1</source>
+        <translation>%1 cihazına gönderip açmak için bırakın</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="61"/>
+        <source>Drop to send to %1</source>
+        <translation>%1 cihazına göndermek için bırakın</translation>
     </message>
 </context>
 </TS>

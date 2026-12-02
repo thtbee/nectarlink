@@ -792,6 +792,16 @@
         <source>your phone</source>
         <translation>twój telefon</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="24"/>
+        <source>No phone is connected.</source>
+        <translation>Żaden telefon nie jest połączony.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="47"/>
+        <source>phone</source>
+        <translation>telefon</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -13603,6 +13613,42 @@ Wymagania
         <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
         <translation>Windows wczytuje to tylko z NectarLink w Program Files. Zainstaluj go ponownie w domyślnym folderze, a potem wyłącz i włącz tę opcję.</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3334"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3340"/>
+        <source>Screen-edge file drop</source>
+        <translation>Upuszczanie plików przy krawędzi ekranu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3336"/>
+        <source>Slide out a drop pill when you drag files to the screen edge.</source>
+        <translation>Wysuwa pasek upuszczania, gdy przeciągasz pliki do krawędzi ekranu.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3337"/>
+        <source>Windows only.</source>
+        <translation>Tylko w Windows.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3354"/>
+        <source>Drop edge</source>
+        <translation>Krawędź upuszczania</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3355"/>
+        <source>Which screen edge catches dragged files.</source>
+        <translation>Która krawędź ekranu przechwytuje przeciągane pliki.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3358"/>
+        <source>Left edge</source>
+        <translation>Lewa krawędź</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3359"/>
+        <source>Right edge</source>
+        <translation>Prawa krawędź</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -15891,6 +15937,54 @@ Wymagania
         <location filename="../qml/components/ContextMenu.qml" line="62"/>
         <source>Actions</source>
         <translation>Działania</translation>
+    </message>
+</context>
+<context>
+    <name>EdgeDropWindow</name>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="13"/>
+        <source>NectarLink Drop</source>
+        <translation>Upuszczanie NectarLink</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="33"/>
+        <source>phone</source>
+        <translation>telefon</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="49"/>
+        <source>Sent %1 files to %2</source>
+        <translation>Wysłano %1 plików do %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="50"/>
+        <source>Queued %1 files for %2</source>
+        <translation>Dodano %1 plików do kolejki dla %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="53"/>
+        <source>Sent to %1</source>
+        <translation>Wysłano do %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="54"/>
+        <source>Queued for %1</source>
+        <translation>Dodano do kolejki wysyłania do %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="57"/>
+        <source>No phone connected</source>
+        <translation>Brak połączonego telefonu</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="60"/>
+        <source>Drop to send &amp; open on %1</source>
+        <translation>Upuść, aby wysłać i otworzyć na %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="61"/>
+        <source>Drop to send to %1</source>
+        <translation>Upuść, aby wysłać do %1</translation>
     </message>
 </context>
 </TS>

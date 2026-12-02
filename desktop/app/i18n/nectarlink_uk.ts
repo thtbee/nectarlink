@@ -724,6 +724,16 @@
         <source>your phone</source>
         <translation>ваш телефон</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="24"/>
+        <source>No phone is connected.</source>
+        <translation>Телефон не підключено.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="47"/>
+        <source>phone</source>
+        <translation>телефон</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -13492,6 +13502,42 @@ What it needs
         <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
         <translation>Windows завантажує це лише з NectarLink у Program Files. Перевстановіть його в типову папку, потім вимкніть і ввімкніть це.</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3334"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3340"/>
+        <source>Screen-edge file drop</source>
+        <translation>Скидання файлів біля краю екрана</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3336"/>
+        <source>Slide out a drop pill when you drag files to the screen edge.</source>
+        <translation>Висуває панель скидання, коли ви перетягуєте файли до краю екрана.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3337"/>
+        <source>Windows only.</source>
+        <translation>Лише у Windows.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3354"/>
+        <source>Drop edge</source>
+        <translation>Край екрана</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3355"/>
+        <source>Which screen edge catches dragged files.</source>
+        <translation>Який край екрана приймає перетягнуті файли.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3358"/>
+        <source>Left edge</source>
+        <translation>Лівий край</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3359"/>
+        <source>Right edge</source>
+        <translation>Правий край</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
@@ -15710,6 +15756,54 @@ What it needs
         <location filename="../qml/components/ContextMenu.qml" line="62"/>
         <source>Actions</source>
         <translation>Дії</translation>
+    </message>
+</context>
+<context>
+    <name>EdgeDropWindow</name>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="13"/>
+        <source>NectarLink Drop</source>
+        <translation>NectarLink Drop</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="33"/>
+        <source>phone</source>
+        <translation>телефон</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="49"/>
+        <source>Sent %1 files to %2</source>
+        <translation>Надіслано %1 файлів на %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="50"/>
+        <source>Queued %1 files for %2</source>
+        <translation>%1 файлів у черзі для %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="53"/>
+        <source>Sent to %1</source>
+        <translation>Надіслано на %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="54"/>
+        <source>Queued for %1</source>
+        <translation>У черзі для %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="57"/>
+        <source>No phone connected</source>
+        <translation>Телефон не підключено</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="60"/>
+        <source>Drop to send &amp; open on %1</source>
+        <translation>Відпустіть, щоб надіслати й відкрити на %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/EdgeDropWindow.qml" line="61"/>
+        <source>Drop to send to %1</source>
+        <translation>Відпустіть, щоб надіслати на %1</translation>
     </message>
 </context>
 </TS>

@@ -24,6 +24,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("ring-sound", "camera_audio"),
     ("keep-popups-paused", "notifications"),
     ("received-folder", "files_sync"),
+    ("screen-edge-drop", "files_sync"),
     ("daily-count", "storage"),
     ("notification-history", "storage"),
     ("bluetooth-link", "connection"),

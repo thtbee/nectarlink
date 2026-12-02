@@ -44,4 +44,6 @@ QtObject {
     property bool mirrorToolbarLeft: false
     property bool mirrorToolbarOutside: false
     property string mirrorToolbarLayout: "top"
+    property bool screenEdgeDrop: false
+    property string screenEdgeDropSide: "right"
 }
