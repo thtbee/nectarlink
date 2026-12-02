@@ -8,6 +8,10 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Search Chinese names by pinyin.** The Apps page, the Apps drawer, Calls, Messages and the
+  Command Palette find Chinese app names, contacts and conversations by their pinyin, in full or
+  by initials (`weixin` or `wx` finds 微信), with every reading of a character, so `zsyh` finds
+  招商银行 ([#857](https://github.com/thtbee/nectarlink/issues/857)).
 - **Dismiss the media pill from Nectar Island.** Hover the media pill and click **×**, or
   middle-click the pill, to hide that playback session from Nectar Island without pausing it.
   It stays hidden through brief pauses and comes back when a different player starts, the session
@@ -54,6 +58,20 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Phone apps in name order for Chinese too.** Apps with Chinese names are sorted by their
+  pinyin among the others, the way the phone's launcher lists them, instead of after all the
+  Latin names in no clear order ([#857](https://github.com/thtbee/nectarlink/issues/857)).
+- **Typing Chinese into a search box.** The grey hint no longer sits on top of what the input
+  method is composing, in every search and text box, and full-width letters match
+  ([#857](https://github.com/thtbee/nectarlink/issues/857)).
+- **More of the PC app in your language.** The Command Palette's labels and page commands, the
+  taskbar Jump List, the mirror window's notices, some Messages and Calls errors, the installer's
+  steps, Continuity Camera's messages and a few others were still in English
+  ([#803](https://github.com/thtbee/nectarlink/issues/803), [#856](https://github.com/thtbee/nectarlink/issues/856)).
+- **Chinese and Japanese text.** On Linux and macOS, characters take the right regional forms
+  for the app's language, from the system's Chinese or Japanese font. Headings and labels in
+  Chinese, Japanese or Korean are no longer squeezed together or spread apart by Latin
+  letter spacing ([#857](https://github.com/thtbee/nectarlink/issues/857)).
 - **Closed player windows no longer stay in Now playing.** Closing one of several windows of the
   same media player (such as MPC-BE) on Windows now removes its session from the Now playing
   controller, the tray flyout, and paired phones, and keeps each open window's controls distinct.
