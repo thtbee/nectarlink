@@ -1903,12 +1903,19 @@ mod tests {
         use std::io::BufRead;
 
         let calls = Arc::new(Mutex::new(Vec::new()));
-        let mut daemon = Command::new("dbus-daemon")
+        let mut daemon = match Command::new("dbus-daemon")
             .args(["--session", "--nofork", "--print-address=1"])
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
-            .unwrap();
+        {
+            Ok(daemon) => daemon,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                eprintln!("skipped: dbus-daemon isn't installed");
+                return;
+            }
+            Err(error) => panic!("can't start dbus-daemon: {error}"),
+        };
         let mut address = String::new();
         std::io::BufReader::new(daemon.stdout.take().unwrap()).read_line(&mut address).unwrap();
         let address = address.trim().to_owned();

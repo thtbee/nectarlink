@@ -46,15 +46,18 @@ pub(crate) struct ScreenSource {
 }
 
 /// Keep the portal's order (the first stream was already shared by default).
-/// Missing metadata doesn't break single-screen sharing.
-fn screen_sources(streams: Vec<(u32, Response)>) -> Vec<ScreenSource> {
+/// Returns the sources and whether the only granted stream is view-only.
+fn screen_sources(streams: Vec<(u32, Response)>) -> (Vec<ScreenSource>, bool) {
     static NEXT_ID: OnceLock<AtomicU32> = OnceLock::new();
+    let single_stream = streams.len() == 1;
     let mut screens = Vec::new();
+    let mut view_only = false;
     for (node_id, props) in streams {
         let source_type = props.get("source_type").and_then(|v| u32::try_from(v).ok());
+        let non_monitor = source_type.is_some_and(|kind| !matches!(kind, 0 | 1));
         // 0 is the PipeWire core; u32::MAX means "any node", not a screen.
         if matches!(node_id, 0 | u32::MAX)
-            || source_type.is_some_and(|source_type| source_type != 0 && source_type != 1)
+            || (non_monitor && !single_stream)
             || screens.iter().any(|s: &ScreenSource| s.node_id == node_id)
         {
             continue;
@@ -71,8 +74,9 @@ fn screen_sources(streams: Vec<(u32, Response)>) -> Vec<ScreenSource> {
         let sequence = NEXT_ID.get_or_init(|| AtomicU32::new(rand::random())).fetch_add(1, Ordering::Relaxed);
         let id = 0x4000_0000 | (sequence & 0x3fff_ffff);
         screens.push(ScreenSource { id, node_id, serial, size });
+        view_only = non_monitor; // An explicit non-monitor is only accepted on its own.
     }
-    screens
+    (screens, view_only)
 }
 
 pub(crate) struct ScreenPortal {
@@ -82,6 +86,7 @@ pub(crate) struct ScreenPortal {
     pub(crate) sources: Vec<ScreenSource>,
     /// Number of streams granted by the portal, including ones we don't list.
     pub(crate) stream_count: usize,
+    pub(crate) view_only: bool,
     input: bool,
     screencast_pointer: Option<Arc<RemoteDesktopPortal>>,
 }
@@ -139,7 +144,7 @@ impl ScreenPortal {
     }
 
     pub(crate) fn input_portal(&mut self, source: ScreenSource) -> Option<Arc<RemoteDesktopPortal>> {
-        if !self.input {
+        if !self.input || self.view_only {
             return None;
         }
         let multiple = self.sources.len() > 1;
@@ -195,11 +200,12 @@ impl PortalRequest {
         let interface = if input { REMOTE_DESKTOP } else { SCREEN_CAST };
         // Ask once for the new multi-monitor grant; a token from the old
         // single-screen request could otherwise hide the chooser on upgrade.
-        let token_path = token_dir.join(if input {
-            "remote-desktop-monitors-restore-token"
+        let (token_name, legacy_token_name) = if input {
+            ("remote-desktop-monitors-restore-token", "remote-desktop-restore-token")
         } else {
-            "screencast-monitors-restore-token"
-        });
+            ("screencast-monitors-restore-token", "screencast-restore-token")
+        };
+        let token_path = token_dir.join(token_name);
         let restore = read_restore_token(&token_path);
         let mut persist = Options::from([("persist_mode", Value::from(2u32))]);
         if let Some(token) = restore.as_deref() {
@@ -251,11 +257,17 @@ impl PortalRequest {
         })
         .await?;
         let results = self.request(interface, "Start", "start", |opts| (&path, "", opts)).await?;
-        if let Some(token) = results.get("restore_token").and_then(|v| <&str>::try_from(v).ok())
-            && let Err(error) = save_restore_token(&token_path, token)
-        {
-            tracing::warn!(%error, "can't save the Wayland screen sharing permission");
-        }
+        let token_saved = results
+            .get("restore_token")
+            .and_then(|v| <&str>::try_from(v).ok())
+            .and_then(usable_restore_token)
+            .is_some_and(|token| match save_restore_token(&token_path, token) {
+                Ok(()) => true,
+                Err(error) => {
+                    tracing::warn!(%error, "can't save the Wayland screen sharing permission");
+                    false
+                }
+            });
         let input = input
             && results.get("devices").and_then(|v| u32::try_from(v).ok()).unwrap_or(0) & INPUT_DEVICES
                 == INPUT_DEVICES;
@@ -265,16 +277,18 @@ impl PortalRequest {
             .context("missing PipeWire streams in the portal response")?;
         let streams: Vec<(u32, Response)> = streams.try_into()?;
         let stream_count = streams.len();
-        let sources = screen_sources(streams);
+        let (sources, view_only) = screen_sources(streams);
         if sources.is_empty() {
             bail!("the portal returned no monitor to share");
         }
+        remove_legacy_restore_token(&token_dir.join(legacy_token_name), token_saved);
         Ok(ScreenPortal {
             conn: self.conn.clone(),
             path,
             closed,
             sources,
             stream_count,
+            view_only,
             input,
             screencast_pointer: None,
         })
@@ -364,8 +378,12 @@ async fn close(conn: &Connection, interface: &str, path: &OwnedObjectPath) {
 
 pub(super) fn read_restore_token(path: &std::path::Path) -> Option<String> {
     let token = std::fs::read_to_string(path).ok()?;
+    usable_restore_token(&token).map(str::to_owned)
+}
+
+fn usable_restore_token(token: &str) -> Option<&str> {
     let token = token.trim();
-    (!token.is_empty() && token.len() <= 256).then(|| token.to_owned())
+    (!token.is_empty() && token.len() <= 256).then_some(token)
 }
 
 pub(super) fn save_restore_token(path: &std::path::Path, token: &str) -> std::io::Result<()> {
@@ -376,6 +394,15 @@ pub(super) fn save_restore_token(path: &std::path::Path, token: &str) -> std::io
     file.write_all(token.as_bytes())?;
     drop(file);
     std::fs::rename(&tmp, path)
+}
+
+fn remove_legacy_restore_token(path: &std::path::Path, replacement_saved: bool) {
+    if replacement_saved
+        && let Err(error) = std::fs::remove_file(path)
+        && error.kind() != std::io::ErrorKind::NotFound
+    {
+        tracing::warn!(%error, "can't remove the old Wayland screen sharing permission");
+    }
 }
 
 #[cfg(test)]
@@ -400,13 +427,42 @@ mod tests {
                 (92, Response::new()),
             ]
         }
-        let first = screen_sources(streams());
-        let next = screen_sources(streams());
+        let (first, view_only) = screen_sources(streams());
+        let (next, _) = screen_sources(streams());
+        assert!(!view_only);
         assert_eq!(first.iter().map(|s| s.node_id).collect::<Vec<_>>(), [85, 92]);
         assert_eq!(first[0].size, Some((2560, 1440)));
         assert_eq!(first[0].serial, Some(26_946));
         assert_eq!((first[1].size, first[1].serial), (None, None));
         assert!(next.iter().all(|source| first.iter().all(|s| s.id != source.id)));
+    }
+
+    #[test]
+    fn a_single_non_monitor_stream_is_view_only() {
+        let window = |node| (node, Response::from([("source_type".into(), 2u32.into())]));
+        let (sources, view_only) = screen_sources(vec![window(12)]);
+        assert!(view_only);
+        assert_eq!(sources.len(), 1);
+        assert_eq!(sources[0].node_id, 12);
+        assert!(screen_sources(vec![window(0)]).0.is_empty());
+        assert!(screen_sources(vec![window(12), window(13)]).0.is_empty());
+    }
+
+    #[test]
+    fn leaves_the_legacy_token_until_its_replacement_is_saved() {
+        let dir = tempfile::tempdir().unwrap();
+        let legacy = dir.path().join("legacy");
+        let other_mode = dir.path().join("other-mode");
+        let replacement = dir.path().join("replacement");
+        save_restore_token(&legacy, "old").unwrap();
+        save_restore_token(&other_mode, "other").unwrap();
+        let failed_save = save_restore_token(&dir.path().join("missing/new"), "new");
+        remove_legacy_restore_token(&legacy, failed_save.is_ok());
+        assert!(legacy.exists());
+        remove_legacy_restore_token(&legacy, save_restore_token(&replacement, "new").is_ok());
+        assert_eq!(read_restore_token(&replacement).as_deref(), Some("new"));
+        assert!(!legacy.exists());
+        assert_eq!(read_restore_token(&other_mode).as_deref(), Some("other"));
     }
 
     #[test]

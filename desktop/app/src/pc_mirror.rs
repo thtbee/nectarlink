@@ -102,6 +102,7 @@ mod imp {
     struct WaylandSelection {
         // None until the portal grants access; a grant can have no listable displays.
         displays: Option<Vec<nectarlink_core::MirrorDisplay>>,
+        view_only: bool,
         multiple_sources: bool,
         pending: Option<MirrorStart>,
         closing: bool,
@@ -414,6 +415,9 @@ mod imp {
             };
             #[cfg(target_os = "linux")]
             {
+                if active.wayland.as_ref().is_some_and(|s| s.view_only) {
+                    return;
+                }
                 scoped_pointer = active.wayland.as_ref().is_some_and(|s| s.multiple_sources)
                     && matches!(&input, MirrorInput::Touch { .. } | MirrorInput::Scroll { .. });
                 input_portal = active.input_portal.clone();
@@ -2902,7 +2906,9 @@ mod imp {
                 return Ok(());
             };
             selection.multiple_sources = portal.sources.len() > 1;
-            selection.displays = Some(wayland_displays(&portal.sources));
+            selection.view_only = portal.view_only;
+            selection.displays =
+                Some(if portal.view_only { Vec::new() } else { wayland_displays(&portal.sources) });
             if let Some(next) = selection.pending.take() {
                 options = next;
             }
@@ -2924,7 +2930,7 @@ mod imp {
             };
             result?;
             let Some(next) = next else { break };
-            if portal.sources.len() == 1 {
+            if portal.sources.len() == 1 && !portal.view_only {
                 win::input::release_held_buttons();
             }
             tracing::debug!(peer = %peer.short(), display = ?next.display, "restarting Wayland capture in the same portal session");
