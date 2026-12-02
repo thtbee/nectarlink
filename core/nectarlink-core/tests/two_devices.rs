@@ -8311,6 +8311,23 @@ async fn a_usb_tunnel_adb_did_not_open_pairs_only_in_pairing_mode() {
         };
         let nonce = nonce.as_deref();
         pc.node.connect_usb_tunnel(tunnel_addr, nonce).await.expect("the tunnel itself still opens");
+        // Without a nonce adb didn't vouch for the listener, so the PC doesn't start pairing
+        // on its own: start it by hand, once the tunnel is up.
+        let by_hand = nonce.is_none();
+        let start_by_hand = |pc: &TestDevice| {
+            let node = pc.node.clone();
+            tokio::spawn(async move {
+                let _ = node.pairing_start_nearby(phone_id).await;
+            });
+        };
+        if by_hand {
+            wait_for(&mut pc, "the phone over the tunnel", |e| match e {
+                NodeEvent::Discovered(d) if d.id == phone_id => Some(()),
+                _ => None,
+            })
+            .await;
+            start_by_hand(&pc);
+        }
 
         let refused = wait_for(&mut pc, "pairing refused", |e| match e {
             NodeEvent::Pairing(PairingEvent::Failed(r)) => Some(r.clone()),
@@ -8330,7 +8347,11 @@ async fn a_usb_tunnel_adb_did_not_open_pairs_only_in_pairing_mode() {
 
         // In pairing mode the same tunnel pairs, with both users confirming the code.
         phone.node.pairing_start_qr().await.expect("phone pairing mode");
-        pc.node.refresh().await;
+        if by_hand {
+            start_by_hand(&pc);
+        } else {
+            pc.node.refresh().await;
+        }
         for dev in [&mut pc, &mut phone] {
             wait_for(dev, "a code in pairing mode", |e| match e {
                 NodeEvent::Pairing(PairingEvent::SasCode { .. }) => Some(()),
@@ -8384,16 +8405,29 @@ async fn usb_tunnel_pairing_needs_adb_to_be_possible() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_usb_listener_adb_did_not_vouch_for_pairs_with_the_pc_only_in_pairing_mode() {
     // Something on the phone took the tunnel's port, and adb said it isn't the phone's
-    // app, so the PC's hello carries no nonce. The tunnel still runs, but when that
-    // listener asks the PC to pair over it, the PC refuses without pairing mode.
+    // app, so the PC's hello carries no nonce. The tunnel still runs, but the PC doesn't
+    // start pairing over it, and when that listener asks the PC to pair over it, the PC
+    // refuses without pairing mode.
     let mut squatter = start_usb_device("Not the app", DeviceKind::Phone, Some(0), &[]).await;
     let mut pc = start_usb_device("Desktop USB", DeviceKind::Desktop, None, &[]).await;
     let pc_id = pc.node.device_id();
     let usb_port = squatter.node.usb_port().expect("the listener is up");
     let tunnel_addr: SocketAddr = ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), usb_port).into();
     pc.node.connect_usb_tunnel(tunnel_addr, None).await.expect("the tunnel itself still opens");
-    // The PC asks first, over the tunnel it opened, and the listener isn't pairing.
-    let refused = wait_for(&mut pc, "the PC's own pairing refused", |e| match e {
+    wait_for(&mut squatter, "the PC over the tunnel", |e| match e {
+        NodeEvent::Discovered(d) if d.id == pc_id => Some(()),
+        NodeEvent::Pairing(PairingEvent::SasCode { .. }) => panic!("the PC started pairing"),
+        _ => None,
+    })
+    .await;
+    // The PC's own endpoint has to have used the tunnel for anything to reach it back
+    // through it: the user starts pairing with the listener by hand, which isn't pairing.
+    let squatter_id = squatter.node.device_id();
+    let node = pc.node.clone();
+    tokio::spawn(async move {
+        let _ = node.pairing_start_nearby(squatter_id).await;
+    });
+    let refused = wait_for(&mut pc, "the PC's pairing refused", |e| match e {
         NodeEvent::Pairing(PairingEvent::Failed(r)) => Some(r.clone()),
         _ => None,
     })
