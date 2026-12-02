@@ -36,8 +36,15 @@ pub const START_STARVED: Duration = Duration::from_millis(1500);
 /// rebuilt.
 pub const RUNNING_STALL: Duration = Duration::from_secs(2);
 /// Once it works: how long it may take frames and give back only empty
-/// outputs. A working one sends a keyframe at least every 2 s.
-pub const RUNNING_EMPTY: Duration = Duration::from_secs(10);
+/// outputs before a keyframe is asked for. On a still screen an encoder may
+/// skip every frame, and a keyframe it was asked for is one it can't skip.
+pub const RUNNING_QUIET: Duration = Duration::from_secs(5);
+/// How long after that request it may still give back only empty outputs
+/// before it's rebuilt.
+pub const QUIET_KEYFRAME_WAIT: Duration = Duration::from_secs(5);
+/// Once it works: the longest it may give back only empty outputs, whether
+/// a keyframe was asked for or not.
+pub const RUNNING_EMPTY: Duration = Duration::from_secs(12);
 /// How long after its first output the stream's first keyframe may take,
 /// and after a change of the stream's parameters, the next one. Frames
 /// before it are dropped, as the phone can't start from them.
@@ -134,6 +141,9 @@ pub struct Pump {
     keyframe_wait: Option<Instant>,
     /// When a keyframe was last asked for, while one is awaited.
     keyframe_asked: Option<Instant>,
+    /// When a keyframe was asked for because only empty outputs came, until
+    /// a real one does.
+    quiet_asked: Option<Instant>,
 }
 
 impl Pump {
@@ -214,6 +224,7 @@ impl Pump {
         self.inputs_since_output = 0;
         self.last_real_output = Some(now);
         self.inputs_since_real = 0;
+        self.quiet_asked = None;
         if !self.keyframe_out {
             self.keyframe_wait.get_or_insert(now);
         }
@@ -247,6 +258,21 @@ impl Pump {
     /// A keyframe was asked for at `now`.
     pub fn keyframe_asked(&mut self, now: Instant) {
         self.keyframe_asked = Some(now);
+    }
+
+    /// Whether to ask for a keyframe at `now` because it has given back only
+    /// empty outputs for [`RUNNING_QUIET`]: once until a real one comes.
+    pub fn quiet_keyframe_due(&self, now: Instant) -> bool {
+        self.quiet_asked.is_none()
+            && self.inputs_since_real >= START_INPUTS
+            && self
+                .last_real_output
+                .is_some_and(|since| now.saturating_duration_since(since) >= RUNNING_QUIET)
+    }
+
+    /// A keyframe was asked for at `now` because only empty outputs came.
+    pub fn quiet_keyframe_asked(&mut self, now: Instant) {
+        self.quiet_asked = Some(now);
     }
 
     /// An output came out with nothing in it at `now`: the encoder is
@@ -298,6 +324,9 @@ impl Pump {
         if self.inputs_since_output >= START_INPUTS
             && self.progress.is_some_and(|since| now.saturating_duration_since(since) >= output_limit)
         {
+            return Err(Stage::OutputWait);
+        }
+        if self.quiet_asked.is_some_and(|at| now.saturating_duration_since(at) >= QUIET_KEYFRAME_WAIT) {
             return Err(Stage::OutputWait);
         }
         if self.inputs_since_real >= START_INPUTS
@@ -531,6 +560,40 @@ mod tests {
         s.have_output();
         assert_eq!(s.serve(&mut change), 1);
         s.pump.keyframe_sent();
+        let mut asked = 0;
+        let mut given_up = None;
+        for frame in 0..600u32 {
+            s.need_input();
+            assert!(s.frame());
+            s.have_output();
+            while s.pump.take_output() {
+                s.allowed_outputs -= 1;
+                s.pump.empty_output(s.at());
+            }
+            s.advance(33 * MS);
+            // The keyframe is asked for, and doesn't come either.
+            if s.pump.quiet_keyframe_due(s.at()) {
+                s.pump.quiet_keyframe_asked(s.at());
+                asked += 1;
+            }
+            if let Err(stage) = s.pump.check(s.at()) {
+                given_up = Some((frame, stage));
+                break;
+            }
+        }
+        let (frame, stage) = given_up.expect("only empty outputs, once running, isn't working");
+        assert_eq!(stage, Stage::OutputWait);
+        assert_eq!(asked, 1);
+        let after = Duration::from_millis(33 * (u64::from(frame) + 1));
+        let limit = RUNNING_QUIET + QUIET_KEYFRAME_WAIT;
+        assert!(after >= limit && after < limit + 100 * MS, "{after:?}");
+
+        // Not asked for at all: given up on all the same.
+        let mut s = Script::new();
+        s.need_input();
+        assert!(s.frame());
+        s.have_output();
+        assert_eq!(s.serve(&mut change), 1);
         let mut given_up = None;
         for frame in 0..600u32 {
             s.need_input();
@@ -546,10 +609,47 @@ mod tests {
                 break;
             }
         }
-        let (frame, stage) = given_up.expect("only empty outputs, once running, isn't working");
+        let (frame, stage) = given_up.expect("only empty outputs and no request isn't working");
         assert_eq!(stage, Stage::OutputWait);
         let after = Duration::from_millis(33 * (u64::from(frame) + 1));
         assert!(after >= RUNNING_EMPTY && after < RUNNING_EMPTY + 100 * MS, "{after:?}");
+    }
+
+    #[test]
+    fn a_still_screen_gets_a_keyframe_asked_for_instead_of_a_rebuild() {
+        // It skips every frame of a still screen, and sends a keyframe when
+        // asked for one.
+        let mut s = Script::new();
+        let mut change = false;
+        s.need_input();
+        assert!(s.frame());
+        s.have_output();
+        assert_eq!(s.serve(&mut change), 1);
+        let mut pending = false;
+        let mut asked = 0;
+        for frame in 0..1800u32 {
+            s.need_input();
+            assert!(s.frame());
+            s.have_output();
+            if std::mem::take(&mut pending) {
+                assert_eq!(s.serve(&mut change), 1);
+            } else {
+                while s.pump.take_output() {
+                    s.allowed_outputs -= 1;
+                    s.pump.empty_output(s.at());
+                }
+            }
+            s.advance(33 * MS);
+            if s.pump.quiet_keyframe_due(s.at()) {
+                s.pump.quiet_keyframe_asked(s.at());
+                pending = true;
+                asked += 1;
+            }
+            assert_eq!(s.pump.check(s.at()), Ok(()), "frame {frame}");
+        }
+        // About one every RUNNING_QUIET over the minute.
+        assert!((10..=12).contains(&asked), "asked {asked} times");
+        assert_eq!(s.violations, 0);
     }
 
     #[test]

@@ -105,6 +105,9 @@ pub struct FakeConfig {
     pub keyframe_after: u32,
     /// Takes requests for a keyframe and does nothing with them.
     pub ignore_keyframe_requests: bool,
+    /// The screen goes still this long after the first frame went in: its
+    /// outputs are empty from then on, but for a keyframe asked for.
+    pub still_after: Option<Duration>,
 }
 
 impl Default for FakeConfig {
@@ -127,6 +130,7 @@ impl Default for FakeConfig {
             stream_change_at: 0,
             keyframe_after: 0,
             ignore_keyframe_requests: false,
+            still_after: None,
         }
     }
 }
@@ -623,7 +627,12 @@ impl IMFTransform_Impl for FakeEncoder_Impl {
             self.send(&mut state, METransformHaveOutput.0 as u32);
             return Err(MF_E_TRANSFORM_STREAM_CHANGE.into());
         }
-        let empty = state.first_input.is_some_and(|at| at.elapsed() < self.config.empty_for);
+        let still = self
+            .config
+            .still_after
+            .is_some_and(|after| state.first_input.is_some_and(|at| at.elapsed() >= after))
+            && state.keyframe_in != Some(0);
+        let empty = still || state.first_input.is_some_and(|at| at.elapsed() < self.config.empty_for);
         let asked = !empty && state.keyframe_in == Some(0);
         if !empty && let Some(left) = state.keyframe_in.as_mut() {
             *left = left.saturating_sub(1);

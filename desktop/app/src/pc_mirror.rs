@@ -1207,9 +1207,7 @@ mod imp {
                 self.poll_events(Duration::ZERO)?;
                 // SAFETY: one ProcessOutput per HaveOutput event.
                 unsafe { self.serve_outputs(&mut out)? };
-                if let Err(stage) = self.pump.check(Instant::now()) {
-                    return Err(self.fail(stage, ERROR_TIMEOUT.to_hresult().into()));
-                }
+                self.check_pump()?;
             }
             Ok(out)
         }
@@ -1371,7 +1369,19 @@ mod imp {
                     }
                 }
             }
-            if let Err(stage) = self.pump.check(Instant::now()) {
+            self.check_pump()
+        }
+
+        /// Fails if the encoder is stuck. One that has given back only empty
+        /// outputs for a while (a still screen) is asked for a keyframe
+        /// first, and given up on only if that doesn't come either.
+        fn check_pump(&mut self) -> windows::core::Result<()> {
+            let now = Instant::now();
+            if self.pump.quiet_keyframe_due(now) {
+                self.request_keyframe();
+                self.pump.quiet_keyframe_asked(now);
+            }
+            if let Err(stage) = self.pump.check(now) {
                 return Err(self.fail(stage, ERROR_TIMEOUT.to_hresult().into()));
             }
             Ok(())
@@ -4773,6 +4783,59 @@ mod imp {
             let log = log.lock().unwrap();
             assert!(log.empty_outputs >= START_INPUTS, "{} empty outputs", log.empty_outputs);
             assert!(log.violations.is_empty());
+        }
+
+        /// An encoder that skips every frame of a still screen: asked for a
+        /// keyframe, which it sends, instead of being rebuilt.
+        #[cfg(windows)]
+        #[test]
+        fn a_still_screen_gets_a_keyframe_asked_for_instead_of_a_rebuild() {
+            use crate::win::{
+                encoder_pump::{QUIET_KEYFRAME_WAIT, RUNNING_QUIET},
+                fake_encoder_mft::FakeConfig,
+            };
+            let still_after = Duration::from_millis(500);
+            let (mut encoder, log) =
+                fake_encoder(FakeConfig { still_after: Some(still_after), ..FakeConfig::default() });
+            let time = still_after + RUNNING_QUIET + QUIET_KEYFRAME_WAIT + Duration::from_secs(1);
+            let packets = feed_for(&mut encoder, time).expect("a still screen isn't a stuck encoder");
+            assert_eq!(encoder.failure, None);
+            let keyframes = packets.iter().filter(|(keyframe, _)| *keyframe).count();
+            assert!(keyframes >= 2, "{keyframes} keyframes in {} packets", packets.len());
+            let log = log.lock().unwrap();
+            let asked = log.calls.iter().filter(|call| *call == "codecapi:keyframe").count();
+            assert!(asked >= 1, "asked {asked} times");
+            assert!(log.violations.is_empty(), "{:?}", log.violations);
+        }
+
+        /// The same, but the keyframe asked for never comes: given up on.
+        #[cfg(windows)]
+        #[test]
+        fn a_still_screen_with_no_keyframe_when_asked_is_given_up_on() {
+            use crate::win::{
+                encoder_pump::{QUIET_KEYFRAME_WAIT, RUNNING_EMPTY, RUNNING_QUIET},
+                fake_encoder_mft::FakeConfig,
+            };
+            let still_after = Duration::from_millis(500);
+            let (mut encoder, log) = fake_encoder(FakeConfig {
+                still_after: Some(still_after),
+                ignore_keyframe_requests: true,
+                ..FakeConfig::default()
+            });
+            let started = Instant::now();
+            let error = feed(&mut encoder, 1000).expect_err("given up on");
+            let elapsed = started.elapsed();
+            let asked = log.lock().unwrap().calls.iter().filter(|call| *call == "codecapi:keyframe").count();
+            let state = format!("after {elapsed:?}, asked {asked}, {:?}", encoder.pump.counts());
+            assert_eq!(error.code(), ERROR_TIMEOUT.to_hresult(), "{state}");
+            assert_eq!(encoder.failure, Some(Stage::OutputWait), "{state}");
+            // From its last real output, which came a frame or so before the
+            // screen went still.
+            assert!(elapsed >= RUNNING_QUIET + QUIET_KEYFRAME_WAIT, "{state}");
+            assert!(elapsed < RUNNING_EMPTY, "the wait after the request, not the longest one: {state}");
+            let log = log.lock().unwrap();
+            assert_eq!(log.calls.iter().filter(|call| *call == "codecapi:keyframe").count(), 1);
+            assert!(log.violations.is_empty(), "{:?}", log.violations);
         }
 
         /// An encoder that takes requests for a keyframe and never sends one:
