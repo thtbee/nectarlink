@@ -51,4 +51,6 @@ QtObject {
     property bool mirrorToolbarLeft: false
     property bool mirrorToolbarOutside: false
     property string mirrorToolbarLayout: "top"
+    property bool closeToTray: true
+    property bool closeChoiceMade: false
 }

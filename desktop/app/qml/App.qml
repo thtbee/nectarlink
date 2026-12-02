@@ -160,11 +160,27 @@ QtObject {
         }
     }
 
+    // Every Quit (#814): at once when nothing live would stop, otherwise the
+    // main window opens to ask. Without a window to ask in, it quits.
+    readonly property QuitFlow quitFlow: QuitFlow {}
+    function askToQuit() {
+        app.quitFlow.ask((lines) => {
+            app.showMain()
+            return app.mainWindow ? app.mainWindow.showQuitSheet(lines) : false
+        })
+    }
+
+    // The main window closed for good: MainWindow.handleClose() already chose
+    // to keep running, or NectarLink is on its way out.
     function onMainClosed() {
         if (mainLoader.active && mainLoader.item)
             mainLoader.item.saveWindowState()
-        if (!Preferences.closeToTray) {
-            Qt.quit()
+        // Asked to quit, the Dock's Quit, logout: the app ends on its own.
+        if (AppController.isQuitting())
+            return
+        // Nowhere to keep running (no tray on this Linux desktop).
+        if (!Preferences.closeToTray || !AppController.hasTray()) {
+            AppController.quitNow()
             return
         }
         // On macOS the Dock icon goes too: the menu bar icon is all that's left.
@@ -205,6 +221,7 @@ QtObject {
     readonly property Connections controller: Connections {
         target: AppController
         function onActivateRequested() { app.showMain() }
+        function onQuitAsked() { app.askToQuit() }
         function onQuitRequested() {
             if (mainLoader.active && mainLoader.item)
                 mainLoader.item.saveWindowState()

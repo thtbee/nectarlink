@@ -9,6 +9,12 @@ import app.nectarlink
 NativeWindow {
     id: window
 
+    // Closing goes through handleClose(): ask the first time, quit, or keep
+    // running in the tray (#814). NativeWindow lets every close through once
+    // the app or the session is ending.
+    closeGuard: true
+    onCloseBlocked: window.handleClose()
+
     readonly property bool showWalkthrough: AppController.status === "ready" && !Preferences.walkthroughCompleted
     readonly property bool welcome: AppController.status !== "ready" || showWalkthrough
     property string page: AppController.currentPage.length > 0 ? AppController.currentPage : "home"
@@ -1625,6 +1631,63 @@ NativeWindow {
             else
                 doctorLoader.active = true
         }
+    }
+
+    // Quit (#814). Here only: phone screens and app windows send their keys to
+    // the phone. StandardKey.Quit has nothing on Windows.
+    Shortcut {
+        sequences: Qt.platform.os === "osx" ? [StandardKey.Quit] : ["Ctrl+Q"]
+        context: Qt.WindowShortcut
+        onActivated: AppController.quitApp()
+    }
+    // Closes the window, as its close button does.
+    Shortcut {
+        sequences: [StandardKey.Close]
+        context: Qt.WindowShortcut
+        onActivated: window.close()
+    }
+
+    readonly property QuitFlow quitFlow: QuitFlow {}
+
+    function handleClose() {
+        // Closing again while the first-close question shows is a cancel.
+        if (firstCloseSheet.opened) {
+            firstCloseSheet.close()
+            return
+        }
+        const action = quitFlow.closeAction({
+            os: Qt.platform.os,
+            trayAvailable: AppController.hasTray(),
+            paired: AppController.hasDevices,
+            closeToTray: Preferences.closeToTray,
+            closeChoiceMade: Preferences.closeChoiceMade
+        })
+        if (action === "ask")
+            firstCloseSheet.ask()
+        else if (action === "quit")
+            AppController.quitApp()
+        else
+            window.closeAfterAll()
+    }
+
+    // Closes for real: App.onMainClosed() keeps NectarLink in the tray.
+    function closeAfterAll() {
+        window.closeGuard = false
+        window.close()
+    }
+
+    // App.askToQuit(): something live would stop, so ask here.
+    function showQuitSheet(lines) {
+        quitSheet.ask(lines)
+        return true
+    }
+
+    QuitSheet { id: quitSheet }
+
+    FirstCloseSheet {
+        id: firstCloseSheet
+        onKeepRunning: window.closeAfterAll()
+        onQuit: AppController.quitApp()
     }
 
     Shortcut {

@@ -26,7 +26,8 @@ Item {
     function collectRows(item, section, into) {
         if (!item) return
         if (typeof item.title === "string" && typeof item.description === "string" && item.title.length > 0)
-            into.push({ section: section, title: item.title, description: item.description, item: item })
+            into.push({ section: section, title: item.title, description: item.description, item: item,
+                        keywords: typeof item.searchKeywords === "string" ? item.searchKeywords : "" })
         const kids = item.children
         for (let i = 0; i < kids.length; i++)
             collectRows(kids[i], section, into)
@@ -46,7 +47,8 @@ Item {
         for (let i = 0; i < categories.length; i++)
             rows.push({ section: categories[i].id, title: categories[i].title, description: categories[i].subtitle, item: null })
         const matches = (row) => {
-            const text = (row.title + " " + row.description + " " + sectionTitle(row.section)).toLowerCase()
+            const text = (row.title + " " + row.description + " " + (row.keywords || "") + " "
+                          + sectionTitle(row.section)).toLowerCase()
             return words.every(w => text.indexOf(w) >= 0)
         }
         const seen = {}
@@ -197,9 +199,15 @@ Item {
         page.visitedSection = page.active ? page.currentSection : ""
     }
 
+    // Whether the desktop shows a tray icon: without one (stock GNOME),
+    // closing the window can only quit (#814). Checked again on each visit.
+    property bool trayAvailable: AppController.hasTray()
+
     onActiveChanged: {
         leaveSection()
         syncSectionSideEffects()
+        if (active)
+            trayAvailable = AppController.hasTray()
     }
     onCurrentSectionChanged: {
         leaveSection()
@@ -1408,15 +1416,15 @@ Item {
                             readonly property bool splitCols: width >= 460
                             readonly property real colWidth: splitCols ? Math.floor((width - 37) / 2) : width
                             implicitHeight: splitCols
-                                ? Math.max(startWinRow.implicitHeight, stayTrayRow.implicitHeight)
-                                : (startWinRow.implicitHeight + 1 + stayTrayRow.implicitHeight)
+                                ? Math.max(startWinRow.implicitHeight, closeChoiceRow.implicitHeight)
+                                : (startWinRow.implicitHeight + 1 + closeChoiceRow.implicitHeight)
 
                             ListRow {
                                 id: startWinRow
                                 x: 0
                                 y: startupPairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
                                 width: startupPairRow.colWidth
-                                iconPath: Icons.power
+                                iconPath: Icons.play
                                 title: Qt.platform.os === "windows" ? qsTr("Start with Windows") : qsTr("Start at login")
                                 description: qsTr("Launch in the tray when you sign in.")
                                 Toggle {
@@ -1441,21 +1449,14 @@ Item {
                                 width: parent.width
                             }
 
-                            ListRow {
-                                id: stayTrayRow
+                            CloseChoiceRow {
+                                id: closeChoiceRow
                                 x: startupPairRow.splitCols ? (parent.width - width) : 0
                                 y: startupPairRow.splitCols
                                     ? Math.round((parent.height - height) / 2)
                                     : (startWinRow.implicitHeight + 1)
                                 width: startupPairRow.colWidth
-                                iconPath: Icons.window
-                                title: qsTr("Stay in system tray")
-                                description: qsTr("Keep running when the window is closed.")
-                                Toggle {
-                                    label: qsTr("Stay in system tray")
-                                    checked: Preferences.closeToTray
-                                    onToggled: (on) => Preferences.closeToTray = on
-                                }
+                                trayAvailable: page.trayAvailable
                             }
                         }
 
@@ -5124,6 +5125,10 @@ Item {
                     else if (sec === "clipboard") sec = "files_sync"
                     else if (sec === "surfaces" || sec === "automation") sec = "shortcuts"
                     page.currentSection = sec
+                    if (sec === "general" && parts[2] === "on-close") {
+                        page.pendingRow = closeChoiceRow
+                        scrollToRow.restart()
+                    }
                 }
             }
         }

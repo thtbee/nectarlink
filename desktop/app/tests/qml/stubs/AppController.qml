@@ -87,4 +87,17 @@ QtObject {
     function checkForUpdates() {}
     function runDoctor() {}
     function doctorFix(id) {}
+    // Quitting (#814): what's live, as quit.rs gathers it, and what was asked.
+    property string liveWorkJson: "[]"
+    property bool trayAvailable: true
+    property bool hasDevices: true
+    property int quitAppCalls: 0
+    property int quitNowCalls: 0
+    property var islandMenuAt: null
+    function liveWork() { return liveWorkJson }
+    function hasTray() { return trayAvailable }
+    function isQuitting() { return false }
+    function quitApp() { quitAppCalls++ }
+    function quitNow() { quitNowCalls++ }
+    function showIslandMenu(x, y) { islandMenuAt = { x: x, y: y } }
 }
