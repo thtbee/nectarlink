@@ -64,6 +64,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Device details on Home stay put across phones, foldables and tablets.** The device preview
+  now scales to fit inside a fixed space, so wider screens like unfolded foldables or landscape
+  tablets no longer shift or cover the device name and status details.
 - **Phone apps in name order for Chinese too.** Apps with Chinese names are sorted by their
   pinyin among the others, the way the phone's launcher lists them, instead of after all the
   Latin names in no clear order ([#857](https://github.com/thtbee/nectarlink/issues/857)).
