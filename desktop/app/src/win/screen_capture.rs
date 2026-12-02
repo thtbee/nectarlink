@@ -6,17 +6,21 @@ use std::{cell::Cell, mem::ManuallyDrop};
 
 use windows::{
     Win32::{
-        Foundation::{E_FAIL, E_INVALIDARG, POINT, RECT},
+        Foundation::{E_FAIL, E_INVALIDARG, E_NOTIMPL, POINT, RECT},
         Graphics::{
             Direct3D::D3D_DRIVER_TYPE_UNKNOWN,
             Direct3D11::{
                 D3D11_BIND_RENDER_TARGET, D3D11_BIND_SHADER_RESOURCE, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
                 D3D11_CREATE_DEVICE_VIDEO_SUPPORT, D3D11_RESOURCE_MISC_GDI_COMPATIBLE, D3D11_SDK_VERSION,
                 D3D11_TEX2D_VPIV, D3D11_TEX2D_VPOV, D3D11_TEXTURE2D_DESC, D3D11_USAGE_DEFAULT,
-                D3D11_VIDEO_FRAME_FORMAT_PROGRESSIVE, D3D11_VIDEO_PROCESSOR_COLOR_SPACE,
-                D3D11_VIDEO_PROCESSOR_CONTENT_DESC, D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC,
-                D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC_0, D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC,
-                D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC_0, D3D11_VIDEO_PROCESSOR_STREAM,
+                D3D11_VIDEO_FRAME_FORMAT_PROGRESSIVE, D3D11_VIDEO_PROCESSOR_CAPS,
+                D3D11_VIDEO_PROCESSOR_COLOR_SPACE, D3D11_VIDEO_PROCESSOR_CONTENT_DESC,
+                D3D11_VIDEO_PROCESSOR_FEATURE_CAPS_ROTATION, D3D11_VIDEO_PROCESSOR_FORMAT_SUPPORT_OUTPUT,
+                D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC, D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC_0,
+                D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC, D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC_0,
+                D3D11_VIDEO_PROCESSOR_ROTATION, D3D11_VIDEO_PROCESSOR_ROTATION_90,
+                D3D11_VIDEO_PROCESSOR_ROTATION_180, D3D11_VIDEO_PROCESSOR_ROTATION_270,
+                D3D11_VIDEO_PROCESSOR_ROTATION_IDENTITY, D3D11_VIDEO_PROCESSOR_STREAM,
                 D3D11_VIDEO_USAGE_PLAYBACK_NORMAL, D3D11_VPIV_DIMENSION_TEXTURE2D,
                 D3D11_VPOV_DIMENSION_TEXTURE2D, D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext,
                 ID3D11Multithread, ID3D11Texture2D, ID3D11VideoContext, ID3D11VideoContext1,
@@ -26,8 +30,9 @@ use windows::{
             Dxgi::{
                 Common::{
                     DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709, DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709,
-                    DXGI_FORMAT, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_NV12, DXGI_RATIONAL,
-                    DXGI_SAMPLE_DESC,
+                    DXGI_FORMAT, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_NV12, DXGI_MODE_ROTATION,
+                    DXGI_MODE_ROTATION_ROTATE90, DXGI_MODE_ROTATION_ROTATE180, DXGI_MODE_ROTATION_ROTATE270,
+                    DXGI_RATIONAL, DXGI_SAMPLE_DESC,
                 },
                 CreateDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE, DXGI_ERROR_NOT_FOUND,
                 DXGI_ERROR_WAIT_TIMEOUT, DXGI_OUTDUPL_FRAME_INFO, IDXGIFactory1, IDXGIOutput1,
@@ -49,6 +54,9 @@ pub struct DxgiScreenCapture {
     context: ID3D11DeviceContext,
     adapter_luid: u64,
     duplication: IDXGIOutputDuplication,
+    rotation: D3D11_VIDEO_PROCESSOR_ROTATION,
+    /// The upright GPU frame and the last source frame that produced it.
+    rotated: Option<(GpuFrameConverter, Option<u64>)>,
     /// The monitor's place on the desktop, in the same pixels as the pointer's.
     area: RECT,
     texture: Option<ID3D11Texture2D>,
@@ -157,11 +165,14 @@ impl DxgiScreenCapture {
                     let output1: IDXGIOutput1 = output.cast()?;
                     match output1.DuplicateOutput(&device) {
                         Ok(duplication) => {
+                            let rotation = display_rotation(duplication.GetDesc().Rotation);
                             return Ok(Self {
                                 device,
                                 context,
                                 adapter_luid,
                                 duplication,
+                                rotation,
+                                rotated: None,
                                 area: coords,
                                 texture: None,
                                 texture_desc: None,
@@ -241,6 +252,7 @@ impl DxgiScreenCapture {
                         unsafe { self.device.CreateTexture2D(&tex_desc, None, Some(&mut dst))? };
                         self.texture = Some(dst.ok_or_else(|| windows::core::Error::from(E_FAIL))?);
                         self.texture_desc = Some((desc.Width, desc.Height, desc.Format));
+                        self.rotated = None;
                     }
                     if let Some(dst) = self.texture.as_ref() {
                         // SAFETY: both textures belong to `self.device` and share dimensions and format.
@@ -254,24 +266,72 @@ impl DxgiScreenCapture {
                 let release_result = unsafe { self.duplication.ReleaseFrame() };
                 copy_result?;
                 release_result?;
-                Ok(self.frame_with_pointer())
+                self.frame_with_pointer()
             }
-            Err(e) if e.code() == DXGI_ERROR_WAIT_TIMEOUT => Ok(self.frame_with_pointer()),
+            Err(e) if e.code() == DXGI_ERROR_WAIT_TIMEOUT => self.frame_with_pointer(),
             Err(e) => Err(e),
         }
     }
 
     /// The latest frame, or its copy with the pointer drawn in when the
     /// pointer shows on this monitor.
-    fn frame_with_pointer(&mut self) -> Option<&ID3D11Texture2D> {
-        let frame = self.texture.as_ref().filter(|_| self.has_frame)?;
-        let desc = self.texture_desc?;
+    fn frame_with_pointer(&mut self) -> windows::core::Result<Option<&ID3D11Texture2D>> {
+        let (Some(frame), Some((width, height, format))) =
+            (self.texture.as_ref().filter(|_| self.has_frame), self.texture_desc)
+        else {
+            return Ok(None);
+        };
+        let (frame, desc) = if self.rotation == D3D11_VIDEO_PROCESSOR_ROTATION_IDENTITY {
+            (frame, (width, height, format))
+        } else {
+            // DXGI supplies sideways pixels. Make them upright before drawing the cursor
+            // in desktop coordinates, and reuse that frame when only the pointer moves.
+            let (converter, serial) = match &mut self.rotated {
+                Some(rotated) => rotated,
+                slot @ None => {
+                    let size = if matches!(
+                        self.rotation,
+                        D3D11_VIDEO_PROCESSOR_ROTATION_90 | D3D11_VIDEO_PROCESSOR_ROTATION_270
+                    ) {
+                        (height, width)
+                    } else {
+                        (width, height)
+                    };
+                    slot.insert((
+                        GpuFrameConverter::new(
+                            &self.device,
+                            (width, height),
+                            size,
+                            DXGI_FORMAT_B8G8R8A8_UNORM,
+                            self.rotation,
+                        )?,
+                        None,
+                    ))
+                }
+            };
+            if *serial != Some(self.frame_serial) {
+                converter.convert(frame, None)?;
+                *serial = Some(self.frame_serial);
+            }
+            let (width, height) = converter.dst_size;
+            (&converter.output_texture, (width, height, DXGI_FORMAT_B8G8R8A8_UNORM))
+        };
+
         if !should_draw_pointer(self.dxgi_pointer_visible) {
-            return Some(frame);
+            return Ok(Some(frame));
         }
         let drawn =
             self.pointer.compose(&self.device, &self.context, frame, desc, self.area, self.frame_serial);
-        if drawn { self.pointer.texture.as_ref() } else { Some(frame) }
+        Ok(if drawn { self.pointer.texture.as_ref() } else { Some(frame) })
+    }
+}
+
+fn display_rotation(rotation: DXGI_MODE_ROTATION) -> D3D11_VIDEO_PROCESSOR_ROTATION {
+    match rotation {
+        DXGI_MODE_ROTATION_ROTATE90 => D3D11_VIDEO_PROCESSOR_ROTATION_90,
+        DXGI_MODE_ROTATION_ROTATE180 => D3D11_VIDEO_PROCESSOR_ROTATION_180,
+        DXGI_MODE_ROTATION_ROTATE270 => D3D11_VIDEO_PROCESSOR_ROTATION_270,
+        _ => D3D11_VIDEO_PROCESSOR_ROTATION_IDENTITY,
     }
 }
 
@@ -442,9 +502,9 @@ pub fn cursor_hotspot(cursor: HCURSOR) -> (i32, i32) {
     hotspot
 }
 
-/// Converts, crops, and scales a BGRA8 GPU texture into a persistent NV12
+/// Rotates, crops, scales or converts a BGRA8 GPU texture into a persistent GPU
 /// `ID3D11Texture2D` in a single `ID3D11VideoProcessor` pass.
-pub struct GpuBgraToNv12 {
+pub struct GpuFrameConverter {
     device: ID3D11Device,
     video: ID3D11VideoDevice,
     context: ID3D11VideoContext,
@@ -461,25 +521,40 @@ pub struct GpuBgraToNv12 {
     next_slot: usize,
 }
 
-impl std::fmt::Debug for GpuBgraToNv12 {
+impl std::fmt::Debug for GpuFrameConverter {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("GpuBgraToNv12")
+        f.debug_struct("GpuFrameConverter")
             .field("src_size", &self.src_size)
             .field("dst_size", &self.dst_size)
             .finish_non_exhaustive()
     }
 }
 
-impl GpuBgraToNv12 {
+impl GpuFrameConverter {
     /// Creates a video processor and persistent NV12 render-target texture on `device`.
-    pub fn new(
+    pub fn nv12(
         device: &ID3D11Device,
         src_size: (u32, u32),
         dst_size: (u32, u32),
     ) -> windows::core::Result<Self> {
+        Self::new(device, src_size, dst_size, DXGI_FORMAT_NV12, D3D11_VIDEO_PROCESSOR_ROTATION_IDENTITY)
+    }
+
+    fn new(
+        device: &ID3D11Device,
+        src_size: (u32, u32),
+        dst_size: (u32, u32),
+        format: DXGI_FORMAT,
+        rotation: D3D11_VIDEO_PROCESSOR_ROTATION,
+    ) -> windows::core::Result<Self> {
         let (sw, sh) = src_size;
         let (dw, dh) = dst_size;
-        if sw == 0 || sh == 0 || dw == 0 || dh == 0 || !dw.is_multiple_of(2) || !dh.is_multiple_of(2) {
+        if sw == 0
+            || sh == 0
+            || dw == 0
+            || dh == 0
+            || (format == DXGI_FORMAT_NV12 && (!dw.is_multiple_of(2) || !dh.is_multiple_of(2)))
+        {
             return Err(windows::core::Error::from(E_INVALIDARG));
         }
         // SAFETY: D3D11 video processor and texture creation on a live `ID3D11Device`.
@@ -496,7 +571,21 @@ impl GpuBgraToNv12 {
                 OutputHeight: dh,
                 Usage: D3D11_VIDEO_USAGE_PLAYBACK_NORMAL,
             })?;
+            if rotation != D3D11_VIDEO_PROCESSOR_ROTATION_IDENTITY {
+                let mut caps = D3D11_VIDEO_PROCESSOR_CAPS::default();
+                enumerator.GetVideoProcessorCaps(&mut caps)?;
+                let formats = enumerator.CheckVideoProcessorFormat(format)?;
+                if caps.FeatureCaps & D3D11_VIDEO_PROCESSOR_FEATURE_CAPS_ROTATION.0 as u32 == 0
+                    || formats & D3D11_VIDEO_PROCESSOR_FORMAT_SUPPORT_OUTPUT.0 as u32 == 0
+                {
+                    // The GDI fallback already captures an upright desktop.
+                    return Err(windows::core::Error::from(E_NOTIMPL));
+                }
+            }
             let processor = video.CreateVideoProcessor(&enumerator, 0)?;
+            if rotation != D3D11_VIDEO_PROCESSOR_ROTATION_IDENTITY {
+                context.VideoProcessorSetStreamRotation(&processor, 0, true, rotation);
+            }
 
             let mut output_texture = None;
             device.CreateTexture2D(
@@ -505,7 +594,7 @@ impl GpuBgraToNv12 {
                     Height: dh,
                     MipLevels: 1,
                     ArraySize: 1,
-                    Format: DXGI_FORMAT_NV12,
+                    Format: format,
                     SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
                     Usage: D3D11_USAGE_DEFAULT,
                     BindFlags: D3D11_BIND_RENDER_TARGET.0 as u32,
@@ -545,7 +634,11 @@ impl GpuBgraToNv12 {
                 );
                 colors.VideoProcessorSetOutputColorSpace1(
                     &processor,
-                    DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709,
+                    if format == DXGI_FORMAT_NV12 {
+                        DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709
+                    } else {
+                        DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709
+                    },
                 );
             } else {
                 // Fallback for pre-WDDM 2.0 video contexts: full-range sRGB in, BT.709 studio NV12 out.
@@ -556,7 +649,9 @@ impl GpuBgraToNv12 {
                 );
                 context.VideoProcessorSetOutputColorSpace(
                     &processor,
-                    &D3D11_VIDEO_PROCESSOR_COLOR_SPACE { _bitfield: 0x14 },
+                    &D3D11_VIDEO_PROCESSOR_COLOR_SPACE {
+                        _bitfield: if format == DXGI_FORMAT_NV12 { 0x14 } else { 0x24 },
+                    },
                 );
             }
 
@@ -581,7 +676,7 @@ impl GpuBgraToNv12 {
         self.device.as_raw() == device.as_raw() && self.src_size == src_size && self.dst_size == dst_size
     }
 
-    /// Crops (`src_rect`), scales, and converts `src` into the persistent NV12 output texture.
+    /// Crops (`src_rect`), scales, and converts `src` into the persistent output texture.
     pub fn convert(
         &mut self,
         src: &ID3D11Texture2D,
@@ -655,6 +750,22 @@ impl GpuBgraToNv12 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use windows::Win32::Graphics::Dxgi::Common::{
+        DXGI_MODE_ROTATION_IDENTITY, DXGI_MODE_ROTATION_UNSPECIFIED,
+    };
+
+    #[test]
+    fn desktop_rotation_matches_the_clockwise_gpu_rotation() {
+        for (reported, expected) in [
+            (DXGI_MODE_ROTATION_UNSPECIFIED, D3D11_VIDEO_PROCESSOR_ROTATION_IDENTITY),
+            (DXGI_MODE_ROTATION_IDENTITY, D3D11_VIDEO_PROCESSOR_ROTATION_IDENTITY),
+            (DXGI_MODE_ROTATION_ROTATE90, D3D11_VIDEO_PROCESSOR_ROTATION_90),
+            (DXGI_MODE_ROTATION_ROTATE180, D3D11_VIDEO_PROCESSOR_ROTATION_180),
+            (DXGI_MODE_ROTATION_ROTATE270, D3D11_VIDEO_PROCESSOR_ROTATION_270),
+        ] {
+            assert_eq!(display_rotation(reported), expected);
+        }
+    }
 
     const MAIN: RECT = RECT { left: 0, top: 0, right: 1920, bottom: 1080 };
 
@@ -817,7 +928,7 @@ mod tests {
         );
         assert!(changed.contains(&(x0, y0)), "the arrow's tip is where it points");
 
-        let Ok(mut converter) = GpuBgraToNv12::new(&device, (w, h), (64, 48)) else {
+        let Ok(mut converter) = GpuFrameConverter::nv12(&device, (w, h), (64, 48)) else {
             eprintln!("no BGRA to NV12 video processor");
             return;
         };

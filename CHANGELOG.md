@@ -150,6 +150,10 @@ change things that need a step from you, and its notes say so.
   longest first, then the rest as before. The card you're looking at stays in view when another
   device connects or disconnects. Thanks to [@kedar284](https://github.com/kedar284)
   ([#651](https://github.com/thtbee/nectarlink/issues/651)).
+- **Portrait monitors stream upright to Android.** Sharing a rotated Windows monitor with the phone
+  no longer shows it sideways and squeezed, and the pointer lines up in both views. Thanks to
+  [@w-rakeeb](https://github.com/w-rakeeb) ([#906](https://github.com/thtbee/nectarlink/pull/906),
+  [#905](https://github.com/thtbee/nectarlink/issues/905)).
 
 ## 0.1.6 (2026-12-02)
 
