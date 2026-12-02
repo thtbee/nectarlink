@@ -46,6 +46,10 @@ Item {
         // Sections by name too, so "camera" finds Camera & Audio.
         for (let i = 0; i < categories.length; i++)
             rows.push({ section: categories[i].id, title: categories[i].title, description: categories[i].subtitle, item: null })
+        // Quit NectarLink, at the foot of the rail.
+        rows.push({ section: "quit", title: qsTr("Quit NectarLink"),
+                    description: qsTr("Stop running on this PC until you open it again"), item: null,
+                    keywords: "quit exit close stop shut down " + qsTr("quit exit close stop shut down") })
         const matches = (row) => {
             const text = (row.title + " " + row.description + " " + (row.keywords || "") + " "
                           + sectionTitle(row.section)).toLowerCase()
@@ -66,6 +70,10 @@ Item {
     function openResult(result) {
         searchQuery = ""
         searchInput.text = ""
+        if (result.section === "quit") {
+            page.focusQuit()
+            return
+        }
         currentSection = result.section
         pendingRow = result.item
         scrollToRow.restart()
@@ -226,6 +234,9 @@ Item {
         if (active)
             syncSectionSideEffects()
         page.visitedSection = active ? currentSection : ""
+        // A link that opened Settings (settings:quit) before this page existed.
+        if (AppController.highlightTarget === "settings:quit")
+            Qt.callLater(page.focusQuit)
     }
     Component.onDestruction: {
         Webcam.setPreviewVisible("settings", false)
@@ -437,7 +448,7 @@ Item {
         x: Theme.contentPadding
         y: Theme.contentPadding
         width: 232
-        height: parent.height - Theme.contentPadding * 2
+        height: parent.height - Theme.contentPadding * 2 - quitFooter.height - 9
         contentHeight: railCol.height
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
@@ -561,6 +572,46 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    // ---- Quit, pinned at the foot of the rail (#814) ----
+    // The categories scroll above it; it's an action, not a category.
+    Rectangle {
+        visible: page.wideLayout
+        x: categoryRail.x
+        y: quitFooter.y - 5
+        width: categoryRail.width
+        height: 1
+        color: Theme.outlineVariant
+    }
+    Rectangle {
+        // On Hive and Glass the rail's footer sits on an opaque surface,
+        // not on the comb or the wallpaper.
+        visible: page.wideLayout && (Theme.hive || Theme.glass)
+        x: quitFooter.x
+        y: quitFooter.y
+        width: quitFooter.width
+        height: quitFooter.height
+        radius: quitFooter.radius
+        color: Theme.surface
+    }
+    QuitRow {
+        id: quitFooter
+        visible: page.wideLayout
+        x: categoryRail.x
+        y: parent.height - Theme.contentPadding - height
+        width: categoryRail.width
+    }
+
+    // Search and the settings:quit link find Quit NectarLink: focused and
+    // flashed, never quit.
+    function focusQuit() {
+        if (page.wideLayout) {
+            quitFooter.flash()
+        } else {
+            contentFlickable.contentY = Math.max(0, contentFlickable.contentHeight - contentFlickable.height)
+            quitFooterNarrow.flash()
         }
     }
 
@@ -777,7 +828,8 @@ Item {
                             color: resultMouse.containsMouse ? Theme.subtleFillSecondary : "transparent"
                             activeFocusOnTab: true
                             Accessible.role: Accessible.Button
-                            Accessible.name: modelData.title + ", " + page.sectionTitle(modelData.section)
+                            Accessible.name: modelData.section === "quit"
+                                ? modelData.title : modelData.title + ", " + page.sectionTitle(modelData.section)
                             Keys.onReturnPressed: page.openResult(modelData)
                             Keys.onSpacePressed: page.openResult(modelData)
                             Column {
@@ -794,9 +846,11 @@ Item {
                                     role: "caption"
                                     muted: true
                                     elide: Text.ElideRight
-                                    text: page.sectionTitle(resultRow.modelData.section)
-                                        + (resultRow.modelData.item && resultRow.modelData.description.length > 0
-                                           ? " · " + resultRow.modelData.description : "")
+                                    text: resultRow.modelData.section === "quit"
+                                        ? resultRow.modelData.description
+                                        : page.sectionTitle(resultRow.modelData.section)
+                                          + (resultRow.modelData.item && resultRow.modelData.description.length > 0
+                                             ? " · " + resultRow.modelData.description : "")
                                 }
                             }
                             MouseArea {
@@ -5110,25 +5164,43 @@ Item {
                     }
                 }
             }
+
+            // Quit NectarLink after the last section in a narrow window, where
+            // there's no rail to pin it to (#814).
+            Column {
+                visible: !page.wideLayout
+                width: parent.width
+                spacing: 8
+                Divider { width: parent.width }
+                QuitRow {
+                    id: quitFooterNarrow
+                    width: parent.width
+                }
+            }
         }
     }
 
     Connections {
         target: AppController
-        function onHighlightTargetChanged() {
-            const tgt = AppController.highlightTarget
-            if (tgt.startsWith("settings:")) {
-                const parts = tgt.split(":")
-                if (parts.length > 1) {
-                    let sec = parts[1]
-                    if (sec === "camera") sec = "camera_audio"
-                    else if (sec === "clipboard") sec = "files_sync"
-                    else if (sec === "surfaces" || sec === "automation") sec = "shortcuts"
-                    page.currentSection = sec
-                    if (sec === "general" && parts[2] === "on-close") {
-                        page.pendingRow = closeChoiceRow
-                        scrollToRow.restart()
-                    }
+        function onHighlightTargetChanged() { page.applyHighlight(AppController.highlightTarget) }
+    }
+    // A settings:<section>[:<row>] link (the Features guide, the Island menu).
+    function applyHighlight(tgt) {
+        if (tgt.startsWith("settings:")) {
+            const parts = tgt.split(":")
+            if (parts[1] === "quit") {
+                page.focusQuit()
+                return
+            }
+            if (parts.length > 1) {
+                let sec = parts[1]
+                if (sec === "camera") sec = "camera_audio"
+                else if (sec === "clipboard") sec = "files_sync"
+                else if (sec === "surfaces" || sec === "automation") sec = "shortcuts"
+                page.currentSection = sec
+                if (sec === "general" && parts[2] === "on-close") {
+                    page.pendingRow = closeChoiceRow
+                    scrollToRow.restart()
                 }
             }
         }

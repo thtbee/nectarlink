@@ -70,6 +70,11 @@ NativeWindow {
         if (targetId.indexOf("settings:") === 0) {
             const parts = targetId.split(":")
             const section = parts.length > 1 ? parts[1] : "connection"
+            // settings:quit points at Quit NectarLink, not at a section.
+            if (section === "quit") {
+                window.page = "settings"
+                return
+            }
             window.pendingSettingsSection = section
             window.page = "settings"
             if (pageLoader.item && "currentSection" in pageLoader.item) {
