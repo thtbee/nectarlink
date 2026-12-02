@@ -493,14 +493,20 @@ mod imp {
     ) -> windows::core::Result<ScreenEncoder> {
         let surface = if preferred_adapter.is_some() { Surface::Gpu } else { Surface::Cpu };
         let candidates = video_encoder_candidates(subtype, preferred_adapter)?;
-        let today = encoder_memory::today();
-        let candidates = usable_candidates(candidates, codec, surface, adapter_identity, |key| {
-            encoder_memory::with(|memory| memory.skip(key, today))
-        });
+        let candidates = usable_now(candidates, codec, surface);
         if candidates.is_empty() {
             return Err(windows::core::Error::from(E_FAIL));
         }
         try_video_encoders(candidates, configure)
+    }
+
+    /// [`usable_candidates`] as the failure memory has it now.
+    #[cfg(windows)]
+    fn usable_now(candidates: Vec<Candidate>, codec: &str, surface: Surface) -> Vec<Candidate> {
+        let (today, now) = (encoder_memory::today(), Instant::now());
+        usable_candidates(candidates, codec, surface, adapter_identity, |key| {
+            encoder_memory::with(|memory| memory.skip(key, today, now))
+        })
     }
 
     /// The encoders for `subtype`: on `preferred_adapter` only, or on every
@@ -539,9 +545,9 @@ mod imp {
     }
 
     /// `candidates` in order, each once (one listed for two GPUs is two),
-    /// leaving out the hardware encoders that failed on this PC. When that
-    /// leaves no HEVC hardware encoder there is none: H.264 in hardware is
-    /// better than HEVC in software.
+    /// leaving out the hardware encoders that failed on this PC. HEVC comes
+    /// from hardware only: H.264 in hardware, then in software, is better
+    /// than HEVC in software.
     #[cfg(windows)]
     fn usable_candidates(
         candidates: Vec<Candidate>,
@@ -552,9 +558,11 @@ mod imp {
     ) -> Vec<Candidate> {
         let mut seen = std::collections::HashSet::new();
         let mut usable = Vec::new();
-        let mut skipped_hardware = false;
         for candidate in candidates {
             let info = &candidate.info;
+            if codec == "h265" && info.adapter.is_none() {
+                continue;
+            }
             if info.clsid != windows::core::GUID::zeroed()
                 && !seen.insert((info.clsid.to_u128(), info.adapter))
             {
@@ -567,17 +575,9 @@ mod imp {
                     reason = reason.as_str(),
                     "skipping a video encoder that failed on this PC"
                 );
-                skipped_hardware = true;
                 continue;
             }
             usable.push(candidate);
-        }
-        if codec == "h265"
-            && skipped_hardware
-            && usable.iter().all(|candidate| candidate.info.adapter.is_none())
-        {
-            tracing::info!(codec, "no HEVC hardware encoder works on this PC");
-            usable.clear();
         }
         usable
     }
@@ -881,7 +881,11 @@ mod imp {
         output: OutputInfo,
         output_sample: Option<IMFSample>,
         seq_header: Vec<u8>,
+        /// A keyframe has gone out. Until then frames are dropped: a stream
+        /// starts with one.
         sent_first_frame: bool,
+        /// A keyframe was asked for since the start or the stream's change.
+        asked_keyframe: bool,
         alternatives: Vec<Candidate>,
         /// Last: see above.
         d3d_manager: Option<(ID3D11Device, IMFDXGIDeviceManager)>,
@@ -1105,6 +1109,7 @@ mod imp {
                     output_sample,
                     seq_header,
                     sent_first_frame: false,
+                    asked_keyframe: false,
                     alternatives: Vec::new(),
                     activation: None,
                     info: CandidateInfo::default(),
@@ -1126,7 +1131,8 @@ mod imp {
             let Some(mut failed) = slot.take() else {
                 return false;
             };
-            let candidates = std::mem::take(&mut failed.alternatives);
+            // What failed since they were listed is left out too.
+            let candidates = usable_now(std::mem::take(&mut failed.alternatives), codec, failed.surface());
             let d3d_manager = failed.d3d_manager.clone();
             drop(failed);
             match try_video_encoders(candidates, |transform| {
@@ -1202,6 +1208,9 @@ mod imp {
             }
             let mut out = Vec::new();
             if self.async_events.is_some() {
+                // The frame this tick had no texture: one that holds them all
+                // is given up on like one that stopped asking for frames.
+                self.pump.no_frame(Instant::now());
                 self.poll_events(Duration::ZERO)?;
                 // SAFETY: one ProcessOutput per HaveOutput event.
                 unsafe { self.serve_outputs(&mut out)? };
@@ -1235,7 +1244,6 @@ mod imp {
                 kind = self.kind(),
                 vendor = gpu.map(|gpu| gpu.vendor),
                 gpu_device = gpu.map(|gpu| gpu.device),
-                subsys = gpu.map(|gpu| gpu.subsys),
                 drv_a = gpu.map(|gpu| gpu.driver[0]),
                 drv_b = gpu.map(|gpu| gpu.driver[1]),
                 drv_c = gpu.map(|gpu| gpu.driver[2]),
@@ -1275,7 +1283,7 @@ mod imp {
             if let Some(key) = self.memory_key() {
                 let today = encoder_memory::today();
                 encoder_memory::with(|memory| {
-                    memory.record_failure(&key, stage.as_str(), error.code().0, today)
+                    memory.record_failure(&key, stage.as_str(), error.code().0, today, Instant::now())
                 });
             }
         }
@@ -1292,7 +1300,6 @@ mod imp {
                 kind = self.kind(),
                 vendor = gpu.map(|gpu| gpu.vendor),
                 gpu_device = gpu.map(|gpu| gpu.device),
-                subsys = gpu.map(|gpu| gpu.subsys),
                 drv_a = gpu.map(|gpu| gpu.driver[0]),
                 drv_b = gpu.map(|gpu| gpu.driver[1]),
                 drv_c = gpu.map(|gpu| gpu.driver[2]),
@@ -1497,6 +1504,9 @@ mod imp {
                 match res {
                     Ok(()) => {
                         let Some(sample) = sample else {
+                            // Nothing this time (a frame skipped on a still
+                            // screen): it's still working.
+                            self.pump.empty_output(Instant::now());
                             return Ok(OutputStep::Empty);
                         };
                         let packet = self.extract_packet(&sample);
@@ -1504,17 +1514,25 @@ mod imp {
                             self.output_sample = Some(sample);
                         }
                         match packet {
-                            Ok(Some(packet)) => {
-                                self.sent_first_frame = true;
-                                out.push(packet);
+                            Ok(Some((keyframe, bytes))) => {
                                 self.pump.output(Instant::now());
                                 if self.pump.counts().outputs == 1 {
                                     self.log_ready();
                                     self.remember_success();
                                 }
+                                if keyframe || self.sent_first_frame {
+                                    self.sent_first_frame = true;
+                                    out.push((keyframe, bytes));
+                                } else if !self.asked_keyframe {
+                                    // The phone can't start from this one.
+                                    self.asked_keyframe = self.request_keyframe();
+                                }
                                 Ok(OutputStep::Frame)
                             }
-                            Ok(None) => Ok(OutputStep::Empty),
+                            Ok(None) => {
+                                self.pump.empty_output(Instant::now());
+                                Ok(OutputStep::Empty)
+                            }
                             Err(e) => Err(self.fail(Stage::ProcessOutput, e)),
                         }
                     }
@@ -1530,6 +1548,9 @@ mod imp {
                         if let Err(e) = self.take_new_output_type() {
                             return Err(self.fail(Stage::StreamChange, e));
                         }
+                        // Some encoders lose the keyframe they had with the old
+                        // type, and the phone needs one with the new parameters.
+                        self.asked_keyframe |= self.request_keyframe();
                         Ok(OutputStep::StreamChange)
                     }
                     Err(e) => {
@@ -1545,7 +1566,8 @@ mod imp {
         }
 
         /// The encoded frame in `sample`, with the parameter sets in front of
-        /// a keyframe that lacks them.
+        /// a keyframe that lacks them. A keyframe is one the encoder marks as
+        /// a clean point, or that holds an IDR (for HEVC, IRAP) picture.
         unsafe fn extract_packet(
             &mut self,
             sample: &IMFSample,
@@ -1558,8 +1580,7 @@ mod imp {
                 let mut len = 0u32;
                 buf.Lock(&mut ptr, None, Some(&mut len))?;
                 let slice = std::slice::from_raw_parts(ptr, len as usize);
-                let is_idr = !self.sent_first_frame
-                    || clean
+                let is_idr = clean
                     || match self.codec.as_str() {
                         "h265" => has_h265_irap(slice),
                         _ => has_h264_idr(slice),
@@ -4286,7 +4307,13 @@ mod imp {
             let failed =
                 encoder_key(&listed("intel", 1, Some(7)).info, "h264", Surface::Gpu, |_| Some(INTEL))
                     .unwrap();
-            memory.record_failure(&failed, "output_wait", ERROR_TIMEOUT.to_hresult().0, 20_000);
+            memory.record_failure(
+                &failed,
+                "output_wait",
+                ERROR_TIMEOUT.to_hresult().0,
+                20_000,
+                Instant::now(),
+            );
             let candidates = || {
                 vec![
                     listed("intel", 1, Some(7)),
@@ -4297,7 +4324,8 @@ mod imp {
                     listed("software", 2, None),
                 ]
             };
-            let skip = |key: &EncoderKey| memory.skip(key, 20_000);
+            let now = Instant::now();
+            let skip = |key: &EncoderKey| memory.skip(key, 20_000, now);
             // From memory, after the GPU path saw it fail.
             let usable = usable_candidates(candidates(), "h264", Surface::Cpu, |_| Some(INTEL), skip);
             assert_eq!(names(&usable), ["intel on the other GPU", "nameless", "nameless too", "software"]);
@@ -4315,9 +4343,16 @@ mod imp {
             for codec in ["h265", "h264"] {
                 let key = encoder_key(&listed("amd", 3, Some(7)).info, codec, Surface::Gpu, |_| Some(INTEL))
                     .unwrap();
-                memory.record_failure(&key, "process_output", MF_E_TRANSFORM_STREAM_CHANGE.0, 20_000);
+                memory.record_failure(
+                    &key,
+                    "process_output",
+                    MF_E_TRANSFORM_STREAM_CHANGE.0,
+                    20_000,
+                    Instant::now(),
+                );
             }
-            let skip = |key: &EncoderKey| memory.skip(key, 20_000);
+            let now = Instant::now();
+            let skip = |key: &EncoderKey| memory.skip(key, 20_000, now);
             let candidates = || vec![listed("amd", 3, Some(7)), listed("software", 2, None)];
             assert!(usable_candidates(candidates(), "h265", Surface::Cpu, |_| Some(INTEL), skip).is_empty());
             assert!(usable_candidates(candidates(), "h265", Surface::Gpu, |_| Some(INTEL), skip).is_empty());
@@ -4327,12 +4362,7 @@ mod imp {
             let with_another_gpu =
                 vec![listed("amd", 3, Some(7)), listed("nvidia", 4, Some(9)), listed("software", 2, None)];
             let usable = usable_candidates(with_another_gpu, "h265", Surface::Cpu, |_| Some(INTEL), skip);
-            assert_eq!(names(&usable), ["nvidia", "software"]);
-            assert_eq!(
-                usable_candidates(vec![listed("software", 2, None)], "h265", Surface::Cpu, |_| None, skip)
-                    .len(),
-                1
-            );
+            assert_eq!(names(&usable), ["nvidia"]);
         }
 
         /// Each GPU is known by its IDs and driver version, as Device Manager
@@ -4394,11 +4424,12 @@ mod imp {
                 assert!(line.contains("code=966F107C-8EA2-425D-B822-E4A71BEF01D7"), "{line}");
                 assert!(line.contains("codec=h264 "), "{line}");
                 assert!(line.contains("format=cpu kind=async"), "{line}");
+                assert!(!line.contains("subsys="), "it names the PC's model: {line}");
                 if let Some(identity) = gpu.and_then(adapter_identity) {
                     let [a, b, c, d] = identity.driver;
                     let numbers = format!(
-                        "vendor={} gpu_device={} subsys={} drv_a={a} drv_b={b} drv_c={c} drv_d={d}",
-                        identity.vendor, identity.device, identity.subsys
+                        "vendor={} gpu_device={} drv_a={a} drv_b={b} drv_c={c} drv_d={d}",
+                        identity.vendor, identity.device
                     );
                     assert!(line.contains(&numbers), "{line}");
                 }
@@ -4422,7 +4453,8 @@ mod imp {
                 adapter: Some(0x903_0001),
             };
             let key = encoder_key(&info, "h264", Surface::Cpu, adapter_identity).unwrap();
-            let skipped = || encoder_memory::with(|memory| memory.skip(&key, encoder_memory::today()));
+            let skipped =
+                || encoder_memory::with(|memory| memory.skip(&key, encoder_memory::today(), Instant::now()));
 
             let (mut cancelled, _log) = fake_encoder(FakeConfig { depth: u32::MAX, ..FakeConfig::default() });
             cancelled.info = info.clone();
@@ -4467,6 +4499,39 @@ mod imp {
                 if let Some(rest) = Duration::from_millis(33).checked_sub(tick.elapsed()) {
                     std::thread::sleep(rest);
                 }
+            }
+            Ok(packets)
+        }
+
+        /// Feeds frames 33 ms apart until `inputs` have gone in (on a busy
+        /// machine the encoder may ask too late for some ticks), then
+        /// collects what's still to come.
+        #[cfg(windows)]
+        fn feed_until(
+            encoder: &mut ScreenEncoder,
+            inputs: u32,
+        ) -> windows::core::Result<Vec<(bool, Vec<u8>)>> {
+            let nv12 = vec![128u8; 320 * 240 * 3 / 2];
+            let stop = AtomicBool::new(false);
+            let mut packets = Vec::new();
+            let mut tick = 0i64;
+            while encoder.pump.counts().inputs < inputs {
+                assert!(
+                    tick < i64::from(inputs) * 3 + 30,
+                    "only {} of {inputs} frames went in",
+                    encoder.pump.counts().inputs
+                );
+                let started = Instant::now();
+                packets.extend(encoder.encode(&nv12, tick * 333_333, 333_333, &stop)?);
+                if let Some(rest) = Duration::from_millis(33).checked_sub(started.elapsed()) {
+                    std::thread::sleep(rest);
+                }
+                tick += 1;
+            }
+            let until = Instant::now() + Duration::from_millis(300);
+            while Instant::now() < until {
+                std::thread::sleep(Duration::from_millis(10));
+                packets.extend(encoder.collect(&stop)?);
             }
             Ok(packets)
         }
@@ -4555,7 +4620,7 @@ mod imp {
                 can_provide: true,
                 ..FakeConfig::default()
             });
-            assert!(!feed(&mut encoder, 3).unwrap().is_empty());
+            assert!(!feed_until(&mut encoder, 3).unwrap().is_empty());
             {
                 let log = log.lock().unwrap();
                 assert!(log.violations.is_empty(), "{:?}", log.violations);
@@ -4564,7 +4629,7 @@ mod imp {
 
             let (mut encoder, log) =
                 fake_encoder(FakeConfig { provides_samples: false, alignment: 64, ..FakeConfig::default() });
-            assert!(!feed(&mut encoder, 3).unwrap().is_empty());
+            assert!(!feed_until(&mut encoder, 3).unwrap().is_empty());
             let log = log.lock().unwrap();
             assert!(log.violations.is_empty(), "{:?}", log.violations);
             assert!(log.client_samples > 0);
@@ -4609,7 +4674,8 @@ mod imp {
             assert_eq!(encoder.failure, Some(Stage::OutputWait));
             let took = started.elapsed();
             assert!(took >= crate::win::encoder_pump::START_TIME, "{took:?}");
-            assert!(took < Duration::from_millis(1200), "{took:?}");
+            // Room for a loaded test machine.
+            assert!(took < crate::win::encoder_pump::START_TIME * 3, "{took:?}");
             assert!(!encoder.pump.started());
             assert!(log.lock().unwrap().violations.is_empty());
         }
@@ -4623,6 +4689,160 @@ mod imp {
             let stop = AtomicBool::new(true);
             let error = encoder.encode(&nv12, 0, 333_333, &stop).unwrap_err();
             assert_eq!(error.code(), MF_E_OPERATION_CANCELLED);
+        }
+
+        /// An encoder that holds every texture there is, so no frame can go
+        /// in: given up on, not waited for forever.
+        #[cfg(windows)]
+        #[test]
+        fn an_encoder_holding_every_frame_is_given_up_on() {
+            use crate::win::{encoder_pump::RUNNING_STALL, fake_encoder_mft::FakeConfig};
+            let (mut encoder, _log) = fake_encoder(FakeConfig::default());
+            assert!(!feed(&mut encoder, 3).unwrap().is_empty());
+            let stop = AtomicBool::new(false);
+            let since = Instant::now();
+            let mut result = Ok(Vec::new());
+            // Each tick finds the pool full.
+            while result.is_ok() && since.elapsed() < RUNNING_STALL * 2 {
+                result = encoder.collect(&stop);
+                std::thread::sleep(Duration::from_millis(33));
+            }
+            let error = result.expect_err("an encoder that never lets go is rebuilt");
+            assert_eq!(error.code(), ERROR_TIMEOUT.to_hresult());
+            assert_eq!(encoder.failure, Some(Stage::FramesHeld));
+            assert!(since.elapsed() >= RUNNING_STALL, "{:?}", since.elapsed());
+        }
+
+        /// An encoder that skips frames on a still screen gives empty
+        /// outputs: it's working, not stuck.
+        #[cfg(windows)]
+        #[test]
+        fn empty_outputs_count_as_the_encoder_working() {
+            use crate::win::{encoder_pump::START_TIME, fake_encoder_mft::FakeConfig};
+            let empty = (START_TIME.as_millis() / 33) as u32 + 5;
+            let (mut encoder, log) = fake_encoder(FakeConfig { empty_first: empty, ..FakeConfig::default() });
+            let packets = feed_until(&mut encoder, empty + 10).expect("empty outputs are progress");
+            assert_eq!(packets.len(), 10);
+            assert!(packets[0].0, "the first real output is the keyframe");
+            assert_eq!(log.lock().unwrap().empty_outputs, empty);
+            assert!(log.lock().unwrap().violations.is_empty());
+        }
+
+        /// Intel's encoders ask for several frames at once. Refusing one of
+        /// them costs that request only.
+        #[cfg(windows)]
+        #[test]
+        fn a_refused_frame_costs_one_request_not_all() {
+            use crate::win::fake_encoder_mft::FakeConfig;
+            let (mut encoder, log) =
+                fake_encoder(FakeConfig { need_burst: 3, refuse_first: 1, ..FakeConfig::default() });
+            // All three requests are in before the first frame.
+            let deadline = Instant::now() + Duration::from_secs(1);
+            while encoder.pump.counts().need_inputs < 3 && Instant::now() < deadline {
+                encoder.poll_events(Duration::from_millis(5)).unwrap();
+            }
+            assert_eq!(encoder.pump.counts().need_inputs, 3);
+            let packets = feed_until(&mut encoder, 9).expect("the other requests still stand");
+            assert_eq!(packets.len(), 9);
+            let log = log.lock().unwrap();
+            assert_eq!(log.refused, 1);
+            assert_eq!(log.inputs, 9);
+            assert!(log.violations.is_empty(), "{:?}", log.violations);
+        }
+
+        /// Several requests at the start each get a frame.
+        #[cfg(windows)]
+        #[test]
+        fn a_burst_of_requests_at_the_start_is_used() {
+            use crate::win::fake_encoder_mft::FakeConfig;
+            let (mut encoder, log) =
+                fake_encoder(FakeConfig { need_burst: 3, depth: 3, ..FakeConfig::default() });
+            let packets = feed_until(&mut encoder, 8).unwrap();
+            assert_eq!(packets.len(), 6, "3 frames in before the first output");
+            assert!(encoder.pump.counts().need_inputs >= 3 + 7);
+            assert!(log.lock().unwrap().violations.is_empty());
+        }
+
+        /// An output announced after its frame's tick is collected on a later
+        /// tick, or by a tick with no frame.
+        #[cfg(windows)]
+        #[test]
+        fn outputs_announced_late_are_collected_later() {
+            use crate::win::fake_encoder_mft::FakeConfig;
+            // Later than a tick waits for its frame's output (25 ms at 30 fps).
+            let (mut encoder, log) =
+                fake_encoder(FakeConfig { output_delay: Duration::from_millis(45), ..FakeConfig::default() });
+            let packets = feed_until(&mut encoder, 10).unwrap();
+            assert_eq!(packets.len(), 10);
+            assert!(log.lock().unwrap().violations.is_empty());
+        }
+
+        /// An error the encoder reports as an event stops it, at that step.
+        #[cfg(windows)]
+        #[test]
+        fn an_error_event_stops_the_encoder() {
+            use crate::win::fake_encoder_mft::FakeConfig;
+            let (mut encoder, _log) =
+                fake_encoder(FakeConfig { error_after: Some(2), ..FakeConfig::default() });
+            let error = feed(&mut encoder, 10).unwrap_err();
+            assert_eq!(error.code(), windows::Win32::Foundation::E_FAIL);
+            assert_eq!(encoder.failure, Some(Stage::Event));
+        }
+
+        /// An encoder whose stream change loses the keyframe it had: a new
+        /// one is asked for, and only real keyframes are sent as keyframes,
+        /// so the stream starts with one.
+        #[cfg(windows)]
+        #[test]
+        fn a_keyframe_lost_to_a_stream_change_is_asked_for_again() {
+            use crate::win::fake_encoder_mft::FakeConfig;
+            let (mut encoder, log) = fake_encoder(FakeConfig {
+                stream_change: true,
+                drop_idr_on_change: true,
+                ..FakeConfig::default()
+            });
+            let packets = feed(&mut encoder, 8).unwrap();
+            assert!(!packets.is_empty());
+            assert!(packets[0].0, "the stream starts with a keyframe");
+            for (keyframe, bytes) in &packets {
+                assert_eq!(*keyframe, has_h264_idr(bytes), "labelled by what it is");
+            }
+            assert!(has_h264_sps(&packets[0].1), "with its parameter sets");
+            let log = log.lock().unwrap();
+            let change = log.calls.iter().position(|call| call == "stream_change").unwrap();
+            assert!(log.calls[change..].iter().any(|call| call == "codecapi:keyframe"), "{:?}", log.calls);
+            assert!(log.violations.is_empty());
+        }
+
+        /// HEVC comes from hardware or not at all: H.264 in hardware, then in
+        /// software, is what follows it.
+        #[cfg(windows)]
+        #[test]
+        fn hevc_is_never_encoded_in_software() {
+            let memory = encoder_memory::Memory::load(None, 1);
+            let now = Instant::now();
+            let skip = |key: &EncoderKey| memory.skip(key, 20_000, now);
+            let candidates = || vec![listed("amd", 3, Some(7)), listed("software", 2, None)];
+            let hevc = usable_candidates(candidates(), "h265", Surface::Cpu, |_| Some(INTEL), skip);
+            assert_eq!(names(&hevc), ["amd"]);
+            let h264 = usable_candidates(candidates(), "h264", Surface::Cpu, |_| Some(INTEL), skip);
+            assert_eq!(names(&h264), ["amd", "software"]);
+
+            // Nor after a hardware one failed.
+            let log = Arc::default();
+            let mut fakes = fake_candidates(&log, &["hardware", "software"]);
+            fakes[0].info = CandidateInfo {
+                clsid: windows::core::GUID::from_u128(0x0005_c1e9_0301),
+                name: "hardware".into(),
+                adapter: Some(0x903_0002),
+            };
+            fakes[1].info.clsid = windows::core::GUID::from_u128(0x0005_c1e9_0302);
+            let encoder = try_video_encoders(fakes, |transform| {
+                ScreenEncoder::from_transform("h265", transform, 320, 240, 30, 2_000_000, None)
+            })
+            .unwrap();
+            let mut encoder = Some(encoder);
+            assert!(!ScreenEncoder::next_encoder(&mut encoder, "h265", 320, 240, 30, 2_000_000));
         }
 
         #[cfg(target_os = "linux")]
@@ -4958,7 +5178,11 @@ mod imp {
             }
             assert!(!packets.is_empty(), "D3D11-aware encoder must emit H.264 access units");
             assert!(packets[0].0 && has_h264_sps(&packets[0].1), "it starts with a keyframe and its SPS");
-            assert!(converter.pooled_frames() <= 3, "an encoder that answers each frame needs few textures");
+            assert_eq!(
+                converter.pooled_frames(),
+                crate::win::screen_capture::MIN_POOLED_FRAMES,
+                "an encoder that answers each frame needs no more than the few frames take turns between"
+            );
         }
 
         /// An encoder that keeps reading frames while it takes the next ones:
@@ -5002,6 +5226,7 @@ mod imp {
             assert_eq!(log.lock().unwrap().held, 3);
             let grown = converter.pooled_frames();
             assert!((4..=5).contains(&grown), "{grown} textures for 3 held");
+            assert!(grown >= crate::win::screen_capture::MIN_POOLED_FRAMES);
             drop(enc);
 
             // Holds more than there may be: frames are skipped, none drawn over.
@@ -5027,6 +5252,50 @@ mod imp {
                 freed = converter.convert_pooled(&src_tex, None).unwrap();
             }
             assert!(freed.is_some());
+        }
+
+        /// An encoder that lets go of a frame's sample and buffer but keeps
+        /// reading its texture, which the pool can't see: frames still take
+        /// turns between a few textures, so the next one doesn't go into a
+        /// texture it reads. (One that keeps the buffer keeps the sample's
+        /// release back, so the pool sees that.)
+        #[cfg(windows)]
+        #[test]
+        fn frames_take_turns_for_an_encoder_that_lets_go_early() {
+            use crate::win::fake_encoder_mft::{FakeConfig, FakeEncoder};
+
+            let (w, h) = (320u32, 240u32);
+            let Some((device, _, src_tex)) = gpu_source((w, h)) else {
+                eprintln!("No hardware D3D11 device available");
+                return;
+            };
+            let Ok(mut converter) = GpuFrameConverter::nv12(&device, (w, h), (w, h)) else {
+                eprintln!("ID3D11VideoProcessor BGRA->NV12 unavailable");
+                return;
+            };
+            ensure_mf_started().unwrap();
+            let stop = AtomicBool::new(false);
+            let (transform, log) =
+                FakeEncoder::create(FakeConfig { keep_textures: 3, ..FakeConfig::default() });
+            let mut enc =
+                ScreenEncoder::from_transform("h264", transform, w, h, 30, 2_000_000, None).unwrap();
+            for i in 0..12 {
+                let tick = Instant::now();
+                let frame = converter.convert_pooled(&src_tex, None).unwrap().expect("a free texture");
+                encode_gpu_frame(&mut enc, Some(frame), i * 333_333, 333_333, &stop).unwrap();
+                // A frame's time: its sample's release has been reported by the next.
+                if let Some(rest) = Duration::from_millis(33).checked_sub(tick.elapsed()) {
+                    std::thread::sleep(rest);
+                }
+            }
+            let textures = log.lock().unwrap().input_textures.clone();
+            assert!(textures.len() >= 8, "{} frames went in", textures.len());
+            for window in textures.windows(4) {
+                let mut distinct = window.to_vec();
+                distinct.sort_unstable();
+                distinct.dedup();
+                assert_eq!(distinct.len(), 4, "a frame went into a texture read 3 frames ago: {textures:x?}");
+            }
         }
 
         /// The encoder letting go of a tracked sample frees its texture.

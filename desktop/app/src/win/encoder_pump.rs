@@ -20,14 +20,20 @@ use std::time::{Duration, Instant};
 
 /// Frames an encoder may take before its first output, and how long it may
 /// take, before it counts as not working. Both must pass: a buffering
-/// encoder answers by its 3rd to 5th frame.
+/// encoder answers by its 3rd to 5th frame, and the time leaves room for a
+/// GPU busy for a moment, since a failure is remembered.
 pub const START_INPUTS: u32 = 8;
-pub const START_TIME: Duration = Duration::from_millis(700);
+pub const START_TIME: Duration = Duration::from_millis(1500);
+/// However it keeps itself looking busy (empty outputs), an encoder that
+/// took this many frames over this long without a real one doesn't work.
+pub const START_GIVE_UP_INPUTS: u32 = 4 * START_INPUTS;
+pub const START_GIVE_UP: Duration = Duration::from_secs(5);
 /// How long an encoder may go without asking for a frame before its first
 /// output. Some drivers take a moment to set up on the first frame.
 pub const START_STARVED: Duration = Duration::from_millis(1500);
-/// Once it works: how long it may stop asking for frames, or take frames
-/// without giving anything back, before it's rebuilt.
+/// Once it works: how long it may stop asking for frames, take frames
+/// without giving anything back, or hold every frame there is, before it's
+/// rebuilt.
 pub const RUNNING_STALL: Duration = Duration::from_secs(2);
 
 /// An event from the encoder that the pump acts on.
@@ -51,6 +57,8 @@ pub enum Stage {
     StreamChange,
     /// The encoder reported an error event (`MEError`).
     Event,
+    /// It held every frame it was given, so none could go in.
+    FramesHeld,
 }
 
 impl Stage {
@@ -62,6 +70,7 @@ impl Stage {
             Stage::ProcessOutput => "process_output",
             Stage::StreamChange => "stream_change",
             Stage::Event => "event_error",
+            Stage::FramesHeld => "frames_held",
         }
     }
 }
@@ -74,8 +83,11 @@ pub struct Counts {
     pub inputs: u32,
     pub outputs: u32,
     pub stream_changes: u32,
-    /// Frames not fed because the encoder hadn't asked for one.
+    /// Frames not fed: the encoder hadn't asked for one, refused it, or
+    /// held every texture there is.
     pub skipped: u32,
+    /// Outputs with nothing in them (a frame skipped on a still screen).
+    pub empty_outputs: u32,
 }
 
 /// The pump's state for one encoder.
@@ -91,6 +103,8 @@ pub struct Pump {
     inputs_since_output: u32,
     /// Since when a frame was ready and the encoder hadn't asked for one.
     starved_since: Option<Instant>,
+    /// Since when no frame could be made: the encoder held every texture.
+    held_since: Option<Instant>,
 }
 
 impl Pump {
@@ -116,6 +130,7 @@ impl Pump {
     /// Whether a frame ready at `now` may go in. Uses up a request when it
     /// may; otherwise the frame is skipped.
     pub fn take_input(&mut self, now: Instant) -> bool {
+        self.held_since = None;
         if self.need_input > 0 {
             self.need_input -= 1;
             self.starved_since = None;
@@ -128,10 +143,16 @@ impl Pump {
     }
 
     /// The encoder refused a frame it had asked for (`MF_E_NOTACCEPTING`):
-    /// the frame is skipped, and the next one waits for a new request.
+    /// the frame is skipped and that request is used up. Others it made
+    /// still stand.
     pub fn input_refused(&mut self, now: Instant) {
-        self.need_input = 0;
         self.starved_since.get_or_insert(now);
+        self.counts.skipped += 1;
+    }
+
+    /// No frame could be made at `now`: the encoder holds every texture.
+    pub fn no_frame(&mut self, now: Instant) {
+        self.held_since.get_or_insert(now);
         self.counts.skipped += 1;
     }
 
@@ -161,6 +182,14 @@ impl Pump {
         self.inputs_since_output = 0;
     }
 
+    /// An output came out with nothing in it at `now`: the encoder is
+    /// working, though it hasn't started until a real one.
+    pub fn empty_output(&mut self, now: Instant) {
+        self.counts.empty_outputs += 1;
+        self.progress = Some(now);
+        self.inputs_since_output = 0;
+    }
+
     /// The output event was used up by a stream change.
     pub fn stream_change(&mut self) {
         self.counts.stream_changes += 1;
@@ -186,6 +215,15 @@ impl Pump {
             if self.started() { (RUNNING_STALL, RUNNING_STALL) } else { (START_STARVED, START_TIME) };
         if self.starved_since.is_some_and(|since| now.saturating_duration_since(since) >= starved_limit) {
             return Err(Stage::NeedInputWait);
+        }
+        if self.held_since.is_some_and(|since| now.saturating_duration_since(since) >= starved_limit) {
+            return Err(Stage::FramesHeld);
+        }
+        if !self.started()
+            && self.counts.inputs >= START_GIVE_UP_INPUTS
+            && self.first_input.is_some_and(|since| now.saturating_duration_since(since) >= START_GIVE_UP)
+        {
+            return Err(Stage::OutputWait);
         }
         if self.inputs_since_output >= START_INPUTS
             && self.progress.is_some_and(|since| now.saturating_duration_since(since) >= output_limit)
@@ -336,7 +374,7 @@ mod tests {
         assert!(!s.pump.wants_input());
         assert!(!s.frame(), "one frame per request");
         s.pump.input_refused(s.at());
-        assert!(!s.frame(), "a refused request isn't retried");
+        assert!(!s.frame(), "a refused request is used up");
         assert_eq!(s.violations, 0);
         assert_eq!(s.pump.counts().skipped, 4);
     }
@@ -344,16 +382,21 @@ mod tests {
     #[test]
     fn the_start_watchdog_needs_both_frames_and_time() {
         let mut s = Script::new();
+        let step = START_TIME / 7 + MS;
         // An encoder that asks for frames and never answers.
         for frame in 0..7 {
             s.need_input();
             assert!(s.frame());
-            s.advance(150 * MS);
+            s.advance(step);
             assert_eq!(s.pump.check(s.at()), Ok(()), "frame {frame}: fewer than 8 frames isn't enough");
         }
         s.need_input();
         assert!(s.frame());
-        assert_eq!(s.pump.check(s.at()), Err(Stage::OutputWait), "8 frames over 1 s with nothing back");
+        assert_eq!(
+            s.pump.check(s.at()),
+            Err(Stage::OutputWait),
+            "8 frames over the start time with nothing back"
+        );
 
         let mut fast = Script::new();
         for _ in 0..20 {
@@ -362,8 +405,69 @@ mod tests {
             fast.advance(10 * MS);
         }
         assert_eq!(fast.pump.check(fast.at()), Ok(()), "200 ms isn't enough, however many frames");
-        fast.advance(500 * MS);
+        fast.advance(START_TIME);
         assert_eq!(fast.pump.check(fast.at()), Err(Stage::OutputWait));
+    }
+
+    #[test]
+    fn empty_outputs_are_progress_but_not_a_start() {
+        let mut s = Script::new();
+        let mut change = false;
+        let mut given_up = None;
+        for frame in 0..400 {
+            s.need_input();
+            assert!(s.frame());
+            s.have_output();
+            while s.pump.take_output() {
+                s.allowed_outputs -= 1;
+                s.pump.empty_output(s.at());
+            }
+            assert_eq!(s.serve(&mut change), 0);
+            s.advance(33 * MS);
+            if let Err(stage) = s.pump.check(s.at()) {
+                given_up = Some((frame, stage));
+                break;
+            }
+        }
+        assert!(!s.pump.started(), "an empty output isn't a frame");
+        let (frame, stage) = given_up.expect("empty outputs only, for ever, isn't working");
+        assert_eq!(stage, Stage::OutputWait);
+        assert!(frame as u128 * 33 >= START_GIVE_UP.as_millis() - 33, "given up after {frame} frames");
+        assert_eq!(s.pump.counts().empty_outputs, frame + 1);
+    }
+
+    #[test]
+    fn a_refused_frame_uses_up_one_request() {
+        let mut s = Script::new();
+        for _ in 0..3 {
+            s.need_input();
+        }
+        assert!(s.frame());
+        s.pump.input_refused(s.at());
+        assert!(s.frame(), "the other two requests stand");
+        assert!(s.frame());
+        assert!(!s.frame());
+        assert_eq!(s.pump.counts().skipped, 2);
+    }
+
+    #[test]
+    fn an_encoder_holding_every_frame_is_given_up_on() {
+        let mut s = Script::new();
+        let mut change = false;
+        s.need_input();
+        assert!(s.frame());
+        s.have_output();
+        assert_eq!(s.serve(&mut change), 1);
+        s.need_input();
+        for _ in 0..10 {
+            s.pump.no_frame(s.at());
+            s.advance(190 * MS);
+        }
+        assert_eq!(s.pump.check(s.at()), Ok(()));
+        s.advance(100 * MS);
+        assert_eq!(s.pump.check(s.at()), Err(Stage::FramesHeld));
+        assert!(s.frame(), "a frame going in clears it");
+        assert_eq!(s.pump.check(s.at()), Ok(()));
     }
 
     #[test]

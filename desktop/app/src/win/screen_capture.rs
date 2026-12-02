@@ -511,19 +511,27 @@ pub fn cursor_hotspot(cursor: HCURSOR) -> (i32, i32) {
 
 /// The most frames an encoder may hold at once before frames are skipped.
 pub const MAX_POOLED_FRAMES: usize = 8;
+/// The fewest textures frames take turns between, even when the encoder
+/// lets go of each at once: one may still read a texture after it released
+/// the frame's sample, which the pool can't see.
+pub const MIN_POOLED_FRAMES: usize = 4;
 
 /// Output frames that an encoder may still read after it took them, so a
 /// new frame never goes into one it holds: a slot is busy from when it's
 /// handed out until whoever holds it says it's done.
 pub struct FramePool<T> {
     slots: Vec<(T, Arc<AtomicBool>)>,
+    min: usize,
     max: usize,
     next: usize,
 }
 
 impl<T> FramePool<T> {
-    pub fn new(max: usize) -> Self {
-        Self { slots: Vec::new(), max: max.max(1), next: 0 }
+    /// A pool that takes turns between at least `min` slots, made as they're
+    /// first needed, and at most `max`.
+    pub fn new(min: usize, max: usize) -> Self {
+        let max = max.max(1);
+        Self { slots: Vec::new(), min: min.clamp(1, max), max, next: 0 }
     }
 
     #[cfg(test)]
@@ -541,15 +549,20 @@ impl<T> FramePool<T> {
     }
 
     /// Hands out a free slot, taking turns, or a new one from `make` while
-    /// all are busy and there's room. None while all `max` are busy.
+    /// there are fewer than `min`, or all are busy and there's room. None
+    /// while all `max` are busy.
     pub fn acquire<E>(
         &mut self,
         make: impl FnOnce() -> Result<T, E>,
     ) -> Result<Option<(usize, Arc<AtomicBool>)>, E> {
         let count = self.slots.len();
-        let free = (0..count)
-            .map(|offset| (self.next + offset) % count)
-            .find(|&index| !self.slots[index].1.load(Ordering::Acquire));
+        let free = (count >= self.min)
+            .then(|| {
+                (0..count)
+                    .map(|offset| (self.next + offset) % count)
+                    .find(|&index| !self.slots[index].1.load(Ordering::Acquire))
+            })
+            .flatten();
         let index = match free {
             Some(index) => index,
             None if count < self.max => {
@@ -708,7 +721,7 @@ impl GpuFrameConverter {
                     create_output(device, &video, &enumerator, &output_desc)?
                 }
             };
-            let mut outputs = FramePool::new(MAX_POOLED_FRAMES);
+            let mut outputs = FramePool::new(MIN_POOLED_FRAMES, MAX_POOLED_FRAMES);
             outputs.push(first);
 
             let full = RECT { left: 0, top: 0, right: dw as i32, bottom: dh as i32 };
@@ -1104,7 +1117,7 @@ mod tests {
 
     #[test]
     fn a_held_frame_is_never_handed_out_again() {
-        let mut pool = FramePool::new(3);
+        let mut pool = FramePool::new(1, 3);
         let made = Cell::new(0);
         let make = || -> Result<u32, ()> {
             made.set(made.get() + 1);
@@ -1127,8 +1140,29 @@ mod tests {
     }
 
     #[test]
+    fn frames_take_turns_between_a_few_even_when_each_is_let_go_at_once() {
+        let mut pool = FramePool::new(4, 8);
+        let made = Cell::new(0);
+        let order: Vec<usize> = (0..10)
+            .map(|_| {
+                let (index, busy) = pool
+                    .acquire(|| -> Result<u32, ()> {
+                        made.set(made.get() + 1);
+                        Ok(made.get())
+                    })
+                    .unwrap()
+                    .unwrap();
+                busy.store(false, Ordering::Release);
+                index
+            })
+            .collect();
+        assert_eq!(order, [0, 1, 2, 3, 0, 1, 2, 3, 0, 1]);
+        assert_eq!(made.get(), 4);
+    }
+
+    #[test]
     fn free_frames_take_turns() {
-        let mut pool = FramePool::new(4);
+        let mut pool = FramePool::new(1, 4);
         for i in 0..3 {
             pool.push(i);
         }

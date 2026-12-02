@@ -2,10 +2,11 @@
 //! Which video encoders failed to start on this PC, so screen sharing
 //! doesn't try them again on every start.
 //!
-//! For the rest of the app's run, a hardware encoder that failed before its
-//! first frame is skipped (keyed by its adapter's LUID, which lasts until a
+//! For [`IN_RUN_BLOCK`], a hardware encoder that failed before its first
+//! frame is skipped (keyed by its adapter's LUID, which lasts until a
 //! reboot), in either mode once it failed in one: the CPU path doesn't try
-//! again what the GPU path just saw fail.
+//! again what the GPU path just saw fail. After that it gets another go, so
+//! one moment with the GPU busy doesn't turn it off until the app restarts.
 //!
 //! Across runs, in `video-encoders.json`, only failures before the first
 //! frame are kept, keyed by what the result depends on: the encoder, the
@@ -16,10 +17,10 @@
 //! update, and is forgotten once it works.
 
 use std::{
-    collections::HashSet,
+    collections::HashMap,
     path::{Path, PathBuf},
     sync::{Mutex, OnceLock},
-    time::{SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use serde::{Deserialize, Serialize};
@@ -33,6 +34,8 @@ pub const LOGIC_VERSION: u32 = 1;
 pub const BLOCK_AFTER_RUNS: u32 = 2;
 /// Days after its last failure that a skipped encoder is tried again.
 pub const RETRY_AFTER_DAYS: u64 = 14;
+/// How long an encoder that failed is skipped within a run.
+pub const IN_RUN_BLOCK: Duration = Duration::from_secs(10 * 60);
 const FILE_VERSION: u32 = 1;
 const MAX_ENTRIES: usize = 32;
 
@@ -150,7 +153,8 @@ struct File {
 pub struct Memory {
     path: Option<PathBuf>,
     run: u64,
-    this_run: HashSet<RunKey>,
+    /// This run's failures, and when.
+    this_run: HashMap<RunKey, Instant>,
     entries: Vec<Entry>,
 }
 
@@ -165,15 +169,19 @@ impl Memory {
             .filter(|file| file.version == FILE_VERSION)
             .map(|file| file.entries)
             .unwrap_or_default();
-        Memory { path, run, this_run: HashSet::new(), entries }
+        Memory { path, run, this_run: HashMap::new(), entries }
     }
 
-    /// Whether to skip the encoder `key` stands for, on `today`.
-    pub fn skip(&self, key: &EncoderKey, today: u64) -> Option<Skip> {
+    /// Whether to skip the encoder `key` stands for, on `today` at `now`.
+    pub fn skip(&self, key: &EncoderKey, today: u64, now: Instant) -> Option<Skip> {
+        let recent = |surface| {
+            self.this_run
+                .get(&key.run_key(surface))
+                .is_some_and(|&at| now.saturating_duration_since(at) < IN_RUN_BLOCK)
+        };
         // Failed in the GPU path: not tried from memory either. Failed from
         // memory: the GPU path may still work, as it's the one used first.
-        let failed_this_run = self.this_run.contains(&key.run_key(key.surface))
-            || (key.surface == Surface::Cpu && self.this_run.contains(&key.run_key(Surface::Gpu)));
+        let failed_this_run = recent(key.surface) || (key.surface == Surface::Cpu && recent(Surface::Gpu));
         if failed_this_run {
             return Some(Skip::FailedThisRun);
         }
@@ -185,9 +193,10 @@ impl Memory {
         blocked.then_some(Skip::FailedBefore)
     }
 
-    /// The encoder failed before its first frame, at `stage` with `error`.
-    pub fn record_failure(&mut self, key: &EncoderKey, stage: &str, error: i32, today: u64) {
-        self.this_run.insert(key.run_key(key.surface));
+    /// The encoder failed before its first frame, at `stage` with `error`,
+    /// on `today` at `now`.
+    pub fn record_failure(&mut self, key: &EncoderKey, stage: &str, error: i32, today: u64, now: Instant) {
+        self.this_run.insert(key.run_key(key.surface), now);
         let Some(adapter) = key.adapter else {
             return;
         };
@@ -261,7 +270,8 @@ impl Memory {
 }
 
 fn write_atomically(path: &Path, file: &File) -> std::io::Result<()> {
-    let tmp = path.with_extension("json.tmp");
+    // Its own name, so a second copy of the app writing at once can't mix in.
+    let tmp = path.with_extension(format!("json.{}.tmp", std::process::id()));
     std::fs::write(&tmp, serde_json::to_vec_pretty(file)?)?;
     std::fs::rename(&tmp, path)
 }
@@ -293,6 +303,12 @@ mod tests {
 
     const DAY: u64 = 20_000;
 
+    /// A moment `minutes` into the run.
+    fn at(minutes: u64) -> Instant {
+        static START: OnceLock<Instant> = OnceLock::new();
+        *START.get_or_init(Instant::now) + Duration::from_secs(minutes * 60)
+    }
+
     fn key(surface: Surface) -> EncoderKey {
         EncoderKey {
             clsid: "966F107C-8EA2-425D-B822-E4A71BEF01D7".into(),
@@ -311,25 +327,36 @@ mod tests {
     #[test]
     fn a_failure_is_skipped_for_the_rest_of_the_run_in_both_modes() {
         let mut memory = Memory::load(None, 1);
-        assert_eq!(memory.skip(&key(Surface::Gpu), DAY), None);
-        memory.record_failure(&key(Surface::Gpu), "output_wait", -2147023436, DAY);
-        assert_eq!(memory.skip(&key(Surface::Gpu), DAY), Some(Skip::FailedThisRun));
+        assert_eq!(memory.skip(&key(Surface::Gpu), DAY, at(0)), None);
+        memory.record_failure(&key(Surface::Gpu), "output_wait", -2147023436, DAY, at(0));
+        assert_eq!(memory.skip(&key(Surface::Gpu), DAY, at(0)), Some(Skip::FailedThisRun));
         assert_eq!(
-            memory.skip(&key(Surface::Cpu), DAY),
+            memory.skip(&key(Surface::Cpu), DAY, at(0)),
             Some(Skip::FailedThisRun),
             "not tried again from memory"
         );
 
         let mut cpu_first = Memory::load(None, 1);
-        cpu_first.record_failure(&key(Surface::Cpu), "process_output", -2147418113, DAY);
-        assert_eq!(cpu_first.skip(&key(Surface::Gpu), DAY), None, "the GPU path may still work");
+        cpu_first.record_failure(&key(Surface::Cpu), "process_output", -2147418113, DAY, at(0));
+        assert_eq!(cpu_first.skip(&key(Surface::Gpu), DAY, at(0)), None, "the GPU path may still work");
 
         let mut other_adapter = key(Surface::Gpu);
         other_adapter.luid = 99;
-        assert_eq!(memory.skip(&other_adapter, DAY), None);
+        assert_eq!(memory.skip(&other_adapter, DAY, at(0)), None);
         let mut other_codec = key(Surface::Gpu);
         other_codec.codec = "h264".into();
-        assert_eq!(memory.skip(&other_codec, DAY), None);
+        assert_eq!(memory.skip(&other_codec, DAY, at(0)), None);
+    }
+
+    #[test]
+    fn a_failure_this_run_is_skipped_for_ten_minutes() {
+        let gpu = key(Surface::Gpu);
+        let mut memory = Memory::load(None, 1);
+        memory.record_failure(&gpu, "output_wait", 1, DAY, at(0));
+        assert_eq!(memory.skip(&gpu, DAY, at(9)), Some(Skip::FailedThisRun));
+        assert_eq!(memory.skip(&key(Surface::Cpu), DAY, at(9)), Some(Skip::FailedThisRun));
+        assert_eq!(memory.skip(&gpu, DAY, at(10)), None, "tried again, as the GPU may have been busy");
+        assert_eq!(memory.skip(&key(Surface::Cpu), DAY, at(10)), None);
     }
 
     #[test]
@@ -339,37 +366,41 @@ mod tests {
         let gpu = key(Surface::Gpu);
 
         let mut first = Memory::load(Some(path.clone()), 1);
-        first.record_failure(&gpu, "output_wait", 1, DAY);
-        first.record_failure(&gpu, "output_wait", 1, DAY);
+        first.record_failure(&gpu, "output_wait", 1, DAY, at(0));
+        first.record_failure(&gpu, "output_wait", 1, DAY, at(0));
         assert_eq!(first.failed_runs(&gpu), 1, "the same run counts once");
-        assert_eq!(Memory::load(Some(path.clone()), 2).skip(&gpu, DAY), None, "one bad run isn't enough");
+        assert_eq!(
+            Memory::load(Some(path.clone()), 2).skip(&gpu, DAY, at(0)),
+            None,
+            "one bad run isn't enough"
+        );
 
         let mut second = Memory::load(Some(path.clone()), 2);
-        second.record_failure(&gpu, "output_wait", 1, DAY + 1);
+        second.record_failure(&gpu, "output_wait", 1, DAY + 1, at(0));
         let third = Memory::load(Some(path.clone()), 3);
         assert_eq!(third.failed_runs(&gpu), 2);
-        assert_eq!(third.skip(&gpu, DAY + 2), Some(Skip::FailedBefore));
-        assert_eq!(third.skip(&key(Surface::Cpu), DAY + 2), None, "another mode is its own entry");
+        assert_eq!(third.skip(&gpu, DAY + 2, at(0)), Some(Skip::FailedBefore));
+        assert_eq!(third.skip(&key(Surface::Cpu), DAY + 2, at(0)), None, "another mode is its own entry");
     }
 
     #[test]
     fn a_skipped_encoder_is_tried_again_after_two_weeks_or_a_driver_update() {
         let gpu = key(Surface::Gpu);
         let mut memory = Memory::load(None, 1);
-        memory.record_failure(&gpu, "output_wait", 1, DAY);
+        memory.record_failure(&gpu, "output_wait", 1, DAY, at(0));
         memory.run = 2;
-        memory.record_failure(&gpu, "output_wait", 1, DAY);
+        memory.record_failure(&gpu, "output_wait", 1, DAY, at(0));
         memory.this_run.clear();
-        assert_eq!(memory.skip(&gpu, DAY + RETRY_AFTER_DAYS - 1), Some(Skip::FailedBefore));
-        assert_eq!(memory.skip(&gpu, DAY + RETRY_AFTER_DAYS), None, "tried again after 14 days");
+        assert_eq!(memory.skip(&gpu, DAY + RETRY_AFTER_DAYS - 1, at(0)), Some(Skip::FailedBefore));
+        assert_eq!(memory.skip(&gpu, DAY + RETRY_AFTER_DAYS, at(0)), None, "tried again after 14 days");
 
         let mut updated = gpu.clone();
         updated.adapter.as_mut().unwrap().driver = [31, 0, 101, 5000];
-        assert_eq!(memory.skip(&updated, DAY), None, "a new driver is tried");
+        assert_eq!(memory.skip(&updated, DAY, at(0)), None, "a new driver is tried");
         // A new boot only changes the LUID.
         let mut rebooted = gpu.clone();
         rebooted.luid = 5;
-        assert_eq!(memory.skip(&rebooted, DAY), Some(Skip::FailedBefore));
+        assert_eq!(memory.skip(&rebooted, DAY, at(0)), Some(Skip::FailedBefore));
     }
 
     #[test]
@@ -389,7 +420,7 @@ mod tests {
             first_day: DAY,
             last_day: DAY,
         });
-        assert_eq!(memory.skip(&gpu, DAY), None);
+        assert_eq!(memory.skip(&gpu, DAY, at(0)), None);
     }
 
     #[test]
@@ -398,9 +429,9 @@ mod tests {
         let path = dir.path().join(FILE_NAME);
         let gpu = key(Surface::Gpu);
         let mut memory = Memory::load(Some(path.clone()), 1);
-        memory.record_failure(&gpu, "output_wait", 1, DAY);
+        memory.record_failure(&gpu, "output_wait", 1, DAY, at(0));
         memory.record_success(&gpu);
-        assert_eq!(memory.skip(&gpu, DAY), None);
+        assert_eq!(memory.skip(&gpu, DAY, at(0)), None);
         assert_eq!(Memory::load(Some(path), 2).failed_runs(&gpu), 0);
     }
 
@@ -409,11 +440,12 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(FILE_NAME);
         let gpu = key(Surface::Gpu);
-        Memory::load(Some(path.clone()), 1).record_failure(&gpu, "process_output", -2147418113, DAY);
+        Memory::load(Some(path.clone()), 1).record_failure(&gpu, "process_output", -2147418113, DAY, at(0));
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(text.contains("\"surface\": \"gpu\""), "{text}");
         assert!(text.contains("\"vendor\": 32902"), "{text}");
-        assert!(!dir.path().join("video-encoders.json.tmp").exists());
+        let files: Vec<_> = std::fs::read_dir(dir.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
+        assert_eq!(files, [FILE_NAME], "no temporary file left");
         let reread = Memory::load(Some(path.clone()), 2);
         assert_eq!(reread.entries, Memory::load(Some(path.clone()), 3).entries);
         assert_eq!(reread.entries[0].stage, "process_output");
@@ -432,11 +464,11 @@ mod tests {
         let mut unknown = key(Surface::Gpu);
         unknown.adapter = None;
         let mut memory = Memory::load(Some(path.clone()), 1);
-        memory.record_failure(&unknown, "output_wait", 1, DAY);
-        assert_eq!(memory.skip(&unknown, DAY), Some(Skip::FailedThisRun));
+        memory.record_failure(&unknown, "output_wait", 1, DAY, at(0));
+        assert_eq!(memory.skip(&unknown, DAY, at(0)), Some(Skip::FailedThisRun));
         assert!(!path.exists());
         memory.record_success(&unknown);
-        assert_eq!(memory.skip(&unknown, DAY), None);
+        assert_eq!(memory.skip(&unknown, DAY, at(0)), None);
     }
 
     #[test]
@@ -445,7 +477,7 @@ mod tests {
         for i in 0..(MAX_ENTRIES as u64 + 5) {
             let mut k = key(Surface::Gpu);
             k.clsid = format!("clsid-{i}");
-            memory.record_failure(&k, "output_wait", 1, DAY + i);
+            memory.record_failure(&k, "output_wait", 1, DAY + i, at(0));
         }
         assert_eq!(memory.entries.len(), MAX_ENTRIES);
         assert!(memory.entries.iter().all(|entry| entry.last_day >= DAY + 5));

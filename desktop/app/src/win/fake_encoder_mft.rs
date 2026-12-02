@@ -12,6 +12,11 @@
 //!   answer its first `ProcessOutput` with `MF_E_TRANSFORM_STREAM_CHANGE`,
 //!   which uses up that event: the output comes with the next one.
 //!
+//! It can also ask for several frames at once, refuse a frame it asked for,
+//! give empty outputs, announce outputs late, report an error event, lose
+//! its first keyframe to a stream change, and keep frames' textures after
+//! letting go of their samples, as vendor encoders have been seen to.
+//!
 //! None of it needs a GPU, so the encoder driver in `pc_mirror` can be
 //! tested against the behaviour of hardware this PC doesn't have.
 
@@ -19,32 +24,34 @@ use std::{
     collections::VecDeque,
     mem::ManuallyDrop,
     sync::{Arc, Mutex},
+    time::Duration,
 };
 
 use windows::{
     Win32::{
-        Foundation::{E_INVALIDARG, E_NOTIMPL, E_UNEXPECTED},
+        Foundation::{E_FAIL, E_INVALIDARG, E_NOTIMPL, E_UNEXPECTED},
+        Graphics::Direct3D11::ID3D11Texture2D,
         Media::MediaFoundation::{
             CODECAPI_AVEncCommonMeanBitRate, CODECAPI_AVEncCommonRateControlMode,
             CODECAPI_AVEncMPVDefaultBPictureCount, CODECAPI_AVEncMPVGOPSize,
             CODECAPI_AVEncVideoForceKeyFrame, CODECAPI_AVLowLatencyMode, ICodecAPI, ICodecAPI_Impl,
-            IMFAsyncCallback, IMFAsyncResult, IMFAttributes, IMFMediaEvent, IMFMediaEventGenerator,
-            IMFMediaEventGenerator_Impl, IMFMediaEventQueue, IMFMediaType, IMFSample, IMFShutdown,
-            IMFShutdown_Impl, IMFTransform, IMFTransform_Impl, MEDIA_EVENT_GENERATOR_GET_EVENT_FLAGS,
-            METransformHaveOutput, METransformNeedInput, MF_E_INVALIDSTREAMNUMBER, MF_E_NO_MORE_TYPES,
-            MF_E_NOTACCEPTING, MF_E_SHUTDOWN, MF_E_TRANSFORM_ASYNC_LOCKED, MF_E_TRANSFORM_STREAM_CHANGE,
-            MF_E_TRANSFORM_TYPE_NOT_SET, MF_MT_FRAME_SIZE, MF_MT_MAJOR_TYPE, MF_MT_MPEG_SEQUENCE_HEADER,
-            MF_MT_SUBTYPE, MF_SA_D3D11_AWARE, MF_TRANSFORM_ASYNC, MF_TRANSFORM_ASYNC_UNLOCK,
-            MFCreateAttributes, MFCreateEventQueue, MFCreateMediaType, MFCreateMemoryBuffer, MFCreateSample,
-            MFMediaType_Video, MFSHUTDOWN_COMPLETED, MFSHUTDOWN_STATUS, MFSampleExtension_CleanPoint,
-            MFT_INPUT_STREAM_INFO, MFT_MESSAGE_NOTIFY_START_OF_STREAM, MFT_MESSAGE_TYPE,
-            MFT_OUTPUT_DATA_BUFFER, MFT_OUTPUT_DATA_BUFFER_FORMAT_CHANGE,
-            MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES, MFT_OUTPUT_STREAM_INFO,
-            MFT_OUTPUT_STREAM_PROVIDES_SAMPLES, MFVideoFormat_H264,
+            IMFAsyncCallback, IMFAsyncResult, IMFAttributes, IMFDXGIBuffer, IMFMediaBuffer, IMFMediaEvent,
+            IMFMediaEventGenerator, IMFMediaEventGenerator_Impl, IMFMediaEventQueue, IMFMediaType, IMFSample,
+            IMFShutdown, IMFShutdown_Impl, IMFTransform, IMFTransform_Impl,
+            MEDIA_EVENT_GENERATOR_GET_EVENT_FLAGS, MEError, METransformHaveOutput, METransformNeedInput,
+            MF_E_INVALIDSTREAMNUMBER, MF_E_NO_MORE_TYPES, MF_E_NOTACCEPTING, MF_E_SHUTDOWN,
+            MF_E_TRANSFORM_ASYNC_LOCKED, MF_E_TRANSFORM_STREAM_CHANGE, MF_E_TRANSFORM_TYPE_NOT_SET,
+            MF_MT_FRAME_SIZE, MF_MT_MAJOR_TYPE, MF_MT_MPEG_SEQUENCE_HEADER, MF_MT_SUBTYPE, MF_SA_D3D11_AWARE,
+            MF_TRANSFORM_ASYNC, MF_TRANSFORM_ASYNC_UNLOCK, MFCreateAttributes, MFCreateEventQueue,
+            MFCreateMediaType, MFCreateMemoryBuffer, MFCreateSample, MFMediaType_Video, MFSHUTDOWN_COMPLETED,
+            MFSHUTDOWN_STATUS, MFSampleExtension_CleanPoint, MFT_INPUT_STREAM_INFO,
+            MFT_MESSAGE_NOTIFY_START_OF_STREAM, MFT_MESSAGE_TYPE, MFT_OUTPUT_DATA_BUFFER,
+            MFT_OUTPUT_DATA_BUFFER_FORMAT_CHANGE, MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES,
+            MFT_OUTPUT_STREAM_INFO, MFT_OUTPUT_STREAM_PROVIDES_SAMPLES, MFVideoFormat_H264,
         },
         System::{Com::StructuredStorage::PROPVARIANT, Variant::VARIANT},
     },
-    core::{GUID, HRESULT, IUnknown, Ref, implement},
+    core::{GUID, HRESULT, IUnknown, Interface, Ref, implement},
 };
 
 /// SPS and PPS for the stream, as an encoder puts them in the media type.
@@ -71,6 +78,24 @@ pub struct FakeConfig {
     /// Keeps the last this many input samples, as an encoder that still reads
     /// a frame while it takes the next ones.
     pub hold: usize,
+    /// Keeps the textures of the last this many GPU frames but lets go of
+    /// their samples and buffers at once: still reading frames it released.
+    pub keep_textures: usize,
+    /// Frames it asks for at the start (Intel's ask for several).
+    pub need_burst: u32,
+    /// Refuses this many of the frames it asked for (`MF_E_NOTACCEPTING`),
+    /// the first ones. A refused request is used up.
+    pub refuse_first: u32,
+    /// Its first this many outputs are empty, as a frame skipped on a still
+    /// screen.
+    pub empty_first: u32,
+    /// Announces each output this long after its frame went in.
+    pub output_delay: Duration,
+    /// Sends an `MEError` event after this many frames.
+    pub error_after: Option<u32>,
+    /// The stream change loses the first keyframe: frames after it are
+    /// P-frames until a keyframe is asked for.
+    pub drop_idr_on_change: bool,
 }
 
 impl Default for FakeConfig {
@@ -82,6 +107,13 @@ impl Default for FakeConfig {
             can_provide: false,
             alignment: 0,
             hold: 0,
+            keep_textures: 0,
+            need_burst: 1,
+            refuse_first: 0,
+            empty_first: 0,
+            output_delay: Duration::ZERO,
+            error_after: None,
+            drop_idr_on_change: false,
         }
     }
 }
@@ -91,7 +123,7 @@ impl Default for FakeConfig {
 #[derive(Debug, Default)]
 pub struct FakeLog {
     /// Calls in order: `SetOutputType`, `SetInputType`, `codecapi:<name>`,
-    /// `shutdown`.
+    /// `shutdown`, and `stream_change` when it answered with one.
     pub calls: Vec<String>,
     /// Broken async MFT rules.
     pub violations: Vec<&'static str>,
@@ -105,6 +137,12 @@ pub struct FakeLog {
     pub shutdowns: u32,
     /// How many input samples it holds now.
     pub held: usize,
+    /// The texture behind each GPU frame that went in.
+    pub input_textures: Vec<usize>,
+    pub refused: u32,
+    pub empty_outputs: u32,
+    /// Outputs that were keyframes.
+    pub keyframes: u32,
 }
 
 struct State {
@@ -118,7 +156,19 @@ struct State {
     output_type: Option<IMFMediaType>,
     input_type: Option<IMFMediaType>,
     held: VecDeque<IMFSample>,
+    kept_textures: VecDeque<ID3D11Texture2D>,
+    /// A keyframe was asked for and hasn't come out yet.
+    keyframe_asked: bool,
+    refused: u32,
+    empty: u32,
 }
+
+/// The event queue, for the thread that announces outputs late. Media
+/// Foundation's event queues may be used from any thread.
+struct QueueRef(IMFMediaEventQueue);
+
+// SAFETY: IMFMediaEventQueue is free-threaded.
+unsafe impl Send for QueueRef {}
 
 #[implement(IMFTransform, IMFMediaEventGenerator, IMFShutdown, ICodecAPI)]
 pub struct FakeEncoder {
@@ -170,6 +220,10 @@ impl FakeEncoder {
                 output_type: None,
                 input_type: None,
                 held: VecDeque::new(),
+                kept_textures: VecDeque::new(),
+                keyframe_asked: false,
+                refused: 0,
+                empty: 0,
             }),
             queue,
             attributes,
@@ -214,6 +268,47 @@ impl FakeEncoder {
         }
     }
 
+    /// Announces an output now, or after `output_delay` from another thread.
+    fn send_output(&self, state: &mut State) {
+        if self.config.output_delay.is_zero() {
+            self.send(state, METransformHaveOutput.0 as u32);
+            return;
+        }
+        if state.shut_down {
+            return;
+        }
+        let queue = QueueRef(self.queue.clone());
+        let log = Arc::clone(&self.log);
+        let delay = self.config.output_delay;
+        std::thread::spawn(move || {
+            std::thread::sleep(delay);
+            let queue = queue;
+            // SAFETY: queues an event with no value; fails harmlessly once shut down.
+            let queued = unsafe {
+                queue.0.QueueEventParamVar(
+                    METransformHaveOutput.0 as u32,
+                    &GUID::zeroed(),
+                    HRESULT(0),
+                    std::ptr::null(),
+                )
+            };
+            if queued.is_ok() {
+                log.lock().unwrap_or_else(|e| e.into_inner()).have_outputs_sent += 1;
+            }
+        });
+    }
+
+    /// The texture behind a GPU frame, if it is one.
+    fn texture_of(buffer: &IMFMediaBuffer) -> Option<ID3D11Texture2D> {
+        let dxgi: IMFDXGIBuffer = buffer.cast().ok()?;
+        let mut raw = std::ptr::null_mut();
+        // SAFETY: asks a live DXGI buffer for its texture, which then owns the reference.
+        unsafe {
+            dxgi.GetResource(&ID3D11Texture2D::IID, &mut raw).ok()?;
+            Some(ID3D11Texture2D::from_raw(raw))
+        }
+    }
+
     /// An event the client received: each one allows one call.
     fn delivered(&self, event: &IMFMediaEvent) {
         // SAFETY: reads the type of a live event.
@@ -246,8 +341,8 @@ impl FakeEncoder {
         }
     }
 
-    fn payload(&self, frame: u64) -> Vec<u8> {
-        if frame > 0 {
+    fn payload(&self, keyframe: bool) -> Vec<u8> {
+        if !keyframe {
             return P_FRAME.to_vec();
         }
         // After a stream change the parameter sets are in the media type
@@ -402,7 +497,9 @@ impl IMFTransform_Impl for FakeEncoder_Impl {
         self.unlocked()?;
         if message == MFT_MESSAGE_NOTIFY_START_OF_STREAM {
             let mut state = self.state();
-            self.send(&mut state, METransformNeedInput.0 as u32);
+            for _ in 0..self.config.need_burst.max(1) {
+                self.send(&mut state, METransformNeedInput.0 as u32);
+            }
         }
         Ok(())
     }
@@ -416,6 +513,23 @@ impl IMFTransform_Impl for FakeEncoder_Impl {
             return Err(MF_E_NOTACCEPTING.into());
         }
         state.need_input_credits -= 1;
+        if state.refused < self.config.refuse_first {
+            // The request is used up; a new one comes with the next frame taken.
+            state.refused += 1;
+            self.log().refused += 1;
+            return Err(MF_E_NOTACCEPTING.into());
+        }
+        // SAFETY: reads the first buffer of a live sample.
+        let buffer = unsafe { sample.GetBufferByIndex(0) }.ok();
+        if let Some(texture) = buffer.as_ref().and_then(FakeEncoder::texture_of) {
+            self.log().input_textures.push(texture.as_raw() as usize);
+            if self.config.keep_textures > 0 {
+                state.kept_textures.push_back(texture);
+                while state.kept_textures.len() > self.config.keep_textures {
+                    state.kept_textures.pop_front();
+                }
+            }
+        }
         if self.config.hold > 0 {
             state.held.push_back(sample.clone());
             while state.held.len() > self.config.hold {
@@ -423,15 +537,23 @@ impl IMFTransform_Impl for FakeEncoder_Impl {
             }
         }
         let held = state.held.len();
-        {
+        let inputs = {
             let mut log = self.log();
             log.inputs += 1;
             log.held = held;
+            log.inputs
+        };
+        if self.config.error_after.is_some_and(|after| inputs >= after) {
+            // SAFETY: queues an error event with no value on a live event queue.
+            let _ = unsafe {
+                self.queue.QueueEventParamVar(MEError.0 as u32, &GUID::zeroed(), E_FAIL, std::ptr::null())
+            };
+            return Ok(());
         }
         state.buffered += 1;
         if state.buffered >= self.config.depth {
             state.buffered -= 1;
-            self.send(&mut state, METransformHaveOutput.0 as u32);
+            self.send_output(&mut state);
         }
         self.send(&mut state, METransformNeedInput.0 as u32);
         Ok(())
@@ -458,15 +580,29 @@ impl IMFTransform_Impl for FakeEncoder_Impl {
         let buffer = unsafe { &mut *buffers };
         if self.config.stream_change && !state.changed {
             state.changed = true;
-            self.log().stream_changes += 1;
+            if self.config.drop_idr_on_change {
+                // The keyframe it had is gone with the old type.
+                state.frame += 1;
+            }
+            {
+                let mut log = self.log();
+                log.stream_changes += 1;
+                log.calls.push("stream_change".into());
+            }
             buffer.dwStatus |= MFT_OUTPUT_DATA_BUFFER_FORMAT_CHANGE.0 as u32;
             // The output itself comes with the next event.
             self.send(&mut state, METransformHaveOutput.0 as u32);
             return Err(MF_E_TRANSFORM_STREAM_CHANGE.into());
         }
-        let frame = state.frame;
-        state.frame += 1;
-        let payload = self.payload(frame);
+        let empty = state.empty < self.config.empty_first;
+        let keyframe = !empty && (state.frame == 0 || std::mem::take(&mut state.keyframe_asked));
+        let payload = if empty {
+            state.empty += 1;
+            Vec::new()
+        } else {
+            state.frame += 1;
+            self.payload(keyframe)
+        };
         // SAFETY: Media Foundation buffer calls on live objects; the copy
         // stays inside the locked buffer's maximum length.
         unsafe {
@@ -480,7 +616,7 @@ impl IMFTransform_Impl for FakeEncoder_Impl {
                 Some(sample) => sample,
                 None if self.config.provides_samples || self.config.can_provide => {
                     let sample = MFCreateSample()?;
-                    sample.AddBuffer(&MFCreateMemoryBuffer(payload.len() as u32)?)?;
+                    sample.AddBuffer(&MFCreateMemoryBuffer(payload.len().max(1) as u32)?)?;
                     sample
                 }
                 None => {
@@ -506,14 +642,17 @@ impl IMFTransform_Impl for FakeEncoder_Impl {
             std::ptr::copy_nonoverlapping(payload.as_ptr(), ptr, payload.len());
             media.Unlock()?;
             media.SetCurrentLength(payload.len() as u32)?;
-            sample.SetUINT32(&MFSampleExtension_CleanPoint, u32::from(frame == 0))?;
-            sample.SetSampleTime(frame as i64 * 333_333)?;
+            sample.SetUINT32(&MFSampleExtension_CleanPoint, u32::from(keyframe))?;
+            sample.SetSampleTime(state.frame as i64 * 333_333)?;
             if allocates {
                 buffer.pSample = ManuallyDrop::new(Some(sample));
             }
             *status = 0;
         }
-        self.log().outputs += 1;
+        let mut log = self.log();
+        log.outputs += 1;
+        log.empty_outputs += u32::from(empty);
+        log.keyframes += u32::from(keyframe);
         Ok(())
     }
 }
@@ -567,6 +706,7 @@ impl IMFShutdown_Impl for FakeEncoder_Impl {
         }
         state.shut_down = true;
         state.held.clear();
+        state.kept_textures.clear();
         self.log().held = 0;
         // SAFETY: shuts down the live event queue once.
         unsafe { self.queue.Shutdown() }
@@ -620,6 +760,9 @@ impl ICodecAPI_Impl for FakeEncoder_Impl {
         // SAFETY: checked for null; the caller passes a GUID.
         let name = codec_api_name(unsafe { &*api });
         self.log().calls.push(format!("codecapi:{name}"));
+        if name == "keyframe" {
+            self.state().keyframe_asked = true;
+        }
         Ok(())
     }
 
