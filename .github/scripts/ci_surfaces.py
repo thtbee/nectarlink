@@ -43,27 +43,39 @@ CHECKS_ONLY = re.compile(
 
 # Core crates, by who builds them. The desktop app links protocol, core, adb
 # and actions, and its installers ship mcp; the Android app links ffi, which
-# links core.
-CORE = re.compile(r"^(core/|tools/xtask/)")
+# links core. Files outside a part's directories that it reads go with it:
+# the core embeds the design tokens and the changelog (its tests check both),
+# the Linux app embeds its tray icon from the Linux packaging, and the Windows
+# installers run `cargo xtask notices`.
+CORE = re.compile(r"^(core/|tools/xtask/|docs/design/tokens\.json$|CHANGELOG\.md$)")
 DESKTOP = re.compile(
-    r"^(desktop/(?!packaging/)|scripts/|spikes/|assets/"
+    r"^(desktop/(?!packaging/)|scripts/|spikes/|assets/|tools/xtask/"
+    r"|desktop/packaging/linux/nectarlink-symbolic\.svg$"
     r"|core/nectarlink-(protocol|core|adb|actions|mcp)/)"
 )
 ANDROID = re.compile(r"^(android/|assets/|core/nectarlink-(protocol|core|adb|ffi)/)")
-LINUX_PACKAGES = re.compile(r"^(desktop/packaging/linux/|desktop/app/i18n/|assets/)")
+# build-translations.sh reads the offered languages from i18n.rs.
+LINUX_PACKAGES = re.compile(
+    r"^(desktop/packaging/linux/|desktop/app/i18n/|desktop/app/src/i18n\.rs$|assets/)"
+)
 REPORT_SERVICE = re.compile(r"^tools/report-worker/")
 
 # The platform code behind the jobs that only run on a pull request touching it.
+# The DMG's icon comes from assets/brand.
 MACOS_DESKTOP = re.compile(
-    r"^desktop/(packaging/macos/|app/src/mac/|app/cpp/mac_|.*\.mm$)"
+    r"^(desktop/(packaging/macos/|app/src/mac/|app/cpp/mac_|.*\.mm$)|assets/brand/)"
 )
 LINUX_DESKTOP = re.compile(
-    r"^desktop/(app/src/linux/|app/cpp/linux_|app/tests/linux_|pam-unlock/)"
+    r"^desktop/(app/src/linux/|app/cpp/linux_|app/tests/linux_|pam-unlock/"
+    r"|packaging/linux/nectarlink-symbolic\.svg$)"
 )
 ARM64_CLI = re.compile(r"^(core/nectarlink-cli/|desktop/packaging/linux/build-cli-tarball\.sh$)")
 # Core files with code for one platform, found by what they say rather than by
 # name: a cfg for Apple systems, or for 64-bit ARM.
-APPLE_CFG = re.compile(r'target_os\s*=\s*"(macos|ios)"|target_vendor\s*=\s*"apple"')
+APPLE_CFG = re.compile(
+    r'target_os\s*=\s*"(macos|ios)"|target_vendor\s*=\s*"apple"'
+    r'|not\(any\(windows,\s*target_os\s*=\s*"linux"\)\)'
+)
 ARM64_CFG = re.compile(r'target_arch\s*=\s*"aarch64"')
 
 CORE_OS = ["ubuntu-latest", "ubuntu-24.04-arm", "windows-latest", "macos-latest"]
@@ -124,11 +136,17 @@ def classify(paths, mode, root=Path(".")):
     if mode == "all":
         return everything(fast_profile=False)
     if paths and all(is_docs(p) for p in paths):
-        return nothing()
+        # A pull request that only edits the changelog still runs the core
+        # tests that read it. A push to main that only changes docs still
+        # builds nothing.
+        if mode == "push" or not any(CORE.match(p) for p in paths):
+            return nothing()
     if mode == "push":
         return everything(fast_profile=False)
 
-    code = [p for p in paths if not is_docs(p)]
+    # CHANGELOG.md is docs to docs-only.sh, but in a change that builds
+    # anything the core's tests read it.
+    code = [p for p in paths if not is_docs(p) or CORE.match(p)]
     if not code:
         # Nothing changed at all (an empty diff): build everything rather than
         # guess.

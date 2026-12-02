@@ -7,10 +7,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
-      base:
-        description: "Build only what a pull request from this branch into this branch or commit would (empty: everything)"
-        required: false
-        default: ""
+      pr_scope:
+        description: "Build only what a pull request from this branch into main would (not on main)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,7 +30,9 @@ jobs:
   # the parts of the project it reaches. A push to main builds everything
   # unless only docs changed; skipped jobs count as passed. Anything it can't
   # tell, such as a new branch, a force push or a manual run, builds
-  # everything. A manual run given a base builds what a pull request would.
+  # everything. A manual run with pr_scope builds what the branch's pull
+  # request into main would: it compares the whole branch with main, so its
+  # checks match the pull request's own.
   changes:
     name: What changed
     runs-on: ubuntu-latest
@@ -57,30 +59,29 @@ jobs:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
           BASE: ${{ github.event.pull_request.base.sha }}
-          DISPATCH_BASE: ${{ inputs.base }}
+          PR_SCOPE: ${{ inputs.pr_scope }}
         run: |
           set -euo pipefail
           readable() { [ -n "$1" ] && git cat-file -e "$1^{commit}" 2>/dev/null; }
           surfaces() { python3 .github/scripts/ci_surfaces.py "$@" | tee -a "$GITHUB_OUTPUT"; }
-          if [ "$EVENT" = workflow_dispatch ] && [ -n "$DISPATCH_BASE" ]; then
-            BASE=$(git rev-parse --verify --quiet "$DISPATCH_BASE^{commit}" ||
-              git rev-parse --verify --quiet "origin/$DISPATCH_BASE^{commit}" || true)
-            if [ -z "$BASE" ]; then
-              echo "::error::No branch or commit called $DISPATCH_BASE"
+          if [ "$EVENT" = workflow_dispatch ] && [ "$PR_SCOPE" = true ]; then
+            if [ "$GITHUB_REF" = refs/heads/main ]; then
+              echo "::error::pr_scope is for a branch with a pull request into main, not main itself"
               exit 1
             fi
+            BASE=$(git rev-parse --verify origin/main)
             EVENT=pull_request
           fi
           case "$EVENT" in
             pull_request)
               if readable "$BASE"; then
-                git diff --name-only --no-renames "$BASE...HEAD" | surfaces --pull-request
+                git -c core.quotepath=off diff --name-only --no-renames "$BASE...HEAD" | surfaces --pull-request
               else
                 surfaces --all
               fi ;;
             push)
               if readable "$BEFORE"; then
-                git diff --name-only --no-renames "$BEFORE" HEAD | surfaces --push
+                git -c core.quotepath=off diff --name-only --no-renames "$BEFORE" HEAD | surfaces --push
               else
                 surfaces --all
               fi ;;
@@ -109,8 +110,8 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # Only main saves: PR caches filled the 10 GB limit and pushed out main's.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # Only pushes to main save: PR caches filled the 10 GB limit and pushed out main's.
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Format
         if: matrix.os == 'ubuntu-latest'
         run: cargo fmt --all --check
@@ -167,15 +168,15 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # Only main saves: PR caches filled the 10 GB limit and pushed out main's.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # Only pushes to main save: PR caches filled the 10 GB limit and pushed out main's.
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Install Qt
         uses: ./.github/actions/install-qt
         with:
           version: ${{ env.QT_VERSION }}
           host: windows
           arch: win64_msvc2022_64
-          save: ${{ github.ref == 'refs/heads/main' }}
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Clippy
         run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p s1-qt-rust --all-targets -- -D warnings
       - name: Tests
@@ -195,15 +196,15 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # Only main saves: PR caches filled the 10 GB limit and pushed out main's.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # Only pushes to main save: PR caches filled the 10 GB limit and pushed out main's.
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Install Qt
         uses: ./.github/actions/install-qt
         with:
           version: ${{ env.QT_VERSION }}
           host: windows
           arch: win64_msvc2022_64
-          save: ${{ github.ref == 'refs/heads/main' }}
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu
       - name: Install NSIS
@@ -237,15 +238,15 @@ jobs:
           rustup target add aarch64-pc-windows-msvc
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # Only main saves: PR caches filled the 10 GB limit and pushed out main's.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # Only pushes to main save: PR caches filled the 10 GB limit and pushed out main's.
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Install Qt (ARM64, with the x64 host tools)
         uses: ./.github/actions/install-qt
         with:
           version: ${{ env.QT_VERSION }}
           host: windows
           arch: win64_msvc2022_arm64_cross_compiled
-          save: ${{ github.ref == 'refs/heads/main' }}
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Install NSIS
         shell: pwsh
         run: ./scripts/install-nsis.ps1
@@ -269,15 +270,15 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # Only main saves: PR caches filled the 10 GB limit and pushed out main's.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # Only pushes to main save: PR caches filled the 10 GB limit and pushed out main's.
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Install Qt
         uses: ./.github/actions/install-qt
         with:
           version: ${{ env.QT_VERSION }}
           host: mac
           arch: clang_64
-          save: ${{ github.ref == 'refs/heads/main' }}
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Clippy
         run: cargo clippy --locked -p nectarlink-desktop --all-targets -- -D warnings
       - name: Tests
@@ -296,15 +297,15 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # Only main saves: PR caches filled the 10 GB limit and pushed out main's.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # Only pushes to main save: PR caches filled the 10 GB limit and pushed out main's.
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Install Qt
         uses: ./.github/actions/install-qt
         with:
           version: ${{ env.QT_VERSION }}
           host: mac
           arch: clang_64
-          save: ${{ github.ref == 'refs/heads/main' }}
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp
       # The same packaging Nightlies and releases use, so a broken DMG shows
@@ -339,8 +340,8 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # Only main saves: PR caches filled the 10 GB limit and pushed out main's.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # Only pushes to main save: PR caches filled the 10 GB limit and pushed out main's.
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Where the system packages are cached
         id: apt
         run: |
@@ -348,7 +349,9 @@ jobs:
           echo "key=apt-$ImageOS-$RUNNER_ARCH-$ImageVersion-v2" >> "$GITHUB_OUTPUT"
       # Their mirror is sometimes slow (5 minutes for 74 MB), so the packages
       # come from this cache, refreshed with each new runner image.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: Restore the system packages
+        id: apt-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/apt-archives
           key: ${{ steps.apt.outputs.key }}
@@ -373,13 +376,19 @@ jobs:
           # Drop what the mirror no longer has, so the cache doesn't grow.
           sudo apt-get autoclean -o Dir::Cache::Archives="$HOME/apt-archives"
           sudo chown -R "$USER" ~/apt-archives
+      - name: Save the system packages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.apt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/apt-archives
+          key: ${{ steps.apt.outputs.key }}
       - name: Install Qt
         uses: ./.github/actions/install-qt
         with:
           version: ${{ env.QT_VERSION }}
           host: ${{ matrix.arch == 'arm64' && 'linux_arm64' || 'linux' }}
           arch: ${{ matrix.arch == 'arm64' && 'linux_gcc_arm64' || 'linux_gcc_64' }}
-          save: ${{ github.ref == 'refs/heads/main' }}
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Clippy
         run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p s1-qt-rust -p nectarlink-pam-unlock --all-targets -- -D warnings
       - name: Tests
@@ -426,8 +435,8 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # Only main saves: PR caches filled the 10 GB limit and pushed out main's.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # Only pushes to main save: PR caches filled the 10 GB limit and pushed out main's.
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Where the system packages are cached
         id: apt
         run: |
@@ -435,7 +444,9 @@ jobs:
           echo "key=apt-$ImageOS-$RUNNER_ARCH-$ImageVersion-v2" >> "$GITHUB_OUTPUT"
       # Their mirror is sometimes slow (5 minutes for 74 MB), so the packages
       # come from this cache, refreshed with each new runner image.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: Restore the system packages
+        id: apt-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/apt-archives
           key: ${{ steps.apt.outputs.key }}
@@ -460,13 +471,19 @@ jobs:
           # Drop what the mirror no longer has, so the cache doesn't grow.
           sudo apt-get autoclean -o Dir::Cache::Archives="$HOME/apt-archives"
           sudo chown -R "$USER" ~/apt-archives
+      - name: Save the system packages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.apt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/apt-archives
+          key: ${{ steps.apt.outputs.key }}
       - name: Install Qt
         uses: ./.github/actions/install-qt
         with:
           version: ${{ env.QT_VERSION }}
           host: linux
           arch: linux_gcc_64
-          save: ${{ github.ref == 'refs/heads/main' }}
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu
 
@@ -503,8 +520,8 @@ jobs:
           rustup target add aarch64-linux-android x86_64-linux-android
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # Only main saves: PR caches filled the 10 GB limit and pushed out main's.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # Only pushes to main save: PR caches filled the 10 GB limit and pushed out main's.
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Install cargo-ndk
         run: cargo install --locked cargo-ndk --version 4.1.2
       # A pull request's Android build isn't shipped: without LTO and with

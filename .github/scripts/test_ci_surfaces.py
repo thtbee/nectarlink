@@ -91,11 +91,41 @@ class PullRequests(unittest.TestCase):
     def test_report_service(self):
         self.assertEqual(ran(pr("tools/report-worker/src/index.ts")), {"code", "worker", "fast_profile"})
 
-    def test_xtask_is_core(self):
-        self.assertIn("core", ran(pr("tools/xtask/src/main.rs")))
+    def test_xtask_is_core_and_desktop(self):
+        # The Windows installers run `cargo xtask notices`.
+        self.assertTrue({"core", "desktop"} <= ran(pr("tools/xtask/src/notices.rs")))
+
+    def test_design_tokens_are_core(self):
+        # nectarlink-core embeds tokens.json and its tests and xtask's read it.
+        result = pr("docs/design/tokens.json")
+        self.assertIn("core", ran(result))
+        self.assertEqual(result["core_os"], ["ubuntu-latest", "windows-latest"])
+        self.assertNotIn("core", ran(pr("docs/design/palette.png")))
+
+    def test_the_linux_tray_icon_is_desktop_code(self):
+        # linux/tray.rs embeds it with include_str!.
+        result = pr("desktop/packaging/linux/nectarlink-symbolic.svg")
+        self.assertTrue({"desktop", "linux_pkg", "linux_release"} <= ran(result))
+        self.assertEqual(result["linux_arch"], ["x64", "arm64"])
+
+    def test_offered_languages_run_the_linux_packages(self):
+        # build-translations.sh reads LANGUAGES from i18n.rs and rejects unfinished catalogues.
+        result = pr("desktop/app/src/i18n.rs")
+        self.assertTrue({"desktop", "linux_pkg"} <= ran(result))
+
+    def test_brand_assets_run_the_macos_release_build(self):
+        self.assertIn("macos_release", ran(pr("assets/brand/icon-512.png")))
+
+    def test_the_changelog_runs_the_core_tests(self):
+        # whats_new.rs embeds CHANGELOG.md and tests it.
+        result = pr("CHANGELOG.md", "android/app/build.gradle.kts")
+        self.assertTrue({"core", "android"} <= ran(result))
+        self.assertNotIn("desktop", ran(result))
+        self.assertIn("core", ran(pr("CHANGELOG.md")))
+        self.assertEqual(ran(classify(["CHANGELOG.md"], "push")), set())
 
     def test_checks_only(self):
-        for path in ("docs/design/tokens.json", ".github/dependabot.yml", "deny.toml", "rustfmt.toml"):
+        for path in ("docs/design/README-colors.txt", ".github/dependabot.yml", "deny.toml", "rustfmt.toml"):
             result = pr(path)
             self.assertEqual(ran(result), {"code", "fast_profile"}, path)
             self.assertEqual(result["core_os"], ["ubuntu-latest"], path)
@@ -128,6 +158,10 @@ class PlatformCode(unittest.TestCase):
 
     def test_apple_code_in_core_runs_core_on_macos(self):
         path = self.write("core/nectarlink-core/src/identity.rs", '#[cfg(target_os = "macos")]\nfn a() {}\n')
+        self.assertIn("macos-latest", pr(path, root=self.root)["core_os"])
+
+    def test_code_for_neither_windows_nor_linux_runs_core_on_macos(self):
+        path = self.write("core/nectarlink-cli/src/main.rs", '#[cfg(not(any(windows, target_os = "linux")))]\nfn a() {}\n')
         self.assertIn("macos-latest", pr(path, root=self.root)["core_os"])
 
     def test_arm64_code_in_core_runs_core_on_arm64(self):
