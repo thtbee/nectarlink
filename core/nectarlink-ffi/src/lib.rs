@@ -1511,6 +1511,8 @@ pub struct MirrorOptions {
     pub sound_only: bool,
     /// Secondary Android user profile that runs `app` (`None` for the main user `0`).
     pub app_user: Option<u32>,
+    /// Notification key (`StatusBarNotification.key`) that triggered opening `app`, if any.
+    pub notification_key: Option<String>,
 }
 
 /// The phone's screen as the pointer the PC's mouse moves sees it, and how
@@ -3642,6 +3644,7 @@ impl core::Platform for PlatformAdapter {
             screen_off: options.screen_off,
             sound_only: options.sound_only,
             app_user: options.app_user,
+            notification_key: options.notification_key.clone(),
         };
         if self.0.mirror_requested(peer.to_string(), options) {
             Ok(())
@@ -5626,6 +5629,7 @@ impl NectarlinkNode {
             display,
             app_user: None,
             window,
+            notification_key: None,
         };
         self.run(async move { Ok(node.mirror_start(id, options).await?) }).await
     }

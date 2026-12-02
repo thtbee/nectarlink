@@ -18,6 +18,8 @@ import app.nectarlink.android.elevated.AppDisplay
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.elevated.ElevatedDisplayStream
 import app.nectarlink.android.elevated.InputServer
+import app.nectarlink.android.notifications.ActionStarts
+import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.MirrorOptions
 import app.nectarlink.core.MirrorSendResult
@@ -62,10 +64,13 @@ class AppWindows(
         @Volatile var height: Int,
         val dpi: Int,
         val maxSize: Int,
+        val pkg: String,
+        val notificationKey: String? = null,
     ) {
         /** The PC's zoom, in percent of [dpi]. */
         @Volatile var zoom: Int = 100
         @Volatile var display: Int = -1
+        @Volatile var notificationOpened: Boolean = false
     }
 
     private val windows = ConcurrentHashMap<Pair<String, UInt>, Window>()
@@ -103,7 +108,17 @@ class AppWindows(
             if (options.screenOff && windows.isEmpty()) Elevated.setScreenOff(false)
             return false
         }
-        val window = Window(pc, options.session, socket, width, height, dpi, maxSize)
+        val window = Window(
+            pc,
+            options.session,
+            socket,
+            width,
+            height,
+            dpi,
+            maxSize,
+            pkg = pkg,
+            notificationKey = options.notificationKey?.takeIf { it.isNotEmpty() },
+        )
         power[pc] = options.stayAwake to options.screenOff
         windows.put(pc to options.session, window)?.let { runCatching { it.socket.close() } }
         changed()
@@ -138,8 +153,14 @@ class AppWindows(
                         window.display = fields.int
                         stream.send(VideoPacketKind.CONFIG, 0u, mirrorConfig(w.toUInt(), h.toUInt(), window.session))
                     }
-                    AppDisplay.KIND_KEYFRAME -> stream.send(VideoPacketKind.KEYFRAME, time, data)
-                    AppDisplay.KIND_FRAME -> stream.send(VideoPacketKind.FRAME, time, data)
+                    AppDisplay.KIND_KEYFRAME -> {
+                        maybeOpenNotificationTarget(window)
+                        stream.send(VideoPacketKind.KEYFRAME, time, data)
+                    }
+                    AppDisplay.KIND_FRAME -> {
+                        maybeOpenNotificationTarget(window)
+                        stream.send(VideoPacketKind.FRAME, time, data)
+                    }
                     AppDisplay.KIND_END -> {
                         reason = data.toString(Charsets.UTF_8).trim().takeIf { it.isNotEmpty() }
                         continue
@@ -161,6 +182,17 @@ class AppWindows(
             reason?.let { why -> sayBriefly { ended(window.pc, window.session, why) } }
             stream.end()
             close(window)
+        }
+    }
+
+    private fun maybeOpenNotificationTarget(window: Window) {
+        if (window.notificationOpened) return
+        val key = window.notificationKey ?: return
+        val display = window.display
+        if (display < 0) return
+        window.notificationOpened = true
+        scope.launch(Dispatchers.IO) {
+            NotificationDeepLink.open(context, window.pkg, key, display)
         }
     }
 

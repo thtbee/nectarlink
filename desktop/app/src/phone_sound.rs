@@ -279,6 +279,7 @@ fn start(device: DeviceId, name: String, quiet: bool) {
             display: None,
             app_user: None,
             window: None,
+            notification_key: None,
         };
         if let Err(e) = node.mirror_start(device, options).await {
             *remote = None;

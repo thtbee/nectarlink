@@ -68,6 +68,17 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "startApp"]
         fn start_app(self: &Mirror, device: &QString, pkg: &QString, label: &QString);
+        /// Opens one of a phone's apps in a window of its own from a notification,
+        /// carrying the notification's key so the phone can open its deep link.
+        #[qinvokable]
+        #[cxx_name = "startAppFromNotification"]
+        fn start_app_from_notification(
+            self: &Mirror,
+            device: &QString,
+            pkg: &QString,
+            label: &QString,
+            notification_key: &QString,
+        );
         /// Puts a shortcut to a phone app on the desktop (Windows) or in the
         /// app menu (Linux), #370. Says how it went.
         #[qinvokable]
@@ -570,6 +581,24 @@ impl qobject::Mirror {
         let pkg = String::from(pkg);
         if let (Some(device), true) = (super::parse_device(device), nectarlink_core::is_app_key(&pkg)) {
             mirror::start_app(device, pkg, String::from(label));
+        }
+    }
+
+    pub fn start_app_from_notification(
+        &self,
+        device: &QString,
+        pkg: &QString,
+        label: &QString,
+        notification_key: &QString,
+    ) {
+        let pkg = String::from(pkg);
+        if let (Some(device), true) = (super::parse_device(device), nectarlink_core::is_app_key(&pkg)) {
+            mirror::start_app_from_notification(
+                device,
+                pkg,
+                String::from(label),
+                String::from(notification_key),
+            );
         }
     }
 

@@ -149,6 +149,7 @@ const OPTIONS: MirrorStart = MirrorStart {
     display: None,
     app_user: None,
     window: None,
+    notification_key: None,
 };
 /// A short burst, rather than seconds of old frames behind the user's input.
 const BACKLOG: usize = 8;
@@ -1339,6 +1340,27 @@ pub fn keyboard_paste(device: DeviceId) {
 /// Opens one of the phone's apps in a window of its own (or does nothing
 /// when it's already open; reuses an ended window for that app).
 pub fn start_app(device: DeviceId, app_key: String, label: String) {
+    start_app_with_notification(device, app_key, label, None);
+}
+
+/// Opens one of the phone's apps in a window of its own from a notification,
+/// carrying the notification's key so the phone can open its deep link.
+pub fn start_app_from_notification(
+    device: DeviceId,
+    app_key: String,
+    label: String,
+    notification_key: String,
+) {
+    let key = (!notification_key.is_empty()).then_some(notification_key);
+    start_app_with_notification(device, app_key, label, key);
+}
+
+fn start_app_with_notification(
+    device: DeviceId,
+    app_key: String,
+    label: String,
+    notification_key: Option<String>,
+) {
     let Some((raw_pkg, app_user)) = nectarlink_core::parse_app_key(&app_key) else { return };
     let pkg = raw_pkg.to_owned();
     let key = nectarlink_core::app_key(&pkg, app_user);
@@ -1378,6 +1400,7 @@ pub fn start_app(device: DeviceId, app_key: String, label: String) {
             session: window.session,
             app: Some(pkg),
             app_user,
+            notification_key,
             stay_awake,
             screen_off,
             ..options
