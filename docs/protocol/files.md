@@ -28,7 +28,8 @@ t = "files.offer"   b = {
     ? folder: text,        // Only for files in a sent folder (see below)
     ? blake3: text,        // Optional 64-character hex BLAKE3 digest of the full file
   } ],                     // 1 to 5,000 files, in order
-  ? open_on_arrival: bool, // True when handing off a single document to open on arrival
+  ? open_on_arrival: bool,  // True when handing off a single document to open on arrival
+  ? share_on_arrival: bool, // True when asking to show the receiving system's share chooser
 }
 ```
 
@@ -54,6 +55,13 @@ to open immediately on the other device, `files.offer` sets
 `"open_on_arrival": true` on a single-file offer (without `folder` or
 `recording`). Receivers **MUST** check the received file's extension against a
 safe document allowlist and never automatically execute binaries or scripts.
+
+**Share on arrival.** A sender can set `"share_on_arrival": true` to request
+the receiver's system share chooser after the files finish saving. The chooser
+requires the user to pick where to share. The request uses the existing
+`files.transfer` permission and does not apply to recordings or offers that
+also set `open_on_arrival`. The field defaults to false. Receivers without
+chooser support save the files as usual.
 
 Receivers **MUST** reject an offer that breaks these rules with
 `BAD_MESSAGE`, and still pick their own safe names for writing (see §4). The
