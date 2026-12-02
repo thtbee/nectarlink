@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="app_menu">App options</string>
+    <string name="app_menu">More options</string>
     <string name="app_quit">Quit NectarLink</string>
     <string name="app_quit_confirm_title">Quit NectarLink?</string>
-    <string name="app_quit_confirm_text">This closes the app and stops its background activity.</string>
+    <string name="app_quit_confirm_text">Your PCs won't get calls, messages or notifications from this phone until you open NectarLink again.</string>
     <string name="app_quit_confirm_action">Quit</string>
     <string name="app_name">NectarLink</string>
 

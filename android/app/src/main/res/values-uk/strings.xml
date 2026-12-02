@@ -1783,9 +1783,9 @@
     <string name="share_confirm_send">Надіслати</string>
     <string name="settings_open_shared_files">Відкривати файли, надіслані з ПК</string>
     <string name="settings_open_shared_files_hint">Фото чи документ, передані з ПК, відкриваються, щойно надійдуть. Коли вимкнено, торкніться сповіщення, щоб відкрити.</string>
-    <string name="app_menu">Параметри застосунку</string>
+    <string name="app_menu">Інші параметри</string>
     <string name="app_quit">Вийти з NectarLink</string>
     <string name="app_quit_confirm_title">Вийти з NectarLink?</string>
-    <string name="app_quit_confirm_text">Застосунок закриється та припинить роботу у фоновому режимі.</string>
+    <string name="app_quit_confirm_text">Ваші ПК не отримуватимуть дзвінки, повідомлення та сповіщення з цього телефона, доки ви знову не відкриєте NectarLink.</string>
     <string name="app_quit_confirm_action">Вийти</string>
 </resources>

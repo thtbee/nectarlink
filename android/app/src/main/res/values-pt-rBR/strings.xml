@@ -1768,9 +1768,9 @@
     <string name="share_confirm_send">Enviar</string>
     <string name="settings_open_shared_files">Abrir arquivos compartilhados do PC</string>
     <string name="settings_open_shared_files_hint">Uma foto ou documento que o PC passa para cá abre assim que chega. Desativado, toque na notificação para abrir.</string>
-    <string name="app_menu">Opções do aplicativo</string>
+    <string name="app_menu">Mais opções</string>
     <string name="app_quit">Sair do NectarLink</string>
     <string name="app_quit_confirm_title">Sair do NectarLink?</string>
-    <string name="app_quit_confirm_text">Isso fecha o aplicativo e interrompe sua atividade em segundo plano.</string>
+    <string name="app_quit_confirm_text">Seus PCs não vão receber chamadas, mensagens nem notificações deste celular até você abrir o NectarLink de novo.</string>
     <string name="app_quit_confirm_action">Sair</string>
 </resources>

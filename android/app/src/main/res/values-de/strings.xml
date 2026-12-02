@@ -1768,9 +1768,9 @@
     <string name="share_confirm_send">Senden</string>
     <string name="settings_open_shared_files">Vom PC geteilte Dateien öffnen</string>
     <string name="settings_open_shared_files_hint">Ein Foto oder Dokument, das der PC übergibt, öffnet sich sofort nach dem Empfang. Wenn aus, tippe zum Öffnen auf die Benachrichtigung.</string>
-    <string name="app_menu">App-Optionen</string>
+    <string name="app_menu">Weitere Optionen</string>
     <string name="app_quit">NectarLink beenden</string>
     <string name="app_quit_confirm_title">Möchtest du NectarLink beenden?</string>
-    <string name="app_quit_confirm_text">Die App wird geschlossen und ihre Hintergrundaktivität beendet.</string>
+    <string name="app_quit_confirm_text">Deine PCs bekommen keine Anrufe, Nachrichten oder Benachrichtigungen von diesem Gerät, bis du NectarLink wieder öffnest.</string>
     <string name="app_quit_confirm_action">Beenden</string>
 </resources>

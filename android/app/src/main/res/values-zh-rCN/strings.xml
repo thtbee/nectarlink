@@ -1626,9 +1626,9 @@
     <string name="share_confirm_send">发送</string>
     <string name="settings_open_shared_files">打开从电脑共享的文件</string>
     <string name="settings_open_shared_files_hint">电脑转过来的照片或文档一到就会打开。关闭时，点按通知即可打开。</string>
-    <string name="app_menu">应用选项</string>
+    <string name="app_menu">更多选项</string>
     <string name="app_quit">退出 NectarLink</string>
     <string name="app_quit_confirm_title">要退出 NectarLink 吗？</string>
-    <string name="app_quit_confirm_text">这将关闭应用并停止其后台活动。</string>
+    <string name="app_quit_confirm_text">在你再次打开 NectarLink 之前，你的电脑不会收到来自本手机的来电、消息或通知。</string>
     <string name="app_quit_confirm_action">退出</string>
 </resources>
