@@ -38,7 +38,8 @@ use windows::{
             MFCreateAttributes, MFCreateEventQueue, MFCreateMediaType, MFCreateMemoryBuffer, MFCreateSample,
             MFMediaType_Video, MFSHUTDOWN_COMPLETED, MFSHUTDOWN_STATUS, MFSampleExtension_CleanPoint,
             MFT_INPUT_STREAM_INFO, MFT_MESSAGE_NOTIFY_START_OF_STREAM, MFT_MESSAGE_TYPE,
-            MFT_OUTPUT_DATA_BUFFER, MFT_OUTPUT_DATA_BUFFER_FORMAT_CHANGE, MFT_OUTPUT_STREAM_INFO,
+            MFT_OUTPUT_DATA_BUFFER, MFT_OUTPUT_DATA_BUFFER_FORMAT_CHANGE,
+            MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES, MFT_OUTPUT_STREAM_INFO,
             MFT_OUTPUT_STREAM_PROVIDES_SAMPLES, MFVideoFormat_H264,
         },
         System::{Com::StructuredStorage::PROPVARIANT, Variant::VARIANT},
@@ -61,8 +62,12 @@ pub struct FakeConfig {
     /// Answers the first `ProcessOutput` with `MF_E_TRANSFORM_STREAM_CHANGE`
     /// and puts the sequence header in the new output type.
     pub stream_change: bool,
-    /// Allocates its own output samples.
+    /// Allocates its own output samples (`MFT_OUTPUT_STREAM_PROVIDES_SAMPLES`).
     pub provides_samples: bool,
+    /// Can allocate them, or fill the client's (`MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES`).
+    pub can_provide: bool,
+    /// The output buffer alignment it asks for, in bytes.
+    pub alignment: u32,
     /// Keeps the last this many input samples, as an encoder that still reads
     /// a frame while it takes the next ones.
     pub hold: usize,
@@ -70,7 +75,14 @@ pub struct FakeConfig {
 
 impl Default for FakeConfig {
     fn default() -> Self {
-        Self { depth: 1, stream_change: false, provides_samples: true, hold: 0 }
+        Self {
+            depth: 1,
+            stream_change: false,
+            provides_samples: true,
+            can_provide: false,
+            alignment: 0,
+            hold: 0,
+        }
     }
 }
 
@@ -88,6 +100,8 @@ pub struct FakeLog {
     pub need_inputs_sent: u32,
     pub have_outputs_sent: u32,
     pub stream_changes: u32,
+    /// Outputs written into a sample the client passed.
+    pub client_samples: u32,
     pub shutdowns: u32,
     /// How many input samples it holds now.
     pub held: usize,
@@ -299,14 +313,17 @@ impl IMFTransform_Impl for FakeEncoder_Impl {
         if stream != 0 {
             return Err(MF_E_INVALIDSTREAMNUMBER.into());
         }
+        let mut flags = 0;
+        if self.config.provides_samples {
+            flags |= MFT_OUTPUT_STREAM_PROVIDES_SAMPLES.0 as u32;
+        }
+        if self.config.can_provide {
+            flags |= MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES.0 as u32;
+        }
         Ok(MFT_OUTPUT_STREAM_INFO {
-            dwFlags: if self.config.provides_samples {
-                MFT_OUTPUT_STREAM_PROVIDES_SAMPLES.0 as u32
-            } else {
-                0
-            },
+            dwFlags: flags,
             cbSize: if self.config.provides_samples { 0 } else { 64 * 1024 },
-            cbAlignment: 0,
+            cbAlignment: self.config.alignment,
         })
     }
 
@@ -453,17 +470,22 @@ impl IMFTransform_Impl for FakeEncoder_Impl {
         // SAFETY: Media Foundation buffer calls on live objects; the copy
         // stays inside the locked buffer's maximum length.
         unsafe {
-            let sample = if self.config.provides_samples {
-                let sample = MFCreateSample()?;
-                sample.AddBuffer(&MFCreateMemoryBuffer(payload.len() as u32)?)?;
-                sample
-            } else {
-                match buffer.pSample.as_ref() {
-                    Some(sample) => sample.clone(),
-                    None => {
-                        self.log().violations.push("ProcessOutput without a sample to fill");
-                        return Err(E_INVALIDARG.into());
-                    }
+            let client = buffer.pSample.as_ref().cloned();
+            if client.is_some() && self.config.provides_samples {
+                self.log().violations.push("a client sample for an encoder that provides its own");
+                return Err(E_INVALIDARG.into());
+            }
+            let allocates = client.is_none();
+            let sample = match client {
+                Some(sample) => sample,
+                None if self.config.provides_samples || self.config.can_provide => {
+                    let sample = MFCreateSample()?;
+                    sample.AddBuffer(&MFCreateMemoryBuffer(payload.len() as u32)?)?;
+                    sample
+                }
+                None => {
+                    self.log().violations.push("ProcessOutput without a sample to fill");
+                    return Err(E_INVALIDARG.into());
                 }
             };
             let media = sample.GetBufferByIndex(0)?;
@@ -474,12 +496,19 @@ impl IMFTransform_Impl for FakeEncoder_Impl {
                 media.Unlock()?;
                 return Err(E_INVALIDARG.into());
             }
+            if !allocates {
+                self.log().client_samples += 1;
+                if self.config.alignment > 1 && !(ptr as usize).is_multiple_of(self.config.alignment as usize)
+                {
+                    self.log().violations.push("an output buffer without the alignment asked for");
+                }
+            }
             std::ptr::copy_nonoverlapping(payload.as_ptr(), ptr, payload.len());
             media.Unlock()?;
             media.SetCurrentLength(payload.len() as u32)?;
             sample.SetUINT32(&MFSampleExtension_CleanPoint, u32::from(frame == 0))?;
             sample.SetSampleTime(frame as i64 * 333_333)?;
-            if self.config.provides_samples {
+            if allocates {
                 buffer.pSample = ManuallyDrop::new(Some(sample));
             }
             *status = 0;

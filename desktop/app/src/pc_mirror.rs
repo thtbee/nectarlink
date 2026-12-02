@@ -32,23 +32,27 @@ mod imp {
             },
         },
         Media::MediaFoundation::{
-            CODECAPI_AVEncCommonMeanBitRate, CODECAPI_AVEncMPVGOPSize, CODECAPI_AVEncVideoForceKeyFrame,
-            CODECAPI_AVLowLatencyMode, ICodecAPI, IMF2DBuffer, IMFActivate, IMFAsyncCallback,
-            IMFAsyncCallback_Impl, IMFAsyncResult, IMFAttributes, IMFDXGIDeviceManager, IMFMediaBuffer,
-            IMFMediaEventGenerator, IMFMediaType, IMFSample, IMFTransform, MEError, METransformHaveOutput,
-            METransformNeedInput, MF_E_NOTACCEPTING, MF_E_OPERATION_CANCELLED,
-            MF_E_TRANSFORM_NEED_MORE_INPUT, MF_E_TRANSFORM_STREAM_CHANGE, MF_LOW_LATENCY, MF_MT_AVG_BITRATE,
-            MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE, MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE,
-            MF_MT_MPEG_SEQUENCE_HEADER, MF_MT_PIXEL_ASPECT_RATIO, MF_MT_SUBTYPE, MF_SA_D3D11_AWARE,
-            MF_TRANSFORM_ASYNC, MF_TRANSFORM_ASYNC_UNLOCK, MFCreateAttributes, MFCreateDXGIDeviceManager,
-            MFCreateDXGISurfaceBuffer, MFCreateMediaType, MFCreateMemoryBuffer, MFCreateSample,
-            MFMediaType_Video, MFSampleExtension_CleanPoint, MFT_CATEGORY_VIDEO_ENCODER,
-            MFT_ENUM_ADAPTER_LUID, MFT_ENUM_FLAG_ASYNCMFT, MFT_ENUM_FLAG_HARDWARE, MFT_ENUM_FLAG_LOCALMFT,
-            MFT_ENUM_FLAG_SORTANDFILTER, MFT_ENUM_FLAG_SYNCMFT, MFT_MESSAGE_COMMAND_FLUSH,
-            MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, MFT_MESSAGE_NOTIFY_END_STREAMING,
-            MFT_MESSAGE_NOTIFY_START_OF_STREAM, MFT_MESSAGE_SET_D3D_MANAGER, MFT_OUTPUT_DATA_BUFFER,
+            CODECAPI_AVEncCommonMeanBitRate, CODECAPI_AVEncCommonRateControlMode,
+            CODECAPI_AVEncMPVDefaultBPictureCount, CODECAPI_AVEncMPVGOPSize,
+            CODECAPI_AVEncVideoForceKeyFrame, CODECAPI_AVLowLatencyMode, ICodecAPI, IMF2DBuffer,
+            IMF2DBuffer2, IMFActivate, IMFAsyncCallback, IMFAsyncCallback_Impl, IMFAsyncResult,
+            IMFAttributes, IMFDXGIDeviceManager, IMFMediaBuffer, IMFMediaEventGenerator, IMFMediaType,
+            IMFSample, IMFTransform, MEError, METransformHaveOutput, METransformNeedInput, MF_E_NOTACCEPTING,
+            MF_E_OPERATION_CANCELLED, MF_E_TRANSFORM_NEED_MORE_INPUT, MF_E_TRANSFORM_STREAM_CHANGE,
+            MF_LOW_LATENCY, MF_MT_AVG_BITRATE, MF_MT_DEFAULT_STRIDE, MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE,
+            MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE, MF_MT_MPEG_SEQUENCE_HEADER, MF_MT_PIXEL_ASPECT_RATIO,
+            MF_MT_SUBTYPE, MF_SA_D3D11_AWARE, MF_TRANSFORM_ASYNC, MF_TRANSFORM_ASYNC_UNLOCK,
+            MF2DBuffer_LockFlags_Write, MFCreate2DMediaBuffer, MFCreateAlignedMemoryBuffer,
+            MFCreateAttributes, MFCreateDXGIDeviceManager, MFCreateDXGISurfaceBuffer, MFCreateMediaType,
+            MFCreateMemoryBuffer, MFCreateSample, MFMediaType_Video, MFSampleExtension_CleanPoint,
+            MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_ADAPTER_LUID, MFT_ENUM_FLAG_ASYNCMFT,
+            MFT_ENUM_FLAG_HARDWARE, MFT_ENUM_FLAG_LOCALMFT, MFT_ENUM_FLAG_SORTANDFILTER,
+            MFT_ENUM_FLAG_SYNCMFT, MFT_MESSAGE_COMMAND_FLUSH, MFT_MESSAGE_NOTIFY_BEGIN_STREAMING,
+            MFT_MESSAGE_NOTIFY_END_STREAMING, MFT_MESSAGE_NOTIFY_START_OF_STREAM,
+            MFT_MESSAGE_SET_D3D_MANAGER, MFT_OUTPUT_DATA_BUFFER, MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES,
             MFT_OUTPUT_STREAM_PROVIDES_SAMPLES, MFT_REGISTER_TYPE_INFO, MFTEnum2, MFVideoFormat_H264,
             MFVideoFormat_HEVC, MFVideoFormat_NV12, MFVideoInterlace_Progressive,
+            eAVEncCommonRateControlMode_LowDelayVBR,
         },
         System::{Com::CoTaskMemFree, Variant::VARIANT},
         UI::WindowsAndMessaging::{
@@ -666,8 +670,7 @@ mod imp {
         codec_api: Option<ICodecAPI>,
         width: u32,
         height: u32,
-        provides_samples: bool,
-        output_size: u32,
+        output: OutputInfo,
         output_sample: Option<IMFSample>,
         seq_header: Vec<u8>,
         sent_first_frame: bool,
@@ -682,6 +685,25 @@ mod imp {
                 let _ = self.transform.ProcessMessage(MFT_MESSAGE_COMMAND_FLUSH, 0);
                 let _ = self.transform.ProcessMessage(MFT_MESSAGE_NOTIFY_END_STREAMING, 0);
             }
+        }
+    }
+
+    /// Settings for live streaming, set before the media types: no B-frames
+    /// or lookahead to wait on, low-delay rate control, a keyframe every 2 s.
+    /// An encoder that doesn't take one keeps its own.
+    #[cfg(windows)]
+    unsafe fn configure_codec_api(api: &ICodecAPI, fps: u32, bitrate: u32) {
+        let rate_control = eAVEncCommonRateControlMode_LowDelayVBR.0 as u32;
+        // SAFETY: ICodecAPI::SetValue with valid GUIDs and VARIANTs.
+        unsafe {
+            let _ = api.SetValue(&CODECAPI_AVLowLatencyMode, &VARIANT::from(true));
+            let _ = api.SetValue(&CODECAPI_AVEncMPVDefaultBPictureCount, &VARIANT::from(0u32));
+            let _ = api.SetValue(&CODECAPI_AVEncCommonRateControlMode, &VARIANT::from(rate_control));
+            let _ = api.SetValue(
+                &CODECAPI_AVEncCommonMeanBitRate,
+                &VARIANT::from(bitrate.clamp(500_000, 20_000_000)),
+            );
+            let _ = api.SetValue(&CODECAPI_AVEncMPVGOPSize, &VARIANT::from(fps.max(1) * 2));
         }
     }
 
@@ -782,6 +804,13 @@ mod imp {
                     transform.ProcessMessage(MFT_MESSAGE_SET_D3D_MANAGER, manager.as_raw() as usize)?;
                 }
 
+                // Hardware encoders size their frame queue (B-frames, lookahead)
+                // when the types are set, so the settings go first.
+                let codec_api: Option<ICodecAPI> = windows::core::Interface::cast(&transform).ok();
+                if let Some(api) = codec_api.as_ref() {
+                    configure_codec_api(api, fps, bitrate);
+                }
+
                 let out_type: IMFMediaType = MFCreateMediaType()?;
                 out_type.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
                 out_type.SetGUID(&MF_MT_SUBTYPE, &subtype)?;
@@ -810,6 +839,10 @@ mod imp {
                 in_type.SetUINT64(&MF_MT_FRAME_SIZE, (u64::from(width) << 32) | u64::from(height))?;
                 in_type.SetUINT64(&MF_MT_FRAME_RATE, (u64::from(fps.max(1)) << 32) | 1)?;
                 in_type.SetUINT64(&MF_MT_PIXEL_ASPECT_RATIO, (1u64 << 32) | 1)?;
+                if d3d_manager.is_none() {
+                    // Frames from memory come as 2D buffers with rows this long.
+                    in_type.SetUINT32(&MF_MT_DEFAULT_STRIDE, width)?;
+                }
                 transform.SetInputType(0, Some(&in_type), 0)?;
 
                 let seq_header = transform
@@ -818,14 +851,9 @@ mod imp {
                     .and_then(|t| sequence_header(&t))
                     .unwrap_or_default();
 
-                let info = transform.GetOutputStreamInfo(0)?;
-                let provides_samples = (info.dwFlags & (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES.0 as u32)) != 0;
-                let output_size = info.cbSize.max(256 * 1024);
-                let output_sample =
-                    if provides_samples { None } else { Some(allocate_output_sample(output_size)?) };
+                let output = OutputInfo::of(&transform)?;
+                let output_sample = if output.provides_samples { None } else { Some(output.allocate()?) };
 
-                // Periodic keyframes allow recovery after packet loss without restarting the encoder.
-                let codec_api: Option<ICodecAPI> = windows::core::Interface::cast(&transform).ok();
                 let async_events = if is_async {
                     let mut events = EncoderEvents::new(windows::core::Interface::cast(&transform)?)?;
                     // Listening before streaming starts, so its first request
@@ -835,6 +863,8 @@ mod imp {
                 } else {
                     None
                 };
+                // Again for encoders that take these only once the types are set.
+                // Periodic keyframes allow recovery after packet loss without restarting the encoder.
                 if let Some(api) = codec_api.as_ref() {
                     let _ = api.SetValue(&CODECAPI_AVLowLatencyMode, &VARIANT::from(true));
                     let _ = api.SetValue(&CODECAPI_AVEncMPVGOPSize, &VARIANT::from(fps.max(1) * 2));
@@ -853,8 +883,7 @@ mod imp {
                     codec_api,
                     width,
                     height,
-                    provides_samples,
-                    output_size,
+                    output,
                     output_sample,
                     seq_header,
                     sent_first_frame: false,
@@ -909,7 +938,7 @@ mod imp {
             }
             // SAFETY: Media Foundation sample creation and MFT ProcessInput/ProcessOutput.
             unsafe {
-                let sample = make_sample(&nv12[..expected], hns, dur_hns)?;
+                let sample = make_nv12_sample(&nv12[..expected], self.width, self.height, hns, dur_hns)?;
                 self.encode_sample(&sample, dur_hns, stop)
             }
         }
@@ -1122,12 +1151,12 @@ mod imp {
         ) -> windows::core::Result<OutputStep> {
             // SAFETY: MFT output draining with reused pre-allocated or MFT-provided sample.
             unsafe {
-                let allocated = if self.provides_samples {
+                let allocated = if self.output.provides_samples {
                     None
                 } else {
                     let s = match self.output_sample.take() {
                         Some(s) => s,
-                        None => allocate_output_sample(self.output_size)?,
+                        None => self.output.allocate()?,
                     };
                     if let Ok(b) = s.GetBufferByIndex(0) {
                         let _ = b.SetCurrentLength(0);
@@ -1151,7 +1180,7 @@ mod imp {
                             return Ok(OutputStep::Empty);
                         };
                         let packet = self.extract_packet(&sample);
-                        if !self.provides_samples {
+                        if !self.output.provides_samples {
                             self.output_sample = Some(sample);
                         }
                         match packet {
@@ -1169,7 +1198,7 @@ mod imp {
                         }
                     }
                     Err(e) if e.code() == MF_E_TRANSFORM_NEED_MORE_INPUT => {
-                        if !self.provides_samples
+                        if !self.output.provides_samples
                             && let Some(s) = sample
                         {
                             self.output_sample = Some(s);
@@ -1183,7 +1212,7 @@ mod imp {
                         Ok(OutputStep::StreamChange)
                     }
                     Err(e) => {
-                        if !self.provides_samples
+                        if !self.output.provides_samples
                             && let Some(s) = sample
                         {
                             self.output_sample = Some(s);
@@ -1264,9 +1293,7 @@ mod imp {
                     self.seq_header = header;
                 }
                 self.output_sample = None;
-                let info = self.transform.GetOutputStreamInfo(0)?;
-                self.provides_samples = (info.dwFlags & (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES.0 as u32)) != 0;
-                self.output_size = info.cbSize.max(256 * 1024);
+                self.output = OutputInfo::of(&self.transform)?;
                 Ok(())
             }
         }
@@ -1295,32 +1322,115 @@ mod imp {
         }
     }
 
+    /// How an encoder hands out its output.
     #[cfg(windows)]
-    unsafe fn allocate_output_sample(size: u32) -> windows::core::Result<IMFSample> {
-        // SAFETY: allocates a reusable IMFSample backed by a single IMFMediaBuffer.
-        unsafe {
-            let sample: IMFSample = MFCreateSample()?;
-            let buffer: IMFMediaBuffer = MFCreateMemoryBuffer(size.max(1))?;
-            sample.AddBuffer(&buffer)?;
-            Ok(sample)
-        }
+    #[derive(Clone, Copy, Debug)]
+    struct OutputInfo {
+        /// It allocates the output samples (it must, or it can): pass none.
+        provides_samples: bool,
+        size: u32,
+        /// The buffer alignment it needs, in bytes (0 or 1 for none).
+        alignment: u32,
     }
 
     #[cfg(windows)]
-    unsafe fn make_sample(bytes: &[u8], hns: i64, dur_hns: i64) -> windows::core::Result<IMFSample> {
-        // SAFETY: allocates an IMFMediaBuffer of `bytes.len()` and copies `bytes` into it.
+    impl OutputInfo {
+        unsafe fn of(transform: &IMFTransform) -> windows::core::Result<Self> {
+            // SAFETY: reads the output stream info of a configured MFT.
+            let info = unsafe { transform.GetOutputStreamInfo(0)? };
+            let provides =
+                (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES.0 | MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES.0) as u32;
+            Ok(Self {
+                provides_samples: info.dwFlags & provides != 0,
+                size: info.cbSize.max(256 * 1024),
+                alignment: info.cbAlignment,
+            })
+        }
+
+        /// A reusable output sample with one buffer of the size and alignment asked for.
+        unsafe fn allocate(&self) -> windows::core::Result<IMFSample> {
+            // SAFETY: allocates an IMFSample backed by a single IMFMediaBuffer.
+            unsafe {
+                let sample: IMFSample = MFCreateSample()?;
+                let buffer: IMFMediaBuffer = if self.alignment > 1 {
+                    // Takes the alignment minus one (MF_16_BYTE_ALIGNMENT is 15).
+                    MFCreateAlignedMemoryBuffer(self.size, self.alignment.next_power_of_two() - 1)?
+                } else {
+                    MFCreateMemoryBuffer(self.size)?
+                };
+                sample.AddBuffer(&buffer)?;
+                Ok(sample)
+            }
+        }
+    }
+
+    /// An NV12 frame (`width * height * 3 / 2` bytes) as a sample, in a 2D
+    /// buffer as video frames should be; a plain buffer if that fails.
+    #[cfg(windows)]
+    unsafe fn make_nv12_sample(
+        nv12: &[u8],
+        width: u32,
+        height: u32,
+        hns: i64,
+        dur_hns: i64,
+    ) -> windows::core::Result<IMFSample> {
+        // SAFETY: Media Foundation buffer calls; copies stay within the locked buffer.
         unsafe {
-            let buf: IMFMediaBuffer = MFCreateMemoryBuffer(bytes.len() as u32)?;
-            let mut dst = std::ptr::null_mut();
-            buf.Lock(&mut dst, None, None)?;
-            std::ptr::copy_nonoverlapping(bytes.as_ptr(), dst, bytes.len());
-            buf.Unlock()?;
-            buf.SetCurrentLength(bytes.len() as u32)?;
+            let buf = match nv12_2d_buffer(nv12, width, height) {
+                Ok(buf) => buf,
+                Err(error) => {
+                    tracing::debug!(%error, "2D video buffer unavailable; using a plain one");
+                    let buf: IMFMediaBuffer = MFCreateMemoryBuffer(nv12.len() as u32)?;
+                    let mut dst = std::ptr::null_mut();
+                    buf.Lock(&mut dst, None, None)?;
+                    std::ptr::copy_nonoverlapping(nv12.as_ptr(), dst, nv12.len());
+                    buf.Unlock()?;
+                    buf.SetCurrentLength(nv12.len() as u32)?;
+                    buf
+                }
+            };
             let sample: IMFSample = MFCreateSample()?;
             sample.AddBuffer(&buf)?;
             sample.SetSampleTime(hns)?;
             sample.SetSampleDuration(dur_hns.max(1))?;
             Ok(sample)
+        }
+    }
+
+    /// Copies a packed NV12 frame into a new 2D buffer, row by row at the
+    /// buffer's own pitch.
+    #[cfg(windows)]
+    unsafe fn nv12_2d_buffer(nv12: &[u8], width: u32, height: u32) -> windows::core::Result<IMFMediaBuffer> {
+        let (w, h) = (width as usize, height as usize);
+        if nv12.len() < w * h * 3 / 2 || !h.is_multiple_of(2) {
+            return Err(E_INVALIDARG.into());
+        }
+        // SAFETY: the copies are bounds-checked against the locked buffer's length and pitch.
+        unsafe {
+            let buf = MFCreate2DMediaBuffer(width, height, MFVideoFormat_NV12.data1, false)?;
+            let two_d: IMF2DBuffer2 = buf.cast()?;
+            let mut scanline0 = std::ptr::null_mut();
+            let mut pitch = 0i32;
+            let mut start = std::ptr::null_mut();
+            let mut len = 0u32;
+            two_d.Lock2DSize(MF2DBuffer_LockFlags_Write, &mut scanline0, &mut pitch, &mut start, &mut len)?;
+            let fits = usize::try_from(pitch).is_ok_and(|pitch| {
+                pitch >= w
+                    && scanline0 >= start
+                    && (scanline0 as usize - start as usize) + pitch * (h + h / 2) <= len as usize
+            });
+            if !fits {
+                let _ = two_d.Unlock2D();
+                return Err(E_FAIL.into());
+            }
+            let pitch = pitch as usize;
+            // The Y plane, then the interleaved UV plane right after it at the same pitch.
+            for row in 0..h + h / 2 {
+                std::ptr::copy_nonoverlapping(nv12.as_ptr().add(row * w), scanline0.add(row * pitch), w);
+            }
+            two_d.Unlock2D()?;
+            buf.SetCurrentLength(two_d.GetContiguousLength()?)?;
+            Ok(buf)
         }
     }
 
@@ -3783,6 +3893,72 @@ mod imp {
             assert!(packets.len() >= 6, "{} packets", packets.len());
             assert!(packets[0].0 && has_h264_sps(&packets[0].1));
             assert!(log.lock().unwrap().violations.is_empty());
+        }
+
+        #[cfg(windows)]
+        #[test]
+        fn live_streaming_settings_go_in_before_the_media_types() {
+            use crate::win::fake_encoder_mft::FakeConfig;
+            let (_encoder, log) = fake_encoder(FakeConfig::default());
+            let calls = log.lock().unwrap().calls.clone();
+            let at = |name: &str| calls.iter().position(|c| c == name).unwrap_or(usize::MAX);
+            let types = at("SetOutputType");
+            assert!(types < at("SetInputType"), "{calls:?}");
+            for setting in ["low_latency", "b_frames", "rate_control", "bitrate", "gop"] {
+                assert!(at(&format!("codecapi:{setting}")) < types, "{setting} before the types: {calls:?}");
+            }
+        }
+
+        /// An encoder that can allocate its output samples is left to, and
+        /// one that can't gets buffers with the alignment it asks for.
+        #[cfg(windows)]
+        #[test]
+        fn output_samples_follow_what_the_encoder_says() {
+            use crate::win::fake_encoder_mft::FakeConfig;
+            let (mut encoder, log) = fake_encoder(FakeConfig {
+                provides_samples: false,
+                can_provide: true,
+                ..FakeConfig::default()
+            });
+            assert!(!feed(&mut encoder, 3).unwrap().is_empty());
+            {
+                let log = log.lock().unwrap();
+                assert!(log.violations.is_empty(), "{:?}", log.violations);
+                assert_eq!(log.client_samples, 0, "it can provide them, so none are passed");
+            }
+
+            let (mut encoder, log) =
+                fake_encoder(FakeConfig { provides_samples: false, alignment: 64, ..FakeConfig::default() });
+            assert!(!feed(&mut encoder, 3).unwrap().is_empty());
+            let log = log.lock().unwrap();
+            assert!(log.violations.is_empty(), "{:?}", log.violations);
+            assert!(log.client_samples > 0);
+        }
+
+        /// CPU frames go in as 2D buffers, every row where its pitch says.
+        #[cfg(windows)]
+        #[test]
+        fn cpu_frames_go_in_as_2d_buffers() {
+            ensure_mf_started().unwrap();
+            let (w, h) = (320usize, 240usize);
+            let nv12: Vec<u8> = (0..w * h * 3 / 2).map(|i| (i % 251) as u8).collect();
+            // SAFETY: Media Foundation buffer calls on the sample just made; reads stay within its rows.
+            unsafe {
+                let sample = make_nv12_sample(&nv12, w as u32, h as u32, 0, 333_333).unwrap();
+                let buf = sample.GetBufferByIndex(0).unwrap();
+                let two_d: IMF2DBuffer = buf.cast().expect("a 2D buffer");
+                let mut scanline0 = std::ptr::null_mut();
+                let mut pitch = 0i32;
+                two_d.Lock2D(&mut scanline0, &mut pitch).unwrap();
+                let pitch = pitch as usize;
+                assert!(pitch >= w);
+                for row in 0..h + h / 2 {
+                    let got = std::slice::from_raw_parts(scanline0.add(row * pitch), w);
+                    assert_eq!(got, &nv12[row * w..(row + 1) * w], "row {row}");
+                }
+                two_d.Unlock2D().unwrap();
+                assert!(buf.GetCurrentLength().unwrap() as usize >= w * h * 3 / 2);
+            }
         }
 
         /// One that takes frames and never answers is given up on in under a
