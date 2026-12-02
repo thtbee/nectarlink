@@ -14308,6 +14308,16 @@ Voraussetzungen
         <source>Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.</source>
         <translation>Ein Klick auf Wiedergabe in NectarLink pausiert alles andere, was auf diesem PC und deinen Geräten läuft.</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Plain Now playing</source>
+        <translation>Schlichte Aktuelle Wiedergabe</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Now playing on Home and in the tray flyout uses the app&apos;s colors instead of the artwork&apos;s.</source>
+        <translation>Aktuelle Wiedergabe auf Start und im Infobereich nutzt die Farben der App statt der des Covers.</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>

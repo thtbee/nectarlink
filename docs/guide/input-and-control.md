@@ -150,6 +150,8 @@ The PC's Home shows what plays on the phone and on this PC, with **Phone** and *
 
 With two or more players, the list button on the card shows them all under the one you're controlling: click one to control it, or use its play button. Click the button again for one player at a time. The tray flyout's card works the same way and remembers the same choice.
 
+For a calmer card that keeps the app's colors instead of the artwork's, turn on **Plain Now playing** in **Settings › General**.
+
 To have one thing play at a time, turn on **Play one at a time** in **Settings › General**: pressing Play in NectarLink then pauses whatever else plays on the PC and your phones.
 
 ### 4. Phone Controls on PC Home

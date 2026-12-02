@@ -78,6 +78,7 @@ Item {
                 flyout.selection.pickedLocalPlayer = ""
                 flyout.selection.pickedPhone = ""
                 Preferences.mediaView = "player"
+                Preferences.mediaSolidColour = false
                 closedSpy.clear()
             }
 
@@ -171,6 +172,17 @@ Item {
                 mouseClick(row, 60, row.height / 2)
                 tryCompare(flyout.selection, "activeMediaRow", 1)
                 verify(flyout.findByText("Phone song").length > 0, "the first one moves into the list")
+            }
+
+            function test_plain_gives_the_panel_the_apps_colour() {
+                const panel = flyout.findAll(flyout.contentItem, (it) => it.objectName === "flyoutPanel")[0]
+                verify(panel !== undefined)
+                verify(Qt.colorEqual(panel.color, Theme.surface))
+                Preferences.mediaSolidColour = true
+                verify(!Qt.colorEqual(panel.color, Theme.surface), "a calm accent-tinted surface")
+                Preferences.theme = "graphite"
+                verify(Qt.colorEqual(panel.color, Theme.surface), "Graphite stays neutral")
+                Preferences.theme = "bloom"
             }
 
             function test_esc_closes_the_flyout() {

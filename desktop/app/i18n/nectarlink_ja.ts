@@ -14231,6 +14231,16 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.</source>
         <translation>NectarLinkで再生を押すと、このPCとスマートフォンで再生中のほかのものが一時停止します。</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Plain Now playing</source>
+        <translation>シンプルな再生中</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Now playing on Home and in the tray flyout uses the app&apos;s colors instead of the artwork&apos;s.</source>
+        <translation>ホームとトレイのポップアップの再生中に、アートワークではなくアプリの色を使います。</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>

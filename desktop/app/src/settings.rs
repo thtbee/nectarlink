@@ -931,6 +931,9 @@ pub struct Settings {
     /// How Now playing shows its players (#869): "player" (one, with the
     /// player switcher) or "list" (the one on top, every other one listed).
     pub media_view: String,
+    /// Plain Now playing (#909): no artwork glow behind the card; it keeps
+    /// the app's own colours.
+    pub media_solid_colour: bool,
     /// Play on phone: mute this PC's speakers while a phone watches its
     /// playback (the phone still gets the sound).
     pub mute_while_watched: bool,
@@ -1315,6 +1318,7 @@ impl Default for Settings {
             language: String::new(),
             media_time: "remaining".into(),
             media_view: "player".into(),
+            media_solid_colour: false,
             sync_dnd: false,
             enter_sends: false,
             right_click_long_press: false,
@@ -1747,6 +1751,7 @@ mod tests {
             language: "zh_CN".into(),
             media_time: "both".into(),
             media_view: "list".into(),
+            media_solid_colour: true,
             sync_dnd: true,
             enter_sends: true,
             right_click_long_press: true,
@@ -1899,6 +1904,21 @@ mod tests {
         let settings = Settings { media_view: "list".into(), ..Settings::default() };
         settings.save(dir.path()).unwrap();
         assert_eq!(Settings::load(dir.path()).media_view, "list");
+    }
+
+    #[test]
+    fn media_solid_colour_is_off_by_default_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().media_solid_colour);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(!Settings::load(dir.path()).media_solid_colour);
+
+        let settings = Settings { media_solid_colour: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        assert!(Settings::load(dir.path()).media_solid_colour);
+        assert!(
+            fs::read_to_string(dir.path().join(FILE_NAME)).unwrap().contains("\"mediaSolidColour\": true")
+        );
     }
 
     #[test]

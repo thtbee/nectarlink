@@ -19,6 +19,11 @@ change things that need a step from you, and its notes say so.
   the phone can be picked this way too. The card remembers which view you chose. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#869](https://github.com/thtbee/nectarlink/issues/869)).
+- **Plain Now playing.** Turn on **Plain Now playing** in **Settings › General** for a calm card
+  on Home and in the tray flyout: no glow from the artwork, just the app's own colors, with a
+  touch of your accent color in the flyout. It's off by default. Thanks to
+  [@jed84](https://github.com/jed84) for the idea
+  ([#909](https://github.com/thtbee/nectarlink/issues/909)).
 - **Search Chinese names by pinyin.** The Apps page, the Apps drawer, Calls, Messages and the
   Command Palette find Chinese app names, contacts and conversations by their pinyin, in full or
   by initials (`weixin` or `wx` finds 微信), with every reading of a character, so `zsyh` finds

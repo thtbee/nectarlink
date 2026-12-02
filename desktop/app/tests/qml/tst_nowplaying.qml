@@ -77,6 +77,10 @@ Item {
             picked.clear()
             listPicked.clear()
             Preferences.mediaView = "player"
+            Preferences.mediaSolidColour = false
+            Preferences.seed = ""
+            Preferences.theme = "bloom"
+            card.art = ""
             card.allPlayers = []
             card.hasMultipleSources = false
             MediaList.lastCommands = []
@@ -179,6 +183,27 @@ Item {
             card.deviceId = "phone-1"
             waitForRendering(card)
             verify(!openBtn.visible, "phone media does not offer opening a local PC app")
+        }
+
+        // Plain Now playing (#909): no artwork glow, the app's colours.
+        function test_plain_hides_the_artwork_glow() {
+            card.art = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGP4v4DhPwgzwBgAX4oKeUfxrOMAAAAASUVORK5CYII="
+            const glow = root.findByObjectName("cardArtBackdrop")
+            verify(glow !== null)
+            tryVerify(() => glow.visible, 2000, "the artwork glows behind the card")
+            Preferences.mediaSolidColour = true
+            verify(!glow.visible, "plain: no glow")
+            Preferences.mediaSolidColour = false
+            verify(glow.visible)
+        }
+
+        function test_plain_keeps_the_artwork_sync_button_only_to_turn_it_off() {
+            const sync = root.findByObjectName("artworkSyncBtn")
+            verify(sync.visible)
+            Preferences.mediaSolidColour = true
+            verify(!sync.visible)
+            Preferences.seed = "artwork"
+            verify(sync.visible, "still there to turn the artwork colours off")
         }
 
         // The all-players list (#869).

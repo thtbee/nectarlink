@@ -84,6 +84,9 @@ Card {
     onListViewChanged: syncOtherModel()
     Component.onCompleted: syncOtherModel()
 
+    // Plain Now playing (#909): the app's colours, no artwork glow behind the card.
+    readonly property bool plain: Preferences.mediaSolidColour
+
     // Compact by default; user can expand/collapse at any time.
     property bool expanded: false
     // Floating surfaces (such as the tray flyout) keep rendering even when unactivated.
@@ -128,7 +131,8 @@ Card {
         width: card.width
         height: card.height
         z: 0
-        visible: card.art.length > 0 && cardArtBg.status === Image.Ready && !Theme.graphite
+        objectName: "cardArtBackdrop"
+        visible: card.art.length > 0 && cardArtBg.status === Image.Ready && !Theme.graphite && !card.plain
         opacity: Theme.dark ? 0.38 : 0.26
         Behavior on opacity { NumberAnimation { duration: 320 } }
 
@@ -506,8 +510,10 @@ Card {
                     onClicked: card.send("play_on_phone")
                 }
 
+                // Kept with Plain Now playing only while the Artwork colours are on, to turn them off.
                 IconButton {
-                    visible: !Theme.graphite
+                    objectName: "artworkSyncBtn"
+                    visible: !Theme.graphite && (!card.plain || Theme.isArtworkSeed)
                     width: 24; height: 24
                     iconSize: 13
                     tonal: Theme.isArtworkSeed

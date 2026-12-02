@@ -1365,6 +1365,22 @@ Item {
 
                         Divider { width: parent.width }
 
+                        // Now playing in the app's colours, not the artwork's (#909).
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.colorSwatch
+                            title: qsTr("Plain Now playing")
+                            newKey: "media-solid-colour"
+                            description: qsTr("Now playing on Home and in the tray flyout uses the app's colors instead of the artwork's.")
+                            Toggle {
+                                label: qsTr("Plain Now playing")
+                                checked: Preferences.mediaSolidColour
+                                onToggled: (on) => Preferences.mediaSolidColour = on
+                            }
+                        }
+
+                        Divider { width: parent.width }
+
                         // Row 1: Start with Windows | Stay in system tray
                         Item {
                             id: startupPairRow
