@@ -228,6 +228,8 @@ internal class PhonePlatform(
     override fun mirrorRotateRequested(pcId: String, landscape: Boolean) = MirrorService.rotate(pcId, landscape)
 
     override fun mirrorStopRequested(pcId: String, session: UInt) {
+        // No more typing from that PC: a password it typed isn't kept.
+        InputService.forgetTyping()
         if (session != SCREEN) return appWindows.close(pcId, session)
         onKeyboardFromPc(pcId, false)
         MirrorRequests.dismiss(context, pcId)
@@ -285,6 +287,7 @@ internal class PhonePlatform(
                 }
                 "keyboard_off" -> {
                     onKeyboardFromPc(pcId, false)
+                    InputService.forgetTyping()
                     return
                 }
             }

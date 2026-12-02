@@ -142,6 +142,74 @@ class SecretFieldTest {
     }
 
     @Test
+    fun `a field that shows dots and was emptied on the phone starts afresh`() {
+        val secret = SecretField()
+        secret.typeCaughtUp(password, 0, "a", now = 0)
+        assertEquals("ab", secret.typeCaughtUp(password, 1, "b", now = 2_000).written())
+        // Wrong password: the app empties the box; the next key is a new password.
+        assertEquals("c", secret.edit(password, 0, 0, 0, now = 10_000, type("c")).written())
+        assertEquals("cd", secret.typeCaughtUp(password, 1, "d", now = 12_000).written())
+    }
+
+    @Test
+    fun `a field that shows dots and still shows none a moment after typing is only lagging`() {
+        val secret = SecretField()
+        secret.typeCaughtUp(password, 0, "a", now = 0)
+        secret.typeCaughtUp(password, 1, "b", now = 2_000)
+        assertEquals("abc", secret.edit(password, 0, 0, 0, now = 2_050, type("c")).written())
+    }
+
+    @Test
+    fun `the password is forgotten a while after the last key`() {
+        val secret = SecretField()
+        secret.typeCaughtUp(password, 0, "abc", now = 0)
+        assertFalse(secret.expire(SecretField.IDLE_MS - 1))
+        assertTrue(secret.isFor(password))
+        assertTrue(secret.expire(SecretField.IDLE_MS))
+        assertFalse(secret.holding)
+        // A key that comes later can't use it.
+        secret.typeCaughtUp(password, 0, "abc", now = 0)
+        assertEquals(SecretField.Edit.Skipped, secret.typeCaughtUp(password, 3, "d", now = SecretField.IDLE_MS + 1))
+    }
+
+    @Test
+    fun `a selection from the start the field reports is used`() {
+        val secret = SecretField()
+        secret.typeCaughtUp(password, 0, "abc", now = 0)
+        assertEquals("X", secret.edit(password, 3, 0, 3, now = 2_000, type("X")).written())
+        secret.typeCaughtUp(password, 1, "yz", now = 4_000)
+        assertEquals("Q", secret.edit(password, 3, 0, 3, now = 6_000, type("Q")).written())
+    }
+
+    @Test
+    fun `select all works in a field that reports no text`() {
+        val secret = SecretField()
+        secret.edit(password, 0, -1, -1, now = 0, type("pwd"))
+        assertEquals(3, secret.selectAll(password, now = 100))
+        val emptied = secret.edit(password, 0, -1, -1, now = 200, backspace) as SecretField.Edit.Write
+        assertEquals("", emptied.typed.text)
+        assertTrue(emptied.setText)
+        assertEquals("n", secret.edit(password, 0, -1, -1, now = 300, type("n")).written())
+    }
+
+    @Test
+    fun `select all in a field Assist didn't type into leaves it to the field`() {
+        val secret = SecretField()
+        assertEquals(null, secret.selectAll(password, now = 0))
+        secret.typeCaughtUp(password, 0, "abc", now = 0)
+        assertEquals(null, secret.selectAll(pin, now = 100))
+    }
+
+    @Test
+    fun `what is typed is never printed`() {
+        val typed = SecretField.Typed("hunter2", 7)
+        assertFalse(typed.toString().contains("hunter2"))
+        val secret = SecretField()
+        val edit = secret.typeCaughtUp(password, 0, "hunter2", now = 0)
+        assertFalse(edit.toString().contains("hunter2"))
+    }
+
+    @Test
     fun `an old length long after the burst is not trusted`() {
         val secret = SecretField()
         secret.typeCaughtUp(password, 0, "ab", now = 0)

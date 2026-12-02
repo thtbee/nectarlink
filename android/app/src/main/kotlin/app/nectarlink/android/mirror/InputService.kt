@@ -107,7 +107,13 @@ class InputService : AccessibilityService() {
         runCatching { unregisterReceiver(receiver) }
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || !secret.holding) return
+        // Another window or screen came up: a password field it left keeps
+        // nothing (the keyboard coming up keeps the focus where it was).
+        val focus = runCatching { findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.getOrNull()
+        if (focus == null || !secret.isFor(focus)) forgetSecret()
+    }
 
     override fun onInterrupt() {}
 
@@ -269,7 +275,7 @@ class InputService : AccessibilityService() {
     private fun key(key: String) {
         // Anything but moving and deleting in the field (Tab, Enter, Back...)
         // can change the focus or the field's text, so the next edit reads it.
-        if (key !in FIELD_KEYS) forgetFields()
+        if (key !in FIELD_KEYS && key != "select_all") forgetFields()
         when (key) {
             "back" -> performGlobalAction(GLOBAL_ACTION_BACK)
             "home" -> performGlobalAction(GLOBAL_ACTION_HOME)
@@ -310,9 +316,24 @@ class InputService : AccessibilityService() {
             "tab" -> focused()?.focusSearch(android.view.View.FOCUS_FORWARD)?.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
             "copy" -> focused()?.performAction(AccessibilityNodeInfo.ACTION_COPY)
             "cut" -> focused()?.performAction(AccessibilityNodeInfo.ACTION_CUT)
-            "select_all" -> focused()?.takeIf { isNodeEditable(it) }?.let { node ->
+            "select_all" -> {
+                typing.clear()
+                val node = focused()?.takeIf { isNodeEditable(it) }
+                if (node == null) {
+                    forgetSecret()
+                    return
+                }
                 runCatching { node.refresh() }
-                val length = if (node.isShowingHintText) 0 else node.text?.length ?: 0
+                val shown = if (node.isShowingHintText) 0 else node.text?.length ?: 0
+                // A password field may show no length: select what Assist typed there.
+                val known = if (node.isPassword) secret.selectAll(node, SystemClock.uptimeMillis()) else null
+                if (known == null) {
+                    forgetSecret()
+                } else {
+                    main.removeCallbacks(secretIdle)
+                    main.postDelayed(secretIdle, SecretField.IDLE_MS)
+                }
+                val length = known ?: shown
                 node.performAction(
                     AccessibilityNodeInfo.ACTION_SET_SELECTION,
                     android.os.Bundle().apply {
@@ -337,18 +358,30 @@ class InputService : AccessibilityService() {
     /** Forgets what Assist typed: the next edit reads the field again. */
     private fun forgetFields() {
         typing.clear()
+        forgetSecret()
+    }
+
+    private fun forgetSecret() {
+        main.removeCallbacks(secretIdle)
         secret.clear()
     }
 
+    /** Drops a password typed from the PC once nothing was typed for a while. */
+    private val secretIdle = Runnable { secret.expire(SystemClock.uptimeMillis()) }
+
     /** Changes the focused text field: its text and selection in, the new text and cursor out. */
     private fun edit(change: (String, Int, Int) -> Edit?) {
-        val node = focused() ?: return
-        if (!isNodeEditable(node)) return
+        val node = focused()?.takeIf { isNodeEditable(it) }
+        if (node == null) {
+            // No field to type into: a password field left behind keeps nothing.
+            forgetSecret()
+            return
+        }
         runCatching { node.refresh() }
         val showingHint = node.isShowingHintText
         if (node.isPassword) return editSecret(node, showingHint, change)
         // Focus left the password field.
-        secret.clear()
+        forgetSecret()
         val rawText = if (showingHint) "" else node.text?.toString().orEmpty()
         val now = SystemClock.uptimeMillis()
         val lagging = typing.lagging(node, rawText, now)
@@ -386,6 +419,8 @@ class InputService : AccessibilityService() {
             SecretField.Edit.Unchanged -> {}
             SecretField.Edit.Skipped -> Log.i(TAG, "password field changed outside typing; key skipped")
         }
+        main.removeCallbacks(secretIdle)
+        if (secret.holding) main.postDelayed(secretIdle, SecretField.IDLE_MS)
     }
 
     /** Puts [result] in [node]: its text when [setText], then the cursor. */
