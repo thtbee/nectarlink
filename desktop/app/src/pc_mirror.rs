@@ -37,22 +37,24 @@ mod imp {
             CODECAPI_AVEncVideoForceKeyFrame, CODECAPI_AVLowLatencyMode, ICodecAPI, IMF2DBuffer,
             IMF2DBuffer2, IMFActivate, IMFAsyncCallback, IMFAsyncCallback_Impl, IMFAsyncResult,
             IMFAttributes, IMFDXGIDeviceManager, IMFMediaBuffer, IMFMediaEventGenerator, IMFMediaType,
-            IMFSample, IMFTransform, MEError, METransformHaveOutput, METransformNeedInput, MF_E_NOTACCEPTING,
-            MF_E_OPERATION_CANCELLED, MF_E_TRANSFORM_NEED_MORE_INPUT, MF_E_TRANSFORM_STREAM_CHANGE,
-            MF_LOW_LATENCY, MF_MT_AVG_BITRATE, MF_MT_DEFAULT_STRIDE, MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE,
-            MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE, MF_MT_MPEG_SEQUENCE_HEADER, MF_MT_PIXEL_ASPECT_RATIO,
-            MF_MT_SUBTYPE, MF_SA_D3D11_AWARE, MF_TRANSFORM_ASYNC, MF_TRANSFORM_ASYNC_UNLOCK,
-            MF2DBuffer_LockFlags_Write, MFCreate2DMediaBuffer, MFCreateAlignedMemoryBuffer,
-            MFCreateAttributes, MFCreateDXGIDeviceManager, MFCreateDXGISurfaceBuffer, MFCreateMediaType,
-            MFCreateMemoryBuffer, MFCreateSample, MFCreateTrackedSample, MFMediaType_Video,
-            MFSampleExtension_CleanPoint, MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_ADAPTER_LUID,
-            MFT_ENUM_FLAG_ASYNCMFT, MFT_ENUM_FLAG_HARDWARE, MFT_ENUM_FLAG_LOCALMFT,
-            MFT_ENUM_FLAG_SORTANDFILTER, MFT_ENUM_FLAG_SYNCMFT, MFT_MESSAGE_COMMAND_FLUSH,
+            IMFSample, IMFShutdown, IMFTransform, MEError, METransformHaveOutput, METransformNeedInput,
+            MF_E_NOTACCEPTING, MF_E_OPERATION_CANCELLED, MF_E_TRANSFORM_NEED_MORE_INPUT,
+            MF_E_TRANSFORM_STREAM_CHANGE, MF_LOW_LATENCY, MF_MT_AVG_BITRATE, MF_MT_DEFAULT_STRIDE,
+            MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE, MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE,
+            MF_MT_MPEG_SEQUENCE_HEADER, MF_MT_PIXEL_ASPECT_RATIO, MF_MT_SUBTYPE, MF_SA_D3D11_AWARE,
+            MF_TRANSFORM_ASYNC, MF_TRANSFORM_ASYNC_UNLOCK, MF2DBuffer_LockFlags_Write, MFCreate2DMediaBuffer,
+            MFCreateAlignedMemoryBuffer, MFCreateAttributes, MFCreateDXGIDeviceManager,
+            MFCreateDXGISurfaceBuffer, MFCreateMediaType, MFCreateMemoryBuffer, MFCreateSample,
+            MFCreateTrackedSample, MFMediaType_Video, MFSampleExtension_CleanPoint,
+            MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_ADAPTER_LUID, MFT_ENUM_FLAG_ASYNCMFT,
+            MFT_ENUM_FLAG_HARDWARE, MFT_ENUM_FLAG_LOCALMFT, MFT_ENUM_FLAG_SORTANDFILTER,
+            MFT_ENUM_FLAG_SYNCMFT, MFT_FRIENDLY_NAME_Attribute, MFT_MESSAGE_COMMAND_FLUSH,
             MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, MFT_MESSAGE_NOTIFY_END_STREAMING,
             MFT_MESSAGE_NOTIFY_START_OF_STREAM, MFT_MESSAGE_SET_D3D_MANAGER, MFT_OUTPUT_DATA_BUFFER,
             MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES, MFT_OUTPUT_STREAM_PROVIDES_SAMPLES,
-            MFT_REGISTER_TYPE_INFO, MFTEnum2, MFVideoFormat_H264, MFVideoFormat_HEVC, MFVideoFormat_NV12,
-            MFVideoInterlace_Progressive, eAVEncCommonRateControlMode_LowDelayVBR,
+            MFT_REGISTER_TYPE_INFO, MFT_TRANSFORM_CLSID_Attribute, MFTEnum2, MFVideoFormat_H264,
+            MFVideoFormat_HEVC, MFVideoFormat_NV12, MFVideoInterlace_Progressive,
+            eAVEncCommonRateControlMode_LowDelayVBR,
         },
         System::{Com::CoTaskMemFree, Variant::VARIANT},
         UI::WindowsAndMessaging::{
@@ -426,7 +428,7 @@ mod imp {
     fn video_encoder_activations(
         output_subtype: windows::core::GUID,
         adapter: Option<u64>,
-    ) -> windows::core::Result<Vec<IMFActivate>> {
+    ) -> windows::core::Result<Vec<Candidate>> {
         let input_info =
             MFT_REGISTER_TYPE_INFO { guidMajorType: MFMediaType_Video, guidSubtype: MFVideoFormat_NV12 };
         let output_info =
@@ -465,7 +467,13 @@ mod imp {
                 let entries = std::slice::from_raw_parts_mut(activates, count as usize);
                 for entry in entries {
                     if let Some(activation) = entry.take() {
-                        candidates.push(activation);
+                        let info = CandidateInfo {
+                            clsid: activation.GetGUID(&MFT_TRANSFORM_CLSID_Attribute).unwrap_or_default(),
+                            name: allocated_string(&activation, &MFT_FRIENDLY_NAME_Attribute)
+                                .unwrap_or_default(),
+                            adapter,
+                        };
+                        candidates.push(Candidate { source: CandidateSource::Activate(activation), info });
                     }
                 }
                 CoTaskMemFree(Some(activates.cast()));
@@ -511,26 +519,93 @@ mod imp {
         try_video_encoders(candidates, configure)
     }
 
+    /// A string attribute, such as an MFT's friendly name.
+    #[cfg(windows)]
+    unsafe fn allocated_string(attributes: &IMFAttributes, key: &windows::core::GUID) -> Option<String> {
+        let mut value = windows::core::PWSTR::null();
+        let mut len = 0u32;
+        // SAFETY: the string is allocated by Media Foundation and freed here once copied.
+        unsafe {
+            attributes.GetAllocatedString(key, &mut value, &mut len).ok()?;
+            let text = value.to_string().ok();
+            CoTaskMemFree(Some(value.0 as *const _));
+            text
+        }
+    }
+
+    /// An encoder that can be tried, and what it is.
+    #[cfg(windows)]
+    struct Candidate {
+        source: CandidateSource,
+        info: CandidateInfo,
+    }
+
+    #[cfg(windows)]
+    enum CandidateSource {
+        Activate(IMFActivate),
+        /// A test's own encoder.
+        #[cfg(test)]
+        Fake(Box<dyn Fn() -> windows::core::Result<IMFTransform>>),
+    }
+
+    #[cfg(windows)]
+    #[derive(Clone, Debug, Default, PartialEq, Eq)]
+    struct CandidateInfo {
+        /// The MFT's class (`MFT_TRANSFORM_CLSID_Attribute`).
+        clsid: windows::core::GUID,
+        /// Its friendly name, as the vendor gives it.
+        name: String,
+        /// The adapter it was listed for: a hardware encoder. None for software.
+        adapter: Option<u64>,
+    }
+
+    #[cfg(windows)]
+    impl Candidate {
+        fn activate(&self) -> windows::core::Result<IMFTransform> {
+            match &self.source {
+                // SAFETY: activates the encoder this candidate stands for.
+                CandidateSource::Activate(activation) => unsafe {
+                    activation.ActivateObject::<IMFTransform>()
+                },
+                #[cfg(test)]
+                CandidateSource::Fake(make) => make(),
+            }
+        }
+
+        fn activation(&self) -> Option<IMFActivate> {
+            match &self.source {
+                CandidateSource::Activate(activation) => Some(activation.clone()),
+                #[cfg(test)]
+                CandidateSource::Fake(_) => None,
+            }
+        }
+    }
+
+    /// Tries `candidates` in order until one configures, and keeps the rest
+    /// for if it fails.
     #[cfg(windows)]
     fn try_video_encoders(
-        candidates: Vec<IMFActivate>,
+        candidates: Vec<Candidate>,
         mut configure: impl FnMut(IMFTransform) -> windows::core::Result<ScreenEncoder>,
     ) -> windows::core::Result<ScreenEncoder> {
         let mut last_error = windows::core::Error::from(E_INVALIDARG);
         let mut candidates = candidates.into_iter();
-        while let Some(activation) = candidates.next() {
-            // SAFETY: each activation owns an encoder; fully configure it before selecting it.
-            let result = unsafe { activation.ActivateObject::<IMFTransform>() }.and_then(&mut configure);
+        while let Some(candidate) = candidates.next() {
+            let result = candidate.activate().and_then(&mut configure);
             match result {
                 Ok(mut encoder) => {
+                    encoder.activation = candidate.activation();
+                    encoder.info = candidate.info;
                     encoder.alternatives = candidates.collect();
                     return Ok(encoder);
                 }
                 Err(error) => {
-                    tracing::debug!(%error, "Video encoder candidate unavailable");
+                    tracing::debug!(%error, backend = candidate.info.name, "Video encoder candidate unavailable");
                     last_error = error;
-                    // SAFETY: this failed candidate will not be used again.
-                    let _ = unsafe { activation.ShutdownObject() };
+                    if let Some(activation) = candidate.activation() {
+                        // SAFETY: this failed candidate will not be used again.
+                        let _ = unsafe { activation.ShutdownObject() };
+                    }
                 }
             }
         }
@@ -654,12 +729,15 @@ mod imp {
         }
     }
 
+    /// Fields drop in order: everything holding the MFT goes before the D3D
+    /// device and its manager, so the MFT is released while they're valid.
     #[cfg(windows)]
     pub(crate) struct ScreenEncoder {
         codec: String,
         transform: IMFTransform,
-        /// Kept after `transform` so the MFT finishes flushing while the DXGI device manager is valid.
-        d3d_manager: Option<(ID3D11Device, IMFDXGIDeviceManager)>,
+        /// What made it, shut down with it.
+        activation: Option<IMFActivate>,
+        info: CandidateInfo,
         async_events: Option<EncoderEvents>,
         /// When to feed and drain it, for an asynchronous encoder; counts for both kinds.
         pump: Pump,
@@ -674,16 +752,26 @@ mod imp {
         output_sample: Option<IMFSample>,
         seq_header: Vec<u8>,
         sent_first_frame: bool,
-        alternatives: Vec<IMFActivate>,
+        alternatives: Vec<Candidate>,
+        /// Last: see above.
+        d3d_manager: Option<(ID3D11Device, IMFDXGIDeviceManager)>,
     }
 
     #[cfg(windows)]
     impl Drop for ScreenEncoder {
         fn drop(&mut self) {
-            // SAFETY: flushes and ends streaming on the MFT before drop.
+            // SAFETY: flushes, ends streaming and shuts down the MFT once, before
+            // its interfaces are released. A hardware encoder keeps its GPU
+            // session and the events asked for until it's shut down.
             unsafe {
                 let _ = self.transform.ProcessMessage(MFT_MESSAGE_COMMAND_FLUSH, 0);
                 let _ = self.transform.ProcessMessage(MFT_MESSAGE_NOTIFY_END_STREAMING, 0);
+                if let Ok(shutdown) = self.transform.cast::<IMFShutdown>() {
+                    let _ = shutdown.Shutdown();
+                }
+                if let Some(activation) = self.activation.take() {
+                    let _ = activation.ShutdownObject();
+                }
             }
         }
     }
@@ -888,18 +976,34 @@ mod imp {
                     seq_header,
                     sent_first_frame: false,
                     alternatives: Vec::new(),
+                    activation: None,
+                    info: CandidateInfo::default(),
                 })
             }
         }
 
-        fn next_encoder(&mut self, codec: &str, width: u32, height: u32, fps: u32, bitrate: u32) -> bool {
-            let candidates = std::mem::take(&mut self.alternatives);
-            let d3d_manager = self.d3d_manager.clone();
+        /// Replaces a failed encoder with the next candidate that configures.
+        /// The failed one is shut down first: two hardware sessions at once is
+        /// more than some GPUs allow. False, with `slot` empty, when none is left.
+        fn next_encoder(
+            slot: &mut Option<Self>,
+            codec: &str,
+            width: u32,
+            height: u32,
+            fps: u32,
+            bitrate: u32,
+        ) -> bool {
+            let Some(mut failed) = slot.take() else {
+                return false;
+            };
+            let candidates = std::mem::take(&mut failed.alternatives);
+            let d3d_manager = failed.d3d_manager.clone();
+            drop(failed);
             match try_video_encoders(candidates, |transform| {
                 Self::from_transform(codec, transform, width, height, fps, bitrate, d3d_manager.clone())
             }) {
                 Ok(encoder) => {
-                    *self = encoder;
+                    *slot = Some(encoder);
                     true
                 }
                 Err(_) => false,
@@ -3674,14 +3778,22 @@ mod imp {
                                 }
                             }
                         }
-                        #[cfg(any(windows, linux_ffmpeg_video))]
+                        #[cfg(linux_ffmpeg_video)]
                         if enc.next_encoder(&codec, dst_w, dst_h, fps, bitrate) {
                             tracing::warn!(error = %e, codec, "Video encoding failed; trying another encoder");
                             stats.rebuilds += 1;
                             continue;
                         }
                         #[cfg(windows)]
-                        if enc.on_gpu() && codec == "h264" {
+                        let on_gpu = enc.on_gpu();
+                        #[cfg(windows)]
+                        if ScreenEncoder::next_encoder(&mut encoder, &codec, dst_w, dst_h, fps, bitrate) {
+                            tracing::warn!(error = %e, codec, "Video encoding failed; trying another encoder");
+                            stats.rebuilds += 1;
+                            continue;
+                        }
+                        #[cfg(windows)]
+                        if on_gpu && codec == "h264" {
                             tracing::warn!(error = %e, "GPU H.264 encoding failed; falling back to CPU pipeline");
                             gpu_pipeline_disabled = true;
                             gpu_nv12 = None;
@@ -3850,7 +3962,7 @@ mod imp {
             let second = video_encoder_activations(MFVideoFormat_H264, None).unwrap().remove(0);
             let third = video_encoder_activations(MFVideoFormat_H264, None).unwrap().remove(0);
             let mut attempts = 0;
-            let mut encoder = try_video_encoders(vec![first, second, third], |transform| {
+            let encoder = try_video_encoders(vec![first, second, third], |transform| {
                 attempts += 1;
                 if attempts == 1 {
                     return Err(windows::core::Error::from(E_INVALIDARG));
@@ -3859,17 +3971,22 @@ mod imp {
             })
             .unwrap();
             assert_eq!(attempts, 2);
+            assert!(!encoder.info.name.is_empty(), "the candidate's name comes with it");
+            let mut encoder = Some(encoder);
             let input = vec![128; 320 * 240 * 3 / 2];
             let stop = AtomicBool::new(false);
             let mut packets = 0;
             for i in 0..8 {
-                packets += encoder.encode(&input, i * 333_333, 333_333, &stop).unwrap().len();
+                packets +=
+                    encoder.as_mut().unwrap().encode(&input, i * 333_333, 333_333, &stop).unwrap().len();
             }
             assert!(packets > 0);
-            assert!(encoder.next_encoder("h264", 320, 240, 30, 2_000_000));
+            assert!(ScreenEncoder::next_encoder(&mut encoder, "h264", 320, 240, 30, 2_000_000));
             let mut keys = 0;
             for i in 0..8 {
                 keys += encoder
+                    .as_mut()
+                    .unwrap()
                     .encode(&input, i * 333_333, 333_333, &stop)
                     .unwrap()
                     .iter()
@@ -3877,7 +3994,58 @@ mod imp {
                     .count();
             }
             assert!(keys > 0, "a replacement encoder starts with a keyframe");
-            assert!(!encoder.next_encoder("h264", 320, 240, 30, 2_000_000));
+            assert!(!ScreenEncoder::next_encoder(&mut encoder, "h264", 320, 240, 30, 2_000_000));
+            assert!(encoder.is_none());
+        }
+
+        /// Fake candidates sharing `log`, each noting when it's activated.
+        #[cfg(windows)]
+        fn fake_candidates(
+            log: &Arc<Mutex<crate::win::fake_encoder_mft::FakeLog>>,
+            names: &[&'static str],
+        ) -> Vec<Candidate> {
+            use crate::win::fake_encoder_mft::{FakeConfig, FakeEncoder};
+            ensure_mf_started().unwrap();
+            names
+                .iter()
+                .map(|&name| {
+                    let log = Arc::clone(log);
+                    Candidate {
+                        source: CandidateSource::Fake(Box::new(move || {
+                            log.lock().unwrap().calls.push(format!("activate:{name}"));
+                            Ok(FakeEncoder::create_with_log(FakeConfig::default(), Arc::clone(&log)).0)
+                        })),
+                        info: CandidateInfo { name: name.into(), ..CandidateInfo::default() },
+                    }
+                })
+                .collect()
+        }
+
+        /// Every encoder is shut down when it goes, and a failed one before
+        /// the next is activated.
+        #[cfg(windows)]
+        #[test]
+        fn encoders_are_shut_down_before_the_next_one_starts() {
+            let log = Arc::default();
+            let candidates = fake_candidates(&log, &["first", "second"]);
+            let encoder = try_video_encoders(candidates, |transform| {
+                ScreenEncoder::from_transform("h264", transform, 320, 240, 30, 2_000_000, None)
+            })
+            .unwrap();
+            assert_eq!(encoder.info.name, "first");
+            let mut encoder = Some(encoder);
+            assert!(ScreenEncoder::next_encoder(&mut encoder, "h264", 320, 240, 30, 2_000_000));
+            assert_eq!(encoder.as_ref().unwrap().info.name, "second");
+            drop(encoder);
+            let lifetime: Vec<String> = log
+                .lock()
+                .unwrap()
+                .calls
+                .iter()
+                .filter(|call| call.starts_with("activate") || *call == "shutdown")
+                .cloned()
+                .collect();
+            assert_eq!(lifetime, ["activate:first", "shutdown", "activate:second", "shutdown"]);
         }
 
         #[cfg(windows)]
