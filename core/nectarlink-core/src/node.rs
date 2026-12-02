@@ -804,6 +804,7 @@ impl Shared {
                         recording,
                         markers,
                         open_on_arrival,
+                        share_on_arrival: payload.share_on_arrival(),
                     }));
                 }
             }
@@ -3643,6 +3644,16 @@ impl Node {
         files: Vec<transfer::OutgoingFile>,
     ) -> Result<String> {
         transfer::send_handoff(&self.shared, peer, files).await
+    }
+
+    /// Sends files to a paired device and asks it to show its share chooser
+    /// once they arrive. Receivers without a chooser still save the files.
+    pub async fn send_share_files(
+        &self,
+        peer: DeviceId,
+        files: Vec<transfer::OutgoingFile>,
+    ) -> Result<String> {
+        transfer::send_share(&self.shared, peer, files).await
     }
 
     /// Sends a voice recording and its markers to a paired PC; returns the

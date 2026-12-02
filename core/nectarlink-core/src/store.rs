@@ -212,10 +212,14 @@ impl QueuedFileSpec {
 pub enum QueuePayload {
     Files {
         files: Vec<QueuedFileSpec>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        share_on_arrival: bool,
     },
     Folder {
         root_name: String,
         files: Vec<QueuedFileSpec>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        share_on_arrival: bool,
     },
     Clipboard {
         text: String,
@@ -253,6 +257,13 @@ pub enum QueuePayload {
 }
 
 impl QueuePayload {
+    pub(crate) fn share_on_arrival(&self) -> bool {
+        matches!(
+            self,
+            Self::Files { share_on_arrival: true, .. } | Self::Folder { share_on_arrival: true, .. }
+        )
+    }
+
     /// The bytes NectarLink holds a copy of for this item, the only ones the
     /// queue's 10 GiB cap counts: files copied into `queue_staging` and a
     /// clipboard image's data. Files sent from their own path take no space.
@@ -262,7 +273,7 @@ impl QueuePayload {
             files.iter().filter(|f| f.staged).map(|f| f.size).fold(0, u64::saturating_add)
         };
         match self {
-            QueuePayload::Files { files } | QueuePayload::Folder { files, .. } => staged(files),
+            QueuePayload::Files { files, .. } | QueuePayload::Folder { files, .. } => staged(files),
             QueuePayload::HandoffDocument { file, .. } | QueuePayload::Recording { file, .. } => {
                 staged(std::slice::from_ref(file))
             }
@@ -289,7 +300,7 @@ impl QueuePayload {
     #[must_use]
     pub fn files_vec(&self) -> Vec<QueuedFileSpec> {
         match self {
-            QueuePayload::Files { files } | QueuePayload::Folder { files, .. } => files.clone(),
+            QueuePayload::Files { files, .. } | QueuePayload::Folder { files, .. } => files.clone(),
             QueuePayload::HandoffDocument { file, .. } | QueuePayload::Recording { file, .. } => {
                 vec![file.clone()]
             }
@@ -300,7 +311,7 @@ impl QueuePayload {
     #[must_use]
     pub fn totals(&self, payload_blob: Option<&[u8]>) -> (u64, u32) {
         match self {
-            QueuePayload::Files { files } | QueuePayload::Folder { files, .. } => {
+            QueuePayload::Files { files, .. } | QueuePayload::Folder { files, .. } => {
                 let bytes = files.iter().map(|f| f.size).fold(0u64, u64::saturating_add);
                 let count = u32::try_from(files.len()).unwrap_or(u32::MAX);
                 (bytes, count)
@@ -328,7 +339,7 @@ impl QueuePayload {
 
     pub fn title_and_detail(&self) -> (String, String) {
         match self {
-            QueuePayload::Files { files } => {
+            QueuePayload::Files { files, .. } => {
                 let title = match files.len() {
                     0 => "Files".into(),
                     1 => files[0].name.clone(),
@@ -340,7 +351,7 @@ impl QueuePayload {
                 };
                 (title, detail)
             }
-            QueuePayload::Folder { root_name, files } => {
+            QueuePayload::Folder { root_name, files, .. } => {
                 let title = if root_name.trim().is_empty() {
                     files
                         .first()
@@ -5031,6 +5042,7 @@ mod tests {
                 "file-a1",
                 &peer_a,
                 &QueuePayload::Files {
+                    share_on_arrival: false,
                     files: vec![QueuedFileSpec {
                         path: PathBuf::from("/tmp/doc.pdf"),
                         name: "doc.pdf".into(),
@@ -5086,6 +5098,7 @@ mod tests {
 
         // 5. Capacity limits: > 10 GiB of copies and > 200 active items return Error::QueueFull.
         let huge = |staged: bool| QueuePayload::Files {
+            share_on_arrival: false,
             files: vec![QueuedFileSpec {
                 path: PathBuf::from("/tmp/huge.bin"),
                 name: "huge.bin".into(),
@@ -5160,7 +5173,13 @@ mod tests {
         for id in ["q-complete", "q-cancel", "q-expire", "q-fail-clear", "q-unpair"] {
             let spec = stage_file(id, "doc.txt");
             store
-                .enqueue_send_item(id, &peer, &QueuePayload::Files { files: vec![spec] }, None, now_ms)
+                .enqueue_send_item(
+                    id,
+                    &peer,
+                    &QueuePayload::Files { share_on_arrival: false, files: vec![spec] },
+                    None,
+                    now_ms,
+                )
                 .unwrap();
             assert!(dir.path().join("queue_staging").join(id).exists());
         }
@@ -5258,6 +5277,7 @@ mod tests {
         };
         // A damaged row: a staged file outside staging, and a path escaping it.
         let payload = QueuePayload::Files {
+            share_on_arrival: false,
             files: vec![
                 spec(outside.clone()),
                 spec(dir.path().join("queue_staging").join("q1").join("..").join("..").join("precious.txt")),
@@ -5317,7 +5337,13 @@ mod tests {
             blake3: None,
         };
         store
-            .enqueue_send_item("q-file", &peer, &QueuePayload::Files { files: vec![file] }, None, 1_000)
+            .enqueue_send_item(
+                "q-file",
+                &peer,
+                &QueuePayload::Files { share_on_arrival: false, files: vec![file] },
+                None,
+                1_000,
+            )
             .unwrap();
         assert!(!store.has_active_messages_for_peer(&peer).unwrap(), "a file holds up no clip");
         let clip = QueuePayload::Clipboard { text: "copied".into(), html: None, rtf: None };
@@ -5363,6 +5389,7 @@ mod tests {
                 "almost-full-file",
                 &peer,
                 &QueuePayload::Files {
+                    share_on_arrival: false,
                     files: vec![QueuedFileSpec {
                         path: PathBuf::from("/tmp/big.bin"),
                         name: "big.bin".into(),
