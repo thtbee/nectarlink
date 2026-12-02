@@ -103,7 +103,7 @@ Sheet {
                     anchors.margins: 10
                     text: qsTr("What part of NectarLink?")
                     muted: true
-                    visible: otherArea.text.length === 0
+                    visible: Theme.hintShown(otherArea)
                 }
                 TextInput {
                     id: otherArea
@@ -139,7 +139,7 @@ Sheet {
                         text: qsTr("What you did, what you expected, and what happened instead.")
                         muted: true
                         wrapMode: Text.WordWrap
-                        visible: description.text.length === 0
+                        visible: Theme.hintShown(description)
                     }
                     TextEdit {
                         id: description

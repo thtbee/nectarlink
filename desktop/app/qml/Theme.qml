@@ -318,6 +318,15 @@ QtObject {
                 || item.focusReason === Qt.BacktabFocusReason)
     }
 
+    // A text field's grey hint shows only while the field is empty. What an
+    // input method is still composing (pinyin before it's committed, #857)
+    // is in preeditText, not text, so the hint has to check both or it sits
+    // on top of the letters being typed.
+    function hintShown(field) {
+        return field !== null && field !== undefined && field.text.length === 0
+            && (field.preeditText === undefined || field.preeditText.length === 0)
+    }
+
     // ---- Motion ----
     // QML springs take a strength and a damping ratio; these are tuned to
     // match the token springs (gentle / standard / snappy).

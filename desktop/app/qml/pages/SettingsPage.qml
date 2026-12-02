@@ -736,7 +736,7 @@ Item {
                     Keys.onEscapePressed: text = ""
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: searchInput.text.length === 0
+                        visible: Theme.hintShown(searchInput)
                         role: "body"
                         muted: true
                         text: qsTr("Search settings")
@@ -1318,7 +1318,7 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width
                                         elide: Text.ElideRight
-                                        visible: ownNameInput.text.length === 0 && !ownNameInput.activeFocus
+                                        visible: Theme.hintShown(ownNameInput) && !ownNameInput.activeFocus
                                         role: "bodySmall"
                                         muted: true
                                         text: Preferences.hostName()
@@ -2290,7 +2290,7 @@ Item {
                                             onAccepted: unlockSetUpButton.clicked()
                                             Txt {
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                visible: unlockPassword.text.length === 0 && !unlockPassword.activeFocus
+                                                visible: Theme.hintShown(unlockPassword) && !unlockPassword.activeFocus
                                                 role: "bodySmall"
                                                 muted: true
                                                 text: qsTr("Windows password")
@@ -3996,7 +3996,7 @@ Item {
                                     Accessible.name: qsTr("OBS WebSocket password")
                                     Txt {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        visible: obsPasswordEdit.text.length === 0 && !obsPasswordEdit.activeFocus
+                                        visible: Theme.hintShown(obsPasswordEdit) && !obsPasswordEdit.activeFocus
                                         role: "bodySmall"
                                         muted: true
                                         text: obsCard.hasPassword ? qsTr("Saved") : qsTr("None")
@@ -5128,7 +5128,7 @@ Item {
                     }
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: phoneFolderInput.text.length === 0
+                        visible: Theme.hintShown(phoneFolderInput)
                         role: "body"
                         muted: true
                         text: qsTr("Another folder, like WhatsApp/Media")
@@ -5439,7 +5439,7 @@ Item {
                         onTextChanged: logSheet.refresh()
                         Txt {
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: logFilter.text.length === 0
+                            visible: Theme.hintShown(logFilter)
                             role: "body"
                             muted: true
                             text: qsTr("Only lines with…")

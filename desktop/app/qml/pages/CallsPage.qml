@@ -271,7 +271,7 @@ Item {
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: search.text.length === 0
+                    visible: Theme.hintShown(search)
                     role: "body"
                     muted: true
                     text: page.tab === "recent" ? qsTr("Search calls") : qsTr("Search contacts")
@@ -656,7 +656,7 @@ Item {
                                 Keys.onEnterPressed: page.placeCall(dialInput.text)
                                 Txt {
                                     anchors.centerIn: parent
-                                    visible: dialInput.text.length === 0
+                                    visible: Theme.hintShown(dialInput)
                                     role: "body"
                                     muted: true
                                     text: qsTr("Enter a number")
