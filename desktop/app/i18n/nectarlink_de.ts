@@ -10802,6 +10802,16 @@ Voraussetzungen
         <translation>NectarLink-Fenster, gespiegelte Bildschirme und Pop-ups erscheinen nicht in Bildschirmfreigaben und Screenshots.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="4357"/>
+        <source>Clear photo thumbnails when disconnected</source>
+        <translation>Foto-Vorschaubilder beim Trennen löschen</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="4358"/>
+        <source>Remove cached photo thumbnails from this PC as soon as a phone disconnects.</source>
+        <translation>Zwischengespeicherte Foto-Vorschaubilder von diesem PC entfernen, sobald ein Gerät getrennt wird.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="96"/>
         <source>Appearance</source>
         <translation>Darstellung</translation>

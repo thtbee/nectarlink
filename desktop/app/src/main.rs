@@ -891,8 +891,14 @@ fn main() -> ExitCode {
     let icons = std::thread::spawn(app_icons);
     // Before the core looks for adb: one downloaded for phones on a cable is used too.
     phone_install::init(&data_dir);
-    // The core reads it once, as it starts: off, it never asks phones for USB debugging (#439).
-    settings::set_usb_debugging(settings::Settings::load(&data_dir).usb_debugging);
+    // Before the core starts: USB debugging is read once, and any leftover
+    // photo thumbnails from the last run go while Clear on disconnect is on (#802).
+    let startup_settings = settings::Settings::load(&data_dir);
+    settings::set_usb_debugging(startup_settings.usb_debugging);
+    settings::set_clear_photo_thumbnails_on_disconnect(startup_settings.clear_photo_thumbnails_on_disconnect);
+    if startup_settings.clear_photo_thumbnails_on_disconnect {
+        photos::clear_cache_at(&data_dir);
+    }
     if let Err(e) = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform)) {
         tracing::error!(error = %e, "can't start the core runtime");
         return ExitCode::FAILURE;

@@ -13,6 +13,13 @@ change things that need a step from you, and its notes say so.
   battery. It's said once, and again only after the laptop was plugged in or charged back up.
   Turn it off with the **PC battery** notification category in Android's settings. Thanks to
   Ari Knight on Discord for asking.
+- **Photo thumbnails can go when the phone does.** Turn on **Clear photo thumbnails when
+  disconnected** in Settings › Storage & Privacy and the PC removes a phone's cached photo
+  thumbnails and previews as soon as it disconnects, and any left from last time when NectarLink
+  starts, for a PC other people use. Off by default. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) and
+  [@NotOnepiecePlease](https://github.com/NotOnepiecePlease) ([#844](https://github.com/thtbee/nectarlink/pull/844),
+  [#802](https://github.com/thtbee/nectarlink/issues/802)).
 - **Jump to the app that's playing on this PC.** On Windows, click the artwork, the title or the
   open button of something playing on this PC, on Home or in the tray's Now playing, and the app
   that plays it (Spotify, a browser, a media player) comes to the front, or opens if it isn't

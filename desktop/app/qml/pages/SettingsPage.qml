@@ -4386,6 +4386,19 @@ Item {
                         }
 
                         Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.photo
+                            title: qsTr("Clear photo thumbnails when disconnected")
+                            description: qsTr("Remove cached photo thumbnails from this PC as soon as a phone disconnects.")
+                            Toggle {
+                                label: qsTr("Clear photo thumbnails when disconnected")
+                                checked: Preferences.clearPhotoThumbnailsOnDisconnect
+                                onToggled: (on) => Preferences.clearPhotoThumbnailsOnDisconnect = on
+                            }
+                        }
+
+                        Divider { width: parent.width }
                         // 5. Clear everything
                         ListRow {
                             width: parent.width
