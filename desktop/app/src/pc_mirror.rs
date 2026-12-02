@@ -4373,10 +4373,15 @@ mod imp {
                 let (mut working, _log) = fake_encoder(FakeConfig::default());
                 working.info = info.clone();
                 assert!(!feed(&mut working, 4).unwrap().is_empty());
+                // Other tests reach these lines at the same time with no
+                // subscriber, which tracing may remember as nobody listening.
+                tracing::callsite::rebuild_interest_cache();
+                working.log_ready();
                 let (mut silent, _log) =
                     fake_encoder(FakeConfig { depth: u32::MAX, ..FakeConfig::default() });
                 silent.info = info.clone();
                 let error = feed(&mut silent, 60).unwrap_err();
+                tracing::callsite::rebuild_interest_cache();
                 silent.log_failure(&error);
             });
             let out = std::fs::read_to_string(&ring.files()[0]).unwrap();
