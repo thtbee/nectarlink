@@ -1,0 +1,186 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from ci_surfaces import classify, is_docs, outputs
+
+HERE = Path(__file__).resolve().parent
+
+
+def pr(*paths, root=Path(".")):
+    return classify(list(paths), "pull-request", root)
+
+
+def ran(result):
+    """The flags that are on, for short assertions."""
+    return {k for k, v in result.items() if v is True}
+
+
+class Modes(unittest.TestCase):
+    def test_main_builds_everything_with_the_real_profile(self):
+        result = classify(["desktop/app/src/main.rs"], "push")
+        self.assertIn("macos_release", ran(result))
+        self.assertNotIn("fast_profile", ran(result))
+        self.assertEqual(len(result["core_os"]), 4)
+        self.assertEqual(result["linux_arch"], ["x64", "arm64"])
+
+    def test_docs_only_builds_nothing(self):
+        for mode in ("push", "pull-request"):
+            result = classify(["README.md", "docs/guide/a.md"], mode)
+            self.assertEqual(ran(result), set())
+            self.assertEqual(result["core_os"], [])
+
+    def test_a_manual_run_builds_everything(self):
+        self.assertEqual(len(classify([], "all")["core_os"]), 4)
+
+    def test_an_empty_diff_builds_everything(self):
+        self.assertEqual(len(pr()["core_os"]), 4)
+
+
+class PullRequests(unittest.TestCase):
+    def test_android_only(self):
+        result = pr("android/app/src/main/kotlin/app/nectarlink/android/MainActivity.kt")
+        self.assertEqual(ran(result), {"code", "android", "fast_profile"})
+        self.assertEqual(result["core_os"], ["ubuntu-latest"])
+        self.assertEqual(result["linux_arch"], [])
+
+    def test_desktop_only(self):
+        result = pr("desktop/app/qml/Home.qml")
+        self.assertEqual(ran(result), {"code", "desktop", "fast_profile"})
+        self.assertEqual(result["linux_arch"], ["x64"])
+
+    def test_a_shared_core_crate_reaches_both_apps(self):
+        result = pr("core/nectarlink-core/src/files.rs")
+        self.assertTrue({"core", "desktop", "android"} <= ran(result))
+        self.assertEqual(result["core_os"], ["ubuntu-latest", "windows-latest"])
+
+    def test_ffi_reaches_android_not_desktop(self):
+        result = pr("core/nectarlink-ffi/src/lib.rs")
+        self.assertIn("android", ran(result))
+        self.assertNotIn("desktop", ran(result))
+
+    def test_mcp_reaches_desktop_not_android(self):
+        result = pr("core/nectarlink-mcp/src/lib.rs")
+        self.assertIn("desktop", ran(result))
+        self.assertNotIn("android", ran(result))
+
+    def test_cli_builds_the_arm64_tarball(self):
+        result = pr("core/nectarlink-cli/src/main.rs")
+        self.assertIn("ubuntu-24.04-arm", result["core_os"])
+        self.assertNotIn("desktop", ran(result))
+
+    def test_mac_code_runs_the_macos_release_build(self):
+        for path in ("desktop/app/src/mac/share.rs", "desktop/app/cpp/mac_window.mm", "desktop/packaging/macos/build-dmg.sh"):
+            self.assertIn("macos_release", ran(pr(path)), path)
+        self.assertNotIn("macos_release", ran(pr("desktop/app/src/main.rs")))
+
+    def test_linux_code_runs_arm64_and_the_linux_release_build(self):
+        result = pr("desktop/app/src/linux/tray.rs")
+        self.assertIn("linux_release", ran(result))
+        self.assertEqual(result["linux_arch"], ["x64", "arm64"])
+        self.assertEqual(pr("desktop/app/src/win/tray.rs")["linux_arch"], ["x64"])
+
+    def test_linux_packaging(self):
+        result = pr("desktop/packaging/linux/build-deb.sh")
+        self.assertEqual(ran(result), {"code", "linux_pkg", "fast_profile"})
+        self.assertIn("linux_pkg", ran(pr("desktop/app/i18n/nectarlink_de.ts")))
+
+    def test_report_service(self):
+        self.assertEqual(ran(pr("tools/report-worker/src/index.ts")), {"code", "worker", "fast_profile"})
+
+    def test_xtask_is_core(self):
+        self.assertIn("core", ran(pr("tools/xtask/src/main.rs")))
+
+    def test_checks_only(self):
+        for path in ("docs/design/tokens.json", ".github/dependabot.yml", "deny.toml", "rustfmt.toml"):
+            result = pr(path)
+            self.assertEqual(ran(result), {"code", "fast_profile"}, path)
+            self.assertEqual(result["core_os"], ["ubuntu-latest"], path)
+
+    def test_build_settings_build_everything(self):
+        for path in ("Cargo.lock", "Cargo.toml", "rust-toolchain.toml", ".cargo/config.toml", "third_party/x/lib.rs",
+                     ".github/workflows/ci.yml", ".github/actions/install-qt/action.yml", ".github/scripts/ci_surfaces.py"):
+            result = pr(path)
+            self.assertEqual(len(result["core_os"]), 4, path)
+            self.assertIn("macos_release", ran(result), path)
+            self.assertIn("fast_profile", ran(result), path)
+
+    def test_unknown_paths_build_everything(self):
+        for path in ("proto/schema.capnp", "tools/new-tool/main.rs", "desktop/packaging/windows/x.nsi"):
+            self.assertEqual(len(pr(path)["core_os"]), 4, path)
+
+    def test_docs_in_a_code_change_are_ignored(self):
+        self.assertEqual(ran(pr("README.md", "android/build.gradle.kts")), {"code", "android", "fast_profile"})
+
+
+class PlatformCode(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root)
+
+    def write(self, path, text):
+        (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / path).write_text(text, encoding="utf-8")
+        return path
+
+    def test_apple_code_in_core_runs_core_on_macos(self):
+        path = self.write("core/nectarlink-core/src/identity.rs", '#[cfg(target_os = "macos")]\nfn a() {}\n')
+        self.assertIn("macos-latest", pr(path, root=self.root)["core_os"])
+
+    def test_arm64_code_in_core_runs_core_on_arm64(self):
+        path = self.write("core/nectarlink-core/src/simd.rs", '#[cfg(target_arch = "aarch64")]\nfn a() {}\n')
+        self.assertIn("ubuntu-24.04-arm", pr(path, root=self.root)["core_os"])
+
+    def test_portable_core_code_stays_on_linux_and_windows(self):
+        path = self.write("core/nectarlink-core/src/files.rs", "fn a() {}\n")
+        self.assertEqual(pr(path, root=self.root)["core_os"], ["ubuntu-latest", "windows-latest"])
+
+    def test_a_deleted_file_counts_as_portable(self):
+        self.assertEqual(pr("core/nectarlink-core/src/gone.rs", root=self.root)["core_os"], ["ubuntu-latest", "windows-latest"])
+
+
+class Outputs(unittest.TestCase):
+    def lines(self, result):
+        return dict(line.split("=", 1) for line in outputs(result))
+
+    def test_required_checks_that_dont_run_get_a_stand_in(self):
+        out = self.lines(pr("android/app/build.gradle.kts"))
+        self.assertEqual(out["core_os"], '["ubuntu-latest"]')
+        self.assertEqual(out["core_stub_os"], '["windows-latest"]')
+        self.assertEqual(out["linux_arch"], "[]")
+        self.assertEqual(out["linux_stub_arch"], '["x64"]')
+        self.assertEqual(out["android"], "true")
+        self.assertEqual(out["desktop"], "false")
+
+    def test_docs_only_stands_in_for_every_required_check(self):
+        out = self.lines(classify(["README.md"], "pull-request"))
+        self.assertEqual(out["core_stub_os"], '["ubuntu-latest","windows-latest"]')
+        self.assertEqual(out["linux_stub_arch"], '["x64"]')
+
+    def test_everything_needs_no_stand_ins(self):
+        out = self.lines(classify([], "all"))
+        self.assertEqual(out["core_stub_os"], "[]")
+        self.assertEqual(out["linux_stub_arch"], "[]")
+
+
+@unittest.skipUnless(shutil.which("bash"), "needs bash")
+class AgreesWithDocsOnly(unittest.TestCase):
+    PATHS = [
+        "README.md", "docs/guide/a.md", "docs/design/tokens.json", "docs/adr/0001.md", "docs/img/a.png",
+        "LICENSES/MIT.txt", "LICENSE", ".github/ISSUE_TEMPLATE/bug_report.yml", ".github/dependabot.yml",
+        "desktop/app/README.md", "core/nectarlink-core/src/lib.rs", "CHANGELOG.md",
+    ]
+
+    def test_each_path(self):
+        script = HERE / "docs-only.sh"
+        for path in self.PATHS:
+            # Bytes, so Windows doesn't turn the newline into CRLF.
+            docs = subprocess.run(["bash", str(script)], input=f"{path}\n".encode()).returncode == 0
+            self.assertEqual(is_docs(path), docs, path)
+
+
+if __name__ == "__main__":
+    unittest.main()
