@@ -2181,6 +2181,8 @@ impl qobject::AppController {
         }
         if name_str == "remote_input" {
             if !on {
+                #[cfg(target_os = "linux")]
+                crate::pc_mirror::release_screencast_pointer(&id);
                 crate::remote::stop_all();
             }
             core_host::host().hub.update(|s| {

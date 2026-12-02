@@ -92,14 +92,16 @@ mod imp {
             self.wayland
                 .as_ref()
                 .filter(|_| self.peer == *peer)
-                .map_or(&[], |selection| selection.displays.as_slice())
+                .and_then(|selection| selection.displays.as_deref())
+                .unwrap_or(&[])
         }
     }
 
     #[cfg(target_os = "linux")]
     #[derive(Default)]
     struct WaylandSelection {
-        displays: Vec<nectarlink_core::MirrorDisplay>,
+        // None until the portal grants access; a grant can have no listable displays.
+        displays: Option<Vec<nectarlink_core::MirrorDisplay>>,
         multiple_sources: bool,
         pending: Option<MirrorStart>,
         closing: bool,
@@ -107,9 +109,13 @@ mod imp {
 
     #[cfg(target_os = "linux")]
     impl WaylandSelection {
-        fn replace_with(&mut self, options: MirrorStart) -> Result<(), String> {
-            if options.display.is_some_and(|id| !self.displays.iter().any(|d| d.id == id)) {
-                return Err("that monitor isn't shared in this Wayland session".into());
+        fn replace_with(&mut self, mut options: MirrorStart) -> Result<(), String> {
+            if let Some(displays) = &self.displays {
+                if options.display.is_some_and(|id| !displays.iter().any(|d| d.id == id)) {
+                    return Err("that monitor isn't shared in this Wayland session".into());
+                }
+            } else {
+                options.display = None;
             }
             self.pending = Some(options);
             Ok(())
@@ -120,7 +126,7 @@ mod imp {
             if next.is_none() {
                 // Stop accepting requests before releasing the lock and closing the portal.
                 self.closing = true;
-                self.displays.clear();
+                self.displays = None;
             }
             next
         }
@@ -243,6 +249,8 @@ mod imp {
     /// Starts or replaces the active PC-to-phone screen mirror stream for `peer`.
     pub fn start(peer: DeviceId, options: MirrorStart) -> Result<(), String> {
         #[cfg(target_os = "linux")]
+        let mut options = options;
+        #[cfg(target_os = "linux")]
         let use_portal = options.watch.is_none() && wayland_session();
         let (previous, stop, force_keyframe) = {
             let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
@@ -253,9 +261,11 @@ mod imp {
                 {
                     return wayland.replace_with(options);
                 }
-                if options.display.is_some() {
+                // A stale selection must not take over another phone's active capture.
+                if options.display.is_some() && guard.as_ref().is_some_and(|s| s.peer != peer) {
                     return Err("start Wayland screen sharing before selecting a monitor".into());
                 }
+                options.display = None;
             }
             if let Some(previous) = guard.as_ref() {
                 previous.stop.store(true, Ordering::Release);
@@ -376,13 +386,26 @@ mod imp {
         }
     }
 
+    #[cfg(target_os = "linux")]
+    pub(crate) fn release_screencast_pointer(peer: &DeviceId) {
+        let portal = ACTIVE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .filter(|s| s.peer == *peer && s.wayland.as_ref().is_some_and(|w| w.multiple_sources))
+            .and_then(|s| s.input_portal.clone());
+        if let Some(portal) = portal {
+            portal.reset_screencast_pointer(false);
+        }
+    }
+
     /// Injects touch, scroll, key, or text input from a phone viewing the PC screen.
     pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
         if session != nectarlink_core::MIRROR_SCREEN {
             return;
         }
         #[cfg(target_os = "linux")]
-        let input_portal;
+        let (input_portal, scoped_pointer);
         {
             let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
             let Some(active) = guard.as_ref().filter(|s| s.peer == *peer && !s.watching && s.video_ready)
@@ -391,18 +414,29 @@ mod imp {
             };
             #[cfg(target_os = "linux")]
             {
-                // Existing injection can fall back to the global pointer.
-                if active.wayland.as_ref().is_some_and(|s| s.multiple_sources)
-                    && matches!(input, MirrorInput::Touch { .. } | MirrorInput::Scroll { .. })
-                {
-                    return;
-                }
+                scoped_pointer = active.wayland.as_ref().is_some_and(|s| s.multiple_sources)
+                    && matches!(&input, MirrorInput::Touch { .. } | MirrorInput::Scroll { .. });
                 input_portal = active.input_portal.clone();
             }
             // Taps go to the screen this session shows, whatever another
             // session set before it.
             #[cfg(windows)]
             win::input::set_absolute_area(active.area);
+        }
+        #[cfg(target_os = "linux")]
+        if scoped_pointer {
+            // A global pointer fallback could act on a different monitor.
+            if let Some(portal) = input_portal {
+                portal.screencast_pointer(input, || {
+                    // This input may have waited for an earlier portal call to finish.
+                    remote_input_allowed(*peer)
+                        && ACTIVE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|s| {
+                            s.input_portal.as_ref().is_some_and(|current| Arc::ptr_eq(current, &portal))
+                                && s.wayland.as_ref().is_some_and(|w| w.pending.is_none())
+                        })
+                });
+            }
+            return;
         }
         if !remote_input_allowed(*peer) {
             return;
@@ -2850,13 +2884,17 @@ mod imp {
                 return Ok(());
             };
             selection.multiple_sources = portal.sources.len() > 1;
-            selection.displays = wayland_displays(&portal.sources);
+            selection.displays = Some(wayland_displays(&portal.sources));
             if let Some(next) = selection.pending.take() {
                 options = next;
             }
         }
         while !stop.load(Ordering::Acquire) {
-            let result = capture_once(node, peer, &options, stop, force_keyframe, Some(portal));
+            let mut result = capture_once(node, peer, &options, stop, force_keyframe, Some(portal));
+            if !portal.finish_pointer() && result.is_ok() && !stop.load(Ordering::Acquire) {
+                // Don't reuse a portal session that may still have the button held down.
+                result = Err(anyhow::anyhow!("couldn't release the Wayland screen sharing pointer"));
+            }
             let next = {
                 let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
                 let Some(active) = guard.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)) else {
@@ -2928,7 +2966,7 @@ mod imp {
             {
                 let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
                 if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, stop)) {
-                    active.input_portal = portal.input_portal().map(Arc::new);
+                    active.input_portal = portal.input_portal(source);
                 }
             }
             let target = pipewire_target(source);
@@ -3816,20 +3854,23 @@ mod imp {
                 display,
             };
             let mut selection = WaylandSelection::default();
-            assert!(selection.replace_with(request(Some(b.id))).is_err(), "not granted yet");
-            assert!(selection.pending.is_none());
-            selection.displays = displays;
+            selection.replace_with(request(Some(b.id))).unwrap();
+            assert_eq!(selection.pending.take().unwrap().display, None, "default before consent");
+            selection.displays = Some(Vec::new());
+            assert!(selection.replace_with(request(Some(b.id))).is_err(), "an empty grant is still a grant");
+            selection.displays = Some(displays);
             assert!(selection.replace_with(request(Some(b.node_id))).is_err(), "not a public ID");
             assert!(selection.replace_with(request(Some(missing_size.id))).is_err(), "not in the list");
             assert!(selection.pending.is_none(), "keep the current picture");
             selection.replace_with(request(Some(a.id))).unwrap();
+            assert!(selection.replace_with(request(Some(b.node_id))).is_err());
+            assert_eq!(selection.pending.as_ref().unwrap().display, Some(a.id));
             selection.replace_with(request(Some(b.id))).unwrap();
             assert_eq!(selection.finish_capture(false).and_then(|r| r.display), Some(b.id));
             assert!(!selection.closing);
             selection.replace_with(request(None)).unwrap();
             assert!(selection.finish_capture(true).is_none(), "don't reuse a failed portal");
-            assert!(selection.closing && selection.displays.is_empty());
-            assert!(selection.replace_with(request(Some(b.id))).is_err(), "ID from a closed grant");
+            assert!(selection.closing && selection.displays.is_none(), "don't offer IDs from a closed grant");
         }
 
         #[cfg(target_os = "linux")]
@@ -3848,7 +3889,7 @@ mod imp {
             };
             assert!(active.displays_for(&viewer).is_empty(), "not granted");
             let source = ScreenSource { id: 11, node_id: 85, serial: None, size: Some((2560, 1440)) };
-            active.wayland.as_mut().unwrap().displays = wayland_displays(&[source]);
+            active.wayland.as_mut().unwrap().displays = Some(wayland_displays(&[source]));
             assert_eq!(active.displays_for(&viewer).len(), 1);
             assert!(active.displays_for(&other).is_empty());
         }

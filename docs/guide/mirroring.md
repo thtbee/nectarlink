@@ -103,8 +103,6 @@ You can also view (and optionally control) your PC's desktop from your phone:
 
 On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for HEVC when all active displays are on NVIDIA and GStreamer provides the required plugins (including `cudaupload` and `nvh265enc`). If the path cannot start or stops producing frames, NectarLink falls back to regular capture. No setting is required. For troubleshooting, restart NectarLink with `NECTARLINK_DISABLE_WAYLAND_NVENC=1` to skip this path.
 
-When sharing multiple Wayland screens, direct touches and scrolling on the picture are disabled to avoid sending them to the wrong screen. Use the relative touchpad where remote input is available.
-
 ## What the Options Do
 
 - **Mirror quality**: On a direct connection, **Smoother** lowers both screen mirroring and app windows to at most 1280 pixels and 4 Mbps. Reopen an app window after changing it. This reduces encoding, network and decoding work; it can help responsiveness when several apps are open.

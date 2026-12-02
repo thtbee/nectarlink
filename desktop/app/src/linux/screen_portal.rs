@@ -7,7 +7,7 @@ use std::{
     os::fd::OwnedFd,
     pin::Pin,
     sync::{
-        OnceLock,
+        Arc, OnceLock,
         atomic::{AtomicU32, Ordering},
     },
     task::{Context as TaskContext, Poll, Waker},
@@ -21,6 +21,8 @@ use zbus::{
     message::Type,
     zvariant::{OwnedObjectPath, OwnedValue, Value},
 };
+
+use super::input::RemoteDesktopPortal;
 
 const PORTAL: &str = "org.freedesktop.portal.Desktop";
 const DESKTOP: &str = "/org/freedesktop/portal/desktop";
@@ -79,6 +81,7 @@ pub(crate) struct ScreenPortal {
     closed: MessageStream,
     pub(crate) sources: Vec<ScreenSource>,
     input: bool,
+    screencast_pointer: Option<Arc<RemoteDesktopPortal>>,
 }
 
 impl ScreenPortal {
@@ -133,21 +136,26 @@ impl ScreenPortal {
         close(&self.conn, SESSION, &self.path).await;
     }
 
-    pub(crate) fn input_portal(&self) -> Option<super::input::RemoteDesktopPortal> {
+    pub(crate) fn input_portal(&mut self, source: ScreenSource) -> Option<Arc<RemoteDesktopPortal>> {
         if !self.input {
             return None;
         }
-        // Keyboard input uses the granted session, not a particular stream.
-        // The viewer suppresses absolute input when more than one screen is shared.
-        let stream = match self.sources.as_slice() {
-            [source] => Some((source.node_id, source.size.unwrap_or((1920, 1080)))),
-            _ => None,
-        };
-        Some(super::input::RemoteDesktopPortal::for_screencast(
+        let multiple = self.sources.len() > 1;
+        // Keep the existing single-stream fallback. Never guess a multi-stream target's size.
+        let size = if multiple { source.size } else { Some(source.size.unwrap_or((1920, 1080))) };
+        let portal = Arc::new(RemoteDesktopPortal::for_screencast(
             self.conn.clone().into(),
             self.path.clone(),
-            stream,
-        ))
+            size.map(|size| (source.node_id, size)),
+        ));
+        if multiple {
+            self.screencast_pointer = Some(Arc::clone(&portal));
+        }
+        Some(portal)
+    }
+
+    pub(crate) fn finish_pointer(&mut self) -> bool {
+        self.screencast_pointer.take().is_none_or(|portal| portal.reset_screencast_pointer(true))
     }
 }
 
@@ -257,7 +265,7 @@ impl PortalRequest {
         if sources.is_empty() {
             bail!("the portal returned no monitor to share");
         }
-        Ok(ScreenPortal { conn: self.conn.clone(), path, closed, sources, input })
+        Ok(ScreenPortal { conn: self.conn.clone(), path, closed, sources, input, screencast_pointer: None })
     }
 
     async fn input_available(&self) -> bool {
