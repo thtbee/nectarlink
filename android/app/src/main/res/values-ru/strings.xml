@@ -440,6 +440,7 @@
     <string name="gamepad_driver_text">Установите ViGEmBus на %1$s и повторите попытку. Игры увидят контроллер Xbox.</string>
     <string name="remote_air_no_gyro_title">На этом телефоне нет гироскопа</string>
     <string name="remote_air_no_gyro_text">Аэромышь следит за наклоном телефона с помощью гироскопа. Используйте режим тачпада.</string>
+    <string name="remote_scroll_strip">Колесо прокрутки: проведите вверх или вниз, чтобы прокручивать на ПК</string>
     <string name="remote_left_click">Левая</string>
     <string name="remote_right_click">Правая</string>
     <string name="remote_middle_click">Средняя</string>

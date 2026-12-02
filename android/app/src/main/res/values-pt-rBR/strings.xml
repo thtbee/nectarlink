@@ -444,6 +444,7 @@
     <string name="gamepad_driver_text">Instale o ViGEmBus em %1$s e tente de novo. Os jogos verão um controle de Xbox.</string>
     <string name="remote_air_no_gyro_title">Este celular não tem giroscópio</string>
     <string name="remote_air_no_gyro_text">O mouse aéreo usa o giroscópio para acompanhar a inclinação do celular. Use o modo Touchpad.</string>
+    <string name="remote_scroll_strip">Roda de rolagem: arraste para cima ou para baixo para rolar no PC</string>
     <string name="remote_left_click">Clique esquerdo</string>
     <string name="remote_right_click">Clique direito</string>
     <string name="remote_middle_click">Clique do meio</string>
