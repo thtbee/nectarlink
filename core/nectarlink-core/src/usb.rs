@@ -25,10 +25,14 @@
 //!
 //! Any app on the phone can reach the tunnel's loopback port, so the phone can't
 //! tell adb from another app by the connection alone. Before it opens a tunnel to
-//! a phone it isn't paired with, the PC sends a one-time nonce through adb (a
-//! broadcast to a receiver only the shell may reach, see [`Wake`]) and puts the
-//! same nonce in its hello. The phone takes pairing without pairing mode only on
-//! a tunnel whose hello carried a nonce it was given that way ([`UsbNonces`]).
+//! a phone it isn't paired with, the PC asks the phone's app through adb (`content
+//! query`, see [`probe_command`]) to keep a one-time nonce for this PC, and puts the
+//! nonce in its hello. The app's provider answers only the shell (or root), by the
+//! caller's UID, which no permission an app can be granted changes; its answer names
+//! the phone, so the PC knows which listener is the phone. The phone takes pairing
+//! without pairing mode only on a tunnel whose hello carried a nonce it keeps for
+//! the PC that hello names ([`UsbNonces`]), and that PC's QUIC identity must match.
+//! An app older than the probe takes the nonce from the wake broadcast instead.
 
 use std::{
     collections::HashMap,
@@ -78,7 +82,8 @@ const FRAME_ROOM: usize = 2 + u16::MAX as usize;
 const _: () = assert!(RELAY_BATCH_BYTES >= FRAME_ROOM);
 
 /// The phone app's id, and the pieces of it the PC starts through adb. Both
-/// are protected by `android.permission.DUMP`, which only the shell holds.
+/// ask for `android.permission.DUMP`, so ordinary apps can't start them, but a
+/// user can grant DUMP to an app: nothing that decides pairing relies on it.
 const PHONE_PACKAGE: &str = "app.nectarlink";
 const WAKE_ACTION: &str = "app.nectarlink.action.USB_WAKE";
 const WAKE_RECEIVER: &str = "app.nectarlink.android.service.UsbWakeReceiver";
@@ -115,9 +120,6 @@ impl Wake {
     }
 }
 
-/// The wake broadcast, carrying a nonce the PC's next hello repeats. Only the shell
-/// may send it, so a hello with that nonce came from whoever holds adb. Older apps
-/// ignore the extra.
 /// How a phone's adb serial appears in the log: never the serial itself, which
 /// is the phone's network address for wireless debugging and a device
 /// identifier on a cable. A short hash still tells one phone's lines apart.
@@ -128,6 +130,9 @@ fn shown_serial(serial: &str) -> String {
     format!("usb-{}", &blake3::hash(serial.as_bytes()).to_hex()[..6])
 }
 
+/// The wake broadcast, carrying a nonce the PC's next hello repeats, for a phone app
+/// older than the probe ([`probe_command`]). Apps since ignore the extra, since an
+/// app the user granted DUMP can send it too.
 fn nonce_command(nonce: &str) -> String {
     format!("{} --es {NONCE_EXTRA} {nonce}", Wake::Process.command())
 }
@@ -160,42 +165,136 @@ fn parse_nonce(nonce: &str) -> Option<[u8; NONCE_BYTES]> {
     Some(out)
 }
 
-/// The nonces this phone was given through adb, each good for one tunnel within
-/// [`NONCE_TTL`].
+/// The nonces this phone was given through adb, each for one PC and good for one
+/// tunnel within [`NONCE_TTL`].
 #[derive(Default)]
 pub(crate) struct UsbNonces {
-    given: Mutex<Vec<([u8; NONCE_BYTES], Instant)>>,
+    given: Mutex<Vec<([u8; NONCE_BYTES], DeviceId, Instant)>>,
 }
 
 impl UsbNonces {
-    /// Keeps `nonce`, if it is one. Returns whether it was.
-    pub(crate) fn allow(&self, nonce: &str, now: Instant) -> bool {
+    /// Keeps `nonce` for `pc`, if it is one. Returns whether it was.
+    pub(crate) fn allow(&self, pc: DeviceId, nonce: &str, now: Instant) -> bool {
         let Some(nonce) = parse_nonce(nonce) else { return false };
         let mut given = self.given.lock().unwrap_or_else(|e| e.into_inner());
-        given.retain(|(_, at)| now.saturating_duration_since(*at) < NONCE_TTL);
+        // Asked again (once per Android user the PC tries): still one tunnel's worth.
+        given.retain(|(kept, kept_pc, at)| {
+            now.saturating_duration_since(*at) < NONCE_TTL && !(*kept == nonce && *kept_pc == pc)
+        });
         if given.len() >= MAX_NONCES {
             given.remove(0);
         }
-        given.push((nonce, now));
+        given.push((nonce, pc, now));
         true
     }
 
-    /// Whether `nonce` is one this phone was given and hasn't used yet. A match is
-    /// used up.
-    pub(crate) fn take(&self, nonce: &str, now: Instant) -> bool {
+    /// Whether `nonce` is one this phone was given for `pc` and hasn't used yet. A
+    /// match is used up. Another PC's nonce is no use to whoever learned it: the
+    /// hello's PC must then prove it holds that PC's key.
+    pub(crate) fn take(&self, pc: &DeviceId, nonce: &str, now: Instant) -> bool {
         let Some(nonce) = parse_nonce(nonce) else { return false };
         let mut given = self.given.lock().unwrap_or_else(|e| e.into_inner());
-        given.retain(|(_, at)| now.saturating_duration_since(*at) < NONCE_TTL);
+        given.retain(|(_, _, at)| now.saturating_duration_since(*at) < NONCE_TTL);
         // Compared without stopping early, so timing says nothing about how much matched.
         let mut found = None;
-        for (i, (kept, _)) in given.iter().enumerate() {
+        for (i, (kept, kept_pc, _)) in given.iter().enumerate() {
             let diff = kept.iter().zip(&nonce).fold(0u8, |acc, (a, b)| acc | (a ^ b));
-            if diff == 0 {
+            if diff == 0 && kept_pc == pc {
                 found = Some(i);
             }
         }
         found.map(|i| given.remove(i)).is_some()
     }
+}
+
+/// The phone app's provider that answers [`probe_command`] (`${applicationId}.adbprobe`).
+const PROBE_AUTHORITY: &str = "app.nectarlink.adbprobe";
+/// The provider's column holding the phone's device ID.
+const PROBE_COLUMN: &str = "phone";
+/// Enough of `content query`'s output for an answer; an error's stack trace is cut short.
+const PROBE_OUTPUT_LIMIT: usize = 1024;
+/// Android users probed at most, beyond the default one (work profiles, cloned apps).
+const MAX_PROBED_USERS: usize = 8;
+
+/// Asks the phone's app, through adb, to keep `nonce` for `pc` and say which device it
+/// is. Only the shell or root gets an answer (the provider checks the caller's UID).
+/// `user` picks an Android user (a work profile); `None` is `content`'s default.
+fn probe_command(user: Option<u32>, pc: &DeviceId, nonce: &str) -> String {
+    let user = user.map(|user| format!("--user {user} ")).unwrap_or_default();
+    format!("content query {user}--uri content://{PROBE_AUTHORITY}/usb/{pc}/{nonce}")
+}
+
+/// What one probe printed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ProbeAnswer {
+    /// The app kept the nonce; this is the device it is.
+    Phone(DeviceId),
+    /// The provider is there but gave no answer.
+    Nothing,
+    /// No such provider (an app older than the probe, or none in that user), or adb failed.
+    NoProvider,
+}
+
+/// Reads `content query`'s output: `Row: 0 phone=<id>`, `No result found.`, or an error.
+fn probe_answer(output: &str) -> ProbeAnswer {
+    let key = format!("{PROBE_COLUMN}=");
+    if let Some(at) = output.find(&key) {
+        let id: String = output[at + key.len()..].chars().take_while(char::is_ascii_alphanumeric).collect();
+        return id.parse().map_or(ProbeAnswer::Nothing, ProbeAnswer::Phone);
+    }
+    if output.contains("No result found") { ProbeAnswer::Nothing } else { ProbeAnswer::NoProvider }
+}
+
+/// The Android user ids in `pm list users` (`UserInfo{10:Work:1030} running`).
+fn parse_users(output: &str) -> Vec<u32> {
+    let mut users = Vec::new();
+    for rest in output.split("UserInfo{").skip(1) {
+        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        if let Ok(user) = digits.parse()
+            && rest[digits.len()..].starts_with(':')
+            && !users.contains(&user)
+        {
+            users.push(user);
+        }
+    }
+    users
+}
+
+/// What adb said about the listener that answered a tunnel's hello as `phone`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TunnelProof {
+    /// The phone's app keeps the nonce for this PC and is `phone`.
+    Vouched,
+    /// The phone's app answered, but isn't `phone`: something else answered the hello.
+    Refused,
+    /// No app answered the probe: one older than it, which takes the wake broadcast's nonce.
+    Unsupported,
+}
+
+/// Probes the phone through `shell` (one adb shell command, its output or `None`) for
+/// the default user, then each other user, until one is `phone`.
+async fn prove_tunnel<F, Fut>(mut shell: F, pc: &DeviceId, nonce: &str, phone: &DeviceId) -> TunnelProof
+where
+    F: FnMut(String) -> Fut,
+    Fut: std::future::Future<Output = Option<String>>,
+{
+    let mut answered = false;
+    let mut users: Vec<Option<u32>> = vec![None];
+    let mut listed = false;
+    while let Some(user) = users.pop() {
+        let output = shell(probe_command(user, pc, nonce)).await.unwrap_or_default();
+        match probe_answer(&output) {
+            ProbeAnswer::Phone(id) if id == *phone => return TunnelProof::Vouched,
+            ProbeAnswer::Phone(_) | ProbeAnswer::Nothing => answered = true,
+            ProbeAnswer::NoProvider => {}
+        }
+        if !listed {
+            listed = true;
+            let output = shell("pm list users".to_owned()).await.unwrap_or_default();
+            users = parse_users(&output).into_iter().take(MAX_PROBED_USERS).rev().map(Some).collect();
+        }
+    }
+    if answered { TunnelProof::Refused } else { TunnelProof::Unsupported }
 }
 
 /// Gives the phone `nonce` through adb. Returns whether `am` says it went through.
@@ -413,8 +512,10 @@ pub(crate) fn start_phone_listener(shared: &Arc<Shared>, preferred_port: u16) ->
                 }
                 // Opened by adb, which gave this phone the nonce first; anything else on the
                 // phone could have opened it otherwise.
-                let from_adb =
-                    hello.nonce.as_deref().is_some_and(|nonce| node.usb_nonces.take(nonce, Instant::now()));
+                let from_adb = hello
+                    .nonce
+                    .as_deref()
+                    .is_some_and(|nonce| node.usb_nonces.take(&pc_id, nonce, Instant::now()));
                 let Some(iroh_port) = node.bound_v4_port() else { return };
                 let Ok(udp) = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await else { return };
                 let Ok(bridge_addr) = udp.local_addr() else { return };
@@ -656,8 +757,8 @@ async fn run_port_worker(
 ) {
     let mut delay = ADB_RETRY_DELAY;
     let mut wake_gate = WakeGate::default();
-    // The nonce the phone was just given, for the next tunnel's hello.
-    let mut nonce: Option<String> = None;
+    // What adb just said about this port, for the next tunnel's hello.
+    let mut pass = TunnelPass::None;
     while !cancel.is_cancelled() {
         if !nectarlink_adb::is_serial_allowed(&serial) {
             return;
@@ -677,19 +778,18 @@ async fn run_port_worker(
                 adb_addr,
             };
             let started = Instant::now();
-            let outcome = run_forwarded_session(&shared, forwarded, &cancel, target, nonce.take()).await;
+            let outcome =
+                run_forwarded_session(&shared, forwarded, &cancel, target, std::mem::take(&mut pass)).await;
             if outcome == Tunnel::Ended {
                 tracing::info!(serial = %shown_serial(&serial), phone_port, secs = started.elapsed().as_secs(), "a USB tunnel ended");
             }
             let _ = nectarlink_adb::kill_forward_tcp(adb_addr, &serial, host_port).await;
             answered = outcome != Tunnel::NoAnswer;
-            if outcome == Tunnel::NeedsNonce {
+            if let Tunnel::NeedsNonce(phone) = outcome {
                 // A phone this PC isn't paired with: it takes pairing only on a tunnel adb
-                // opened. The next hello carries the nonce whether or not `am` took it, so
-                // a phone that didn't get it gets a tunnel all the same, without pairing.
-                let fresh = new_nonce();
-                send_nonce(adb_addr, &serial, &fresh).await;
-                nonce = Some(fresh);
+                // opened. The next hello carries the nonce whether or not the phone took
+                // it, so a phone that didn't gets a tunnel all the same, without pairing.
+                pass = pass_for(adb_addr, &serial, &shared.id, phone).await;
                 wake_gate.answered();
                 continue;
             }
@@ -722,6 +822,29 @@ async fn run_port_worker(
     }
 }
 
+/// Asks the phone through adb to keep a fresh nonce for `pc`, before a tunnel to the
+/// listener that answered as `phone`.
+async fn pass_for(adb_addr: SocketAddr, serial: &str, pc: &DeviceId, phone: DeviceId) -> TunnelPass {
+    let nonce = new_nonce();
+    let shell = |command: String| async move {
+        nectarlink_adb::shell_output(adb_addr, serial, &command, PROBE_OUTPUT_LIMIT).await.ok()
+    };
+    match prove_tunnel(shell, pc, &nonce, &phone).await {
+        TunnelProof::Vouched => {
+            tracing::debug!(serial = %shown_serial(serial), peer = %phone.short(), "a USB phone keeps a tunnel nonce");
+            TunnelPass::Nonce { nonce, phone: Some(phone) }
+        }
+        TunnelProof::Refused => {
+            tracing::info!(serial = %shown_serial(serial), peer = %phone.short(), "a USB tunnel answered as a device the phone's app isn't; not pairing over it");
+            TunnelPass::Refused(phone)
+        }
+        TunnelProof::Unsupported => {
+            send_nonce(adb_addr, serial, &nonce).await;
+            TunnelPass::Nonce { nonce, phone: None }
+        }
+    }
+}
+
 /// The phone port a tunnel goes to, and what it may do once it knows who answered.
 struct UsbTarget {
     phone_port: u16,
@@ -747,18 +870,52 @@ enum Tunnel {
     NoAnswer,
     /// A profile answered, and the tunnel ran until it ended.
     Ended,
-    /// A profile this PC isn't paired with answered a hello without a nonce: open
-    /// the tunnel again with one, so the phone can tell adb opened it.
-    NeedsNonce,
+    /// A profile this PC isn't paired with answered a hello without a nonce, as this
+    /// device: open the tunnel again with one, so the phone can tell adb opened it.
+    NeedsNonce(DeviceId),
 }
 
-/// Runs one tunnel until it ends. `nonce` is one the phone was just given through adb.
+/// What a tunnel's hello carries, from what adb said before it opened.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+enum TunnelPass {
+    /// Nothing asked.
+    #[default]
+    None,
+    /// A nonce the phone keeps for this PC; `phone` is the device the probe named, or
+    /// `None` for an app older than the probe, given the nonce by the wake broadcast.
+    Nonce { nonce: String, phone: Option<DeviceId> },
+    /// The probe named another device than this one: a tunnel to it runs, but this PC
+    /// doesn't start pairing over it.
+    Refused(DeviceId),
+}
+
+impl TunnelPass {
+    fn nonce(&self) -> Option<&str> {
+        match self {
+            TunnelPass::Nonce { nonce, .. } => Some(nonce),
+            _ => None,
+        }
+    }
+
+    /// Whether adb vouched for `phone` answering this tunnel: `None` when it wasn't asked
+    /// about it yet.
+    fn vouches_for(&self, phone: &DeviceId) -> Option<bool> {
+        match self {
+            TunnelPass::None => None,
+            TunnelPass::Nonce { phone: Some(named), .. } => Some(named == phone),
+            TunnelPass::Nonce { phone: None, .. } => Some(true),
+            TunnelPass::Refused(named) => (named == phone).then_some(false),
+        }
+    }
+}
+
+/// Runs one tunnel until it ends. `pass` is what adb said before it opened.
 async fn run_forwarded_session(
     shared: &Arc<Shared>,
     forwarded_tcp: SocketAddr,
     cancel: &CancellationToken,
     target: UsbTarget,
-    nonce: Option<String>,
+    pass: TunnelPass,
 ) -> Tunnel {
     let stream = tokio::time::timeout(HELLO_TIMEOUT, TcpStream::connect(forwarded_tcp)).await;
     let Ok(Ok(mut stream)) = stream else {
@@ -767,7 +924,7 @@ async fn run_forwarded_session(
     };
     let _ = stream.set_nodelay(true);
     let local_name = shared.local.read().unwrap_or_else(|e| e.into_inner()).device.name.clone();
-    let hello = exchange_hello(&mut stream, &shared.id, &local_name, nonce.as_deref()).await;
+    let hello = exchange_hello(&mut stream, &shared.id, &local_name, pass.nonce()).await;
     let PeerHello { id: phone_id, name: phone_name, usb_only: phone_usb_only, .. } = match hello {
         Ok(hello) => hello,
         Err(e) => {
@@ -783,8 +940,9 @@ async fn run_forwarded_session(
     let paired = shared.store.is_paired(&phone_id).unwrap_or(false);
     // A paired phone's sessions are checked by their keys, so its tunnel needs no nonce,
     // and the phone isn't woken through adb each time the cable goes in.
-    if !paired && nonce.is_none() {
-        return Tunnel::NeedsNonce;
+    let vouched = pass.vouches_for(&phone_id);
+    if !paired && vouched.is_none() {
+        return Tunnel::NeedsNonce(phone_id);
     }
     let Some(iroh_port) = shared.bound_v4_port() else { return Tunnel::Ended };
     let Ok(udp) = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await else { return Tunnel::Ended };
@@ -792,6 +950,7 @@ async fn run_forwarded_session(
     let bridge_port = bridge_addr.port();
 
     let auto_pair = target.auto_pair
+        && vouched != Some(false)
         && !target.profiles.lock().unwrap_or_else(|e| e.into_inner()).another_is_paired(target.phone_port);
     let profiles = target.profiles.clone();
     let phone_port = target.phone_port;
@@ -1049,15 +1208,41 @@ mod tests {
         assert!(with.contains(&format!(r#""nonce":"{nonce}""#)), "{with}");
     }
 
+    const PC: DeviceId = DeviceId([1; 32]);
+    const OTHER_PC: DeviceId = DeviceId([2; 32]);
+    const PHONE: DeviceId = DeviceId([3; 32]);
+
     #[test]
     fn a_nonce_is_good_once() {
         let nonces = UsbNonces::default();
         let t0 = Instant::now();
         let nonce = new_nonce();
-        assert!(nonces.allow(&nonce, t0));
-        assert!(!nonces.take("ffeeddccbbaa99887766554433221100", t0), "one it wasn't given");
-        assert!(nonces.take(&nonce.to_uppercase(), t0 + Duration::from_secs(1)), "hex in either case");
-        assert!(!nonces.take(&nonce, t0 + Duration::from_secs(1)), "used up");
+        assert!(nonces.allow(PC, &nonce, t0));
+        assert!(!nonces.take(&PC, "ffeeddccbbaa99887766554433221100", t0), "one it wasn't given");
+        assert!(nonces.take(&PC, &nonce.to_uppercase(), t0 + Duration::from_secs(1)), "hex in either case");
+        assert!(!nonces.take(&PC, &nonce, t0 + Duration::from_secs(1)), "used up");
+    }
+
+    #[test]
+    fn a_nonce_is_only_good_for_the_pc_it_was_given_for() {
+        let nonces = UsbNonces::default();
+        let t0 = Instant::now();
+        let nonce = new_nonce();
+        assert!(nonces.allow(PC, &nonce, t0));
+        assert!(!nonces.take(&OTHER_PC, &nonce, t0), "a hello naming another PC");
+        assert!(nonces.take(&PC, &nonce, t0), "and it wasn't used up by that");
+    }
+
+    #[test]
+    fn a_nonce_given_twice_is_still_good_once() {
+        // The PC asks each Android user's app in turn; one that answers twice keeps it once.
+        let nonces = UsbNonces::default();
+        let t0 = Instant::now();
+        let nonce = new_nonce();
+        assert!(nonces.allow(PC, &nonce, t0));
+        assert!(nonces.allow(PC, &nonce, t0 + Duration::from_secs(1)));
+        assert!(nonces.take(&PC, &nonce, t0 + Duration::from_secs(2)));
+        assert!(!nonces.take(&PC, &nonce, t0 + Duration::from_secs(2)), "used up");
     }
 
     #[test]
@@ -1065,10 +1250,10 @@ mod tests {
         let nonces = UsbNonces::default();
         let t0 = Instant::now();
         let (early, late) = (new_nonce(), new_nonce());
-        assert!(nonces.allow(&early, t0));
-        assert!(nonces.allow(&late, t0 + Duration::from_secs(60)));
-        assert!(!nonces.take(&early, t0 + NONCE_TTL), "too old");
-        assert!(nonces.take(&late, t0 + NONCE_TTL), "still fresh");
+        assert!(nonces.allow(PC, &early, t0));
+        assert!(nonces.allow(PC, &late, t0 + Duration::from_secs(60)));
+        assert!(!nonces.take(&PC, &early, t0 + NONCE_TTL), "too old");
+        assert!(nonces.take(&PC, &late, t0 + NONCE_TTL), "still fresh");
     }
 
     #[test]
@@ -1077,11 +1262,11 @@ mod tests {
         let t0 = Instant::now();
         let given: Vec<String> = (0..=MAX_NONCES).map(|_| new_nonce()).collect();
         for nonce in &given {
-            assert!(nonces.allow(nonce, t0));
+            assert!(nonces.allow(PC, nonce, t0));
         }
-        assert!(!nonces.take(&given[0], t0), "the oldest made room");
+        assert!(!nonces.take(&PC, &given[0], t0), "the oldest made room");
         for nonce in &given[1..] {
-            assert!(nonces.take(nonce, t0));
+            assert!(nonces.take(&PC, nonce, t0));
         }
     }
 
@@ -1092,8 +1277,8 @@ mod tests {
         for bad in
             ["", "0011", "+0112233445566778899aabbccddeeff", "00112233445566778899aabbccddeefg", "\u{e9}"]
         {
-            assert!(!nonces.allow(bad, t0), "{bad:?}");
-            assert!(!nonces.take(bad, t0), "{bad:?}");
+            assert!(!nonces.allow(PC, bad, t0), "{bad:?}");
+            assert!(!nonces.take(&PC, bad, t0), "{bad:?}");
         }
         let nonce = new_nonce();
         assert_eq!(nonce.len(), NONCE_BYTES * 2);
@@ -1102,12 +1287,147 @@ mod tests {
     }
 
     #[test]
-    fn the_nonce_rides_on_the_apps_protected_wake_broadcast() {
+    fn an_older_app_gets_the_nonce_on_its_wake_broadcast() {
         let nonce = new_nonce();
         let command = nonce_command(&nonce);
         assert!(command.starts_with(&Wake::Process.command()), "{command}");
         assert!(command.ends_with(&format!(" --es nonce {nonce}")), "{command}");
         assert!(command.chars().all(|c| c.is_ascii_alphanumeric() || " ._/=-:".contains(c)), "{command}");
+    }
+
+    #[test]
+    fn the_probe_asks_the_apps_provider_for_this_pc() {
+        let nonce = new_nonce();
+        assert_eq!(
+            probe_command(None, &PC, &nonce),
+            format!("content query --uri content://app.nectarlink.adbprobe/usb/{PC}/{nonce}")
+        );
+        let command = probe_command(Some(10), &PC, &nonce);
+        assert_eq!(
+            command,
+            format!("content query --user 10 --uri content://app.nectarlink.adbprobe/usb/{PC}/{nonce}")
+        );
+        assert!(command.chars().all(|c| c.is_ascii_alphanumeric() || " ._/:-".contains(c)), "{command}");
+    }
+
+    #[test]
+    fn the_probes_answer_reads_from_contents_output() {
+        assert_eq!(probe_answer(&format!("Row: 0 phone={PHONE}\n")), ProbeAnswer::Phone(PHONE));
+        assert_eq!(probe_answer(&format!("Row: 0 phone={PHONE}")), ProbeAnswer::Phone(PHONE), "no newline");
+        assert_eq!(probe_answer("No result found.\n"), ProbeAnswer::Nothing);
+        assert_eq!(probe_answer("Row: 0 phone=NULL\n"), ProbeAnswer::Nothing, "not an id");
+        assert_eq!(probe_answer("Row: 0 phone=ybndrfg8\n"), ProbeAnswer::Nothing, "too short");
+        for none in [
+            "",
+            "Error while accessing provider:app.nectarlink.adbprobe\njava.lang.IllegalArgumentException: Unknown authority app.nectarlink.adbprobe\n\tat com.android",
+            "/system/bin/sh: content: not found\n",
+        ] {
+            assert_eq!(probe_answer(none), ProbeAnswer::NoProvider, "{none:?}");
+        }
+    }
+
+    #[test]
+    fn android_users_read_from_pm() {
+        let output = "Users:\n\tUserInfo{0:Owner:4c13} running\n\tUserInfo{10:Work:1020}\n\tUserInfo{11:Clone:1000}\n\tUserInfo{10:Work:1020}\n";
+        assert_eq!(parse_users(output), vec![0, 10, 11]);
+        assert_eq!(parse_users("UserInfo{x:Bad} UserInfo{12} UserInfo{13:Ok:0}"), vec![13]);
+        assert!(parse_users("").is_empty());
+    }
+
+    /// Runs [`prove_tunnel`] against a phone behind `adb shell` that prints `answers`
+    /// (by command prefix), and returns what it said and the commands it was sent.
+    fn prove(answers: &[(&str, &str)]) -> (TunnelProof, Vec<String>) {
+        let mut asked = Vec::new();
+        let shell = |command: String| {
+            let out =
+                answers.iter().find(|(cmd, _)| command.starts_with(cmd)).map(|(_, out)| (*out).to_owned());
+            asked.push(command);
+            std::future::ready(out)
+        };
+        let proof = tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(prove_tunnel(
+            shell,
+            &PC,
+            "00112233445566778899aabbccddeeff",
+            &PHONE,
+        ));
+        (proof, asked)
+    }
+
+    const USERS: &str = "Users:\n\tUserInfo{0:Owner:4c13} running\n\tUserInfo{10:Work:1020}\n";
+
+    #[test]
+    fn the_phone_that_answers_the_probe_is_vouched_for() {
+        let row = format!("Row: 0 phone={PHONE}\n");
+        let (proof, asked) = prove(&[("content query --uri", &row)]);
+        assert_eq!(proof, TunnelProof::Vouched);
+        assert_eq!(asked.len(), 1, "one command for a phone with one user: {asked:?}");
+    }
+
+    #[test]
+    fn a_work_profiles_app_is_found_in_its_user() {
+        let row = format!("Row: 0 phone={PHONE}\n");
+        let other = format!("Row: 0 phone={OTHER_PC}\n");
+        let (proof, asked) = prove(&[
+            ("content query --uri", &other),
+            ("pm list users", USERS),
+            ("content query --user 0 ", &other),
+            ("content query --user 10 ", &row),
+        ]);
+        assert_eq!(proof, TunnelProof::Vouched);
+        assert_eq!(asked.len(), 4, "{asked:?}");
+    }
+
+    #[test]
+    fn a_listener_the_phones_app_isnt_is_refused() {
+        // Something else took the tunnel's port: the app answers, as another device.
+        let other = format!("Row: 0 phone={OTHER_PC}\n");
+        let (proof, _) = prove(&[("content query", &other), ("pm list users", USERS)]);
+        assert_eq!(proof, TunnelProof::Refused);
+        // Or the app answers nothing (it wasn't asked by the shell, or its core is down).
+        let (proof, _) = prove(&[("content query", "No result found.\n"), ("pm list users", USERS)]);
+        assert_eq!(proof, TunnelProof::Refused);
+    }
+
+    #[test]
+    fn an_app_without_the_probe_is_unsupported() {
+        let unknown = "Error while accessing provider:app.nectarlink.adbprobe\njava.lang.IllegalArgumentException: Unknown authority";
+        let (proof, asked) = prove(&[("content query", unknown), ("pm list users", USERS)]);
+        assert_eq!(proof, TunnelProof::Unsupported);
+        assert_eq!(asked.len(), 4, "each user tried: {asked:?}");
+        // adb failing altogether reads the same: the wake broadcast is the fallback.
+        assert_eq!(prove(&[]).0, TunnelProof::Unsupported);
+    }
+
+    #[test]
+    fn only_a_few_users_are_probed() {
+        let many: String = (0..20).map(|u| format!("\tUserInfo{{{u}:U:0}}\n")).collect();
+        let (proof, asked) = prove(&[("pm list users", &many)]);
+        assert_eq!(proof, TunnelProof::Unsupported);
+        assert_eq!(asked.len(), 2 + MAX_PROBED_USERS, "{asked:?}");
+    }
+
+    #[test]
+    fn a_tunnel_pairs_only_with_the_phone_adb_vouched_for() {
+        let nonce = || "00112233445566778899aabbccddeeff".to_owned();
+        assert_eq!(TunnelPass::None.vouches_for(&PHONE), None, "not asked: ask first");
+        assert_eq!(TunnelPass::Nonce { nonce: nonce(), phone: Some(PHONE) }.vouches_for(&PHONE), Some(true));
+        assert_eq!(
+            TunnelPass::Nonce { nonce: nonce(), phone: Some(PHONE) }.vouches_for(&OTHER_PC),
+            Some(false),
+            "another listener answered this time"
+        );
+        assert_eq!(
+            TunnelPass::Nonce { nonce: nonce(), phone: None }.vouches_for(&PHONE),
+            Some(true),
+            "an older app"
+        );
+        assert_eq!(TunnelPass::Refused(PHONE).vouches_for(&PHONE), Some(false));
+        assert_eq!(TunnelPass::Refused(PHONE).vouches_for(&OTHER_PC), None, "someone new: ask again");
+        assert_eq!(
+            TunnelPass::Nonce { nonce: nonce(), phone: None }.nonce(),
+            Some("00112233445566778899aabbccddeeff")
+        );
+        assert_eq!(TunnelPass::Refused(PHONE).nonce(), None);
     }
 
     /// Tests that bind real ports run one at a time, or one's probing takes another's port.

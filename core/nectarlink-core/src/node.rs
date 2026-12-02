@@ -310,10 +310,10 @@ pub(crate) struct Shared {
     pub(crate) usb_inbound: Mutex<std::collections::HashSet<DeviceId>>,
     /// USB peers that are only paired by hand (Android emulators).
     pub(crate) usb_manual_pair: Mutex<std::collections::HashSet<DeviceId>>,
-    /// Phone: the nonces PCs gave it through adb, each good for one tunnel.
+    /// Phone: the nonces PCs gave it through adb, each for that PC and good for one tunnel.
     pub(crate) usb_nonces: crate::usb::UsbNonces,
     /// Bridge ports of the USB tunnels adb opened: the ones this PC opened, and the ones
-    /// a PC opened into this phone with a nonce it gave first. Pairing over one needs no
+    /// a PC opened into this phone with a nonce it gave for itself first. Pairing over one needs no
     /// pairing mode ([`Shared::may_pair_over_usb`]).
     pub(crate) usb_adb_ports: Mutex<std::collections::HashSet<u16>>,
     /// Wakes the PC-side ADB watcher immediately on `refresh()` or `poke_usb()`.
@@ -2690,8 +2690,8 @@ impl Node {
 
     /// Connects a PC-side USB tunnel to a forwarded phone loopback TCP address
     /// (`127.0.0.1:<port>`) and returns the phone's [`DeviceId`]. `nonce` is one
-    /// the phone was just given through adb ([`Node::allow_usb_nonce`]): without it,
-    /// the phone pairs over this tunnel only in pairing mode.
+    /// the phone was just given for this PC through adb ([`Node::allow_usb_pairing`]):
+    /// without it, the phone pairs over this tunnel only in pairing mode.
     pub async fn connect_usb_tunnel(
         &self,
         forwarded_tcp: SocketAddr,
@@ -2700,12 +2700,20 @@ impl Node {
         crate::usb::connect_usb_tunnel(&self.shared, forwarded_tcp, nonce).await
     }
 
-    /// Phone: keeps a nonce a PC sent through adb (the app's wake broadcast, which only
-    /// the shell may send), for the hello of the tunnel the PC opens next. Pairing over
-    /// a tunnel needs no pairing mode only when its hello carries such a nonce. Each one
-    /// is good once, for two minutes. Returns whether `nonce` was one (32 hex digits).
-    pub fn allow_usb_nonce(&self, nonce: &str) -> bool {
-        self.shared.usb_nonces.allow(nonce, std::time::Instant::now())
+    /// Phone: keeps a nonce the PC `pc` sent through adb, for the hello of the tunnel
+    /// that PC opens next, and returns this phone's device ID for the PC to check. Pairing
+    /// over a tunnel needs no pairing mode only when its hello carries such a nonce, for
+    /// the PC that hello names. Each one is good once, for two minutes. `None` when `pc`
+    /// isn't a device ID or `nonce` isn't one (32 hex digits).
+    ///
+    /// The platform calls this only for the shell or root (on Android, a provider that
+    /// checks the caller's UID), never for anything an app can ask.
+    pub fn allow_usb_pairing(&self, pc: &str, nonce: &str) -> Option<String> {
+        let pc: DeviceId = pc.parse().ok()?;
+        if pc == self.shared.id {
+            return None;
+        }
+        self.shared.usb_nonces.allow(pc, nonce, std::time::Instant::now()).then(|| self.shared.id.to_string())
     }
 
     /// Phone: starts (once) the loopback listener the platform pipes each

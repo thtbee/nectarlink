@@ -8264,12 +8264,18 @@ async fn start_usb_device_in(
     TestDevice { node, events, platform, dir, name }
 }
 
-/// Opens `pc`'s USB tunnel into `phone` the way it goes through adb: the phone is given
-/// a fresh nonce first (adb's broadcast), and the PC's hello carries it.
-async fn usb_tunnel_from_adb(pc: &TestDevice, phone: &TestDevice) -> nectarlink_core::DeviceId {
+/// A fresh nonce for a USB tunnel, as a PC makes one.
+fn usb_nonce() -> String {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
-    let nonce = format!("{:032x}", NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
-    assert!(phone.node.allow_usb_nonce(&nonce));
+    format!("{:032x}", NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+}
+
+/// Opens `pc`'s USB tunnel into `phone` the way it goes through adb: the phone is given
+/// a fresh nonce for that PC first (adb's probe), and the PC's hello carries it.
+async fn usb_tunnel_from_adb(pc: &TestDevice, phone: &TestDevice) -> nectarlink_core::DeviceId {
+    let nonce = usb_nonce();
+    let answer = phone.node.allow_usb_pairing(&pc.node.device_id().to_string(), &nonce);
+    assert_eq!(answer, Some(phone.node.device_id().to_string()), "the probe names the phone");
     let usb_port = phone.node.usb_port().expect("phone bound its USB listener");
     let tunnel_addr: SocketAddr = ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), usb_port).into();
     pc.node.connect_usb_tunnel(tunnel_addr, Some(&nonce)).await.expect("connect USB tunnel")
@@ -8278,24 +8284,43 @@ async fn usb_tunnel_from_adb(pc: &TestDevice, phone: &TestDevice) -> nectarlink_
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_usb_tunnel_adb_did_not_open_pairs_only_in_pairing_mode() {
     // Something on the phone reaches the tunnel's port while adb is on, with a hello that
-    // carries no nonce, or one the phone wasn't given: it may not pair without pairing mode.
-    for nonce in [None, Some("00112233445566778899aabbccddeeff")] {
+    // carries no nonce, one the phone wasn't given, or one it was given for another PC
+    // (learned by taking the tunnel's port before the app, say): it may not pair without
+    // pairing mode.
+    #[derive(Debug, Clone, Copy)]
+    enum Hello {
+        NoNonce,
+        NotGiven,
+        GivenForAnotherPc,
+    }
+    for case in [Hello::NoNonce, Hello::NotGiven, Hello::GivenForAnotherPc] {
         let mut phone = start_usb_device("Pixel USB", DeviceKind::Phone, Some(0), &[]).await;
         let mut pc = start_usb_device("Not adb", DeviceKind::Desktop, None, &[]).await;
         let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
         let usb_port = phone.node.usb_port().expect("phone bound ephemeral USB TCP listener");
         let tunnel_addr: SocketAddr = ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), usb_port).into();
+        let nonce = match case {
+            Hello::NoNonce => None,
+            Hello::NotGiven => Some(usb_nonce()),
+            Hello::GivenForAnotherPc => {
+                let nonce = usb_nonce();
+                let real_pc = nectarlink_core::DeviceId([0x5a; 32]).to_string();
+                assert!(phone.node.allow_usb_pairing(&real_pc, &nonce).is_some());
+                Some(nonce)
+            }
+        };
+        let nonce = nonce.as_deref();
         pc.node.connect_usb_tunnel(tunnel_addr, nonce).await.expect("the tunnel itself still opens");
 
         let refused = wait_for(&mut pc, "pairing refused", |e| match e {
             NodeEvent::Pairing(PairingEvent::Failed(r)) => Some(r.clone()),
             NodeEvent::Pairing(PairingEvent::SasCode { .. }) => {
-                panic!("a code without pairing mode ({nonce:?})")
+                panic!("a code without pairing mode ({case:?})")
             }
             _ => None,
         })
         .await;
-        assert_eq!(refused, PairingFailure::NotPairing, "{nonce:?}");
+        assert_eq!(refused, PairingFailure::NotPairing, "{case:?}");
         while let Ok(Ok(ev)) = tokio::time::timeout(Duration::from_millis(300), phone.events.recv()).await {
             assert!(
                 !matches!(ev, NodeEvent::Pairing(PairingEvent::SasCode { .. })),

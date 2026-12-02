@@ -82,6 +82,9 @@ change things that need a step from you, and its notes say so.
   password box on a mirrored phone could put the box's dots in it instead of what you typed, so
   the sign-in failed. In a password box that already holds text you didn't type from the PC,
   select all first.
+- **Pairing over a USB cable is hardened.** Before it pairs with a phone over the cable without
+  pairing mode, the PC now checks through adb that it is talking to the phone's NectarLink. A PC
+  on 0.1.6 still pairs with the new phone over USB, with the phone's pairing screen open.
 - **A connected phone is left alone between real changes.** The PC took every small change in
   the connection's response time for the phone connecting again, so while a phone stayed
   connected it kept asking it for its texts, call log and photos, refreshed Home and Messages,

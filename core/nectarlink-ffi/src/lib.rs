@@ -4683,11 +4683,12 @@ impl NectarlinkNode {
         self.node.set_usb_only(enabled);
     }
 
-    /// Phone: keeps a nonce a PC sent through adb (the USB wake broadcast), so
-    /// the tunnel it opens next may pair without pairing mode. Returns whether
-    /// it was one (32 hex digits).
-    pub fn allow_usb_nonce(&self, nonce: String) -> bool {
-        self.node.allow_usb_nonce(&nonce)
+    /// Phone: keeps a nonce the PC `pc` sent through adb, so the tunnel that PC
+    /// opens next may pair without pairing mode, and returns this phone's device
+    /// ID. Call it only for the shell or root (the adb probe provider checks the
+    /// caller's UID). `None` when either isn't one.
+    pub fn allow_usb_pairing(&self, pc: String, nonce: String) -> Option<String> {
+        self.node.allow_usb_pairing(&pc, &nonce)
     }
 
     pub fn relay_snapshot(&self) -> RelaySnapshot {

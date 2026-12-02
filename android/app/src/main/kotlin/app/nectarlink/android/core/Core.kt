@@ -2007,14 +2007,15 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /**
-     * Hands the core a nonce a PC sent through adb ([app.nectarlink.android.usb.UsbNonce]),
-     * so the USB tunnel it opens next may pair. Nothing to do while the core isn't running:
-     * the PC sends one only to a phone that answered it.
+     * Hands the core a nonce the PC [pc] sent through adb
+     * ([app.nectarlink.android.usb.AdbProbeProvider], which answers only the shell), so the
+     * USB tunnel that PC opens next may pair. Returns this phone's device ID, or null while
+     * the core isn't running: the PC asks only a phone that answered it.
      */
-    fun allowUsbNonce(nonce: String) {
-        runCatching { node?.allowUsbNonce(nonce) }
+    fun allowUsbPairing(pc: String, nonce: String): String? =
+        runCatching { node?.allowUsbPairing(pc, nonce) }
             .onFailure { Log.w(TAG, "couldn't hand the core a USB nonce", it) }
-    }
+            .getOrNull()
 
     /** Lets PCs reach this phone over Bluetooth when nothing else does, or stops it (#313). */
     fun setBluetoothLink(enabled: Boolean) {

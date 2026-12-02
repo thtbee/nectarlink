@@ -452,7 +452,9 @@
             android:theme="@style/Theme.Nectarlink" />
 
         <!-- Exported for a PC's adb to start it while the phone is plugged in with USB only on
-             (usb.rs); the DUMP permission is the shell's, so no other app can. -->
+             (usb.rs). DUMP keeps ordinary apps out, but a user can grant it to any app that
+             asks for it, so these two only start things; nothing that decides pairing relies
+             on them. -->
         <service
             android:name=".service.ConnectionService"
             android:exported="true"
@@ -463,6 +465,14 @@
             android:name=".service.UsbWakeReceiver"
             android:exported="true"
             android:permission="android.permission.DUMP" />
+
+        <!-- A PC's adb asks it before a USB tunnel to a phone it isn't paired with (usb.rs).
+             Exported with no permission so the shell's `content` command reaches it; it
+             answers only the shell or root, by the caller's UID (AdbProbe). -->
+        <provider
+            android:name=".usb.AdbProbeProvider"
+            android:authorities="${applicationId}.adbprobe"
+            android:exported="true" />
 
         <!-- A call's sound carried to a PC (docs/protocol/calls.md §2.6). -->
         <service
