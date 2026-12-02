@@ -1149,6 +1149,94 @@ async fn update_hints_reach_peers_now_and_on_connect() {
     phone.node.shutdown().await;
 }
 
+/// Reads `dev`'s events until `peer` is online and `expected` kinds of what
+/// `peer` sends on connect have arrived, failing if any arrived first.
+async fn sent_on_connect_after_online(
+    dev: &mut TestDevice,
+    peer: nectarlink_core::DeviceId,
+    expected: usize,
+    sent_on_connect: impl Fn(&NodeEvent) -> Option<&'static str>,
+) {
+    let name = dev.name;
+    let mut online = false;
+    let mut seen = std::collections::BTreeSet::new();
+    with_timeout("state sent on connect", async {
+        while !online || seen.len() < expected {
+            match dev.events.recv().await {
+                Ok(NodeEvent::LinkChanged { device, link: LinkState::Online { .. } }) if device == peer => {
+                    online = true;
+                }
+                Ok(event) => {
+                    if let Some(what) = sent_on_connect(&event) {
+                        assert!(online, "{name}: {what} came before the peer was online");
+                        seen.insert(what);
+                    }
+                }
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
+                Err(e) => panic!("{name}: event stream ended: {e}"),
+            }
+        }
+    })
+    .await;
+}
+
+/// What a device sends as soon as it's connected is announced after the
+/// peer is online, on both sides and on every reconnect. The side that
+/// registers the session second used to handle it while still registering,
+/// so an app waiting for "online" first missed it.
+#[tokio::test(flavor = "multi_thread")]
+async fn state_sent_on_connect_comes_after_the_peer_is_online() {
+    use nectarlink_core::{PC_WAKE, PcWakeInfo, PhoneToggles, TOGGLES_READ, TOGGLES_SHOW, ringer_modes};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PC_WAKE, TOGGLES_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[TOGGLES_READ]).await;
+    pc.node.set_wake_info(PcWakeInfo { macs: vec!["00:00:5E:00:53:01".into()], broadcasts: vec![] }).await;
+    pc.node.announce_update("stable".into(), "0.1.5".into()).await;
+    let toggles = PhoneToggles {
+        dnd: false,
+        ringer: ringer_modes::RING.into(),
+        flashlight: None,
+        volume: 50,
+        brightness: 50,
+        wifi: true,
+        bluetooth: true,
+        location: None,
+    };
+    phone.node.toggles_changed(toggles).await.unwrap();
+
+    let uri = pc.node.pairing_start_qr().await.unwrap();
+    with_timeout("join", phone.node.pairing_join(&uri.to_uri())).await.expect("pairing succeeds");
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    for round in 0..4 {
+        if round > 0 {
+            phone.node.set_reconnect(pc_id, false).unwrap();
+            for (dev, peer) in [(&mut phone, pc_id), (&mut pc, phone_id)] {
+                wait_for(dev, "peer offline", |e| match e {
+                    NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == peer => {
+                        Some(())
+                    }
+                    _ => None,
+                })
+                .await;
+            }
+            phone.node.set_reconnect(pc_id, true).unwrap();
+        }
+        sent_on_connect_after_online(&mut phone, pc_id, 2, |e| match e {
+            NodeEvent::WakeInfoChanged { device, .. } if *device == pc_id => Some("wake info"),
+            NodeEvent::UpdateHint { device, .. } if *device == pc_id => Some("update hint"),
+            _ => None,
+        })
+        .await;
+        sent_on_connect_after_online(&mut pc, phone_id, 1, |e| match e {
+            NodeEvent::PhoneToggles { device, .. } if *device == phone_id => Some("toggles"),
+            _ => None,
+        })
+        .await;
+    }
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn local_stop_clears_the_initiators_ring_state() {
     let mut phone = device("Pixel", DeviceKind::Phone).await;

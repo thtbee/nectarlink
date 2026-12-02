@@ -1774,6 +1774,8 @@ impl Shared {
         self.emit(NodeEvent::PeerPowerChanged { device: peer, power: remote.power.effective() });
         self.refresh_capabilities(&peer);
         self.publish_online(&session);
+        // Only now: nothing the peer sends is handled before it's online here.
+        session.start();
         self.queue_notify.notify_waiters();
 
         // Bring the peer up to date with state it may have missed.

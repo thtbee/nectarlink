@@ -291,6 +291,8 @@ pub(crate) struct Session {
     /// This peer asked for no notifications for now. Ends with the session: a
     /// PC that's still locked says so again when it reconnects.
     notifications_held: std::sync::atomic::AtomicBool,
+    /// Lets the session's task run ([`Session::start`]).
+    registered: tokio::sync::Notify,
     pub(crate) cancel: CancellationToken,
 }
 
@@ -332,8 +334,8 @@ impl std::fmt::Debug for Session {
 }
 
 impl Session {
-    /// Starts the session's tasks. `on_end` runs once when the session ends,
-    /// for any reason.
+    /// Spawns the session's tasks, which wait for [`Session::start`]. `on_end`
+    /// runs once when the session ends, for any reason.
     pub(crate) fn spawn(
         shared: &Arc<Shared>,
         conn: Connection,
@@ -369,6 +371,7 @@ impl Session {
             sent_icons: Default::default(),
             sent_art: Default::default(),
             notifications_held: Default::default(),
+            registered: tokio::sync::Notify::new(),
             cancel: shared.cancel.child_token(),
         });
 
@@ -379,18 +382,34 @@ impl Session {
             // Ends the session however this task ends: normally, or by a panic in one of
             // its parts, which would otherwise leave a dead session registered as live.
             let mut end = SessionEnd { session: Some(s.clone()), on_end: Some(on_end), finished: false };
-            tokio::select! {
-                _ = cancel.cancelled() => {}
-                _ = writer(send, outbox_rx) => {}
-                _ = reader(&s, recv, &weak) => {}
-                _ = heartbeat(&s, &weak) => {}
-                _ = streams(&s, &weak) => {}
-                _ = datagrams(&s, &weak) => {}
-                _ = s.conn.closed() => {}
+            let started = tokio::select! {
+                _ = s.registered.notified() => true,
+                _ = cancel.cancelled() => false,
+                _ = s.conn.closed() => false,
+            };
+            if started {
+                tokio::select! {
+                    _ = cancel.cancelled() => {}
+                    _ = writer(send, outbox_rx) => {}
+                    _ = reader(&s, recv, &weak) => {}
+                    _ = heartbeat(&s, &weak) => {}
+                    _ = streams(&s, &weak) => {}
+                    _ = datagrams(&s, &weak) => {}
+                    _ = s.conn.closed() => {}
+                }
             }
             end.finished = true;
         });
         session
+    }
+
+    /// Lets the session run, once the node has registered it and said the
+    /// peer is online. The peer's side may have registered first and already
+    /// be sending what it sends on connect; handled earlier, those events
+    /// would come before the `LinkChanged` that says the peer is online, and
+    /// an app waiting for that would miss them.
+    pub(crate) fn start(&self) {
+        self.registered.notify_one();
     }
 
     pub fn rtt_ms(&self) -> u32 {
