@@ -44,6 +44,7 @@ use windows::{
 /// short name (or, for Firefox, a hash of its install path); desktop apps
 /// often report their executable.
 pub fn programs_for(player: &str) -> Vec<String> {
+    let player = super::media_sessions::strip_instance_suffix(player);
     let lower = player.to_ascii_lowercase();
     // Packaged Store/UWP app IDs (e.g. `SpotifyAB.SpotifyMusic_...!Spotify`)
     // have no desktop `.exe` window to match by process name; they activate via AUMID.
@@ -399,8 +400,11 @@ mod tests {
         assert_eq!(programs_for("vlc.exe"), ["vlc.exe"]);
         assert_eq!(programs_for(r"C:\Program Files\VideoLAN\VLC\vlc.exe"), ["vlc.exe"]);
         assert_eq!(programs_for("VideoLAN.VLC"), ["vlc.exe"]);
+        assert_eq!(programs_for("mpc-be64.exe#2"), ["mpc-be64.exe"]);
+        assert_eq!(programs_for(r"C:\Program Files\MPC-BE x64\mpc-be64.exe#2"), ["mpc-be64.exe"]);
         // A packaged app's ID: no program to find a window by.
         assert!(programs_for("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify").is_empty());
+        assert!(programs_for("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify#2").is_empty());
     }
 
     #[test]
