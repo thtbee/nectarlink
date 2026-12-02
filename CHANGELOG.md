@@ -42,6 +42,10 @@ change things that need a step from you, and its notes say so.
   such programs replay. An app playing to another output, a headset say, is left out of what
   the phone gets too. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#281](https://github.com/thtbee/nectarlink/issues/281), [#848](https://github.com/thtbee/nectarlink/pull/848)).
+- **The main window moves by its title bar again on Linux.** Since 0.1.6, dragging the top bar
+  didn't move the window, and its top edge didn't resize it, on Wayland desktops such as GNOME
+  (and on X11 too). Holding Super and dragging still worked. Thanks to
+  [@doodoobug-dot](https://github.com/doodoobug-dot) ([#757](https://github.com/thtbee/nectarlink/issues/757)).
 - **Files over 10 GB send from the PC.** A single file bigger than 10 GB was refused with
   "Queue is full", although NectarLink reads a file sent from the PC from where it is and keeps
   no copy. Only the copies it keeps while they wait (files shared from the phone, clipboard
