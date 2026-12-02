@@ -45,6 +45,11 @@ use windows::{
 /// often report their executable.
 pub fn programs_for(player: &str) -> Vec<String> {
     let lower = player.to_ascii_lowercase();
+    // Packaged Store/UWP app IDs (e.g. `SpotifyAB.SpotifyMusic_...!Spotify`)
+    // have no desktop `.exe` window to match by process name; they activate via AUMID.
+    if lower.contains('!') {
+        return Vec::new();
+    }
     let known: &[(&str, &str)] = &[
         ("chrome", "chrome.exe"),
         ("msedge", "msedge.exe"),
@@ -434,7 +439,6 @@ mod tests {
         assert!(by_title(vec![zen], "A").is_none());
         assert!(programs_for("F0DC299D809B9700").is_empty());
         assert_eq!(programs_for("Spotify.exe"), vec!["spotify.exe"]);
-        assert_eq!(programs_for("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"), vec!["spotify.exe"]);
         assert_eq!(programs_for("VideoLAN.VLC"), vec!["vlc.exe"]);
         assert_eq!(programs_for(r"C:\Program Files\AIMP\AIMP.exe"), vec!["aimp.exe"]);
         assert!(is_browser("zen.exe"));
