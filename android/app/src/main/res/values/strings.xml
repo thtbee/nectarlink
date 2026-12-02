@@ -1627,7 +1627,7 @@
     <string name="report_peer_old">%1$s needs an update to add its details.</string>
     <string name="channel_report_replies">Replies to your reports</string>
     <string name="channel_pc_battery">PC battery</string>
-    <string name="pc_battery_low_title">%1$s's battery is low</string>
+    <string name="pc_battery_low_title">%1$s\'s battery is low</string>
     <string name="pc_battery_low_text">%1$d%% left. Charge it soon.</string>
     <string name="report_reply_title">There\'s a reply to your report</string>
     <string name="report_closed_title">Your report was closed</string>
