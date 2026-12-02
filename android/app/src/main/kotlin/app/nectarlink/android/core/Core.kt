@@ -293,6 +293,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private val _timelineRevision = MutableStateFlow(0)
     private val _chatUnsupported = MutableStateFlow<Set<String>>(emptySet())
     @Volatile private var node: NectarlinkNode? = null
+
+    /** The session each PC was last seen connected through ([LinkChanges.sameConnection]). */
+    private val sessionEpochs = java.util.concurrent.ConcurrentHashMap<String, ULong>()
     @Volatile private var screenInteractive: Boolean =
         this.context.getSystemService(android.os.PowerManager::class.java)?.isInteractive != false
     @Volatile private var startJob: Job? = null
@@ -1017,6 +1020,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val previousLink = (event as? Event.LinkChanged)?.let { changed ->
             _state.value.devices.firstOrNull { it.id == changed.id }?.link
         }
+        // And which session it was on, against the one now: a PC whose app restarted
+        // dialed again on the same path, with no Offline between.
+        val (previousSession, session) = (event as? Event.LinkChanged)?.let { changed ->
+            val now = runCatching { node?.sessionEpoch(changed.id) }.getOrNull()
+            val before = if (now != null) sessionEpochs.put(changed.id, now) else sessionEpochs[changed.id]
+            before to now
+        } ?: (null to null)
         if (event.affectsCoreState()) {
             _state.update { it.reduce(event) }
         }
@@ -1120,7 +1130,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 // new connection: the round-trip time changes every few heartbeats on
                 // Wi-Fi, and redoing all this each time cost battery for nothing.
                 val link = event.link
-                if (sameConnection(previousLink, link)) return
+                if (LinkChanges.sameConnection(previousLink, link, previousSession, session)) return
                 // After the state has the new link: learn the network, or count the wait (#397).
                 onDialing {
                     learnNetwork(link)
@@ -1144,6 +1154,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.UpdateHint -> (context.applicationContext as? app.nectarlink.android.NectarlinkApplication)
                 ?.updater?.onHint(event.channel, event.version)
             is Event.DeviceRemoved -> {
+                sessionEpochs.remove(event.id)
                 wakeTimers.remove(event.id)?.cancel()
                 taskTimers.remove(event.id)?.cancel()
                 app.nectarlink.android.notifications.TaskNotifications.cancelRunning(context, event.id)
@@ -1348,10 +1359,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             }
         }
     }
-
-    /** Whether [now] is the same connection as [before], with only its round-trip time changed. */
-    private fun sameConnection(before: Link?, now: Link): Boolean =
-        before is Link.Online && now is Link.Online && before.relayed == now.relayed && before.usb == now.usb
 
     private fun retryWaitingRecordings(pcId: String) {
         val activeIds = _state.value.transfers.filterNot { it.isFinished() }.map { it.id }.toSet()

@@ -4193,6 +4193,15 @@ impl NectarlinkNode {
         Ok(self.node.peer_offers(parse_id(&id)?, &capability))
     }
 
+    /// Which session paired device `id` is connected through, as a number that
+    /// changes with every new session; `None` while it's offline. A link that
+    /// changes on the same path can still be a new connection: when the PC's
+    /// app restarts and dials again, its new session replaces the old one with
+    /// no "offline" between.
+    pub fn session_epoch(&self, id: String) -> Result<Option<u64>> {
+        Ok(self.node.session_epoch(&parse_id(&id)?))
+    }
+
     /// The Bluetooth beacon frames paired PC `id` may broadcast around now
     /// (`nectarlink_core::beacon`), to look for it. Empty until that PC has
     /// given its beacon secret (an older PC never does).

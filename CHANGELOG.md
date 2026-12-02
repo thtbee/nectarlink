@@ -136,6 +136,11 @@ change things that need a step from you, and its notes say so.
   local network, it now checks only against the relay it uses, which stays ready for when you
   leave. The "authentication failed" lines in the phone's log came from these checks and go
   away with them ([#852](https://github.com/thtbee/nectarlink/issues/852)).
+- **The phone notices when the PC's app restarts.** When NectarLink restarted on the PC, or was
+  updated, the PC connected again with no disconnect in between, and the phone took it for the
+  same connection: voice recordings waiting for that PC stayed waiting, and a PC updated
+  meanwhile wasn't offered notes, until the PC disconnected for real. The phone now counts a
+  new connection as one, whichever way it comes.
 
 ## 0.1.6 (2026-12-02)
 
