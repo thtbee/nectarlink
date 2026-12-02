@@ -17,6 +17,7 @@ pub mod clipboard;
 pub mod displays;
 pub mod doctor;
 pub mod elevated;
+pub mod encoder_memory;
 pub mod encoder_pump;
 #[cfg(test)]
 pub mod fake_encoder_mft;

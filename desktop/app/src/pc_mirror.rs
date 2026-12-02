@@ -22,9 +22,10 @@ mod imp {
     use nectarlink_core::{MirrorConfig, MirrorSend, PacketKind};
     #[cfg(windows)]
     use windows::Win32::{
-        Foundation::{E_FAIL, E_INVALIDARG, E_NOTIMPL, ERROR_TIMEOUT, POINT, RECT},
+        Foundation::{E_FAIL, E_INVALIDARG, E_NOTIMPL, E_OUTOFMEMORY, ERROR_TIMEOUT, POINT, RECT},
         Graphics::{
             Direct3D11::{D3D11_TEXTURE2D_DESC, ID3D11Device, ID3D11Texture2D},
+            Dxgi::{DXGI_ERROR_DEVICE_HUNG, DXGI_ERROR_DEVICE_REMOVED, DXGI_ERROR_DEVICE_RESET, IDXGIDevice},
             Gdi::{
                 BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleBitmap, CreateCompatibleDC,
                 DESKTOPHORZRES, DESKTOPVERTRES, DeleteDC, DeleteObject, GetDC, GetDIBits, GetDeviceCaps,
@@ -38,7 +39,7 @@ mod imp {
             IMF2DBuffer2, IMFActivate, IMFAsyncCallback, IMFAsyncCallback_Impl, IMFAsyncResult,
             IMFAttributes, IMFDXGIDeviceManager, IMFMediaBuffer, IMFMediaEventGenerator, IMFMediaType,
             IMFSample, IMFShutdown, IMFTransform, MEError, METransformHaveOutput, METransformNeedInput,
-            MF_E_NOTACCEPTING, MF_E_OPERATION_CANCELLED, MF_E_TRANSFORM_NEED_MORE_INPUT,
+            MF_E_NOTACCEPTING, MF_E_OPERATION_CANCELLED, MF_E_SHUTDOWN, MF_E_TRANSFORM_NEED_MORE_INPUT,
             MF_E_TRANSFORM_STREAM_CHANGE, MF_LOW_LATENCY, MF_MT_AVG_BITRATE, MF_MT_DEFAULT_STRIDE,
             MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE, MF_MT_INTERLACE_MODE, MF_MT_MAJOR_TYPE,
             MF_MT_MPEG_SEQUENCE_HEADER, MF_MT_PIXEL_ASPECT_RATIO, MF_MT_SUBTYPE, MF_SA_D3D11_AWARE,
@@ -67,6 +68,7 @@ mod imp {
 
     #[cfg(windows)]
     use crate::win::{
+        encoder_memory::{self, Adapter, EncoderKey, Skip, Surface},
         encoder_pump::{Event, Pump, Stage, output_wait},
         h264::{ensure_mf_started, video_adapters},
         screen_capture::{DxgiScreenCapture, GpuFrameConverter, PooledFrame, cursor_hotspot},
@@ -484,10 +486,30 @@ mod imp {
 
     #[cfg(windows)]
     fn create_video_encoder(
+        codec: &str,
         subtype: windows::core::GUID,
         preferred_adapter: Option<u64>,
         configure: impl FnMut(IMFTransform) -> windows::core::Result<ScreenEncoder>,
     ) -> windows::core::Result<ScreenEncoder> {
+        let surface = if preferred_adapter.is_some() { Surface::Gpu } else { Surface::Cpu };
+        let candidates = video_encoder_candidates(subtype, preferred_adapter)?;
+        let today = encoder_memory::today();
+        let candidates = usable_candidates(candidates, codec, surface, adapter_identity, |key| {
+            encoder_memory::with(|memory| memory.skip(key, today))
+        });
+        if candidates.is_empty() {
+            return Err(windows::core::Error::from(E_FAIL));
+        }
+        try_video_encoders(candidates, configure)
+    }
+
+    /// The encoders for `subtype`: on `preferred_adapter` only, or on every
+    /// GPU and then in software.
+    #[cfg(windows)]
+    fn video_encoder_candidates(
+        subtype: windows::core::GUID,
+        preferred_adapter: Option<u64>,
+    ) -> windows::core::Result<Vec<Candidate>> {
         let mut candidates = Vec::new();
         if let Some(luid) = preferred_adapter {
             match video_encoder_activations(subtype, Some(luid)) {
@@ -496,10 +518,7 @@ mod imp {
                     tracing::debug!(%error, adapter = luid, "GPU encoder enumeration failed")
                 }
             }
-            if candidates.is_empty() {
-                return Err(windows::core::Error::from(E_FAIL));
-            }
-            return try_video_encoders(candidates, configure);
+            return Ok(candidates);
         }
         if let Ok(adapters) = video_adapters() {
             for adapter in adapters {
@@ -516,7 +535,118 @@ mod imp {
             Err(error) if candidates.is_empty() => return Err(error),
             Err(error) => tracing::debug!(%error, "Software encoder enumeration failed"),
         }
-        try_video_encoders(candidates, configure)
+        Ok(candidates)
+    }
+
+    /// `candidates` in order, each once (one listed for two GPUs is two),
+    /// leaving out the hardware encoders that failed on this PC. When that
+    /// leaves no HEVC hardware encoder there is none: H.264 in hardware is
+    /// better than HEVC in software.
+    #[cfg(windows)]
+    fn usable_candidates(
+        candidates: Vec<Candidate>,
+        codec: &str,
+        surface: Surface,
+        identity: impl Fn(u64) -> Option<Adapter>,
+        skip: impl Fn(&EncoderKey) -> Option<Skip>,
+    ) -> Vec<Candidate> {
+        let mut seen = std::collections::HashSet::new();
+        let mut usable = Vec::new();
+        let mut skipped_hardware = false;
+        for candidate in candidates {
+            let info = &candidate.info;
+            if info.clsid != windows::core::GUID::zeroed()
+                && !seen.insert((info.clsid.to_u128(), info.adapter))
+            {
+                continue;
+            }
+            if let Some(reason) = encoder_key(info, codec, surface, &identity).and_then(|key| skip(&key)) {
+                tracing::info!(
+                    codec,
+                    backend = info.name,
+                    reason = reason.as_str(),
+                    "skipping a video encoder that failed on this PC"
+                );
+                skipped_hardware = true;
+                continue;
+            }
+            usable.push(candidate);
+        }
+        if codec == "h265"
+            && skipped_hardware
+            && usable.iter().all(|candidate| candidate.info.adapter.is_none())
+        {
+            tracing::info!(codec, "no HEVC hardware encoder works on this PC");
+            usable.clear();
+        }
+        usable
+    }
+
+    /// How a hardware encoder is known to the failure memory. None for
+    /// software encoders and ones without a class ID.
+    #[cfg(windows)]
+    fn encoder_key(
+        info: &CandidateInfo,
+        codec: &str,
+        surface: Surface,
+        identity: impl Fn(u64) -> Option<Adapter>,
+    ) -> Option<EncoderKey> {
+        let luid = info.adapter?;
+        if info.clsid == windows::core::GUID::zeroed() {
+            return None;
+        }
+        Some(EncoderKey {
+            clsid: format!("{:?}", info.clsid),
+            codec: codec.to_owned(),
+            surface,
+            luid,
+            adapter: identity(luid),
+        })
+    }
+
+    /// The GPU with `luid` as it stays across reboots: its IDs and driver
+    /// version. None when DXGI can't say.
+    #[cfg(windows)]
+    fn adapter_identity(luid: u64) -> Option<Adapter> {
+        static KNOWN: Mutex<Vec<(u64, Adapter)>> = Mutex::new(Vec::new());
+        let known = |known: &Vec<(u64, Adapter)>| {
+            known.iter().find(|(id, _)| *id == luid).map(|(_, adapter)| *adapter)
+        };
+        if let Some(adapter) = known(&KNOWN.lock().unwrap_or_else(|e| e.into_inner())) {
+            return Some(adapter);
+        }
+        let found = video_adapters().ok()?.into_iter().find(|adapter| adapter.luid == luid)?;
+        // SAFETY: plain DXGI queries on an owned adapter.
+        let (desc, version) = unsafe {
+            (found.adapter.GetDesc1().ok()?, found.adapter.CheckInterfaceSupport(&IDXGIDevice::IID).ok()?)
+        };
+        let version = version as u64;
+        let adapter = Adapter {
+            vendor: desc.VendorId,
+            device: desc.DeviceId,
+            subsys: desc.SubSysId,
+            driver: [(version >> 48) as u16, (version >> 32) as u16, (version >> 16) as u16, version as u16],
+        };
+        let mut known_list = KNOWN.lock().unwrap_or_else(|e| e.into_inner());
+        if known(&known_list).is_none() {
+            known_list.push((luid, adapter));
+        }
+        Some(adapter)
+    }
+
+    /// Whether `code` says the encoder doesn't work, rather than that the
+    /// app stopped it or the GPU went away for a moment.
+    #[cfg(windows)]
+    fn is_encoder_fault(code: windows::core::HRESULT) -> bool {
+        ![
+            MF_E_OPERATION_CANCELLED,
+            MF_E_SHUTDOWN,
+            DXGI_ERROR_DEVICE_REMOVED,
+            DXGI_ERROR_DEVICE_RESET,
+            DXGI_ERROR_DEVICE_HUNG,
+            E_OUTOFMEMORY,
+        ]
+        .contains(&code)
     }
 
     /// A string attribute, such as an MFT's friendly name.
@@ -810,7 +940,7 @@ mod imp {
                 "h265" => MFVideoFormat_HEVC,
                 _ => return Err(windows::core::Error::from(E_INVALIDARG)),
             };
-            create_video_encoder(subtype, None, |transform| {
+            create_video_encoder(codec, subtype, None, |transform| {
                 Self::from_transform(codec, transform, width, height, fps, bitrate, None)
             })
         }
@@ -840,7 +970,7 @@ mod imp {
             // SAFETY: `device` is a live multithread-protected `ID3D11Device` and `token` came from `MFCreateDXGIDeviceManager`.
             unsafe { manager.ResetDevice(device, token)? };
             let gpu = (device.clone(), manager);
-            create_video_encoder(subtype, Some(adapter_luid), |transform| {
+            create_video_encoder(codec, subtype, Some(adapter_luid), |transform| {
                 Self::from_transform(codec, transform, width, height, fps, bitrate, Some(gpu.clone()))
             })
         }
@@ -1095,6 +1225,39 @@ mod imp {
             );
         }
 
+        fn surface(&self) -> Surface {
+            if self.d3d_manager.is_some() { Surface::Gpu } else { Surface::Cpu }
+        }
+
+        fn memory_key(&self) -> Option<EncoderKey> {
+            encoder_key(&self.info, &self.codec, self.surface(), adapter_identity)
+        }
+
+        /// The encoder works: it's no longer one that failed.
+        fn remember_success(&self) {
+            if let Some(key) = self.memory_key() {
+                encoder_memory::with(|memory| memory.record_success(&key));
+            }
+        }
+
+        /// Logs a failure and, when the encoder failed before its first
+        /// frame, remembers it so it isn't tried again for nothing.
+        pub(crate) fn note_failure(&self, error: &windows::core::Error) {
+            self.log_failure(error);
+            let Some(stage) = self.failure else {
+                return;
+            };
+            if self.pump.started() || !is_encoder_fault(error.code()) {
+                return;
+            }
+            if let Some(key) = self.memory_key() {
+                let today = encoder_memory::today();
+                encoder_memory::with(|memory| {
+                    memory.record_failure(&key, stage.as_str(), error.code().0, today)
+                });
+            }
+        }
+
         /// Logs which step failed and what the encoder had done by then.
         fn log_failure(&self, error: &windows::core::Error) {
             let counts = self.pump.counts();
@@ -1313,6 +1476,7 @@ mod imp {
                                 self.pump.output(Instant::now());
                                 if self.pump.counts().outputs == 1 {
                                     self.log_ready();
+                                    self.remember_success();
                                 }
                                 Ok(OutputStep::Frame)
                             }
@@ -3762,7 +3926,7 @@ mod imp {
                             break;
                         }
                         #[cfg(windows)]
-                        enc.log_failure(&e);
+                        enc.note_failure(&e);
                         #[cfg(linux_gst_nvenc)]
                         if let Some(portal) = nvenc_portal.take() {
                             tracing::warn!(error = %e, "NVENC worker failed; using raw Wayland capture");
@@ -4046,6 +4210,136 @@ mod imp {
                 .cloned()
                 .collect();
             assert_eq!(lifetime, ["activate:first", "shutdown", "activate:second", "shutdown"]);
+        }
+
+        /// An encoder as MFTEnum2 lists it, never activated.
+        #[cfg(windows)]
+        fn listed(name: &'static str, clsid: u128, adapter: Option<u64>) -> Candidate {
+            Candidate {
+                source: CandidateSource::Fake(Box::new(|| Err(E_FAIL.into()))),
+                info: CandidateInfo {
+                    clsid: windows::core::GUID::from_u128(clsid),
+                    name: name.into(),
+                    adapter,
+                },
+            }
+        }
+
+        #[cfg(windows)]
+        fn names(candidates: &[Candidate]) -> Vec<&str> {
+            candidates.iter().map(|candidate| candidate.info.name.as_str()).collect()
+        }
+
+        #[cfg(windows)]
+        const INTEL: Adapter =
+            Adapter { vendor: 0x8086, device: 0x9a49, subsys: 0x0a1f_1028, driver: [31, 0, 101, 5186] };
+
+        /// Encoders that failed on this PC are left out, and one listed
+        /// twice for the same GPU is tried once.
+        #[cfg(windows)]
+        #[test]
+        fn encoders_that_failed_are_left_out_and_each_is_tried_once() {
+            let mut memory = encoder_memory::Memory::load(None, 1);
+            let failed =
+                encoder_key(&listed("intel", 1, Some(7)).info, "h264", Surface::Gpu, |_| Some(INTEL))
+                    .unwrap();
+            memory.record_failure(&failed, "output_wait", ERROR_TIMEOUT.to_hresult().0, 20_000);
+            let candidates = || {
+                vec![
+                    listed("intel", 1, Some(7)),
+                    listed("intel again", 1, Some(7)),
+                    listed("intel on the other GPU", 1, Some(8)),
+                    listed("nameless", 0, Some(7)),
+                    listed("nameless too", 0, Some(7)),
+                    listed("software", 2, None),
+                ]
+            };
+            let skip = |key: &EncoderKey| memory.skip(key, 20_000);
+            // From memory, after the GPU path saw it fail.
+            let usable = usable_candidates(candidates(), "h264", Surface::Cpu, |_| Some(INTEL), skip);
+            assert_eq!(names(&usable), ["intel on the other GPU", "nameless", "nameless too", "software"]);
+            // Another codec is another encoder.
+            let usable = usable_candidates(candidates(), "h265", Surface::Gpu, |_| Some(INTEL), skip);
+            assert_eq!(names(&usable)[..2], ["intel", "intel on the other GPU"]);
+        }
+
+        /// With every HEVC hardware encoder failed, screen sharing goes for
+        /// H.264 in hardware rather than HEVC in software.
+        #[cfg(windows)]
+        #[test]
+        fn hevc_that_fails_in_hardware_gives_way_to_h264() {
+            let mut memory = encoder_memory::Memory::load(None, 1);
+            for codec in ["h265", "h264"] {
+                let key = encoder_key(&listed("amd", 3, Some(7)).info, codec, Surface::Gpu, |_| Some(INTEL))
+                    .unwrap();
+                memory.record_failure(&key, "process_output", MF_E_TRANSFORM_STREAM_CHANGE.0, 20_000);
+            }
+            let skip = |key: &EncoderKey| memory.skip(key, 20_000);
+            let candidates = || vec![listed("amd", 3, Some(7)), listed("software", 2, None)];
+            assert!(usable_candidates(candidates(), "h265", Surface::Cpu, |_| Some(INTEL), skip).is_empty());
+            assert!(usable_candidates(candidates(), "h265", Surface::Gpu, |_| Some(INTEL), skip).is_empty());
+            let h264 = usable_candidates(candidates(), "h264", Surface::Cpu, |_| Some(INTEL), skip);
+            assert_eq!(names(&h264), ["software"], "H.264 keeps its software encoder");
+
+            let with_another_gpu =
+                vec![listed("amd", 3, Some(7)), listed("nvidia", 4, Some(9)), listed("software", 2, None)];
+            let usable = usable_candidates(with_another_gpu, "h265", Surface::Cpu, |_| Some(INTEL), skip);
+            assert_eq!(names(&usable), ["nvidia", "software"]);
+            assert_eq!(
+                usable_candidates(vec![listed("software", 2, None)], "h265", Surface::Cpu, |_| None, skip)
+                    .len(),
+                1
+            );
+        }
+
+        /// Each GPU is known by its IDs and driver version, as Device Manager
+        /// shows them (32.0.16.2124 is 32, 0, 16, 2124).
+        #[cfg(windows)]
+        #[test]
+        fn gpus_are_known_by_their_ids_and_driver_version() {
+            for adapter in video_adapters().unwrap_or_default() {
+                let identity = adapter_identity(adapter.luid).expect("DXGI describes its own adapters");
+                assert_ne!(identity.vendor, 0);
+                assert_ne!(identity.driver, [0; 4]);
+                assert!(identity.driver[0] >= 10, "{:?}", identity.driver);
+                assert_eq!(adapter_identity(adapter.luid), Some(identity));
+            }
+            assert_eq!(adapter_identity(0x903_0001), None);
+        }
+
+        /// A hardware encoder that never answers is skipped for the rest of
+        /// the run, a stop isn't held against it, and one that works is
+        /// forgotten.
+        #[cfg(windows)]
+        #[test]
+        fn encoders_that_fail_to_start_are_remembered() {
+            use crate::win::fake_encoder_mft::FakeConfig;
+            // An adapter no PC has: remembered for this run only.
+            let info = CandidateInfo {
+                clsid: windows::core::GUID::from_u128(0x0005_c1e9_0300),
+                name: "never answers".into(),
+                adapter: Some(0x903_0001),
+            };
+            let key = encoder_key(&info, "h264", Surface::Cpu, adapter_identity).unwrap();
+            let skipped = || encoder_memory::with(|memory| memory.skip(&key, encoder_memory::today()));
+
+            let (mut cancelled, _log) = fake_encoder(FakeConfig { depth: u32::MAX, ..FakeConfig::default() });
+            cancelled.info = info.clone();
+            let nv12 = vec![128u8; 320 * 240 * 3 / 2];
+            let error = cancelled.encode(&nv12, 0, 333_333, &AtomicBool::new(true)).unwrap_err();
+            cancelled.note_failure(&error);
+            assert_eq!(skipped(), None, "stopping isn't a failure");
+
+            let (mut silent, _log) = fake_encoder(FakeConfig { depth: u32::MAX, ..FakeConfig::default() });
+            silent.info = info.clone();
+            let error = feed(&mut silent, 60).unwrap_err();
+            silent.note_failure(&error);
+            assert_eq!(skipped(), Some(Skip::FailedThisRun));
+
+            let (mut working, _log) = fake_encoder(FakeConfig::default());
+            working.info = info;
+            assert!(!feed(&mut working, 4).unwrap().is_empty());
+            assert_eq!(skipped(), None);
         }
 
         #[cfg(windows)]
