@@ -893,6 +893,11 @@ pub struct Settings {
     /// (needs Elevated on the phone).
     #[serde(alias = "mark_read_on_phone")]
     pub mark_read_on_phone: bool,
+    /// Show mirrored messaging-app conversations (WhatsApp, Telegram, etc.)
+    /// alongside SMS in the Messages tab (#865). Notifications for those apps
+    /// are unaffected when off.
+    #[serde(default = "default_true", alias = "show_chat_apps_in_messages")]
+    pub show_chat_apps_in_messages: bool,
     /// Pause PC media playback while a phone call is ringing or active.
     #[serde(alias = "pause_media_on_call", alias = "auto_pause_media")]
     pub pause_media_on_call: bool,
@@ -1275,6 +1280,7 @@ impl Default for Settings {
             suggest_clipboard_actions: true,
             auto_copy_otp: false,
             mark_read_on_phone: false,
+            show_chat_apps_in_messages: true,
             pause_media_on_call: true,
             mute_while_watched: true,
             own_name: String::new(),
@@ -1701,6 +1707,7 @@ mod tests {
             suggest_clipboard_actions: false,
             auto_copy_otp: true,
             mark_read_on_phone: true,
+            show_chat_apps_in_messages: false,
             pause_media_on_call: false,
             mute_while_watched: false,
             own_name: "Study PC".into(),
@@ -2289,5 +2296,16 @@ mod tests {
         let json = serde_json::to_string(&Settings::default()).unwrap();
         assert!(!json.contains("receivedFolder"), "the default isn't written");
         assert_eq!(serde_json::from_str::<Settings>("{}").unwrap().received_folder, None);
+    }
+
+    #[test]
+    fn show_chat_apps_in_messages_defaults_on_and_roundtrips() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(Settings::load(dir.path()).show_chat_apps_in_messages);
+
+        let custom = Settings { show_chat_apps_in_messages: false, ..Settings::default() };
+        custom.save(dir.path()).unwrap();
+        assert!(!Settings::load(dir.path()).show_chat_apps_in_messages);
     }
 }

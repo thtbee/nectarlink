@@ -237,6 +237,48 @@ pub fn set_mark_read_on_phone(on: bool) {
     }
 }
 
+/// Whether MessagingStyle app chats (Telegram, WhatsApp, etc.) are shown
+/// in the Messages tab alongside SMS (#865).
+static SHOW_CHAT_APPS: AtomicBool = AtomicBool::new(true);
+
+pub fn show_chat_apps() -> bool {
+    SHOW_CHAT_APPS.load(Ordering::Relaxed)
+}
+
+pub fn set_show_chat_apps(on: bool) {
+    let prev = SHOW_CHAT_APPS.swap(on, Ordering::Relaxed);
+    if prev == on {
+        return;
+    }
+    state(|s| {
+        if !on {
+            if s.thread.as_deref().is_some_and(|t| t.starts_with("chat:")) {
+                s.thread = None;
+                s.focus_message = None;
+                s.compose_to = None;
+                s.compose_name = None;
+                s.messages.clear();
+                s.chat_messages.clear();
+                s.more = false;
+                s.staged_attachment = None;
+            }
+            if !s.app_filter.is_empty() && s.app_filter != "sms" {
+                s.app_filter.clear();
+            }
+        } else if !s.chat_threads.is_empty() && matches!(s.status, Status::Idle | Status::Loading) {
+            s.status = Status::Ready;
+        }
+    });
+    if core_host::try_host().is_some() {
+        changed();
+        crate::badges::publish();
+    }
+}
+
+fn has_visible_chats(s: &State) -> bool {
+    show_chat_apps() && !s.chat_threads.is_empty()
+}
+
 /// Asks the phone to mark the open text conversation read, if the setting is
 /// on and it has texts the phone calls unread. The phone says no unless it
 /// offers it (Elevated), which is fine: it's asked once per latest message.
@@ -475,8 +517,14 @@ pub fn view() -> View {
     // Read before taking the Messages lock so the two locks never nest.
     let hidden = core_host::try_host().map(|host| host.hub.read(AppState::hidden_apps)).unwrap_or_default();
     state(|s| {
-        // A filter on an app that has since been hidden shows everything.
-        let app_filter = if hidden.contains(&s.app_filter) { "" } else { s.app_filter.as_str() };
+        let include_chats = show_chat_apps();
+        // A filter on an app that has since been hidden (or when chat apps are
+        // turned off for Messages) shows everything remaining.
+        let app_filter = if hidden.contains(&s.app_filter) || (!include_chats && s.app_filter != "sms") {
+            ""
+        } else {
+            s.app_filter.as_str()
+        };
         // What was deleted or marked unread here (not on the phone).
         let local = s.device.map(messages_local::read).unwrap_or_default();
         let mut combined: Vec<(i64, String, Value)> = Vec::new();
@@ -493,7 +541,7 @@ pub fn view() -> View {
                 combined.push((t.date, t.id.clone(), json));
             }
         }
-        if app_filter != "sms" {
+        if include_chats && app_filter != "sms" {
             for ct in s.chat_threads.iter().filter(|ct| !hidden.contains(&ct.app)) {
                 if (app_filter.is_empty() || ct.app == app_filter)
                     && !local.thread_hidden(&ct.thread_id, ct.updated_ms)
@@ -510,10 +558,13 @@ pub fn view() -> View {
 
         let mut apps = vec![json!({ "key": "", "label": "All" }), json!({ "key": "sms", "label": "SMS" })];
         let mut seen = HashSet::new();
-        for ct in s.chat_threads.iter().filter(|ct| !hidden.contains(&ct.app)) {
-            if !ct.app.is_empty() && seen.insert(ct.app.clone()) {
-                let label = if ct.app_name.trim().is_empty() { ct.app.clone() } else { ct.app_name.clone() };
-                apps.push(json!({ "key": ct.app, "label": label }));
+        if include_chats {
+            for ct in s.chat_threads.iter().filter(|ct| !hidden.contains(&ct.app)) {
+                if !ct.app.is_empty() && seen.insert(ct.app.clone()) {
+                    let label =
+                        if ct.app_name.trim().is_empty() { ct.app.clone() } else { ct.app_name.clone() };
+                    apps.push(json!({ "key": ct.app, "label": label }));
+                }
             }
         }
         let available_apps = Value::Array(apps);
@@ -581,7 +632,7 @@ pub fn view() -> View {
             compose_name: s.compose_name.clone(),
             app_filter: app_filter.to_owned(),
             available_apps,
-            has_chat_threads: s.chat_threads.iter().any(|ct| !hidden.contains(&ct.app)),
+            has_chat_threads: include_chats && s.chat_threads.iter().any(|ct| !hidden.contains(&ct.app)),
             current_is_chat,
             current_app_name,
             current_can_reply,
@@ -1020,7 +1071,7 @@ pub fn load_chat_threads() {
         s.chat_threads = chat_threads;
         s.photos.extend(photos);
         s.app_icons.extend(app_icons);
-        if !s.chat_threads.is_empty() && matches!(s.status, Status::Idle | Status::Loading) {
+        if has_visible_chats(s) && matches!(s.status, Status::Idle | Status::Loading) {
             s.status = Status::Ready;
         }
         if !s.app_filter.is_empty()
@@ -1052,7 +1103,7 @@ pub fn load_chat_threads() {
 pub fn load_threads() {
     load_chat_threads();
     let Some((device, generation)) = state(|s| {
-        if s.threads.is_empty() && s.chat_threads.is_empty() {
+        if s.threads.is_empty() && !has_visible_chats(s) {
             s.status = Status::Loading;
         }
         s.device.map(|d| (d, s.generation))
@@ -1111,7 +1162,7 @@ pub fn load_threads() {
                 }
                 Err(e) => {
                     tracing::debug!(error = %e, "can't list conversations");
-                    if s.chat_threads.is_empty() {
+                    if !has_visible_chats(s) {
                         s.status = Status::of(&e);
                     } else {
                         s.status = Status::Ready;
@@ -1417,7 +1468,7 @@ fn load_messages(before: Option<i64>) {
                 }
                 Err(e) => {
                     tracing::debug!(error = %e, "can't read a conversation");
-                    if s.chat_threads.is_empty() {
+                    if !has_visible_chats(s) {
                         s.status = Status::of(&e);
                     }
                     Vec::new()
@@ -2257,7 +2308,7 @@ pub fn on_event(event: &NodeEvent) {
         NodeEvent::LinkChanged { device: d, link: LinkState::Offline { .. } } if Some(*d) == device => {
             load_chat_threads();
             state(|s| {
-                if s.threads.is_empty() && s.chat_threads.is_empty() {
+                if s.threads.is_empty() && !has_visible_chats(s) {
                     s.status = Status::Offline;
                 }
             });
@@ -2732,5 +2783,57 @@ mod tests {
         let suggestion = picture_save_suggestion("file:///cache/sms-part-1.png");
         assert!(suggestion.starts_with("file://") && suggestion.ends_with("/Picture.png"), "{suggestion}");
         assert!(picture_save_suggestion("file:///cache/sms-part-2").ends_with("/Picture.jpg"));
+    }
+
+    #[test]
+    fn hiding_chat_apps_keeps_only_sms_in_view() {
+        let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+        let device = DeviceId([12; 32]);
+        let chat = ChatThreadRecord {
+            peer: device,
+            thread_id: "chat:org.telegram.messenger:alice".into(),
+            app: "org.telegram.messenger".into(),
+            app_name: "Telegram".into(),
+            notification_key: "k1".into(),
+            reply_action_id: Some("r1".into()),
+            title: "Alice".into(),
+            is_group: false,
+            snippet: "hi".into(),
+            last_sender: None,
+            updated_ms: 200,
+            unread: 1,
+            active: true,
+            avatar: None,
+            app_icon: None,
+        };
+        set_show_chat_apps(true);
+        state(|s| {
+            *s = State {
+                device: Some(device),
+                threads: vec![sms_thread("1", "Bob", "+1555", "sms", 100)],
+                chat_threads: vec![chat],
+                thread: Some("chat:org.telegram.messenger:alice".into()),
+                app_filter: "org.telegram.messenger".into(),
+                status: Status::Ready,
+                ..State::default()
+            };
+        });
+
+        let shown = view();
+        assert_eq!(shown.threads.as_array().unwrap().len(), 2);
+        assert!(shown.has_chat_threads);
+
+        set_show_chat_apps(false);
+        let sms_only = view();
+        let ids: Vec<&str> =
+            sms_only.threads.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap()).collect();
+        assert_eq!(ids, ["1"]);
+        assert!(!sms_only.has_chat_threads);
+        assert_eq!(sms_only.thread, None, "an open chat closes when chat apps are turned off");
+        assert_eq!(sms_only.app_filter, "");
+        assert_eq!(sms_only.available_apps.as_array().unwrap().len(), 2);
+
+        set_show_chat_apps(true);
+        state(|s| *s = State::default());
     }
 }

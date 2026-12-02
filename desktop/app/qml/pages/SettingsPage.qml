@@ -1944,6 +1944,21 @@ Item {
 
                         Divider { width: parent.width }
 
+                        // Show chat apps in Messages (#865)
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.messages
+                            title: qsTr("Show chat apps in Messages")
+                            description: qsTr("Include conversations from messaging apps like Telegram and WhatsApp alongside SMS. Notifications still appear when off.")
+                            Toggle {
+                                label: qsTr("Show chat apps in Messages")
+                                checked: Preferences.showChatAppsInMessages
+                                onToggled: (on) => Preferences.showChatAppsInMessages = on
+                            }
+                        }
+
+                        Divider { width: parent.width }
+
                         // Row 5: Suggest clipboard actions
                         ListRow {
                             width: parent.width

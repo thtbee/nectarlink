@@ -361,8 +361,11 @@ fn counts(device: DeviceId, watched: bool) -> (u32, u32) {
         .map(|host| host.hub.read(crate::state::AppState::hidden_apps))
         .unwrap_or_default();
     let local = crate::messages_local::read(device);
-    let chats =
-        core_host::node().map(|node| crate::messages::chat_threads_of(&node, device)).unwrap_or_default();
+    let chats = if crate::messages::show_chat_apps() {
+        core_host::node().map(|node| crate::messages::chat_threads_of(&node, device)).unwrap_or_default()
+    } else {
+        Vec::new()
+    };
     // Reading the files of what was read here only when something could count.
     let seen = match &r.texts {
         Some(base)
