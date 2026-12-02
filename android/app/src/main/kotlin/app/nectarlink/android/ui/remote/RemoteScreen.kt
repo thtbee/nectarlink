@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -512,52 +513,63 @@ private fun TouchpadSurface(
     val primaryColor = MaterialTheme.colorScheme.primary
     val outlineColor = MaterialTheme.colorScheme.outlineVariant
     val touchpadDesc = stringResource(R.string.remote_mode_touchpad)
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(
-            width = if (dragging) 2.dp else 1.dp,
-            color = if (dragging) primaryColor else outlineColor,
-        ),
-        modifier = modifier
-            .semantics { contentDescription = touchpadDesc }
-            .pointerInput(pcId, sensitivity, gestures) {
-                touchpadGestures(
-                    pcId = pcId,
-                    core = core,
-                    sensitivity = sensitivity,
-                    onStatus = onStatus,
-                    onTouch = { touchPoint = it },
-                    onDragging = { dragging = it },
-                    gestures = gestures,
-                )
-            },
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.fillMaxSize()) {
-            Canvas(Modifier.fillMaxSize()) {
-                touchPoint?.let { pt ->
-                    drawCircle(
-                        color = primaryColor.copy(alpha = 0.22f),
-                        radius = 28.dp.toPx(),
-                        center = pt,
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(
+                width = if (dragging) 2.dp else 1.dp,
+                color = if (dragging) primaryColor else outlineColor,
+            ),
+            modifier = Modifier
+                .weight(1f)
+                .semantics { contentDescription = touchpadDesc }
+                .pointerInput(pcId, sensitivity, gestures) {
+                    touchpadGestures(
+                        pcId = pcId,
+                        core = core,
+                        sensitivity = sensitivity,
+                        onStatus = onStatus,
+                        onTouch = { touchPoint = it },
+                        onDragging = { dragging = it },
+                        gestures = gestures,
                     )
-                    drawCircle(
-                        color = primaryColor.copy(alpha = 0.65f),
-                        radius = 6.dp.toPx(),
-                        center = pt,
-                    )
+                },
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                Canvas(Modifier.fillMaxSize()) {
+                    touchPoint?.let { pt ->
+                        drawCircle(
+                            color = primaryColor.copy(alpha = 0.22f),
+                            radius = 28.dp.toPx(),
+                            center = pt,
+                        )
+                        drawCircle(
+                            color = primaryColor.copy(alpha = 0.65f),
+                            radius = 6.dp.toPx(),
+                            center = pt,
+                        )
+                    }
                 }
+                Text(
+                    stringResource(R.string.remote_touchpad_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                )
             }
-            Text(
-                stringResource(R.string.remote_touchpad_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-            )
         }
+        ScrollWheelStrip(
+            pcId = pcId,
+            core = core,
+            modifier = Modifier.fillMaxHeight().width(34.dp),
+        )
     }
 }
 
@@ -873,148 +885,157 @@ private fun AirMouseView(
         val primaryColor = MaterialTheme.colorScheme.primary
         val outlineColor = MaterialTheme.colorScheme.outlineVariant
         val airDesc = stringResource(R.string.remote_mode_air)
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = if (padHeld) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = if (padHeld) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-            border = BorderStroke(
-                width = if (padHeld) 2.dp else 1.dp,
-                color = if (padHeld) primaryColor else outlineColor,
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .semantics { contentDescription = airDesc }
-                .pointerInput(pcId, hasGyro) {
-                    val tapSlop = viewConfiguration.touchSlop
-                    val tapTimeoutMs = 240L
-                    val toReference = TOUCHPAD_REFERENCE_DENSITY / density
+        Row(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = if (padHeld) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = if (padHeld) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                border = BorderStroke(
+                    width = if (padHeld) 2.dp else 1.dp,
+                    color = if (padHeld) primaryColor else outlineColor,
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { contentDescription = airDesc }
+                    .pointerInput(pcId, hasGyro) {
+                        val tapSlop = viewConfiguration.touchSlop
+                        val tapTimeoutMs = 240L
+                        val toReference = TOUCHPAD_REFERENCE_DENSITY / density
 
-                    awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
-                        val downTime = System.currentTimeMillis()
-                        var maxPointers = 1
-                        var totalMoved = 0f
-                        // Two fingers dragging scroll, up and down or sideways (#442),
-                        // like on the touchpad; the pointer holds still meanwhile.
-                        var scrolled = false
-                        var twoFingerMoved = 0f
-                        var scrollAccumX = 0f
-                        var scrollAccumY = 0f
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            val downTime = System.currentTimeMillis()
+                            var maxPointers = 1
+                            var totalMoved = 0f
+                            // Two fingers dragging scroll, up and down or sideways (#442),
+                            // like on the touchpad; the pointer holds still meanwhile.
+                            var scrolled = false
+                            var twoFingerMoved = 0f
+                            var scrollAccumX = 0f
+                            var scrollAccumY = 0f
 
-                        filter.reset()
-                        aimOffset = Offset.Zero
-                        padHeld = hasGyro
+                            filter.reset()
+                            aimOffset = Offset.Zero
+                            padHeld = hasGyro
 
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val changes = event.changes
-                            var pressedCount = 0
-                            var sumDx = 0f
-                            var sumDy = 0f
-                            for (i in 0 until changes.size) {
-                                val c = changes[i]
-                                if (c.pressed) {
-                                    pressedCount++
-                                    val d = c.positionChange()
-                                    totalMoved += hypot(d.x, d.y)
-                                    sumDx += d.x
-                                    sumDy += d.y
-                                }
-                            }
-                            if (pressedCount == 0) break
-                            if (pressedCount > maxPointers) maxPointers = pressedCount
-                            // Aim with one finger only: a second one stills the pointer.
-                            padHeld = hasGyro && pressedCount == 1 && !scrolled
-
-                            if (pressedCount >= 2) {
-                                val avgDx = sumDx / pressedCount
-                                val avgDy = sumDy / pressedCount
-                                twoFingerMoved += hypot(avgDx, avgDy)
-                                if (!scrolled && twoFingerMoved > tapSlop) scrolled = true
-                                if (scrolled) {
-                                    scrollAccumX += avgDx * toReference
-                                    scrollAccumY += avgDy * toReference
-                                    if (abs(scrollAccumX) >= 18f || abs(scrollAccumY) >= 18f) {
-                                        core.remoteScroll(pcId, -(scrollAccumX / 48f), -(scrollAccumY / 36f), fast = true)
-                                        scrollAccumX = 0f
-                                        scrollAccumY = 0f
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val changes = event.changes
+                                var pressedCount = 0
+                                var sumDx = 0f
+                                var sumDy = 0f
+                                for (i in 0 until changes.size) {
+                                    val c = changes[i]
+                                    if (c.pressed) {
+                                        pressedCount++
+                                        val d = c.positionChange()
+                                        totalMoved += hypot(d.x, d.y)
+                                        sumDx += d.x
+                                        sumDy += d.y
                                     }
                                 }
-                                for (i in 0 until changes.size) changes[i].consume()
+                                if (pressedCount == 0) break
+                                if (pressedCount > maxPointers) maxPointers = pressedCount
+                                // Aim with one finger only: a second one stills the pointer.
+                                padHeld = hasGyro && pressedCount == 1 && !scrolled
+
+                                if (pressedCount >= 2) {
+                                    val avgDx = sumDx / pressedCount
+                                    val avgDy = sumDy / pressedCount
+                                    twoFingerMoved += hypot(avgDx, avgDy)
+                                    if (!scrolled && twoFingerMoved > tapSlop) scrolled = true
+                                    if (scrolled) {
+                                        scrollAccumX += avgDx * toReference
+                                        scrollAccumY += avgDy * toReference
+                                        if (abs(scrollAccumX) >= 18f || abs(scrollAccumY) >= 18f) {
+                                            core.remoteScroll(pcId, -(scrollAccumX / 48f), -(scrollAccumY / 36f), fast = true)
+                                            scrollAccumX = 0f
+                                            scrollAccumY = 0f
+                                        }
+                                    }
+                                    for (i in 0 until changes.size) changes[i].consume()
+                                }
+                            }
+
+                            padHeld = false
+                            filter.reset()
+                            aimOffset = Offset.Zero
+
+                            val elapsed = System.currentTimeMillis() - downTime
+                            if (!scrolled && elapsed <= tapTimeoutMs && totalMoved <= tapSlop * 1.5f) {
+                                if (maxPointers == 1) {
+                                    core.remoteButton(pcId, "left", "click", onStatus)
+                                } else if (maxPointers == 2) {
+                                    core.remoteButton(pcId, "right", "click", onStatus)
+                                }
                             }
                         }
-
-                        padHeld = false
-                        filter.reset()
-                        aimOffset = Offset.Zero
-
-                        val elapsed = System.currentTimeMillis() - downTime
-                        if (!scrolled && elapsed <= tapTimeoutMs && totalMoved <= tapSlop * 1.5f) {
-                            if (maxPointers == 1) {
-                                core.remoteButton(pcId, "left", "click", onStatus)
-                            } else if (maxPointers == 2) {
-                                core.remoteButton(pcId, "right", "click", onStatus)
-                            }
-                        }
-                    }
-                },
-        ) {
-            Box(Modifier.fillMaxSize()) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val center = Offset(size.width / 2f, size.height / 2f)
-                    val ringColor = if (padHeld) primaryColor.copy(alpha = 0.35f) else outlineColor.copy(alpha = 0.5f)
-                    drawCircle(
-                        color = ringColor,
-                        radius = 44.dp.toPx(),
-                        center = center,
-                    )
-                    val dotCenter = Offset(
-                        x = (center.x + aimOffset.x.dp.toPx() * 0.4f).coerceIn(24.dp.toPx(), size.width - 24.dp.toPx()),
-                        y = (center.y + aimOffset.y.dp.toPx() * 0.4f).coerceIn(24.dp.toPx(), size.height - 24.dp.toPx()),
-                    )
-                    drawCircle(
-                        color = if (padHeld) primaryColor else primaryColor.copy(alpha = 0.45f),
-                        radius = if (padHeld) 10.dp.toPx() else 6.dp.toPx(),
-                        center = dotCenter,
-                    )
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(horizontal = 20.dp, vertical = 18.dp),
-                ) {
-                    Text(
-                        text = if (!hasGyro) {
-                            stringResource(R.string.remote_air_no_gyro_title)
-                        } else if (padHeld) {
-                            stringResource(R.string.remote_air_active, pcName)
-                        } else {
-                            stringResource(R.string.remote_air_hold, pcName)
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-                Text(
-                    stringResource(R.string.remote_air_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (padHeld) {
-                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                )
-            }
-        }
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val center = Offset(size.width / 2f, size.height / 2f)
+                        val ringColor = if (padHeld) primaryColor.copy(alpha = 0.35f) else outlineColor.copy(alpha = 0.5f)
+                        drawCircle(
+                            color = ringColor,
+                            radius = 44.dp.toPx(),
+                            center = center,
+                        )
+                        val dotCenter = Offset(
+                            x = (center.x + aimOffset.x.dp.toPx() * 0.4f).coerceIn(24.dp.toPx(), size.width - 24.dp.toPx()),
+                            y = (center.y + aimOffset.y.dp.toPx() * 0.4f).coerceIn(24.dp.toPx(), size.height - 24.dp.toPx()),
+                        )
+                        drawCircle(
+                            color = if (padHeld) primaryColor else primaryColor.copy(alpha = 0.45f),
+                            radius = if (padHeld) 10.dp.toPx() else 6.dp.toPx(),
+                            center = dotCenter,
+                        )
+                    }
 
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(horizontal = 20.dp, vertical = 18.dp),
+                    ) {
+                        Text(
+                            text = if (!hasGyro) {
+                                stringResource(R.string.remote_air_no_gyro_title)
+                            } else if (padHeld) {
+                                stringResource(R.string.remote_air_active, pcName)
+                            } else {
+                                stringResource(R.string.remote_air_hold, pcName)
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+
+                    Text(
+                        stringResource(R.string.remote_air_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (padHeld) {
+                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                    )
+                }
+            }
+
+            ScrollWheelStrip(
+                pcId = pcId,
+                core = core,
+                modifier = Modifier.fillMaxHeight().width(34.dp),
+            )
+        }
         // Left / Right click buttons under the air mouse pad
         Row(
             modifier = Modifier.fillMaxWidth(),

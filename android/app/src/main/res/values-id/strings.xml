@@ -653,6 +653,7 @@
     <string name="remote_air_hint">Tahan bantalan dan miringkan ponsel untuk menggerakkan penunjuk · Ketuk bantalan untuk klik · Seret dua jari untuk menggulir</string>
     <string name="remote_air_no_gyro_title">Ponsel ini tidak punya giroskop</string>
     <string name="remote_air_no_gyro_text">Air mouse memakai giroskop untuk mengikuti kemiringan ponsel. Gunakan mode Touchpad.</string>
+    <string name="remote_scroll_strip">Roda gulir: seret ke atas atau ke bawah untuk menggulir di PC</string>
     <string name="remote_left_click">Kiri</string>
     <string name="remote_right_click">Kanan</string>
     <string name="remote_middle_click">Tengah</string>
