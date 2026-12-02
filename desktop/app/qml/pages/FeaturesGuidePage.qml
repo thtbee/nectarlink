@@ -725,7 +725,7 @@ Item {
                             text: qsTr("Search features by name, location, or permission...")
                             role: "body"
                             muted: true
-                            visible: searchInput.text.length === 0
+                            visible: Theme.hintShown(searchInput)
                         }
                     }
 

@@ -222,7 +222,7 @@ Sheet {
                                     width: parent.width
                                     text: qsTr("Reply")
                                     muted: true
-                                    visible: replyText.text.length === 0
+                                    visible: Theme.hintShown(replyText)
                                 }
                                 TextEdit {
                                     id: replyText

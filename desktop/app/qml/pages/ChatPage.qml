@@ -416,7 +416,7 @@ Item {
                             inputScroll.contentY = cursorRectangle.y + cursorRectangle.height - inputScroll.height
                     }
                     Txt {
-                        visible: input.text.length === 0
+                        visible: Theme.hintShown(input)
                         role: "body"
                         muted: true
                         elide: Text.ElideRight

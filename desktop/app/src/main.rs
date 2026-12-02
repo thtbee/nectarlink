@@ -68,6 +68,8 @@ mod pointer_in;
 // The arithmetic builds and is tested everywhere; only Windows takes the mouse so far.
 #[cfg_attr(not(windows), allow(dead_code))]
 mod pointer_flow;
+#[cfg(test)]
+mod qml_hints;
 mod qr;
 mod quit_watchdog;
 mod recordings;

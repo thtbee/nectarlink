@@ -187,7 +187,7 @@ Item {
                     Keys.onEscapePressed: text = ""
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: search.text.length === 0
+                        visible: Theme.hintShown(search)
                         role: "body"
                         muted: true
                         text: qsTr("Search %1's apps").arg(page.deviceName)

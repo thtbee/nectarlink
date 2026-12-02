@@ -179,7 +179,7 @@ Item {
                 Txt {
                     anchors.left: searchInput.left
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: searchInput.text.length === 0
+                    visible: Theme.hintShown(searchInput)
                     role: "body"
                     muted: true
                     text: qsTr("Search timeline…")

@@ -101,7 +101,7 @@ Sheet {
                 Keys.onEnterPressed: if (sheet.shown.length > 0) sheet.launch(sheet.shown[0])
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: search.text.length === 0
+                    visible: Theme.hintShown(search)
                     role: "body"
                     muted: true
                     text: qsTr("Search apps")
