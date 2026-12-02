@@ -520,18 +520,20 @@ pub const MIN_POOLED_FRAMES: usize = 4;
 /// new frame never goes into one it holds: a slot is busy from when it's
 /// handed out until whoever holds it says it's done.
 pub struct FramePool<T> {
-    slots: Vec<(T, Arc<AtomicBool>)>,
+    /// Each slot, whether it's busy, and which hand-out it last went in.
+    slots: Vec<(T, Arc<AtomicBool>, Option<u64>)>,
     min: usize,
     max: usize,
-    next: usize,
+    /// Hand-outs so far.
+    handed_out: u64,
 }
 
 impl<T> FramePool<T> {
-    /// A pool that takes turns between at least `min` slots, made as they're
-    /// first needed, and at most `max`.
+    /// A pool in which a slot goes out again only after at least `min - 1`
+    /// others did, while there's room for more (`max`).
     pub fn new(min: usize, max: usize) -> Self {
         let max = max.max(1);
-        Self { slots: Vec::new(), min: min.clamp(1, max), max, next: 0 }
+        Self { slots: Vec::new(), min: min.clamp(1, max), max, handed_out: 0 }
     }
 
     #[cfg(test)]
@@ -541,40 +543,42 @@ impl<T> FramePool<T> {
 
     /// Adds a slot without handing it out.
     pub fn push(&mut self, item: T) {
-        self.slots.push((item, Arc::new(AtomicBool::new(false))));
+        self.slots.push((item, Arc::new(AtomicBool::new(false)), None));
     }
 
     pub fn get(&self, index: usize) -> Option<&T> {
-        self.slots.get(index).map(|(item, _)| item)
+        self.slots.get(index).map(|(item, ..)| item)
     }
 
-    /// Hands out a free slot, taking turns, or a new one from `make` while
-    /// there are fewer than `min`, or all are busy and there's room. None
-    /// while all `max` are busy.
+    /// Hands out the free slot that went out longest ago (one never used
+    /// first), or a new one from `make` when that one went out in the last
+    /// `min - 1` hand-outs, or none is free, and there's room. None while
+    /// all `max` are busy.
     pub fn acquire<E>(
         &mut self,
         make: impl FnOnce() -> Result<T, E>,
     ) -> Result<Option<(usize, Arc<AtomicBool>)>, E> {
-        let count = self.slots.len();
-        let free = (count >= self.min)
-            .then(|| {
-                (0..count)
-                    .map(|offset| (self.next + offset) % count)
-                    .find(|&index| !self.slots[index].1.load(Ordering::Acquire))
-            })
-            .flatten();
-        let index = match free {
-            Some(index) => index,
-            None if count < self.max => {
+        let oldest = self
+            .slots
+            .iter()
+            .enumerate()
+            .filter(|(_, (_, busy, _))| !busy.load(Ordering::Acquire))
+            .min_by_key(|(index, (_, _, last))| (*last, *index))
+            .map(|(index, (_, _, last))| (index, *last));
+        let rested = |last: Option<u64>| last.is_none_or(|last| self.handed_out - last >= self.min as u64);
+        let index = match oldest {
+            Some((index, last)) if rested(last) || self.slots.len() >= self.max => index,
+            _ if self.slots.len() < self.max => {
                 self.push(make()?);
-                count
+                self.slots.len() - 1
             }
-            None => return Ok(None),
+            _ => return Ok(None),
         };
-        let busy = Arc::clone(&self.slots[index].1);
-        busy.store(true, Ordering::Release);
-        self.next = (index + 1) % self.slots.len();
-        Ok(Some((index, busy)))
+        let slot = &mut self.slots[index];
+        slot.1.store(true, Ordering::Release);
+        slot.2 = Some(self.handed_out);
+        self.handed_out += 1;
+        Ok(Some((index, Arc::clone(&slot.1))))
     }
 }
 
@@ -1158,6 +1162,24 @@ mod tests {
             .collect();
         assert_eq!(order, [0, 1, 2, 3, 0, 1, 2, 3, 0, 1]);
         assert_eq!(made.get(), 4);
+    }
+
+    #[test]
+    fn a_slot_held_past_its_turn_doesnt_shorten_the_turns() {
+        let mut pool = FramePool::new(4, 8);
+        let mut busy = Vec::new();
+        for _ in 0..4 {
+            busy.push(pool.acquire(|| Ok::<_, ()>(0)).unwrap().unwrap());
+        }
+        // The encoder still reads the first when its turn comes; the others
+        // were let go at once.
+        for (_, flag) in &busy[1..] {
+            flag.store(false, Ordering::Release);
+        }
+        let (index, _) = pool.acquire(|| Ok::<_, ()>(0)).unwrap().unwrap();
+        assert_eq!(index, 4, "the second went out only 3 frames ago: a new one is made");
+        let (index, _) = pool.acquire(|| Ok::<_, ()>(0)).unwrap().unwrap();
+        assert_eq!(index, 1, "and then the turns go on");
     }
 
     #[test]
