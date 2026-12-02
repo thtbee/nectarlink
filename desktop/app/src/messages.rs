@@ -2813,7 +2813,7 @@ mod tests {
                 threads: vec![sms_thread("1", "Bob", "+1555", "sms", 100)],
                 chat_threads: vec![chat],
                 thread: Some("chat:org.telegram.messenger:alice".into()),
-                app_filter: "org.telegram.messenger".into(),
+                app_filter: String::new(),
                 status: Status::Ready,
                 ..State::default()
             };
@@ -2823,6 +2823,7 @@ mod tests {
         assert_eq!(shown.threads.as_array().unwrap().len(), 2);
         assert!(shown.has_chat_threads);
 
+        state(|s| s.app_filter = "org.telegram.messenger".into());
         set_show_chat_apps(false);
         let sms_only = view();
         let ids: Vec<&str> =
