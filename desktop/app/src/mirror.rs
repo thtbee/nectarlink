@@ -1826,7 +1826,9 @@ pub fn load_apps(device: DeviceId) {
     let shown = state(|s| match s.apps.get(&device) {
         Some(Apps::Ready(_)) => true,
         _ => match saved_apps(&data_dir, &device) {
-            Some(saved) => {
+            Some(mut saved) => {
+                // Saved by a version that kept the phone's order.
+                sort_apps(&mut saved);
                 s.apps.insert(device, Apps::Ready(saved));
                 true
             }
@@ -1843,7 +1845,7 @@ pub fn load_apps(device: DeviceId) {
         let loaded = match node.mirror_apps(device).await {
             Ok(apps) => {
                 let apps = tokio::task::spawn_blocking(move || {
-                    let apps: Vec<App> = apps
+                    let mut apps: Vec<App> = apps
                         .into_iter()
                         .map(|a| {
                             let user_id = a.user_id.filter(|&u| u > 0);
@@ -1858,6 +1860,7 @@ pub fn load_apps(device: DeviceId) {
                             }
                         })
                         .collect();
+                    sort_apps(&mut apps);
                     save_apps(&data_dir, &device, &apps);
                     apps
                 })
@@ -1884,6 +1887,15 @@ pub fn load_apps(device: DeviceId) {
         state(|s| s.apps.insert(device, loaded));
         core_host::host().hub.changed(Changes::MIRROR);
     });
+}
+
+/// Puts a phone's apps in name order, Chinese names by their pinyin among
+/// the others (微信 under W), the way the phone's launcher lists them; the
+/// phone itself sends them in code point order, which leaves Chinese names
+/// in no order a reader can follow (#857). An app and its clone keep the
+/// main profile first.
+fn sort_apps(apps: &mut [App]) {
+    apps.sort_by_cached_key(|a| (crate::search::sort_key(&a.label), a.user_id.unwrap_or(0)));
 }
 
 fn saved_apps_path(data_dir: &Path, device: &DeviceId) -> PathBuf {
@@ -3410,6 +3422,7 @@ Error type 3
     use super::{
         App, GamepadState, LEFT_THUMB_DEADZONE, RIGHT_THUMB_DEADZONE, TRIGGER_THRESHOLD, dropped_paths,
         merge_recent_apps, normalize_gamepad_state, save_apps, saved_apps, saved_apps_path, saved_label,
+        sort_apps,
     };
 
     #[test]
@@ -3489,6 +3502,43 @@ Error type 3
 
         let urls = QStringList::from(&urls);
         assert_eq!(dropped_paths(&urls), [first, second]);
+    }
+
+    #[test]
+    fn a_phones_apps_sort_by_name_with_chinese_names_by_pinyin() {
+        let app = |label: &str, user_id: Option<u32>| App {
+            pkg: format!("org.example.{}", label.len()),
+            label: label.into(),
+            icon: None,
+            user_id,
+            profile_kind: None,
+        };
+        // In the phone's code point order.
+        let mut apps = vec![
+            app("2048", None),
+            app("Alipay", None),
+            app("Chrome", None),
+            app("微信", Some(999)),
+            app("微信", None),
+            app("抖音", None),
+            app("支付宝", None),
+            app("百度", None),
+        ];
+        sort_apps(&mut apps);
+        let order: Vec<(&str, Option<u32>)> = apps.iter().map(|a| (a.label.as_str(), a.user_id)).collect();
+        assert_eq!(
+            order,
+            [
+                ("2048", None),
+                ("Alipay", None),
+                ("百度", None),
+                ("Chrome", None),
+                ("抖音", None),
+                ("微信", None),
+                ("微信", Some(999)),
+                ("支付宝", None),
+            ]
+        );
     }
 
     #[test]
