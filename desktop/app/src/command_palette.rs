@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use crate::{
     bridge::app::{describe, show_message},
     core_host,
+    search::{PinyinMatch, pinyin_finds},
     settings::Settings,
     state::Changes,
 };
@@ -1351,11 +1352,27 @@ fn score_candidate(c: &PaletteCandidate, query: &str) -> Option<i64> {
         if let Some(s) = token_score(&cat_lower, tok, 180) {
             best_tok = Some(best_tok.map_or(s, |b| b.max(s)));
         }
+        // Chinese names in a title (a contact, a conversation, an app, or any
+        // command in a Chinese UI) also match their pinyin: `wx` finds
+        // "Mirror 微信" (search.rs). Scored like a word in the title that
+        // starts with it, a little more when it spells through to the end.
+        if best_tok.is_none_or(|b| b < PINYIN_TOKEN_SCORE + 20) {
+            let pinyin = match pinyin_finds(tok, &c.title) {
+                Some(PinyinMatch::ToTheEnd) => Some(PINYIN_TOKEN_SCORE + 20),
+                Some(PinyinMatch::Part) => Some(PINYIN_TOKEN_SCORE),
+                None => None,
+            };
+            best_tok = best_tok.max(pinyin);
+        }
         total += best_tok?;
     }
 
     Some(total)
 }
+
+/// A query word that's the pinyin of a name in the title: about what a
+/// title word starting with it scores (`token_score` at weight 500).
+const PINYIN_TOKEN_SCORE: i64 = 600;
 
 fn token_score(haystack: &str, needle: &str, weight: i64) -> Option<i64> {
     if haystack == needle {
@@ -1583,6 +1600,39 @@ mod tests {
         assert_eq!(top("take photo"), "Take photo with phone");
         assert_eq!(top("scan doc"), "Scan document with phone");
         assert_eq!(top("wake pc"), "Wake PC");
+    }
+
+    #[test]
+    fn chinese_names_are_found_by_pinyin() {
+        let mut candidates = sample_candidates();
+        let chinese = [
+            ("mirror_app:dev:com.tencent.mm\t微信", "Mirror 微信", "Mirror Apps", 57),
+            ("mirror_app:dev:cmb.pb\t招商银行", "Mirror 招商银行", "Mirror Apps", 48),
+            ("call_contact:dev:+8613800000000", "Call 王小明", "Calls", 58),
+        ];
+        for (id, title, category, boost) in chinese {
+            candidates.push(PaletteCandidate {
+                id: id.into(),
+                title: title.into(),
+                subtitle: "Pixel 9".into(),
+                category: category.into(),
+                icon: "mirror".into(),
+                badge: "Pixel 9".into(),
+                shortcut: String::new(),
+                keywords: format!("mirror app open launch window {title}"),
+                base_boost: boost,
+            });
+        }
+
+        let top = |q: &str| filter_and_rank(&candidates, q).first().unwrap().title.clone();
+        assert_eq!(top("wx"), "Mirror 微信");
+        assert_eq!(top("weixin"), "Mirror 微信");
+        assert_eq!(top("mirror wx"), "Mirror 微信");
+        assert_eq!(top("zsyh"), "Mirror 招商银行");
+        assert_eq!(top("wxm"), "Call 王小明");
+        // English queries still find English commands first.
+        assert_eq!(top("wake pc"), "Wake PC");
+        assert_eq!(top("mirror whatsapp"), "Mirror WhatsApp");
     }
 
     #[test]

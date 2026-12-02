@@ -63,13 +63,16 @@ Item {
         messageModel.sync(messageRows)
         messageList.positionViewAtBeginning()
     }
-    // Conversations matching the search box.
-    readonly property string query: search.text.trim().toLocaleLowerCase()
+    // Conversations matching the search box. Names (the title and the last
+    // sender) also match their pinyin (search.rs); the rest only as typed.
+    readonly property string query: search.text.trim()
     readonly property var shownThreads: query.length === 0 ? threads
-        : threads.filter(t => (t.title + " " + t.addresses + " " + (t.appName || "") + " " + (t.lastSender || "") + " " + t.snippet).toLocaleLowerCase().indexOf(query) >= 0)
+        : threads.filter(t => AppController.textMatches(query,
+            t.title + " " + t.addresses + " " + (t.appName || "") + " " + (t.lastSender || "") + " " + t.snippet,
+            t.title + " " + (t.lastSender || "")))
 
     // Contacts matching the "To" field when starting a new message.
-    readonly property string recipientQuery: toField.text.trim().toLocaleLowerCase()
+    readonly property string recipientQuery: toField.text.trim()
     readonly property var recipientMatches: {
         if (!composing || recipientQuery.length === 0) return []
         const out = []
@@ -87,7 +90,7 @@ Item {
                 const digitsMatch = queryDigits.length >= 3
                     && (numDigits.indexOf(queryDigits) >= 0
                         || (queryDigits.charAt(0) === "0" && numDigits.indexOf(queryDigits.slice(1)) >= 0))
-                if (digitsMatch || (c.name + " " + num + " " + label).toLocaleLowerCase().indexOf(recipientQuery) >= 0) {
+                if (digitsMatch || AppController.textMatches(recipientQuery, c.name + " " + num + " " + label, c.name)) {
                     out.push({
                         name: c.name,
                         number: num,
@@ -653,6 +656,7 @@ Item {
             }
             TextInput {
                 id: search
+                objectName: "threadSearch"
                 anchors.left: searchIcon.right
                 anchors.leftMargin: 8
                 anchors.right: clearSearch.left

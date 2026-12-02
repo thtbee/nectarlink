@@ -76,6 +76,7 @@ mod recordings;
 mod remote;
 mod report_requests;
 mod ring_sound;
+mod search;
 mod send_to;
 mod settings;
 mod setup;

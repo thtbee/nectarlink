@@ -38,6 +38,14 @@ QtObject {
     signal activateRequested()
     signal mediaFlyoutHoverLeft()
     function workArea() { return null }
+    // The app also matches Chinese names by pinyin (search.rs); here, only as typed.
+    property var lastTextMatch: null
+    function textMatches(query, plain, names) {
+        lastTextMatch = { query: query, plain: plain, names: names }
+        const q = query.trim().toLocaleLowerCase()
+        return q.length === 0 || plain.toLocaleLowerCase().indexOf(q) >= 0
+            || names.toLocaleLowerCase().indexOf(q) >= 0
+    }
     function startContinuityCamera(kind) {}
     function cancelContinuityCamera() {}
     function triggerHighlight(target) { highlightTarget = target }

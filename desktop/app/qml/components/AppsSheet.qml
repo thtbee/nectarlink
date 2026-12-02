@@ -30,9 +30,10 @@ Sheet {
             return []
         try { return JSON.parse(Mirror.recentApps) } catch (e) { return [] }
     }
-    readonly property string query: search.text.trim().toLocaleLowerCase()
+    // Chinese names also match their pinyin (search.rs).
+    readonly property string query: search.text.trim()
     readonly property var shown: query.length === 0 ? apps
-        : apps.filter(a => a.label.toLocaleLowerCase().indexOf(query) >= 0 || a.pkg.indexOf(query) >= 0)
+        : apps.filter(a => AppController.textMatches(query, a.pkg, a.label))
     readonly property string loadState: Mirror.appsDevice === deviceId ? Mirror.appsState : ""
 
     function launch(app) {
