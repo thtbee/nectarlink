@@ -96,11 +96,19 @@ change things that need a step from you, and its notes say so.
   from the last 2 minutes into the field you're in, without the clipboard. Thanks to
   [@aihehye](https://github.com/aihehye) for the idea
   ([Discussion #744](https://github.com/thtbee/nectarlink/discussions/744)).
-- **Quit NectarLink on the phone.** **Quit** in the app's **More options** menu stops NectarLink
-  until you open it again, from its icon or by sharing something to it, so your PCs stop getting
-  its calls, messages and notifications. Thanks to [@w-rakeeb](https://github.com/w-rakeeb)
+- **Quit NectarLink, on the phone and on the PC.** On the phone, **Quit** in the app's
+  **More options** menu stops NectarLink until you open it again, from its icon or by sharing
+  something to it, so your PCs stop getting its calls, messages and notifications. On the PC,
+  quit from the foot of the Settings sidebar, the tray, a right-click on Nectar Island, the
+  Command Palette, or Ctrl+Q (Cmd+Q on a Mac). It only asks first when quitting would stop
+  something, like a file still sending, a call, screen sharing or the phone's webcam, and says
+  what. Thanks to [@w-rakeeb](https://github.com/w-rakeeb)
   ([#815](https://github.com/thtbee/nectarlink/pull/815),
   [#814](https://github.com/thtbee/nectarlink/issues/814)).
+- **Choose what closing the window does.** **When closing the window** in Settings › General keeps
+  NectarLink in the tray or quits it, and takes the place of the Stay in system tray switch with
+  the same setting. On a new install, the first close after pairing a phone asks which you want
+  ([#814](https://github.com/thtbee/nectarlink/issues/814)).
 
 ### Fixed
 
@@ -270,6 +278,11 @@ change things that need a step from you, and its notes say so.
   readable.** An unfolded foldable or a landscape tablet drew a picture so wide that it squeezed
   the name and details beside it. Thanks to [@jed84](https://github.com/jed84)
   ([#917](https://github.com/thtbee/nectarlink/issues/917)).
+- **Closing the window on a Linux desktop without a tray quits NectarLink.** On desktops that show
+  notifications but have no tray, closing the window used to leave NectarLink running with no
+  icon to bring it back ([#814](https://github.com/thtbee/nectarlink/issues/814)).
+- **Cmd+Q on a Mac quits the way the menu bar's Quit does,** asking first when something would
+  stop ([#814](https://github.com/thtbee/nectarlink/issues/814)).
 
 ## 0.1.6 (2026-12-02)
 
