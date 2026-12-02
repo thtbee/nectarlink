@@ -9344,6 +9344,11 @@ Nó cần gì
         <source>Play %1</source>
         <translation>Phát %1</translation>
     </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Drag it, or press Ctrl and an arrow key, to move it.</source>
+        <translation>Kéo, hoặc nhấn Ctrl và một phím mũi tên, để di chuyển.</translation>
+    </message>
 </context>
 <context>
     <name>Obs</name>
@@ -14257,6 +14262,31 @@ Nó cần gì
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Now playing on Home and in the tray flyout uses the app&apos;s colors instead of the artwork&apos;s.</source>
         <translation>Đang phát trên Trang chủ và trong bảng khay dùng màu của ứng dụng thay vì màu ảnh bìa.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Player order</source>
+        <translation>Thứ tự trình phát</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>The order of this PC&apos;s player buttons in Now playing. With Custom, drag a button there to move it.</source>
+        <translation>Thứ tự các nút trình phát của PC này trong Đang phát. Với Tùy chỉnh, kéo một nút ở đó để di chuyển nó.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Automatic</source>
+        <translation>Tự động</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>A to Z</source>
+        <translation>A đến Z</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Custom</source>
+        <translation>Tùy chỉnh</translation>
     </message>
 </context>
 <context>

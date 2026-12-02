@@ -9379,6 +9379,11 @@ What it needs
         <source>Play %1</source>
         <translation>播放 %1</translation>
     </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Drag it, or press Ctrl and an arrow key, to move it.</source>
+        <translation>拖动，或按 Ctrl 和方向键来移动。</translation>
+    </message>
 </context>
 <context>
     <name>Obs</name>
@@ -14304,6 +14309,31 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Now playing on Home and in the tray flyout uses the app&apos;s colors instead of the artwork&apos;s.</source>
         <translation>首页和托盘弹窗中的正在播放使用应用的颜色，而不是封面的颜色。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Player order</source>
+        <translation>播放器顺序</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>The order of this PC&apos;s player buttons in Now playing. With Custom, drag a button there to move it.</source>
+        <translation>本机播放器按钮在正在播放中的顺序。选择自定义后，在那里拖动按钮即可移动。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Automatic</source>
+        <translation>自动</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>A to Z</source>
+        <translation>按字母顺序</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Custom</source>
+        <translation>自定义</translation>
     </message>
 </context>
 <context>

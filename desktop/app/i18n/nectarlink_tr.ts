@@ -9375,6 +9375,11 @@ Neler gerekir
         <source>Play %1</source>
         <translation>Oynat: %1</translation>
     </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Drag it, or press Ctrl and an arrow key, to move it.</source>
+        <translation>Taşımak için sürükleyin veya Ctrl ile bir ok tuşuna basın.</translation>
+    </message>
 </context>
 <context>
     <name>Obs</name>
@@ -14300,6 +14305,31 @@ Neler gerekir
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Now playing on Home and in the tray flyout uses the app&apos;s colors instead of the artwork&apos;s.</source>
         <translation>Ana sayfadaki ve tepsi panelindeki Şimdi çalıyor, kapak resminin değil uygulamanın renklerini kullanır.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Player order</source>
+        <translation>Oynatıcı sırası</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>The order of this PC&apos;s player buttons in Now playing. With Custom, drag a button there to move it.</source>
+        <translation>Bu bilgisayarın oynatıcı düğmelerinin Şimdi çalıyor&apos;daki sırası. Özel seçiliyken bir düğmeyi orada sürükleyerek taşıyın.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Automatic</source>
+        <translation>Otomatik</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>A to Z</source>
+        <translation>A&apos;dan Z&apos;ye</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Custom</source>
+        <translation>Özel</translation>
     </message>
 </context>
 <context>

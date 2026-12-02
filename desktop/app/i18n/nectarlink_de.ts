@@ -9392,6 +9392,11 @@ Voraussetzungen
         <source>Play %1</source>
         <translation>%1 abspielen</translation>
     </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Drag it, or press Ctrl and an arrow key, to move it.</source>
+        <translation>Zum Verschieben ziehen oder Strg und eine Pfeiltaste drücken.</translation>
+    </message>
 </context>
 <context>
     <name>Obs</name>
@@ -14317,6 +14322,31 @@ Voraussetzungen
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Now playing on Home and in the tray flyout uses the app&apos;s colors instead of the artwork&apos;s.</source>
         <translation>Aktuelle Wiedergabe auf Start und im Infobereich nutzt die Farben der App statt der des Covers.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Player order</source>
+        <translation>Player-Reihenfolge</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>The order of this PC&apos;s player buttons in Now playing. With Custom, drag a button there to move it.</source>
+        <translation>Die Reihenfolge der Player-Schaltflächen dieses PCs in Aktuelle Wiedergabe. Mit Eigene ziehst du eine Schaltfläche dort an ihren Platz.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>A to Z</source>
+        <translation>A bis Z</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Custom</source>
+        <translation>Eigene</translation>
     </message>
 </context>
 <context>

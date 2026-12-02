@@ -94,6 +94,10 @@ pub mod qobject {
         #[qproperty(QString, media_view, cxx_name = "mediaView")]
         /// Plain Now playing: the app's colours, no artwork glow (#909).
         #[qproperty(bool, media_solid_colour, cxx_name = "mediaSolidColour")]
+        /// The order of this PC's player buttons: "auto", "alphabetical" or "custom" (#910).
+        #[qproperty(QString, media_player_order, cxx_name = "mediaPlayerOrder")]
+        /// The custom order, as a JSON array of player IDs (#910).
+        #[qproperty(QString, media_player_custom_order, cxx_name = "mediaPlayerCustomOrder")]
         /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
         #[qproperty(bool, sync_dnd)]
         /// In mirroring and app windows, Enter sends and Ctrl+Enter makes a new line.
@@ -518,6 +522,8 @@ pub struct PreferencesRust {
     media_time: QString,
     media_view: QString,
     media_solid_colour: bool,
+    media_player_order: QString,
+    media_player_custom_order: QString,
     sync_dnd: bool,
     enter_sends: bool,
     right_click_long_press: bool,
@@ -664,6 +670,10 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_media_time(QString::from(&settings.media_time));
         self.as_mut().set_media_view(QString::from(&settings.media_view));
         self.as_mut().set_media_solid_colour(settings.media_solid_colour);
+        self.as_mut().set_media_player_order(QString::from(&settings.media_player_order));
+        let custom_order =
+            serde_json::to_string(&settings.media_player_custom_order).unwrap_or_else(|_| "[]".into());
+        self.as_mut().set_media_player_custom_order(QString::from(&custom_order));
         crate::pc_mirror::set_mute_while_watched(settings.mute_while_watched);
         crate::calls::set_pause_media_on_call(settings.pause_media_on_call);
         self.as_mut().set_sync_dnd(settings.sync_dnd);
@@ -795,6 +805,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_media_time_changed(|p| p.save()).release();
         self.as_mut().on_media_view_changed(|p| p.save()).release();
         self.as_mut().on_media_solid_colour_changed(|p| p.save()).release();
+        self.as_mut().on_media_player_order_changed(|p| p.save()).release();
+        self.as_mut().on_media_player_custom_order_changed(|p| p.save()).release();
         self.as_mut().on_close_to_tray_changed(|p| p.save()).release();
         self.as_mut()
             .on_tray_one_colour_changed(|p| {
@@ -1771,6 +1783,12 @@ impl qobject::Preferences {
             media_time: String::from(&p.media_time),
             media_view: crate::settings::normalize_media_view(&String::from(&p.media_view)),
             media_solid_colour: p.media_solid_colour,
+            media_player_order: crate::settings::normalize_media_player_order(&String::from(
+                &p.media_player_order,
+            )),
+            media_player_custom_order: crate::settings::normalize_player_ids(
+                serde_json::from_str(&String::from(&p.media_player_custom_order)).unwrap_or_default(),
+            ),
             sync_dnd: p.sync_dnd,
             enter_sends: p.enter_sends,
             right_click_long_press: p.right_click_long_press,

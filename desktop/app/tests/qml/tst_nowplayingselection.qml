@@ -48,6 +48,57 @@ Item {
             sel.pickedPhone = ""
             sel.preferredMediaSource = ""
             sel.phoneDevice = "phone"
+            Preferences.mediaPlayerOrder = "auto"
+            Preferences.mediaPlayerCustomOrder = "[]"
+        }
+
+        // The order of this PC's player buttons (#910).
+        function players(names) {
+            return names.map(n => ({ id: n.toLowerCase() + ".exe", app: n, playing: false }))
+        }
+
+        function test_automatic_keeps_the_systems_order() {
+            const list = players(["spotifast", "AIMP", "VLC"])
+            compare(sel.ordered(list, "auto", []).map(p => p.app), ["spotifast", "AIMP", "VLC"])
+        }
+
+        function test_a_to_z_ignores_case() {
+            const list = players(["spotifast", "AIMP", "vlc", "Brave"])
+            compare(sel.ordered(list, "alphabetical", []).map(p => p.app), ["AIMP", "Brave", "spotifast", "vlc"])
+        }
+
+        function test_custom_puts_the_arranged_first_and_the_rest_after() {
+            const list = players(["spotifast", "AIMP", "VLC", "Brave"])
+            compare(sel.ordered(list, "custom", ["vlc.exe", "aimp.exe"]).map(p => p.app), ["VLC", "AIMP", "spotifast", "Brave"])
+            compare(sel.ordered(list, "custom", []).map(p => p.app), ["spotifast", "AIMP", "VLC", "Brave"], "nothing arranged yet")
+        }
+
+        function test_the_buttons_follow_the_chosen_order() {
+            root.add("local", "spotifast.exe", "spotifast", true)
+            root.add("local", "aimp.exe", "AIMP", false)
+            compare(sel.pcPlayers.map(p => p.app), ["spotifast", "AIMP"])
+            Preferences.mediaPlayerOrder = "alphabetical"
+            compare(sel.pcPlayers.map(p => p.app), ["AIMP", "spotifast"])
+        }
+
+        function test_moving_a_player_remembers_the_closed_ones_after() {
+            Preferences.mediaPlayerOrder = "custom"
+            Preferences.mediaPlayerCustomOrder = JSON.stringify(["brave.exe", "aimp.exe"])
+            root.add("local", "spotifast.exe", "spotifast", false)
+            root.add("local", "aimp.exe", "AIMP", false)
+            root.add("local", "vlc.exe", "VLC", false)
+            compare(sel.pcPlayers.map(p => p.app), ["AIMP", "spotifast", "VLC"])
+            sel.moveLocalPlayer("vlc.exe", 0)
+            compare(JSON.parse(Preferences.mediaPlayerCustomOrder), ["vlc.exe", "aimp.exe", "spotifast.exe", "brave.exe"])
+            compare(sel.pcPlayers.map(p => p.app), ["VLC", "AIMP", "spotifast"])
+        }
+
+        function test_arranging_never_moves_the_pick() {
+            root.add("local", "spotifast.exe", "spotifast", true)
+            root.add("local", "aimp.exe", "AIMP", true)
+            sel.pick("local", "aimp.exe")
+            Preferences.mediaPlayerOrder = "alphabetical"
+            compare(sel.pickedLocalPlayer, "aimp.exe")
         }
 
         function test_every_player_is_listed_phones_first() {

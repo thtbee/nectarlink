@@ -9337,6 +9337,11 @@ What it needs
         <source>Play %1</source>
         <translation>Відтворити %1</translation>
     </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Drag it, or press Ctrl and an arrow key, to move it.</source>
+        <translation>Перетягніть або натисніть Ctrl і стрілку, щоб перемістити.</translation>
+    </message>
 </context>
 <context>
     <name>Obs</name>
@@ -14219,6 +14224,31 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Now playing on Home and in the tray flyout uses the app&apos;s colors instead of the artwork&apos;s.</source>
         <translation>«Зараз грає» на головній і у спливному вікні в треї використовує кольори застосунку, а не обкладинки.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Player order</source>
+        <translation>Порядок плеєрів</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>The order of this PC&apos;s player buttons in Now playing. With Custom, drag a button there to move it.</source>
+        <translation>Порядок кнопок плеєрів цього ПК у «Зараз грає». У режимі «Власний» перетягніть кнопку там, щоб перемістити її.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Automatic</source>
+        <translation>Автоматично</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>A to Z</source>
+        <translation>Від А до Я</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Custom</source>
+        <translation>Власний</translation>
     </message>
 </context>
 <context>

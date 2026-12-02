@@ -31,6 +31,7 @@ Item {
 
     SignalSpy { id: picked; target: card; signalName: "playerSelected" }
     SignalSpy { id: listPicked; target: card; signalName: "listPlayerPicked" }
+    SignalSpy { id: moved; target: card; signalName: "playerMoved" }
 
     function player(device, id, app, playing, extra) {
         const p = { id: id, app: app, playing: playing, device: device, deviceName: "", title: "", artist: "",
@@ -76,8 +77,11 @@ Item {
         function init() {
             picked.clear()
             listPicked.clear()
+            moved.clear()
             Preferences.mediaView = "player"
             Preferences.mediaSolidColour = false
+            Preferences.mediaPlayerOrder = "auto"
+            card.chipFocusAfterMove = ""
             Preferences.seed = ""
             Preferences.theme = "bloom"
             card.art = ""
@@ -183,6 +187,52 @@ Item {
             card.deviceId = "phone-1"
             waitForRendering(card)
             verify(!openBtn.visible, "phone media does not offer opening a local PC app")
+        }
+
+        // Player order (#910): in a custom order the buttons can be moved.
+        function threeChips() {
+            card.pcPlayers = [{ id: "spotify", app: "Spotify", playing: false }, { id: "aimp", app: "AIMP", playing: true },
+                { id: "vlc", app: "VLC", playing: false }]
+            waitForRendering(card)
+            return root.chips().filter(c => c.visible)
+        }
+
+        function test_buttons_stay_put_unless_the_order_is_custom() {
+            const chips = threeChips()
+            chips[0].forceActiveFocus()
+            keyClick(Qt.Key_Right, Qt.ControlModifier)
+            compare(moved.count, 0)
+            mouseDrag(chips[0], 10, 12, 200, 0)
+            compare(moved.count, 0, "no drag in automatic order")
+            compare(chips[0].Accessible.description, "")
+        }
+
+        function test_ctrl_and_an_arrow_move_a_button() {
+            Preferences.mediaPlayerOrder = "custom"
+            const chips = threeChips()
+            verify(chips[1].Accessible.description.length > 0, "says how to move it")
+            chips[1].forceActiveFocus()
+            keyClick(Qt.Key_Right, Qt.ControlModifier)
+            compare(moved.count, 1)
+            compare(moved.signalArguments[0][0], "aimp")
+            compare(moved.signalArguments[0][1], 2)
+            keyClick(Qt.Key_Left, Qt.ControlModifier)
+            compare(moved.signalArguments[1][1], 0)
+            chips[0].forceActiveFocus()
+            keyClick(Qt.Key_Left, Qt.ControlModifier)
+            compare(moved.count, 2, "the first can't go further left")
+        }
+
+        function test_dragging_a_button_moves_it() {
+            Preferences.mediaPlayerOrder = "custom"
+            const chips = threeChips()
+            const last = chips[2]
+            // From the first button to past the last one.
+            mouseDrag(chips[0], 10, 12, last.x + last.width - chips[0].x + 10, 0)
+            compare(moved.count, 1)
+            compare(moved.signalArguments[0][0], "spotify")
+            compare(moved.signalArguments[0][1], 2)
+            compare(picked.count, 0, "a drag doesn't pick")
         }
 
         // Plain Now playing (#909): no artwork glow, the app's colours.

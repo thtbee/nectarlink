@@ -219,6 +219,7 @@ Window {
                         allPlayers: mediaSel.allPlayers
                         listMaxRows: 3
                         onListPlayerPicked: (device, id) => mediaSel.pick(device, id)
+                        onPlayerMoved: (id, to) => mediaSel.moveLocalPlayer(id, to)
                         onSourceAppOpened: flyoutWin.dismiss(false)
                     }
                 }

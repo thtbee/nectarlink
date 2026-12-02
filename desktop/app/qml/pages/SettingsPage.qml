@@ -1381,6 +1381,26 @@ Item {
 
                         Divider { width: parent.width }
 
+                        // The order of this PC's player buttons in Now playing (#910).
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.listBullets
+                            title: qsTr("Player order")
+                            newKey: "media-player-order"
+                            description: qsTr("The order of this PC's player buttons in Now playing. With Custom, drag a button there to move it.")
+                            Segmented {
+                                options: [
+                                    { value: "auto", label: qsTr("Automatic") },
+                                    { value: "alphabetical", label: qsTr("A to Z") },
+                                    { value: "custom", label: qsTr("Custom") }
+                                ]
+                                value: ["alphabetical", "custom"].indexOf(Preferences.mediaPlayerOrder) >= 0 ? Preferences.mediaPlayerOrder : "auto"
+                                onPicked: (v) => Preferences.mediaPlayerOrder = v
+                            }
+                        }
+
+                        Divider { width: parent.width }
+
                         // Row 1: Start with Windows | Stay in system tray
                         Item {
                             id: startupPairRow

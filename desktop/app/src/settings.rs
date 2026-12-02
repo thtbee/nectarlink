@@ -322,6 +322,34 @@ fn default_webcam_camera() -> String {
     "back".to_owned()
 }
 
+/// The player buttons' order: "alphabetical", "custom", or "auto" for anything else.
+pub fn normalize_media_player_order(order: &str) -> String {
+    match order {
+        "alphabetical" | "custom" => order,
+        _ => "auto",
+    }
+    .to_owned()
+}
+
+/// Players remembered in a custom order at most.
+pub const MAX_ORDERED_PLAYERS: usize = 32;
+
+/// A custom player order, tidied: no blank or overlong IDs, each once, at
+/// most [`MAX_ORDERED_PLAYERS`].
+pub fn normalize_player_ids(ids: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for id in ids {
+        if id.trim().is_empty() || id.len() > 512 || out.contains(&id) {
+            continue;
+        }
+        out.push(id);
+        if out.len() == MAX_ORDERED_PLAYERS {
+            break;
+        }
+    }
+    out
+}
+
 /// Now playing's view: "list", or "player" for anything else.
 pub fn normalize_media_view(view: &str) -> String {
     if view == "list" { "list" } else { "player" }.to_owned()
@@ -934,6 +962,13 @@ pub struct Settings {
     /// Plain Now playing (#909): no artwork glow behind the card; it keeps
     /// the app's own colours.
     pub media_solid_colour: bool,
+    /// The order of this PC's player buttons in Now playing (#910): "auto"
+    /// (as the system lists the sessions), "alphabetical" or "custom".
+    pub media_player_order: String,
+    /// The custom order: player IDs, the first first. Players not in it go
+    /// after these.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub media_player_custom_order: Vec<String>,
     /// Play on phone: mute this PC's speakers while a phone watches its
     /// playback (the phone still gets the sound).
     pub mute_while_watched: bool,
@@ -1319,6 +1354,8 @@ impl Default for Settings {
             media_time: "remaining".into(),
             media_view: "player".into(),
             media_solid_colour: false,
+            media_player_order: "auto".into(),
+            media_player_custom_order: Vec::new(),
             sync_dnd: false,
             enter_sends: false,
             right_click_long_press: false,
@@ -1437,6 +1474,9 @@ impl Settings {
         self.tray_hover = normalize_tray_hover(&self.tray_hover);
         self.webcam_camera = normalize_webcam_camera(&self.webcam_camera);
         self.media_view = normalize_media_view(&self.media_view);
+        self.media_player_order = normalize_media_player_order(&self.media_player_order);
+        self.media_player_custom_order =
+            normalize_player_ids(std::mem::take(&mut self.media_player_custom_order));
         self.walkthrough_step = self.walkthrough_step.min(6);
         self.window_screen = self.window_screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
         self.window_width = self.window_width.clamp(MIN_WINDOW_WIDTH, MAX_WINDOW_WIDTH);
@@ -1752,6 +1792,8 @@ mod tests {
             media_time: "both".into(),
             media_view: "list".into(),
             media_solid_colour: true,
+            media_player_order: "custom".into(),
+            media_player_custom_order: vec!["Spotify.exe".into(), "AIMP".into()],
             sync_dnd: true,
             enter_sends: true,
             right_click_long_press: true,
@@ -1919,6 +1961,40 @@ mod tests {
         assert!(
             fs::read_to_string(dir.path().join(FILE_NAME)).unwrap().contains("\"mediaSolidColour\": true")
         );
+    }
+
+    #[test]
+    fn media_player_order_defaults_to_automatic_and_is_tidied() {
+        let dir = tempfile::tempdir().unwrap();
+        let def = Settings::default();
+        assert_eq!(def.media_player_order, "auto");
+        assert!(def.media_player_custom_order.is_empty());
+        assert!(
+            !serde_json::to_string(&def).unwrap().contains("mediaPlayerCustomOrder"),
+            "an empty order isn't written"
+        );
+
+        fs::write(
+            dir.path().join(FILE_NAME),
+            r#"{ "mediaPlayerOrder": "random", "mediaPlayerCustomOrder": ["aimp", "", "  ", "spotify", "aimp"] }"#,
+        )
+        .unwrap();
+        let loaded = Settings::load(dir.path());
+        assert_eq!(loaded.media_player_order, "auto", "an unknown order reads as automatic");
+        assert_eq!(loaded.media_player_custom_order, ["aimp", "spotify"]);
+
+        let many: Vec<String> = (0..40).map(|i| format!("player{i}")).collect();
+        assert_eq!(normalize_player_ids(many).len(), MAX_ORDERED_PLAYERS);
+
+        let settings = Settings {
+            media_player_order: "custom".into(),
+            media_player_custom_order: vec!["vlc".into(), "aimp".into()],
+            ..Settings::default()
+        };
+        settings.save(dir.path()).unwrap();
+        let loaded = Settings::load(dir.path());
+        assert_eq!(loaded.media_player_order, "custom");
+        assert_eq!(loaded.media_player_custom_order, ["vlc", "aimp"]);
     }
 
     #[test]

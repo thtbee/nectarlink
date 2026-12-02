@@ -24,6 +24,12 @@ change things that need a step from you, and its notes say so.
   touch of your accent color in the flyout. It's off by default. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#909](https://github.com/thtbee/nectarlink/issues/909)).
+- **Player buttons in your order.** When several players run on the PC, their buttons on Now
+  playing no longer have to shift as apps open and close: choose **A to Z** or **Custom** for
+  **Player order** in **Settings › General**. With **Custom**, drag a button to where you want
+  it, or press `Ctrl` with an arrow key, and the order is remembered. Thanks to
+  [@jed84](https://github.com/jed84) for the idea
+  ([#910](https://github.com/thtbee/nectarlink/issues/910)).
 - **Search Chinese names by pinyin.** The Apps page, the Apps drawer, Calls, Messages and the
   Command Palette find Chinese app names, contacts and conversations by their pinyin, in full or
   by initials (`weixin` or `wx` finds 微信), with every reading of a character, so `zsyh` finds

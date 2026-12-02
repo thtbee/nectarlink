@@ -19,6 +19,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("tray-media", "general"),
     ("play-one-at-a-time", "general"),
     ("media-solid-colour", "general"),
+    ("media-player-order", "general"),
     ("own-name", "general"),
     ("beside-this-pc", "devices"),
     ("unlock-pc", "devices"),

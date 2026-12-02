@@ -27,6 +27,8 @@ QtObject {
     property bool exclusivePlayback: false
     property string mediaView: "player"
     property bool mediaSolidColour: false
+    property string mediaPlayerOrder: "auto"
+    property string mediaPlayerCustomOrder: "[]"
     property bool nectarIsland: true
     property bool nectarIslandCalls: true
     property bool nectarIslandMedia: true
