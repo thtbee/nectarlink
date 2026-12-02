@@ -205,6 +205,7 @@ class InputServerCommandsTest {
 
         // Generic One UI / Knox Secure Folder fallback when type & flags are generic MANAGED_PROFILE.
         val samsungFallbackDumpsys = """
+            Users:
               UserInfo{10:Work:10001030} serialNo=10 isPrimary=false parentId=0
                 Type: android.os.usertype.profile.MANAGED
                 Flags: 4144 (INITIALIZED|MANAGED_PROFILE|PROFILE)
