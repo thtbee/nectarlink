@@ -146,6 +146,7 @@
     <string name="mirror_request_text_sound">Toque para compartilhar o áudio. O Android vai pedir para compartilhar a tela, mas só o som será enviado ao PC.</string>
     <string name="mirror_sharing">Compartilhando sua tela com %1$s</string>
     <string name="mirror_sharing_sound">Compartilhando o som do seu celular com %1$s</string>
+    <string name="mirror_start_failed">Não foi possível iniciar o compartilhamento de tela. Tente novamente.</string>
     <string name="action_stop">Parar</string>
     <plurals name="app_windows_title">
         <item quantity="one">%1$d app está aberto em uma janela em um PC</item>

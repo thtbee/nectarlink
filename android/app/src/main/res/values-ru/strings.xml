@@ -140,6 +140,7 @@
     <string name="mirror_request_text_sound">Нажмите, чтобы поделиться. Android спросит про показ экрана, но на ПК пойдёт только звук.</string>
     <string name="mirror_sharing">Экран показывается на %1$s</string>
     <string name="mirror_sharing_sound">Звук телефона передаётся на %1$s</string>
+    <string name="mirror_start_failed">Не удалось начать показ экрана. Попробуйте снова.</string>
     <string name="action_stop">Остановить</string>
     <plurals name="app_windows_title">
         <item quantity="one">%1$d приложение открыто в окне на ПК</item>

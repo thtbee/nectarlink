@@ -1350,6 +1350,7 @@
     <string name="mirror_request_text_sound">Ketuk untuk membagikannya. Android meminta izin berbagi layar; hanya suara yang dikirim ke PC.</string>
     <string name="mirror_sharing">Berbagi layar dengan %1$s</string>
     <string name="mirror_sharing_sound">Berbagi suara ponsel dengan %1$s</string>
+    <string name="mirror_start_failed">Tidak dapat memulai berbagi layar. Coba lagi.</string>
     <string name="action_stop">Hentikan</string>
     <plurals name="app_windows_title">
         <item quantity="other">%1$d aplikasi terbuka di jendela pada PC</item>

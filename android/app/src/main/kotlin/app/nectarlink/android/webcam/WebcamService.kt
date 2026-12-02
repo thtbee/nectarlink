@@ -317,15 +317,19 @@ class WebcamService : LifecycleService() {
             height: Int = _session.value.height,
             fps: Int = 30,
             camera: String = _session.value.camera,
-        ) {
-            if (!hasPermission(context)) return
+        ): Boolean {
+            if (!hasPermission(context)) return false
             val intent = Intent(context, WebcamService::class.java)
                 .setAction(ACTION_START)
                 .putExtra(EXTRA_PC, pcId)
                 .putExtra(EXTRA_HEIGHT, height)
                 .putExtra(EXTRA_FPS, fps)
                 .putExtra(EXTRA_CAMERA, camera)
-            ContextCompat.startForegroundService(context, intent)
+            return runCatching {
+                ContextCompat.startForegroundService(context, intent)
+            }.onFailure {
+                Log.w(TAG, "can't start webcam service", it)
+            }.isSuccess
         }
 
         fun stop(context: Context) {

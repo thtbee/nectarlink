@@ -16,6 +16,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.util.Log
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -101,7 +102,15 @@ class MirrorService : Service() {
 
         if (isElevated) {
             val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(name), type)
+            val startedFg = runCatching {
+                ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(name), type)
+            }.onFailure {
+                Log.w(TAG, "can't enter mirror foreground service", it)
+            }.isSuccess
+            if (!startedFg) {
+                stopSharing()
+                return START_NOT_STICKY
+            }
             pcId = pc
             current = this
             _session.value = MirrorSession(
@@ -124,13 +133,23 @@ class MirrorService : Service() {
 
         // The screen capture needs the service in the foreground first.
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(name), type)
+        val startedFg = runCatching {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(name), type)
+        }.onFailure {
+            Log.w(TAG, "can't enter mirror foreground service", it)
+        }.isSuccess
+        if (!startedFg) {
+            showStartFailed(this)
+            stopSharing()
+            return START_NOT_STICKY
+        }
         val manager = getSystemService(MediaProjectionManager::class.java)
         val granted = runCatching {
             manager.getMediaProjection(intent.getIntExtra(EXTRA_RESULT, 0), consent!!)
         }.getOrNull()
         if (granted == null) {
             Log.w(TAG, "no screen capture")
+            showStartFailed(this)
             stopSharing()
             return START_NOT_STICKY
         }
@@ -507,7 +526,26 @@ class MirrorService : Service() {
                 .putExtra(EXTRA_STAY_AWAKE, request.stayAwake)
                 .putExtra(EXTRA_SCREEN_OFF, request.screenOff)
                 .putExtra(EXTRA_SOUND_ONLY, request.soundOnly)
-            ContextCompat.startForegroundService(context, intent)
+            val started = runCatching {
+                ContextCompat.startForegroundService(context, intent)
+            }.onFailure {
+                Log.w(TAG, "can't start mirror service", it)
+            }.isSuccess
+            if (!started) {
+                showStartFailed(context)
+            }
+        }
+
+        private fun showStartFailed(context: Context) {
+            val appContext = context.applicationContext ?: context
+            val show = Runnable {
+                Toast.makeText(appContext, R.string.mirror_start_failed, Toast.LENGTH_SHORT).show()
+            }
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                show.run()
+            } else {
+                Handler(Looper.getMainLooper()).post(show)
+            }
         }
 
         /**
@@ -533,6 +571,8 @@ class MirrorService : Service() {
             return runCatching {
                 ContextCompat.startForegroundService(context, intent)
                 true
+            }.onFailure {
+                Log.w(TAG, "can't start elevated mirror service", it)
             }.getOrDefault(false)
         }
 

@@ -146,6 +146,7 @@
     <string name="mirror_request_text_sound">Dotknij, aby go udostępnić. Android poprosi o udostępnienie ekranu, ale na komputer trafi tylko dźwięk.</string>
     <string name="mirror_sharing">Udostępnianie ekranu urządzeniu %1$s</string>
     <string name="mirror_sharing_sound">Udostępnianie dźwięku z telefonu urządzeniu %1$s</string>
+    <string name="mirror_start_failed">Nie udało się rozpocząć udostępniania ekranu. Spróbuj ponownie.</string>
     <string name="action_stop">Zatrzymaj</string>
     <plurals name="app_windows_title">
         <item quantity="one">%1$d aplikacja jest otwarta w oknie na PC</item>

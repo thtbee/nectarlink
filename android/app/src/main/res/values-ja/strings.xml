@@ -146,6 +146,7 @@
     <string name="mirror_request_text_sound">タップして共有します。Androidから画面共有を求められますが、PCには音声のみ伝わります。</string>
     <string name="mirror_sharing">%1$s と画面を共有</string>
     <string name="mirror_sharing_sound">スマートフォンの音声を%1$sと共有する</string>
+    <string name="mirror_start_failed">画面共有を開始できませんでした。もう一度お試しください。</string>
     <string name="action_stop">停止</string>
     <plurals name="app_windows_title">
         <item quantity="other">%1$d 個のアプリが PC のウィンドウで開いています</item>

@@ -140,6 +140,7 @@
     <string name="mirror_request_text_sound">点按即可共享。Android 会请求共享屏幕；只有声音会发送到电脑。</string>
     <string name="mirror_sharing">正在与 %1$s 共享屏幕</string>
     <string name="mirror_sharing_sound">正在与 %1$s 共享手机声音</string>
+    <string name="mirror_start_failed">无法开始屏幕共享。请重试。</string>
     <string name="action_stop">停止</string>
     <plurals name="app_windows_title">
         <item quantity="one">有 %1$d 个应用在电脑上的窗口中打开</item>

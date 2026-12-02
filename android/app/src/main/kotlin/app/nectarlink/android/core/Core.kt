@@ -168,7 +168,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val session = WebcamService.session.value
             if (session.active && session.pcId == pc && WebcamService.hasPermission(this.context)) {
                 WebcamService.start(this.context, pc, request.height, request.fps, request.camera)
-                true
             } else {
                 _state.update { it.copy(webcamRequest = request) }
                 WebcamRequests.show(this.context, request, _state.value.nameOf(pc).orEmpty())

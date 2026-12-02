@@ -143,6 +143,7 @@
 <string name="mirror_request_text_sound">Chạm để chia sẻ. Android yêu cầu chia sẻ màn hình; chỉ âm thanh được gửi tới PC.</string>
 <string name="mirror_sharing">Đang chia sẻ màn hình với %1$s</string>
 <string name="mirror_sharing_sound">Đang chia sẻ âm thanh của điện thoại với %1$s</string>
+<string name="mirror_start_failed">Không thể bắt đầu chia sẻ màn hình. Hãy thử lại.</string>
 <string name="action_stop">Dừng</string>
 <plurals name="app_windows_title">
         <item quantity="one">%1$d ứng dụng đang mở trong một cửa sổ trên PC</item>
