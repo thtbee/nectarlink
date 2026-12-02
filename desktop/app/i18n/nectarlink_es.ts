@@ -13274,6 +13274,17 @@ Qué necesitas
         <translation>Al leer una conversación aquí, también se marca como leída en la aplicación de mensajes del teléfono.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1951"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1954"/>
+        <source>Show chat apps in Messages</source>
+        <translation>Mostrar apps de chat en Mensajes</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1952"/>
+        <source>Include conversations from messaging apps like Telegram and WhatsApp alongside SMS. Notifications still appear when off.</source>
+        <translation>Incluye las conversaciones de apps de mensajería como Telegram y WhatsApp junto a los SMS. Las notificaciones siguen llegando cuando está desactivado.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>Un color se vuelve blanco o negro según la barra de menús.</translation>

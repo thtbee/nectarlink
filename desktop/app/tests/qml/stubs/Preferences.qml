@@ -8,6 +8,8 @@ QtObject {
     property string colorMode: "light"
     property bool amoled: false
     property bool enterSends: false
+    property bool markReadOnPhone: false
+    property bool showChatAppsInMessages: true
     property bool starPromptDone: false
     property bool starPromptUpdated: false
     property int starPromptMinutes: 0

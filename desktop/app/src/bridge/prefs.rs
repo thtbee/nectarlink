@@ -73,6 +73,8 @@ pub mod qobject {
         #[qproperty(bool, auto_copy_otp)]
         /// Mark a text conversation read on the phone when it's read here.
         #[qproperty(bool, mark_read_on_phone)]
+        /// Show mirrored chat-app conversations (WhatsApp, Telegram, etc.) in Messages (#865).
+        #[qproperty(bool, show_chat_apps_in_messages)]
         /// Pause PC media playback while a phone call is ringing or active.
         #[qproperty(bool, pause_media_on_call)]
         /// Mute this PC while a phone watches its playback (Play on phone).
@@ -495,6 +497,7 @@ pub struct PreferencesRust {
     suggest_clipboard_actions: bool,
     auto_copy_otp: bool,
     mark_read_on_phone: bool,
+    show_chat_apps_in_messages: bool,
     pause_media_on_call: bool,
     mute_while_watched: bool,
     own_name: QString,
@@ -633,6 +636,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         crate::notifications::set_auto_copy_otp(settings.auto_copy_otp);
         self.as_mut().set_mark_read_on_phone(settings.mark_read_on_phone);
         crate::messages::set_mark_read_on_phone(settings.mark_read_on_phone);
+        self.as_mut().set_show_chat_apps_in_messages(settings.show_chat_apps_in_messages);
+        crate::messages::set_show_chat_apps(settings.show_chat_apps_in_messages);
         self.as_mut().set_pause_media_on_call(settings.pause_media_on_call);
         self.as_mut().set_mute_while_watched(settings.mute_while_watched);
         self.as_mut().set_own_name(QString::from(&settings.own_name));
@@ -837,6 +842,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_mark_read_on_phone_changed(|p| {
                 crate::messages::set_mark_read_on_phone(p.mark_read_on_phone);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_show_chat_apps_in_messages_changed(|p| {
+                crate::messages::set_show_chat_apps(p.show_chat_apps_in_messages);
                 p.save();
             })
             .release();
@@ -1709,6 +1720,7 @@ impl qobject::Preferences {
             suggest_clipboard_actions: p.suggest_clipboard_actions,
             auto_copy_otp: p.auto_copy_otp,
             mark_read_on_phone: p.mark_read_on_phone,
+            show_chat_apps_in_messages: p.show_chat_apps_in_messages,
             pause_media_on_call: p.pause_media_on_call,
             mute_while_watched: p.mute_while_watched,
             own_name: String::from(&p.own_name).trim().to_owned(),
