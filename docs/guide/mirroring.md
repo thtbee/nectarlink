@@ -76,7 +76,7 @@ With `Elevated` on Android 11 or newer, you can run individual phone apps in sep
 </p>
 
 1. Click **Apps** in the PC sidebar to see every app on your phone. You can also click **Open an app** on **Home**, or any phone notification in the feed, Notification history, or a Windows notification popup.
-2. **Apps** shows a **Recent** row (apps you opened from the PC and apps that recently posted notifications) above your phone's full app list. Type to search, and press Enter to open the first match. Apps already open on the PC are marked with a dot.
+2. **Apps** shows a **Recent** row (apps you opened from the PC and apps that recently posted notifications) above your phone's full app list. Apps are in name order, Chinese names by their pinyin among the others. Type to search, and press Enter to open the first match. Chinese app names also match their pinyin, in full or by initials (`weixin` or `wx` for 微信). Apps already open on the PC are marked with a dot.
 
 <p align="center">
   <img src="images/apps-page.png" alt="The Apps page on the PC listing the phone's apps" width="760">

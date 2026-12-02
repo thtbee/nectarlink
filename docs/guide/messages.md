@@ -23,7 +23,7 @@ The **Messages** page on your PC brings together your phone's SMS and MMS text t
 2. The left pane lists your conversations ordered by most recent activity:
    - **SMS and MMS threads** are synced directly from your phone's system telephony database, including group MMS conversations and inline picture attachments.
    - **Unified Conversations** capture incoming messages from chat apps that use Android's `MessagingStyle` notification format (such as Google Messages RCS, WhatsApp, Telegram, Signal, Discord, and Slack). Each thread badge shows which app it belongs to. NectarLink automatically deduplicates SMS notifications against the system SMS provider so texts never appear twice. You can hide third-party chat apps from Messages in **Settings › General › Show chat apps in Messages** (keeping SMS, RCS from your phone's SMS app, and all notifications).
-3. When chat apps are present, chips at the top of the list filter conversations by app. The search box filters threads by contact name, phone number, app, or message text.
+3. When chat apps are present, chips at the top of the list filter conversations by app. The search box filters threads by contact name, phone number, app, or message text. Chinese names match their pinyin too (`zs` or `zhangsan` for 张三).
 
 ### Sending Texts and Replying to Chat Apps
 
