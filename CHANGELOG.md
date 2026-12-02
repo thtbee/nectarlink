@@ -186,12 +186,6 @@ change things that need a step from you, and its notes say so.
   your video player, the viewer behind it said the photo's format can't be shown at full size.
   Thanks to [@SolomonNumb1](https://github.com/SolomonNumb1)
   ([#916](https://github.com/thtbee/nectarlink/pull/916)).
-- **Sharing the PC's screen starts at once on PCs with Intel or AMD graphics.** On some of
-  these PCs the phone showed nothing for a long time, or nothing at all, when sharing the PC's
-  screen: the PC waited on the graphics chip's video encoder in a way it doesn't answer, then
-  tried the same encoder again. The PC now drives these encoders the way they expect, moves on
-  at once from one that fails, and remembers on that PC an encoder that keeps failing, so the
-  next share doesn't wait for it. Thanks to the reporters of
 - **Sharing the PC's screen no longer stalls on some graphics chips.** On some PCs the phone
   showed nothing for a long time, or nothing at all, when sharing the PC's screen: the PC
   waited on the graphics chip's video encoder in a way it doesn't answer, then tried the same
