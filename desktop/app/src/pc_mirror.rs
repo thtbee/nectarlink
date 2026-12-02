@@ -3432,6 +3432,10 @@ mod imp {
         #[cfg(target_os = "linux")]
         let mut stream_dims = wayland_dims;
         let mut encoder: Option<ScreenEncoder> = None;
+        // The stream's config goes to the phone with the encoder's first
+        // packet, not before: an encoder that fails to start, and the next
+        // one tried, don't leave the phone set up for a stream that never comes.
+        let mut pending_config: Option<MirrorConfig> = None;
         let started = Instant::now();
         let mut last_reinit = Instant::now() - Duration::from_secs(5);
         let mut last_drop: Option<Instant> = None;
@@ -3653,7 +3657,7 @@ mod imp {
 
                 match init_result {
                     Ok(enc) => {
-                        let cfg = MirrorConfig {
+                        pending_config = Some(MirrorConfig {
                             codec: codec.clone(),
                             width: dst_w,
                             height: dst_h,
@@ -3663,14 +3667,7 @@ mod imp {
                             display: shown_display(),
                             #[cfg(not(windows))]
                             display: None,
-                        };
-                        if matches!(sender.send(PacketKind::Config, 0, cfg.to_cbor()), MirrorSend::Closed) {
-                            break;
-                        }
-                        let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-                        if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, &stop)) {
-                            active.video_ready = true;
-                        }
+                        });
                         encoder = Some(enc);
                         last_reinit = Instant::now();
                         stats.rebuilds += 1;
@@ -3857,6 +3854,18 @@ mod imp {
                             last_video = Some(Instant::now());
                         }
                         let mut send_failed = false;
+                        if !packets.is_empty()
+                            && let Some(cfg) = pending_config.take()
+                        {
+                            if matches!(sender.send(PacketKind::Config, 0, cfg.to_cbor()), MirrorSend::Closed)
+                            {
+                                break;
+                            }
+                            let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+                            if let Some(active) = active.as_mut().filter(|s| Arc::ptr_eq(&s.stop, &stop)) {
+                                active.video_ready = true;
+                            }
+                        }
                         for (time_us, is_keyframe, bytes) in packets {
                             let kind = if is_keyframe { PacketKind::Keyframe } else { PacketKind::Frame };
                             let len = bytes.len();
