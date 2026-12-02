@@ -245,6 +245,13 @@ pub fn show_chat_apps() -> bool {
     SHOW_CHAT_APPS.load(Ordering::Relaxed)
 }
 
+/// Whether a mirrored chat thread from `app` is shown in Messages under the
+/// current setting: RCS threads from the phone's SMS app (`SMS_APPS`) always
+/// stay visible, while third-party chat apps follow `show_chat_apps_in_messages` (#865).
+pub(crate) fn chat_app_visible(app: &str) -> bool {
+    show_chat_apps() || SMS_APPS.contains(&app)
+}
+
 pub fn set_show_chat_apps(on: bool) {
     let prev = SHOW_CHAT_APPS.swap(on, Ordering::Relaxed);
     if prev == on {
@@ -252,7 +259,12 @@ pub fn set_show_chat_apps(on: bool) {
     }
     state(|s| {
         if !on {
-            if s.thread.as_deref().is_some_and(|t| t.starts_with("chat:")) {
+            if let Some(open) = s.thread.as_deref().filter(|t| t.starts_with("chat:"))
+                && s.chat_threads
+                    .iter()
+                    .find(|c| c.thread_id == open)
+                    .is_none_or(|c| !chat_app_visible(&c.app))
+            {
                 s.thread = None;
                 s.focus_message = None;
                 s.compose_to = None;
@@ -262,10 +274,10 @@ pub fn set_show_chat_apps(on: bool) {
                 s.more = false;
                 s.staged_attachment = None;
             }
-            if !s.app_filter.is_empty() && s.app_filter != "sms" {
+            if !s.app_filter.is_empty() && s.app_filter != "sms" && !chat_app_visible(&s.app_filter) {
                 s.app_filter.clear();
             }
-        } else if !s.chat_threads.is_empty() && matches!(s.status, Status::Idle | Status::Loading) {
+        } else if has_visible_chats(s) && matches!(s.status, Status::Idle | Status::Loading) {
             s.status = Status::Ready;
         }
     });
@@ -276,7 +288,7 @@ pub fn set_show_chat_apps(on: bool) {
 }
 
 fn has_visible_chats(s: &State) -> bool {
-    show_chat_apps() && !s.chat_threads.is_empty()
+    s.chat_threads.iter().any(|ct| chat_app_visible(&ct.app))
 }
 
 /// Asks the phone to mark the open text conversation read, if the setting is
@@ -517,10 +529,11 @@ pub fn view() -> View {
     // Read before taking the Messages lock so the two locks never nest.
     let hidden = core_host::try_host().map(|host| host.hub.read(AppState::hidden_apps)).unwrap_or_default();
     state(|s| {
-        let include_chats = show_chat_apps();
-        // A filter on an app that has since been hidden (or when chat apps are
-        // turned off for Messages) shows everything remaining.
-        let app_filter = if hidden.contains(&s.app_filter) || (!include_chats && s.app_filter != "sms") {
+        // A filter on an app that has since been hidden (or when third-party chat
+        // apps are turned off for Messages) shows everything remaining.
+        let app_filter = if hidden.contains(&s.app_filter)
+            || (!s.app_filter.is_empty() && s.app_filter != "sms" && !chat_app_visible(&s.app_filter))
+        {
             ""
         } else {
             s.app_filter.as_str()
@@ -541,8 +554,10 @@ pub fn view() -> View {
                 combined.push((t.date, t.id.clone(), json));
             }
         }
-        if include_chats && app_filter != "sms" {
-            for ct in s.chat_threads.iter().filter(|ct| !hidden.contains(&ct.app)) {
+        if app_filter != "sms" {
+            for ct in
+                s.chat_threads.iter().filter(|ct| !hidden.contains(&ct.app) && chat_app_visible(&ct.app))
+            {
                 if (app_filter.is_empty() || ct.app == app_filter)
                     && !local.thread_hidden(&ct.thread_id, ct.updated_ms)
                 {
@@ -558,13 +573,10 @@ pub fn view() -> View {
 
         let mut apps = vec![json!({ "key": "", "label": "All" }), json!({ "key": "sms", "label": "SMS" })];
         let mut seen = HashSet::new();
-        if include_chats {
-            for ct in s.chat_threads.iter().filter(|ct| !hidden.contains(&ct.app)) {
-                if !ct.app.is_empty() && seen.insert(ct.app.clone()) {
-                    let label =
-                        if ct.app_name.trim().is_empty() { ct.app.clone() } else { ct.app_name.clone() };
-                    apps.push(json!({ "key": ct.app, "label": label }));
-                }
+        for ct in s.chat_threads.iter().filter(|ct| !hidden.contains(&ct.app) && chat_app_visible(&ct.app)) {
+            if !ct.app.is_empty() && seen.insert(ct.app.clone()) {
+                let label = if ct.app_name.trim().is_empty() { ct.app.clone() } else { ct.app_name.clone() };
+                apps.push(json!({ "key": ct.app, "label": label }));
             }
         }
         let available_apps = Value::Array(apps);
@@ -632,7 +644,10 @@ pub fn view() -> View {
             compose_name: s.compose_name.clone(),
             app_filter: app_filter.to_owned(),
             available_apps,
-            has_chat_threads: include_chats && s.chat_threads.iter().any(|ct| !hidden.contains(&ct.app)),
+            has_chat_threads: s
+                .chat_threads
+                .iter()
+                .any(|ct| !hidden.contains(&ct.app) && chat_app_visible(&ct.app)),
             current_is_chat,
             current_app_name,
             current_can_reply,
@@ -2786,33 +2801,48 @@ mod tests {
     }
 
     #[test]
-    fn hiding_chat_apps_keeps_only_sms_in_view() {
+    fn hiding_chat_apps_keeps_sms_and_rcs_in_view() {
         let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
         let device = DeviceId([12; 32]);
-        let chat = ChatThreadRecord {
-            peer: device,
-            thread_id: "chat:org.telegram.messenger:alice".into(),
-            app: "org.telegram.messenger".into(),
-            app_name: "Telegram".into(),
-            notification_key: "k1".into(),
-            reply_action_id: Some("r1".into()),
-            title: "Alice".into(),
-            is_group: false,
-            snippet: "hi".into(),
-            last_sender: None,
-            updated_ms: 200,
-            unread: 1,
-            active: true,
-            avatar: None,
-            app_icon: None,
-        };
+        let make_chat =
+            |thread_id: &str, app: &str, app_name: &str, title: &str, updated_ms: i64| ChatThreadRecord {
+                peer: device,
+                thread_id: thread_id.into(),
+                app: app.into(),
+                app_name: app_name.into(),
+                notification_key: thread_id.into(),
+                reply_action_id: Some("r1".into()),
+                title: title.into(),
+                is_group: false,
+                snippet: "hi".into(),
+                last_sender: None,
+                updated_ms,
+                unread: 1,
+                active: true,
+                avatar: None,
+                app_icon: None,
+            };
+        let rcs = make_chat(
+            "chat:com.google.android.apps.messaging:carol",
+            "com.google.android.apps.messaging",
+            "Google Messages",
+            "Carol",
+            150,
+        );
+        let telegram = make_chat(
+            "chat:org.telegram.messenger:alice",
+            "org.telegram.messenger",
+            "Telegram",
+            "Alice",
+            200,
+        );
         set_show_chat_apps(true);
         state(|s| {
             *s = State {
                 device: Some(device),
                 threads: vec![sms_thread("1", "Bob", "+1555", "sms", 100)],
-                chat_threads: vec![chat],
-                thread: Some("chat:org.telegram.messenger:alice".into()),
+                chat_threads: vec![telegram.clone(), rcs.clone()],
+                thread: Some(telegram.thread_id.clone()),
                 app_filter: String::new(),
                 status: Status::Ready,
                 ..State::default()
@@ -2820,18 +2850,41 @@ mod tests {
         });
 
         let shown = view();
-        assert_eq!(shown.threads.as_array().unwrap().len(), 2);
+        assert_eq!(shown.threads.as_array().unwrap().len(), 3);
         assert!(shown.has_chat_threads);
+        assert_eq!(shown.available_apps.as_array().unwrap().len(), 4);
 
+        // With a third-party chat and filter active, turning chat apps off hides Telegram
+        // and closes/clears them while keeping SMS and RCS threads from the phone's SMS app.
         state(|s| s.app_filter = "org.telegram.messenger".into());
         set_show_chat_apps(false);
+        let sms_and_rcs = view();
+        let ids: Vec<&str> =
+            sms_and_rcs.threads.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap()).collect();
+        assert_eq!(ids, ["chat:com.google.android.apps.messaging:carol", "1"]);
+        assert!(sms_and_rcs.has_chat_threads);
+        assert_eq!(sms_and_rcs.thread, None, "an open third-party chat closes when chat apps are turned off");
+        assert_eq!(sms_and_rcs.app_filter, "");
+        assert_eq!(sms_and_rcs.available_apps.as_array().unwrap().len(), 3);
+        assert!(chat_app_visible("com.google.android.apps.messaging"));
+        assert!(!chat_app_visible("org.telegram.messenger"));
+
+        // An open RCS chat from an SMS app stays open when turning third-party chat apps off.
+        set_show_chat_apps(true);
+        state(|s| s.thread = Some(rcs.thread_id.clone()));
+        set_show_chat_apps(false);
+        assert_eq!(state(|s| s.thread.clone()), Some(rcs.thread_id.clone()));
+
+        // Without RCS threads, only SMS remains and chat filter chips hide.
+        state(|s| {
+            s.chat_threads = vec![telegram];
+            s.thread = None;
+        });
         let sms_only = view();
         let ids: Vec<&str> =
             sms_only.threads.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap()).collect();
         assert_eq!(ids, ["1"]);
         assert!(!sms_only.has_chat_threads);
-        assert_eq!(sms_only.thread, None, "an open chat closes when chat apps are turned off");
-        assert_eq!(sms_only.app_filter, "");
         assert_eq!(sms_only.available_apps.as_array().unwrap().len(), 2);
 
         set_show_chat_apps(true);
