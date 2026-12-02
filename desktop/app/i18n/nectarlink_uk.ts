@@ -9302,6 +9302,41 @@ What it needs
         <source>Volume</source>
         <translation>Гучність</translation>
     </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Show one player</source>
+        <translation>Показати один плеєр</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Show all players</source>
+        <translation>Показати всі плеєри</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Other players</source>
+        <translation>Інші плеєри</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>%1 on %2</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Pause %1</source>
+        <translation>Призупинити %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Play %1</source>
+        <translation>Відтворити %1</translation>
+    </message>
 </context>
 <context>
     <name>Obs</name>

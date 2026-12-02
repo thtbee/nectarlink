@@ -9309,6 +9309,41 @@ Nó cần gì
         <source>Volume</source>
         <translation>Âm lượng</translation>
     </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Show one player</source>
+        <translation>Hiện một trình phát</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Show all players</source>
+        <translation>Hiện tất cả trình phát</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Other players</source>
+        <translation>Trình phát khác</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>%1 on %2</source>
+        <translation>%1 trên %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Pause %1</source>
+        <translation>Tạm dừng %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Play %1</source>
+        <translation>Phát %1</translation>
+    </message>
 </context>
 <context>
     <name>Obs</name>

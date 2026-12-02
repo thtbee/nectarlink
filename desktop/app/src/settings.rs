@@ -322,6 +322,11 @@ fn default_webcam_camera() -> String {
     "back".to_owned()
 }
 
+/// Now playing's view: "list", or "player" for anything else.
+pub fn normalize_media_view(view: &str) -> String {
+    if view == "list" { "list" } else { "player" }.to_owned()
+}
+
 fn normalize_webcam_camera(cam: &str) -> String {
     if cam.trim().eq_ignore_ascii_case("front") { "front".to_owned() } else { "back".to_owned() }
 }
@@ -923,6 +928,9 @@ pub struct Settings {
     /// What the right-hand time on Home's Now playing card shows (#658):
     /// "remaining", "total" or "both".
     pub media_time: String,
+    /// How Now playing shows its players (#869): "player" (one, with the
+    /// player switcher) or "list" (the one on top, every other one listed).
+    pub media_view: String,
     /// Play on phone: mute this PC's speakers while a phone watches its
     /// playback (the phone still gets the sound).
     pub mute_while_watched: bool,
@@ -1306,6 +1314,7 @@ impl Default for Settings {
             own_name: String::new(),
             language: String::new(),
             media_time: "remaining".into(),
+            media_view: "player".into(),
             sync_dnd: false,
             enter_sends: false,
             right_click_long_press: false,
@@ -1423,6 +1432,7 @@ impl Settings {
         self.tray_wheel = normalize_tray_wheel(&self.tray_wheel);
         self.tray_hover = normalize_tray_hover(&self.tray_hover);
         self.webcam_camera = normalize_webcam_camera(&self.webcam_camera);
+        self.media_view = normalize_media_view(&self.media_view);
         self.walkthrough_step = self.walkthrough_step.min(6);
         self.window_screen = self.window_screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
         self.window_width = self.window_width.clamp(MIN_WINDOW_WIDTH, MAX_WINDOW_WIDTH);
@@ -1736,6 +1746,7 @@ mod tests {
             own_name: "Study PC".into(),
             language: "zh_CN".into(),
             media_time: "both".into(),
+            media_view: "list".into(),
             sync_dnd: true,
             enter_sends: true,
             right_click_long_press: true,
@@ -1876,6 +1887,18 @@ mod tests {
         let settings = Settings { exclusive_playback: true, ..Settings::default() };
         settings.save(dir.path()).unwrap();
         assert!(Settings::load(dir.path()).exclusive_playback);
+    }
+
+    #[test]
+    fn media_view_defaults_to_one_player_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(Settings::default().media_view, "player");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mediaView": "grid" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).media_view, "player", "an unknown view reads as one player");
+
+        let settings = Settings { media_view: "list".into(), ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).media_view, "list");
     }
 
     #[test]

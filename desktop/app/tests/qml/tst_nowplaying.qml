@@ -30,6 +30,13 @@ Item {
     }
 
     SignalSpy { id: picked; target: card; signalName: "playerSelected" }
+    SignalSpy { id: listPicked; target: card; signalName: "listPlayerPicked" }
+
+    function player(device, id, app, playing, extra) {
+        const p = { id: id, app: app, playing: playing, device: device, deviceName: "", title: "", artist: "",
+            art: "", canPlay: true, canPause: true }
+        return Object.assign(p, extra || {})
+    }
 
     function chips() {
         const found = []
@@ -68,6 +75,10 @@ Item {
 
         function init() {
             picked.clear()
+            listPicked.clear()
+            Preferences.mediaView = "player"
+            card.allPlayers = []
+            card.hasMultipleSources = false
             MediaList.lastCommands = []
             MediaList.canOpenApp = false
             card.deviceId = "local"
@@ -168,6 +179,129 @@ Item {
             card.deviceId = "phone-1"
             waitForRendering(card)
             verify(!openBtn.visible, "phone media does not offer opening a local PC app")
+        }
+
+        // The all-players list (#869).
+        function listRows() {
+            const list = root.findByObjectName("otherPlayersList")
+            verify(list !== null)
+            const rows = []
+            for (let i = 0; i < list.count; i++) {
+                const row = list.itemAtIndex(i)
+                if (row)
+                    rows.push(row)
+            }
+            return rows
+        }
+
+        function test_one_player_offers_no_list() {
+            card.allPlayers = [root.player("local", "aimp", "AIMP", true)]
+            waitForRendering(card)
+            verify(!root.findByObjectName("playersListBtn").visible)
+            Preferences.mediaView = "list"
+            verify(!card.listView, "with one player the card stays a single player")
+        }
+
+        function test_the_view_is_remembered() {
+            card.allPlayers = [root.player("local", "aimp", "AIMP", true), root.player("phone-1", "com.music", "Music", false)]
+            waitForRendering(card)
+            const button = root.findByObjectName("playersListBtn")
+            verify(button.visible)
+            mouseClick(button)
+            compare(Preferences.mediaView, "list")
+            verify(card.listView)
+            mouseClick(button)
+            compare(Preferences.mediaView, "player")
+        }
+
+        function test_the_list_shows_every_other_player_playing_first() {
+            card.allPlayers = [
+                root.player("phone-1", "com.music", "Music", false, { title: "Phone song", deviceName: "Pixel" }),
+                root.player("local", "aimp", "AIMP", true),
+                root.player("local", "vlc", "VLC", false),
+                root.player("local", "spotify", "Spotify", true, { title: "PC song" })
+            ]
+            Preferences.mediaView = "list"
+            waitForRendering(card)
+            compare(card.otherPlayers.map(p => p.id), ["spotify", "com.music", "vlc"])
+            const rows = listRows()
+            compare(rows.length, 3)
+            compare(rows[0].name, "PC song")
+            compare(rows[0].where, "This PC")
+            compare(rows[1].where, "Pixel")
+            compare(rows[2].name, "VLC", "no title: the app's name")
+            verify(rows[1].Accessible.name.indexOf("Music on Pixel") >= 0)
+        }
+
+        function test_rows_are_updated_in_place() {
+            card.allPlayers = [root.player("local", "aimp", "AIMP", true), root.player("phone-1", "com.music", "Music", false, { title: "One" })]
+            Preferences.mediaView = "list"
+            waitForRendering(card)
+            const before = listRows()[0]
+            compare(before.name, "One")
+            card.allPlayers = [root.player("local", "aimp", "AIMP", true), root.player("phone-1", "com.music", "Music", false, { title: "Two" })]
+            waitForRendering(card)
+            const after = listRows()[0]
+            verify(after === before, "the same row, not a new one")
+            compare(after.name, "Two")
+        }
+
+        function test_list_view_hides_chips_and_source_switch() {
+            card.hasMultipleSources = true
+            card.pcPlayers = [{ id: "spotify", app: "Spotify", playing: false }, { id: "aimp", app: "AIMP", playing: true }]
+            card.allPlayers = [root.player("phone-1", "com.music", "Music", true), root.player("local", "spotify", "Spotify", false),
+                root.player("local", "aimp", "AIMP", true)]
+            waitForRendering(card)
+            verify(card.sourceSwitch)
+            compare(root.chips().filter(c => c.visible).length, 2)
+            Preferences.mediaView = "list"
+            waitForRendering(card)
+            verify(!card.sourceSwitch, "the list replaces the Phone/PC switch")
+            compare(root.chips().filter(c => c.visible).length, 0)
+        }
+
+        function test_picking_a_row_makes_it_the_main_player() {
+            card.allPlayers = [root.player("local", "aimp", "AIMP", true), root.player("phone-1", "com.music", "Music", false)]
+            Preferences.mediaView = "list"
+            waitForRendering(card)
+            const row = listRows()[0]
+            mouseClick(row, 60, row.height / 2)
+            compare(listPicked.count, 1)
+            compare(listPicked.signalArguments[0][0], "phone-1")
+            compare(listPicked.signalArguments[0][1], "com.music")
+            compare(MediaList.lastCommands.length, 0, "picking a row sends no command")
+        }
+
+        function test_a_rows_play_button_sends_play_for_that_player() {
+            card.allPlayers = [root.player("local", "aimp", "AIMP", true), root.player("phone-1", "com.music", "Music", false),
+                root.player("local", "radio", "Radio", true, { canPause: false })]
+            Preferences.mediaView = "list"
+            waitForRendering(card)
+            const rows = listRows()
+            const findButton = (row) => {
+                const walk = (item) => {
+                    if (item.objectName === "rowPlayButton")
+                        return item
+                    for (let i = 0; i < item.children.length; i++) {
+                        const found = walk(item.children[i])
+                        if (found)
+                            return found
+                    }
+                    return null
+                }
+                return walk(row)
+            }
+            // Radio plays first but can't pause: its button is off.
+            compare(rows[0].playerId, "radio")
+            verify(!findButton(rows[0]).enabled)
+            const play = findButton(rows[1])
+            compare(play.label, "Play Music")
+            mouseClick(play)
+            compare(MediaList.lastCommands.length, 1)
+            compare(MediaList.lastCommands[0].device, "phone-1")
+            compare(MediaList.lastCommands[0].player, "com.music")
+            compare(MediaList.lastCommands[0].action, "play")
+            compare(listPicked.count, 0, "the button doesn't also pick the row")
         }
     }
 }

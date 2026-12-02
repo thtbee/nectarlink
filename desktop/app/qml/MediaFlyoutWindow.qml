@@ -211,6 +211,9 @@ Window {
                         onSourceSelected: (src) => mediaSel.preferredMediaSource = src
                         pcPlayers: mediaSel.pcPlayers
                         onPlayerSelected: (id) => mediaSel.pickedLocalPlayer = id
+                        allPlayers: mediaSel.allPlayers
+                        listMaxRows: 3
+                        onListPlayerPicked: (device, id) => mediaSel.pick(device, id)
                         onSourceAppOpened: flyoutWin.dismiss(false)
                     }
                 }

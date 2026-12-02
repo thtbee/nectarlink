@@ -25,6 +25,7 @@ QtObject {
     property bool streamPcAudioToPhone: false
     property string mediaTime: "remaining"
     property bool exclusivePlayback: false
+    property string mediaView: "player"
     property bool nectarIsland: true
     property bool nectarIslandCalls: true
     property bool nectarIslandMedia: true

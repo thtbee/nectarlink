@@ -148,6 +148,8 @@ On a Windows or Linux PC that has them, the PC's card on the phone's Home and th
 
 The PC's Home shows what plays on the phone and on this PC, with **Phone** and **PC** to switch between them. When several players run on this PC, such as Spotify and a video player, their names sit in a row under the header: click one to control it. The card stays on that player until it closes or another player starts playing, which it then follows.
 
+With two or more players, the list button on the card shows them all under the one you're controlling: click one to control it, or use its play button. Click the button again for one player at a time. The tray flyout's card works the same way and remembers the same choice.
+
 To have one thing play at a time, turn on **Play one at a time** in **Settings › General**: pressing Play in NectarLink then pauses whatever else plays on the PC and your phones.
 
 ### 4. Phone Controls on PC Home

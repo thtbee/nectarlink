@@ -90,6 +90,8 @@ pub mod qobject {
         #[qproperty(QString, ui_language, cxx_name = "uiLanguage")]
         /// What Now playing's right-hand time shows: "remaining", "total" or "both" (#658).
         #[qproperty(QString, media_time)]
+        /// Now playing's view: "player" or "list" (#869).
+        #[qproperty(QString, media_view, cxx_name = "mediaView")]
         /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
         #[qproperty(bool, sync_dnd)]
         /// In mirroring and app windows, Enter sends and Ctrl+Enter makes a new line.
@@ -512,6 +514,7 @@ pub struct PreferencesRust {
     language: QString,
     ui_language: QString,
     media_time: QString,
+    media_view: QString,
     sync_dnd: bool,
     enter_sends: bool,
     right_click_long_press: bool,
@@ -656,6 +659,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_language(QString::from(&settings.language));
         self.as_mut().set_ui_language(QString::from(&crate::i18n::effective(&settings.language)));
         self.as_mut().set_media_time(QString::from(&settings.media_time));
+        self.as_mut().set_media_view(QString::from(&settings.media_view));
         crate::pc_mirror::set_mute_while_watched(settings.mute_while_watched);
         crate::calls::set_pause_media_on_call(settings.pause_media_on_call);
         self.as_mut().set_sync_dnd(settings.sync_dnd);
@@ -785,6 +789,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_backdrop_changed(|p| p.save()).release();
         self.as_mut().on_comb_motion_changed(|p| p.save()).release();
         self.as_mut().on_media_time_changed(|p| p.save()).release();
+        self.as_mut().on_media_view_changed(|p| p.save()).release();
         self.as_mut().on_close_to_tray_changed(|p| p.save()).release();
         self.as_mut()
             .on_tray_one_colour_changed(|p| {
@@ -1759,6 +1764,7 @@ impl qobject::Preferences {
             own_name: String::from(&p.own_name).trim().to_owned(),
             language: String::from(&p.language),
             media_time: String::from(&p.media_time),
+            media_view: crate::settings::normalize_media_view(&String::from(&p.media_view)),
             sync_dnd: p.sync_dnd,
             enter_sends: p.enter_sends,
             right_click_long_press: p.right_click_long_press,

@@ -13,6 +13,12 @@ change things that need a step from you, and its notes say so.
   playing on the PC and your phones. It's off by default, so several players can still play
   together. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#867](https://github.com/thtbee/nectarlink/issues/867)).
+- **Every player in one list.** Now playing on Home and in the tray flyout can list all the
+  players on the PC and the phone at once: click the list button on the card, then click a
+  player to bring it to the top, or play and pause it right from the list. A second player on
+  the phone can be picked this way too. The card remembers which view you chose. Thanks to
+  [@jed84](https://github.com/jed84) for the idea
+  ([#869](https://github.com/thtbee/nectarlink/issues/869)).
 - **Search Chinese names by pinyin.** The Apps page, the Apps drawer, Calls, Messages and the
   Command Palette find Chinese app names, contacts and conversations by their pinyin, in full or
   by initials (`weixin` or `wx` finds 微信), with every reading of a character, so `zsyh` finds
