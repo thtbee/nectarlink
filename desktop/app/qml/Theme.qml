@@ -277,6 +277,10 @@ QtObject {
     function pill(height) { return graphite || fluent ? shape.full : height / 2 }
 
     // ---- Type ----
+    // The app is in Chinese, Japanese or Korean, written mostly in characters
+    // that tight tracking crowds. Follows a language switch live; the text
+    // drawing choice (#733) can key off it too.
+    readonly property bool cjk: /^(zh|ja|ko)/.test(Preferences.uiLanguage)
     // Bundled with the app (assets/fonts).
     // Fluent uses Windows' own Segoe UI Variable where it's installed.
     function firstFont(names, fallback) {

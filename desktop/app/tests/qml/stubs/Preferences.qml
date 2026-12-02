@@ -5,6 +5,7 @@ import QtQuick
 // Stands in for the Rust Preferences in QML tests: Bloom, light.
 QtObject {
     property string theme: "bloom"
+    property string uiLanguage: "en"
     property string colorMode: "light"
     property bool amoled: false
     property bool enterSends: false
