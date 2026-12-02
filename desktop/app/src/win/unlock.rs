@@ -655,23 +655,38 @@ fn watch_first_unlock(session: u32, user: &str) {
     if state == SessionState::Unlocked {
         return unlocked(session, logon, user);
     }
-    if state == SessionState::Locked
-        && read_marker().is_some_and(|marker| marker_accepted(&marker, session, logon, user))
-    {
-        tracing::info!("unlock: same logon as before the restart");
-        UNLOCKED_SINCE_START.store(true, Ordering::SeqCst);
+    if state == SessionState::Locked && same_logon_as_before(session, logon, user) {
         return;
     }
     let user = user.to_owned();
+    let mut looked = state == SessionState::Locked;
     let _ = std::thread::Builder::new().name("unlock-first".into()).spawn(move || {
         loop {
+            std::thread::sleep(std::time::Duration::from_secs(2));
             let (state, logon) = session_info(session);
             if state == SessionState::Unlocked {
                 return unlocked(session, logon, &user);
             }
-            std::thread::sleep(std::time::Duration::from_secs(2));
+            // Windows couldn't say at first: look for the note once it can.
+            if state == SessionState::Locked && !looked {
+                looked = true;
+                if same_logon_as_before(session, logon, &user) {
+                    return;
+                }
+            }
         }
     });
+}
+
+/// Whether this locked session was unlocked earlier in the same logon, before
+/// NectarLink restarted; if so, it counts as unlocked now.
+fn same_logon_as_before(session: u32, logon: i64, user: &str) -> bool {
+    if !read_marker().is_some_and(|marker| marker_accepted(&marker, session, logon, user)) {
+        return false;
+    }
+    tracing::info!("unlock: same logon as before the restart");
+    UNLOCKED_SINCE_START.store(true, Ordering::SeqCst);
+    true
 }
 
 /// The session was seen unlocked: noted for this app and for this logon.
@@ -818,7 +833,6 @@ impl Drop for Pipe {
 fn run_pipe() -> Result<(), String> {
     let session = this_session().ok_or("no session")?;
     let user = current_user_sid().ok_or("no user")?;
-    watch_first_unlock(session, &user);
     // Only SYSTEM (LogonUI) may open it: never the user's own processes, so
     // nothing running as the user can ask for the password. OWNER RIGHTS keeps
     // the user, who owns it, from changing that: an owner may otherwise always
@@ -857,6 +871,8 @@ fn run_pipe() -> Result<(), String> {
         return Err("can't create the unlock pipe (another one exists?)".into());
     }
     let pipe = Pipe(pipe);
+    // Only once there's a pipe to answer on: no watcher left behind otherwise.
+    watch_first_unlock(session, &user);
     loop {
         // SAFETY: a valid server handle; blocks until a client connects.
         // A client that connected before this call is ERROR_PIPE_CONNECTED: fine.
