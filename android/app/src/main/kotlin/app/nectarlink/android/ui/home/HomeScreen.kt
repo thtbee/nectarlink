@@ -179,6 +179,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun HomeScreen(
     state: CoreState,
+    showNowPlaying: Boolean,
     /** The crash card, when there's a crash to offer to report. */
     crashCard: (@Composable () -> Unit)? = null,
     onRing: (id: String, on: Boolean) -> Unit,
@@ -758,29 +759,31 @@ fun HomeScreen(
         }
         // Everything that plays, on the PCs and here (#536). A single PC player
         // is already on its PC's card, so this shows for two or more, or the phone's own.
-        item(key = "media_center", contentType = "media_center") {
-            val context = LocalContext.current
-            val core = remember(context) { (context.applicationContext as? NectarlinkApplication)?.core }
-            if (core != null) {
-                val pcPlayers by core.pcMedia.all.collectAsStateWithLifecycle()
-                val phonePlayers by core.phoneMedia.players.collectAsStateWithLifecycle()
-                val entries = remember(pcPlayers, phonePlayers, state.devices) {
-                    mediaEntries(pcPlayers, phonePlayers, state.devices.associate { it.id to it.deckState })
-                }
-                if (entries.size > 1 || entries.any { it is MediaEntry.OnPhone }) {
-                    MediaCenterCard(
-                        entries = entries,
-                        onPcCommand = { pc, player, action, position ->
-                            if (action == app.nectarlink.core.MediaAction.SEEK && position != null) {
-                                core.pcMedia.seek(pc, player, position.toLong())
-                            } else {
-                                core.pcMedia.command(pc, player, action)
-                            }
-                        },
-                        onPhoneCommand = { player, action, position -> core.phoneMedia.control(player, action, position) },
-                        onSetPcAudio = onSetPcAudio,
-                        onPickPcOutput = core::setPcAudioOutput,
-                    )
+        if (showNowPlaying) {
+            item(key = "media_center", contentType = "media_center") {
+                val context = LocalContext.current
+                val core = remember(context) { (context.applicationContext as? NectarlinkApplication)?.core }
+                if (core != null) {
+                    val pcPlayers by core.pcMedia.all.collectAsStateWithLifecycle()
+                    val phonePlayers by core.phoneMedia.players.collectAsStateWithLifecycle()
+                    val entries = remember(pcPlayers, phonePlayers, state.devices) {
+                        mediaEntries(pcPlayers, phonePlayers, state.devices.associate { it.id to it.deckState })
+                    }
+                    if (entries.size > 1 || entries.any { it is MediaEntry.OnPhone }) {
+                        MediaCenterCard(
+                            entries = entries,
+                            onPcCommand = { pc, player, action, position ->
+                                if (action == app.nectarlink.core.MediaAction.SEEK && position != null) {
+                                    core.pcMedia.seek(pc, player, position.toLong())
+                                } else {
+                                    core.pcMedia.command(pc, player, action)
+                                }
+                            },
+                            onPhoneCommand = { player, action, position -> core.phoneMedia.control(player, action, position) },
+                            onSetPcAudio = onSetPcAudio,
+                            onPickPcOutput = core::setPcAudioOutput,
+                        )
+                    }
                 }
             }
         }
@@ -4228,7 +4231,7 @@ private val SendArrowIcon: ImageVector by lazy {
     )
 }
 
-private val ChevronDownIcon: ImageVector by lazy {
+internal val ChevronDownIcon: ImageVector by lazy {
     softContinuousVector(
         name = "ChevronDown",
         svgPath = "M6,9L12,15L18,9",

@@ -24,6 +24,7 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("appearance", R.string.settings_theme_artwork_color),
     SettingsSearchEntry("appearance", R.string.settings_dynamic_color),
     SettingsSearchEntry("appearance", R.string.settings_home_card_color),
+    SettingsSearchEntry("appearance", R.string.settings_show_now_playing),
     SettingsSearchEntry("devices", R.string.settings_devices),
     SettingsSearchEntry("devices", R.string.settings_own_name),
     SettingsSearchEntry("devices", R.string.storage_pc_toggle),

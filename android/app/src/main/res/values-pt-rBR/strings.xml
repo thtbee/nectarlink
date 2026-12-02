@@ -728,6 +728,7 @@
     <string name="settings_seed_sage">Sálvia</string>
     <string name="settings_seed_black">Preto</string>
     <string name="settings_home_card_color">Cor do cartão da tela inicial</string>
+    <string name="settings_show_now_playing">Mostrar “Tocando agora” na tela inicial</string>
     <string name="settings_home_card_color_default">Seguir tema</string>
     <string name="settings_home_card_color_custom">Cor personalizada</string>
     <string name="settings_home_card_color_hex">Cor hexadecimal</string>

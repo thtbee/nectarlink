@@ -690,6 +690,7 @@
     <string name="settings_seed_sage">鼠尾草</string>
     <string name="settings_seed_black">黑色</string>
     <string name="settings_home_card_color">首页卡片颜色</string>
+    <string name="settings_show_now_playing">在首页显示“正在播放”</string>
     <string name="settings_home_card_color_default">跟随主题</string>
     <string name="settings_home_card_color_custom">自定义颜色</string>
     <string name="settings_home_card_color_hex">十六进制颜色</string>

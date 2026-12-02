@@ -741,6 +741,7 @@
     <string name="settings_seed_sage">Шавлія</string>
     <string name="settings_seed_black">Чорний</string>
     <string name="settings_home_card_color">Колір картки на головній</string>
+    <string name="settings_show_now_playing">Показувати «Зараз грає» на головному екрані</string>
     <string name="settings_home_card_color_default">Як у темі</string>
     <string name="settings_home_card_color_custom">Власний колір</string>
     <string name="settings_home_card_color_hex">Колір у HEX</string>

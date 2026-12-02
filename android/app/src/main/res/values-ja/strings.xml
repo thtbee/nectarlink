@@ -720,6 +720,7 @@
     <string name="settings_seed_sage">セージ</string>
     <string name="settings_seed_black">黒</string>
     <string name="settings_home_card_color">ホームカードの色</string>
+    <string name="settings_show_now_playing">ホームに「再生中」を表示</string>
     <string name="settings_home_card_color_default">テーマに合わせる</string>
     <string name="settings_home_card_color_custom">カスタムカラー</string>
     <string name="settings_home_card_color_hex">カラーコード（16進数）</string>
