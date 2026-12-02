@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Open work and cloned apps in their own windows.** When both the phone and PC support it
+  (`Elevated` on Android), the Apps drawer, Apps page, and Command Palette also list launchable apps
+  from your phone's unlocked Work profile and cloned or OEM twin profiles, keep separate icons,
+  recent entries, and remembered window positions per profile, and leave out Private Space, Samsung
+  Secure Folder, quiet-mode or locked profiles, Guests, and other users
+  ([#841](https://github.com/thtbee/nectarlink/issues/841)).
 - **The command-line tool on 64-bit ARM Linux.** The `nectarlink` command now comes as its own
   download for 64-bit ARM Linux with glibc 2.39 or newer (Ubuntu 24.04 and later, for example).
   It doesn't include the desktop app. Thanks to [@localzet](https://github.com/localzet)

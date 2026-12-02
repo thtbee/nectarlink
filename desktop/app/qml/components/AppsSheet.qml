@@ -36,7 +36,7 @@ Sheet {
     readonly property string loadState: Mirror.appsDevice === deviceId ? Mirror.appsState : ""
 
     function launch(app) {
-        Mirror.startApp(deviceId, app.pkg, app.label)
+        Mirror.startApp(deviceId, app.key || app.pkg, app.label)
         close()
     }
 
@@ -158,7 +158,9 @@ Sheet {
                         height: 82
                         activeFocusOnTab: true
                         Accessible.role: Accessible.Button
-                        Accessible.name: modelData.label
+                        Accessible.name: modelData.profileKind === "work"
+                            ? qsTr("%1 (Work)").arg(modelData.label)
+                            : (modelData.profileKind === "clone" || modelData.cloned === true ? qsTr("%1 (Clone)").arg(modelData.label) : modelData.label)
                         Accessible.onPressAction: sheet.launch(modelData)
                         Keys.onReturnPressed: sheet.launch(modelData)
                         Keys.onEnterPressed: sheet.launch(modelData)
@@ -199,6 +201,26 @@ Sheet {
                                     anchors.fill: parent
                                     visible: recentIcon.status !== Image.Ready
                                     name: recentCell.modelData.label
+                                }
+                                Rectangle {
+                                    visible: recentCell.modelData.profileKind === "clone"
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    anchors.rightMargin: -2
+                                    anchors.bottomMargin: -2
+                                    width: 15; height: 15
+                                    radius: 7.5
+                                    color: Theme.primary
+                                    border.width: 2
+                                    border.color: Theme.surface
+                                    Accessible.role: Accessible.StaticText
+                                    Accessible.name: qsTr("Clone")
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        width: 8; height: 8
+                                        path: Icons.copy
+                                        color: Theme.graphite ? Theme.surface : Theme.primaryContent
+                                    }
                                 }
                             }
                             Txt {
@@ -247,7 +269,9 @@ Sheet {
                 height: grid.cellHeight
                 activeFocusOnTab: true
                 Accessible.role: Accessible.Button
-                Accessible.name: modelData.label
+                Accessible.name: modelData.profileKind === "work"
+                    ? qsTr("%1 (Work)").arg(modelData.label)
+                    : (modelData.profileKind === "clone" || modelData.cloned === true ? qsTr("%1 (Clone)").arg(modelData.label) : modelData.label)
                 Accessible.onPressAction: sheet.launch(modelData)
                 Keys.onReturnPressed: sheet.launch(modelData)
                 Keys.onEnterPressed: sheet.launch(modelData)
@@ -288,6 +312,26 @@ Sheet {
                             anchors.fill: parent
                             visible: icon.status !== Image.Ready
                             name: cell.modelData.label
+                        }
+                        Rectangle {
+                            visible: cell.modelData.profileKind === "clone"
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            anchors.rightMargin: -2
+                            anchors.bottomMargin: -2
+                            width: 16; height: 16
+                            radius: 8
+                            color: Theme.primary
+                            border.width: 2
+                            border.color: Theme.surface
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: qsTr("Clone")
+                            Icon {
+                                anchors.centerIn: parent
+                                width: 9; height: 9
+                                path: Icons.copy
+                                color: Theme.graphite ? Theme.surface : Theme.primaryContent
+                            }
                         }
                     }
                     Txt {

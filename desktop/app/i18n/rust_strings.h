@@ -100,6 +100,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Clipboard", "There's no text, image, or file on the clipboard."), // desktop/app/src/clipboard.rs
     QT_TRANSLATE_NOOP("Clipboard", "Update NectarLink on %1 to send it images."), // desktop/app/src/clipboard.rs
     QT_TRANSLATE_NOOP("Clipboard", "What you copied is marked private by its app, so it wasn't sent."), // desktop/app/src/clipboard.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "%1 · Clone"), // desktop/app/src/command_palette.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "%1 · Work"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Browse all 28 features, live capability status, and where to find them"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Browse phone storage in File Explorer"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Call %1"), // desktop/app/src/command_palette.rs

@@ -1336,6 +1336,8 @@ pub struct MirrorOptions {
     pub screen_off: bool,
     /// Only the sound, no picture: the PC plays it without a window.
     pub sound_only: bool,
+    /// Secondary Android user profile that runs `app` (`None` for the main user `0`).
+    pub app_user: Option<u32>,
 }
 
 /// The phone's screen as the pointer the PC's mouse moves sees it, and how
@@ -1363,11 +1365,19 @@ pub struct PhoneApp {
     pub label: String,
     /// A small PNG icon (at most 8 KiB).
     pub icon: Option<Vec<u8>>,
+    /// Android user profile owning this app (`None` for the main user `0`).
+    pub user_id: Option<u32>,
+    /// Secondary profile kind (`"work"` or `"clone"`), or `None` for the main user.
+    pub profile_kind: Option<String>,
 }
 
 impl std::fmt::Debug for PhoneApp {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("PhoneApp").field("pkg", &self.pkg).finish_non_exhaustive()
+        f.debug_struct("PhoneApp")
+            .field("pkg", &self.pkg)
+            .field("user_id", &self.user_id)
+            .field("profile_kind", &self.profile_kind)
+            .finish_non_exhaustive()
     }
 }
 
@@ -3319,6 +3329,7 @@ impl core::Platform for PlatformAdapter {
             stay_awake: options.stay_awake,
             screen_off: options.screen_off,
             sound_only: options.sound_only,
+            app_user: options.app_user,
         };
         if self.0.mirror_requested(peer.to_string(), options) {
             Ok(())
@@ -3434,7 +3445,13 @@ impl core::Platform for PlatformAdapter {
             .0
             .phone_apps()
             .into_iter()
-            .map(|a| core::PhoneApp { pkg: a.pkg, label: a.label, icon: a.icon })
+            .map(|a| core::PhoneApp {
+                pkg: a.pkg,
+                label: a.label,
+                icon: a.icon,
+                user_id: a.user_id.filter(|&u| u > 0),
+                profile_kind: a.profile_kind,
+            })
             .collect())
     }
     fn sms_threads(&self, limit: u32) -> Result<Vec<core::SmsThread>, String> {
@@ -5125,6 +5142,7 @@ impl NectarlinkNode {
             watch,
             sound_only: false,
             display,
+            app_user: None,
         };
         self.run(async move { Ok(node.mirror_start(id, options).await?) }).await
     }

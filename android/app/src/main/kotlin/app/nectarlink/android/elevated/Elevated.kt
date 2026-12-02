@@ -119,6 +119,7 @@ object Elevated {
     private var socket: java.net.Socket? = null
     /** Where the helper listens, and the token it wants, while it runs. */
     @Volatile private var helper: Pair<Int, String>? = null
+    private val _helperGeneration = java.util.concurrent.atomic.AtomicLong(0)
     @Volatile private var screenOffRequested = false
 
     /**
@@ -883,6 +884,7 @@ object Elevated {
     private fun connectSocketLocked(port: Int, token: String) {
         val local = HelperProof.open(port, token, "H", PROOF_MS)
         helper = port to token
+        _helperGeneration.incrementAndGet()
         socket = local
         val writer = OutputStreamWriter(local.outputStream, Charsets.UTF_8)
         input = writer
@@ -1527,6 +1529,43 @@ object Elevated {
         return send(writer, "P ${if (off) 0 else 1}")
     }
 
+    /** True when the shell helper is running and can list/open owned secondary app profiles. */
+    val supportsAppProfiles: Boolean get() = helper != null
+
+    /** Monotonic counter incremented each time a helper process connects. */
+    val helperGeneration: Long get() = _helperGeneration.get()
+
+    data class SecondaryUserApp(val userId: Int, val profileKind: String, val pkg: String, val label: String)
+
+    internal fun parseSecondaryAppLine(line: String): SecondaryUserApp? {
+        val parts = line.split('\t', limit = 4)
+        val userId = parts.getOrNull(0)?.toIntOrNull()?.takeIf { it in 1..MAX_APP_USER } ?: return null
+        val profileKind = parts.getOrNull(1)?.takeIf { it == "work" || it == "clone" } ?: return null
+        val pkg = parts.getOrNull(2)?.takeIf { PACKAGE.matches(it) } ?: return null
+        val label = parts.getOrNull(3)?.trim().orEmpty()
+        return SecondaryUserApp(userId, profileKind, pkg, label)
+    }
+
+    /** Launchable apps in owned unlocked secondary user profiles via the shell helper. */
+    fun listSecondaryUserApps(ownerUserId: Int = 0): List<SecondaryUserApp> {
+        val (port, token) = helper ?: return emptyList()
+        return runCatching {
+            HelperProof.open(port, token, "APPS $ownerUserId", PROOF_MS)
+                .apply { soTimeout = SECONDARY_APPS_TIMEOUT_MS }
+                .use { socket ->
+                    val out = ArrayList<SecondaryUserApp>()
+                    val reader = socket.getInputStream().bufferedReader(Charsets.UTF_8)
+                    var count = 0
+                    while (count < MAX_SECONDARY_APPS_LINES) {
+                        val line = reader.readLine() ?: break
+                        count++
+                        parseSecondaryAppLine(line)?.let(out::add)
+                    }
+                    out
+                }
+        }.onFailure { Log.w(TAG, "can't list cloned apps", it) }.getOrDefault(emptyList())
+    }
+
     /**
      * Opens an app window: the helper runs [pkg] on a display of its own of
      * [width] × [height] pixels at [dpi], and streams it on the returned
@@ -1541,21 +1580,29 @@ object Elevated {
         bitrate: Int,
         fps: Int,
         codec: String = "h264",
+        userId: Int = 0,
     ): ElevatedDisplayStream? {
-        if (!PACKAGE.matches(pkg)) return null
-        val client = activeService(NectarlinkServiceContract.CAP_APP_VIRTUAL_DISPLAY)
-        if (client != null) {
-            val session = client.openAppDisplay(pkg, width, height, dpi, bitrate, fps, codec) ?: return null
-            val pfd = runCatching { session.videoReadFd }.getOrNull()
-            if (pfd == null) {
-                runCatching { session.close() }
-                return null
+        if (!PACKAGE.matches(pkg) || userId !in 0..MAX_APP_USER) return null
+        if (userId == 0) {
+            val client = activeService(NectarlinkServiceContract.CAP_APP_VIRTUAL_DISPLAY)
+            if (client != null) {
+                val session = client.openAppDisplay(pkg, width, height, dpi, bitrate, fps, codec) ?: return null
+                val pfd = runCatching { session.videoReadFd }.getOrNull()
+                if (pfd == null) {
+                    runCatching { session.close() }
+                    return null
+                }
+                return BinderDisplayStream(session, pfd)
             }
-            return BinderDisplayStream(session, pfd)
         }
         val (port, token) = helper ?: return null
+        val command = if (userId > 0) {
+            "V $width $height $dpi $bitrate $fps $pkg $codec $userId"
+        } else {
+            "V $width $height $dpi $bitrate $fps $pkg $codec"
+        }
         return runCatching {
-            SocketDisplayStream(HelperProof.open(port, token, "V $width $height $dpi $bitrate $fps $pkg $codec", PROOF_MS))
+            SocketDisplayStream(HelperProof.open(port, token, command, PROOF_MS))
         }.onFailure { Log.w(TAG, "can't open an app window", it) }.getOrNull()
     }
 
@@ -1626,6 +1673,9 @@ object Elevated {
 
     private const val POINTER_START_MS = 5_000L
     private const val POINTER_WHERE_MS = 2_000L
+    private const val SECONDARY_APPS_TIMEOUT_MS = 5_000
+    private const val MAX_APP_USER = 100_000
+    private const val MAX_SECONDARY_APPS_LINES = 4096
 
     private val keys = mapOf(
         "back" to KeyEvent.KEYCODE_BACK,

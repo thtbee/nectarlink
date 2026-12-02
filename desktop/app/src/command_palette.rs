@@ -1021,15 +1021,22 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             }
         }
 
-        for (idx, (pkg, label)) in crate::mirror::palette_apps(*dev_id).into_iter().enumerate() {
+        for (idx, (pkg, label, profile_kind)) in crate::mirror::palette_apps(*dev_id).into_iter().enumerate()
+        {
             let boost = if idx < 5 { 57 } else { 48 };
+            let (_, user_id) = nectarlink_core::parse_app_key(&pkg).unwrap_or((pkg.as_str(), None));
+            let badge = match (profile_kind.as_deref(), user_id) {
+                (Some("work"), Some(_)) => tr!("CommandPalette", "%1 · Work", dev_name),
+                (_, Some(_)) => tr!("CommandPalette", "%1 · Clone", dev_name),
+                _ => dev_name.clone(),
+            };
             out.push(PaletteCandidate {
                 id: format!("mirror_app:{dev_id}:{pkg}\t{label}"),
                 title: tr!("CommandPalette", "Mirror %1", label),
                 subtitle: tr!("CommandPalette", "Open %1 in a window from %2", label, dev_name),
                 category: tr!("CommandPalette", "Mirror Apps"),
                 icon: "mirror".into(),
-                badge: dev_name.clone(),
+                badge,
                 shortcut: String::new(),
                 keywords: format!("mirror app open launch window {label} {pkg} {dev_name}"),
                 base_boost: boost,
