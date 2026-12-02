@@ -2,6 +2,8 @@
 #include "app_helpers.h"
 #include "video_view.h"
 
+#include <QtCore/QBuffer>
+#include <QtCore/QByteArray>
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDateTime>
 #include <QtCore/QDir>
@@ -23,6 +25,8 @@
 #include <QtGui/QGuiApplication>
 #include <QtGui/QIcon>
 #include <QtGui/QImage>
+#include <QtGui/QImageReader>
+#include <QtGui/QPainter>
 #include <QtGui/QPixmap>
 #include <QtGui/QPixmapCache>
 #include <QtGui/QPlatformSurfaceEvent>
@@ -43,6 +47,7 @@
 #include <QtCore/QBuffer>
 #include <QtGui/QAction>
 #include <QtGui/QClipboard>
+#include <QtGui/QCursor>
 #include <QtGui/QScreen>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QMenu>
@@ -574,6 +579,50 @@ rust::Vec<uint8_t> decode_image(rust::Slice<const uint8_t> bytes)
     return result;
 }
 
+rust::Vec<uint8_t> shrink_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t max_side, int32_t quality)
+{
+    rust::Vec<uint8_t> result;
+    if (bytes.empty() || max_side <= 0)
+        return result;
+    QByteArray source(reinterpret_cast<const char *>(bytes.data()), static_cast<qsizetype>(bytes.size()));
+    QBuffer input(&source);
+    if (!input.open(QIODevice::ReadOnly))
+        return result;
+    QImageReader reader(&input);
+    // A photo's orientation is in its metadata; the copy has none, so apply it.
+    reader.setAutoTransform(true);
+    QImage image = reader.read();
+    if (image.isNull())
+        return result;
+    if (image.width() > max_side || image.height() > max_side)
+        image = image.scaled(max_side, max_side, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    if (image.hasAlphaChannel()) {
+        // JPEG has no transparency: lay the picture on white.
+        QImage flat(image.size(), QImage::Format_RGB32);
+        flat.fill(Qt::white);
+        QPainter painter(&flat);
+        painter.drawImage(0, 0, image);
+        painter.end();
+        image = flat;
+    }
+    QByteArray encoded;
+    QBuffer output(&encoded);
+    if (!output.open(QIODevice::WriteOnly) || !image.save(&output, "JPEG", quality))
+        return result;
+    result.reserve(static_cast<size_t>(encoded.size()));
+    for (char byte : encoded)
+        result.push_back(static_cast<uint8_t>(byte));
+    return result;
+}
+
+rust::Vec<rust::String> readable_image_formats()
+{
+    rust::Vec<rust::String> out;
+    for (const QByteArray &format : QImageReader::supportedImageFormats())
+        out.push_back(rust::String(format.toLower().toStdString()));
+    return out;
+}
+
 #ifdef __APPLE__
 #include <objc/runtime.h>
 #include <objc/message.h>
@@ -993,6 +1042,7 @@ void linux_tray_setup(
     rust::Str icon_path,
     rust::Str tooltip,
     rust::Str open_label,
+    rust::Str now_playing_label,
     rust::Str command_palette_label,
     rust::Str shelf_label,
     rust::Str take_photo_label,
@@ -1006,6 +1056,7 @@ void linux_tray_setup(
     const QString iconPath = QString::fromUtf8(icon_path.data(), static_cast<qsizetype>(icon_path.size()));
     const QString tooltipStr = QString::fromUtf8(tooltip.data(), static_cast<qsizetype>(tooltip.size()));
     const QString openStr = QString::fromUtf8(open_label.data(), static_cast<qsizetype>(open_label.size()));
+    const QString nowPlayingStr = QString::fromUtf8(now_playing_label.data(), static_cast<qsizetype>(now_playing_label.size()));
     const QString paletteStr = QString::fromUtf8(command_palette_label.data(), static_cast<qsizetype>(command_palette_label.size()));
     const QString shelfStr = QString::fromUtf8(shelf_label.data(), static_cast<qsizetype>(shelf_label.size()));
     const QString photoStr = QString::fromUtf8(take_photo_label.data(), static_cast<qsizetype>(take_photo_label.size()));
@@ -1032,7 +1083,7 @@ void linux_tray_setup(
         }
 
         // Menu order matches win/tray.rs:
-        // Take Photo, Scan Document, Separator, Open, Command Palette, Shelf, Find Phone, Open Link, Separator, Quit.
+        // Take Photo, Scan Document, Separator, Open, Now playing (Linux), Command Palette, Shelf, Find Phone, Open Link, Separator, Quit.
         const bool enabled = st.phoneActionsEnabled;
         auto *menu = new QMenu();
         QAction *takePhoto = menu->addAction(photoStr);
@@ -1045,6 +1096,13 @@ void linux_tray_setup(
 
         menu->addSeparator();
         QObject::connect(menu->addAction(openStr), &QAction::triggered, menu, []() { pushTrayAction("OPEN"); });
+#ifdef __linux__
+        if (!nowPlayingStr.isEmpty()) {
+            QObject::connect(menu->addAction(nowPlayingStr), &QAction::triggered, menu, []() { pushTrayAction("NOW_PLAYING"); });
+        }
+#else
+        (void)nowPlayingStr;
+#endif
         QObject::connect(menu->addAction(paletteStr), &QAction::triggered, menu, []() { pushTrayAction("COMMAND_PALETTE"); });
         QObject::connect(menu->addAction(shelfStr), &QAction::triggered, menu, []() { pushTrayAction("SHELF"); });
 
@@ -1070,8 +1128,17 @@ void linux_tray_setup(
         tray->setToolTip(tooltipStr);
         tray->setContextMenu(menu);
         QObject::connect(tray, &QSystemTrayIcon::activated, tray, [](QSystemTrayIcon::ActivationReason reason) {
+#ifdef __linux__
+            if (reason == QSystemTrayIcon::Trigger)
+                pushTrayAction("LEFT_CLICK");
+            else if (reason == QSystemTrayIcon::DoubleClick)
+                pushTrayAction("OPEN");
+            else if (reason == QSystemTrayIcon::MiddleClick)
+                pushTrayAction("MIDDLE_CLICK");
+#else
             if (reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick)
                 pushTrayAction("OPEN");
+#endif
         });
         tray->show();
 
@@ -1113,6 +1180,7 @@ void linux_tray_setup(
     (void)icon_path;
     (void)tooltip;
     (void)open_label;
+    (void)now_playing_label;
     (void)command_palette_label;
     (void)shelf_label;
     (void)take_photo_label;
@@ -1271,6 +1339,57 @@ bool linux_tray_is_available()
     }
 #endif
     return false;
+}
+
+rust::Vec<int32_t> linux_tray_anchor()
+{
+    rust::Vec<int32_t> out;
+#ifdef __linux__
+    int32_t vals[12] = {};
+    bool ok = false;
+    if (runOnQtMainThreadSync([&]() {
+            QRect geom;
+            if (auto *icon = linuxTray().icon.data()) {
+                geom = icon->geometry();
+            }
+            if (geom.width() <= 0 || geom.height() <= 0) {
+                const QPoint pos = QCursor::pos();
+                if (QGuiApplication::screenAt(pos)) {
+                    geom = QRect(pos.x() - 12, pos.y() - 12, 24, 24);
+                }
+            }
+            if (geom.width() > 0 && geom.height() > 0) {
+                QScreen *screen = QGuiApplication::screenAt(geom.center());
+                if (!screen)
+                    screen = QGuiApplication::primaryScreen();
+                if (!screen)
+                    return;
+                const QRect mon = screen->geometry();
+                const QRect work = screen->availableGeometry();
+                if (mon.width() <= 0 || mon.height() <= 0 || work.width() <= 0 || work.height() <= 0)
+                    return;
+                vals[0] = geom.x();
+                vals[1] = geom.y();
+                vals[2] = geom.width();
+                vals[3] = geom.height();
+                vals[4] = mon.x();
+                vals[5] = mon.y();
+                vals[6] = mon.width();
+                vals[7] = mon.height();
+                vals[8] = work.x();
+                vals[9] = work.y();
+                vals[10] = work.width();
+                vals[11] = work.height();
+                ok = true;
+            }
+        })
+        && ok) {
+        out.reserve(12);
+        for (int32_t v : vals)
+            out.push_back(v);
+    }
+#endif
+    return out;
 }
 
 bool linux_work_area(int32_t &x, int32_t &y, int32_t &w, int32_t &h)

@@ -104,8 +104,6 @@
 <string name="elevated_not_paired">Điện thoại đã quên ghép nối của NectarLink. Hãy thiết lập lại.</string>
 <string name="elevated_start_with">Khởi động bằng</string>
 <string name="elevated_method_wireless">Không dây</string>
-<string name="elevated_method_shizuku" translatable="false">Shizuku</string>
-<string name="elevated_method_root" translatable="false">Root</string>
 <string name="elevated_set_up">Thiết lập</string>
 <string name="elevated_root_hint">Điện thoại này đã root, nên Elevated có thể khởi động qua root: không cần ghép nối, và nó tự quay lại sau khi khởi động lại hoặc rời Wi-Fi. Nó có cùng quyền như khi dùng Gỡ lỗi không dây.</string>
 <string name="elevated_running_root">Bật, qua root: chuột và bàn phím của PC hoạt động như màn hình cảm ứng và bàn phím thật.</string>
@@ -128,6 +126,12 @@
 <string name="elevated_pair_collapsed">Vuốt thông báo này xuống (trên điện thoại Xiaomi, nhấn giữ thông báo), rồi chạm Nhập mã.</string>
     <string name="elevated_pair_dnd">Chế độ Không làm phiền đang bật nên thông báo mã ghép nối có thể không hiện. Hãy tắt nó cho đến khi ghép nối xong.</string>
 <string name="elevated_pair_hint">Mã ghép nối 6 chữ số</string>
+<string name="elevated_pair_type">Nhập trong ứng dụng</string>
+<string name="elevated_pair_type_code">Nhập mã</string>
+<string name="elevated_pair_no_reply">Không nhận được mã nào. Chạm Nhập trong ứng dụng để nhập mã trong NectarLink.</string>
+<string name="elevated_pair_beside">Nhập mã 6 chữ số từ Ghép nối thiết bị bằng mã ghép nối. Cài đặt sẽ bỏ mã khi bị che, nên hãy để Cài đặt mở bên cạnh cửa sổ này: trên máy tính bảng, dùng chia đôi màn hình.</string>
+<string name="elevated_pair_open_beside">Mở Cài đặt bên cạnh</string>
+<string name="elevated_pair_button">Ghép nối</string>
 <string name="elevated_pairing">Đang ghép nối…</string>
 <string name="elevated_no_dialog">Mã ghép nối không hiển thị. Trong Gỡ lỗi không dây, chạm Ghép nối thiết bị bằng mã ghép nối, rồi nhập nó vào đây.</string>
 <string name="elevated_wrong_code">Mã đó không hoạt động. Hãy kiểm tra và nhập lại.</string>
@@ -393,6 +397,12 @@
     <string name="settings_buffer_high">Cao</string>
 <string name="settings_quiet_while_using_pc">Im lặng khi bạn dùng PC</string>
 <string name="settings_quiet_while_using_pc_hint">Điện thoại không phát âm thanh hay rung khi có thông báo trong lúc bạn đang dùng PC đã ghép nối hiển thị các thông báo đó.</string>
+<string name="settings_ring_sound">Âm thanh đổ chuông</string>
+<string name="settings_ring_sound_default">Âm báo thức sẽ phát khi PC đổ chuông điện thoại này, kể cả khi đang im lặng.</string>
+<string name="settings_ring_sound_custom">Phát %1$s khi PC đổ chuông điện thoại này.</string>
+<string name="settings_ring_sound_unnamed">âm thanh bạn đã chọn</string>
+<string name="settings_ring_sound_picker">Âm thanh khi PC đổ chuông điện thoại này</string>
+<string name="action_change">Thay đổi</string>
 <string name="settings_hide_from_recents">Ẩn khỏi ứng dụng gần đây</string>
 <string name="settings_hide_from_recents_hint">NectarLink không hiện trong màn hình ứng dụng gần đây, nên dọn danh sách sẽ không vô tình đóng nó.</string>
 <string name="settings_assist_on_demand">Chỉ bật Assist khi PC đang dùng điện thoại</string>
@@ -492,6 +502,8 @@
     <string name="unlock_pc_toggle_hint">Bật ở đây và trên PC. Mỗi lần mở khóa đều cần vân tay.</string>
     <string name="unlock_prompt_directly_hint">Để hiện ngay yêu cầu vân tay thay vì thông báo cần chạm, hãy cho phép NectarLink hiển thị trên các ứng dụng khác.</string>
     <string name="unlock_prompt_directly_action">Cho phép</string>
+    <string name="unlock_key_refused_title">Không thể thiết lập mở khóa %1$s</string>
+    <string name="unlock_key_refused_text">Kho khóa bảo mật của điện thoại này đã từ chối khóa, nên điện thoại không thể mở khóa PC của bạn. Hãy gửi báo cáo từ NectarLink để chúng tôi xem xét.</string>
 <string name="mic_pc_toggle_hint_auto">Bật theo mặc định. PC này có thể xin dùng micrô và micrô sẽ bật ngay.</string>
 <string name="start_without_asking_toggle">Bật máy ảnh và micrô mà không cần hỏi</string>
 <string name="start_without_asking_hint">Khi PC này yêu cầu, chúng sẽ bật ngay mà không cần chạm trên điện thoại. Cần quyền Elevated. Nếu không có, điện thoại sẽ hỏi như thường lệ.</string>
@@ -880,7 +892,6 @@
 <string name="walkthrough_perm_action_manage">Quản lý</string>
 <string name="walkthrough_perm_action_next">Tiếp</string>
 <string name="walkthrough_perm_dot_desc">%1$s, %2$s</string>
-<string name="walkthrough_perm_pill_number" translatable="false">%1$d</string>
 <string name="walkthrough_perm_notif_title">Thông báo</string>
 <string name="walkthrough_perm_notif_does">Xem, bỏ qua và trả lời thông báo điện thoại, và điều khiển media trên PC của bạn.</string>
 <string name="walkthrough_perm_notif_requires">Android yêu cầu quyền Truy cập thông báo và quyền thông báo.</string>
@@ -1330,7 +1341,7 @@
 <string name="guide_quick_need_1">Đổ chuông PC, Khóa PC, Ngủ PC và đèn pin điện thoại đều hoạt động không cần quyền bổ sung.</string>
 <string name="guide_quick_need_2">Không làm phiền và chế độ im lặng cần quyền truy cập Không làm phiền.</string>
 <string name="guide_quick_need_3">Điều khiển độ sáng điện thoại cần quyền Độ sáng màn hình hoặc Elevated.</string>
-<string name="guide_quick_phone_1">Dùng Đổ chuông PC, Khóa PC và Ngủ PC trên thẻ PC đã ghép nối ở Trang chủ hoặc thêm tiện ích thao tác nhanh PC.</string>
+<string name="guide_quick_phone_1">Dùng Đổ chuông PC, Khóa PC và Ngủ PC trên thẻ PC đã ghép nối ở Trang chủ hoặc thêm tiện ích Máy tính trong nháy mắt hoặc Thao tác nhanh.</string>
 <string name="guide_quick_pc_1">Bật/tắt DND, chuông, đèn pin, âm lượng và độ sáng điện thoại từ NectarLink trên PC.</string>
 <string name="guide_quick_opt_1">Không làm phiền / Độ sáng màn hình: Cấp trong Cài đặt › Quyền › Điều khiển từ PC.</string>
 <string name="guide_quick_privacy">Lệnh được xác thực theo từng thiết bị qua TLS 1.3.</string>
@@ -1391,6 +1402,7 @@
 <string name="home_section_screen">Màn hình, Máy ảnh &amp; Nhập liệu</string>
 <string name="home_section_transfer">Chuyển nhanh &amp; Bảng nhớ tạm</string>
 <string name="home_section_system">Hệ thống &amp; Nguồn</string>
+<string name="home_section_sound">Âm thanh &amp; Phương tiện</string>
 <string name="settings_category_devices">Thiết bị</string>
 <string name="settings_category_features">Tính năng &amp; Dữ liệu</string>
 <string name="settings_usb_only_title">Chỉ USB</string>
@@ -1563,6 +1575,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Màn hình %1$d</string>
     <string name="pc_mirror_screen_desc">Đang hiện màn hình %1$d trên %2$d. Nhấn để chuyển sang màn hình tiếp theo.</string>
+    <string name="pc_mirror_screen_of">Màn hình %1$d trên %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Vuốt bằng ba ngón tay để chuyển màn hình</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Cộng đồng</string>
     <string name="community_discord_title">Discord</string>
@@ -1663,5 +1677,20 @@
     <string name="chat_action_remove">Xóa khỏi trò chuyện</string>
     <string name="chat_file_missing">Không có trên thiết bị này</string>
     <string name="chat_file_options">Tùy chọn tệp</string>
+    <string name="chat_view_picture">Xem ảnh</string>
+    <string name="chat_play_video">Phát video</string>
+    <string name="chat_viewer_position">%1$d / %2$d</string>
+    <string name="chat_viewer_from">Từ %1$s</string>
+    <string name="chat_action_open_with">Mở bằng</string>
+    <string name="chat_viewer_cant_show">Không thể hiển thị ảnh này ở đây. Chọn Mở bằng để xem trong ứng dụng khác.</string>
+    <string name="chat_video_cant_play">Không thể phát video này ở đây. Chọn Mở bằng để xem trong ứng dụng khác.</string>
     <string name="timeline_filter_notes">Ghi chú</string>
+    <string name="links_device_toggle">Mở liên kết của thiết bị đó tại đây</string>
+    <string name="links_device_toggle_hint">Liên kết gửi từ %1$s sẽ mở trong trình duyệt của điện thoại này.</string>
+    <string name="links_off_on_pc">Việc mở liên kết từ điện thoại này đã tắt trên %1$s.</string>
+    <string name="share_confirm_link">Mở liên kết này trên %1$s?</string>
+    <string name="share_confirm_text">Sao chép văn bản này sang %1$s?</string>
+    <string name="share_confirm_send">Gửi</string>
+    <string name="settings_open_shared_files">Mở tệp được chia sẻ từ PC</string>
+    <string name="settings_open_shared_files_hint">Ảnh hoặc tài liệu PC chuyển sang sẽ mở ngay khi đến. Khi tắt, chạm vào thông báo để mở.</string>
 </resources>

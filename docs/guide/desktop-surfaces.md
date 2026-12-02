@@ -12,6 +12,7 @@ Beyond the main window, NectarLink integrates into Windows 11 with fast, low-ove
 | :--- | :--- |
 | **`Shelf` edge panel (`Ctrl+Alt+S`)** | Windows 11 app running (window open or in the system tray). |
 | **`Nectar Island`** | Turn on **Nectar Island** in PC **Settings › General** (off by default). |
+| **Now playing from the tray icon** | Right-click the tray icon and pick **Now playing**. Left-click, middle-click, hover and the mouse wheel can be set up in PC **Settings › General**. |
 | **`Timeline`** | Enabled by default on both Windows and Android (retains up to 5,000 items or 90 days by default). |
 | **`Command Palette` (`Ctrl+Alt+Space`)** | Windows 11 app running (window open or in the system tray). |
 | **Rich `Handoff` (links, maps, video timestamps, documents)** | `Standard` power level. **Files** toggle enabled in **Settings › Devices**. |
@@ -42,6 +43,8 @@ The `Shelf` is a lightweight edge panel on your PC that gives you instant drag-a
 ### 2. `Nectar Island`
 
 `Nectar Island` is an optional compact pill at the top center of your primary monitor that surfaces live phone activity without covering your workspace in notification popups. On Linux with Wayland, the desktop decides where it opens, which on GNOME may not be the top of the screen; drag the pill to move it, and the `Shelf` by its header.
+
+On macOS the pill sits just below the menu bar, on every Space, and stays there when another app is in front and when NectarLink has no window open. It doesn't show over a full-screen app.
 
 To set it up:
 
@@ -83,7 +86,7 @@ Press **`Ctrl+Alt+Space`** from anywhere in Windows to open NectarLink's `Comman
    - **Type on phone with PC keyboard**
    - **Ring phone (Find my phone)**
    - **Toggle Phone as speaker**
-   - **Open phone storage in File Explorer**
+   - **Go to Notifications** / **Open phone storage in File Explorer**
    - **Open Setup walkthrough** / **Open Features guide**
    - **Run Connection Doctor**
 2. You can also type or paste a web URL or text directly into the `Command Palette` to send it to your phone immediately.
@@ -93,7 +96,7 @@ Press **`Ctrl+Alt+Space`** from anywhere in Windows to open NectarLink's `Comman
 
 `Handoff` lets you start reading, watching, navigating, or editing on one device and continue immediately on the other:
 
-- **Web links**: Share any URL from your phone's browser to your PC via the Android share sheet (or send a URL from your PC via the `Command Palette` or `nectarlink send <url>`). The link opens immediately in the default browser on the receiving device.
+- **Web links**: Share any URL from your phone's browser to your PC via the Android share sheet (or send a URL from your PC via the `Command Palette` or `nectarlink send <url>`). The phone shows the link and the PC it goes to; after you tap **Open**, it opens in the default browser on the receiving device. Each device can turn off opening links from the other in **Settings › Devices**.
 - **Maps and street addresses**: Share a Google Maps link or `geo:` location URI between devices to open that location directly in Maps.
 - **Video links with playback timestamp**: When you share a YouTube, Vimeo, or Twitch link (or run `nectarlink send <url> --at-seconds 142`), NectarLink attaches the current playback position so the receiving device offers a **Continue watching** action that resumes the video at the exact second you left off.
 - **Documents (`--open` / `Shift+Drop`)**: Hold **`Shift`** while dropping a document onto NectarLink (or run `nectarlink send report.pdf --open`) to transfer the file and open it automatically in the default viewer on the receiving device as soon as the transfer finishes.
@@ -141,12 +144,26 @@ For power users who use **PowerToys Command Palette**, **AutoHotkey**, **Raycast
    - `GET /v1/timeline`: Query recent cross-device `Timeline` entries.
 5. A companion **PowerToys Command Palette** extension in `tools/powertoys-cmdpal/` connects to this API so you can invoke NectarLink actions directly from PowerToys.
 
+### 9. Now Playing from the Tray Icon
+
+Control what plays on your phone or this PC without opening the main window.
+
+1. Right-click the tray icon and pick **Now playing**. A small flyout opens beside the icon, on the screen and taskbar edge that hold the tray.
+2. It shows the same card as Home: title, artist or app, artwork, previous, play or pause, next, and the seek bar, volume and player switcher when the player has them.
+3. Click outside it, switch to another window or press **Esc** to close it. Opened by hovering, or while a full-screen app runs, it doesn't take focus until you click it.
+4. In PC **Settings › General**, pick what the tray icon does:
+   - **Tray left-click**: open NectarLink (default) or Now playing.
+   - **Tray middle-click**: nothing (default), play or pause, or Now playing.
+   - **Tray hover** (Windows): off (default) or Now playing after a short pause. It takes the place of the icon's tooltip.
+   - **Tray mouse wheel** (Windows): nothing (default) or the volume of what's playing, the phone first when both play.
+
 ## What the Options Do
 
 - **Nectar Island** and **Island triggers** (`Settings › General` on PC, default: **Off**): Enables the top-of-screen activity pill and selects which triggers (`Calls`, `Transfers`, `Media`, `Alerts`) expand it.
 - **Command palette / File shelf / Take photo / Scan document shortcuts** (`Settings › Shortcuts & Rules` on PC): Customizes the global Windows hotkeys (`Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, `Ctrl+Alt+D`), with a **Reset** button next to each.
 - **Trigger-action rules** (`Settings › Shortcuts & Rules` on PC): Manages "When X, Do Y" automation rules.
 - **Cross-device timeline** (`Settings › Storage & Privacy` on PC and `Settings › Features & Data › Data & storage` on Android, default: **90d**): Sets auto-purge retention (**30d**, **90d**, **1y**, or **All** up to 5,000 items) and provides a **Clear** button.
+- **Tray left-click / middle-click / hover / mouse wheel** (`Settings › General` on PC, defaults: **Open NectarLink**, **Nothing**, **Off**, **Nothing**): What the tray icon does besides its right-click menu.
 - **Local automation API** (`Settings › Connection & About` on PC, default: **Off**, port `53320`): Starts or stops the localhost HTTP server and configures its TCP port (`1024` to `65535`).
 
 ## Data and Privacy
@@ -157,4 +174,5 @@ For power users who use **PowerToys Command Palette**, **AutoHotkey**, **Raycast
 ## Limits
 
 - **Global Hotkey Conflicts**: If another Windows application has already registered `Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, or `Ctrl+Alt+D` as a system-wide hotkey, you can assign any non-conflicting `Ctrl`/`Alt`/`Shift`/`Win` key combination in **Settings › Shortcuts & Rules**.
-- **No Windows Widgets board widget yet**: NectarLink doesn't offer a widget in the Windows 11 `Win+W` Widgets board. The taskbar **Jump List** works on all installs, and on Android the **PC quick actions** home-screen widget works on all devices.
+- **No Windows Widgets board widget yet**: NectarLink doesn't offer a widget in the Windows 11 `Win+W` Widgets board. The taskbar **Jump List** works on all installs, and on Android the **PC at a glance**, **Now playing**, **Quick actions** and **From your PC** home-screen widgets work on all devices.
+- **Tray hover and mouse wheel are Windows only**: On Linux the tray icon reports clicks but not hover or scrolling, so those two settings aren't shown. The tray settings aren't on macOS yet.

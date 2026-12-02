@@ -157,7 +157,7 @@ searchable **Timeline** of everything that moved, a **Command Palette**
 **Connection Doctor** that finds and fixes what keeps devices from connecting.
 An optional **Nectar Island** at the top of the screen shows calls, music and
 transfers. Five themes, **Hive**, **Bloom**, **Glass**, **Graphite** and **Fluent**, each
-in light and dark. In English, German, Turkish, Simplified Chinese, Brazilian Portuguese, Vietnamese, Spanish, Russian, Japanese, Polish and Ukrainian.
+in light and dark. In English, German, Turkish, Simplified Chinese, Brazilian Portuguese, Vietnamese, Spanish, Russian, Japanese, Polish, Ukrainian and Indonesian.
 
 ### Platform support
 
@@ -265,12 +265,17 @@ core/
   nectarlink-core/       Identity, trust store, pairing, sessions, features (MPL-2.0)
   nectarlink-ffi/        UniFFI bindings used by the Android app          (MPL-2.0)
   nectarlink-adb/        Client for the PC's adb, for USB connections      (MPL-2.0)
+  nectarlink-actions/    Agent action registry and gateway                 (MPL-2.0)
+  nectarlink-mcp/        MCP server and CLI for AI agents (`nectarlink-agent`) (GPL)
   nectarlink-cli/        Command-line client (`nectarlink`)                (GPL)
 desktop/
   app/                   Desktop app: Rust host, cxx-qt bridge, QML UI     (GPL)
   vcam/                  Windows 11 virtual camera Media Foundation DLL    (GPL)
+  credprov/              Windows credential provider for phone unlock      (GPL)
+  pam-unlock/            Linux-PAM verifier and enrollment for phone unlock (GPL)
+  shellmenu/             Windows Explorer context-menu send handler        (GPL)
   installer/             NSIS installer script and Sparse Package manifest (GPL)
-  packaging/             Linux packages and the install script             (GPL)
+  packaging/             Linux packages, macOS DMG script, install script  (GPL)
 android/                 Android app: Kotlin and Jetpack Compose (API 26+) (GPL)
 assets/fonts/            Fonts both apps ship with                         (OFL-1.1)
 assets/brand/            The app icon (see the trademark policy)

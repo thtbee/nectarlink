@@ -174,10 +174,13 @@ const ROLES: &[&str] = &[
 ];
 const USER_ROLE: i32 = 0x0100;
 
-/// Whether `row` is a player of `device`: "local" for this PC, else a device ID.
+/// Whether `row` is a player of `device`: "local" for this PC, "phone" for any
+/// paired phone, else a specific device ID.
 fn of_device(row: &PlayerView, device: &str) -> bool {
     if device == "local" {
         row.device == media::LOCAL_DEVICE
+    } else if device == "phone" {
+        row.device != media::LOCAL_DEVICE
     } else {
         row.device != media::LOCAL_DEVICE && row.device.to_string() == device
     }
@@ -391,26 +394,7 @@ impl qobject::MediaList {
             return;
         }
         if action_str == "volume" {
-            let level = (position_ms.round() as i32).clamp(0, 100) as u8;
-            if device == media::LOCAL_DEVICE {
-                let _ = crate::win::audio::set_speaker_volume(level);
-                crate::deck::broadcast_live_state();
-            } else if let Some(node) = core_host::node() {
-                core_host::host().hub.update(|s| {
-                    let Some(mut next) = s.toggles.get(&device).cloned() else { return Changes::NONE };
-                    next.volume = level;
-                    s.set_toggles(device, Some(next))
-                });
-                core_host::spawn(async move {
-                    let _ = node
-                        .set_phone_toggle(
-                            device,
-                            "volume".into(),
-                            nectarlink_core::PhoneToggleValue::Level(level),
-                        )
-                        .await;
-                });
-            }
+            media::set_volume(device, (position_ms.round() as i32).clamp(0, 100) as u8);
             return;
         }
         if action_str == "mute" {
@@ -489,6 +473,10 @@ mod tests {
         );
         assert_eq!(
             serde_json::from_str::<serde_json::Value>(&players_json(&rows, &phone.to_string())).unwrap()[0]["id"],
+            "com.music"
+        );
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&players_json(&rows, "phone")).unwrap()[0]["id"],
             "com.music"
         );
         assert_eq!(players_json(&rows, "nobody"), "[]");

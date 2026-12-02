@@ -27,13 +27,14 @@ The **Photos** page on your PC gives you instant access to your phone's camera r
 ### Viewing Full-Resolution Photos
 
 1. Click any thumbnail in the **Photos** grid to open the full-resolution viewer inside NectarLink.
-2. NectarLink streams the original, uncompressed image file from your phone on demand.
+2. NectarLink streams the original, uncompressed image file from your phone on demand. A photo in a format the PC can't show, such as HEIC on Windows and Linux, comes as a JPEG the phone makes for the viewer (Android 9 and newer); Copy, Save, Share, Open in Photos and dragging out still use the original.
 3. Use the **Left** and **Right** arrow keys on your keyboard to step through your gallery, or press **Escape** to return to the grid.
 4. From the viewer toolbar, you can:
    - Click **Copy** (`Ctrl+C`) to copy the full-resolution image onto your Windows clipboard so you can paste it into any document, chat app, or image editor.
-   - Click **Save** (`Ctrl+S`) to save the original file to `Downloads\Nectarlink` (or pick a custom destination folder).
+   - Click **Save** (`Ctrl+S`) to save the original file to the folder chosen in **Settings › Files & Sync › Save received files in** (`Downloads\Nectarlink` by default), or pick another folder.
    - Click **Open in Photos** to open the downloaded original in the default Windows photo viewer.
    - Click **Share** to send it on with the system's share sheet (Windows and macOS).
+   - Click **Delete** (or press `Delete`), then **Move to the phone's trash?** (or `Delete` again) to delete the photo you're looking at. The viewer goes on to the next one.
 
 ### Dragging Photos Out to File Explorer or Apps
 
@@ -46,12 +47,14 @@ You do not need to click Save before using a photo in another Windows program:
 ### Selecting and Saving Multiple Photos
 
 1. Hover over a photo tile and click its selection check mark (or hold `Shift` / `Ctrl` while clicking) to select multiple photos.
-2. In the selection bar at the top, click **Save** to download all chosen originals to `Downloads\Nectarlink` (or the folder button to pick another) in one batch, or **Share** to send them on with the system's share sheet (Windows and macOS; Linux has no system share sheet, so use **Save** there).
+2. In the selection bar at the top, click **Save** to download all chosen originals to the folder for received files (`Downloads\Nectarlink` unless you chose another in **Settings › Files & Sync**; the folder button picks another) in one batch, or **Share** to send them on with the system's share sheet (Windows and macOS; Linux has no system share sheet, so use **Save** there).
 
 ### Deleting Photos from Your PC
 
 1. Select one or more photos or videos as above.
 2. Click **Delete**, then click **Move to the phone's trash?** to confirm.
+
+Or delete the one open in the viewer with its **Delete** button or the `Delete` key, which asks the same way.
 
 They go to the phone's trash, where you can still restore them, and leave your PC's view. This needs Android 11 or newer and **All files access** for NectarLink, since otherwise Android asks on the phone for each batch.
 
@@ -71,7 +74,7 @@ Whenever you take a new photo or capture a screenshot on your phone while connec
 ## Data and Privacy
 
 - **On-demand reading**: Unless you turn on **Photo backup** (**Settings › Files & Sync**), NectarLink never copies your photo library in the background. Your phone reads photo metadata and thumbnails directly from Android's `MediaStore` only when you open the **Photos** page (or for the single latest photo/screenshot on Home), and full-resolution originals are transferred only when you view, copy, drag, or save a specific photo.
-- **Local cache retention**: Thumbnail previews downloaded to your PC are stored in `%LOCALAPPDATA%\Nectarlink\cache\photos\` and automatically purged after **30 days**. Drag-and-drop staging files in `%LOCALAPPDATA%\Nectarlink\cache\photos\drag\` are cleaned up automatically. Clicking **Clear** next to **Photo thumbnails** in **Settings › Storage & Privacy** wipes all cached thumbnails on your PC without affecting any photos on your phone or any files you saved to `Downloads`.
+- **Local cache retention**: Thumbnail previews downloaded to your PC are stored in `%LOCALAPPDATA%\Nectarlink\cache\photos-thumbs\` and automatically purged after **30 days**. Drag-and-drop staging files in `%LOCALAPPDATA%\Nectarlink\cache\photos\drag\` are cleaned up automatically. Clicking **Clear** next to **Photo thumbnails** in **Settings › Storage & Privacy** wipes all cached thumbnails on your PC without affecting any photos on your phone or any files you saved to `Downloads`.
 
 ## Limits
 

@@ -67,7 +67,36 @@ QtObject {
                 app.shelfWindow.destroy()
                 app.shelfWindow = null
             }
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0)
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.mediaFlyoutOpen)
+                trayTrimTimer.restart()
+        }
+    }
+
+    property var mediaFlyoutWindow: null
+    readonly property Component mediaFlyoutWindowComponent: Component {
+        MediaFlyoutWindow {}
+    }
+
+    function syncMediaFlyoutWindow() {
+        if (AppController.mediaFlyoutOpen) {
+            trayTrimTimer.stop()
+            if (!app.mediaFlyoutWindow) {
+                const w = mediaFlyoutWindowComponent.createObject(app, {
+                    initialNoActivate: AppController.mediaFlyoutNoActivate
+                })
+                if (w) {
+                    w.openAppRequested.connect(app.showMain)
+                    app.mediaFlyoutWindow = w
+                } else {
+                    console.warn("MediaFlyoutWindow createObject failed:", mediaFlyoutWindowComponent.errorString())
+                }
+            }
+        } else {
+            if (app.mediaFlyoutWindow) {
+                app.mediaFlyoutWindow.destroy()
+                app.mediaFlyoutWindow = null
+            }
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen)
                 trayTrimTimer.restart()
         }
     }
@@ -102,7 +131,7 @@ QtObject {
                 }
             }
         }
-        if (!app.mainWindow && Object.keys(current).length === 0 && !AppController.shelfOpen)
+        if (!app.mainWindow && Object.keys(current).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen)
             trayTrimTimer.restart()
     }
     readonly property bool startMinimized: Qt.application.arguments.indexOf("--minimized") >= 0
@@ -111,7 +140,7 @@ QtObject {
     readonly property Timer trayTrimTimer: Timer {
         interval: 350
         onTriggered: {
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen) {
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen) {
                 gc()
                 AppController.trimWorkingSet()
             }
@@ -119,6 +148,8 @@ QtObject {
     }
 
     function showMain() {
+        if (AppController.mediaFlyoutOpen)
+            AppController.closeMediaFlyout(false)
         AppController.setDockVisible(true)
         trayTrimTimer.stop()
         if (!mainLoader.active || !mainLoader.item) {
@@ -153,6 +184,7 @@ QtObject {
         Preferences.nectarIslandChanged.connect(app.syncIslandWindow)
         app.syncMirrorWindows()
         app.syncShelfWindow()
+        app.syncMediaFlyoutWindow()
         app.syncIslandWindow()
         if (!startMinimized) {
             showMain()
@@ -194,6 +226,9 @@ QtObject {
         }
         function onShelfOpenChanged() {
             app.syncShelfWindow()
+        }
+        function onMediaFlyoutOpenChanged() {
+            app.syncMediaFlyoutWindow()
         }
     }
 }

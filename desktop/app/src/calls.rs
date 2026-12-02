@@ -6,6 +6,7 @@
 //! answered.
 
 use crate::i18n::tr;
+use crate::local_contacts;
 use std::{
     collections::{HashMap, HashSet},
     path::{Path, PathBuf},
@@ -163,6 +164,10 @@ pub fn on_event(event: &NodeEvent) {
     let page_device = page_state(|s| s.device);
     match event {
         NodeEvent::Call { device, call } => {
+            if call.state != "ended" {
+                // A real call comes first: a sound test going on ends.
+                crate::call_audio_test::stop();
+            }
             changed(*device, call);
             if Some(*device) == page_device && call.state == "ended" {
                 core_host::spawn(async move {
@@ -176,6 +181,8 @@ pub fn on_event(event: &NodeEvent) {
         }
         NodeEvent::ContactsChanged { device } if Some(*device) == page_device => {
             load_contacts();
+            // The call log's names come from the phone's contacts too.
+            load_call_log(None);
         }
         NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } if Some(*device) == page_device => {
             if page_state(|s| !matches!(s.log_status, Status::Ready | Status::Loading)) {
@@ -343,35 +350,38 @@ pub fn is_app_call(id: &str) -> bool {
     id.starts_with("app:")
 }
 
-/// Who's calling, as well as the phone knows.
+/// Who's calling: the name the phone knows, else the one in this computer's contacts.
+pub fn caller_name(call: &CallState) -> Option<String> {
+    call.name.clone().filter(|n| !n.trim().is_empty()).or_else(|| {
+        call.number.as_deref().filter(|n| !n.trim().is_empty()).and_then(local_contacts::find).map(|f| f.name)
+    })
+}
+
+/// Who's calling, as well as the phone and this computer know.
 fn caller(call: &CallState) -> String {
-    call.name
-        .clone()
-        .filter(|n| !n.trim().is_empty())
+    caller_name(call)
         .or_else(|| call.number.clone().filter(|n| !n.trim().is_empty()))
         .unwrap_or_else(|| tr!("Calls", "Unknown caller"))
 }
 
 fn phone_name(device: DeviceId) -> String {
-    core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| "your phone".into())
+    core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"))
 }
 
 fn show_ringing(device: DeviceId, call: &CallState, silenced: bool) {
     let mut actions = Vec::new();
     if can_control_call(device, call) {
-        actions.push((CALL_ANSWER.to_owned(), "Answer".to_owned()));
-        actions.push((CALL_DECLINE.to_owned(), "Decline".to_owned()));
+        actions.push((CALL_ANSWER.to_owned(), tr!("Calls", "Answer")));
+        actions.push((CALL_DECLINE.to_owned(), tr!("Calls", "Decline")));
         // An app plays its own ringtone: there's nothing for the phone to silence.
         if !silenced && call.app.is_none() {
-            actions.push((ACTION_SILENCE.to_owned(), "Silence".to_owned()));
+            actions.push((ACTION_SILENCE.to_owned(), tr!("Calls", "Silence")));
         }
     }
     // The number under the name, when there's a name; or the app a call is in.
-    let body = match (&call.app, &call.name, &call.number) {
+    let body = match (&call.app, caller_name(call), &call.number) {
         (Some(app), _, _) => tr!("Calls", "%1 call on %2", app, phone_name(device)),
-        (None, Some(name), Some(number)) if !name.trim().is_empty() => {
-            format!("{number} · on {}", phone_name(device))
-        }
+        (None, Some(_), Some(number)) => tr!("Calls", "%1 · on %2", number, phone_name(device)),
         _ => tr!("Calls", "Calling %1", phone_name(device)),
     };
     toast::show(Toast {
@@ -399,24 +409,24 @@ fn show_in_progress(device: DeviceId, call: &CallState) {
     let mut actions = Vec::new();
     if let Some(controls) = &call.controls {
         actions.push(if controls.muted {
-            (ACTION_UNMUTE.to_owned(), "Unmute".to_owned())
+            (ACTION_UNMUTE.to_owned(), tr!("Calls", "Unmute"))
         } else {
-            (ACTION_MUTE.to_owned(), "Mute".to_owned())
+            (ACTION_MUTE.to_owned(), tr!("Calls", "Mute"))
         });
         actions.push(if controls.speaker {
-            (ACTION_EARPIECE.to_owned(), "Earpiece".to_owned())
+            (ACTION_EARPIECE.to_owned(), tr!("Calls", "Earpiece"))
         } else {
-            (ACTION_SPEAKER.to_owned(), "Speaker".to_owned())
+            (ACTION_SPEAKER.to_owned(), tr!("Calls", "Speaker"))
         });
     }
-    actions.push((CALL_END.to_owned(), "End".to_owned()));
+    actions.push((CALL_END.to_owned(), tr!("Calls", "End")));
     toast::show(Toast {
         device: TOAST_GROUP.into(),
         key: format!("{ACTIVE}{}", key(device, &call.id)),
         title: tr!("Calls", "On a call with %1", caller(call)),
         body: match &call.app {
             Some(app) => tr!("Calls", "%1 call on %2", app, phone_name(device)),
-            None => format!("On {}", phone_name(device)),
+            None => tr!("Calls", "On %1", phone_name(device)),
         },
         attribution: "NectarLink".into(),
         icon: caller_photo(device, call),
@@ -468,7 +478,7 @@ fn show_missed(device: DeviceId, call: &CallState) {
         device: TOAST_GROUP.into(),
         key: format!("missed {}", key(device, &call.id)),
         title: tr!("Calls", "Missed call from %1", caller(call)),
-        body: format!("On {}", phone_name(device)),
+        body: tr!("Calls", "On %1", phone_name(device)),
         attribution: "NectarLink".into(),
         icon: caller_photo(device, call),
         image: None,
@@ -482,9 +492,10 @@ fn show_missed(device: DeviceId, call: &CallState) {
 
 /// The caller's photo for a call's notification. The phone sends it while
 /// the call rings (and with an outgoing call); the answered or missed call
-/// reuses the one kept then.
-fn caller_photo(device: DeviceId, call: &CallState) -> Option<PathBuf> {
+/// reuses the one kept then. Without the phone's, this computer's contact's.
+pub fn caller_photo(device: DeviceId, call: &CallState) -> Option<PathBuf> {
     caller_photo_in(&crate::notifications::images_dir(), device, call)
+        .or_else(|| call.number.as_deref().and_then(local_contacts::find).and_then(|f| f.photo))
 }
 
 fn caller_photo_in(dir: &Path, device: DeviceId, call: &CallState) -> Option<PathBuf> {
@@ -653,14 +664,15 @@ pub struct View {
 
 pub fn view() -> View {
     page_state(|s| {
+        // The phone's contacts and this computer's as one list.
+        let merged = local_contacts::merge(&s.contacts, &s.contact_photos, &local_contacts::entries());
         // Match call log numbers to contacts for photos and fallback names.
         let mut by_digits: HashMap<String, (&str, Option<&PathBuf>)> = HashMap::new();
-        for c in &s.contacts {
-            let photo = s.contact_photos.get(&c.id);
-            for n in &c.numbers {
+        for m in &merged {
+            for n in &m.contact.numbers {
                 let d = digits(&n.number);
                 if !d.is_empty() {
-                    by_digits.entry(d).or_insert((c.name.as_str(), photo));
+                    by_digits.entry(d).or_insert((m.contact.name.as_str(), m.photo.as_ref()));
                 }
             }
         }
@@ -692,9 +704,10 @@ pub fn view() -> View {
             ),
             more_log: s.more_log,
             loading_older: s.loading_older,
-            contacts_status: s.contacts_status,
+            // This computer's contacts are there whether the phone is or not.
+            contacts_status: if merged.is_empty() { s.contacts_status } else { Status::Ready },
             contacts: Value::Array(
-                s.contacts.iter().map(|c| contact_json(c, s.contact_photos.get(&c.id))).collect(),
+                merged.iter().map(|m| contact_json(&m.contact, m.photo.as_ref(), m.source)).collect(),
             ),
             dialing: s.dialing,
             sims: if s.sims.sims.len() > 1 {
@@ -797,7 +810,7 @@ fn log_entry_json(e: &CallLogEntry, name: &str, photo: String) -> Value {
     })
 }
 
-fn contact_json(c: &Contact, photo: Option<&PathBuf>) -> Value {
+fn contact_json(c: &Contact, photo: Option<&PathBuf>, source: &str) -> Value {
     let numbers: Vec<Value> = c
         .numbers
         .iter()
@@ -814,6 +827,8 @@ fn contact_json(c: &Contact, photo: Option<&PathBuf>) -> Value {
         "numbers": numbers,
         "starred": c.starred,
         "photo": photo.map(|p| crate::icons::file_url(p)).unwrap_or_default(),
+        // "phone", "computer" (only in this PC's address book) or "both".
+        "source": source,
     })
 }
 
@@ -846,6 +861,7 @@ pub fn ensure_contacts(device: DeviceId) {
             s.contacts.is_empty() && s.contacts_status != Status::Loading
         }
     });
+    local_contacts::refresh_if_stale();
     if should_load {
         load_contacts();
     }

@@ -208,6 +208,14 @@ pub enum NodeEvent {
         session: u32,
         code: String,
     },
+    /// A phone ended a mirroring shown here and said why (`mirror.stop`'s
+    /// `reason`): an app window's app couldn't start. `Mirroring` with `on:
+    /// false` follows.
+    MirrorEnded {
+        device: DeviceId,
+        session: u32,
+        reason: String,
+    },
     /// A phone's messages changed: in `thread`, or anywhere when `None`.
     SmsChanged {
         device: DeviceId,
@@ -276,6 +284,16 @@ pub enum NodeEvent {
     CallAudioUplink {
         device: DeviceId,
         pcm: Vec<u8>,
+    },
+    /// A paired PC's test sound (`call.audio.test`): 16 kHz mono 16-bit PCM
+    /// for this phone's speaker. The core sends it back to the PC itself.
+    CallAudioTestUplink {
+        device: DeviceId,
+        pcm: Vec<u8>,
+    },
+    /// The test with a paired PC ended: the phone's speaker goes quiet.
+    CallAudioTestEnded {
+        device: DeviceId,
     },
     /// A paired PC requested a Continuity Camera capture on this phone.
     CameraCaptureRequested {

@@ -14,7 +14,7 @@ use crate::{
     def::HandlerFuture,
     error::ActionError,
     gateway::Ctx,
-    untrusted::{FIELD_MAX, clean, clean_message, clean_opt},
+    untrusted::{FIELD_MAX, clean, clean_message, clean_opt, search_query, shown_contains},
 };
 
 fn parse<T: DeserializeOwned>(args: Value) -> Result<T, ActionError> {
@@ -312,21 +312,14 @@ handler!(device_ring_stop, DeviceOnly, |ctx, _a| {
 
 handler!(notifications_list, ListArgs, |ctx, a| {
     let device = ctx.device()?;
-    let query = a.query.map(|q| q.to_lowercase());
+    let query = search_query(a.query.as_deref());
     let items: Vec<Value> = ctx
         .host
         .notifications()
         .into_iter()
         .filter(|(d, _)| *d == device)
         .map(|(_, n)| n)
-        .filter(|n| {
-            query.as_ref().is_none_or(|q| {
-                [Some(&n.app_name), n.title.as_ref(), n.text.as_ref()]
-                    .into_iter()
-                    .flatten()
-                    .any(|f| f.to_lowercase().contains(q.as_str()))
-            })
-        })
+        .filter(|n| query.as_deref().is_none_or(|q| notification_matches(n, q, ctx.show_codes)))
         .take(limit(a.limit) as usize)
         .map(|n| notification_json(&n, ctx.show_codes))
         .collect();
@@ -335,12 +328,15 @@ handler!(notifications_list, ListArgs, |ctx, a| {
     )
 });
 
+/// The longest notification title an agent is shown.
+const NOTIFICATION_TITLE_MAX: usize = 300;
+
 fn notification_json(n: &nectarlink_protocol::messages::Notification, show_codes: bool) -> Value {
     json!({
         "key": n.key,
         "app": n.app,
         "app_name": clean(&n.app_name, 80),
-        "title": n.title.as_deref().map(|t| clean_message(t, 300, show_codes)),
+        "title": n.title.as_deref().map(|t| clean_message(t, NOTIFICATION_TITLE_MAX, show_codes)),
         "body": n.text.as_deref().map(|t| clean_message(t, FIELD_MAX, show_codes)),
         "posted": n.when,
         "ongoing": n.ongoing,
@@ -348,11 +344,28 @@ fn notification_json(n: &nectarlink_protocol::messages::Notification, show_codes
     })
 }
 
+/// Whether `query` (from [`search_query`]) occurs in a notification as
+/// [`notification_json`] shows it, so a search can't find a hidden code.
+fn notification_matches(
+    n: &nectarlink_protocol::messages::Notification,
+    query: &str,
+    show_codes: bool,
+) -> bool {
+    n.app.to_lowercase().contains(query)
+        || clean(&n.app_name, 80).to_lowercase().contains(query)
+        || n.title.as_deref().is_some_and(|t| shown_contains(t, NOTIFICATION_TITLE_MAX, show_codes, query))
+        || n.text.as_deref().is_some_and(|t| shown_contains(t, FIELD_MAX, show_codes, query))
+}
+
 handler!(notifications_history, ListArgs, |ctx, a| {
     let node = ctx.node()?;
+    let query = search_query(a.query.as_deref());
+    // Searched here rather than by the node, which matches the raw text.
     let items: Vec<Value> = node
-        .notification_history(a.query.as_deref(), limit(a.limit) as usize)
+        .notification_history(None, usize::MAX)
         .iter()
+        .filter(|n| query.as_deref().is_none_or(|q| notification_matches(n, q, ctx.show_codes)))
+        .take(limit(a.limit) as usize)
         .map(|n| notification_json(n, ctx.show_codes))
         .collect();
     Ok(
@@ -540,8 +553,18 @@ handler!(clipboard_get, NoArgs, |ctx, _a| {
 });
 
 handler!(clipboard_history, QueryArgs, |ctx, a| {
-    let entries = ctx.node()?.clipboard_history(a.query.as_deref());
-    Ok(json!({ "entries": entries.iter().take(limit(a.limit) as usize).map(|e| json!({
+    let query = search_query(a.query.as_deref());
+    let entries = ctx.node()?.clipboard_history(query.as_deref());
+    // The node matched the raw text; keep what still matches as shown, so a
+    // search can't find a hidden code. Pictures have no text to hide.
+    let shown = entries.iter().filter(|e| {
+        query.as_deref().is_none_or(|q| {
+            e.kind == nectarlink_core::ClipboardItemKind::Image
+                || shown_contains(&e.text, FIELD_MAX, ctx.show_codes, q)
+                || e.device_name.to_lowercase().contains(q)
+        })
+    });
+    Ok(json!({ "entries": shown.take(limit(a.limit) as usize).map(|e| json!({
         "id": e.id,
         "text": clean_message(&e.text, FIELD_MAX, ctx.show_codes),
         "pinned": e.pinned,
@@ -576,6 +599,7 @@ handler!(clipboard_history_delete, IdArgs, |ctx, a| {
 handler!(files_send, FilesSendArgs, |ctx, a| {
     let paths = a.paths.iter().map(|p| crate::paths::checked(p)).collect::<Result<Vec<PathBuf>, _>>()?;
     let files = nectarlink_core::outgoing_paths(&paths).map_err(ActionError::from)?;
+    crate::paths::check_contents(&files)?;
     if files.is_empty() {
         return Err(ActionError::invalid("Nothing to send there."));
     }
@@ -660,3 +684,38 @@ handler!(pc_lock, NoArgs, |ctx, _a| {
     ctx.host.pc_lock().map_err(ActionError::internal)?;
     Ok(ok())
 });
+
+#[cfg(test)]
+mod notification_search_tests {
+    use nectarlink_protocol::messages::Notification;
+
+    use super::*;
+
+    #[test]
+    fn a_hidden_code_cannot_be_found_by_searching() {
+        let n = Notification {
+            key: "k".into(),
+            app: "com.bank".into(),
+            app_name: "Bank".into(),
+            title: Some("Sign-in".into()),
+            text: Some("Your login code is 482913".into()),
+            sub: None,
+            when: 1,
+            actions: Vec::new(),
+            silent: false,
+            ongoing: false,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: None,
+        };
+        let q = |s: &str| search_query(Some(s)).unwrap();
+        for probe in ["4", "48", "482913"] {
+            assert!(!notification_matches(&n, &q(probe), false), "{probe}");
+            assert!(notification_matches(&n, &q(probe), true), "{probe} with codes allowed");
+        }
+        for shown in ["bank", "com.bank", "SIGN", "login code"] {
+            assert!(notification_matches(&n, &q(shown), false), "{shown}");
+        }
+    }
+}

@@ -57,6 +57,19 @@ pub fn clean_message(text: &str, max: usize, show_codes: bool) -> String {
     }
 }
 
+/// A search query as the handlers match it: trimmed, lowercased, and `None`
+/// when empty.
+pub fn search_query(query: Option<&str>) -> Option<String> {
+    query.map(str::trim).filter(|q| !q.is_empty()).map(str::to_lowercase)
+}
+
+/// Whether `query` (from [`search_query`]) occurs in `text` as the agent is
+/// shown it by [`clean_message`]. Searching the raw text instead would let an
+/// agent find a hidden one-time code a digit at a time from what matches.
+pub fn shown_contains(text: &str, max: usize, show_codes: bool, query: &str) -> bool {
+    clean_message(text, max, show_codes).to_lowercase().contains(query)
+}
+
 /// Like [`clean`] for an optional field.
 pub fn clean_opt(text: Option<&str>, max: usize) -> Option<String> {
     text.map(|t| clean(t, max))
@@ -89,6 +102,19 @@ mod tests {
         assert!(hidden.contains(CODE_HIDDEN));
         assert!(clean_message(sms, FIELD_MAX, true).contains("482913"));
         assert_eq!(clean_message("See you at 6", FIELD_MAX, false), "See you at 6");
+    }
+
+    #[test]
+    fn a_search_cannot_find_a_hidden_code() {
+        let sms = "Your verification code is 482913. Don't share it.";
+        for probe in ["4", "48", "482913", "13. don"] {
+            let q = search_query(Some(probe)).unwrap();
+            assert!(!shown_contains(sms, FIELD_MAX, false, &q), "{probe} matched a hidden code");
+            assert!(shown_contains(sms, FIELD_MAX, true, &q), "{probe} with codes allowed");
+        }
+        assert!(shown_contains(sms, FIELD_MAX, false, &search_query(Some(" VERIFICATION ")).unwrap()));
+        assert_eq!(search_query(Some("  ")), None);
+        assert_eq!(search_query(None), None);
     }
 
     #[test]

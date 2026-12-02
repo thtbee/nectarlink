@@ -221,6 +221,42 @@ class ChatNotesTest {
     }
 
     @Test
+    fun `a picture opens in the viewer, a video plays here, and other files show their menu`() {
+        assertEquals(AttachmentTap.View, attachmentTap(AttachmentLook.Image, onPhone = true))
+        assertEquals(AttachmentTap.Play, attachmentTap(AttachmentLook.Video, onPhone = true))
+        assertEquals(AttachmentTap.Menu, attachmentTap(AttachmentLook.File, onPhone = true))
+        assertEquals(AttachmentTap.Menu, attachmentTap(AttachmentLook.Audio, onPhone = true))
+        // Not on this phone: only Remove is left, in the menu.
+        assertEquals(AttachmentTap.Menu, attachmentTap(AttachmentLook.Image, onPhone = false))
+        assertEquals(AttachmentTap.Menu, attachmentTap(AttachmentLook.Video, onPhone = false))
+    }
+
+    @Test
+    fun `a large preview keeps the picture's shape, within limits`() {
+        assertEquals(1.5f, previewRatio(1500, 1000), 0.001f)
+        assertEquals(0.75f, previewRatio(1000, 4000), 0.001f)
+        assertEquals(1.8f, previewRatio(4000, 500), 0.001f)
+        assertEquals(4f / 3f, previewRatio(0, 0), 0.001f)
+    }
+
+    @Test
+    fun `the viewer goes through the chat's pictures that are on this phone, oldest first`() {
+        val items = chatItems(
+            listOf(
+                file(5, timestamp = 500, title = "late.png", target = "/p/late.png"),
+                file(4, timestamp = 400, title = "gone.jpg", target = "/p/gone.jpg"),
+                file(3, timestamp = 300, title = "clip.mp4", target = "/p/clip.mp4"),
+                file(2, timestamp = 200, title = "a.jpg and 1 more", target = "/p/a.jpg\n/p/b.jpg"),
+                entry(6, timestamp = 150),
+                file(1, timestamp = 100, kind = TimelineKind.PHOTO, title = "IMG_1.jpg", target = "/p/IMG_1.jpg"),
+            ),
+            "pc",
+        )
+        val pictures = chatPictures(items) { it != "/p/gone.jpg" }
+        assertEquals(listOf(1L, 5L), pictures.map { it.entryId })
+    }
+
+    @Test
     fun `a day label goes above the first item of each day, notes and files alike`() {
         val utc = TimeZone.getTimeZone("UTC")
         val day = 86_400L

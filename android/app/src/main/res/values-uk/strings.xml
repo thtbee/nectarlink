@@ -129,6 +129,12 @@
     <string name="elevated_pair_collapsed">Потягніть це сповіщення вниз (на телефонах Xiaomi — утримуйте його), а потім натисніть «Ввести код».</string>
     <string name="elevated_pair_dnd">Увімкнено «Не турбувати», тож сповіщення з кодом спарювання може не з\'явитися. Вимкніть його, доки спарювання не завершиться.</string>
     <string name="elevated_pair_hint">6-значний код спарювання</string>
+    <string name="elevated_pair_type">Ввести в застосунку</string>
+    <string name="elevated_pair_type_code">Ввести код</string>
+    <string name="elevated_pair_no_reply">Код не надійшов. Натисніть «Ввести в застосунку», щоб ввести його в NectarLink.</string>
+    <string name="elevated_pair_beside">Введіть 6-значний код із «Підключити пристрій за допомогою коду». Налаштування скидають код, щойно їх щось закриває, тож тримайте їх відкритими поруч із цим вікном: на планшеті в режимі розділеного екрана.</string>
+    <string name="elevated_pair_open_beside">Відкрити налаштування поруч</string>
+    <string name="elevated_pair_button">Спарити</string>
     <string name="elevated_pairing">Спарювання…</string>
     <string name="elevated_no_dialog">Код спарювання не показується. У «Бездротовому налагодженні» натисніть «Підключити пристрій за допомогою коду» й введіть його тут.</string>
     <string name="elevated_wrong_code">Цей код не підійшов. Перевірте його й введіть знову.</string>
@@ -407,6 +413,12 @@
     <string name="settings_buffer_high">Високий</string>
     <string name="settings_quiet_while_using_pc">Тихо, поки ви за ПК</string>
     <string name="settings_quiet_while_using_pc_hint">Телефон не відтворює власних звуків і вібрації для сповіщень, поки ви користуєтеся спареним ПК, що їх показує.</string>
+    <string name="settings_ring_sound">Звук дзвінка</string>
+    <string name="settings_ring_sound_default">Коли ПК дзвонить на цей телефон, грає звук будильника, навіть у беззвучному режимі.</string>
+    <string name="settings_ring_sound_custom">Коли ПК дзвонить на цей телефон, грає %1$s.</string>
+    <string name="settings_ring_sound_unnamed">вибраний звук</string>
+    <string name="settings_ring_sound_picker">Звук, коли ПК дзвонить на цей телефон</string>
+    <string name="action_change">Змінити</string>
     <string name="settings_hide_from_recents">Приховати з нещодавніх застосунків</string>
     <string name="settings_hide_from_recents_hint">NectarLink не показується на екрані нещодавніх застосунків, тож його не закриєте випадково, очищаючи цей екран.</string>
     <string name="settings_assist_on_demand">Assist лише тоді, коли ПК використовує телефон</string>
@@ -507,6 +519,8 @@
     <string name="unlock_pc_toggle_hint">Увімкніть тут і на ПК. Кожне розблокування питає відбиток пальця.</string>
     <string name="unlock_prompt_directly_hint">Щоб одразу бачити запит відбитка пальця замість сповіщення, яке треба натиснути, дозвольте NectarLink показуватися поверх інших застосунків.</string>
     <string name="unlock_prompt_directly_action">Дозволити</string>
+    <string name="unlock_key_refused_title">Не вдається налаштувати розблокування %1$s</string>
+    <string name="unlock_key_refused_text">Захищене сховище ключів цього телефона відхилило ключ, тож він не може розблокувати ваш ПК. Надішліть звіт із NectarLink, щоб ми могли розібратися.</string>
     <string name="mic_pc_toggle_hint_auto">Увімкнено за замовчуванням. Цей ПК може попросити мікрофон, і він одразу вмикається.</string>
     <string name="start_without_asking_toggle">Вмикати камеру й мікрофон без запиту</string>
     <string name="start_without_asking_hint">Коли цей ПК попросить, вони вмикаються одразу, без натискання на телефоні. Потрібен Elevated. Без нього телефон питає як завжди.</string>
@@ -1411,7 +1425,7 @@
     <string name="guide_quick_need_1">«Подзвонити на ПК», «Заблокувати ПК», «Сон» і ліхтарик телефона працюють без додаткових дозволів.</string>
     <string name="guide_quick_need_2">«Не турбувати» й беззвучний режим потребують доступу до «Не турбувати».</string>
     <string name="guide_quick_need_3">Керування яскравістю телефона потребує дозволу на яскравість екрана або Elevated.</string>
-    <string name="guide_quick_phone_1">Користуйтеся «Подзвонити на ПК», «Заблокувати ПК» і «Сон» у картці спареного ПК на головній або додайте віджет швидких дій ПК.</string>
+    <string name="guide_quick_phone_1">Користуйтеся «Подзвонити на ПК», «Заблокувати ПК» і «Сон» у картці спареного ПК на головній або додайте віджет «ПК одним поглядом» чи «Швидкі дії».</string>
     <string name="guide_quick_pc_1">Перемикайте «Не турбувати», режим дзвінка, ліхтарик, гучність і яскравість телефона з NectarLink на ПК.</string>
     <string name="guide_quick_opt_1">«Не турбувати» / Яскравість екрана: надайте в Налаштування › Дозволи › Керування з ПК.</string>
     <string name="guide_quick_privacy">Команди автентифікуються для кожного пристрою через TLS 1.3.</string>
@@ -1474,6 +1488,7 @@
     <string name="home_section_screen">Екран, камера й введення</string>
     <string name="home_section_transfer">Швидка передача й буфер обміну</string>
     <string name="home_section_system">Система й живлення</string>
+    <string name="home_section_sound">Звук і медіа</string>
     <string name="settings_category_devices">Пристрої</string>
     <string name="settings_category_features">Функції й дані</string>
     <string name="settings_theme_artwork_color">Колір обкладинки медіа</string>
@@ -1647,6 +1662,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Екран %1$d</string>
     <string name="pc_mirror_screen_desc">Показано екран %1$d з %2$d. Торкніться для наступного.</string>
+    <string name="pc_mirror_screen_of">Екран %1$d з %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Проведіть трьома пальцями, щоб змінити екран</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Спільнота</string>
     <string name="community_discord_title">Discord</string>
@@ -1750,8 +1767,20 @@
     <string name="chat_action_remove">Вилучити з чату</string>
     <string name="chat_file_missing">Немає на цьому пристрої</string>
     <string name="chat_file_options">Дії з файлом</string>
+    <string name="chat_view_picture">Переглянути зображення</string>
+    <string name="chat_play_video">Відтворити відео</string>
+    <string name="chat_viewer_position">%1$d з %2$d</string>
+    <string name="chat_viewer_from">Від %1$s</string>
+    <string name="chat_action_open_with">Відкрити в застосунку</string>
+    <string name="chat_viewer_cant_show">Це зображення не можна показати тут. Відкрийте його в іншому застосунку.</string>
+    <string name="chat_video_cant_play">Це відео не можна відтворити тут. Відкрийте його в іншому застосунку.</string>
     <string name="timeline_filter_notes">Нотатки</string>
+    <string name="links_device_toggle">Відкривати його посилання тут</string>
+    <string name="links_device_toggle_hint">Посилання з %1$s відкриваються в браузері цього телефона.</string>
+    <string name="links_off_on_pc">Відкриття посилань з цього телефона вимкнено на %1$s.</string>
+    <string name="share_confirm_link">Відкрити це посилання на %1$s?</string>
+    <string name="share_confirm_text">Скопіювати цей текст на %1$s?</string>
+    <string name="share_confirm_send">Надіслати</string>
+    <string name="settings_open_shared_files">Відкривати файли, надіслані з ПК</string>
+    <string name="settings_open_shared_files_hint">Фото чи документ, передані з ПК, відкриваються, щойно надійдуть. Коли вимкнено, торкніться сповіщення, щоб відкрити.</string>
 </resources>
-
-
-

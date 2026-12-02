@@ -129,6 +129,12 @@
     <string name="elevated_pair_collapsed">Bu bildirimi aşağı kaydırın (Xiaomi telefonlarda basılı tutun), ardından Kodu gir\'e dokunun.</string>
     <string name="elevated_pair_dnd">Rahatsız Etmeyin açık, bu yüzden eşleme kodu bildirimi görünmeyebilir. Eşleme bitene kadar kapat.</string>
     <string name="elevated_pair_hint">6 haneli eşleştirme kodu</string>
+    <string name="elevated_pair_type">Uygulamada yaz</string>
+    <string name="elevated_pair_type_code">Kodu yaz</string>
+    <string name="elevated_pair_no_reply">Kod gelmedi. NectarLink\'te yazmak için Uygulamada yaz\'a dokunun.</string>
+    <string name="elevated_pair_beside">Eşleme kodu ile cihazı eşle\'de görünen 6 haneli kodu yazın. Ayarlar üstü kapandığında kodu siler, bu yüzden onu bu pencerenin yanında açık tutun: tablette bölünmüş ekranda.</string>
+    <string name="elevated_pair_open_beside">Ayarlar\'ı yanda aç</string>
+    <string name="elevated_pair_button">Eşleştir</string>
     <string name="elevated_pairing">Eşleştiriliyor…</string>
     <string name="elevated_no_dialog">Eşleştirme kodu görünmüyor. Kablosuz hata ayıklama bölümünde Eşleme kodu ile cihazı eşle\'ye dokunun, ardından kodu buraya yazın.</string>
     <string name="elevated_wrong_code">Bu kod çalışmadı. Kontrol edip yeniden yazın.</string>
@@ -397,6 +403,12 @@
     <string name="settings_buffer_high">Yüksek</string>
     <string name="settings_quiet_while_using_pc">Bilgisayarı kullanırken sessiz</string>
     <string name="settings_quiet_while_using_pc_hint">Bildirimleri gösteren eşleştirilmiş bir bilgisayarı kullanırken telefonunuz bildirimler için ses çıkarmaz ve titremez.</string>
+    <string name="settings_ring_sound">Çaldırma sesi</string>
+    <string name="settings_ring_sound_default">Bir bilgisayar bu telefonu çaldırdığında, sessizdeyken bile alarm sesiniz çalar.</string>
+    <string name="settings_ring_sound_custom">Bir bilgisayar bu telefonu çaldırdığında %1$s çalar.</string>
+    <string name="settings_ring_sound_unnamed">seçtiğiniz ses</string>
+    <string name="settings_ring_sound_picker">Bir bilgisayar bu telefonu çaldırdığında çalan ses</string>
+    <string name="action_change">Değiştir</string>
     <string name="settings_hide_from_recents">Son uygulamalardan gizle</string>
     <string name="settings_hide_from_recents_hint">NectarLink son uygulamalar ekranında görünmez, böylece listeyi temizlemek onu yanlışlıkla kapatmaz.</string>
     <string name="settings_assist_on_demand">Assist yalnızca bir bilgisayar telefonu kullanırken</string>
@@ -497,6 +509,8 @@
     <string name="unlock_pc_toggle_hint">Burada ve bilgisayarda açın. Her kilit açma parmak izinizi ister.</string>
     <string name="unlock_prompt_directly_hint">Dokunulacak bir bildirim yerine parmak izi isteminin hemen açılması için NectarLink\'in diğer uygulamaların üzerinde gösterilmesine izin verin.</string>
     <string name="unlock_prompt_directly_action">İzin ver</string>
+    <string name="unlock_key_refused_title">%1$s kilidini açma ayarlanamıyor</string>
+    <string name="unlock_key_refused_text">Bu telefonun güvenli anahtar deposu anahtarı reddetti, bu yüzden telefon bilgisayarınızın kilidini açamaz. İnceleyebilmemiz için NectarLink üzerinden bir rapor gönderin.</string>
     <string name="mic_pc_toggle_hint_auto">Varsayılan olarak açık. Bu bilgisayar mikrofonu isteyebilir ve mikrofon hemen açılır.</string>
     <string name="start_without_asking_toggle">Kamerayı ve mikrofonu sormadan başlat</string>
     <string name="start_without_asking_hint">Bu bilgisayar istediğinde telefona dokunmadan hemen açılırlar. Elevated gerekir. Elevated olmadan telefon her zamanki gibi sorar.</string>
@@ -1397,7 +1411,7 @@
     <string name="guide_quick_need_1">Bilgisayarı çaldır, Bilgisayarı kilitle, Uyut ve telefon el feneri ek izin olmadan çalışır.</string>
     <string name="guide_quick_need_2">Rahatsız Etmeyin ve sessiz mod, Rahatsız Etmeyin erişimi gerektirir.</string>
     <string name="guide_quick_need_3">Telefon parlaklığı kontrolü, Ekran parlaklığı izni veya Elevated gerektirir.</string>
-    <string name="guide_quick_phone_1">Ana Sayfa\'daki eşleştirilmiş bilgisayar kartınızda Bilgisayarı çaldır, Bilgisayarı kilitle ve Uyut\'u kullanın veya bilgisayar hızlı eylemler widget\'ını ekleyin.</string>
+    <string name="guide_quick_phone_1">Ana Sayfa\'daki eşleştirilmiş bilgisayar kartınızda Bilgisayarı çaldır, Bilgisayarı kilitle ve Uyut\'u kullanın veya Bir bakışta bilgisayar ya da Hızlı işlemler widget\'ını ekleyin.</string>
     <string name="guide_quick_pc_1">Telefonun Rahatsız Etmeyin, zil, el feneri, ses düzeyi ve parlaklık ayarlarını bilgisayarınızdaki NectarLink\'ten açıp kapatın.</string>
     <string name="guide_quick_opt_1">Rahatsız Etmeyin / Ekran parlaklığı: Ayarlar › İzinler › Bilgisayarınızdan kontrol bölümünden izin verin.</string>
     <string name="guide_quick_privacy">Komutların kimliği her cihaz için TLS 1.3 üzerinden doğrulanır.</string>
@@ -1460,6 +1474,7 @@
     <string name="home_section_screen">Ekran, Kamera ve Giriş</string>
     <string name="home_section_transfer">Hızlı Aktarım ve Pano</string>
     <string name="home_section_system">Sistem ve Güç</string>
+    <string name="home_section_sound">Ses ve Medya</string>
     <string name="settings_category_devices">Cihazlar</string>
     <string name="settings_category_features">Özellikler ve Veriler</string>
     <string name="settings_usb_only_title">Yalnızca USB</string>
@@ -1634,6 +1649,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Ekran %1$d</string>
     <string name="pc_mirror_screen_desc">%2$d ekrandan %1$d. gösteriliyor. Sonraki için dokun.</string>
+    <string name="pc_mirror_screen_of">Ekran %1$d / %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Ekran değiştirmek için üç parmakla kaydır</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Topluluk</string>
     <string name="community_discord_title">Discord</string>
@@ -1734,8 +1751,20 @@
     <string name="chat_action_remove">Sohbetten kaldır</string>
     <string name="chat_file_missing">Bu cihazda yok</string>
     <string name="chat_file_options">Dosya seçenekleri</string>
+    <string name="chat_view_picture">Resmi görüntüle</string>
+    <string name="chat_play_video">Videoyu oynat</string>
+    <string name="chat_viewer_position">%1$d / %2$d</string>
+    <string name="chat_viewer_from">Gönderen: %1$s</string>
+    <string name="chat_action_open_with">Birlikte aç</string>
+    <string name="chat_viewer_cant_show">Bu resim burada gösterilemiyor. Birlikte aç ile başka bir uygulamada açabilirsin.</string>
+    <string name="chat_video_cant_play">Bu video burada oynatılamıyor. Birlikte aç ile başka bir uygulamada açabilirsin.</string>
     <string name="timeline_filter_notes">Notlar</string>
+    <string name="links_device_toggle">Onun bağlantılarını burada aç</string>
+    <string name="links_device_toggle_hint">%1$s cihazından gönderilen bağlantılar bu telefonun tarayıcısında açılır.</string>
+    <string name="links_off_on_pc">%1$s üzerinde bu telefondan gelen bağlantıları açma kapalı.</string>
+    <string name="share_confirm_link">Bu bağlantı %1$s üzerinde açılsın mı?</string>
+    <string name="share_confirm_text">Bu metin %1$s cihazına kopyalansın mı?</string>
+    <string name="share_confirm_send">Gönder</string>
+    <string name="settings_open_shared_files">Bilgisayardan paylaşılan dosyaları aç</string>
+    <string name="settings_open_shared_files_hint">Bilgisayarın aktardığı fotoğraf veya belge gelir gelmez açılır. Kapalıyken açmak için bildirimine dokunun.</string>
 </resources>
-
-
-

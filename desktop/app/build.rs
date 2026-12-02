@@ -20,6 +20,7 @@ const QML: &[&str] = &[
     "qml/IslandWindow.qml",
     "qml/LaserOverlay.qml",
     "qml/MainWindow.qml",
+    "qml/MediaFlyoutWindow.qml",
     "qml/MirrorWindow.qml",
     "qml/ShelfWindow.qml",
     "qml/components/AgentConfirmSheet.qml",
@@ -28,12 +29,16 @@ const QML: &[&str] = &[
     "qml/components/Avatar.qml",
     "qml/components/Badge.qml",
     "qml/components/Button.qml",
+    "qml/components/CallAudioTestCard.qml",
     "qml/components/CallCard.qml",
     "qml/components/ChatAttachment.qml",
     "qml/components/ChatNote.qml",
+    "qml/components/PictureViewer.qml",
+    "qml/components/ZoomImage.qml",
     "qml/components/CaptionButtons.qml",
     "qml/components/Card.qml",
     "qml/components/Chip.qml",
+    "qml/components/ContextMenu.qml",
     "qml/components/CodeDigits.qml",
     "qml/components/CommandPalette.qml",
     "qml/components/DeckBadge.qml",
@@ -48,9 +53,14 @@ const QML: &[&str] = &[
     "qml/components/LockChip.qml",
     "qml/components/NavItem.qml",
     "qml/components/NewPill.qml",
+    "qml/components/NotificationAppSheet.qml",
+    "qml/components/NotificationImageSheet.qml",
     "qml/components/NotificationItem.qml",
+    "qml/components/NotificationUndoBar.qml",
     "qml/components/NowPlaying.qml",
+    "qml/components/NowPlayingSelection.qml",
     "qml/components/PhoneInstallPane.qml",
+    "qml/components/PhonePickerSheet.qml",
     "qml/components/QrCode.qml",
     "qml/components/RelaySheet.qml",
     "qml/components/ReportSheet.qml",
@@ -60,8 +70,10 @@ const QML: &[&str] = &[
     "qml/components/RoundedImage.qml",
     "qml/components/Segmented.qml",
     "qml/components/ScrollRail.qml",
+    "qml/components/Selection.qml",
     "qml/components/Sheet.qml",
     "qml/components/Spinner.qml",
+    "qml/components/SyncModel.qml",
     "qml/components/StarPrompt.qml",
     "qml/components/DiscordPrompt.qml",
     "qml/components/StatusDot.qml",
@@ -80,6 +92,7 @@ const QML: &[&str] = &[
     "qml/pages/FeaturesGuidePage.qml",
     "qml/pages/HomePage.qml",
     "qml/pages/MessagesPage.qml",
+    "qml/pages/NotificationsPage.qml",
     "qml/pages/PairingPanel.qml",
     "qml/pages/PhotosPage.qml",
     "qml/pages/SettingsPage.qml",
@@ -419,6 +432,8 @@ fn main() {
         .include_dir("cpp")
         .cpp_files([
             "cpp/app_helpers.cpp",
+            "cpp/input_region.h",
+            "cpp/input_region.cpp",
             "cpp/native_window.h",
             "cpp/native_window.cpp",
             "cpp/video_view.h",
@@ -441,6 +456,7 @@ fn main() {
             "src/bridge/pairing.rs",
             "src/bridge/phone_install.rs",
             "src/bridge/phone_mic.rs",
+            "src/bridge/phone_picker.rs",
             "src/bridge/photo_backup.rs",
             "src/bridge/photos.rs",
             "src/bridge/prefs.rs",
@@ -472,7 +488,9 @@ fn main() {
         );
     } else if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         build_macos_audio_loopback();
+        build_macos_contacts();
         build_macos_share();
+        build_macos_window();
         println!("cargo:rustc-link-lib=framework=AppKit");
         println!("cargo:rustc-link-lib=framework=CoreGraphics");
         println!("cargo:rustc-link-lib=framework=CoreAudio");
@@ -482,9 +500,12 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=CoreMedia");
         println!("cargo:rustc-link-lib=framework=Foundation");
         println!("cargo:rustc-link-lib=framework=AVFoundation");
+        println!("cargo:rustc-link-lib=framework=Contacts");
     }
     println!("cargo:rerun-if-changed=cpp/app_helpers.h");
     println!("cargo:rerun-if-changed=cpp/app_helpers.cpp");
+    println!("cargo:rerun-if-changed=cpp/input_region.h");
+    println!("cargo:rerun-if-changed=cpp/input_region.cpp");
     println!("cargo:rerun-if-changed=cpp/native_window.h");
     println!("cargo:rerun-if-changed=cpp/native_window.cpp");
     println!("cargo:rerun-if-changed=cpp/video_view.h");
@@ -523,6 +544,15 @@ fn build_macos_share() {
         .compile("nectarlink_mac_share");
 }
 
+fn build_macos_window() {
+    println!("cargo::rerun-if-changed=cpp/mac_window.mm");
+    cc::Build::new()
+        .file("cpp/mac_window.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_window");
+}
+
 fn build_macos_audio_loopback() {
     println!("cargo::rerun-if-changed=cpp/mac_audio_loopback.mm");
     cc::Build::new()
@@ -530,4 +560,13 @@ fn build_macos_audio_loopback() {
         .flag("-fobjc-arc")
         .flag("-std=c++17")
         .compile("nectarlink_mac_audio_loopback");
+}
+
+fn build_macos_contacts() {
+    println!("cargo::rerun-if-changed=cpp/mac_contacts.mm");
+    cc::Build::new()
+        .file("cpp/mac_contacts.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_contacts");
 }

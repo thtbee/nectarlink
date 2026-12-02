@@ -47,13 +47,13 @@ While a call is active on your phone, the call bar on your PC shows the live cal
 
 The **Calls** page groups your phone's recent incoming, outgoing, and missed calls by day. Missed calls are highlighted in red and summarized on your PC's Home screen until viewed. The **Calls** item in the left rail shows a badge with the number of missed calls you haven't looked at, and it goes away when you open the page. A voicemail notification from your phone appears in the notification feed like any other notification.
 
-### Talking Through Your PC (Windows)
+### Talking Through Your PC (Windows and Mac)
 
 With `Elevated` on Android 13 or newer, the call in progress can move to your PC: click **On PC** on the call card or in Nectar Island. You hear the other person from your PC's speakers or headphones and talk into its microphone, over NectarLink's own encrypted connection, without Bluetooth. Your phone shows a notification that the call's sound is on your PC; tap **Back to phone** there, or click **On PC** again on the PC, to move it back. A call you answer or dial from the PC moves there on its own. When the call ends, everything goes back on its own.
 
 Use headphones if you can: on speakers, your PC's microphone also picks up the other person.
 
-Calls use Windows' default communications microphone. To pick another one, go to **Settings › Camera & Audio › Microphone for calls**; a change applies to a call that's already on the PC too.
+On Windows, calls use Windows' default communications microphone, and on a Mac the system's default microphone. To pick another one, go to **Settings › Camera & Audio › Microphone for calls**; a change applies to a call that's already on the PC too.
 
 If Windows' default communications microphone is off or missing, NectarLink uses the default microphone instead. If NectarLink says Windows keeps it off the microphone, turn on **Settings › Privacy & security › Microphone › Let desktop apps access your microphone** in Windows.
 
@@ -61,10 +61,20 @@ Whether your phone allows this is up to its maker: the phone's audio system must
 
 On Linux, call audio goes to the PC over Bluetooth instead, as for a headset.
 
+### Testing the sound without a call
+
+If the other person says they can't hear you well (or at all), try **Settings › Camera & Audio › Calls through this PC › Test call audio** on Windows or macOS. It opens a fake call, marked as a test, and works with no call going on.
+
+- **With your phone connected** (and an up-to-date NectarLink on it), your voice goes to your phone, plays on its speaker and comes back to this PC's speakers or headphones, the way a call's sound travels. You hear what the phone received.
+- **Without it** (the phone is off, away, or has an older NectarLink), the test records 5 seconds from this PC's microphone and plays them back, and says that it ran on this PC alone.
+
+It shows the microphone it records from (its name, and on a Mac its own sample rate and channels, which NectarLink converts to the 16 kHz mono a call carries), where the sound plays, a live level meter (loudness and peak in dBFS; speaking normally reads about -30 to -12), whether the sound is cut off, how many pieces of sound were sent, dropped, late or never came back, and the round trip in milliseconds. It points out the usual causes of a call that sounds wrong: a silent or muted microphone, a low system input volume, a clipped signal, a Bluetooth headset's low-quality microphone, and a slow connection. Use headphones for the test, as for a call.
+
 ## What the Options Do
 
 - **Calls toggle** (`Settings › Devices` on PC, **On** by default): Enables caller ID, call log sync, incoming call alerts, and call control for that phone.
 - **Contacts toggle** (`Settings › Devices` on PC, **On** by default): Syncs your phone's contacts so caller ID and the dialer show names and photos.
+- **Also use the Mac's Contacts** (`Settings › Camera & Audio` on a Mac, **Off** by default): Adds the people only the Mac's Contacts app knows (macOS asks once): a caller the phone has no name for gets their name and picture, in the call notification, on Home and in `Nectar Island`, and the dialer and the new-message box list them with the phone's. A person both have is one contact, with the phone's name. Numbers match however they're written, so `+33 6 12 34 56 78` and `06 12 34 56 78` are one number. These contacts never leave the Mac, and turning this off removes their pictures from NectarLink's cache.
 - **Pause media during calls** (`Settings › Camera & Audio` on PC, **On** by default): Automatically pauses active Windows media playback when a call rings or connects on your phone, and resumes playback when the call finishes unless you manually changed playback in the meantime.
 - **Island triggers › Calls** (`Settings › General` on PC, **On** by default when `Nectar Island` is enabled): Shows incoming and active phone calls inside the top-of-screen `Nectar Island` pill.
 

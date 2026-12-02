@@ -41,6 +41,7 @@ pub mod smtc;
 pub mod sound;
 pub mod toast;
 pub mod tray;
+mod tray_hook;
 pub mod unlock;
 pub mod usb_driver;
 pub mod vcam;

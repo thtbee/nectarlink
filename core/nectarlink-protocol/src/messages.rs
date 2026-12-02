@@ -90,6 +90,8 @@ pub mod types {
     pub const CALL_SIMS: &str = "call.sims";
     pub const CALL_AUDIO_START: &str = "call.audio.start";
     pub const CALL_AUDIO_STOP: &str = "call.audio.stop";
+    pub const CALL_AUDIO_TEST_START: &str = "call.audio.test.start";
+    pub const CALL_AUDIO_TEST_STOP: &str = "call.audio.test.stop";
     pub const CONTACTS_LIST: &str = "contacts.list";
     pub const CONTACTS_CHANGED: &str = "contacts.changed";
     pub const SMS_THREADS: &str = "sms.threads";
@@ -1685,6 +1687,26 @@ pub struct MirrorSession {
     pub session: u32,
 }
 
+/// Body of `mirror.stop`: which mirroring, and from the phone, why it ended
+/// when that's worth telling the viewer's user (an app window's app
+/// couldn't start). Older devices ignore `reason`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MirrorStop {
+    #[serde(default)]
+    pub session: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+impl MirrorStop {
+    /// The longest `reason`, in bytes.
+    pub const MAX_REASON: usize = 300;
+
+    pub fn is_valid(&self) -> bool {
+        self.reason.as_ref().is_none_or(|r| r.len() <= Self::MAX_REASON)
+    }
+}
+
 /// Body of `mirror.notice`: something the viewer should tell its user
 /// about a mirroring, by a code it knows (`mirror::NOTICE_*`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -2016,6 +2038,12 @@ pub struct MirrorConfig {
     /// Which mirroring this stream is (see [`MirrorStart::session`]).
     #[serde(default)]
     pub session: u32,
+    /// A PC sharing its screen: which of its screens this stream shows
+    /// (`MirrorDisplay::id`), so a phone that swiped on past it can tell its
+    /// frames from the next one's. Older PCs leave it out; older phones
+    /// ignore it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display: Option<u32>,
 }
 
 impl MirrorConfig {
@@ -2125,8 +2153,10 @@ fn is_shell_word(s: &str) -> bool {
 /// the folder's name up to its first `-` is the package. That has to be
 /// NectarLink's own ([`is_own_package`]): another app whose name merely contains
 /// it (`com.x.app.nectarlink.y`) would otherwise get its code run as the shell.
+/// The path becomes `CLASSPATH`, which `:` splits into several entries, so it
+/// may not hold one (Android's folder names never do).
 pub fn is_valid_app_apk(apk: &str) -> bool {
-    if apk.len() > 512 || apk.contains("..") || !is_shell_word(apk) {
+    if apk.len() > 512 || apk.contains("..") || apk.contains(':') || !is_shell_word(apk) {
         return false;
     }
     let Some(dirs) = apk.strip_prefix("/data/app/").and_then(|p| p.strip_suffix("/base.apk")) else {
@@ -2675,6 +2705,13 @@ pub mod calls {
     pub const AUDIO_SERVICE: &str = "calls";
     pub const OP_DOWNLINK: &str = "downlink";
     pub const OP_UPLINK: &str = "uplink";
+    /// Offered by phones that play a PC's test sound and send it back, with no
+    /// call (`call.audio.test.start`): a PC's "Test call audio".
+    pub const AUDIO_TEST: &str = "call.audio.test";
+    /// The test's streams: `test-uplink` PC to phone (the PC's microphone),
+    /// `test-downlink` phone to PC (the same sound, sent back).
+    pub const OP_TEST_DOWNLINK: &str = "test-downlink";
+    pub const OP_TEST_UPLINK: &str = "test-uplink";
     pub const AUDIO_VERSION: u32 = 1;
     /// The call's sound: 16 kHz mono 16-bit PCM, both ways.
     pub const AUDIO_RATE: u32 = 16_000;
@@ -3043,6 +3080,9 @@ pub mod photos {
     pub const MAX_THUMB_BATCH: usize = 24;
     /// Most full items requested in one `photos.get` transfer.
     pub const MAX_GET_ITEMS: usize = 200;
+    /// Most formats a `photos.get` lists in `shows`, and the longest one.
+    pub const MAX_SHOWS: usize = 64;
+    pub const MAX_SHOW_BYTES: usize = 16;
 }
 
 /// Body of `photos.new`: a photo or screenshot just appeared on the phone.
@@ -3235,9 +3275,34 @@ pub struct PhotoGet {
     pub id: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ids: Vec<String>,
+    /// Asked to be shown, not kept: the still image formats the asker can
+    /// show, as lowercase file extensions (`jpg`, `png`). A photo in another
+    /// one comes as a JPEG of it, where the phone can make one. Empty (and
+    /// from apps before 0.1.6): the files as they are.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shows: Vec<String>,
 }
 
 impl PhotoGet {
+    /// [`shows`](Self::shows) cleaned up: lowercase, without a leading dot,
+    /// short ASCII words only, each once, at most [`photos::MAX_SHOWS`].
+    pub fn shown_formats(&self) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for format in &self.shows {
+            let format = format.trim().trim_start_matches('.').to_ascii_lowercase();
+            let fine = !format.is_empty()
+                && format.len() <= photos::MAX_SHOW_BYTES
+                && format.bytes().all(|b| b.is_ascii_alphanumeric());
+            if fine && !out.contains(&format) {
+                out.push(format);
+            }
+            if out.len() == photos::MAX_SHOWS {
+                break;
+            }
+        }
+        out
+    }
+
     /// Requested item IDs in order: `id` (when set), then `ids`, each once.
     pub fn requested_ids(&self) -> Vec<String> {
         let mut out: Vec<String> = Vec::with_capacity(self.ids.len() + 1);
@@ -4019,6 +4084,15 @@ pub mod toggles {
     pub const BRIGHTNESS: &str = "toggles.brightness";
     pub const WIFI: &str = "toggles.wifi";
     pub const BLUETOOTH: &str = "toggles.bluetooth";
+    /// Turns location on or off (#746). Newer phones only: a PC shows the
+    /// switch only when the phone offers it.
+    pub const LOCATION: &str = "toggles.location";
+    /// Phone advertises `PC_ACTIVE_WANT` when "Quiet while you use the PC" is on,
+    /// and clears `pc_active` itself on disconnect so PCs only send transitions
+    /// instead of refreshing `pc_active` every 30 s (#852).
+    pub const PC_ACTIVE_OPT_IN: &str = "toggles.pc_active.opt_in";
+    /// Phone wants `pc_active` updates right now ("Quiet while you use the PC" is on).
+    pub const PC_ACTIVE_WANT: &str = "toggles.pc_active.want";
     pub const SHOW: &str = "toggles.show";
 }
 
@@ -4031,10 +4105,11 @@ pub mod toggle_ids {
     pub const BRIGHTNESS: &str = "brightness";
     pub const WIFI: &str = "wifi";
     pub const BLUETOOTH: &str = "bluetooth";
+    pub const LOCATION: &str = "location";
     pub const HOTSPOT: &str = "hotspot";
     pub const PC_ACTIVE: &str = "pc_active";
     pub const ALL: &[&str] =
-        &[DND, RINGER, FLASHLIGHT, VOLUME, BRIGHTNESS, WIFI, BLUETOOTH, HOTSPOT, PC_ACTIVE];
+        &[DND, RINGER, FLASHLIGHT, VOLUME, BRIGHTNESS, WIFI, BLUETOOTH, LOCATION, HOTSPOT, PC_ACTIVE];
 }
 
 /// Ringer modes for [`PhoneToggles::ringer`] and `phone.toggle.set` (`id = "ringer"`).
@@ -4060,6 +4135,10 @@ pub struct PhoneToggles {
     pub brightness: u8,
     pub wifi: bool,
     pub bluetooth: bool,
+    /// Location is on (#746); `None` from phones that don't share it, and
+    /// left out on the wire then, so older apps on either side are unaffected.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location: Option<bool>,
 }
 
 impl PhoneToggles {
@@ -4107,6 +4186,7 @@ impl PhoneToggleSet {
                 | toggle_ids::FLASHLIGHT
                 | toggle_ids::WIFI
                 | toggle_ids::BLUETOOTH
+                | toggle_ids::LOCATION
                 | toggle_ids::HOTSPOT
                 | toggle_ids::PC_ACTIVE,
                 PhoneToggleValue::Bool(_),
@@ -4797,6 +4877,11 @@ pub struct PcAudioSet {
     /// The `id` of one of the PC's `output_devices` to make its default output.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output: Option<String>,
+    /// The phone's volume buttons asked for `volume` or `muted` (#643): the PC
+    /// may press its own volume keys instead, so its volume pop-up shows.
+    /// PCs from before it ignore it and set the level.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keys: bool,
 }
 
 /// Never prints the output device's system ID in logs (protocol v0 §11).
@@ -4806,6 +4891,7 @@ impl std::fmt::Debug for PcAudioSet {
             .field("volume", &self.volume)
             .field("muted", &self.muted)
             .field("output", &self.output.as_ref().map(|_| "…"))
+            .field("keys", &self.keys)
             .finish()
     }
 }
@@ -5050,6 +5136,10 @@ pub struct StorageWriteAccept {
 pub struct StorageWriteDone {
     pub size: u64,
     pub modified: i64,
+    /// `modified` is the date the file has now, the one `storage.list` shows.
+    /// Peers before 0.1.6 leave it out and answer with the date asked for.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub actual: bool,
 }
 
 /// Body of `storage.mkdir` (`docs/protocol/storage.md` §3.2).
@@ -5705,10 +5795,11 @@ name"
     #[test]
     fn audit_73_validation_rules() {
         // A photo request with both `id` and `ids` asks for all of them, once.
-        let get = PhotoGet { id: "a".into(), ids: vec!["b".into(), "a".into(), "c".into()] };
+        let get =
+            PhotoGet { id: "a".into(), ids: vec!["b".into(), "a".into(), "c".into()], ..Default::default() };
         assert_eq!(get.requested_ids(), ["a", "b", "c"]);
-        assert_eq!(PhotoGet { id: String::new(), ids: vec!["b".into()] }.requested_ids(), ["b"]);
-        assert!(PhotoGet { id: String::new(), ids: Vec::new() }.requested_ids().is_empty());
+        assert_eq!(PhotoGet { ids: vec!["b".into()], ..Default::default() }.requested_ids(), ["b"]);
+        assert!(PhotoGet::default().requested_ids().is_empty());
 
         // Dialled numbers: pauses and waits are fine, control characters aren't.
         assert!(CallDial { number: "+1 555 0100,,23#".into(), sim: None }.is_valid());
@@ -5793,6 +5884,9 @@ name"
             "/data/app/app.nectarlink-1/../../evil/base.apk",
             "/data/app/app.nectarlink-1/base.apk; reboot",
             "/data/app/app.nectarlink-1/base.apk$(id)",
+            // `CLASSPATH` takes a list split on `:`.
+            "/data/app/app.nectarlink-x:sdcard/base.apk",
+            "/data/app/~~kG3x_Q==/app.nectarlink-1:sdcard/base.apk",
         ] {
             assert!(!ElevatedUsbStart { apk: apk.into(), ..start.clone() }.is_valid(), "{apk}");
         }
@@ -6553,6 +6647,17 @@ name"
     }
 
     #[test]
+    fn the_call_audio_test_has_its_own_names() {
+        // A test never shares a stream op, a message or a capability with a call's sound.
+        let ops = [calls::OP_DOWNLINK, calls::OP_UPLINK, calls::OP_TEST_DOWNLINK, calls::OP_TEST_UPLINK];
+        assert!(ops.iter().enumerate().all(|(i, a)| ops.iter().skip(i + 1).all(|b| a != b)));
+        assert_ne!(calls::AUDIO_TEST, calls::AUDIO);
+        assert!(types::CALL_AUDIO_TEST_START.starts_with("call.audio."));
+        assert!(types::CALL_AUDIO_TEST_STOP.starts_with("call.audio."));
+        assert_ne!(types::CALL_AUDIO_TEST_START, types::CALL_AUDIO_START);
+    }
+
+    #[test]
     fn gallery_messages_round_trip_and_hide_private_fields() {
         let album = PhotoAlbum {
             id: "b1".into(),
@@ -6587,10 +6692,60 @@ name"
         let back: PhotoThumbsList = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(back.thumbs, vec![thumb]);
 
-        let single = PhotoGet { id: "p1".into(), ids: Vec::new() };
+        let single = PhotoGet { id: "p1".into(), ..Default::default() };
         assert_eq!(single.requested_ids(), vec!["p1".to_owned()]);
-        let multi = PhotoGet { id: String::new(), ids: vec!["p1".into(), "p2".into()] };
+        let multi = PhotoGet { ids: vec!["p1".into(), "p2".into()], ..Default::default() };
         assert_eq!(multi.requested_ids(), vec!["p1".to_owned(), "p2".to_owned()]);
+    }
+
+    #[test]
+    fn photo_get_says_what_the_pc_shows_and_old_apps_still_read_it() {
+        let to_view =
+            PhotoGet { id: "p1".into(), shows: vec!["jpg".into(), "png".into()], ..Default::default() };
+        let env = Envelope::new(types::PHOTOS_GET, &to_view).unwrap();
+        let back: PhotoGet = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back, to_view);
+
+        // A phone from before 0.1.6 reads it as it always did, and sends the file as it is.
+        #[derive(Debug, Deserialize)]
+        struct Before {
+            #[serde(default)]
+            id: String,
+            #[serde(default)]
+            ids: Vec<String>,
+        }
+        let old: Before = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!((old.id.as_str(), old.ids.len()), ("p1", 0));
+
+        // An older PC's request has no list: the files as they are.
+        #[derive(Serialize)]
+        struct OldGet {
+            id: String,
+        }
+        let env = Envelope::new(types::PHOTOS_GET, &OldGet { id: "p1".into() }).unwrap();
+        let back: PhotoGet = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert!(back.shows.is_empty() && back.shown_formats().is_empty());
+        // Asked to be kept, the request is the same bytes it always was.
+        let to_keep = PhotoGet { id: "p1".into(), ..Default::default() };
+        assert_eq!(
+            Envelope::new(types::PHOTOS_GET, &to_keep).unwrap().b,
+            Envelope::new(types::PHOTOS_GET, &OldGet { id: "p1".into() }).unwrap().b
+        );
+
+        let messy = PhotoGet {
+            shows: vec![
+                " .JPG ".into(),
+                "jpg".into(),
+                "".into(),
+                "../x".into(),
+                "a".repeat(17),
+                "Png".into(),
+            ],
+            ..Default::default()
+        };
+        assert_eq!(messy.shown_formats(), ["jpg", "png"]);
+        let many = PhotoGet { shows: (0..100).map(|i| format!("f{i}")).collect(), ..Default::default() };
+        assert_eq!(many.shown_formats().len(), photos::MAX_SHOWS);
     }
 
     #[test]
@@ -6671,6 +6826,58 @@ name"
     }
 
     #[test]
+    fn phone_toggles_location_is_compatible_both_ways() {
+        // What an app from before location was shared reads and writes (#746).
+        #[derive(Debug, PartialEq, Serialize, Deserialize)]
+        struct Older {
+            dnd: bool,
+            ringer: String,
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            flashlight: Option<bool>,
+            volume: u8,
+            brightness: u8,
+            wifi: bool,
+            bluetooth: bool,
+        }
+        let newer = PhoneToggles {
+            dnd: true,
+            ringer: ringer_modes::VIBRATE.into(),
+            flashlight: None,
+            volume: 30,
+            brightness: 80,
+            wifi: false,
+            bluetooth: true,
+            location: Some(true),
+        };
+        // An older PC reads a newer phone's state, location left aside.
+        let env = Envelope::new(types::PHONE_TOGGLES, &newer).unwrap();
+        let old: Older = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(
+            (old.dnd, old.ringer.as_str(), old.volume, old.wifi, old.bluetooth),
+            (true, "vibrate", 30, false, true)
+        );
+        // A newer PC reads an older phone's state: location unknown, not off.
+        let older = Older {
+            dnd: false,
+            ringer: ringer_modes::RING.into(),
+            flashlight: Some(false),
+            volume: 10,
+            brightness: 20,
+            wifi: true,
+            bluetooth: false,
+        };
+        let env = Envelope::new(types::PHONE_TOGGLES, &older).unwrap();
+        let read: PhoneToggles = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(read.location, None);
+        assert_eq!(read.flashlight, Some(false));
+        // And a phone that doesn't share it leaves it off the wire.
+        let without = PhoneToggles { location: None, ..newer };
+        let env = Envelope::new(types::PHONE_TOGGLES, &without).unwrap();
+        assert!(!format!("{:?}", env.b).contains("location"));
+        assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<PhoneToggles>().unwrap(), without);
+    }
+
+    #[test]
     fn phone_toggles_validate_and_round_trip() {
         let state = PhoneToggles {
             dnd: false,
@@ -6680,6 +6887,7 @@ name"
             brightness: 50,
             wifi: true,
             bluetooth: true,
+            location: Some(false),
         };
         assert!(state.is_valid());
         let env = Envelope::new(types::PHONE_TOGGLES, &state).unwrap();
@@ -6700,7 +6908,13 @@ name"
         assert_eq!(PhoneToggles { volume: 120, brightness: 200, ..state }.sanitized().unwrap().volume, 100);
 
         // `phone.toggle.set` validation for every toggle ID and value kind.
-        for id in [toggle_ids::DND, toggle_ids::FLASHLIGHT, toggle_ids::WIFI, toggle_ids::BLUETOOTH] {
+        for id in [
+            toggle_ids::DND,
+            toggle_ids::FLASHLIGHT,
+            toggle_ids::WIFI,
+            toggle_ids::BLUETOOTH,
+            toggle_ids::LOCATION,
+        ] {
             let set = PhoneToggleSet { id: id.into(), value: PhoneToggleValue::Bool(true) };
             assert!(set.is_valid(), "{id}");
             let env = Envelope::new(types::PHONE_TOGGLE_SET, &set).unwrap();
@@ -6933,10 +7147,25 @@ name"
         assert_eq!(back, state);
 
         // PC audio set validation and round-trip.
-        let audio_set = PcAudioSet { volume: Some(65), muted: Some(false), output: None };
+        let audio_set = PcAudioSet { volume: Some(65), muted: Some(false), output: None, keys: false };
         assert!(audio_set.is_valid());
         let env = Envelope::new(types::PC_AUDIO_SET, &audio_set).unwrap();
         assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<PcAudioSet>().unwrap(), audio_set);
+        // The volume buttons' flag goes over the wire, and only when set: a PC
+        // from before it reads the same level.
+        let from_keys = PcAudioSet { keys: true, ..audio_set.clone() };
+        let env = Envelope::new(types::PC_AUDIO_SET, &from_keys).unwrap();
+        assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<PcAudioSet>().unwrap(), from_keys);
+        #[derive(Deserialize)]
+        struct BeforeKeys {
+            volume: Option<u8>,
+        }
+        assert_eq!(
+            Envelope::from_cbor(&env.to_cbor()).unwrap().body::<BeforeKeys>().unwrap().volume,
+            Some(65)
+        );
+        let env = Envelope::new(types::PC_AUDIO_SET, &audio_set).unwrap();
+        assert!(!env.to_cbor().windows(4).any(|w| w == b"keys"), "left out unless set");
         assert!(!PcAudioSet::default().is_valid());
         assert!(!PcAudioSet { volume: Some(101), ..Default::default() }.is_valid());
 
@@ -7027,6 +7256,23 @@ name"
         assert!(!format!("{write:?}").contains("notes.txt"));
         let env = Envelope::new(types::STORAGE_WRITE, &write).unwrap();
         assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<StorageWriteOffer>().unwrap(), write);
+
+        // A write's answer says whether its date is the file's own. Peers
+        // before 0.1.6 leave that out, and read the new answer as before.
+        #[derive(Debug, PartialEq, Serialize, Deserialize)]
+        struct Before016 {
+            size: u64,
+            modified: i64,
+        }
+        let done = StorageWriteDone { size: 512, modified: 1_750_000_000_000, actual: true };
+        let env =
+            Envelope::from_cbor(&Envelope::new(types::STORAGE_WRITE_DONE, &done).unwrap().to_cbor()).unwrap();
+        assert_eq!(env.body::<StorageWriteDone>().unwrap(), done);
+        assert_eq!(env.body::<Before016>().unwrap(), Before016 { size: 512, modified: 1_750_000_000_000 });
+        let old = Before016 { size: 512, modified: 1_750_000_000_000 };
+        let env =
+            Envelope::from_cbor(&Envelope::new(types::STORAGE_WRITE_DONE, &old).unwrap().to_cbor()).unwrap();
+        assert!(!env.body::<StorageWriteDone>().unwrap().actual);
 
         let rename = StorageRename { from: "a.txt".into(), to: "b.txt".into() };
         assert!(rename.is_valid());
@@ -7551,6 +7797,53 @@ name"
         let env = crate::Envelope::new(types::AUDIO_PCM, &frame).unwrap();
         let decoded: AudioPcmFrame = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(decoded, frame);
+    }
+
+    #[test]
+    fn mirror_config_display_is_optional_both_ways() {
+        let config =
+            MirrorConfig { codec: "h264".into(), width: 1920, height: 1080, session: 0, display: Some(2) };
+        assert_eq!(MirrorConfig::from_cbor(&config.to_cbor()).unwrap(), config);
+        // An older PC's format names no screen.
+        #[derive(Serialize)]
+        struct Old {
+            codec: String,
+            width: u32,
+            height: u32,
+            session: u32,
+        }
+        let mut old = Vec::new();
+        ciborium::into_writer(&Old { codec: "h264".into(), width: 1280, height: 720, session: 0 }, &mut old)
+            .unwrap();
+        assert_eq!(MirrorConfig::from_cbor(&old).unwrap().display, None);
+        // And leaving it out writes nothing for it, as before.
+        let none = MirrorConfig { display: None, ..config };
+        assert_eq!(none.to_cbor(), {
+            let mut v = Vec::new();
+            ciborium::into_writer(
+                &Old { codec: "h264".into(), width: 1920, height: 1080, session: 0 },
+                &mut v,
+            )
+            .unwrap();
+            v
+        });
+    }
+
+    #[test]
+    fn mirror_stop_reason_is_optional_both_ways() {
+        let stop = MirrorStop { session: 4, reason: Some("Error: Activity class does not exist.".into()) };
+        assert!(stop.is_valid());
+        let env = crate::Envelope::new(types::MIRROR_STOP, &stop).unwrap();
+        let decoded: MirrorStop = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(decoded, stop);
+        // An older device reads only the session.
+        let old: MirrorSession = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(old, MirrorSession { session: 4 });
+        // And an older device's stop has no reason.
+        let env = crate::Envelope::new(types::MIRROR_STOP, &MirrorSession { session: 2 }).unwrap();
+        let decoded: MirrorStop = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(decoded, MirrorStop { session: 2, reason: None });
+        assert!(!MirrorStop { session: 0, reason: Some("x".repeat(MirrorStop::MAX_REASON + 1)) }.is_valid());
     }
 
     #[test]

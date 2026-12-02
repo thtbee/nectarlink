@@ -29,6 +29,17 @@ QtObject {
     property bool nectarIslandPcMedia: false
     property bool nectarIslandNotifications: true
     property bool nectarIslandTransfers: true
+    property string trayLeftClick: "open"
+    property string trayMiddleClick: "none"
+    property string trayWheel: "none"
+    property string trayHover: "off"
+    property string newSettings: "[]"
     property bool hideFromScreenCapture: false
     property bool hideFromScreenCaptureSupported: false
+    property bool rightClickLongPress: false
+    property bool hideMirrorToolbar: false
+    property bool mirrorToolbarBottom: false
+    property bool mirrorToolbarLeft: false
+    property bool mirrorToolbarOutside: false
+    property string mirrorToolbarLayout: "top"
 }

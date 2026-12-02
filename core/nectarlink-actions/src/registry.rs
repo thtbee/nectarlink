@@ -276,7 +276,7 @@ static ACTIONS: &[ActionDef] = &[
         TS::Mirror, S::Mirroring, Write, Risk::Low, C::Never, R::Write, T::Device,
         tainted: false, idem: true, open: false, m::MirrorOpenArgs, m::mirror_close),
     action!("app.uninstall", "Uninstall a phone app",
-        "Asks the phone to uninstall an app; the phone's user confirms it there too. The user approves it in NectarLink first.",
+        "Uninstalls an app from the phone through its Elevated mode, without asking again on the phone. The user approves it in NectarLink first.",
         TS::Mirror, S::Mirroring, Write, Risk::High, C::Always, R::Sensitive, T::Device,
         tainted: false, idem: true, open: false, m::AppArgs, m::app_uninstall),
     // ---- Deck ----

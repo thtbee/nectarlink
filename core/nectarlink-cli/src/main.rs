@@ -1451,6 +1451,7 @@ fn sample_toggles() -> nectarlink_core::PhoneToggles {
         brightness: 70,
         wifi: true,
         bluetooth: true,
+        location: Some(true),
     })
     .clone()
 }
@@ -2308,7 +2309,11 @@ impl Platform for TerminalPlatform {
             })
             .collect())
     }
-    fn open_photo(&self, id: &str) -> std::result::Result<nectarlink_core::OutgoingFile, String> {
+    fn open_photo(
+        &self,
+        id: &str,
+        _shows: &[String],
+    ) -> std::result::Result<nectarlink_core::OutgoingFile, String> {
         if id == PHOTO_ID
             && let Some(path) = PHOTO.get()
         {
@@ -2471,6 +2476,10 @@ impl Platform for TerminalPlatform {
             ("bluetooth", V::Bool(on)) => {
                 t.bluetooth = *on;
                 println!("Phone Bluetooth is now {}.", if *on { "on" } else { "off" });
+            }
+            ("location", V::Bool(on)) => {
+                t.location = Some(*on);
+                println!("Phone location is now {}.", if *on { "on" } else { "off" });
             }
             _ => return Err("invalid toggle".into()),
         }
@@ -3896,6 +3905,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                     [
                         nectarlink_core::TOGGLES_WIFI,
                         nectarlink_core::TOGGLES_BLUETOOTH,
+                        nectarlink_core::TOGGLES_LOCATION,
                         nectarlink_core::MIRROR_CAPTURE,
                         nectarlink_core::MIRROR_INPUT,
                         nectarlink_core::MIRROR_VIRTUAL_DISPLAY,
@@ -5169,7 +5179,7 @@ fn summarize_toggles(t: &nectarlink_core::PhoneToggles) -> String {
         None => "n/a",
     };
     format!(
-        "dnd={} ringer={} flash={} vol={}% bright={}% wifi={} bt={}",
+        "dnd={} ringer={} flash={} vol={}% bright={}% wifi={} bt={} location={}",
         yn(t.dnd),
         t.ringer,
         yn_opt(t.flashlight),
@@ -5177,6 +5187,7 @@ fn summarize_toggles(t: &nectarlink_core::PhoneToggles) -> String {
         t.brightness,
         yn(t.wifi),
         yn(t.bluetooth),
+        yn_opt(t.location),
     )
 }
 
@@ -5260,6 +5271,7 @@ fn print_phone_toggles(node: &Node, id: DeviceId, t: &nectarlink_core::PhoneTogg
         ("brightness", format!("{}%", t.brightness), "toggles.brightness"),
         ("wifi", yn(t.wifi), "toggles.wifi"),
         ("bluetooth", yn(t.bluetooth), "toggles.bluetooth"),
+        ("location", yn_opt(t.location), "toggles.location"),
     ];
     for (name, val, feat) in rows {
         let note = match matrix.state(feat) {
@@ -5486,7 +5498,9 @@ fn stream_screen(
     pending: &std::sync::Mutex<Option<(u32, u32)>>,
 ) {
     use nectarlink_core::{MirrorSend, PacketKind};
-    let config = nectarlink_core::MirrorConfig { codec: "h264".into(), width, height, session }.to_cbor();
+    let config =
+        nectarlink_core::MirrorConfig { codec: "h264".into(), width, height, session, display: None }
+            .to_cbor();
     if mirror.send(PacketKind::Config, 0, config) == MirrorSend::Closed {
         return;
     }
@@ -5501,8 +5515,14 @@ fn stream_screen(
         }
         let time = started.elapsed().as_micros() as u64;
         if let Some((w, h)) = pending.lock().unwrap().take() {
-            let cfg = nectarlink_core::MirrorConfig { codec: "h264".into(), width: w, height: h, session }
-                .to_cbor();
+            let cfg = nectarlink_core::MirrorConfig {
+                codec: "h264".into(),
+                width: w,
+                height: h,
+                session,
+                display: None,
+            }
+            .to_cbor();
             if mirror.send(PacketKind::Config, time, cfg) == MirrorSend::Closed {
                 break;
             }

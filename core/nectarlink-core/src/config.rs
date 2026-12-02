@@ -303,8 +303,11 @@ pub trait Platform: Send + Sync + 'static {
     }
 
     /// Open a photo or video on this phone for sending it to a PC that asked
-    /// (`photos.get`). `Err` (a reason for logs) when it's gone.
-    fn open_photo(&self, _id: &str) -> Result<crate::OutgoingFile, String> {
+    /// (`photos.get`). `Err` (a reason for logs) when it's gone. `shows`: the
+    /// PC asked only to show it, and shows these still image formats
+    /// (lowercase extensions). A photo in another one is sent as a JPEG of
+    /// it named `….jpg`, where this phone can make one. Empty: as it is.
+    fn open_photo(&self, _id: &str, _shows: &[String]) -> Result<crate::OutgoingFile, String> {
         Err("this device doesn't share photos".into())
     }
 
@@ -672,6 +675,18 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no PC audio controls".into())
     }
 
+    /// The same for the phone's volume buttons (`pc.audio.set` with `keys`,
+    /// #643). A PC can press its own volume keys instead, so its volume
+    /// pop-up shows; by default it's [`Self::set_pc_audio`].
+    fn set_pc_audio_by_keys(
+        &self,
+        from: &nectarlink_protocol::DeviceId,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<(), String> {
+        self.set_pc_audio(from, volume, muted)
+    }
+
     /// Turn this PC's Wi-Fi and/or Bluetooth on or off (`pc.radio.set`,
     /// #636). The per-device permission has been checked.
     fn set_pc_radio(
@@ -767,6 +782,15 @@ pub trait Platform: Send + Sync + 'static {
     /// Where a call's sound from a phone goes on this PC (`call.audio`):
     /// `Some` only while this PC asked that phone for it.
     fn call_audio_sink(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+    ) -> Option<std::sync::Arc<dyn crate::MicSink>> {
+        None
+    }
+
+    /// Where a test's sound comes back to on this PC (`call.audio.test`):
+    /// `Some` only while this PC asked that phone for a test.
+    fn call_audio_test_sink(
         &self,
         _peer: &nectarlink_protocol::DeviceId,
     ) -> Option<std::sync::Arc<dyn crate::MicSink>> {

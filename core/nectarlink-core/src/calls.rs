@@ -154,6 +154,10 @@ impl Shared {
             });
         }
         self.calls.set(&call);
+        if call.state != calls::ENDED {
+            // A real call rings or is under way: a sound test would cut into it.
+            self.stop_call_audio_tests();
+        }
         let env = Envelope::new(types::CALL_STATE, &call)?;
         for session in self.live_sessions().into_iter().filter(|s| self.call_target(s)) {
             let _ = session.send(env.clone()).await;

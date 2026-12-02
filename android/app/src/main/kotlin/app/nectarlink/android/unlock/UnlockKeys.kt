@@ -7,7 +7,7 @@ import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
-import android.security.keystore.StrongBoxUnavailableException
+import android.util.Log
 import androidx.annotation.RequiresApi
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -31,6 +31,7 @@ object UnlockKeys {
     private const val FORMAT: Byte = 1
     private const val IV_LEN = 12
     private const val TAG_BITS = 128
+    private const val LOG_TAG = "NectarLinkUnlock"
 
     /** The key it's about is gone: added fingerprint, cleared data, wrong format. */
     class KeyGone : Exception()
@@ -57,13 +58,42 @@ object UnlockKeys {
     @RequiresApi(Build.VERSION_CODES.R)
     fun newWrapCipher(pc: String, user: String): Cipher {
         val alias = alias(pc, user)
-        keyStore().deleteEntry(alias)
-        val key = try {
-            generate(alias, strongBox = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
-        } catch (_: StrongBoxUnavailableException) {
-            generate(alias, strongBox = false)
+        val store = keyStore()
+        store.deleteEntry(alias)
+        val (cipher, strongBox) = strongBoxOrNot(
+            make = { strongBox ->
+                val key = generate(alias, strongBox)
+                Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key) }
+            },
+            strongBoxFailed = { e ->
+                Log.w(LOG_TAG, "StrongBox refused the unlock key, trying the regular key storage", e)
+                runCatching { store.deleteEntry(alias) }
+            },
+        )
+        Log.i(LOG_TAG, if (strongBox) "unlock key made in StrongBox" else "unlock key made in the regular key storage")
+        return cipher
+    }
+
+    /**
+     * What [make] gives with StrongBox, or without it when that fails in any way:
+     * some keystores throw `ProviderException` or `KeyStoreException` instead of
+     * `StrongBoxUnavailableException`, or make the key and then refuse it (#578).
+     * The second value says whether StrongBox made it. Throws what the regular
+     * key storage threw when that fails too.
+     */
+    internal fun <T> strongBoxOrNot(make: (strongBox: Boolean) -> T, strongBoxFailed: (Exception) -> Unit): Pair<T, Boolean> {
+        val first = try {
+            return make(true) to true
+        } catch (e: Exception) {
+            strongBoxFailed(e)
+            e
         }
-        return Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key) }
+        return try {
+            make(false) to false
+        } catch (e: Exception) {
+            e.addSuppressed(first)
+            throw e
+        }
     }
 
     @RequiresApi(Build.VERSION_CODES.R)

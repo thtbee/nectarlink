@@ -7,8 +7,11 @@
 use crate::i18n::tr;
 use std::{
     future::Future,
-    path::PathBuf,
-    sync::{Arc, OnceLock},
+    path::{Path, PathBuf},
+    sync::{
+        Arc, Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Duration,
 };
 
@@ -277,9 +280,11 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         let settings = crate::settings::Settings::load(&data_dir);
         // The core can start before the settings are applied: its name is read here.
         crate::settings::set_own_name(settings.own_name.clone());
+        crate::settings::set_received_folder(settings.received_folder.clone());
+        refresh_downloads_dir();
         let mut config = NodeConfig::new(&data_dir, this_device(), env!("CARGO_PKG_VERSION"));
         config.downloads_dir = Some(downloads_dir());
-        config.adb_server = adb_enabled().then_some(nectarlink_core::DEFAULT_ADB_ADDR);
+        config.adb_server = adb_enabled().then(nectarlink_core::configured_adb_server);
         config.away_mode = settings.away_mode;
         #[cfg(target_os = "linux")]
         {
@@ -324,6 +329,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     }
     node.set_wake_info(wake.info.clone()).await;
     crate::pc_battery::spawn(node.clone());
+    spawn(watch_received_folder());
     // Subscribe before reading the initial state so no event is missed.
     let mut events = node.events();
     let devices = node.paired_devices().unwrap_or_else(|e| {
@@ -383,8 +389,8 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     host.started.notify_waiters();
 
     host.runtime.spawn(async {
-        let mut was_active = false;
-        let mut last_sent_at = std::time::Instant::now() - std::time::Duration::from_secs(60);
+        let mut sent_by_peer: std::collections::HashMap<nectarlink_core::DeviceId, PcActiveSent> =
+            std::collections::HashMap::new();
         loop {
             tokio::time::sleep(std::time::Duration::from_secs(15)).await;
             let Some(node) = self::node() else { continue };
@@ -396,30 +402,50 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
                     .collect()
             });
             if online_peers.is_empty() {
-                was_active = false;
+                sent_by_peer.clear();
                 continue;
             }
+            sent_by_peer.retain(|id, _| online_peers.contains(id));
+
+            // Check whether any online peer actually needs activity sampled:
+            // opt-in phones with quiet mode off and no prior `true` need nothing.
+            let peer_modes: Vec<_> = online_peers
+                .into_iter()
+                .map(|peer| {
+                    let opt_in = node.peer_offers(peer, nectarlink_core::TOGGLES_PC_ACTIVE_OPT_IN);
+                    let want = opt_in && node.peer_offers(peer, nectarlink_core::TOGGLES_PC_ACTIVE_WANT);
+                    (peer, opt_in, want)
+                })
+                .collect();
+            let needs_activity_sample = peer_modes.iter().any(|(peer, opt_in, want)| {
+                !*opt_in || *want || sent_by_peer.get(peer).is_some_and(|prev| prev.active)
+            });
+            if !needs_activity_sample {
+                continue;
+            }
+
             // Active quiets the phone's own notification sounds, since this PC
             // shows them: not while its pop-ups are paused (#384).
             let active =
                 crate::win::input::is_user_active_within_ms(30_000) && !crate::notifications::paused();
-            let should_send = active != was_active
-                || (active && last_sent_at.elapsed() >= std::time::Duration::from_secs(30));
-            if should_send {
-                was_active = active;
-                last_sent_at = std::time::Instant::now();
-                for peer in online_peers {
-                    let node = node.clone();
-                    tokio::spawn(async move {
-                        let _ = node
-                            .set_phone_toggle(
-                                peer,
-                                "pc_active".into(),
-                                nectarlink_core::PhoneToggleValue::Bool(active),
-                            )
-                            .await;
-                    });
-                }
+            let now = std::time::Instant::now();
+            for (peer, opt_in, want) in peer_modes {
+                let Some(next) =
+                    next_pc_active_send(active, opt_in, want, sent_by_peer.get(&peer).copied(), now)
+                else {
+                    continue;
+                };
+                sent_by_peer.insert(peer, PcActiveSent { active: next, at: now });
+                let node = node.clone();
+                tokio::spawn(async move {
+                    let _ = node
+                        .set_phone_toggle(
+                            peer,
+                            "pc_active".into(),
+                            nectarlink_core::PhoneToggleValue::Bool(next),
+                        )
+                        .await;
+                });
             }
         }
     });
@@ -495,6 +521,7 @@ fn dispatch(host: &CoreHost, event: &nectarlink_core::NodeEvent) {
     crate::continuity_camera::on_event(event);
     crate::calls::on_event(event);
     crate::messages::on_event(event);
+    crate::phone_picker::on_event(event);
     crate::chat::on_event(event);
     crate::badges::on_event(event);
     crate::mirror::on_event(event);
@@ -515,9 +542,130 @@ fn dispatch(host: &CoreHost, event: &nectarlink_core::NodeEvent) {
     crate::bridge::app::on_home_event(event);
 }
 
-/// Where files from phones go: `Downloads\Nectarlink`.
+/// Where received files go unless the user chose a folder: `Downloads\Nectarlink`.
+pub fn default_downloads_dir() -> PathBuf {
+    dirs::download_dir()
+        .or_else(|| try_host().map(|host| host.data_dir.join("received")))
+        // No host yet (unit tests) and no Downloads folder (a bare Linux).
+        .or_else(|| dirs::home_dir().map(|home| home.join("Downloads")))
+        .unwrap_or_else(|| std::env::temp_dir().join("received"))
+        .join("Nectarlink")
+}
+
+/// Where received files go now, and whether the folder the user chose was
+/// passed over because it can't take files.
+static DOWNLOADS: Mutex<Option<(PathBuf, bool)>> = Mutex::new(None);
+/// The user was told files go to the default because their folder can't take them.
+static TOLD_PASSED_OVER: AtomicBool = AtomicBool::new(false);
+
+/// Where files received from devices go: the folder chosen in Settings, or
+/// `Downloads\Nectarlink`. Every receive path asks here.
 pub fn downloads_dir() -> PathBuf {
-    dirs::download_dir().unwrap_or_else(|| host().data_dir.join("received")).join("Nectarlink")
+    let known = DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|(dir, _)| dir.clone());
+    known.unwrap_or_else(|| {
+        refresh_downloads_dir();
+        DOWNLOADS
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map_or_else(default_downloads_dir, |(dir, _)| dir.clone())
+    })
+}
+
+/// Checks the chosen folder again and sends files there from now on (or to
+/// `Downloads\Nectarlink` when it can't take them). Transfers already under
+/// way keep their folder. Returns whether the chosen folder was passed over.
+pub fn refresh_downloads_dir() -> bool {
+    let chosen = crate::settings::received_folder();
+    let (dir, passed_over) =
+        crate::settings::pick_received_folder(chosen.as_deref(), default_downloads_dir());
+    if passed_over {
+        tracing::warn!("the folder chosen for received files can't take files; using the default");
+    } else {
+        TOLD_PASSED_OVER.store(false, Ordering::Relaxed);
+    }
+    if let Some(node) = node() {
+        node.set_downloads_dir(dir.clone());
+    }
+    *DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner()) = Some((dir, passed_over));
+    passed_over
+}
+
+/// How often the folder chosen for received files is looked at again.
+const RECEIVED_FOLDER_CHECK: Duration = Duration::from_secs(15);
+
+/// How many folder checks go by between checks that it takes files.
+const RECEIVED_FOLDER_WRITE_EVERY: u32 = 4;
+
+/// Whether this look at the chosen folder also tries writing to it: on every
+/// [`RECEIVED_FOLDER_WRITE_EVERY`]th look, and when it's new or just came back.
+fn check_writing(looks: u32, last: Option<(&Path, bool)>, chosen: &Path, there: bool) -> bool {
+    there
+        && (looks.is_multiple_of(RECEIVED_FOLDER_WRITE_EVERY)
+            || last.is_none_or(|(dir, was)| dir != chosen || !was))
+}
+
+/// Notices the chosen folder going away (a drive unplugged), coming back, or
+/// no longer taking files (made read-only), and sends files where they can
+/// go. Whether it's there is looked at every check; whether it takes files,
+/// every minute and whenever it comes back.
+async fn watch_received_folder() {
+    let mut tick = tokio::time::interval(RECEIVED_FOLDER_CHECK);
+    tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    // The folder last looked at, whether it was there, and whether it takes files.
+    let mut last: Option<(PathBuf, bool, bool)> = None;
+    let mut looks: u32 = 0;
+    loop {
+        tick.tick().await;
+        looks = looks.wrapping_add(1);
+        let Some(chosen) = crate::settings::received_folder() else {
+            last = None;
+            continue;
+        };
+        // A network folder can take a while to answer: not on the runtime's threads.
+        let probe = chosen.clone();
+        let Ok(there) = tokio::task::spawn_blocking(move || probe.is_dir()).await else { continue };
+        let usable = if check_writing(looks, last.as_ref().map(|(d, t, _)| (d.as_path(), *t)), &chosen, there)
+        {
+            let probe = chosen.clone();
+            tokio::task::spawn_blocking(move || crate::settings::folder_is_writable(&probe))
+                .await
+                .unwrap_or(false)
+        } else {
+            there && last.as_ref().is_some_and(|(_, _, usable)| *usable)
+        };
+        last = Some((chosen, there, usable));
+        // Something to do only when it no longer matches where files go now.
+        if usable == downloads_dir_passed_over() {
+            let was = downloads_dir_passed_over();
+            let passed_over = tokio::task::spawn_blocking(refresh_downloads_dir).await.unwrap_or(was);
+            if passed_over != was {
+                host().hub.changed(Changes::PREFS);
+            }
+        }
+    }
+}
+
+/// Whether the folder chosen for received files was passed over.
+pub fn downloads_dir_passed_over() -> bool {
+    DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|(_, passed_over)| *passed_over)
+}
+
+/// True once while the chosen folder is passed over: the user hears it then.
+pub fn take_passed_over_notice() -> bool {
+    downloads_dir_passed_over() && !TOLD_PASSED_OVER.swap(true, Ordering::Relaxed)
+}
+
+/// A folder as the user knows it: from their home folder when it's in it
+/// (`Downloads\Nectarlink`), else the whole path.
+pub fn folder_label(dir: &Path) -> String {
+    if let Some(home) = dirs::home_dir()
+        && let Ok(rel) = dir.strip_prefix(&home)
+        && !rel.as_os_str().is_empty()
+    {
+        return rel.to_string_lossy().into_owned();
+    }
+    dir.to_string_lossy().into_owned()
 }
 
 /// This PC's hostname, its name unless the user gave it another (#648).
@@ -576,6 +724,49 @@ pub async fn refresh_wake() {
     }
 }
 
+/// Last `pc_active` toggle value sent to one peer and when.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct PcActiveSent {
+    active: bool,
+    at: std::time::Instant,
+}
+
+const PC_ACTIVE_LEGACY_REFRESH: Duration = Duration::from_secs(30);
+
+/// Decides what `pc_active` value (if any) to send to one online peer.
+///
+/// - Phones advertising `toggles.pc_active.opt_in` receive nothing while
+///   `toggles.pc_active.want` is absent (or a single `false` if `true` was
+///   previously sent), and transition-only updates while `want` is present.
+/// - Older phones without `opt_in` keep the legacy 30 s lease refresh so their
+///   65 s expiry timer does not lapse while the user is at the PC.
+fn next_pc_active_send(
+    active: bool,
+    opt_in: bool,
+    want: bool,
+    last: Option<PcActiveSent>,
+    now: std::time::Instant,
+) -> Option<bool> {
+    if opt_in {
+        if !want {
+            return matches!(last, Some(prev) if prev.active).then_some(false);
+        }
+        return match last {
+            None => active.then_some(true),
+            Some(prev) if prev.active != active => Some(active),
+            Some(_) => None,
+        };
+    }
+    match last {
+        None => active.then_some(true),
+        Some(prev) if prev.active != active => Some(active),
+        Some(prev) if active && now.saturating_duration_since(prev.at) >= PC_ACTIVE_LEGACY_REFRESH => {
+            Some(true)
+        }
+        _ => None,
+    }
+}
+
 /// Stops the node (telling connected devices) and the runtime.
 pub fn shutdown() {
     let Some(host) = HOST.get() else { return };
@@ -588,9 +779,79 @@ pub fn shutdown() {
     }
 }
 
+#[cfg(test)]
+mod pc_active_tests {
+    use super::*;
+
+    #[test]
+    fn opt_in_phone_with_quiet_off_gets_no_heartbeats() {
+        let t0 = std::time::Instant::now();
+        assert_eq!(next_pc_active_send(true, true, false, None, t0), None);
+        assert_eq!(next_pc_active_send(false, true, false, None, t0), None);
+        // Turning quiet off after `true` was sent sends one `false`, then stops.
+        let prev = Some(PcActiveSent { active: true, at: t0 });
+        assert_eq!(next_pc_active_send(true, true, false, prev, t0 + Duration::from_secs(60)), Some(false));
+        let cleared = Some(PcActiveSent { active: false, at: t0 + Duration::from_secs(60) });
+        assert_eq!(next_pc_active_send(true, true, false, cleared, t0 + Duration::from_secs(120)), None);
+    }
+
+    #[test]
+    fn opt_in_phone_with_quiet_on_gets_transitions_only() {
+        let t0 = std::time::Instant::now();
+        assert_eq!(next_pc_active_send(false, true, true, None, t0), None);
+        assert_eq!(next_pc_active_send(true, true, true, None, t0), Some(true));
+        let sent_true = Some(PcActiveSent { active: true, at: t0 });
+        // Still active an hour later: no 30 s wakeups.
+        assert_eq!(next_pc_active_send(true, true, true, sent_true, t0 + Duration::from_secs(3600)), None);
+        // Going idle sends `false` once.
+        assert_eq!(
+            next_pc_active_send(false, true, true, sent_true, t0 + Duration::from_secs(3600)),
+            Some(false)
+        );
+        let sent_false = Some(PcActiveSent { active: false, at: t0 + Duration::from_secs(3600) });
+        assert_eq!(next_pc_active_send(false, true, true, sent_false, t0 + Duration::from_secs(7200)), None);
+        assert_eq!(
+            next_pc_active_send(true, true, true, sent_false, t0 + Duration::from_secs(7200)),
+            Some(true)
+        );
+    }
+
+    #[test]
+    fn legacy_phone_keeps_30s_lease_refresh() {
+        let t0 = std::time::Instant::now();
+        assert_eq!(next_pc_active_send(false, false, false, None, t0), None);
+        assert_eq!(next_pc_active_send(true, false, false, None, t0), Some(true));
+        let sent_true = Some(PcActiveSent { active: true, at: t0 });
+        assert_eq!(next_pc_active_send(true, false, false, sent_true, t0 + Duration::from_secs(15)), None);
+        assert_eq!(
+            next_pc_active_send(true, false, false, sent_true, t0 + Duration::from_secs(30)),
+            Some(true)
+        );
+        assert_eq!(
+            next_pc_active_send(false, false, false, sent_true, t0 + Duration::from_secs(15)),
+            Some(false)
+        );
+    }
+}
+
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_received_folder_is_written_to_now_and_then_and_when_it_comes_back() {
+        let d = std::path::Path::new("D:/Received");
+        let other = std::path::Path::new("E:/Elsewhere");
+        // Not there: nothing to write to.
+        assert!(!super::check_writing(4, Some((d, true)), d, false));
+        // New, or just back: checked at once.
+        assert!(super::check_writing(1, None, d, true));
+        assert!(super::check_writing(1, Some((d, false)), d, true));
+        assert!(super::check_writing(1, Some((other, true)), d, true));
+        // Otherwise once a minute.
+        assert!(!super::check_writing(1, Some((d, true)), d, true));
+        assert!(super::check_writing(super::RECEIVED_FOLDER_WRITE_EVERY, Some((d, true)), d, true));
+    }
 
     #[test]
     fn macos_advertises_only_supported_capabilities() {

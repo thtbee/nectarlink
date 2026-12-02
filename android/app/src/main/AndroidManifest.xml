@@ -345,6 +345,16 @@
         <receiver
             android:name=".elevated.PairingNotification$Receiver"
             android:exported="false" />
+        <!-- Or typed in the app, beside Settings, where the notification has no
+             field for it (#669). -->
+        <activity
+            android:name=".elevated.PairingCodeActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- A reply to a problem report, typed into its notification. -->
         <receiver

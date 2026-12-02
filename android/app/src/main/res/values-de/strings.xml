@@ -129,6 +129,12 @@
     <string name="elevated_pair_collapsed">Zieh diese Mitteilung nach unten (auf Xiaomi-Handys lange drücken) und tippe auf „Code eingeben“.</string>
     <string name="elevated_pair_dnd">„Bitte nicht stören“ ist an, daher wird die Benachrichtigung für den Kopplungscode vielleicht nicht angezeigt. Schalte es aus, bis die Kopplung fertig ist.</string>
     <string name="elevated_pair_hint">6-stelliger Kopplungscode</string>
+    <string name="elevated_pair_type">In der App eingeben</string>
+    <string name="elevated_pair_type_code">Code eintippen</string>
+    <string name="elevated_pair_no_reply">Es kam kein Code an. Tippe auf „In der App eingeben“, um ihn in NectarLink einzugeben.</string>
+    <string name="elevated_pair_beside">Gib den 6-stelligen Code aus „Gerät mit Kopplungscode koppeln“ ein. Die Einstellungen verwerfen den Code, sobald sie verdeckt werden. Lass sie deshalb neben diesem Fenster offen, auf einem Tablet im geteilten Bildschirm.</string>
+    <string name="elevated_pair_open_beside">Einstellungen daneben öffnen</string>
+    <string name="elevated_pair_button">Koppeln</string>
     <string name="elevated_pairing">Koppeln…</string>
     <string name="elevated_no_dialog">Der Kopplungscode wird nicht angezeigt. Tippe in „Kabelloses Debugging“ auf „Gerät mit Kopplungscode koppeln“ und gib ihn dann hier ein.</string>
     <string name="elevated_wrong_code">Dieser Code hat nicht funktioniert. Prüfe ihn und gib ihn erneut ein.</string>
@@ -397,6 +403,12 @@
     <string name="settings_buffer_high">Hoch</string>
     <string name="settings_quiet_while_using_pc">Leise, während du den PC nutzt</string>
     <string name="settings_quiet_while_using_pc_hint">Dein Smartphone spielt für Benachrichtigungen keinen Ton und keine Vibration ab, solange du einen gekoppelten PC nutzt, der sie anzeigt.</string>
+    <string name="settings_ring_sound">Klingelton beim Suchen</string>
+    <string name="settings_ring_sound_default">Dein Weckerton spielt, wenn ein PC dein Smartphone klingeln lässt, auch im Lautlos-Modus.</string>
+    <string name="settings_ring_sound_custom">Spielt %1$s, wenn ein PC dein Smartphone klingeln lässt.</string>
+    <string name="settings_ring_sound_unnamed">den gewählten Ton</string>
+    <string name="settings_ring_sound_picker">Ton, wenn ein PC dein Smartphone klingeln lässt</string>
+    <string name="action_change">Ändern</string>
     <string name="settings_hide_from_recents">In den letzten Apps ausblenden</string>
     <string name="settings_hide_from_recents_hint">NectarLink erscheint nicht in der Übersicht der letzten Apps und wird beim Leeren nicht versehentlich geschlossen.</string>
     <string name="settings_assist_on_demand">Assist nur, während ein PC das Smartphone nutzt</string>
@@ -497,6 +509,8 @@
     <string name="unlock_pc_toggle_hint">Hier und am PC einschalten. Jedes Entsperren fragt nach deinem Fingerabdruck.</string>
     <string name="unlock_prompt_directly_hint">Damit die Fingerabdruck-Abfrage sofort erscheint statt einer Benachrichtigung zum Antippen, erlaube NectarLink, über anderen Apps einzublenden.</string>
     <string name="unlock_prompt_directly_action">Erlauben</string>
+    <string name="unlock_key_refused_title">Entsperren von %1$s lässt sich nicht einrichten</string>
+    <string name="unlock_key_refused_text">Der sichere Schlüsselspeicher dieses Telefons hat den Schlüssel abgelehnt, daher kann es deinen PC nicht entsperren. Sende einen Bericht aus NectarLink, damit wir uns das ansehen können.</string>
     <string name="mic_pc_toggle_hint_auto">Standardmäßig ein. Dieser PC kann das Mikrofon anfordern, und es schaltet sich sofort ein.</string>
     <string name="start_without_asking_toggle">Kamera und Mikrofon ohne Nachfrage starten</string>
     <string name="start_without_asking_hint">Wenn dieser PC fragt, schalten sie sich sofort ein, ohne Tippen auf dem Telefon. Braucht Elevated. Ohne Elevated fragt das Telefon wie gewohnt.</string>
@@ -1398,7 +1412,7 @@
     <string name="guide_quick_need_1">„PC klingeln lassen“, „PC sperren“, „Energiesparmodus“ und die Gerätetaschenlampe funktionieren ohne zusätzliche Berechtigungen.</string>
     <string name="guide_quick_need_2">„Bitte nicht stören“ und der Lautlos-Modus erfordern den Zugriff auf „Bitte nicht stören“.</string>
     <string name="guide_quick_need_3">Die Steuerung der Gerätehelligkeit erfordert die Berechtigung „Bildschirmhelligkeit“ oder Elevated.</string>
-    <string name="guide_quick_phone_1">Nutze „PC klingeln lassen“, „PC sperren“ und „Energiesparmodus“ auf der Karte deines gekoppelten PCs auf der Startseite oder füge das Widget „PC-Schnellaktionen“ hinzu.</string>
+    <string name="guide_quick_phone_1">Nutze „PC klingeln lassen“, „PC sperren“ und „Energiesparmodus“ auf der Karte deines gekoppelten PCs auf der Startseite oder füge das Widget „PC auf einen Blick“ oder „Schnellaktionen“ hinzu.</string>
     <string name="guide_quick_pc_1">Schalte „Bitte nicht stören“, Klingelton, Taschenlampe, Lautstärke und Helligkeit deines Geräts in NectarLink auf deinem PC um.</string>
     <string name="guide_quick_opt_1">Bitte nicht stören / Bildschirmhelligkeit: Erteile die Berechtigung unter Einstellungen › Berechtigungen › Steuerung vom PC.</string>
     <string name="guide_quick_privacy">Befehle werden pro Gerät über TLS 1.3 authentifiziert.</string>
@@ -1461,6 +1475,7 @@
     <string name="home_section_screen">Bildschirm, Kamera &amp; Eingabe</string>
     <string name="home_section_transfer">Schnellübertragung &amp; Zwischenablage</string>
     <string name="home_section_system">System &amp; Energie</string>
+    <string name="home_section_sound">Ton &amp; Medien</string>
     <string name="settings_category_devices">Geräte</string>
     <string name="settings_category_features">Funktionen &amp; Daten</string>
     <string name="settings_usb_only_title">Nur USB</string>
@@ -1635,6 +1650,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Bildschirm %1$d</string>
     <string name="pc_mirror_screen_desc">Bildschirm %1$d von %2$d. Tippen für den nächsten.</string>
+    <string name="pc_mirror_screen_of">Bildschirm %1$d von %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Mit drei Fingern wischen, um den Bildschirm zu wechseln</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Community</string>
     <string name="community_discord_title">Discord</string>
@@ -1735,5 +1752,20 @@
     <string name="chat_action_remove">Aus dem Chat entfernen</string>
     <string name="chat_file_missing">Nicht auf diesem Gerät</string>
     <string name="chat_file_options">Optionen für die Datei</string>
+    <string name="chat_view_picture">Bild ansehen</string>
+    <string name="chat_play_video">Video abspielen</string>
+    <string name="chat_viewer_position">%1$d von %2$d</string>
+    <string name="chat_viewer_from">Von %1$s</string>
+    <string name="chat_action_open_with">Öffnen mit</string>
+    <string name="chat_viewer_cant_show">Dieses Bild kann hier nicht angezeigt werden. Über „Öffnen mit“ siehst du es in einer anderen App.</string>
+    <string name="chat_video_cant_play">Dieses Video kann hier nicht abgespielt werden. Über „Öffnen mit“ spielst du es in einer anderen App ab.</string>
     <string name="timeline_filter_notes">Notizen</string>
+    <string name="links_device_toggle">Seine Links hier öffnen</string>
+    <string name="links_device_toggle_hint">Von %1$s gesendete Links öffnen sich im Browser dieses Telefons.</string>
+    <string name="links_off_on_pc">Das Öffnen von Links ist für dieses Telefon auf %1$s deaktiviert.</string>
+    <string name="share_confirm_link">Diesen Link auf %1$s öffnen?</string>
+    <string name="share_confirm_text">Diesen Text nach %1$s kopieren?</string>
+    <string name="share_confirm_send">Senden</string>
+    <string name="settings_open_shared_files">Vom PC geteilte Dateien öffnen</string>
+    <string name="settings_open_shared_files_hint">Ein Foto oder Dokument, das der PC übergibt, öffnet sich sofort nach dem Empfang. Wenn aus, tippe zum Öffnen auf die Benachrichtigung.</string>
 </resources>

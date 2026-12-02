@@ -26,9 +26,9 @@ use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, PacketKind,
     messages::{
         MirrorAudioConfig, MirrorConfig, MirrorDisplay, MirrorDisplays, MirrorInput, MirrorNotice,
-        MirrorPower, MirrorResize, MirrorRotate, MirrorSession, MirrorSound, MirrorStart, MirrorVolume,
-        PhoneApp, PhoneApps, PointerAt, PointerEdge, PointerEnter, PointerMove, PointerScreen, StreamHeader,
-        mirror, types,
+        MirrorPower, MirrorResize, MirrorRotate, MirrorSession, MirrorSound, MirrorStart, MirrorStop,
+        MirrorVolume, PhoneApp, PhoneApps, PointerAt, PointerEdge, PointerEnter, PointerMove, PointerScreen,
+        StreamHeader, mirror, types,
     },
     read_video_packet, video_packet_header, write_frame,
 };
@@ -130,8 +130,23 @@ pub(crate) async fn notice(session: &Session, mirroring: u32, code: &str) -> Res
     session.send(Envelope::new(types::MIRROR_NOTICE, &body)?).await
 }
 
-pub(crate) async fn stop(session: &Session, mirroring: u32) -> Result<()> {
-    let env = Envelope::new(types::MIRROR_STOP, &MirrorSession { session: mirroring })?;
+/// `reason` trimmed and cut to what `mirror.stop` carries, whole characters only.
+pub(crate) fn cap_reason(reason: &str) -> String {
+    let reason = reason.trim();
+    let mut end = reason.len().min(MirrorStop::MAX_REASON);
+    while !reason.is_char_boundary(end) {
+        end -= 1;
+    }
+    reason[..end].trim_end().to_owned()
+}
+
+/// Ends a mirroring (`mirror.stop`); a phone may say why (`reason`).
+pub(crate) async fn stop(session: &Session, mirroring: u32, reason: Option<String>) -> Result<()> {
+    let body = MirrorStop { session: mirroring, reason };
+    if !body.is_valid() {
+        return Err(Error::Protocol("invalid mirror stop".into()));
+    }
+    let env = Envelope::new(types::MIRROR_STOP, &body)?;
     session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
     Ok(())
 }
@@ -591,7 +606,15 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             session.send(reply.reply_to(env.id)).await?;
         }
         types::MIRROR_STOP => {
-            let MirrorSession { session: mirroring } = env.body()?;
+            let MirrorStop { session: mirroring, reason } = env.body()?;
+            // Why it ended, for the viewer's user; an overlong one is dropped,
+            // the stop still counts.
+            let reason = reason
+                .filter(|r| r.len() <= MirrorStop::MAX_REASON && !r.trim().is_empty())
+                .filter(|_| shared.we_offer(mirror::VIEW));
+            if let Some(reason) = reason {
+                shared.emit(NodeEvent::MirrorEnded { device: peer, session: mirroring, reason });
+            }
             // The PC's side: stop showing; the phone's: stop sharing.
             shared.stop_showing(&peer, mirroring);
             shared.remove_outgoing_mirror_session(&peer, mirroring);
@@ -1229,6 +1252,22 @@ mod tests {
 
     const fn ms(n: u64) -> Duration {
         Duration::from_millis(n)
+    }
+
+    #[test]
+    fn stop_reasons_are_trimmed_and_cut_at_a_character() {
+        assert_eq!(
+            cap_reason(
+                "  Error: no such activity 
+"
+            ),
+            "Error: no such activity"
+        );
+        let long = "é".repeat(MirrorStop::MAX_REASON);
+        let cut = cap_reason(&long);
+        assert!(cut.len() <= MirrorStop::MAX_REASON && cut.len() >= MirrorStop::MAX_REASON - 1);
+        assert!(cut.chars().all(|c| c == 'é'));
+        assert_eq!(cap_reason("   "), "");
     }
 
     #[test]

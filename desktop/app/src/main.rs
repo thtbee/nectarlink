@@ -17,6 +17,7 @@ mod badges;
 mod battery;
 mod bridge;
 mod call_audio;
+mod call_audio_test;
 mod calls;
 mod chat;
 mod clipboard;
@@ -37,11 +38,13 @@ mod input_share;
 mod launch;
 mod links;
 mod local_api;
+mod local_contacts;
 mod logging;
 mod mark;
 mod media;
 mod media_file;
 mod messages;
+mod messages_local;
 mod mirror;
 mod new_settings;
 mod notification_store;
@@ -55,6 +58,7 @@ mod pc_notifications;
 mod pc_storage;
 mod phone_install;
 mod phone_mic;
+mod phone_picker;
 mod phone_sound;
 mod photo_backup;
 mod photos;
@@ -64,9 +68,11 @@ mod pointer_in;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod pointer_flow;
 mod qr;
+mod quit_watchdog;
 mod recordings;
 mod remote;
 mod report_requests;
+mod ring_sound;
 mod send_to;
 mod settings;
 mod setup;
@@ -77,6 +83,8 @@ mod transfers;
 mod update_relay;
 mod updater;
 mod version;
+#[cfg(any(windows, test))]
+mod volume_keys;
 mod webcam;
 #[cfg(windows)]
 mod win;
@@ -242,6 +250,12 @@ impl Platform for DesktopPlatform {
     ) -> Option<std::sync::Arc<dyn nectarlink_core::MicSink>> {
         call_audio::sink(peer)
     }
+    fn call_audio_test_sink(
+        &self,
+        peer: &nectarlink_core::DeviceId,
+    ) -> Option<std::sync::Arc<dyn nectarlink_core::MicSink>> {
+        call_audio_test::sink(peer)
+    }
     fn call_audio_stop_requested(&self, peer: &nectarlink_core::DeviceId) {
         call_audio::end(*peer);
     }
@@ -290,6 +304,14 @@ impl Platform for DesktopPlatform {
         muted: Option<bool>,
     ) -> Result<(), String> {
         deck::handle_set_audio(peer, volume, muted)
+    }
+    fn set_pc_audio_by_keys(
+        &self,
+        peer: &nectarlink_core::DeviceId,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<(), String> {
+        deck::handle_set_audio_by_keys(peer, volume, muted)
     }
     fn set_pc_audio_output(&self, _peer: &nectarlink_core::DeviceId, id: &str) -> Result<(), String> {
         deck::handle_set_output(id)
@@ -893,11 +915,11 @@ fn main() -> ExitCode {
             Err(error) => tracing::warn!(%error, "couldn't start phone unlock socket"),
         }
     }
-    // The node starts in the background, so wait for it: the beacon carries
-    // its device ID.
+    // The node starts in the background, so wait for it: it says whether a
+    // paired phone needs the beacon, and what it carries.
     core_host::spawn(async {
         if let Some(node) = core_host::wait_for_node().await {
-            win::ble_beacon::start(node.device_id());
+            win::ble_beacon::start(node.clone());
             win::bluetooth_link::start(node);
         }
     });
@@ -985,6 +1007,7 @@ fn main() -> ExitCode {
         startup::start(settings.start_with_windows);
         updater::set_auto(settings.auto_update);
         updater::set_auto_install(settings.install_updates);
+        updater::set_machine_auto(settings.auto_update && settings.install_updates, false);
         // Kept from the first run: going by the version alone, a nightly install
         // would leave Nightly as soon as it took a release. Where the update
         // task installs for everyone on this PC, it follows one channel, the
@@ -1009,12 +1032,15 @@ fn main() -> ExitCode {
         updater::start();
         match (updated_from, options.updated) {
             (Some(previous), _) => {
-                // A new version invites to try Hive again, once.
-                let mut saved = settings::Settings::load(&data_dir);
-                if std::mem::take(&mut saved.hive_invite_dismissed)
-                    && let Err(e) = saved.save(&data_dir)
-                {
-                    tracing::warn!(error = %e, "can't save settings");
+                // A new release line (0.1 to 0.2) invites to try Hive again,
+                // once; every nightly and patch would ask every few days.
+                if updater::new_release_line(&previous, env!("CARGO_PKG_VERSION")) {
+                    let mut saved = settings::Settings::load(&data_dir);
+                    if std::mem::take(&mut saved.hive_invite_dismissed)
+                        && let Err(e) = saved.save(&data_dir)
+                    {
+                        tracing::warn!(error = %e, "can't save settings");
+                    }
                 }
                 updater::announce_update(previous, !options.minimized);
             }
@@ -1096,22 +1122,44 @@ fn main() -> ExitCode {
     let code = if bridge::app::is_quit_requested() { 0 } else { app.as_mut().map_or(1, |app| app.exec()) };
 
     tracing::info!(code, "shutting down");
+    let quit = quit_watchdog::Watchdog::start(quit_watchdog::DEADLINE, move |step| {
+        tracing::error!(step = step.name(), "shutdown stuck, ending the process");
+        nectarlink_core::diag::crash::end_run();
+        std::process::exit(code);
+    });
+    use quit_watchdog::Step;
     // QML first (it holds references into Qt), then the core.
+    quit.at(Step::Ui);
     drop(engine);
+    quit.at(Step::Decoders);
     mirror::stop_decoders();
+    quit.at(Step::PcSound);
     pc_audio_stream::set_enabled(false);
+    quit.at(Step::PcMirror);
     pc_mirror::stop_all();
+    quit.at(Step::Photos);
     photos::clear_shared_files();
+    phone_picker::clean_up();
+    quit.at(Step::LocalApi);
     local_api::stop();
+    quit.at(Step::Agents);
     agents::stop();
+    quit.at(Step::Beacon);
     win::ble_beacon::stop();
+    quit.at(Step::Webcam);
     webcam::shutdown();
+    quit.at(Step::Storage);
     storage::shutdown();
+    quit.at(Step::Network);
     win::net::stop();
+    quit.at(Step::Core);
     core_host::shutdown();
+    quit.at(Step::Qt);
     drop(app);
+    quit.at(Step::Diagnostics);
     nectarlink_core::diag::health::flush();
     nectarlink_core::diag::crash::end_run();
+    quit.done();
     if options.ui_check {
         let problems = bridge::native::ffi::qml_problem_count();
         if problems > 0 {

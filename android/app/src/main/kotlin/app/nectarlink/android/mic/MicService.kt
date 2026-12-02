@@ -17,7 +17,9 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.media.audiofx.AutomaticGainControl
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -46,14 +48,23 @@ import kotlinx.coroutines.launch
  */
 class MicService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val main = Handler(Looper.getMainLooper())
     private var job: Job? = null
 
     @Volatile
     private var running = false
 
+    /** The stream that's current; an older one still winding down stops and leaves the rest alone. */
+    @Volatile
+    private var current: Any? = null
+
+    /** The latest start, so a stream that ends doesn't stop the service under a newer one. */
+    private var lastStartId = 0
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         when (intent?.action) {
             ACTION_START -> {
                 val pcId = intent.getStringExtra(EXTRA_PC)
@@ -74,7 +85,7 @@ class MicService : Service() {
                 if (intent.getBooleanExtra(EXTRA_FROM_USER, false) && pcId != null) {
                     (application as NectarlinkApplication).core.micStop(pcId)
                 }
-                if (job == null) stopSelf()
+                if (job == null) stopSelf(startId)
             }
         }
         return START_NOT_STICKY
@@ -85,7 +96,7 @@ class MicService : Service() {
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
         runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(pcId), type) }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        stopSelf(lastStartId)
     }
 
     @SuppressLint("MissingPermission")
@@ -104,7 +115,11 @@ class MicService : Service() {
         running = true
         _streaming.value = pcId
         val core = (application as NectarlinkApplication).core
+        val token = Any().also { current = it }
+        // One microphone stream at a time: an older one still winding down finishes first.
+        val previous = job
         job = scope.launch {
+            previous?.join()
             try {
                 val stream = core.micOpen(pcId) ?: return@launch
                 val minimum = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
@@ -141,7 +156,7 @@ class MicService : Service() {
                     val chunk = ByteArray(CHUNK_BYTES)
                     var samples = 0L
                     var failures = 0
-                    while (running) {
+                    while (running && current === token) {
                         val read = recorder.read(chunk, 0, chunk.size)
                         if (read <= 0) {
                             // A read that keeps failing (the microphone went away)
@@ -173,13 +188,21 @@ class MicService : Service() {
             } catch (e: Exception) {
                 Log.w(TAG, "microphone stream failed", e)
             } finally {
-                running = false
-                _streaming.value = null
-                job = null
-                ServiceCompat.stopForeground(this@MicService, ServiceCompat.STOP_FOREGROUND_REMOVE)
-                stopSelf()
+                // On the main thread, in order with the start commands.
+                main.post { ended(token) }
             }
         }
+    }
+
+    /** The stream [token] stands for ended: the service stops, unless a newer stream or start came after it. */
+    private fun ended(token: Any) {
+        if (current !== token) return
+        current = null
+        running = false
+        _streaming.value = null
+        job = null
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf(lastStartId)
     }
 
     private fun notification(pcId: String): Notification {
@@ -205,6 +228,8 @@ class MicService : Service() {
 
     override fun onDestroy() {
         running = false
+        current = null
+        main.removeCallbacksAndMessages(null)
         scope.cancel()
         _streaming.value = null
         super.onDestroy()

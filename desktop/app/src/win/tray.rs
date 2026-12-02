@@ -4,7 +4,8 @@
 //! theme/animation setting changes.
 //!
 //! Everything runs on the Qt GUI thread: the hidden window is created there,
-//! and Qt's event loop dispatches its messages.
+//! and Qt's event loop dispatches its messages. The one exception is the
+//! low-level mouse hook for the wheel and the flyout, in `tray_hook`.
 
 use std::{
     cell::{Cell, RefCell},
@@ -16,10 +17,10 @@ use std::{
 
 use windows::{
     Win32::{
-        Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+        Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
         Graphics::Gdi::{
             BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateBitmap, CreateDIBSection, DIB_RGB_COLORS,
-            DeleteObject, HBITMAP,
+            DeleteObject, GetMonitorInfoW, HBITMAP, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
         },
         System::{
             LibraryLoader::GetModuleHandleW,
@@ -27,6 +28,7 @@ use windows::{
         },
         UI::{
             Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
+            HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
             Input::KeyboardAndMouse::{
                 HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_MOUSE, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT,
                 MOD_SHIFT, MOD_WIN, MOUSEEVENTF_MOVE, MOUSEINPUT, RegisterHotKey, SendInput,
@@ -34,29 +36,43 @@ use windows::{
             },
             Shell::{
                 NIF_ICON, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NIM_SETVERSION,
-                NIN_SELECT, NOTIFYICON_VERSION_4, NOTIFYICONDATAW, Shell_NotifyIconW,
+                NIN_POPUPCLOSE, NIN_POPUPOPEN, NIN_SELECT, NOTIFYICON_VERSION_4, NOTIFYICONDATAW,
+                NOTIFYICONIDENTIFIER, QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
+                SHQueryUserNotificationState, Shell_NotifyIconGetRect, Shell_NotifyIconW,
             },
             WindowsAndMessaging::{
                 AppendMenuW, BringWindowToTop, CreateIconIndirect, CreatePopupMenu, CreateWindowExW,
                 DefWindowProcW, DestroyIcon, DestroyMenu, DestroyWindow, EVENT_SYSTEM_FOREGROUND,
-                GW_HWNDNEXT, GWL_EXSTYLE, GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetTopWindow,
-                GetWindow, GetWindowLongW, GetWindowTextW, GetWindowThreadProcessId, HICON, HMENU, ICONINFO,
-                IsIconic, IsWindow, IsWindowVisible, MF_GRAYED, MF_SEPARATOR, MF_STRING, PostMessageW,
-                RegisterClassExW, RegisterWindowMessageW, SM_CXSMICON, SW_RESTORE, SendMessageW,
-                SetForegroundWindow, ShowWindow, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON,
-                TrackPopupMenuEx, WINDOW_EX_STYLE, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP,
-                WM_CONTEXTMENU, WM_HOTKEY, WM_LBUTTONDBLCLK, WM_NULL, WM_POWERBROADCAST, WM_SETTINGCHANGE,
-                WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+                GW_HWNDNEXT, GWL_EXSTYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetSystemMetrics,
+                GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
+                GetWindowThreadProcessId, HICON, HMENU, HWND_TOPMOST, ICONINFO, IsIconic, IsWindow,
+                IsWindowVisible, KillTimer, MF_GRAYED, MF_SEPARATOR, MF_STRING, PostMessageW,
+                RegisterClassExW, RegisterWindowMessageW, SM_CXSMICON, SW_RESTORE, SWP_NOACTIVATE,
+                SWP_NOMOVE, SWP_NOSIZE, SendMessageW, SetForegroundWindow, SetTimer, SetWindowLongW,
+                SetWindowPos, ShowWindow, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx,
+                WINDOW_EX_STYLE, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CONTEXTMENU,
+                WM_HOTKEY, WM_LBUTTONDBLCLK, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NULL, WM_POWERBROADCAST,
+                WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+                WS_POPUP,
             },
         },
     },
-    core::{PCWSTR, w},
+    core::{GUID, PCWSTR, w},
 };
+
+use super::tray_hook;
 
 /// What the user or the system asked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayEvent {
     Open,
+    LeftClick,
+    MiddleClick,
+    HoverOpen,
+    HoverClose,
+    Wheel(i32),
+    NowPlaying,
+    FlyoutDismiss,
     CommandPalette,
     Shelf,
     TakePhoto,
@@ -73,10 +89,20 @@ pub enum TrayEvent {
     AppearanceChanged,
 }
 
+/// Tray icon rectangle, its monitor bounds, work area, and scale factor.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TrayAnchor {
+    pub anchor: (i32, i32, i32, i32),
+    pub monitor: (i32, i32, i32, i32),
+    pub work: (i32, i32, i32, i32),
+    pub dpr: f64,
+}
+
 /// Menu texts (translated by the caller).
 #[derive(Debug, Clone)]
 pub struct MenuLabels {
     pub open: String,
+    pub now_playing: String,
     pub command_palette: String,
     pub shelf: String,
     pub take_photo: String,
@@ -90,7 +116,11 @@ pub struct MenuLabels {
 
 const CALLBACK_MESSAGE: u32 = WM_APP + 1;
 const WM_UPDATE_HOTKEYS: u32 = WM_APP + 2;
+const WM_UPDATE_TRAY_MODE: u32 = WM_APP + 3;
+pub(super) const WM_TRAY_WHEEL: u32 = WM_APP + 4;
+pub(super) const WM_FLYOUT_DISMISS: u32 = WM_APP + 5;
 const WM_PASTE_MSG: u32 = 0x0302;
+const TIMER_MOUSE_HOOK: usize = 1;
 const HOTKEY_PHOTO_ID: i32 = 101;
 const HOTKEY_SCAN_ID: i32 = 102;
 const HOTKEY_PALETTE_ID: i32 = 103;
@@ -105,6 +135,7 @@ const CMD_SCAN_DOCUMENT: u32 = 6;
 const CMD_COMMAND_PALETTE: u32 = 7;
 const CMD_SHELF: u32 = 8;
 const CMD_PAUSE_NOTIFICATIONS: u32 = 9;
+const CMD_NOW_PLAYING: u32 = 10;
 const PBT_APMRESUMEAUTOMATIC: usize = 0x12;
 const PBT_APMPOWERSTATUSCHANGE: usize = 0x0A;
 /// NIN_SELECT | NINF_KEY (shellapi.h): the icon was activated with the keyboard.
@@ -115,6 +146,8 @@ const SPI_SETDESKWALLPAPER: usize = 0x014;
 type Handler = Box<dyn Fn(TrayEvent)>;
 
 static TRAY_HWND: AtomicIsize = AtomicIsize::new(0);
+static HOVER_FLYOUT: AtomicBool = AtomicBool::new(false);
+static WHEEL_ENABLED: AtomicBool = AtomicBool::new(false);
 static LAST_EXTERNAL_FOREGROUND: Mutex<Option<(isize, String)>> = Mutex::new(None);
 static HOTKEY_SPECS: Mutex<(String, String, String, String)> =
     Mutex::new((String::new(), String::new(), String::new(), String::new()));
@@ -126,6 +159,12 @@ thread_local! {
     static TOOLTIP: RefCell<String> = const { RefCell::new(String::new()) };
     static ICON: Cell<HICON> = Cell::new(HICON::default());
     static FG_HOOK: Cell<HWINEVENTHOOK> = Cell::new(HWINEVENTHOOK::default());
+    static WATCH_WHEEL: Cell<bool> = const { Cell::new(false) };
+    static WATCH_FLYOUT_OUTSIDE: Cell<bool> = const { Cell::new(false) };
+    static WHEEL_ACCUM: Cell<i32> = const { Cell::new(0) };
+    static ICON_RECT: Cell<RECT> = Cell::new(RECT::default());
+    static FLYOUT_RECT: Cell<RECT> = Cell::new(RECT::default());
+    static LAST_ANCHOR_PT: Cell<Option<POINT>> = const { Cell::new(None) };
     static TASKBAR_CREATED: Cell<u32> = const { Cell::new(0) };
 }
 
@@ -318,41 +357,202 @@ pub fn send_paste_fallback_if_not_foreground(hwnd: isize) {
     }
 }
 
-/// Applies `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST` to a top-level
-/// window owned by this process matching `title`, so clicking or dragging inside
-/// the Shelf never steals keyboard focus from the user's active window.
-pub fn apply_no_activate_style_by_title(title: &str) {
-    // SAFETY: Enumerates top-level windows in Z-order and updates GWL_EXSTYLE on a window owned by this process.
+fn find_own_window_by_title(title: &str) -> Option<HWND> {
+    // SAFETY: Walks top-level windows in Z-order and inspects titles for this process.
     unsafe {
         let self_pid = GetCurrentProcessId();
-        let mut cur = match GetTopWindow(None) {
-            Ok(h) => h,
-            Err(_) => return,
-        };
+        let mut cur = GetTopWindow(None).ok()?;
         for _ in 0..256 {
             let mut pid: u32 = 0;
             GetWindowThreadProcessId(cur, Some(&mut pid));
             if pid == self_pid && window_title(cur) == title {
-                let ex = GetWindowLongW(cur, GWL_EXSTYLE) as u32;
-                let wanted = ex | WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0 | WS_EX_TOPMOST.0;
-                let _ =
-                    windows::Win32::UI::WindowsAndMessaging::SetWindowLongW(cur, GWL_EXSTYLE, wanted as i32);
-                let _ = windows::Win32::UI::WindowsAndMessaging::SetWindowPos(
-                    cur,
-                    Some(windows::Win32::UI::WindowsAndMessaging::HWND_TOPMOST),
-                    0,
-                    0,
-                    0,
-                    0,
-                    windows::Win32::UI::WindowsAndMessaging::SWP_NOMOVE
-                        | windows::Win32::UI::WindowsAndMessaging::SWP_NOSIZE
-                        | windows::Win32::UI::WindowsAndMessaging::SWP_NOACTIVATE,
-                );
-                break;
+                return Some(cur);
             }
             match GetWindow(cur, GW_HWNDNEXT) {
                 Ok(next) if !next.0.is_null() => cur = next,
                 _ => break,
+            }
+        }
+        None
+    }
+}
+
+/// Applies `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST` to a top-level
+/// window owned by this process matching `title`, so clicking or dragging inside
+/// the Shelf never steals keyboard focus from the user's active window.
+pub fn apply_no_activate_style_by_title(title: &str) {
+    let Some(cur) = find_own_window_by_title(title) else { return };
+    // SAFETY: Updates GWL_EXSTYLE and Z-order on a window owned by this process.
+    unsafe {
+        let ex = GetWindowLongW(cur, GWL_EXSTYLE) as u32;
+        let wanted = ex | WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0 | WS_EX_TOPMOST.0;
+        let _ = SetWindowLongW(cur, GWL_EXSTYLE, wanted as i32);
+        let _ = SetWindowPos(cur, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+}
+
+/// Returns true when Windows reports a full-screen app, game, or presentation.
+pub fn is_fullscreen_app_active() -> bool {
+    // SAFETY: Standard Win32 shell notification state query.
+    unsafe {
+        matches!(
+            SHQueryUserNotificationState(),
+            Ok(QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE)
+        )
+    }
+}
+
+fn query_icon_rect(hwnd: HWND) -> Option<RECT> {
+    let id = NOTIFYICONIDENTIFIER {
+        cbSize: std::mem::size_of::<NOTIFYICONIDENTIFIER>() as u32,
+        hWnd: hwnd,
+        uID: ICON_ID,
+        guidItem: GUID::zeroed(),
+    };
+    // SAFETY: `id` is initialized for our tray icon.
+    let rect = unsafe { Shell_NotifyIconGetRect(&id) }.ok()?;
+    (rect.right > rect.left && rect.bottom > rect.top).then_some(rect)
+}
+
+fn refresh_icon_rect(hwnd: HWND, fallback_pt: Option<POINT>) -> Option<RECT> {
+    let rect = query_icon_rect(hwnd).or_else(|| {
+        let pt = fallback_pt.or_else(|| LAST_ANCHOR_PT.with(Cell::get)).or_else(|| {
+            let mut cur = POINT::default();
+            // SAFETY: `cur` is a live POINT on the stack.
+            unsafe { GetCursorPos(&mut cur) }.ok().map(|()| cur)
+        })?;
+        Some(RECT { left: pt.x - 12, top: pt.y - 12, right: pt.x + 12, bottom: pt.y + 12 })
+    })?;
+    ICON_RECT.with(|r| r.set(rect));
+    sync_mouse_hook();
+    Some(rect)
+}
+
+/// Returns the tray icon's screen rectangle, its monitor rectangle, its work
+/// area, and its scale factor in physical pixels.
+pub fn tray_anchor() -> Option<TrayAnchor> {
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    let hwnd = HWND(raw as *mut _);
+    let rect = if raw != 0 { refresh_icon_rect(hwnd, None)? } else { return None };
+    let center = POINT { x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 };
+    // SAFETY: Standard Win32 monitor and DPI queries.
+    unsafe {
+        let hmon = MonitorFromPoint(center, MONITOR_DEFAULTTONEAREST);
+        let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+        if !GetMonitorInfoW(hmon, &mut mi).as_bool() {
+            return None;
+        }
+        let mut dpi_x: u32 = 96;
+        let mut dpi_y: u32 = 96;
+        let dpr = if GetDpiForMonitor(hmon, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y).is_ok() && dpi_x > 0 {
+            f64::from(dpi_x) / 96.0
+        } else {
+            1.0
+        };
+        let to_tuple = |r: RECT| (r.left, r.top, r.right - r.left, r.bottom - r.top);
+        Some(TrayAnchor {
+            anchor: to_tuple(rect),
+            monitor: to_tuple(mi.rcMonitor),
+            work: to_tuple(mi.rcWork),
+            dpr,
+        })
+    }
+}
+
+/// Positions the media flyout at `(phys_x, phys_y)` in physical pixels and sets
+/// its tool/topmost/no-activate extended styles.
+pub fn position_flyout_window(title: &str, phys_x: i32, phys_y: i32, no_activate: bool) {
+    let Some(cur) = find_own_window_by_title(title) else { return };
+    // SAFETY: `cur` is a live top-level window owned by this process.
+    unsafe {
+        let ex = GetWindowLongW(cur, GWL_EXSTYLE) as u32;
+        let base = ex | WS_EX_TOOLWINDOW.0 | WS_EX_TOPMOST.0;
+        let wanted = if no_activate { base | WS_EX_NOACTIVATE.0 } else { base & !WS_EX_NOACTIVATE.0 };
+        if wanted != ex {
+            let _ = SetWindowLongW(cur, GWL_EXSTYLE, wanted as i32);
+        }
+        let _ = SetWindowPos(cur, Some(HWND_TOPMOST), phys_x, phys_y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+        let mut rect = RECT::default();
+        if GetWindowRect(cur, &mut rect).is_ok() {
+            FLYOUT_RECT.with(|r| r.set(rect));
+        }
+    }
+    set_flyout_watching(no_activate);
+}
+
+/// Clears `WS_EX_NOACTIVATE` on the flyout window and gives it foreground focus.
+pub fn activate_flyout_window(title: &str) {
+    let Some(cur) = find_own_window_by_title(title) else { return };
+    // SAFETY: `cur` is a live top-level window owned by this process.
+    let activated = unsafe {
+        let ex = GetWindowLongW(cur, GWL_EXSTYLE) as u32;
+        let wanted = (ex | WS_EX_TOOLWINDOW.0 | WS_EX_TOPMOST.0) & !WS_EX_NOACTIVATE.0;
+        if wanted != ex {
+            let _ = SetWindowLongW(cur, GWL_EXSTYLE, wanted as i32);
+        }
+        SetForegroundWindow(cur).as_bool()
+    };
+    set_flyout_watching(!activated);
+}
+
+/// Tells the hook thread what to watch. It hooks the mouse only while
+/// something is.
+fn sync_mouse_hook() {
+    tray_hook::set(tray_hook::Watch {
+        wheel: WATCH_WHEEL.with(Cell::get),
+        outside: WATCH_FLYOUT_OUTSIDE.with(Cell::get),
+        icon: ICON_RECT.with(Cell::get),
+        flyout: FLYOUT_RECT.with(Cell::get),
+    });
+}
+
+fn maybe_unhook_mouse(hwnd: HWND) {
+    if !WATCH_WHEEL.with(Cell::get) && !WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
+        WHEEL_ACCUM.with(|a| a.set(0));
+        if !hwnd.0.is_null() {
+            // SAFETY: `hwnd` is our tray window.
+            let _ = unsafe { KillTimer(Some(hwnd), TIMER_MOUSE_HOOK) };
+        }
+    }
+    sync_mouse_hook();
+}
+
+/// Enables or disables watching for clicks outside an unactivated media flyout.
+pub fn set_flyout_watching(watching: bool) {
+    WATCH_FLYOUT_OUTSIDE.with(|w| w.set(watching));
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    let hwnd = HWND(raw as *mut _);
+    if watching {
+        if raw != 0 {
+            let _ = refresh_icon_rect(hwnd, None);
+        }
+        sync_mouse_hook();
+    } else {
+        maybe_unhook_mouse(hwnd);
+    }
+}
+
+/// Enables or disables hover-to-open flyout mode (`NIN_POPUPOPEN`).
+pub fn set_hover_flyout(on: bool) {
+    HOVER_FLYOUT.store(on, Ordering::Release);
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    if raw != 0 {
+        // SAFETY: Posts a mode update to the tray window on the GUI thread.
+        unsafe {
+            let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_UPDATE_TRAY_MODE, WPARAM(0), LPARAM(0));
+        }
+    }
+}
+
+/// Enables or disables mouse wheel handling over the tray icon.
+pub fn set_wheel_enabled(on: bool) {
+    WHEEL_ENABLED.store(on, Ordering::Release);
+    if !on {
+        let raw = TRAY_HWND.load(Ordering::Acquire);
+        if raw != 0 {
+            // SAFETY: Posts a mode update so the GUI thread unhooks if active.
+            unsafe {
+                let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_UPDATE_TRAY_MODE, WPARAM(0), LPARAM(0));
             }
         }
     }
@@ -525,6 +725,7 @@ impl Tray {
                 WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
             );
             FG_HOOK.with(|h| h.set(hook));
+            tray_hook::start(hwnd);
             record_foreground_window();
             apply_hotkeys_on_window(hwnd);
             hwnd
@@ -537,7 +738,7 @@ impl Tray {
     pub fn set_tooltip(&self, text: &str) {
         TOOLTIP.with(|t| *t.borrow_mut() = text.to_owned());
         let mut data = icon_data(self.hwnd);
-        data.uFlags = NIF_TIP | NIF_SHOWTIP;
+        data.uFlags = if HOVER_FLYOUT.load(Ordering::Acquire) { NIF_TIP } else { NIF_TIP | NIF_SHOWTIP };
         // SAFETY: data is fully initialized for this window's icon.
         unsafe {
             let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
@@ -556,6 +757,10 @@ impl Tray {
 impl Drop for Tray {
     fn drop(&mut self) {
         TRAY_HWND.store(0, Ordering::Release);
+        WATCH_WHEEL.with(|w| w.set(false));
+        WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
+        WHEEL_ACCUM.with(|a| a.set(0));
+        tray_hook::stop();
         let data = icon_data(self.hwnd);
         // SAFETY: removing our own icon, hotkeys, event hook, and destroying our own window/icon.
         unsafe {
@@ -579,11 +784,15 @@ impl Drop for Tray {
 }
 
 fn icon_data(hwnd: HWND) -> NOTIFYICONDATAW {
+    let mut flags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+    if !HOVER_FLYOUT.load(Ordering::Acquire) {
+        flags |= NIF_SHOWTIP;
+    }
     let mut data = NOTIFYICONDATAW {
         cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
         hWnd: hwnd,
         uID: ICON_ID,
-        uFlags: NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP,
+        uFlags: flags,
         uCallbackMessage: CALLBACK_MESSAGE,
         hIcon: ICON.with(Cell::get),
         ..Default::default()
@@ -696,6 +905,7 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
     record_foreground_window();
     let to_wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
     let (open, find, quit) = (to_wide(&labels.open), to_wide(&labels.find_phone), to_wide(&labels.quit));
+    let now_playing = to_wide(&labels.now_playing);
     let palette = to_wide(&labels.command_palette);
     let shelf = to_wide(&labels.shelf);
     let take_photo = to_wide(&labels.take_photo);
@@ -717,6 +927,7 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
         let _ = AppendMenuW(menu, find_flags, CMD_SCAN_DOCUMENT as usize, PCWSTR(scan_doc.as_ptr()));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         let _ = AppendMenuW(menu, MF_STRING, CMD_OPEN as usize, PCWSTR(open.as_ptr()));
+        let _ = AppendMenuW(menu, MF_STRING, CMD_NOW_PLAYING as usize, PCWSTR(now_playing.as_ptr()));
         let _ = AppendMenuW(menu, MF_STRING, CMD_COMMAND_PALETTE as usize, PCWSTR(palette.as_ptr()));
         let _ = AppendMenuW(menu, MF_STRING, CMD_SHELF as usize, PCWSTR(shelf.as_ptr()));
         let _ = AppendMenuW(menu, find_flags, CMD_FIND_PHONE as usize, PCWSTR(find.as_ptr()));
@@ -735,6 +946,7 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
         CMD_TAKE_PHOTO => emit(TrayEvent::TakePhoto),
         CMD_SCAN_DOCUMENT => emit(TrayEvent::ScanDocument),
         CMD_OPEN => emit(TrayEvent::Open),
+        CMD_NOW_PLAYING => emit(TrayEvent::NowPlaying),
         CMD_COMMAND_PALETTE => emit(TrayEvent::CommandPalette),
         CMD_SHELF => emit(TrayEvent::Shelf),
         CMD_FIND_PHONE => emit(TrayEvent::FindPhone),
@@ -755,6 +967,15 @@ unsafe extern "system" fn foreground_event_proc(
     _dwms_event_time: u32,
 ) {
     record_foreground_window();
+    if WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
+        let raw = TRAY_HWND.load(Ordering::Acquire);
+        if raw != 0 {
+            // SAFETY: Posts a dismiss notice to our tray window on the GUI thread.
+            unsafe {
+                let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_FLYOUT_DISMISS, WPARAM(0), LPARAM(0));
+            }
+        }
+    }
 }
 
 unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
@@ -763,14 +984,122 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             // NOTIFYICON_VERSION_4: the event is in LOWORD(lParam) and the
             // anchor point in wParam.
             let event = (lparam.0 & 0xFFFF) as u32;
+            let x = i32::from((wparam.0 & 0xFFFF) as i16);
+            let y = i32::from(((wparam.0 >> 16) & 0xFFFF) as i16);
+            let pt = POINT { x, y };
+            if x != 0 || y != 0 {
+                LAST_ANCHOR_PT.with(|p| p.set(Some(pt)));
+            }
             match event {
-                NIN_SELECT | NIN_KEYSELECT | WM_LBUTTONDBLCLK => emit(TrayEvent::Open),
+                NIN_SELECT | NIN_KEYSELECT => {
+                    let _ = refresh_icon_rect(hwnd, Some(pt));
+                    emit(TrayEvent::LeftClick);
+                }
+                WM_LBUTTONDBLCLK => {
+                    if crate::settings::tray_left_click() == crate::settings::TrayLeftAction::Open {
+                        emit(TrayEvent::Open);
+                    }
+                }
+                WM_MBUTTONUP => {
+                    let _ = refresh_icon_rect(hwnd, Some(pt));
+                    emit(TrayEvent::MiddleClick);
+                }
+                NIN_POPUPOPEN => {
+                    if HOVER_FLYOUT.load(Ordering::Acquire) {
+                        let _ = refresh_icon_rect(hwnd, Some(pt));
+                        emit(TrayEvent::HoverOpen);
+                    }
+                }
+                NIN_POPUPCLOSE => {
+                    if HOVER_FLYOUT.load(Ordering::Acquire) {
+                        emit(TrayEvent::HoverClose);
+                    }
+                }
+                WM_MOUSEMOVE => {
+                    // Windows doesn't send wheel events to tray icons, so while the pointer
+                    // is on ours a low-level mouse hook picks them up. The timer removes the
+                    // hook once the pointer leaves.
+                    if WHEEL_ENABLED.load(Ordering::Acquire) {
+                        if !WATCH_WHEEL.with(Cell::get) {
+                            let _ = refresh_icon_rect(hwnd, Some(pt));
+                            WATCH_WHEEL.with(|w| w.set(true));
+                            sync_mouse_hook();
+                        }
+                        // SAFETY: `hwnd` is our tray window on this thread.
+                        unsafe {
+                            let _ = SetTimer(Some(hwnd), TIMER_MOUSE_HOOK, 200, None);
+                        }
+                    }
+                }
                 WM_CONTEXTMENU => {
-                    let x = (wparam.0 & 0xFFFF) as i16 as i32;
-                    let y = ((wparam.0 >> 16) & 0xFFFF) as i16 as i32;
+                    if WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
+                        WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
+                        maybe_unhook_mouse(hwnd);
+                        emit(TrayEvent::FlyoutDismiss);
+                    }
+                    let _ = refresh_icon_rect(hwnd, Some(pt));
                     show_menu(hwnd, x, y);
                 }
                 _ => {}
+            }
+            LRESULT(0)
+        }
+        WM_UPDATE_TRAY_MODE => {
+            let mut data = icon_data(hwnd);
+            data.uFlags = if HOVER_FLYOUT.load(Ordering::Acquire) { NIF_TIP } else { NIF_TIP | NIF_SHOWTIP };
+            // SAFETY: `data` is initialized for our tray icon.
+            unsafe {
+                let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
+            }
+            if !WHEEL_ENABLED.load(Ordering::Acquire) {
+                WATCH_WHEEL.with(|w| w.set(false));
+                WHEEL_ACCUM.with(|a| a.set(0));
+                // SAFETY: `hwnd` is our tray window.
+                let _ = unsafe { KillTimer(Some(hwnd), TIMER_MOUSE_HOOK) };
+                maybe_unhook_mouse(hwnd);
+            }
+            LRESULT(0)
+        }
+        WM_TRAY_WHEEL => {
+            if WHEEL_ENABLED.load(Ordering::Acquire) {
+                let delta = wparam.0 as isize as i32;
+                let steps = WHEEL_ACCUM.with(|slot| {
+                    let mut accum = slot.get();
+                    if (accum > 0 && delta < 0) || (accum < 0 && delta > 0) {
+                        accum = 0;
+                    }
+                    accum = accum.saturating_add(delta);
+                    let steps = accum / 120;
+                    slot.set(accum - steps * 120);
+                    steps
+                });
+                if steps != 0 {
+                    emit(TrayEvent::Wheel(steps));
+                }
+            }
+            LRESULT(0)
+        }
+        WM_FLYOUT_DISMISS => {
+            if WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
+                WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
+                maybe_unhook_mouse(hwnd);
+                emit(TrayEvent::FlyoutDismiss);
+            }
+            LRESULT(0)
+        }
+        WM_TIMER => {
+            if wparam.0 == TIMER_MOUSE_HOOK {
+                let mut cur = POINT::default();
+                // SAFETY: `cur` is a live stack POINT.
+                let inside = unsafe { GetCursorPos(&mut cur) }.is_ok()
+                    && tray_hook::point_in_rect(cur, ICON_RECT.with(Cell::get));
+                if !inside || !WHEEL_ENABLED.load(Ordering::Acquire) {
+                    WATCH_WHEEL.with(|w| w.set(false));
+                    WHEEL_ACCUM.with(|a| a.set(0));
+                    // SAFETY: `hwnd` is our tray window.
+                    let _ = unsafe { KillTimer(Some(hwnd), TIMER_MOUSE_HOOK) };
+                    maybe_unhook_mouse(hwnd);
+                }
             }
             LRESULT(0)
         }

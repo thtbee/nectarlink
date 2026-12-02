@@ -86,6 +86,21 @@ pub fn checked(raw: &str) -> Result<PathBuf, ActionError> {
     Ok(resolved)
 }
 
+/// Refuses a send when anything found inside the folders an agent named is
+/// private: [`checked`] sees only the folder itself, so a home folder that
+/// holds `.ssh` or a browser profile would otherwise go whole.
+pub fn check_contents(files: &[nectarlink_core::OutgoingFile]) -> Result<(), ActionError> {
+    let private =
+        files.iter().any(|f| matches!(&f.source, nectarlink_core::FileSource::Path(p) if is_private(p)));
+    if private {
+        return Err(ActionError::new(
+            crate::error::Code::Denied,
+            "Something in that folder holds keys or logins, so agents can't send it.",
+        ));
+    }
+    Ok(())
+}
+
 fn is_private(path: &Path) -> bool {
     let names: Vec<String> = path
         .components()
@@ -179,6 +194,25 @@ mod tests {
         ] {
             assert!(!is_private(Path::new(p)), "{p}");
         }
+    }
+
+    #[test]
+    fn a_folder_with_keys_inside_is_refused() {
+        let home = tempfile::tempdir().unwrap();
+        let docs = home.path().join("Documents");
+        std::fs::create_dir_all(&docs).unwrap();
+        std::fs::write(docs.join("report.txt"), "x").unwrap();
+        let send = |p: &Path| {
+            let root = checked(&p.to_string_lossy())?;
+            check_contents(&nectarlink_core::outgoing_paths(&[root]).unwrap())
+        };
+        assert!(send(home.path()).is_ok());
+        std::fs::create_dir_all(home.path().join(".ssh")).unwrap();
+        std::fs::write(home.path().join(".ssh").join("id_ed25519"), "key").unwrap();
+        assert_eq!(send(home.path()).unwrap_err().code, crate::error::Code::Denied, "the folder above .ssh");
+        assert!(send(&docs).is_ok(), "a folder beside it");
+        std::fs::write(docs.join("vault.kdbx"), "x").unwrap();
+        assert!(send(&docs).is_err(), "a vault file inside");
     }
 
     #[test]

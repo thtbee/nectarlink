@@ -201,6 +201,40 @@ fun attachmentLook(attachment: ChatAttachment): AttachmentLook {
     }
 }
 
+/** What a tap on an attachment does (#766). */
+enum class AttachmentTap {
+    /** Opens the chat's picture viewer. */
+    View,
+
+    /** Plays the video in the app. */
+    Play,
+
+    /** Shows what it offers: Open, Share, Remove. */
+    Menu,
+}
+
+/** A picture or video on this phone opens in the app; anything else shows its menu. */
+fun attachmentTap(look: AttachmentLook, onPhone: Boolean): AttachmentTap = when {
+    !onPhone -> AttachmentTap.Menu
+    look == AttachmentLook.Image -> AttachmentTap.View
+    look == AttachmentLook.Video -> AttachmentTap.Play
+    else -> AttachmentTap.Menu
+}
+
+/** The shape a large preview takes: the picture's own, kept between tall and wide. */
+fun previewRatio(width: Int, height: Int): Float =
+    if (width <= 0 || height <= 0) 4f / 3f else (width.toFloat() / height).coerceIn(0.75f, 1.8f)
+
+/**
+ * The chat's pictures the viewer goes through, oldest first: those about one
+ * file that [onPhone] says is still here.
+ */
+fun chatPictures(items: List<ChatItem>, onPhone: (String) -> Boolean): List<ChatAttachment> =
+    items.filterIsInstance<ChatAttachment>().filter { attachment ->
+        val target = attachment.singleTarget
+        target != null && attachmentLook(attachment) == AttachmentLook.Image && onPhone(target)
+    }
+
 /**
  * What a note offers: anyone's can be copied and deleted (on both devices);
  * only this phone's can be edited, and only while a change can reach the

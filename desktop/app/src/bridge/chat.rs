@@ -6,10 +6,13 @@
 //! went between the two show among them as attachments, from the same
 //! timeline.
 
-use std::pin::Pin;
+use std::{
+    path::{Path, PathBuf},
+    pin::Pin,
+};
 
 use cxx_qt::{CxxQtType, Threading};
-use cxx_qt_lib::{QByteArray, QHash, QHashPair_i32_QByteArray, QList, QModelIndex, QString, QVariant};
+use cxx_qt_lib::{QByteArray, QHash, QHashPair_i32_QByteArray, QList, QModelIndex, QString, QUrl, QVariant};
 use nectarlink_core::{DeviceId, LinkState, TimelineEntry, TimelineKind, TimelineQuery};
 use serde_json::json;
 
@@ -17,7 +20,7 @@ use super::{
     Edit, diff,
     timeline::{self, Attachment},
 };
-use crate::{chat, core_host, state::Changes};
+use crate::{bridge::app::show_message, chat, core_host, i18n::tr, state::Changes};
 
 /// Items read at first, and how many more each `loadMore` adds.
 const PAGE_SIZE: u32 = 200;
@@ -127,6 +130,16 @@ pub mod qobject {
         /// Shows an attachment's file in File Explorer.
         #[qinvokable]
         fn show_attachment_in_folder(self: &ChatModel, entry_id: &QString);
+        /// The chat's pictures shown in place, oldest first, as JSON
+        /// (`[{ entryId, title, url, size, timestamp, incoming, canCopy }]`), for the viewer.
+        #[qinvokable]
+        fn pictures(self: &ChatModel) -> QString;
+        /// Copies an attachment's picture to the clipboard.
+        #[qinvokable]
+        fn copy_attachment(self: &ChatModel, entry_id: &QString);
+        /// Saves a copy of an attachment's file as `url` (a `file:` URL or path).
+        #[qinvokable]
+        fn save_attachment_as(self: &ChatModel, entry_id: &QString, url: &QString);
         /// Takes an attachment out of the chat (and this PC's timeline).
         #[qinvokable]
         fn remove_attachment(self: &ChatModel, entry_id: &QString);
@@ -213,6 +226,8 @@ const ROLES: &[&str] = &[
     "itemCount",
     "canOpen",
     "canShowInFolder",
+    "media",
+    "mediaUrl",
 ];
 const USER_ROLE: i32 = 0x0100;
 
@@ -234,6 +249,8 @@ fn role_value(row: &Row, role: &str) -> QVariant {
         "itemCount" => QVariant::from(&(a.map_or(1, |a| a.item_count) as i32)),
         "canOpen" => QVariant::from(&a.is_some_and(|a| a.can_open)),
         "canShowInFolder" => QVariant::from(&a.is_some_and(|a| a.can_show_in_folder)),
+        "media" => text(a.map_or("", |a| a.media)),
+        "mediaUrl" => text(a.map_or("", |a| &a.media_url)),
         _ => QVariant::default(),
     }
 }
@@ -413,6 +430,23 @@ impl qobject::ChatModel {
         }
     }
 
+    pub fn pictures(&self) -> QString {
+        QString::from(&pictures_json(&self.rows))
+    }
+
+    pub fn copy_attachment(&self, entry_id: &QString) {
+        if let Some((_, a)) = self.find_attachment(entry_id) {
+            timeline::copy_image(Path::new(&a.primary_path));
+        }
+    }
+
+    pub fn save_attachment_as(&self, entry_id: &QString, url: &QString) {
+        let Some((_, a)) = self.find_attachment(entry_id) else { return };
+        if let Some(to) = local_path(url) {
+            save_copy(PathBuf::from(&a.primary_path), to);
+        }
+    }
+
     pub fn remove_attachment(&self, entry_id: &QString) {
         if let Some((row, _)) = self.find_attachment(entry_id) {
             timeline::remove(row.entry.id);
@@ -467,6 +501,59 @@ impl qobject::ChatModel {
     pub fn row_count(&self, _parent: &QModelIndex) -> i32 {
         self.rows.len() as i32
     }
+}
+
+/// The pictures among `rows` that show in place, oldest first, as JSON for the viewer.
+fn pictures_json(rows: &[Row]) -> String {
+    let pictures: Vec<_> = rows
+        .iter()
+        .filter_map(|r| r.attachment.as_ref().filter(|a| a.media == "image").map(|a| (r, a)))
+        .map(|(r, a)| {
+            json!({
+                "entryId": r.entry.id.to_string(),
+                "title": a.title,
+                "url": a.media_url,
+                "size": a.size,
+                "timestamp": r.entry.timestamp,
+                "incoming": r.entry.incoming,
+                "canCopy": timeline::can_copy_image(&a.primary_path),
+            })
+        })
+        .collect();
+    serde_json::Value::Array(pictures).to_string()
+}
+
+/// A local path from a `file:` URL (or a path as it is).
+fn local_path(url: &QString) -> Option<PathBuf> {
+    let raw = QUrl::from(url)
+        .to_local_file()
+        .map(|p| String::from(&p))
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| String::from(url));
+    let raw = raw.trim();
+    (!raw.is_empty()).then(|| PathBuf::from(raw))
+}
+
+/// Saves a copy of the file at `from` as `to`, off the UI thread.
+fn save_copy(from: PathBuf, to: PathBuf) {
+    std::thread::spawn(move || {
+        if !from.exists() {
+            return show_message(tr!("Chat", "That file was moved or deleted."));
+        }
+        // Saved over itself: it's already there.
+        let same = to.exists() && std::fs::canonicalize(&from).ok() == std::fs::canonicalize(&to).ok();
+        let copied = if same { Ok(0) } else { std::fs::copy(&from, &to) };
+        match copied {
+            Ok(_) => {
+                let name = to.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                show_message(tr!("Chat", "Saved %1.", name));
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "can't save a copy of a chat file");
+                show_message(tr!("Chat", "The file couldn't be saved there. Choose another folder."));
+            }
+        }
+    });
 }
 
 /// The latest `limit` items in the chat with `peer`, newest first, and
@@ -588,6 +675,17 @@ mod tests {
         assert_eq!(image.size, "2 KB");
         assert!(image.thumb_url.starts_with("file:///"), "a photo on this PC shows itself");
         assert!(image.can_open && image.can_show_in_folder);
+        assert_eq!(image.media, "image", "a picture on this PC opens in the chat's viewer");
+        assert_eq!(image.media_url, image.thumb_url);
+        assert_eq!(rows[3].attachment.as_ref().unwrap().media, "", "a file that's gone opens nowhere");
+        assert_eq!(rows[1].attachment.as_ref().unwrap().media, "");
+
+        let pictures: serde_json::Value = serde_json::from_str(&pictures_json(&rows)).unwrap();
+        let pictures = pictures.as_array().unwrap();
+        assert_eq!(pictures.len(), 1, "only pictures shown in place go to the viewer");
+        assert_eq!(pictures[0]["entryId"], "3");
+        assert_eq!(pictures[0]["url"], image.media_url.as_str());
+        assert_eq!(pictures[0]["incoming"], true);
         let gone = rows[3].attachment.as_ref().unwrap();
         assert!(gone.thumb_url.is_empty() && !gone.can_open && !gone.can_show_in_folder);
     }
@@ -623,5 +721,25 @@ mod tests {
         let (entries, has_more) = newest_first(vec![(vec![note(1, Some("chat:a"), 100, true)], true)], 5);
         assert_eq!(entries.len(), 1);
         assert!(has_more, "a kind with older entries means there's more");
+    }
+
+    #[test]
+    fn pictures_and_videos_are_told_apart_by_their_names() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = |name: &str| {
+            let path = dir.path().join(name);
+            std::fs::write(&path, b"x").unwrap();
+            path.to_string_lossy().into_owned()
+        };
+        let media =
+            |target: &str| timeline::attachment(&sent(1, TimelineKind::File, 100, true, target)).media;
+        assert_eq!(media(&file("IMG_1.JPG")), "image");
+        assert_eq!(media(&file("clip.webp")), "image");
+        assert_eq!(media(&file("trip.mp4")), "video");
+        assert_eq!(media(&file("VID_2.MOV")), "video");
+        assert_eq!(media(&file("report.pdf")), "", "other files open in their own app");
+        assert_eq!(media(&file("photo.heic")), "", "Qt can't draw HEIC");
+        let two = format!("{}\n{}", file("a.jpg"), file("b.jpg"));
+        assert_eq!(media(&two), "", "several files open as before");
     }
 }

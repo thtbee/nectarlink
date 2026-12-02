@@ -33,6 +33,8 @@ pub mod qobject {
         #[qproperty(QString, caller)]
         /// The number, when there's a name to show above it.
         #[qproperty(QString, number)]
+        /// The caller's picture (a file URL), or empty.
+        #[qproperty(QString, caller_photo, cxx_name = "callerPhoto")]
         /// The app the call is in (WhatsApp...), empty for a phone call (#434).
         #[qproperty(QString, app)]
         /// When it was answered (Unix ms), or 0 when the phone didn't say.
@@ -78,6 +80,10 @@ pub mod qobject {
         #[qproperty(QString, call_mics, cxx_name = "callMics")]
         /// The microphone calls record on this PC (an id from `callMics`), or `""`.
         #[qproperty(QString, call_mic, cxx_name = "callMic")]
+        /// This PC can test the sound of a call (Windows and macOS).
+        #[qproperty(bool, call_audio_test_available, cxx_name = "callAudioTestAvailable")]
+        /// What the call audio test shows now (JSON, after `pollCallAudioTest`).
+        #[qproperty(QString, call_audio_test, cxx_name = "callAudioTest")]
         type PhoneCall = super::PhoneCallRust;
     }
 
@@ -151,6 +157,18 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "chooseCallMic"]
         fn choose_call_mic(self: Pin<&mut PhoneCall>, id: &QString);
+        /// Starts the call audio test: through the phone when it offers one, else on this PC alone.
+        #[qinvokable]
+        #[cxx_name = "startCallAudioTest"]
+        fn start_call_audio_test(self: &PhoneCall);
+        /// Ends the call audio test.
+        #[qinvokable]
+        #[cxx_name = "stopCallAudioTest"]
+        fn stop_call_audio_test(self: &PhoneCall);
+        /// Reads the test's levels and counters again (into `callAudioTest`).
+        #[qinvokable]
+        #[cxx_name = "pollCallAudioTest"]
+        fn poll_call_audio_test(self: Pin<&mut PhoneCall>);
     }
 }
 
@@ -161,6 +179,7 @@ pub struct PhoneCallRust {
     ringing: bool,
     caller: QString,
     number: QString,
+    caller_photo: QString,
     app: QString,
     since: f64,
     can_end: bool,
@@ -186,6 +205,8 @@ pub struct PhoneCallRust {
     call_audio: bool,
     call_mics: QString,
     call_mic: QString,
+    call_audio_test_available: bool,
+    call_audio_test: QString,
     /// The call's ID on the phone, for its commands.
     call: Option<(DeviceId, String)>,
     /// What the Calls page last showed, to skip JSON updates that changed nothing.
@@ -200,6 +221,8 @@ impl cxx_qt::Initialize for qobject::PhoneCall {
         self.as_mut().set_contacts(QString::from("[]"));
         self.as_mut().set_sims(QString::from("[]"));
         self.as_mut().set_call_mics(QString::from("[]"));
+        self.as_mut().set_call_audio_test(QString::from("{}"));
+        self.as_mut().set_call_audio_test_available(crate::call_audio_test::supported());
         super::subscribe(self.qt_thread(), Changes::CALLS | Changes::CAPABILITIES, Self::refresh_state);
     }
 }
@@ -281,7 +304,7 @@ impl qobject::PhoneCall {
         self.as_mut().rust_mut().call = call_device.zip(call.as_ref().map(|c| c.id.clone()));
         let (caller, number) = match &call {
             Some(call) => {
-                let name = call.name.clone().filter(|n| !n.trim().is_empty());
+                let name = calls::caller_name(call);
                 let number = call.number.clone().filter(|n| !n.trim().is_empty());
                 match name {
                     Some(name) => (name, number.unwrap_or_default()),
@@ -292,6 +315,12 @@ impl qobject::PhoneCall {
         };
         self.as_mut().set_caller(QString::from(&caller));
         self.as_mut().set_number(QString::from(&number));
+        let photo = call_device
+            .zip(call.as_ref())
+            .and_then(|(d, c)| calls::caller_photo(d, c))
+            .map(|p| crate::icons::file_url(&p))
+            .unwrap_or_default();
+        self.as_mut().set_caller_photo(QString::from(&photo));
         let app = call.as_ref().and_then(|c| c.app.clone()).unwrap_or_default();
         self.as_mut().set_app(QString::from(&app));
         self.as_mut().set_since(call.as_ref().and_then(|c| c.since).unwrap_or(0) as f64);
@@ -392,6 +421,21 @@ impl qobject::PhoneCall {
     pub fn choose_call_mic(self: Pin<&mut Self>, id: &QString) {
         crate::call_audio::set_mic(String::from(id));
         self.refresh_call_mics();
+    }
+
+    pub fn start_call_audio_test(&self) {
+        crate::call_audio_test::start();
+    }
+
+    pub fn stop_call_audio_test(&self) {
+        crate::call_audio_test::stop();
+    }
+
+    pub fn poll_call_audio_test(mut self: Pin<&mut Self>) {
+        let view = QString::from(&crate::call_audio_test::view());
+        if *self.call_audio_test() != view {
+            self.as_mut().set_call_audio_test(view);
+        }
     }
 
     pub fn move_call_audio(&self, here: bool) {

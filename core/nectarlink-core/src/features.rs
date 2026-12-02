@@ -357,6 +357,8 @@ pub const DEVICE_TOGGLES: &[(&str, bool)] = &[
     // Taking that device's clipboard here, with `clipboard` on too (#453).
     ("clipboard_receive", true),
     ("files", true),
+    // Opening the web links that device sends (`link.open`) in this device's browser.
+    ("links", true),
     ("media", true),
     ("photos", true),
     ("recordings", true),
@@ -853,6 +855,16 @@ pub const FEATURES: &[FeatureDef] = &[
         ],
         partial: None,
     },
+    FeatureDef {
+        id: "toggles.location",
+        group: FeatureGroup::Device,
+        requires: &[
+            phone("toggles.location", ELEVATED),
+            desktop("toggles.show", UPDATE),
+            DeviceToggle("toggles"),
+        ],
+        partial: None,
+    },
     // Notifications
     FeatureDef {
         id: "notifications.mirror",
@@ -928,6 +940,13 @@ pub const FEATURES: &[FeatureDef] = &[
         ],
         partial: None,
     },
+    // A PC's "Test call audio": no call, nothing the phone has to allow beyond the toggles.
+    FeatureDef {
+        id: "calls.audio_test",
+        group: FeatureGroup::Calls,
+        requires: &[phone("call.audio.test", UPDATE), DeviceToggle("calls"), DeviceToggle("call_audio")],
+        partial: None,
+    },
     FeatureDef {
         id: "contacts.read",
         group: FeatureGroup::Calls,
@@ -985,6 +1004,14 @@ pub const FEATURES: &[FeatureDef] = &[
             desktop("storage.mount", UPDATE),
             DeviceToggle("storage"),
         ],
+        partial: None,
+    },
+    // Choosing a file from the phone's folders in a PC app (the Messages
+    // attach picker), without mounting its storage.
+    FeatureDef {
+        id: "files.browse_phone",
+        group: FeatureGroup::Files,
+        requires: &[phone("storage.read", Unlock::Permission(Permission::Storage)), DeviceToggle("storage")],
         partial: None,
     },
     // Mirroring
@@ -1290,6 +1317,7 @@ mod tests {
             "mirror.audio",
             "toggles.wifi",
             "toggles.bluetooth",
+            "toggles.location",
         ]);
         let m = matrix(&facts(DeviceKind::Phone, "android", "16", PowerLevel::Elevated, &caps));
         for id in [
@@ -1300,6 +1328,7 @@ mod tests {
             "mirroring.audio",
             "toggles.wifi",
             "toggles.bluetooth",
+            "toggles.location",
         ] {
             assert_eq!(m.state(id), Some(FeatureState::Available), "{id}");
         }
@@ -1339,7 +1368,7 @@ mod tests {
             m.state("toggles.flashlight"),
             Some(FeatureState::Unsupported { reason: UnsupportedReason::NotOnThisDevice })
         );
-        for id in ["toggles.wifi", "toggles.bluetooth"] {
+        for id in ["toggles.wifi", "toggles.bluetooth", "toggles.location"] {
             assert_eq!(
                 m.state(id),
                 Some(locked(UpgradeAction::RaisePower(PowerLevel::Elevated), Effort::Minutes(2))),
@@ -1769,6 +1798,12 @@ mod tests {
             m_storage.state("files.storage"),
             Some(locked(UpgradeAction::UpdateApp(Role::Desktop), Effort::Minutes(2)))
         );
+        // Browsing the phone's folders needs only the phone's side and the toggle.
+        assert_eq!(
+            m.state("files.browse_phone"),
+            Some(locked(UpgradeAction::EnableDeviceToggle("storage"), Effort::Instant))
+        );
+        assert_eq!(m_storage.state("files.browse_phone"), Some(FeatureState::Available));
         assert_eq!(
             m.state("camera.webcam"),
             Some(locked(UpgradeAction::EnableAddon("vcam"), Effort::Minutes(1)))

@@ -7,6 +7,7 @@
 //! `docs/architecture/core-api.md` for the design.
 
 mod actions;
+pub mod beacon;
 pub mod bluetooth;
 mod call_audio;
 mod calls;
@@ -99,7 +100,8 @@ pub use media::{MediaAction, MediaError};
 pub use mic::{MicSink, TOGGLE as MIC_TOGGLE};
 pub use mirror::{MirrorSend, MirrorSink, MirrorStream, PC_MIRROR_TOGGLE};
 pub use nectarlink_adb::{
-    locate_adb, server_answers as adb_server_answers, start_server as start_adb_server,
+    configured_server as configured_adb_server, locate_adb, server_answers as adb_server_answers,
+    start_server as start_adb_server,
 };
 pub use nectarlink_protocol::messages::clip::{
     IMAGE_TYPES as CLIP_IMAGE_TYPES, MAX_IMAGE_BYTES as CLIP_MAX_IMAGE_BYTES,
@@ -120,9 +122,9 @@ pub use nectarlink_protocol::{
         StorageWriteAccept, StorageWriteDone, StorageWriteOffer, TaskNotify, TouchAction, WatchFile,
         WebcamConfig, WebcamStart,
         calls::{
-            AUDIO as CALLS_AUDIO, AUDIO_RATE as CALLS_AUDIO_RATE, CONTROL as CALLS_CONTROL,
-            DIAL as CALLS_DIAL, IN_CALL as CALLS_IN_CALL, LOG as CALLS_LOG, SHOW as CALLS_SHOW,
-            SIMS as CALLS_SIMS, STATE as CALLS_STATE,
+            AUDIO as CALLS_AUDIO, AUDIO_RATE as CALLS_AUDIO_RATE, AUDIO_TEST as CALLS_AUDIO_TEST,
+            CONTROL as CALLS_CONTROL, DIAL as CALLS_DIAL, IN_CALL as CALLS_IN_CALL, LOG as CALLS_LOG,
+            SHOW as CALLS_SHOW, SIMS as CALLS_SIMS, STATE as CALLS_STATE,
         },
         contacts::{READ as CONTACTS_READ, SHOW as CONTACTS_SHOW},
         continuity_camera::{
@@ -159,8 +161,10 @@ pub use nectarlink_protocol::{
         task_notify, toggle_ids,
         toggles::{
             BLUETOOTH as TOGGLES_BLUETOOTH, BRIGHTNESS as TOGGLES_BRIGHTNESS, DND as TOGGLES_DND,
-            FLASHLIGHT as TOGGLES_FLASHLIGHT, READ as TOGGLES_READ, RINGER as TOGGLES_RINGER,
-            SHOW as TOGGLES_SHOW, VOLUME as TOGGLES_VOLUME, WIFI as TOGGLES_WIFI,
+            FLASHLIGHT as TOGGLES_FLASHLIGHT, LOCATION as TOGGLES_LOCATION,
+            PC_ACTIVE_OPT_IN as TOGGLES_PC_ACTIVE_OPT_IN, PC_ACTIVE_WANT as TOGGLES_PC_ACTIVE_WANT,
+            READ as TOGGLES_READ, RINGER as TOGGLES_RINGER, SHOW as TOGGLES_SHOW, VOLUME as TOGGLES_VOLUME,
+            WIFI as TOGGLES_WIFI,
         },
         webcam::{
             ADDON_VCAM as WEBCAM_ADDON_VCAM, CAMERA_BACK as WEBCAM_CAMERA_BACK,
@@ -200,7 +204,7 @@ pub use timeline::{
 };
 pub use transfer::{
     Direction, FileSource, OutgoingFile, RECORDER, RecordingMarker, Transfer, TransferFailure, TransferState,
-    outgoing_paths, safe_file_name, storable_name,
+    outgoing_paths, safe_file_name, save_received, storable_name,
 };
 pub use usb::{DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, USB_PORT_COUNT};
 pub use webcam::{TOGGLE as WEBCAM_TOGGLE, WebcamSink};

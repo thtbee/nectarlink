@@ -39,6 +39,7 @@ internal object HomeFolds {
 
     const val SCREEN = "screen"
     const val TRANSFER = "transfer"
+    const val SOUND = "sound"
     const val SYSTEM = "system"
 
     @Volatile

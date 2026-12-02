@@ -388,7 +388,7 @@ fn device_index_of(device: DeviceId) -> Option<usize> {
 
 fn ring_device_from_palette(device: DeviceId) {
     let Some(node) = core_host::node() else { return };
-    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| "your phone".into());
+    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
     show_message(tr!("CommandPalette", "Ringing %1…", name));
     core_host::spawn(async move {
         if let Err(e) = node.ring(device, true).await {
@@ -404,7 +404,7 @@ fn open_voice_recordings(device: DeviceId) {
     let _ = std::fs::create_dir_all(&folder);
     crate::transfers::open(&folder);
     let phone_name =
-        core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| "your phone".into());
+        core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
     show_message(tr!(
         "CommandPalette",
         "Opened Recordings folder. Start a voice note in NectarLink on %1 to send it here.",
@@ -1040,6 +1040,12 @@ fn build_candidates() -> Vec<PaletteCandidate> {
     // 4. Navigation pages
     let nav_pages = [
         ("home", "Go to Home", "Device status, quick toggles, transfers, and notifications", "home"),
+        (
+            "notifications",
+            "Go to Notifications",
+            "Current phone notifications, inline replies, and actions",
+            "bell",
+        ),
         ("messages", "Go to Messages", "SMS, MMS, RCS, and chat conversations", "messages"),
         ("calls", "Go to Calls", "Call history, contacts, and dialpad", "call"),
         ("photos", "Go to Photos", "Recent photos, screenshots, and videos from your phone", "photo"),

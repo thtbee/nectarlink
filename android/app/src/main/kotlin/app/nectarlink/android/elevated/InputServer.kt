@@ -80,6 +80,8 @@ object InputServer {
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var controlOut: java.io.Writer? = null
     @Volatile private var displayTurnedOff = false
+    /** The screen went off through requestDisplayPower, so it comes back on through it too. */
+    @Volatile private var offThroughDisplay = false
     /** The phone was asleep and was woken, dark, for app windows (#483): it sleeps again after them. */
     @Volatile private var wokenForWindows = false
     private var lastWokenForWindows = 0L
@@ -93,6 +95,9 @@ object InputServer {
         "svc wifi disable",
         "svc bluetooth enable",
         "svc bluetooth disable",
+        // Location from the PC (#746): Android 11+, and the setting before that.
+        *locationCommands(true).toTypedArray(),
+        *locationCommands(false).toTypedArray(),
         "hotspot on",
         "hotspot off",
         "cmd wifi start-softap",
@@ -105,6 +110,16 @@ object InputServer {
         app.nectarlink.android.service.PcAutoStart.OPEN_COMMAND,
     )
 
+
+    /**
+     * The commands that turn location on or off, newest Android's first: the
+     * location service's own (Android 11+), then the setting it keeps.
+     */
+    internal fun locationCommands(on: Boolean): List<String> = listOf(
+        "cmd location set-location-enabled $on",
+        // Settings.Secure.LOCATION_MODE: 3 is on (high accuracy), 0 off.
+        "settings put secure location_mode ${if (on) 3 else 0}",
+    )
 
     private const val BRIGHTNESS_PREFIX = "settings put system screen_brightness "
     // Rotate from the PC (#473): held while mirrored, then put back.
@@ -314,35 +329,7 @@ object InputServer {
             clipGet = getMethod
             clipboard.javaClass.methods.firstOrNull { it.name == "setPrimaryClip" }?.let { clipService = clipboard to it }
             val addMethod = clipboard.javaClass.methods.firstOrNull { it.name == "addPrimaryClipChangedListener" } ?: return
-            val listenerClass = Class.forName("android.content.IOnPrimaryClipChangedListener")
-            val listenerBinder = object : android.os.Binder() {
-                override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
-                    if (code == FIRST_CALL_TRANSACTION) {
-                        runCatching { data.enforceInterface("android.content.IOnPrimaryClipChangedListener") }
-                        readAndSendPrimaryClip(clipboard, getMethod)
-                        return true
-                    }
-                    return super.onTransact(code, data, reply, flags)
-                }
-            }
-            var proxyRef: Any? = null
-            val proxy = java.lang.reflect.Proxy.newProxyInstance(
-                listenerClass.classLoader,
-                arrayOf(listenerClass),
-            ) { _, method, args ->
-                when (method.name) {
-                    "asBinder" -> listenerBinder
-                    "dispatchPrimaryClipChanged" -> {
-                        readAndSendPrimaryClip(clipboard, getMethod)
-                        null
-                    }
-                    "hashCode" -> System.identityHashCode(listenerBinder)
-                    "equals" -> args?.getOrNull(0) === proxyRef
-                    "toString" -> "NectarlinkClipListener"
-                    else -> null
-                }
-            }
-            proxyRef = proxy
+            val proxy = clipListener { readAndSendPrimaryClip(clipboard, getMethod) }
             clipListenerProxy = proxy
             val removeMethod = clipboard.javaClass.methods.firstOrNull { it.name == "removePrimaryClipChangedListener" }
             synchronized(clipWatchLock) {
@@ -353,6 +340,108 @@ object InputServer {
         }.onFailure {
             System.err.println("clipboard watcher unavailable: $it")
         }
+    }
+
+    /** A clipboard listener (an IOnPrimaryClipChangedListener) that runs [changed] on each change. */
+    private fun clipListener(changed: () -> Unit): Any {
+        val listenerClass = Class.forName("android.content.IOnPrimaryClipChangedListener")
+        val listenerBinder = object : android.os.Binder() {
+            override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+                if (code == FIRST_CALL_TRANSACTION) {
+                    runCatching { data.enforceInterface("android.content.IOnPrimaryClipChangedListener") }
+                    changed()
+                    return true
+                }
+                return super.onTransact(code, data, reply, flags)
+            }
+        }
+        var proxyRef: Any? = null
+        val proxy = java.lang.reflect.Proxy.newProxyInstance(
+            listenerClass.classLoader,
+            arrayOf(listenerClass),
+        ) { _, method, args ->
+            when (method.name) {
+                "asBinder" -> listenerBinder
+                "dispatchPrimaryClipChanged" -> {
+                    changed()
+                    null
+                }
+                "hashCode" -> System.identityHashCode(listenerBinder)
+                "equals" -> args?.getOrNull(0) === proxyRef
+                "toString" -> "NectarlinkClipListener"
+                else -> null
+            }
+        }
+        proxyRef = proxy
+        return proxy
+    }
+
+    /** Listeners on app windows' own clipboards, by virtual device ID (#789). */
+    private val deviceClipListeners = java.util.concurrent.ConcurrentHashMap<Int, Any>()
+
+    /**
+     * Watches the clipboard of virtual device [deviceId], an app window's. An
+     * app there copies to that clipboard, not the phone's, so each copy is
+     * put on the phone's own clipboard too, and from there it reaches the
+     * PC like any copy on the phone (#789).
+     */
+    internal fun watchDeviceClipboard(deviceId: Int) {
+        val (clipboard, add, _) = clipWatch ?: return
+        val get = clipGet ?: return
+        if (deviceClipListeners.containsKey(deviceId)) return
+        runCatching {
+            val listener = clipListener { copyFromDevice(clipboard, get, deviceId) }
+            add.invoke(clipboard, *buildClipboardArgs(add.parameterTypes, listener, null, deviceId))
+            deviceClipListeners[deviceId] = listener
+        }.onFailure { System.err.println("can't watch an app window's clipboard: $it") }
+    }
+
+    /** Stops watching virtual device [deviceId]'s clipboard, as its last window closes. */
+    internal fun unwatchDeviceClipboard(deviceId: Int) {
+        val listener = deviceClipListeners.remove(deviceId) ?: return
+        val (clipboard, _, remove) = clipWatch ?: return
+        remove ?: return
+        runCatching { remove.invoke(clipboard, *buildClipboardArgs(remove.parameterTypes, listener, null, deviceId)) }
+            .onFailure { System.err.println("can't stop watching an app window's clipboard: $it") }
+    }
+
+    /** Puts what was copied on virtual device [deviceId] on the phone's own clipboard. */
+    private fun copyFromDevice(clipboard: Any, get: Method, deviceId: Int) {
+        clipExecutor.execute {
+            runCatching {
+                val clip = get.invoke(clipboard, *buildClipboardArgs(get.parameterTypes, null, null, deviceId))
+                    as? android.content.ClipData ?: return@runCatching
+                val copy = phoneCopyOf(clip) ?: return@runCatching
+                val (service, set) = clipService ?: return@runCatching
+                set.invoke(service, *buildClipboardArgs(set.parameterTypes, null, copy))
+            }.onFailure { System.err.println("can't pass on an app window's copy: $it") }
+        }
+    }
+
+    /**
+     * The phone clipboard's copy of [clip], from an app window: its text and
+     * HTML only, since the shell may not pass on another app's content links.
+     * Null for NectarLink's own paste into the window (#713) or no text.
+     */
+    private fun phoneCopyOf(clip: android.content.ClipData): android.content.ClipData? {
+        val desc = clip.description
+        if (desc?.label?.toString() == "Nectarlink" || desc?.extras?.getBoolean("android.content.extra.IS_REMOTE_DEVICE") == true) {
+            return null
+        }
+        val item = (0 until clip.itemCount).map(clip::getItemAt).firstOrNull { !it.text.isNullOrBlank() } ?: return null
+        val label = desc?.label ?: ""
+        val html = item.htmlText?.takeIf(String::isNotBlank)
+        val copy = if (html != null) {
+            android.content.ClipData.newHtmlText(label, item.text, html)
+        } else {
+            android.content.ClipData.newPlainText(label, item.text)
+        }
+        if (desc?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) {
+            copy.description.extras = android.os.PersistableBundle().apply {
+                putBoolean("android.content.extra.IS_SENSITIVE", true)
+            }
+        }
+        return copy
     }
 
     /**
@@ -698,12 +787,27 @@ object InputServer {
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
     private fun setDisplayPower(on: Boolean) {
         displayTurnedOff = !on
-        // Android 15 has a call for this; before it, SurfaceControl. Either
+        // The panel alone first: the display keeps running, so the mirror of the
+        // built-in screen keeps showing it. Android 15's requestDisplayPower turns
+        // the whole display off, which froze the mirror on its last picture
+        // (#683), so it's only the way when the panel can't be reached. Either
         // failing used to leave only the brightness at 0, a dim but lit panel (#122).
-        val how = when {
-            requestDisplayPower(on) -> "requestDisplayPower"
-            setPanelPowerMode(on) -> "setDisplayPowerMode"
-            else -> null
+        val how = if (on) {
+            // Back on the way it went off, and the panel too either way.
+            val panel = setPanelPowerMode(true)
+            val display = offThroughDisplay && requestDisplayPower(true)
+            offThroughDisplay = false
+            when {
+                display -> "requestDisplayPower"
+                panel -> "setDisplayPowerMode"
+                else -> null
+            }
+        } else {
+            when {
+                setPanelPowerMode(false) -> "setDisplayPowerMode"
+                requestDisplayPower(false) -> "requestDisplayPower".also { offThroughDisplay = true }
+                else -> null
+            }
         }
         System.err.println(
             if (how != null) "screen ${if (on) "on" else "off"} through $how"
@@ -726,8 +830,9 @@ object InputServer {
 
     /**
      * Android 15+: `IDisplayManager.requestDisplayPower` for the built-in
-     * display, which turns the panel off while other displays (app windows)
-     * keep running. False when it isn't there or didn't work.
+     * display. It turns that whole display off, so a mirror of it stops, while
+     * other displays (app windows) keep running. False when it isn't there or
+     * didn't work.
      */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
     private fun requestDisplayPower(on: Boolean): Boolean {

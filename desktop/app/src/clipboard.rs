@@ -418,7 +418,8 @@ pub fn copy_received_files_to_clipboard(paths: &[std::path::PathBuf]) -> bool {
 /// Feedback for clipboard events.
 pub fn on_event(event: &NodeEvent) {
     if let NodeEvent::ClipboardReceived { device } = event {
-        let name = core_host::host().hub.read(|s| s.name_of(device)).unwrap_or_else(|| "your phone".into());
+        let name =
+            core_host::host().hub.read(|s| s.name_of(device)).unwrap_or_else(|| tr!("App", "your phone"));
         let suggestion = if SUGGEST_ACTIONS.load(Ordering::Relaxed) {
             core_host::node()
                 .and_then(|node| node.last_clip_suggestion())

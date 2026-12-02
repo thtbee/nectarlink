@@ -40,7 +40,7 @@ t = "mirror.start"     id = n   b = { max_size: uint, fps: uint, bitrate: uint, 
                                      ? session: uint, ? app: text,
                                      ? stay_awake: bool, ? screen_off: bool, ? watch: text,
                                      ? sound_only: bool, ? display: uint }
-t = "mirror.stop"      id = n   b = { ? session: uint }
+t = "mirror.stop"      id = n   b = { ? session: uint, ? reason: text }
 t = "mirror.power"              b = { ? stay_awake: bool, ? screen_off: bool }
 t = "mirror.rotate"             b = { ? landscape: bool }
 t = "mirror.keyframe"           b = { ? session: uint }
@@ -77,6 +77,11 @@ means 0, so PCs and phones that predate sessions work as before.
   offered it with `media.watch` ([media.md](media.md) §4).
 - `mirror.stop` (either way): stop. The PC stops reading the video stream;
   the phone stops sharing, restores normal display power, and finishes it.
+  A phone ending an app window (§6) may say why in `reason` (at most 300
+  bytes), when its app couldn't start: Android's own words, such as
+  `Error: Activity class {...} does not exist.` It sends this before it
+  ends the video stream, and the PC shows it in the window instead of "the
+  app closed". A PC never sends `reason`; one from before it ignores it.
 - `mirror.sound` (PC → phone, `on`): stop sending the phone's sound to the PC
   so the phone plays it again, or start again. A phone from before this
   message answers `UNSUPPORTED`.
@@ -139,8 +144,13 @@ u64 time      // capture time in microseconds, big-endian (only differences mean
 ```
 
 - **config**: the stream's format, CBOR `{ codec: "h264" | "h265", width: uint,
-  height: uint, ? session: uint, ? app_name: text }`. First, and again whenever
-  it changes (the phone turned).
+  height: uint, ? session: uint, ? app_name: text, ? display: uint }`. First, and
+  again whenever it changes (the phone turned). A PC sharing its screen puts in
+  `display`, the screen it shows (an `id` from `mirror.displays`): after the
+  phone asks for another screen, it drops frames whose format names a
+  different one, even if that format came after it asked. Without `display`
+  (an older PC) the phone takes the first format sent after it asked. Older
+  phones ignore it.
 - **frame**: one H.264 or H.265 access unit (Annex B) that depends on earlier ones.
 - **keyframe**: an access unit that starts fresh (an IDR/IRAP picture), with
   the codec's parameter sets before it (SPS/PPS for H.264; VPS/SPS/PPS for H.265).
@@ -289,7 +299,8 @@ window of its own, beside whatever the phone's screen shows:
 - `mirror.stop` and `mirror.keyframe` with a `session` are about that
   window; stopping one closes the app's display (the app closes with it).
   When the app closes its last activity on the phone, the phone finishes
-  that session's video stream.
+  that session's video stream. When the app never started, it first sends
+  `mirror.stop` with the `reason` Android gave (§2).
 
 On Android, the Elevated helper (running as the shell user) makes a
 virtual display for each window with its display IME policy set to hide the

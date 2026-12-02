@@ -129,6 +129,12 @@
     <string name="elevated_pair_collapsed">この通知を下にスワイプし（Xiaomi製スマートフォンの場合は長押し）、「コードを入力」をタップしてください。</string>
     <string name="elevated_pair_dnd">サイレントモードがオンのため、ペア設定コードの通知が表示されないことがあります。ペア設定が終わるまでオフにしてください。</string>
     <string name="elevated_pair_hint">6桁のペアリングコード</string>
+    <string name="elevated_pair_type">アプリで入力</string>
+    <string name="elevated_pair_type_code">コードを入力</string>
+    <string name="elevated_pair_no_reply">コードが届きませんでした。「アプリで入力」をタップして、NectarLinkで入力してください。</string>
+    <string name="elevated_pair_beside">「ペアリングコードでデバイスをペアリング」に表示される6桁のコードを入力してください。設定は隠れるとコードを破棄するため、この画面の横に開いたままにしてください（タブレットでは分割画面）。</string>
+    <string name="elevated_pair_open_beside">設定を横に開く</string>
+    <string name="elevated_pair_button">ペアリング</string>
     <string name="elevated_pairing">ペアリング…</string>
     <string name="elevated_no_dialog">ペアリングコードが表示されていません。「ワイヤレス デバッグ」で「ペアリングコードでデバイスをペアリング」をタップし、ここに入力してください。</string>
     <string name="elevated_wrong_code">そのコードはうまくいきませんでした。確認してもう一度入力してください。</string>
@@ -392,6 +398,12 @@
     <string name="settings_buffer_high">高</string>
     <string name="settings_quiet_while_using_pc">PCの使用中は通知音を鳴らさない</string>
     <string name="settings_quiet_while_using_pc_hint">通知を表示するペアリング済みのPCを使用している間、スマートフォン側では通知音やバイブレーションを鳴らしません。</string>
+    <string name="settings_ring_sound">鳴らすときの音</string>
+    <string name="settings_ring_sound_default">PCがこのスマートフォンを鳴らすと、マナーモードでもアラーム音が鳴ります。</string>
+    <string name="settings_ring_sound_custom">PCがこのスマートフォンを鳴らすと、%1$sが鳴ります。</string>
+    <string name="settings_ring_sound_unnamed">選んだ音</string>
+    <string name="settings_ring_sound_picker">PCがこのスマートフォンを鳴らすときの音</string>
+    <string name="action_change">変更</string>
     <string name="settings_hide_from_recents">最近使ったアプリから隠す</string>
     <string name="settings_hide_from_recents_hint">NectarLinkを「最近使ったアプリ」画面に表示しないため、履歴をすべてクリアしても誤って終了されることがありません。</string>
     <string name="settings_assist_on_demand">PCでスマートフォンを操作中のみ Assist を有効にする</string>
@@ -492,6 +504,8 @@
     <string name="unlock_pc_toggle_hint">ここと PC の両方でオンにします。ロック解除のたびに指紋が必要です。</string>
     <string name="unlock_prompt_directly_hint">通知をタップせずにすぐ指紋の確認を表示するには、NectarLink に「他のアプリの上に重ねて表示」を許可してください。</string>
     <string name="unlock_prompt_directly_action">許可</string>
+    <string name="unlock_key_refused_title">%1$s のロック解除を設定できません</string>
+    <string name="unlock_key_refused_text">このスマートフォンの安全なキー保存領域がキーを拒否したため、PC のロックを解除できません。調査できるよう、NectarLink からレポートを送ってください。</string>
     <string name="mic_pc_toggle_hint_auto">デフォルトでオン。このPCはマイクの使用をリクエストでき、すぐに有効になります。</string>
     <string name="start_without_asking_toggle">確認なしでカメラとマイクを開始</string>
     <string name="start_without_asking_hint">このPCがリクエストすると、スマートフォンを操作しなくてもすぐにオンになります。Elevated が必要です。Elevated がない場合は、通常通りスマートフォン側にリクエストが届きます。</string>
@@ -1390,7 +1404,7 @@
     <string name="guide_quick_need_1">PCを鳴らす、PCのロック、スリープ、およびスマートフォンのライトは、追加の権限なしで動作します。</string>
     <string name="guide_quick_need_2">サイレント モードとマナーモードには、サイレント モードへのアクセス権限が必要です。</string>
     <string name="guide_quick_need_3">スマートフォンの輝度制御には、画面の明るさに関する権限または Elevated が必要です。</string>
-    <string name="guide_quick_phone_1">ホーム画面のペアリング済みPCカードで「PCを鳴らす」「PCをロック」「スリープ」を使用するか、PCクイックアクションウィジェットを追加してください。</string>
+    <string name="guide_quick_phone_1">ホーム画面のペアリング済みPCカードで「PCを鳴らす」「PCをロック」「スリープ」を使用するか、「PCの概要」または「クイックアクション」ウィジェットを追加してください。</string>
     <string name="guide_quick_pc_1">PC上のNectarLinkから、スマートフォンのサイレント モード、着信音、ライト、音量、明るさを切り替えます。</string>
     <string name="guide_quick_opt_1">サイレント モード / 画面の明るさ：「設定」 › 「権限」 › 「PCからの操作」で許可してください。</string>
     <string name="guide_quick_privacy">コマンドはTLS 1.3を用いてデバイスごとに認証されます。</string>
@@ -1453,6 +1467,7 @@
     <string name="home_section_screen">画面・カメラ・入力</string>
     <string name="home_section_transfer">クイック転送＆クリップボード</string>
     <string name="home_section_system">システムと電源</string>
+    <string name="home_section_sound">サウンドとメディア</string>
     <string name="settings_category_devices">デバイス</string>
     <string name="settings_category_features">機能とデータ</string>
     <string name="settings_usb_only_title">USBのみ</string>
@@ -1625,6 +1640,8 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">画面 %1$d</string>
     <string name="pc_mirror_screen_desc">%2$d 台中 %1$d 台目の画面を表示中。タップで次の画面へ。</string>
+    <string name="pc_mirror_screen_of">%2$d 台中 %1$d 台目の画面</string>
+    <string name="pc_mirror_swipe_screens_hint">3 本指でスワイプして画面を切り替え</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">コミュニティ</string>
     <string name="community_discord_title">Discord</string>
@@ -1725,8 +1742,20 @@
     <string name="chat_action_remove">チャットから削除</string>
     <string name="chat_file_missing">このデバイスにはありません</string>
     <string name="chat_file_options">ファイルのオプション</string>
+    <string name="chat_view_picture">画像を表示</string>
+    <string name="chat_play_video">動画を再生</string>
+    <string name="chat_viewer_position">%1$d / %2$d</string>
+    <string name="chat_viewer_from">%1$s から</string>
+    <string name="chat_action_open_with">アプリで開く</string>
+    <string name="chat_viewer_cant_show">この画像はここでは表示できません。「アプリで開く」から別のアプリで表示できます。</string>
+    <string name="chat_video_cant_play">この動画はここでは再生できません。「アプリで開く」から別のアプリで再生できます。</string>
     <string name="timeline_filter_notes">メモ</string>
+    <string name="links_device_toggle">相手のリンクをここで開く</string>
+    <string name="links_device_toggle_hint">%1$s から送られたリンクを、このスマートフォンのブラウザで開きます。</string>
+    <string name="links_off_on_pc">%1$s で、このスマートフォンからのリンクを開く設定がオフになっています。</string>
+    <string name="share_confirm_link">このリンクを %1$s で開きますか？</string>
+    <string name="share_confirm_text">このテキストを %1$s にコピーしますか？</string>
+    <string name="share_confirm_send">送信</string>
+    <string name="settings_open_shared_files">PCから共有されたファイルを開く</string>
+    <string name="settings_open_shared_files_hint">PCから引き継いだ写真やドキュメントを、届いたらすぐに開きます。オフのときは通知をタップして開きます。</string>
 </resources>
-
-
-

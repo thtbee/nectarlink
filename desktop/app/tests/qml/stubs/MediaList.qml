@@ -4,8 +4,67 @@ import QtQuick
 
 // Stands in for the Rust MediaList in QML tests: nothing playing.
 ListModel {
+    property int revision: 0
     property string activeArt: ""
     property string activeColors: ""
     property string playOnPhoneName: ""
-    function command(id, action) {}
+    property bool canPlayOnPhone: false
+    property string playOnPhoneState: "off"
+    property var lastCommands: []
+
+    function command(device, player, action, positionMs) {
+        const next = lastCommands.slice()
+        next.push({
+            device: device,
+            player: player,
+            action: action,
+            positionMs: positionMs === undefined ? 0 : positionMs
+        })
+        lastCommands = next
+    }
+
+    function matchesDevice(rowDev, device) {
+        if (device === "local")
+            return rowDev === "local"
+        if (device === "phone")
+            return rowDev !== "local"
+        return rowDev !== "local" && rowDev === device
+    }
+
+    function firstFor(device) {
+        for (let i = 0; i < count; i++) {
+            if (matchesDevice(get(i).deviceId, device))
+                return i
+        }
+        return -1
+    }
+
+    function playersFor(device) {
+        const out = []
+        for (let i = 0; i < count; i++) {
+            const r = get(i)
+            if (matchesDevice(r.deviceId, device))
+                out.push({ id: r.playerId, app: r.app, playing: Boolean(r.playing) })
+        }
+        return JSON.stringify(out)
+    }
+
+    function rowOf(device, player) {
+        for (let i = 0; i < count; i++) {
+            const r = get(i)
+            if (matchesDevice(r.deviceId, device) && r.playerId === player)
+                return i
+        }
+        return -1
+    }
+
+    function isPlaying(row) {
+        return row >= 0 && row < count ? Boolean(get(row).playing) : false
+    }
+
+    function phoneSoundState(device) { return "off" }
+    function phoneSoundVolume() { return 100 }
+    function setPlayOnPhone(on) {}
+    function setPhoneSound(device, on) {}
+    function setPhoneSoundVolume(level, done) {}
 }

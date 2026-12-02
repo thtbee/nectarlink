@@ -216,6 +216,150 @@ pub fn command(device: DeviceId, player: String, action: MediaAction, position: 
     send(device, player, action, position, true);
 }
 
+/// Picks the player that tray actions target: a playing phone first, then a
+/// playing PC player, then a paused phone, then a paused PC player.
+fn pick_current_player(
+    phone_players: &[PlayerView],
+    local_players: &[PlayerView],
+) -> Option<(DeviceId, String, bool)> {
+    phone_players
+        .iter()
+        .find(|p| p.player.playing)
+        .or_else(|| local_players.iter().find(|p| p.player.playing))
+        .or_else(|| phone_players.first())
+        .or_else(|| local_players.first())
+        .map(|p| (p.device, p.player.id.clone(), p.player.playing))
+}
+
+/// Moves a percentage volume by `steps` notches of `step_size`, clamped to `0..=100`.
+fn step_volume(current: u8, steps: i32, step_size: i32) -> u8 {
+    i32::from(current).saturating_add(steps.saturating_mul(step_size)).clamp(0, 100) as u8
+}
+
+/// Toggles play or pause on the current active player (phone or this PC).
+pub fn toggle_play_pause_current() {
+    let phones = core_host::host().hub.read(|s| s.media.clone());
+    let locals = local_views();
+    let Some((device, player_id, playing)) = pick_current_player(&phones, &locals) else {
+        return;
+    };
+    let action = if playing { MediaAction::Pause } else { MediaAction::Play };
+    command(device, player_id, action, None);
+}
+
+/// Sets a player's volume: this PC's speakers, or the phone's media volume.
+pub fn set_volume(device: DeviceId, level: u8) {
+    let level = level.min(100);
+    if device == LOCAL_DEVICE {
+        let _ = crate::win::audio::set_speaker_volume(level);
+        crate::deck::broadcast_live_state();
+        return;
+    }
+    let Some(node) = core_host::node() else { return };
+    core_host::host().hub.update(|s| {
+        let Some(mut next) = s.toggles.get(&device).cloned() else { return crate::state::Changes::NONE };
+        next.volume = level;
+        s.set_toggles(device, Some(next))
+    });
+    core_host::spawn(async move {
+        let _ = node
+            .set_phone_toggle(device, "volume".into(), nectarlink_core::PhoneToggleValue::Level(level))
+            .await;
+    });
+}
+
+/// Changes the volume of the current player by `steps` wheel notches of 5%.
+pub fn adjust_volume_current(steps: i32) {
+    if steps == 0 {
+        return;
+    }
+    let phones = core_host::host().hub.read(|s| s.media.clone());
+    let Some((device, _, _)) = pick_current_player(&phones, &local_views()) else { return };
+    if device != LOCAL_DEVICE {
+        let Some(current) = core_host::host().hub.read(|s| s.toggles.get(&device).map(|t| t.volume)) else {
+            return;
+        };
+        let next = step_volume(current, steps, 5);
+        if next != current {
+            set_volume(device, next);
+        }
+        return;
+    }
+    // The audio endpoint calls can block for a moment, so they stay off the tray
+    // thread. One worker at a time applies the notches in order: two reading the
+    // same level at once would drop a notch, or set an older level last.
+    if PC_WHEEL.push(steps) {
+        std::thread::spawn(|| PC_WHEEL.drain(step_speaker_volume));
+    }
+}
+
+/// Moves this PC's speaker volume by `steps` notches of 5%, unmuting on the way up.
+fn step_speaker_volume(steps: i32) {
+    let Some((current, muted)) = crate::win::audio::speaker_state() else { return };
+    let next = step_volume(current, steps, 5);
+    if next != current {
+        set_volume(LOCAL_DEVICE, next);
+    }
+    if steps > 0 && muted {
+        let _ = crate::win::audio::set_speaker_mute(false);
+        crate::deck::broadcast_live_state();
+    }
+}
+
+/// Wheel notches for this PC's volume that no worker has applied yet.
+static PC_WHEEL: WheelQueue = WheelQueue::new();
+
+/// Wheel notches waiting for the one worker that applies them, so they're
+/// applied one batch at a time, in order, and none is lost.
+struct WheelQueue {
+    state: Mutex<WheelState>,
+}
+
+struct WheelState {
+    steps: i32,
+    working: bool,
+}
+
+impl WheelQueue {
+    const fn new() -> Self {
+        Self { state: Mutex::new(WheelState { steps: 0, working: false }) }
+    }
+
+    /// Adds notches. True when no worker is running, so the caller starts one.
+    fn push(&self, steps: i32) -> bool {
+        let mut state = lock(&self.state);
+        state.steps = state.steps.saturating_add(steps);
+        !std::mem::replace(&mut state.working, true)
+    }
+
+    /// The worker's loop: applies everything added since the last batch until
+    /// nothing is left. Notches added while `apply` runs go in the next batch.
+    fn drain(&self, mut apply: impl FnMut(i32)) {
+        // If `apply` panics, the next notch starts a new worker.
+        struct OnPanic<'a>(&'a WheelQueue);
+        impl Drop for OnPanic<'_> {
+            fn drop(&mut self) {
+                if std::thread::panicking() {
+                    lock(&self.0.state).working = false;
+                }
+            }
+        }
+        let _on_panic = OnPanic(self);
+        loop {
+            let steps = {
+                let mut state = lock(&self.state);
+                if state.steps == 0 {
+                    // Still under the lock: a push after this starts a new worker.
+                    state.working = false;
+                    return;
+                }
+                std::mem::take(&mut state.steps)
+            };
+            apply(steps);
+        }
+    }
+}
+
 fn send(device: DeviceId, player: String, action: MediaAction, position: Option<u64>, tell: bool) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
@@ -357,6 +501,76 @@ mod tests {
     use super::*;
 
     #[test]
+    fn wheel_notches_queue_for_one_worker() {
+        let queue = WheelQueue::new();
+        assert!(queue.push(1), "the first notch starts a worker");
+        assert!(!queue.push(2), "later ones join it");
+        let mut applied = Vec::new();
+        queue.drain(|steps| {
+            applied.push(steps);
+            // Added while a batch is applied: comes in the next one.
+            if applied.len() == 1 {
+                assert!(!queue.push(-1));
+            }
+        });
+        assert_eq!(applied, [3, -1]);
+        assert!(queue.push(1), "once drained, the next notch starts a worker again");
+    }
+
+    #[test]
+    fn wheel_notches_from_many_threads_all_land_in_order() {
+        use std::sync::{
+            Arc,
+            atomic::{AtomicBool, AtomicI32, Ordering},
+        };
+        let queue = Arc::new(WheelQueue::new());
+        let level = Arc::new(AtomicI32::new(0));
+        let busy = Arc::new(AtomicBool::new(false));
+        let workers: Vec<_> = (0..8)
+            .map(|i| {
+                let (queue, level, busy) = (queue.clone(), level.clone(), busy.clone());
+                std::thread::spawn(move || {
+                    let mut started = Vec::new();
+                    for _ in 0..200 {
+                        let steps = if i % 2 == 0 { 2 } else { -1 };
+                        if queue.push(steps) {
+                            let (queue, level, busy) = (queue.clone(), level.clone(), busy.clone());
+                            started.push(std::thread::spawn(move || {
+                                queue.drain(|steps| {
+                                    assert!(!busy.swap(true, Ordering::SeqCst), "one worker at a time");
+                                    // Read, then set, like the speaker volume.
+                                    let current = level.load(Ordering::SeqCst);
+                                    std::thread::yield_now();
+                                    level.store(current + steps, Ordering::SeqCst);
+                                    busy.store(false, Ordering::SeqCst);
+                                })
+                            }));
+                        }
+                    }
+                    started
+                })
+            })
+            .collect();
+        for worker in workers {
+            for started in worker.join().unwrap() {
+                started.join().unwrap();
+            }
+        }
+        // 4 threads x 200 x +2 and 4 threads x 200 x -1.
+        assert_eq!(level.load(Ordering::SeqCst), 800);
+    }
+
+    #[test]
+    fn a_panicking_worker_does_not_block_the_wheel() {
+        let queue = WheelQueue::new();
+        assert!(queue.push(1));
+        let caught =
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| queue.drain(|_| panic!("audio"))));
+        assert!(caught.is_err());
+        assert!(queue.push(1), "the next notch starts a new worker");
+    }
+
+    #[test]
     fn this_pcs_old_artwork_goes_and_the_rest_stays() {
         let dir = tempfile::tempdir().unwrap();
         let file = |name: &str, age_secs: u64| {
@@ -378,5 +592,49 @@ mod tests {
         assert!(newer.exists() && newest.exists());
         assert!(phones.exists(), "a phone's artwork isn't this one's to remove");
         assert_eq!(prune_local_art(dir.path(), 10, &[]), 0);
+    }
+
+    #[test]
+    fn tray_media_helpers_pick_active_player_and_clamp_volume() {
+        let phone = DeviceId([7; 32]);
+        let make = |device: DeviceId, id: &str, playing: bool| PlayerView {
+            device,
+            player: nectarlink_core::MediaPlayer {
+                id: id.into(),
+                app: id.into(),
+                title: Some("Track".into()),
+                artist: None,
+                album: None,
+                playing,
+                duration: None,
+                position: None,
+                actions: Vec::new(),
+                art_key: None,
+                art: None,
+            },
+            art: None,
+            at: std::time::UNIX_EPOCH,
+        };
+
+        // Playing PC player beats a paused phone player.
+        let picked =
+            pick_current_player(&[make(phone, "p1", false)], &[make(LOCAL_DEVICE, "pc1", true)]).unwrap();
+        assert_eq!(picked, (LOCAL_DEVICE, "pc1".into(), true));
+
+        // Playing phone player beats a playing PC player.
+        let picked =
+            pick_current_player(&[make(phone, "p1", true)], &[make(LOCAL_DEVICE, "pc1", true)]).unwrap();
+        assert_eq!(picked, (phone, "p1".into(), true));
+
+        // Paused phone player is picked when nothing is playing.
+        let picked =
+            pick_current_player(&[make(phone, "p1", false)], &[make(LOCAL_DEVICE, "pc1", false)]).unwrap();
+        assert_eq!(picked, (phone, "p1".into(), false));
+
+        assert!(pick_current_player(&[], &[]).is_none());
+
+        assert_eq!(step_volume(50, 1, 5), 55);
+        assert_eq!(step_volume(98, 2, 5), 100);
+        assert_eq!(step_volume(3, -1, 5), 0);
     }
 }

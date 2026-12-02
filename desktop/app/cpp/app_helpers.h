@@ -79,6 +79,15 @@ rust::String translate(rust::Str context, rust::Str text);
 // Decodes image bytes (PNG, JPEG, WebP, BMP, etc.) into width, height and ARGB32 bytes.
 rust::Vec<uint8_t> decode_image(rust::Slice<const uint8_t> bytes);
 
+// Re-encodes an image as a JPEG no more than `max_side` pixels on a side, at
+// `quality` (0 to 100), upright and on white where it was transparent. Empty
+// when it can't be read or written.
+rust::Vec<uint8_t> shrink_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t max_side, int32_t quality);
+
+// The image formats Qt can read here, as lowercase file extensions (`jpg`,
+// `png`). Run after the QGuiApplication exists, so the plugins are found.
+rust::Vec<rust::String> readable_image_formats();
+
 // Native macOS clipboard support: changeCount, privacy detection, and direct reading/writing.
 int64_t mac_clipboard_change_count();
 rust::String mac_clipboard_read_text(bool &is_private);
@@ -93,6 +102,7 @@ void linux_tray_setup(
     rust::Str icon_path,
     rust::Str tooltip,
     rust::Str open_label,
+    rust::Str now_playing_label,
     rust::Str command_palette_label,
     rust::Str shelf_label,
     rust::Str take_photo_label,
@@ -108,6 +118,7 @@ void linux_tray_set_find_phone_enabled(bool enabled);
 void linux_tray_teardown();
 rust::String linux_tray_wait_action(uint32_t timeout_ms);
 bool linux_tray_is_available();
+rust::Vec<int32_t> linux_tray_anchor();
 
 bool linux_work_area(int32_t &x, int32_t &y, int32_t &w, int32_t &h);
 bool linux_screen_geometry(int32_t &x, int32_t &y, int32_t &w, int32_t &h);
