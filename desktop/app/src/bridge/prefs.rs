@@ -83,6 +83,9 @@ pub mod qobject {
         #[qproperty(QString, own_name, cxx_name = "ownName")]
         /// The app's language: "" for the system's, "en", "zh_CN".
         #[qproperty(QString, language)]
+        /// The language the app shows: `language`, or the system's when that's
+        /// "". Set by the app, for QML to follow a language switch.
+        #[qproperty(QString, ui_language, cxx_name = "uiLanguage")]
         /// What Now playing's right-hand time shows: "remaining", "total" or "both" (#658).
         #[qproperty(QString, media_time)]
         /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
@@ -504,6 +507,7 @@ pub struct PreferencesRust {
     mute_while_watched: bool,
     own_name: QString,
     language: QString,
+    ui_language: QString,
     media_time: QString,
     sync_dnd: bool,
     enter_sends: bool,
@@ -645,6 +649,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_mute_while_watched(settings.mute_while_watched);
         self.as_mut().set_own_name(QString::from(&settings.own_name));
         self.as_mut().set_language(QString::from(&settings.language));
+        self.as_mut().set_ui_language(QString::from(&crate::i18n::effective(&settings.language)));
         self.as_mut().set_media_time(QString::from(&settings.media_time));
         crate::pc_mirror::set_mute_while_watched(settings.mute_while_watched);
         crate::calls::set_pause_media_on_call(settings.pause_media_on_call);
@@ -856,8 +861,9 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
         self.as_mut()
-            .on_language_changed(|p| {
-                crate::i18n::install(&String::from(&p.language));
+            .on_language_changed(|mut p| {
+                let shown = crate::i18n::install(&String::from(&p.language));
+                p.as_mut().set_ui_language(QString::from(&shown));
                 p.save();
             })
             .release();

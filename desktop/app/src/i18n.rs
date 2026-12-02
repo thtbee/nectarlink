@@ -76,28 +76,36 @@ fn select_translation_dir(exe_dir: &Path) -> PathBuf {
     exe_dir.to_path_buf()
 }
 
-/// Uses `language` ("" for the system's) from now on, retranslating the
-/// open windows. Call on the Qt thread, after the `QGuiApplication` exists.
-pub fn install(language: &str) {
-    let chosen = if is_known(language) { language } else { "" };
+/// The language the app shows for the setting `language` ("" for the
+/// system's): the setting itself when the app speaks it, else the first of
+/// the system's languages the app speaks.
+pub fn effective(language: &str) -> String {
+    if is_known(language) && !language.is_empty() {
+        return language.to_owned();
+    }
     // Qt goes down the whole list for a file, and English has none, so with English
     // first and German second it took German (#280). This stops at English.
-    let system = if chosen.is_empty() {
-        system_language(&crate::bridge::native::ffi::system_ui_languages())
-    } else {
-        ""
-    };
-    let language = if chosen.is_empty() { system } else { chosen };
+    system_language(&crate::bridge::native::ffi::system_ui_languages()).to_owned()
+}
+
+/// Uses `language` ("" for the system's) from now on, retranslating the
+/// open windows, and returns the language that is (see `effective`). Call
+/// on the Qt thread, after the `QGuiApplication` exists.
+pub fn install(chosen: &str) -> String {
+    let language = effective(chosen);
+    let language = language.as_str();
     tracing::info!(chosen, language, "app language");
     // Qt's own text drawing doesn't snap to pixels the way Windows does,
     // which shows most on small Chinese and Japanese characters (#460).
     if cfg!(windows) && uses_native_text(language) {
         crate::bridge::native::ffi::use_native_text_rendering();
     }
-    let Some(exe) = exe_dir() else { return };
-    let dir = select_translation_dir(&exe);
-    let installed = crate::bridge::native::ffi::install_translator(&dir.to_string_lossy(), language);
-    tracing::debug!(language, dir = %dir.display(), installed, "translator");
+    if let Some(exe) = exe_dir() {
+        let dir = select_translation_dir(&exe);
+        let installed = crate::bridge::native::ffi::install_translator(&dir.to_string_lossy(), language);
+        tracing::debug!(language, dir = %dir.display(), installed, "translator");
+    }
+    language.to_owned()
 }
 
 /// The language to use when following the system: the first of the user's

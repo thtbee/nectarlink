@@ -476,26 +476,75 @@ rust::Vec<rust::String> system_ui_languages()
 // that's hard to read (#390). Windows' UI fonts come first instead, the one
 // for the app's language before the others, since the same characters look
 // different in each.
-static void use_windows_cjk_fonts(const QLocale &locale)
+//
+// Linux and macOS pick a fallback by the system's language, so with the app
+// in Chinese on an English system the same characters could take their
+// Japanese forms (#857). There, while the app is in Chinese, Japanese or
+// Korean, the fonts for its language come first, out of those installed;
+// in any other language (or with none of them installed) the system picks,
+// as before.
+static void use_cjk_fonts(const QLocale &locale)
 {
-#ifdef _WIN32
+#if defined(_WIN32)
     const QStringList simplified{QStringLiteral("Microsoft YaHei UI"), QStringLiteral("Microsoft YaHei")};
     const QStringList traditional{QStringLiteral("Microsoft JhengHei UI"), QStringLiteral("Microsoft JhengHei")};
     const QStringList japanese{QStringLiteral("Yu Gothic UI"), QStringLiteral("Meiryo UI")};
+    const QStringList korean{QStringLiteral("Malgun Gothic")};
+#elif defined(__APPLE__)
+    const QStringList simplified{QStringLiteral("PingFang SC")};
+    const QStringList traditional{QStringLiteral("PingFang TC"), QStringLiteral("PingFang HK")};
+    const QStringList japanese{QStringLiteral("Hiragino Sans"), QStringLiteral("Hiragino Kaku Gothic ProN")};
+    const QStringList korean{QStringLiteral("Apple SD Gothic Neo")};
+#else
+    const QStringList simplified{QStringLiteral("Noto Sans CJK SC"), QStringLiteral("Noto Sans SC"),
+                                 QStringLiteral("Source Han Sans SC"), QStringLiteral("WenQuanYi Micro Hei")};
+    const QStringList traditional{QStringLiteral("Noto Sans CJK TC"), QStringLiteral("Noto Sans TC"),
+                                  QStringLiteral("Source Han Sans TC")};
+    const QStringList japanese{QStringLiteral("Noto Sans CJK JP"), QStringLiteral("Noto Sans JP"),
+                               QStringLiteral("Source Han Sans JP")};
+    const QStringList korean{QStringLiteral("Noto Sans CJK KR"), QStringLiteral("Noto Sans KR"),
+                             QStringLiteral("Source Han Sans KR")};
+#endif
+    const bool isJapanese = locale.language() == QLocale::Japanese;
+    const bool isKorean = locale.language() == QLocale::Korean;
+    const bool isTraditional = locale.language() == QLocale::Chinese && locale.script() == QLocale::TraditionalHanScript;
     QStringList han;
-    if (locale.language() == QLocale::Japanese)
+    if (isJapanese)
         han = japanese + simplified + traditional;
-    else if (locale.language() == QLocale::Chinese && locale.script() == QLocale::TraditionalHanScript)
+    else if (isTraditional)
         han = traditional + simplified + japanese;
     else
         han = simplified + traditional + japanese;
-    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Han, han);
-    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Hiragana, japanese + han);
-    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Katakana, japanese + han);
-    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Hangul, {QStringLiteral("Malgun Gothic")});
+    QStringList kana = japanese + han;
+    QStringList hangul = korean;
+#if !defined(_WIN32)
+    const bool cjkApp = locale.language() == QLocale::Chinese || isJapanese || isKorean;
+    if (cjkApp) {
+        const QStringList installed = QFontDatabase::families();
+        const auto onlyInstalled = [&installed](const QStringList &names) {
+            QStringList out;
+            for (const QString &name : names) {
+                if (installed.contains(name) && !out.contains(name))
+                    out.append(name);
+            }
+            return out;
+        };
+        han = onlyInstalled(isKorean ? korean + han : han);
+        kana = onlyInstalled(kana);
+        hangul = onlyInstalled(hangul);
+    } else {
+        // Back to the system's choice after a switch away from these languages.
+        han.clear();
+        kana.clear();
+        hangul.clear();
+    }
 #else
-    Q_UNUSED(locale);
+    Q_UNUSED(isKorean);
 #endif
+    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Han, han);
+    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Hiragana, kana);
+    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Katakana, kana);
+    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Hangul, hangul);
 }
 
 bool install_translator(rust::Str dir, rust::Str language)
@@ -504,7 +553,7 @@ bool install_translator(rust::Str dir, rust::Str language)
     const QString chosen = QString::fromUtf8(language.data(), static_cast<qsizetype>(language.size()));
     const QLocale locale = chosen.isEmpty() ? QLocale::system() : QLocale(chosen);
     QLocale::setDefault(locale);
-    use_windows_cjk_fonts(locale);
+    use_cjk_fonts(locale);
     drop(qtTranslator());
     drop(appTranslator());
 
