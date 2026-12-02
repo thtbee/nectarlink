@@ -202,6 +202,47 @@ class InputServerCommandsTest {
         assertTrue(InputServer.isExcludedProfileType("android.os.usertype.profile.SECURE_FOLDER"))
         assertFalse(InputServer.isExcludedProfileType("android.os.usertype.profile.MANAGED"))
         assertFalse(InputServer.isExcludedProfileType("android.os.usertype.profile.CLONE"))
+
+        // Generic One UI / Knox Secure Folder fallback when type & flags are generic MANAGED_PROFILE.
+        val samsungFallbackDumpsys = """
+              UserInfo{10:Work:10001030} serialNo=10 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 4144 (INITIALIZED|MANAGED_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{95:DualApp:20001010} serialNo=95 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.CLONE
+                Flags: 4112 (INITIALIZED|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{128:AppTwin:20001010} serialNo=128 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.CLONE
+                Flags: 4112 (INITIALIZED|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{150:Work profile:10000030} serialNo=150 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 4144 (INITIALIZED|MANAGED_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{12:Secure Folder:10000030} serialNo=12 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 4144 (INITIALIZED|MANAGED_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{13:安全文件夹:10000030} serialNo=13 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 4144 (INITIALIZED|MANAGED_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+        """.trimIndent()
+        assertEquals(
+            listOf(
+                InputServer.OwnedProfile(10, "work"),
+                InputServer.OwnedProfile(95, "clone"),
+                InputServer.OwnedProfile(128, "clone"),
+            ),
+            InputServer.parseOwnedSecondaryProfiles(samsungFallbackDumpsys, ownerUserId = 0),
+        )
+        assertTrue(InputServer.shouldExcludeSamsungProfile(150, "work", isSamsungDevice = false, reflectionResult = false))
+        assertTrue(InputServer.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = true, reflectionResult = null))
+        assertFalse(InputServer.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = true, reflectionResult = false))
+        assertFalse(InputServer.shouldExcludeSamsungProfile(95, "clone", isSamsungDevice = true, reflectionResult = null))
+        assertFalse(InputServer.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = false, reflectionResult = false))
         assertEquals(
             emptyList<InputServer.OwnedProfile>(),
             InputServer.parseOwnedSecondaryProfiles("  UserInfo{0:Owner:c13} serialNo=0 isPrimary=true\n    State: RUNNING_UNLOCKED"),

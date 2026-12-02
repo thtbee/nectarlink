@@ -947,15 +947,74 @@ object InputServer {
             "KNOX" in upper
     }
 
+    /**
+     * Samsung Knox / Secure Folder containers historically allocate user IDs starting at 150
+     * (keeping AOSP work/clone `10..`, Samsung Dual Messenger `95`, Huawei App Twin `128`,
+     * and Xiaomi/OnePlus `999` untouched). Fail closed even if a build uses generic `MANAGED`
+     * flags/types without a real Samsung capture.
+     */
+    internal fun isExcludedProfileId(userId: Int): Boolean = userId in 150..160
+
+    private val EXCLUDED_PROFILE_NAMES = setOf(
+        "secure folder",
+        "securefolder",
+        "knox",
+        "private space",
+        "安全文件夹",
+        "安全資料夾",
+        "보안 폴더",
+        "sicherer ordner",
+        "dossier sécurisé",
+        "carpeta segura",
+        "pasta segura",
+        "folder aman",
+        "セキュリティフォルダ",
+        "защищённая папка",
+        "защищенная папка",
+    )
+
+    internal fun isExcludedProfileName(name: String): Boolean {
+        val normalized = name.trim().lowercase(java.util.Locale.ROOT)
+        if (normalized.isEmpty()) return false
+        return EXCLUDED_PROFILE_NAMES.any { it in normalized }
+    }
+
+    /**
+     * Evaluates Samsung Secure Folder exclusion fail-closed:
+     * - Always excludes known Secure Folder user IDs ([isExcludedProfileId]).
+     * - On Samsung devices, trusts `SemPersonaManager.isSecureFolderId` when available,
+     *   and fails closed (excludes) for managed/work profiles if reflection fails or returns null
+     *   so an unrecognized One UI build never exposes an open Secure Folder as a work profile.
+     */
+    internal fun shouldExcludeSamsungProfile(
+        userId: Int,
+        kind: String,
+        isSamsungDevice: Boolean,
+        reflectionResult: Boolean?,
+    ): Boolean {
+        if (isExcludedProfileId(userId)) return true
+        if (reflectionResult == true) return true
+        if (isSamsungDevice && reflectionResult == null && kind == "work") return true
+        return false
+    }
+
     @android.annotation.SuppressLint("PrivateApi")
-    private fun isSamsungSecureFolder(userId: Int): Boolean = runCatching {
-        Class.forName("com.samsung.android.knox.SemPersonaManager")
-            .getMethod("isSecureFolderId", Int::class.javaPrimitiveType)
-            .invoke(null, userId) as? Boolean == true
-    }.getOrDefault(false)
+    private fun isSamsungSecureFolder(userId: Int, kind: String): Boolean {
+        val isSamsung = android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+        val reflected: Boolean? = if (isSamsung) {
+            runCatching {
+                Class.forName("com.samsung.android.knox.SemPersonaManager")
+                    .getMethod("isSecureFolderId", Int::class.javaPrimitiveType)
+                    .invoke(null, userId) as? Boolean
+            }.getOrNull()
+        } else {
+            false
+        }
+        return shouldExcludeSamsungProfile(userId, kind, isSamsung, reflected)
+    }
 
     internal fun parseOwnedSecondaryProfiles(dumpsysUserOutput: String, ownerUserId: Int = 0): List<OwnedProfile> {
-        val header = Regex("""UserInfo\{(\d+):[^:]*:([0-9a-fA-F]+)\}""")
+        val header = Regex("""UserInfo\{(\d+):([^:]*):([0-9a-fA-F]+)\}""")
         val parentRegex = Regex("""\bparentId=(-?\d+)\b""")
         val typeRegex = Regex("""(?:^|\s)Type:\s*([^\s,]+)""")
         val flagsLineRegex = Regex("""(?:^|\s)Flags:\s*-?\d+\s*\(([^)]*)\)""")
@@ -973,7 +1032,8 @@ object InputServer {
                 continue
             }
             val userId = match.groupValues[1].toIntOrNull()
-            val headerFlags = match.groupValues[2].toIntOrNull(16) ?: 0
+            val profileName = match.groupValues[2]
+            val headerFlags = match.groupValues[3].toIntOrNull(16) ?: 0
             val parentId = parentRegex.find(line)?.groupValues?.get(1)?.toIntOrNull()
             val headerUnusable = line.contains("<removing>") ||
                 line.contains("<partial>") ||
@@ -987,6 +1047,7 @@ object InputServer {
                 i++
             }
             if (userId == null || userId == ownerUserId || userId !in 1..MAX_APP_USER || userId in seen) continue
+            if (isExcludedProfileId(userId) || isExcludedProfileName(profileName)) continue
             if (headerUnusable || parentId != ownerUserId) continue
             if ((headerFlags and FLAG_PROFILE) == 0) continue
             if ((headerFlags and (FLAG_GUEST or FLAG_DISABLED or FLAG_QUIET_MODE)) != 0) continue
@@ -1034,7 +1095,7 @@ object InputServer {
         val allow = HashSet<Pair<Int, String>>()
         val writer = java.io.OutputStreamWriter(out, Charsets.UTF_8)
         for (profile in parseOwnedSecondaryProfiles(usersText, ownerUserId)) {
-            if (isSamsungSecureFolder(profile.userId)) continue
+            if (isSamsungSecureFolder(profile.userId, profile.kind)) continue
             val apps = querySecondaryUserAppsViaBinder(profile.userId) ?: querySecondaryUserAppsViaCmd(profile.userId)
             val seen = HashSet<String>()
             for ((pkg, label) in apps) {

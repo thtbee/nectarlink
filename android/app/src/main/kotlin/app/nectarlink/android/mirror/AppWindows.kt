@@ -351,6 +351,7 @@ class AppWindows(
                     if (profile == myUser) continue
                     val userId = userIdOf(profile)
                     val profileKind = allowedKinds[userId] ?: continue
+                    if (InputServer.isExcludedProfileId(userId)) continue
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                         runCatching { userManager?.isQuietModeEnabled(profile) == true }.getOrDefault(false)
                     ) {
