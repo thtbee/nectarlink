@@ -95,9 +95,13 @@ What each side holds:
 - **Rate limit:** 5 failed attempts in 15 minutes locks the feature for 15
   minutes, and the tile says so. A failed attempt is a key that doesn't open
   the password, an answer from the wrong device, or a prompt the phone's owner
-  declined or didn't answer, so the lock screen can't keep asking. The phone
-  keeps its own count per PC too, so a PC that skips its limit still can't
-  keep prompting. The prompt names the PC as the phone knows it, not as the
+  declined or didn't answer, so the lock screen can't keep asking. A phone
+  that has unlocking off, doesn't see the connection as local, or is resting
+  after too many prompts says so with its own answer; those aren't counted and
+  the PC tries its next phone. The phone keeps its own count per PC too, so a
+  PC that skips its limit still can't keep prompting, and a phone that lies
+  about why it refused can only keep itself from being counted, never release
+  a key. The prompt names the PC as the phone knows it, not as the
   request says.
 - **Revocable:** unpairing, turning the feature off, changing the Windows
   password (which makes the ciphertext useless; the PC asks to re-enroll),

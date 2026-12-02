@@ -5478,6 +5478,15 @@ pub mod unlock {
     pub const MAX_NAME: usize = 128;
     /// Longest Windows security identifier (`S-1-5-21-…`).
     pub const MAX_USER: usize = 184;
+    /// Error code for `unlock.request`: the phone doesn't see the connection as
+    /// local, so it won't unlock over it. Not a decline: the PC doesn't count it.
+    /// Phones before 0.1.7 send `DENIED` instead.
+    pub const ERR_AWAY: &str = "UNLOCK_AWAY";
+    /// Error code for `unlock.request`: the phone has stopped asking its owner
+    /// for a while after too many unconfirmed prompts from this PC. Not counted
+    /// on the PC, which counted those prompts already. Phones before 0.1.7 send
+    /// `DENIED` instead.
+    pub const ERR_RESTING: &str = "UNLOCK_RESTING";
 
     pub(crate) fn name_ok(s: &str) -> bool {
         !s.is_empty() && s.len() <= MAX_NAME && !s.chars().any(char::is_control)

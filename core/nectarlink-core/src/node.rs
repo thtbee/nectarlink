@@ -1778,6 +1778,10 @@ impl Shared {
         session.start();
         self.queue_notify.notify_waiters();
 
+        // Unlock keys it was meant to forget while away. A task of its own: a
+        // Linux forget waits for the phone's answer.
+        tokio::spawn(crate::unlock::send_owed_forgets(self.clone(), session.clone()));
+
         // Bring the peer up to date with state it may have missed.
         let battery = self.local.read().unwrap_or_else(|e| e.into_inner()).battery.clone();
         let shared = self.clone();
@@ -3054,6 +3058,11 @@ impl Node {
         let linux_cleanup = (toggle == crate::unlock::TOGGLE && !enabled)
             .then(|| self.shared.linux_unlock_activity.begin_cleanup(peer));
         self.shared.store.set_toggle(&peer, toggle, enabled)?;
+        if toggle == crate::unlock::TOGGLE && enabled {
+            // On again: a forget still owed from turning it off would only drop
+            // keys made from now on.
+            self.shared.store.clear_unlock_forget_pending(&peer)?;
+        }
         self.shared.refresh_capabilities(&peer);
         if toggle == notifications::TOGGLE {
             self.notifications_toggled(peer, enabled);
@@ -3090,10 +3099,16 @@ impl Node {
                     platform.linux_unlock_forget(&peer, None);
                 })
                 .await;
-                if let Some(session) = shared.session(&peer)
-                    && shared.we_offer(crate::linux_unlock::PC)
-                {
-                    let _ = crate::linux_unlock::forget(&session, None).await;
+                if shared.we_offer(crate::linux_unlock::PC) {
+                    let sent = match shared.session(&peer) {
+                        Some(session) => crate::linux_unlock::forget(&session, None).await,
+                        None => Err(Error::Offline),
+                    };
+                    if let Err(error) = sent
+                        && crate::unlock::retry_later(&error)
+                    {
+                        crate::unlock::owe_forget(&shared, &peer, crate::unlock::FORGET_LINUX, None);
+                    }
                 }
                 drop(linux_cleanup);
             });
@@ -4539,9 +4554,14 @@ impl Node {
     }
 
     /// PC side: asks `phone` to release `user`'s password for one unlock. The
-    /// phone's owner confirms with their biometric. `Denied` when declined,
-    /// off, or locked out after repeated failures; `NotFound` when `user`
-    /// isn't enrolled or the phone's key is gone (enroll again).
+    /// phone's owner confirms with their biometric. `Denied` when declined or
+    /// locked out after repeated failures (a decline, no answer in time or a
+    /// key that doesn't open the password count toward it); `Unsupported`
+    /// when unlocking is off on either side or the phone stopped asking for a
+    /// while; `Offline` when either side doesn't see the connection as local;
+    /// `NotFound` when `user` isn't enrolled, the enrollment changed meanwhile,
+    /// or the phone's key is gone (enroll again). None but `Denied` and
+    /// `Timeout` count toward the lockout.
     pub async fn unlock_password(&self, phone: DeviceId, user: &str) -> Result<crate::unlock::Secret> {
         let session = self.connected(&phone)?;
         crate::unlock::password(&self.shared, &session, user).await
@@ -4585,9 +4605,35 @@ impl Node {
         Ok(self.shared.store.unlock_entries(&phone)?.into_iter().map(|e| (e.user, e.user_name)).collect())
     }
 
-    /// PC side: stops `user` (or everyone) unlocking with `phone`.
+    /// PC side: stops `user` (or everyone) unlocking with `phone`. The phone
+    /// is told now, or at its next connection.
     pub async fn unlock_forget(&self, phone: DeviceId, user: Option<&str>) -> Result<()> {
         crate::unlock::forget(&self.shared, &phone, user).await
+    }
+
+    /// Unlock forgets waiting for `peer`'s next connection, as (kind, user;
+    /// `None` for everyone). Tests.
+    #[doc(hidden)]
+    pub fn debug_unlock_forgets_owed(&self, peer: &DeviceId) -> Vec<(String, Option<String>)> {
+        self.shared.store.unlock_forget_pending(peer).unwrap_or_default()
+    }
+
+    /// Forgets as if telling `peer` failed (`kind` is [`crate::unlock::FORGET_UNLOCK`]
+    /// or [`crate::unlock::FORGET_LINUX`]), or with `owed` false drops every
+    /// forget owed to it, as an app that never sends them would. Tests.
+    #[doc(hidden)]
+    pub fn debug_unlock_forget_unsent(
+        &self,
+        peer: &DeviceId,
+        kind: &str,
+        user: Option<&str>,
+        owed: bool,
+    ) -> Result<()> {
+        if owed {
+            crate::unlock::forget_unsent(&self.shared, peer, kind, user)
+        } else {
+            self.shared.store.clear_unlock_forget_pending(peer)
+        }
     }
 
     /// Enrolls a paired Android phone for this Linux account and returns its public key.

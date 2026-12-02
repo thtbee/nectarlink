@@ -5034,6 +5034,274 @@ async fn declined_unlock_prompts_count_toward_the_lockout() {
     assert_eq!(phone.platform.unlock_asks.lock().unwrap().len(), asked, "the phone isn't asked again");
 }
 
+const UNLOCK_SID: &str = "S-1-5-21-1004336348-1177238915-682003330-1001";
+
+/// Enrolls `UNLOCK_SID` with `phone`, waiting for capabilities and a local path.
+async fn unlock_enroll(pc: &TestDevice, phone: nectarlink_core::DeviceId) {
+    use nectarlink_core::unlock::Secret;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let r = pc.node.unlock_enroll(phone, UNLOCK_SID, "bee", Secret::new(b"pw".to_vec())).await;
+        if r.is_ok() {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "never enrolled: {r:?}");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
+/// A PC and a phone, paired, with unlocking on at both and `UNLOCK_SID` enrolled.
+async fn unlock_enrolled() -> (TestDevice, TestDevice) {
+    use nectarlink_core::unlock::{KEY, PC};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PC]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[KEY]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    unlock_enroll(&pc, phone_id).await;
+    (pc, phone)
+}
+
+/// Asks the phone to unlock, past the moment a fresh connection has no local path yet.
+async fn unlock_when_local(
+    pc: &TestDevice,
+    phone: nectarlink_core::DeviceId,
+) -> Result<nectarlink_core::unlock::Secret, Error> {
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        match pc.node.unlock_password(phone, UNLOCK_SID).await {
+            Err(Error::Offline) if tokio::time::Instant::now() < deadline => {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            other => return other,
+        }
+    }
+}
+
+/// The phone stops connecting to the PC; both see the other go.
+async fn part(pc: &mut TestDevice, phone: &mut TestDevice) {
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    for (dev, peer) in [(&mut *phone, pc_id), (&mut *pc, phone_id)] {
+        wait_for(dev, "peer offline", |e| match e {
+            NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == peer => Some(()),
+            _ => None,
+        })
+        .await;
+    }
+}
+
+/// The phone connects to the PC again.
+async fn rejoin(pc: &mut TestDevice, phone: &mut TestDevice) {
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    wait_online(phone, pc_id).await;
+    wait_online(pc, phone_id).await;
+}
+
+/// Waits until `done` holds.
+async fn eventually(what: &str, mut done: impl FnMut() -> bool) {
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !done() {
+        assert!(tokio::time::Instant::now() < deadline, "timed out: {what}");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+}
+
+/// A phone with unlocking off (one before 0.1.7 never tells the PC) refuses
+/// without asking its owner, and the PC neither counts it nor locks out.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_with_unlocking_off_isnt_asked_or_counted() {
+    use nectarlink_core::unlock::{FORGET_UNLOCK, MAX_FAILURES};
+
+    let (mut pc, mut phone) = unlock_enrolled().await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    part(&mut pc, &mut phone).await;
+    phone.node.set_device_toggle(pc_id, "unlock", false).unwrap();
+    eventually("the phone keeps the forget for later", || {
+        phone.node.debug_unlock_forgets_owed(&pc_id) == vec![(FORGET_UNLOCK.to_owned(), None)]
+    })
+    .await;
+    // As a 0.1.6 phone: the PC is never told.
+    phone.node.debug_unlock_forget_unsent(&pc_id, FORGET_UNLOCK, None, false).unwrap();
+    rejoin(&mut pc, &mut phone).await;
+    assert_eq!(pc.node.unlock_users(phone_id).unwrap().len(), 1);
+
+    let asked = phone.platform.unlock_asks.lock().unwrap().len();
+    for _ in 0..=MAX_FAILURES {
+        let r = unlock_when_local(&pc, phone_id).await;
+        assert!(matches!(r, Err(Error::Unsupported)), "{:?}", r.err());
+    }
+    assert!(!pc.node.unlock_locked_out(), "not a decline: no lockout");
+    assert_eq!(phone.platform.unlock_asks.lock().unwrap().len(), asked, "the owner was never asked");
+}
+
+/// After too many unconfirmed prompts the phone rests; a PC that lost its own
+/// count (it restarted) gets that as "can't now", not as declines.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_resting_phone_isnt_counted() {
+    use nectarlink_core::unlock::{MAX_FAILURES, PC};
+
+    let (pc, mut phone) = unlock_enrolled().await;
+    let phone_id = phone.node.device_id();
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Declines;
+    for _ in 0..MAX_FAILURES {
+        assert!(matches!(pc.node.unlock_password(phone_id, UNLOCK_SID).await, Err(Error::Denied)));
+    }
+    assert!(pc.node.unlock_locked_out());
+
+    pc.node.shutdown().await;
+    let TestDevice { node: old_node, dir, .. } = pc;
+    drop(old_node);
+    let mut pc = start_in(dir, "Desktop", DeviceKind::Desktop).await;
+    pc.node.update_power(PowerLevel::NotApplicable, vec!["media.control".into(), PC.into()]).await;
+    wait_online_after_start(&mut pc, phone_id).await;
+    assert!(!pc.node.unlock_locked_out(), "a new count after the restart");
+    let pc_id = pc.node.device_id();
+    wait_online_after_start(&mut phone, pc_id).await;
+
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Works;
+    let asked = phone.platform.unlock_asks.lock().unwrap().len();
+    for _ in 0..=MAX_FAILURES {
+        let r = unlock_when_local(&pc, phone_id).await;
+        assert!(matches!(r, Err(Error::Unsupported)), "{:?}", r.err());
+    }
+    assert!(!pc.node.unlock_locked_out());
+    assert_eq!(phone.platform.unlock_asks.lock().unwrap().len(), asked, "the resting phone didn't ask");
+}
+
+/// Turned off on the phone while the PC is away: the PC drops its sealed
+/// password as soon as they connect again, without trying to unlock.
+#[tokio::test(flavor = "multi_thread")]
+async fn unlocking_turned_off_on_an_away_phone_reaches_the_pc_later() {
+    use nectarlink_core::unlock::FORGET_UNLOCK;
+
+    let (mut pc, mut phone) = unlock_enrolled().await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    part(&mut pc, &mut phone).await;
+    phone.node.set_device_toggle(pc_id, "unlock", false).unwrap();
+    eventually("the phone keeps the forget for later", || {
+        phone.node.debug_unlock_forgets_owed(&pc_id) == vec![(FORGET_UNLOCK.to_owned(), None)]
+    })
+    .await;
+    assert_eq!(pc.node.unlock_users(phone_id).unwrap().len(), 1, "the PC hasn't heard yet");
+
+    let asked = phone.platform.unlock_asks.lock().unwrap().len();
+    rejoin(&mut pc, &mut phone).await;
+    eventually("the PC drops the sealed password", || pc.node.unlock_users(phone_id).unwrap().is_empty())
+        .await;
+    eventually("sent once", || phone.node.debug_unlock_forgets_owed(&pc_id).is_empty()).await;
+    assert_eq!(phone.platform.unlock_asks.lock().unwrap().len(), asked);
+}
+
+/// A user forgotten on the PC while the phone is away: the phone drops that
+/// key when it's back.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_user_forgotten_while_the_phone_is_away_is_forgotten_there_later() {
+    use nectarlink_core::unlock::FORGET_UNLOCK;
+
+    let (mut pc, mut phone) = unlock_enrolled().await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    part(&mut pc, &mut phone).await;
+    pc.node.unlock_forget(phone_id, Some(UNLOCK_SID)).await.unwrap();
+    assert!(pc.node.unlock_users(phone_id).unwrap().is_empty());
+    assert_eq!(
+        pc.node.debug_unlock_forgets_owed(&phone_id),
+        vec![(FORGET_UNLOCK.to_owned(), Some(UNLOCK_SID.to_owned()))]
+    );
+    assert!(phone.platform.unlock_forgotten.lock().unwrap().is_empty());
+
+    rejoin(&mut pc, &mut phone).await;
+    let forgot = || {
+        phone
+            .platform
+            .unlock_forgotten
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|(pc, user)| *pc == pc_id && user.as_deref() == Some(UNLOCK_SID))
+    };
+    eventually("the phone drops the key", forgot).await;
+    assert!(pc.node.debug_unlock_forgets_owed(&phone_id).is_empty(), "sent once");
+}
+
+/// A forget that couldn't be sent, then the same user set up again before
+/// the phone reconnects: the old forget must not drop the new key.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_forget_that_wasnt_sent_doesnt_undo_a_new_enrollment() {
+    use nectarlink_core::unlock::FORGET_UNLOCK;
+
+    let (mut pc, mut phone) = unlock_enrolled().await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.debug_unlock_forget_unsent(&phone_id, FORGET_UNLOCK, Some(UNLOCK_SID), true).unwrap();
+    assert!(pc.node.unlock_users(phone_id).unwrap().is_empty());
+    assert_eq!(pc.node.debug_unlock_forgets_owed(&phone_id).len(), 1);
+
+    unlock_enroll(&pc, phone_id).await;
+    assert!(pc.node.debug_unlock_forgets_owed(&phone_id).is_empty(), "the new enrollment replaces it");
+
+    part(&mut pc, &mut phone).await;
+    rejoin(&mut pc, &mut phone).await;
+    let got = unlock_when_local(&pc, phone_id).await.unwrap();
+    assert_eq!(got.expose(), b"pw");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(
+        !phone.platform.unlock_forgotten.lock().unwrap().iter().any(|(pc, _)| *pc == pc_id),
+        "the phone was never told to drop the new key"
+    );
+}
+
+/// The same for Linux unlock: turned off on the PC while the phone is away,
+/// the phone drops its keys when it's back; a lost forget followed by a new
+/// enrollment leaves the new key alone.
+#[tokio::test(flavor = "multi_thread")]
+async fn linux_unlock_forgets_reach_an_away_phone_later() {
+    use nectarlink_core::unlock::{FORGET_LINUX, FORGET_UNLOCK};
+    use nectarlink_protocol::messages::linux_unlock::{CAP_KEY, CAP_PC};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[CAP_PC]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[CAP_KEY]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    let enroll = || async {
+        let deadline = tokio::time::Instant::now() + WAIT;
+        loop {
+            let r = pc.node.linux_unlock_enroll(phone_id, 1000, "bee").await;
+            if r.is_ok() {
+                break;
+            }
+            assert!(tokio::time::Instant::now() < deadline, "never enrolled: {r:?}");
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    };
+    enroll().await;
+
+    // Lost on the way, then set up again: the new key stays.
+    pc.node.debug_unlock_forget_unsent(&phone_id, FORGET_LINUX, Some("1000"), true).unwrap();
+    enroll().await;
+    assert!(pc.node.debug_unlock_forgets_owed(&phone_id).is_empty(), "the new enrollment replaces it");
+
+    // Off on the PC while the phone is away.
+    part(&mut pc, &mut phone).await;
+    pc.node.set_device_toggle(phone_id, "unlock", false).unwrap();
+    eventually("the PC keeps the forget for later", || {
+        pc.node.debug_unlock_forgets_owed(&phone_id)
+            == vec![(FORGET_LINUX.to_owned(), None), (FORGET_UNLOCK.to_owned(), None)]
+    })
+    .await;
+    assert!(!phone.platform.linux_unlock_keys.lock().unwrap().is_empty(), "the phone hasn't heard yet");
+
+    rejoin(&mut pc, &mut phone).await;
+    eventually("the phone drops its Linux keys", || {
+        phone.platform.linux_unlock_keys.lock().unwrap().is_empty()
+    })
+    .await;
+    eventually("sent once", || pc.node.debug_unlock_forgets_owed(&phone_id).is_empty()).await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn voice_recordings_arrive_with_markers_and_respect_capability_and_toggle() {
     use nectarlink_core::{RECORDER, RecordingMarker, TransferFailure};

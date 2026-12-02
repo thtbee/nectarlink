@@ -682,7 +682,21 @@ const MIGRATIONS: &[&str] = &[
      UPDATE send_queue SET staged_bytes = bytes_total
       WHERE status IN ('waiting', 'sending', 'failed', 'expired')
         AND kind IN ('files', 'folder', 'handoff_document', 'recording', 'clipboard_image');",
+    // v12: unlock forgets a device couldn't be told when they happened (it was
+    // away), sent at its next connection. `kind` is FORGET_UNLOCK or
+    // FORGET_LINUX; `user` is a Windows SID or a Linux uid, '' for everyone.
+    "CREATE TABLE unlock_forget_pending (
+        peer BLOB NOT NULL REFERENCES peers(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        user TEXT NOT NULL,
+        PRIMARY KEY (peer, kind, user)
+    ) STRICT;",
 ];
+
+/// A pending forget of Windows unlock keys (`unlock.forget`).
+pub(crate) const FORGET_UNLOCK: &str = "unlock";
+/// A pending forget of Linux unlock keys (`unlock.linux.v1.forget`).
+pub(crate) const FORGET_LINUX: &str = "linux";
 
 /// One Windows user enrolled to unlock with a phone (ADR 0009).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1254,6 +1268,86 @@ impl Store {
                 "DELETE FROM unlock_vault WHERE peer = ?1 AND (?2 IS NULL OR user = ?2)",
                 params![peer.as_bytes().as_slice(), user],
             )
+        })
+    }
+
+    /// Notes that `peer` must be told to forget `user`'s unlock keys (`None`:
+    /// everyone's) of `kind` at its next connection. Everyone covers, and
+    /// replaces, single users.
+    pub fn add_unlock_forget_pending(&self, peer: &DeviceId, kind: &str, user: Option<&str>) -> Result<()> {
+        self.with(|c| {
+            let tx = c.unchecked_transaction()?;
+            let peer = peer.as_bytes().as_slice();
+            match user {
+                None => {
+                    tx.execute(
+                        "DELETE FROM unlock_forget_pending WHERE peer = ?1 AND kind = ?2",
+                        params![peer, kind],
+                    )?;
+                    tx.execute(
+                        "INSERT INTO unlock_forget_pending (peer, kind, user) VALUES (?1, ?2, '')",
+                        params![peer, kind],
+                    )?;
+                }
+                Some(user) => {
+                    tx.execute(
+                        "INSERT OR IGNORE INTO unlock_forget_pending (peer, kind, user)
+                         SELECT ?1, ?2, ?3 WHERE NOT EXISTS (
+                            SELECT 1 FROM unlock_forget_pending WHERE peer = ?1 AND kind = ?2 AND user = '')",
+                        params![peer, kind, user],
+                    )?;
+                }
+            }
+            tx.commit()?;
+            Ok(())
+        })
+    }
+
+    /// Takes the forgets of `kind` owed to `peer`: the users, `None` for
+    /// everyone. None are left.
+    pub fn take_unlock_forget_pending(&self, peer: &DeviceId, kind: &str) -> Result<Vec<Option<String>>> {
+        self.with(|c| {
+            let mut stmt =
+                c.prepare("DELETE FROM unlock_forget_pending WHERE peer = ?1 AND kind = ?2 RETURNING user")?;
+            let users = stmt
+                .query_map(params![peer.as_bytes().as_slice(), kind], |r| r.get::<_, String>(0))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(users.into_iter().map(|u| Some(u).filter(|u| !u.is_empty())).collect())
+        })
+    }
+
+    /// The forgets owed to `peer`, as (kind, user; `None` for everyone).
+    pub fn unlock_forget_pending(&self, peer: &DeviceId) -> Result<Vec<(String, Option<String>)>> {
+        self.with(|c| {
+            let mut stmt = c.prepare(
+                "SELECT kind, user FROM unlock_forget_pending WHERE peer = ?1 ORDER BY kind, user",
+            )?;
+            let rows = stmt
+                .query_map([peer.as_bytes().as_slice()], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(rows.into_iter().map(|(kind, user)| (kind, Some(user).filter(|u| !u.is_empty()))).collect())
+        })
+    }
+
+    /// `user` enrolled again with `peer`: drops owed forgets of `kind` for that
+    /// user and for everyone, which would drop the new key.
+    pub fn clear_unlock_forget_pending_for(&self, peer: &DeviceId, kind: &str, user: &str) -> Result<()> {
+        self.with(|c| {
+            c.execute(
+                "DELETE FROM unlock_forget_pending WHERE peer = ?1 AND kind = ?2 AND user IN (?3, '')",
+                params![peer.as_bytes().as_slice(), kind, user],
+            )?;
+            Ok(())
+        })
+    }
+
+    /// Drops every forget owed to `peer` (unlocking was turned back on).
+    pub fn clear_unlock_forget_pending(&self, peer: &DeviceId) -> Result<()> {
+        self.with(|c| {
+            c.execute("DELETE FROM unlock_forget_pending WHERE peer = ?1", [peer.as_bytes().as_slice()])?;
+            Ok(())
         })
     }
 
@@ -3397,6 +3491,58 @@ mod tests {
         store.set_notify_hidden(&pc, &hidden).unwrap();
         store.remove_peer_with_queue(&pc).unwrap();
         assert!(store.notify_hidden(&pc).unwrap().is_empty(), "unpairing forgets them");
+    }
+
+    #[test]
+    fn owed_unlock_forgets_cover_everyone_and_go_with_a_new_enrollment() {
+        // From the version before: the table comes with the upgrade.
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        for sql in &MIGRATIONS[..MIGRATIONS.len() - 1] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", (MIGRATIONS.len() - 1) as i64).unwrap();
+        let store = Store::init(conn).unwrap();
+        let (phone, other) = (DeviceId([4; 32]), DeviceId([5; 32]));
+        store.upsert_peer(&phone, &info("Pixel"), 1).unwrap();
+        store.upsert_peer(&other, &info("Galaxy"), 1).unwrap();
+        let owed = |peer: &DeviceId| store.unlock_forget_pending(peer).unwrap();
+        let entry = |kind: &str, user: Option<&str>| (kind.to_owned(), user.map(str::to_owned));
+
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some("S-1-5-21-1-2-3-1001")).unwrap();
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some("S-1-5-21-1-2-3-1001")).unwrap();
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some("S-1-5-21-1-2-3-1002")).unwrap();
+        store.add_unlock_forget_pending(&phone, FORGET_LINUX, Some("1000")).unwrap();
+        store.add_unlock_forget_pending(&other, FORGET_UNLOCK, Some("S-1-5-21-1-2-3-1001")).unwrap();
+        assert_eq!(owed(&phone).len(), 3, "once each");
+
+        // Everyone replaces single users of that kind, and covers later ones.
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, None).unwrap();
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some("S-1-5-21-1-2-3-1003")).unwrap();
+        assert_eq!(owed(&phone), vec![entry(FORGET_LINUX, Some("1000")), entry(FORGET_UNLOCK, None)]);
+
+        // Enrolling a user again drops what would undo it: that user's and everyone's.
+        store.clear_unlock_forget_pending_for(&phone, FORGET_UNLOCK, "S-1-5-21-1-2-3-1001").unwrap();
+        assert_eq!(owed(&phone), vec![entry(FORGET_LINUX, Some("1000"))]);
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some("S-1-5-21-1-2-3-1002")).unwrap();
+        store.clear_unlock_forget_pending_for(&phone, FORGET_UNLOCK, "S-1-5-21-1-2-3-1001").unwrap();
+        assert_eq!(owed(&phone).len(), 2, "another user's stays");
+
+        // Taken once, for one kind.
+        assert_eq!(
+            store.take_unlock_forget_pending(&phone, FORGET_LINUX).unwrap(),
+            vec![Some("1000".to_owned())]
+        );
+        assert!(store.take_unlock_forget_pending(&phone, FORGET_LINUX).unwrap().is_empty());
+        assert_eq!(owed(&phone), vec![entry(FORGET_UNLOCK, Some("S-1-5-21-1-2-3-1002"))]);
+
+        // Turned back on: nothing owed. Other devices keep theirs.
+        store.clear_unlock_forget_pending(&phone).unwrap();
+        assert!(owed(&phone).is_empty());
+        assert_eq!(owed(&other).len(), 1);
+        // Unpaired: gone with the device.
+        store.remove_peer(&other).unwrap();
+        assert!(owed(&other).is_empty());
     }
 
     #[test]

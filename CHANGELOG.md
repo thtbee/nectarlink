@@ -66,6 +66,13 @@ change things that need a step from you, and its notes say so.
   locked.** The lock screen asked for the password first, as after a Windows restart. Now only
   a Windows restart, or signing in again, asks for your password once. The update from 0.1.6
   still asks once, because 0.1.6 doesn't know to remember it.
+- **Unlock with phone no longer counts a phone that can't unlock as a refusal.** A phone with
+  unlocking turned off, or one that's away from the network, used to end the try without asking
+  your other phones, and five of them locked unlocking for 15 minutes. Now the lock screen goes
+  on to your next phone, and only a real "no" on the phone counts.
+- **Turning off Unlock with phone reaches the other device later.** Turning it off on the phone,
+  or on the PC, or removing a user from it, now reaches the other one the next time they connect,
+  so the lock screen stops asking a phone that can't unlock it any more.
 - **Typing a password from the PC types the password.** Without `Elevated`, typing into a
   password box on a mirrored phone could put the box's dots in it instead of what you typed, so
   the sign-in failed. In a password box that already holds text you didn't type from the PC,
