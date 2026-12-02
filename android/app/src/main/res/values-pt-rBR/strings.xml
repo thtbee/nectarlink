@@ -1625,6 +1625,9 @@
     <string name="report_peer_offline">%1$s não está conectado, então só entra o que ele compartilhou no pareamento.</string>
     <string name="report_peer_old">%1$s precisa de uma atualização para incluir os dados dele.</string>
     <string name="channel_report_replies">Respostas aos seus relatórios</string>
+    <string name="channel_pc_battery">Bateria do PC</string>
+    <string name="pc_battery_low_title">A bateria de %1$s está fraca</string>
+    <string name="pc_battery_low_text">Restam %1$d%% de bateria. Carregue em breve.</string>
     <string name="report_reply_title">Há uma resposta ao seu relatório</string>
     <string name="report_closed_title">Seu relatório foi fechado</string>
     <string name="crash_card_sent">Obrigado, o relatório de falha foi enviado</string>

@@ -1148,6 +1148,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 taskTimers.remove(event.id)?.cancel()
                 app.nectarlink.android.notifications.TaskNotifications.cancelRunning(context, event.id)
                 app.nectarlink.android.chat.ChatNotifications.cancel(context, event.id)
+                app.nectarlink.android.notifications.PcBatteryAlerts.forget(context, event.id)
                 _chatUnsupported.update { it - event.id }
                 // Paired again later, it asks again until chosen again.
                 PcAutoStart.set(context, event.id, false)
@@ -1202,6 +1203,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.DiagLogAsked ->
                 app.nectarlink.android.diag.LogRequests.show(context, event.id, _state.value.nameOf(event.id).orEmpty())
             is Event.ReportLogArrived -> _reportLogs.tryEmit(event.id)
+            // A laptop running low is said here, as the PC says it about the phone.
+            is Event.Battery -> {
+                val (peer, name) = peerOf(event.id)
+                if (!peer) app.nectarlink.android.notifications.PcBatteryAlerts.onBattery(context, event.id, name, event.battery)
+            }
             else -> {}
         }
     }

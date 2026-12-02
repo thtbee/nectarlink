@@ -1637,6 +1637,9 @@
     <string name="report_peer_offline">%1$s не підключено, тож додано лише те, чим він поділився під час спарювання.</string>
     <string name="report_peer_old">%1$s потребує оновлення, щоб додати свої дані.</string>
     <string name="channel_report_replies">Відповіді на ваші звіти</string>
+    <string name="channel_pc_battery">Батарея ПК</string>
+    <string name="pc_battery_low_title">На %1$s низький заряд</string>
+    <string name="pc_battery_low_text">Залишилося %1$d%%. Скоро зарядіть.</string>
     <string name="report_reply_title">На ваш звіт відповіли</string>
     <string name="report_closed_title">Ваш звіт закрито</string>
     <string name="crash_card_sent">Дякуємо, звіт про збій надіслано</string>

@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **The phone says when your laptop's battery is low.** When a connected laptop drops to 15%
+  unplugged, the phone shows a notification, the way the PC already does for the phone's
+  battery. It's said once, and again only after the laptop was plugged in or charged back up.
+  Turn it off with the **PC battery** notification category in Android's settings. Thanks to
+  Ari Knight on Discord for asking.
 - **Jump to the app that's playing on this PC.** On Windows, click the artwork, the title or the
   open button of something playing on this PC, on Home or in the tray's Now playing, and the app
   that plays it (Spotify, a browser, a media player) comes to the front, or opens if it isn't

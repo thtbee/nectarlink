@@ -1625,6 +1625,9 @@
     <string name="report_peer_offline">%1$s ist nicht verbunden, daher ist nur enthalten, was beim Koppeln geteilt wurde.</string>
     <string name="report_peer_old">%1$s braucht ein Update, um seine Angaben hinzuzufügen.</string>
     <string name="channel_report_replies">Antworten auf deine Berichte</string>
+    <string name="channel_pc_battery">PC-Akku</string>
+    <string name="pc_battery_low_title">Akku von %1$s ist fast leer</string>
+    <string name="pc_battery_low_text">Noch %1$d%% verbleibend. Bitte bald laden.</string>
     <string name="report_reply_title">Es gibt eine Antwort auf deinen Bericht</string>
     <string name="report_closed_title">Dein Bericht wurde geschlossen</string>
     <string name="crash_card_sent">Danke, der Absturzbericht ist gesendet</string>

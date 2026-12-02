@@ -1550,6 +1550,9 @@
     <string name="report_peer_offline">%1$s chưa kết nối, nên chỉ có thông tin đã chia sẻ khi ghép nối.</string>
     <string name="report_peer_old">%1$s cần cập nhật để thêm thông tin của nó.</string>
     <string name="channel_report_replies">Phản hồi cho báo cáo của bạn</string>
+    <string name="channel_pc_battery">Pin máy tính</string>
+    <string name="pc_battery_low_title">Pin của %1$s sắp hết</string>
+    <string name="pc_battery_low_text">Còn %1$d%% pin. Hãy sạc sớm.</string>
     <string name="report_reply_title">Có phản hồi cho báo cáo của bạn</string>
     <string name="report_closed_title">Báo cáo của bạn đã được đóng</string>
     <string name="crash_card_sent">Cảm ơn, đã gửi báo cáo sự cố treo</string>
