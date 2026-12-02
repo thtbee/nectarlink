@@ -656,18 +656,24 @@ Card {
         }
 
         // ---- Animated Seek bar with traveling shimmer & glowing playhead ----
+        // Always reserves its height so controls never shift between sources with and without duration (#864).
         Column {
+            id: progressCol
+            objectName: "progressBarSection"
+            readonly property bool hasProgress: card.duration > 0
             width: parent.width
             spacing: 2
-            visible: card.duration > 0
+            opacity: hasProgress ? 1.0 : 0.0
+            enabled: hasProgress
 
             Item {
                 id: bar
                 width: parent.width
                 height: card.expanded ? 16 : 13
-                activeFocusOnTab: card.canSeek
+                activeFocusOnTab: progressCol.hasProgress && card.canSeek
                 Accessible.role: Accessible.Slider
                 Accessible.name: qsTr("Playback position")
+                Accessible.ignored: !progressCol.hasProgress
                 Keys.onPressed: (event) => {
                     if (!card.canSeek || card.duration <= 0) return
                     if (event.key === Qt.Key_Left) {
@@ -738,9 +744,9 @@ Card {
                     id: seek
                     anchors.fill: parent
                     anchors.margins: -4
-                    enabled: card.canSeek
+                    enabled: progressCol.hasProgress && card.canSeek
                     hoverEnabled: true
-                    cursorShape: card.canSeek ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    cursorShape: (progressCol.hasProgress && card.canSeek) ? Qt.PointingHandCursor : Qt.ArrowCursor
                     function at(x) { return Math.max(0, Math.min(1, (x - 4) / bar.width)) * card.duration }
                     onPressed: (mouse) => card.dragTo = at(mouse.x)
                     onPositionChanged: (mouse) => { if (pressed) card.dragTo = at(mouse.x) }
@@ -755,7 +761,13 @@ Card {
             Item {
                 width: parent.width
                 height: elapsedText.height
-                Txt { id: elapsedText; role: "caption"; size: 10; muted: true; text: card.clockFromSec(card.shownSeconds) }
+                Txt {
+                    id: elapsedText
+                    role: "caption"
+                    size: 10
+                    muted: true
+                    text: progressCol.hasProgress ? card.clockFromSec(card.shownSeconds) : "0:00"
+                }
                 // Remaining, the whole length, or both (#658); a click goes to the next.
                 Txt {
                     id: timeText
@@ -770,6 +782,7 @@ Card {
                     text: mode === "total" ? total : mode === "both" ? remaining + " / " + total : remaining
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Time shown: %1. Click to switch").arg(text)
+                    Accessible.ignored: !progressCol.hasProgress
                     Accessible.onPressAction: timeText.next()
                     function next() {
                         Preferences.mediaTime = mode === "remaining" ? "total" : mode === "total" ? "both" : "remaining"
@@ -778,8 +791,9 @@ Card {
                         id: timeMouse
                         anchors.fill: parent
                         anchors.margins: -4
+                        enabled: progressCol.hasProgress
                         hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
+                        cursorShape: progressCol.hasProgress ? Qt.PointingHandCursor : Qt.ArrowCursor
                         onClicked: timeText.next()
                     }
                 }

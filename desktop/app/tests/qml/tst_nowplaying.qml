@@ -45,6 +45,23 @@ Item {
         return found
     }
 
+    function findButton(name) {
+        const walk = (item) => {
+            if (!item)
+                return null
+            if (item.visible && item.Accessible && item.Accessible.name === name)
+                return item
+            const kids = item.children || []
+            for (let i = 0; i < kids.length; i++) {
+                const found = walk(kids[i])
+                if (found)
+                    return found
+            }
+            return null
+        }
+        return walk(card)
+    }
+
     TestCase {
         name: "NowPlaying"
         when: windowShown
@@ -53,6 +70,8 @@ Item {
             picked.clear()
             card.deviceId = "local"
             card.pcPlayers = []
+            card.expanded = false
+            card.duration = -1
         }
 
         function test_one_player_has_no_picker() {
@@ -78,6 +97,26 @@ Item {
             card.pcPlayers = [{ id: "spotify", app: "Spotify", playing: false }, { id: "aimp", app: "AIMP", playing: true }]
             waitForRendering(card)
             compare(root.chips().filter(c => c.visible).length, 0)
+        }
+
+        function test_height_stays_consistent_without_progress_bar() {
+            for (const isExpanded of [false, true]) {
+                card.expanded = isExpanded
+                card.duration = 180000
+                tryCompare(card, "height", card.implicitHeight)
+                waitForRendering(card)
+                const withProgressHeight = card.implicitHeight
+                const pauseWithProgress = root.findButton("Pause")
+                verify(pauseWithProgress !== null)
+                const withProgressY = pauseWithProgress.mapToItem(card, 0, 0).y
+
+                for (const missing of [-1, 0]) {
+                    card.duration = missing
+                    waitForRendering(card)
+                    compare(card.implicitHeight, withProgressHeight)
+                    compare(root.findButton("Pause").mapToItem(card, 0, 0).y, withProgressY)
+                }
+            }
         }
     }
 }

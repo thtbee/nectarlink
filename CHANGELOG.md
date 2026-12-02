@@ -15,6 +15,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Media controls keep their place without a progress bar.** Now playing and the tray flyout
+  reserve the seek bar's row when a player reports no duration, so switching between players
+  with and without a progress bar no longer shifts the controls or changes the popup height
+  ([#864](https://github.com/thtbee/nectarlink/issues/864)).
 - **Files over 10 GB send from the PC.** A single file bigger than 10 GB was refused with
   "Queue is full", although NectarLink reads a file sent from the PC from where it is and keeps
   no copy. Only the copies it keeps while they wait (files shared from the phone, clipboard

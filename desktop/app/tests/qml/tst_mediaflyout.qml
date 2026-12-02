@@ -36,7 +36,7 @@ Item {
             return findAll(flyout.contentItem, (it) => it.visible && it.Accessible && it.Accessible.name === name)
         }
 
-        function addTrack(device, player, appName, title, artist, playing) {
+        function addTrack(device, player, appName, title, artist, playing, durationMs) {
             MediaList.append({
                 deviceId: device,
                 playerId: player,
@@ -44,7 +44,7 @@ Item {
                 title: title,
                 artist: artist,
                 playing: playing,
-                duration: 180000,
+                duration: durationMs === undefined ? 180000 : durationMs,
                 position: 30000,
                 positionAt: Date.now(),
                 art: "",
@@ -52,7 +52,7 @@ Item {
                 canPause: true,
                 canNext: true,
                 canPrevious: true,
-                canSeek: true
+                canSeek: durationMs === undefined ? true : durationMs > 0
             })
             MediaList.revision++
         }
@@ -148,6 +148,25 @@ Item {
                 compare(closedSpy.signalArguments[0][0], false)
                 compare(AppController.closeFlyoutCalls, 1)
                 compare(AppController.mediaFlyoutOpen, false)
+            }
+
+            function test_controls_stay_aligned_when_switching_to_source_without_progress_bar() {
+                flyout.addTrack("local", "spotify", "Spotify", "Golden Hour", "JVKE", true, 180000)
+                flyout.addTrack("local", "vlc", "VLC", "Local Stream", "Artist", false, -1)
+                waitForRendering(flyout.contentItem)
+
+                const heightWithProgress = flyout.height
+                const pauseWithProgress = flyout.findByAccessibleName("Pause")[0]
+                verify(pauseWithProgress !== undefined)
+                const yWithProgress = pauseWithProgress.mapToItem(flyout.contentItem, 0, 0).y
+
+                flyout.selection.pickedLocalPlayer = "vlc"
+                waitForRendering(flyout.contentItem)
+
+                const playWithoutProgress = flyout.findByAccessibleName("Play")[0]
+                verify(playWithoutProgress !== undefined)
+                compare(flyout.height, heightWithProgress)
+                compare(playWithoutProgress.mapToItem(flyout.contentItem, 0, 0).y, yWithProgress)
             }
         }
     }
