@@ -310,6 +310,10 @@ pub mod qobject {
         /// of a device (see docs/architecture/capabilities.md).
         #[qinvokable]
         fn feature_state(self: &AppController, device: &QString, feature: &QString) -> QMap_QString_QVariant;
+        /// Whether a search box's `query` finds an entry: in its `plain` text
+        /// as typed, or in its `names`, Chinese ones also by pinyin (search.rs).
+        #[qinvokable]
+        fn text_matches(self: &AppController, query: &QString, plain: &QString, names: &QString) -> bool;
         /// `[{ name, on }]`: what the user allows this device to do.
         #[qinvokable]
         fn device_toggles(self: &AppController, device: &QString) -> QList_QVariant;
@@ -2032,6 +2036,10 @@ impl qobject::AppController {
         if let Err(e) = node.set_reconnect(id, on) {
             show_message(describe(&e));
         }
+    }
+
+    pub fn text_matches(&self, query: &QString, plain: &QString, names: &QString) -> bool {
+        crate::search::matches(&String::from(query), &String::from(plain), &String::from(names))
     }
 
     pub fn feature_state(&self, device: &QString, feature: &QString) -> QMap<QMapPair_QString_QVariant> {
