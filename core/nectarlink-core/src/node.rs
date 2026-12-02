@@ -3748,9 +3748,18 @@ impl Node {
     /// subnet broadcasts and `255.255.255.255` on ports 9 and 7, repeated a
     /// few times over ~2 s.
     pub async fn wake(&self, peer: DeviceId) -> Result<()> {
+        self.wake_on(peer, None).await
+    }
+
+    /// [`Self::wake`], with each packet also sent on Android network
+    /// `network` (`Network.getNetworkHandle()` of the phone's Wi-Fi or
+    /// Ethernet), so it reaches the LAN when a VPN or mobile data is the
+    /// default network.
+    pub async fn wake_on(&self, peer: DeviceId, network: Option<u64>) -> Result<()> {
         crate::actions::wake(
             &self.shared,
             &peer,
+            network,
             nectarlink_protocol::messages::wake::DEFAULT_PORTS,
             &[],
             4,
@@ -3767,7 +3776,8 @@ impl Node {
         ports: &[u16],
         extra_targets: &[std::net::Ipv4Addr],
     ) -> Result<()> {
-        crate::actions::wake(&self.shared, &peer, ports, extra_targets, 2, Duration::from_millis(40)).await
+        crate::actions::wake(&self.shared, &peer, None, ports, extra_targets, 2, Duration::from_millis(40))
+            .await
     }
 
     /// Asks a connected paired peer on the target LAN to broadcast a Wake-on-LAN

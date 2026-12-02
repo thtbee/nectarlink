@@ -182,12 +182,62 @@ where
     Ok(())
 }
 
+/// A UDP socket that sends on Android network `handle` (`Network.getNetworkHandle()`)
+/// whatever the default network is, through `android_setsocknetwork` (API 23).
+#[cfg(target_os = "android")]
+#[allow(unsafe_code)]
+fn socket_on_network(handle: u64) -> std::io::Result<tokio::net::UdpSocket> {
+    use std::os::fd::AsRawFd;
+
+    #[link(name = "android")]
+    unsafe extern "C" {
+        fn android_setsocknetwork(network: u64, fd: std::ffi::c_int) -> std::ffi::c_int;
+    }
+
+    let socket = std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))?;
+    // SAFETY: `socket` owns this open descriptor for the whole call, and the
+    // function only reads its two integer arguments.
+    if unsafe { android_setsocknetwork(handle, socket.as_raw_fd()) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    socket.set_nonblocking(true)?;
+    tokio::net::UdpSocket::from_std(socket)
+}
+
+#[cfg(not(target_os = "android"))]
+fn socket_on_network(_handle: u64) -> std::io::Result<tokio::net::UdpSocket> {
+    Err(std::io::ErrorKind::Unsupported.into())
+}
+
+/// Sends on `default` and, when there is one, on `bound` too: a packet went
+/// out when either took it.
+async fn send_on_both(
+    default: &tokio::net::UdpSocket,
+    bound: Option<&tokio::net::UdpSocket>,
+    pkt: &[u8],
+    addr: SocketAddrV4,
+) -> std::io::Result<usize> {
+    let first = default.send_to(pkt, addr).await;
+    match bound {
+        Some(bound) => {
+            let second = bound.send_to(pkt, addr).await;
+            first.or(second)
+        }
+        None => first,
+    }
+}
+
 /// Sends Wake-on-LAN magic packets (`6 × 0xFF` + 16 × MAC) over UDP to the
 /// stored subnet broadcasts, the PC's last known local IPv4 address(es), and
 /// `255.255.255.255` on `ports`, repeated `bursts` times separated by `interval`.
+/// With `network` (an Android network handle, the phone's Wi-Fi or Ethernet),
+/// each packet also goes out on that network: an unbound socket follows the
+/// default network, which a VPN or mobile data can be, and then the packets
+/// "go out" without ever reaching the LAN (#923).
 pub(crate) async fn wake(
     shared: &Arc<Shared>,
     peer: &DeviceId,
+    network: Option<u64>,
     ports: &[u16],
     extra_targets: &[Ipv4Addr],
     bursts: usize,
@@ -208,9 +258,22 @@ pub(crate) async fn wake(
         .await
         .map_err(|e| Error::Network(format!("can't bind Wake-on-LAN UDP socket: {e}")))?;
     let _ = sock.set_broadcast(true);
+    let bound = network.and_then(|handle| match socket_on_network(handle) {
+        Ok(socket) => {
+            let _ = socket.set_broadcast(true);
+            Some(socket)
+        }
+        Err(e) => {
+            tracing::info!(error = %e, "can't send Wake-on-LAN on the Wi-Fi network itself");
+            None
+        }
+    });
 
-    send_wake_bursts(&packets, &targets, ports, bursts, interval, |pkt, addr| sock.send_to(pkt, addr))
-        .await?;
+    let (sock, bound) = (&sock, bound.as_ref());
+    send_wake_bursts(&packets, &targets, ports, bursts, interval, move |pkt, addr| {
+        send_on_both(sock, bound, pkt, addr)
+    })
+    .await?;
     shared.nudge_reconnect();
     Ok(())
 }
@@ -681,6 +744,31 @@ mod tests {
                 Ipv4Addr::LOCALHOST,
             ]
         );
+    }
+
+    /// The bound socket counts on its own: a VPN or mobile data refusing the
+    /// default route doesn't make the wake fail when the Wi-Fi took it (#923).
+    #[tokio::test]
+    async fn a_packet_counts_when_either_socket_sends_it() {
+        let listener = tokio::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let SocketAddr::V4(to) = listener.local_addr().unwrap() else { unreachable!() };
+        let pkt = magic_packet(&[0x00, 0x00, 0x5e, 0x00, 0x53, 0x01]);
+        let good = tokio::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        // An IPv6 socket can't send to an IPv4 address on any OS: a route that fails.
+        let Ok(failing) = tokio::net::UdpSocket::bind((std::net::Ipv6Addr::LOCALHOST, 0)).await else {
+            eprintln!("no IPv6 loopback here: skipped");
+            return;
+        };
+
+        assert!(send_on_both(&failing, None, &pkt, to).await.is_err());
+        assert_eq!(send_on_both(&failing, Some(&good), &pkt, to).await.unwrap(), wake::MAGIC_PACKET_BYTES);
+        assert_eq!(send_on_both(&good, Some(&failing), &pkt, to).await.unwrap(), wake::MAGIC_PACKET_BYTES);
+        assert_eq!(send_on_both(&good, None, &pkt, to).await.unwrap(), wake::MAGIC_PACKET_BYTES);
+        let mut buf = [0u8; 256];
+        for _ in 0..3 {
+            let (n, _) = listener.recv_from(&mut buf).await.unwrap();
+            assert_eq!(&buf[..n], &pkt[..]);
+        }
     }
 
     #[tokio::test]
