@@ -10,8 +10,10 @@ import app.nectarlink.core.Contact
 import app.nectarlink.core.FileToSend
 import app.nectarlink.core.LinuxUnlockAttempt
 import app.nectarlink.core.MediaAction
+import app.nectarlink.core.MediaFailure
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.MirrorOptions
+import app.nectarlink.core.NotificationFailure
 import app.nectarlink.core.PhoneApp
 import app.nectarlink.core.PhoneToggleValue
 import app.nectarlink.core.Platform
@@ -26,37 +28,89 @@ import app.nectarlink.core.SmsMessage
 import app.nectarlink.core.SmsPartData
 import app.nectarlink.core.SmsThread
 import app.nectarlink.core.StorageEntry
+import app.nectarlink.core.StorageFailure
 import app.nectarlink.core.StorageReadFile
 import app.nectarlink.core.StorageWriteDone
 import app.nectarlink.core.TaskNotify
+import app.nectarlink.core.UnlockRefusal
 import app.nectarlink.core.WatchFileOffer
 import app.nectarlink.core.WebcamOptions
+import java.io.IOException
 
 /**
- * The phone's [Platform] as the core calls it: an exception in one of its
- * answers would come back to the core as a panic (#597), so each one is
+ * The phone's [Platform] as the core calls it: an unexpected throwable in a
+ * plain method would come back to the core as a panic (#597), so each one is
  * caught here, recorded with where it happened, and answered the way
- * "can't" is answered. The ones with an error of their own (notifications,
- * media, storage, unlock) already turn any exception into that error.
+ * "can't" is answered. Methods with a typed FFI error already have UniFFI
+ * catch `Exception` into `Failed`, so wrapping them here records the crash
+ * (excluding expected `IOException`s from storage) and returns a clean reason
+ * without raw exception text.
  */
-internal class GuardedPlatform(context: Context, private val inner: Platform) : Platform {
-    private val context = context.applicationContext
+internal class GuardedPlatform internal constructor(
+    private val inner: Platform,
+    private val onError: (String, Throwable) -> Unit = { _, _ -> },
+) : Platform {
+    constructor(context: Context, inner: Platform) : this(
+        inner = inner,
+        onError = context.applicationContext.let { appContext ->
+            { what, error -> Crashes.caught(appContext, "Platform.$what", error) }
+        },
+    )
 
     private inline fun <T> guard(what: String, fallback: T, block: () -> T): T =
         try {
             block()
-        } catch (e: Exception) {
-            Crashes.caught(context, "Platform.$what", e)
+        } catch (e: VirtualMachineError) {
+            throw e
+        } catch (e: Throwable) {
+            onError(what, e)
             fallback
         }
+
+    private inline fun <T, E : Throwable> guardThrowing(
+        what: String,
+        isExpected: (Throwable) -> Boolean,
+        shouldRecord: (Throwable) -> Boolean = { true },
+        translate: (Throwable) -> E,
+        block: () -> T,
+    ): T =
+        try {
+            block()
+        } catch (e: VirtualMachineError) {
+            throw e
+        } catch (e: Throwable) {
+            if (isExpected(e)) throw e
+            if (shouldRecord(e)) onError(what, e)
+            throw translate(e)
+        }
+
+    private inline fun <T> guardStorage(what: String, block: () -> T): T = guardThrowing(
+        what = what,
+        isExpected = { it is StorageFailure },
+        shouldRecord = { it !is IOException },
+        translate = { StorageFailure.Failed(it.javaClass.name) },
+        block = block,
+    )
 
     override fun startRinging() = guard("startRinging", Unit) { inner.startRinging() }
 
     override fun stopRinging() = guard("stopRinging", Unit) { inner.stopRinging() }
 
-    override fun dismissNotification(key: String) = inner.dismissNotification(key)
+    override fun dismissNotification(key: String) = guardThrowing(
+        "dismissNotification",
+        isExpected = { it is NotificationFailure },
+        translate = { NotificationFailure.Failed(it.javaClass.name) },
+    ) {
+        inner.dismissNotification(key)
+    }
 
-    override fun runNotificationAction(key: String, action: String, reply: String?) = inner.runNotificationAction(key, action, reply)
+    override fun runNotificationAction(key: String, action: String, reply: String?) = guardThrowing(
+        "runNotificationAction",
+        isExpected = { it is NotificationFailure },
+        translate = { NotificationFailure.Failed(it.javaClass.name) },
+    ) {
+        inner.runNotificationAction(key, action, reply)
+    }
 
     override fun setClipboard(text: String): Boolean = guard("setClipboard", false) { inner.setClipboard(text) }
 
@@ -68,7 +122,13 @@ internal class GuardedPlatform(context: Context, private val inner: Platform) : 
 
     override fun setClipboardImage(mime: String, bytes: ByteArray): Boolean = guard("setClipboardImage", false) { inner.setClipboardImage(mime, bytes) }
 
-    override fun mediaCommand(player: String, action: MediaAction, position: ULong?) = inner.mediaCommand(player, action, position)
+    override fun mediaCommand(player: String, action: MediaAction, position: ULong?) = guardThrowing(
+        "mediaCommand",
+        isExpected = { it is MediaFailure },
+        translate = { MediaFailure.Failed(it.javaClass.name) },
+    ) {
+        inner.mediaCommand(player, action, position)
+    }
 
     override fun adbMayBeConnected(): Boolean = guard("adbMayBeConnected", false) { inner.adbMayBeConnected() }
 
@@ -170,27 +230,63 @@ internal class GuardedPlatform(context: Context, private val inner: Platform) : 
 
     override fun setPhoneToggle(id: String, value: PhoneToggleValue): Boolean = guard("setPhoneToggle", false) { inner.setPhoneToggle(id, value) }
 
-    override fun unlockWrap(pc: String, pcName: String, userName: String, user: String, key: ByteArray): ByteArray = inner.unlockWrap(pc, pcName, userName, user, key)
+    override fun unlockWrap(pc: String, pcName: String, userName: String, user: String, key: ByteArray): ByteArray = guardThrowing(
+        "unlockWrap",
+        isExpected = { it is UnlockRefusal },
+        translate = { UnlockRefusal.Declined() },
+    ) {
+        inner.unlockWrap(pc, pcName, userName, user, key)
+    }
 
-    override fun unlockUnwrap(pc: String, pcName: String, userName: String, user: String, wrapped: ByteArray): ByteArray = inner.unlockUnwrap(pc, pcName, userName, user, wrapped)
+    override fun unlockUnwrap(pc: String, pcName: String, userName: String, user: String, wrapped: ByteArray): ByteArray = guardThrowing(
+        "unlockUnwrap",
+        isExpected = { it is UnlockRefusal },
+        translate = { UnlockRefusal.Declined() },
+    ) {
+        inner.unlockUnwrap(pc, pcName, userName, user, wrapped)
+    }
 
     override fun unlockForget(pc: String, user: String?) = guard("unlockForget", Unit) { inner.unlockForget(pc, user) }
 
-    override fun linuxUnlockEnroll(pc: String, pcName: String, userName: String, uid: UInt, timeoutMs: ULong, attempt: LinuxUnlockAttempt): ByteArray = inner.linuxUnlockEnroll(pc, pcName, userName, uid, timeoutMs, attempt)
+    override fun linuxUnlockEnroll(pc: String, pcName: String, userName: String, uid: UInt, timeoutMs: ULong, attempt: LinuxUnlockAttempt): ByteArray = guardThrowing(
+        "linuxUnlockEnroll",
+        isExpected = { it is UnlockRefusal },
+        translate = { UnlockRefusal.Declined() },
+    ) {
+        inner.linuxUnlockEnroll(pc, pcName, userName, uid, timeoutMs, attempt)
+    }
 
-    override fun linuxUnlockSign(pc: String, uid: UInt, transcript: ByteArray, attempt: LinuxUnlockAttempt): ByteArray = inner.linuxUnlockSign(pc, uid, transcript, attempt)
+    override fun linuxUnlockSign(pc: String, uid: UInt, transcript: ByteArray, attempt: LinuxUnlockAttempt): ByteArray = guardThrowing(
+        "linuxUnlockSign",
+        isExpected = { it is UnlockRefusal },
+        translate = { UnlockRefusal.Declined() },
+    ) {
+        inner.linuxUnlockSign(pc, uid, transcript, attempt)
+    }
 
     override fun linuxUnlockForget(pc: String, uid: UInt?) = guard("linuxUnlockForget", Unit) { inner.linuxUnlockForget(pc, uid) }
 
-    override fun storageList(path: String): List<StorageEntry> = inner.storageList(path)
+    override fun storageList(path: String): List<StorageEntry> = guardStorage("storageList") {
+        inner.storageList(path)
+    }
 
-    override fun storageOpenRead(path: String): StorageReadFile = inner.storageOpenRead(path)
+    override fun storageOpenRead(path: String): StorageReadFile = guardStorage("storageOpenRead") {
+        inner.storageOpenRead(path)
+    }
 
-    override fun storageWrite(path: String, stagedPath: String, modified: Long?): StorageWriteDone = inner.storageWrite(path, stagedPath, modified)
+    override fun storageWrite(path: String, stagedPath: String, modified: Long?): StorageWriteDone = guardStorage("storageWrite") {
+        inner.storageWrite(path, stagedPath, modified)
+    }
 
-    override fun storageMkdir(path: String) = inner.storageMkdir(path)
+    override fun storageMkdir(path: String) = guardStorage("storageMkdir") {
+        inner.storageMkdir(path)
+    }
 
-    override fun storageRename(from: String, to: String) = inner.storageRename(from, to)
+    override fun storageRename(from: String, to: String) = guardStorage("storageRename") {
+        inner.storageRename(from, to)
+    }
 
-    override fun storageDelete(path: String, confirmed: Boolean) = inner.storageDelete(path, confirmed)
+    override fun storageDelete(path: String, confirmed: Boolean) = guardStorage("storageDelete") {
+        inner.storageDelete(path, confirmed)
+    }
 }

@@ -146,6 +146,7 @@
     <string name="mirror_request_text_sound">Paylaşmak için dokunun. Android ekranınızı paylaşmak için izin ister; bilgisayara yalnızca ses gider.</string>
     <string name="mirror_sharing">Ekranınız %1$s ile paylaşılıyor</string>
     <string name="mirror_sharing_sound">Telefonunuzun sesi %1$s ile paylaşılıyor</string>
+    <string name="mirror_start_failed">Ekran paylaşımı başlatılamadı. Tekrar deneyin.</string>
     <string name="action_stop">Durdur</string>
     <plurals name="app_windows_title">
         <item quantity="one">%1$d uygulama bir bilgisayarda pencerede açık</item>

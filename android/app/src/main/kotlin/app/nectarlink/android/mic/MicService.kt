@@ -111,10 +111,19 @@ class MicService : Service() {
         } else {
             0
         }
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(pcId), type)
+        val core = (application as NectarlinkApplication).core
+        val startedFg = runCatching {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(pcId), type)
+        }.onFailure {
+            Log.w(TAG, "can't enter mic foreground service", it)
+        }.isSuccess
+        if (!startedFg) {
+            core.micStop(pcId)
+            stopSelf(lastStartId)
+            return
+        }
         running = true
         _streaming.value = pcId
-        val core = (application as NectarlinkApplication).core
         val token = Any().also { current = it }
         // One microphone stream at a time: an older one still winding down finishes first.
         val previous = job
@@ -264,7 +273,12 @@ class MicService : Service() {
         fun start(context: Context, pcId: String) {
             if (!hasPermission(context) || _streaming.value != null) return
             val intent = Intent(context, MicService::class.java).setAction(ACTION_START).putExtra(EXTRA_PC, pcId)
-            ContextCompat.startForegroundService(context, intent)
+            runCatching {
+                ContextCompat.startForegroundService(context, intent)
+            }.onFailure {
+                Log.w(TAG, "can't start mic service", it)
+                (context.applicationContext as? NectarlinkApplication)?.core?.micStop(pcId)
+            }
         }
 
         /** The per-device toggle that lets a PC ask for the microphone (docs/protocol/mic.md). */
@@ -273,15 +287,23 @@ class MicService : Service() {
         /** [pcId] stopped listening; another PC's stream carries on. */
         fun stop(context: Context, pcId: String) {
             if (_streaming.value != pcId) return
-            context.startService(Intent(context, MicService::class.java).setAction(ACTION_STOP))
+            runCatching {
+                context.startService(Intent(context, MicService::class.java).setAction(ACTION_STOP))
+            }.onFailure {
+                Log.w(TAG, "can't stop mic service", it)
+            }
         }
 
         /** The phone's user stopped it in the app: the PC is told. */
         fun stopFromUser(context: Context) {
             if (_streaming.value == null) return
-            context.startService(
-                Intent(context, MicService::class.java).setAction(ACTION_STOP).putExtra(EXTRA_FROM_USER, true),
-            )
+            runCatching {
+                context.startService(
+                    Intent(context, MicService::class.java).setAction(ACTION_STOP).putExtra(EXTRA_FROM_USER, true),
+                )
+            }.onFailure {
+                Log.w(TAG, "can't stop mic service", it)
+            }
         }
 
         private fun createChannel(context: Context) {

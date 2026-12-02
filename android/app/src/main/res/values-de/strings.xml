@@ -146,6 +146,7 @@
     <string name="mirror_request_text_sound">Tippe, um ihn zu teilen. Android fragt nach der Bildschirmfreigabe; nur der Ton geht an den PC.</string>
     <string name="mirror_sharing">Bildschirm wird mit %1$s geteilt</string>
     <string name="mirror_sharing_sound">Ton deines Telefons wird mit %1$s geteilt</string>
+    <string name="mirror_start_failed">Die Bildschirmfreigabe konnte nicht gestartet werden. Versuche es erneut.</string>
     <string name="action_stop">Beenden</string>
     <plurals name="app_windows_title">
         <item quantity="one">%1$d App ist in einem Fenster auf einem PC geöffnet</item>

@@ -26,6 +26,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Mirroring, the microphone and the webcam no longer crash the phone app when Android won't
+  start them.** Android 12 and later can refuse to start their service while NectarLink is in
+  the background. The phone now says when mirroring can't start, and the PC hears that the
+  microphone or webcam didn't, instead of the app stopping. Thanks to
+  [@aihehye](https://github.com/aihehye) ([#793](https://github.com/thtbee/nectarlink/pull/793)).
 - **Phone as speaker plays each sound once with FxSound and other mixers.** With **Phone as
   speaker** and **Phone sound on PC** both on, a program that plays every app's sound again,
   like FxSound or Voicemeeter, made the phone get it twice. NectarLink now takes back out what
