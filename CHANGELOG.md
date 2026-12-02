@@ -12,6 +12,12 @@ change things that need a step from you, and its notes say so.
   Command Palette find Chinese app names, contacts and conversations by their pinyin, in full or
   by initials (`weixin` or `wx` finds 微信), with every reading of a character, so `zsyh` finds
   招商银行 ([#857](https://github.com/thtbee/nectarlink/issues/857)).
+- **Mirroring with sound keeps the phone's speaker quiet.** While the phone's screen and sound
+  play on the PC, the phone stays silent if its own speaker would play them. With earbuds, USB
+  audio or a Bluetooth speaker connected it plays as usual, and its volume comes back when the
+  sound is turned off or mirroring ends. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#871](https://github.com/thtbee/nectarlink/pull/871), [#732](https://github.com/thtbee/nectarlink/issues/732)).
 - **Dismiss the media pill from Nectar Island.** Hover the media pill and click **×**, or
   middle-click the pill, to hide that playback session from Nectar Island without pausing it.
   It stays hidden through brief pauses and comes back when a different player starts, the session
