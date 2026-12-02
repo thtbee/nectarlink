@@ -1054,6 +1054,22 @@ async fn wait_online(dev: &mut TestDevice, peer: nectarlink_core::DeviceId) {
     .await
 }
 
+/// [`wait_online`] for a device just started: it dials from the start and
+/// may connect before the test subscribed to its events (`start_in`
+/// subscribes once `Node::start` returns), so a peer it already shows online
+/// counts too. Nothing is missed: later events wait in the receiver.
+async fn wait_online_after_start(dev: &mut TestDevice, peer: nectarlink_core::DeviceId) {
+    let online = dev
+        .node
+        .paired_devices()
+        .unwrap()
+        .iter()
+        .any(|d| d.id == peer && matches!(d.link, LinkState::Online { .. }));
+    if !online {
+        wait_online(dev, peer).await;
+    }
+}
+
 async fn with_timeout<T>(what: &str, fut: impl Future<Output = T>) -> T {
     tokio::time::timeout(WAIT, fut).await.unwrap_or_else(|_| panic!("timed out: {what}"))
 }
@@ -1667,7 +1683,7 @@ async fn reconnects_after_a_restart() {
     assert_eq!(phone.node.device_id(), phone_id, "identity survives the restart");
     assert_eq!(phone.node.paired_devices().unwrap().len(), 1, "pairing survives the restart");
 
-    wait_online(&mut phone, pc_id).await;
+    wait_online_after_start(&mut phone, pc_id).await;
     wait_online(&mut pc, phone_id).await;
     with_timeout("ring after reconnect", pc.node.ring(phone_id, true)).await.expect("ring works again");
 }
@@ -1824,7 +1840,7 @@ async fn a_phone_stopped_and_started_again_in_the_same_process_reconnects() {
         assert_eq!(phone.node.device_id(), phone_id, "round {round}: same identity");
         assert_eq!(phone.node.usb_port(), Some(usb_port), "round {round}: the USB port was let go");
 
-        wait_online(&mut phone, pc_id).await;
+        wait_online_after_start(&mut phone, pc_id).await;
         wait_online(&mut pc, phone_id).await;
         with_timeout("ring after starting again", pc.node.ring(phone_id, round % 2 == 0))
             .await
@@ -2258,7 +2274,7 @@ async fn apps_hidden_on_the_pc_keep_their_notifications_on_the_phone() {
     drop(old_node);
     let mut phone = start_in(dir, "Pixel", DeviceKind::Phone).await;
     grant_notification_access(&phone).await;
-    wait_online(&mut phone, pc.node.device_id()).await;
+    wait_online_after_start(&mut phone, pc.node.device_id()).await;
     phone
         .node
         .notifications_reset(vec![
@@ -9737,7 +9753,7 @@ async fn usb_upgrade_reconnect_and_realtime_pcm_do_not_starve_control_rpcs() {
     let TestDevice { node: old_phone, dir, .. } = phone;
     drop(old_phone);
     let mut phone = start_in(dir, "Pixel", DeviceKind::Phone).await;
-    wait_online(&mut phone, pc_id).await;
+    wait_online_after_start(&mut phone, pc_id).await;
     wait_online(&mut pc, phone_id).await;
     with_timeout("ring after restart", pc.node.ring(phone_id, false))
         .await
