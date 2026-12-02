@@ -99,7 +99,7 @@
     <string name="elevated_title">Elevated</string>
     <string name="elevated_not_set_up">Obsługa dotyku w czasie rzeczywistym i wszystkich klawiszy oraz wyciszanie, wstrzymywanie i klawiatura numerów podczas rozmów — z komputera.</string>
     <string name="elevated_turn_on_wireless">Włączaj debugowanie bezprzewodowe samodzielnie</string>
-    <string name="elevated_turn_on_wireless_hint">Elevated go potrzebuje, więc włącza je ponownie, gdy jest wyłączone, w każdej sieci Wi-Fi. Wyłącz to, aby włączać je samemu w opcjach programisty.</string>
+    <string name="elevated_turn_on_wireless_hint">Elevated go potrzebuje, więc włącza je ponownie, gdy jest wyłączone, ale tylko w sieciach, w których już działało. Wyłącz to, aby włączać je samemu w opcjach programisty.</string>
     <string name="elevated_waiting">Oczekiwanie na debugowanie bezprzewodowe. Włącz je w opcjach programisty.</string>
     <string name="elevated_starting">Uruchamianie…</string>
     <string name="elevated_running">Włączone: mysz i klawiatura komputera działają jak prawdziwy ekran dotykowy i klawiatura.</string>

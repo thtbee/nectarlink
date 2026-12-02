@@ -96,7 +96,7 @@
 <string name="elevated_title">Elevated</string>
 <string name="elevated_not_set_up">Chạm theo thời gian thực, mọi phím, và tắt tiếng, giữ và bàn phím số khi gọi từ PC của bạn.</string>
     <string name="elevated_turn_on_wireless">Tự bật Gỡ lỗi không dây</string>
-    <string name="elevated_turn_on_wireless_hint">Elevated cần tính năng này nên sẽ bật lại khi thấy nó tắt, trên mọi mạng Wi-Fi. Tắt mục này để tự bật trong Tùy chọn nhà phát triển.</string>
+    <string name="elevated_turn_on_wireless_hint">Elevated cần tính năng này nên sẽ bật lại khi thấy nó tắt, nhưng chỉ trên các mạng mà nó từng hoạt động. Tắt mục này để tự bật trong Tùy chọn nhà phát triển.</string>
 <string name="elevated_waiting">Đang chờ Gỡ lỗi không dây. Hãy bật nó trong Tùy chọn nhà phát triển.</string>
 <string name="elevated_starting">Đang khởi động…</string>
 <string name="elevated_running">Bật: chuột và bàn phím của PC hoạt động như màn hình cảm ứng và bàn phím thật.</string>

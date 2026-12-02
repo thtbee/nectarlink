@@ -64,6 +64,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **No more "Allow wireless debugging on this network?" over and over.** On a Wi-Fi network
+  Android hadn't been told to always allow, Elevated kept turning Wireless debugging back on, so
+  the prompt came back a few seconds after each Cancel, even with Developer options off. Elevated
+  now only turns it on for networks where it has worked before, and takes Cancel or switching it
+  off as a no for that network. It never turns it on while Developer options are off, and it
+  starts with the connection service rather than whenever Android wakes the app
+  ([#922](https://github.com/thtbee/nectarlink/discussions/922)).
 - **Phone apps in name order for Chinese too.** Apps with Chinese names are sorted by their
   pinyin among the others, the way the phone's launcher lists them, instead of after all the
   Latin names in no clear order ([#857](https://github.com/thtbee/nectarlink/issues/857)).

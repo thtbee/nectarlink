@@ -99,7 +99,7 @@
     <string name="elevated_title">Elevated</string>
     <string name="elevated_not_set_up">Echtzeit-Toucheingabe, alle Tasten sowie Stummschalten, Halten und Ziffernblock bei Anrufen direkt vom PC.</string>
     <string name="elevated_turn_on_wireless">Kabelloses Debugging selbst aktivieren</string>
-    <string name="elevated_turn_on_wireless_hint">Elevated braucht es und schaltet es wieder ein, wenn es aus ist, in jedem WLAN. Schalte das hier aus, um es selbst in den Entwickleroptionen einzuschalten.</string>
+    <string name="elevated_turn_on_wireless_hint">Elevated braucht es und schaltet es wieder ein, wenn es aus ist, aber nur in Netzwerken, in denen es schon funktioniert hat. Schalte das hier aus, um es selbst in den Entwickleroptionen einzuschalten.</string>
     <string name="elevated_waiting">Warte auf Kabelloses Debugging. Aktiviere es in den Entwickleroptionen.</string>
     <string name="elevated_starting">Wird gestartet…</string>
     <string name="elevated_running">Ein: Maus und Tastatur deines PCs funktionieren wie ein echter Touchscreen und eine echte Tastatur.</string>

@@ -99,7 +99,7 @@
     <string name="elevated_title">Elevated</string>
     <string name="elevated_not_set_up">Real-time touch, every key, and mute, hold and keypad on calls from your PC.</string>
     <string name="elevated_turn_on_wireless">Turn on Wireless debugging by itself</string>
-    <string name="elevated_turn_on_wireless_hint">Elevated needs it, so it turns it back on when it finds it off, on any Wi-Fi. Turn this off to switch it on yourself in Developer options.</string>
+    <string name="elevated_turn_on_wireless_hint">Elevated needs it, so it turns it back on when it finds it off, but only on networks where it has worked before. Turn this off to switch it on yourself in Developer options.</string>
     <string name="elevated_waiting">Waiting for Wireless debugging. Turn it on in Developer options.</string>
     <string name="elevated_starting">Starting…</string>
     <string name="elevated_running">On: your PC\'s mouse and keyboard work like a real touchscreen and keyboard.</string>
