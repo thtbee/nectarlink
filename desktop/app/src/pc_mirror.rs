@@ -44,15 +44,15 @@ mod imp {
             MF_MT_SUBTYPE, MF_SA_D3D11_AWARE, MF_TRANSFORM_ASYNC, MF_TRANSFORM_ASYNC_UNLOCK,
             MF2DBuffer_LockFlags_Write, MFCreate2DMediaBuffer, MFCreateAlignedMemoryBuffer,
             MFCreateAttributes, MFCreateDXGIDeviceManager, MFCreateDXGISurfaceBuffer, MFCreateMediaType,
-            MFCreateMemoryBuffer, MFCreateSample, MFMediaType_Video, MFSampleExtension_CleanPoint,
-            MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_ADAPTER_LUID, MFT_ENUM_FLAG_ASYNCMFT,
-            MFT_ENUM_FLAG_HARDWARE, MFT_ENUM_FLAG_LOCALMFT, MFT_ENUM_FLAG_SORTANDFILTER,
-            MFT_ENUM_FLAG_SYNCMFT, MFT_MESSAGE_COMMAND_FLUSH, MFT_MESSAGE_NOTIFY_BEGIN_STREAMING,
-            MFT_MESSAGE_NOTIFY_END_STREAMING, MFT_MESSAGE_NOTIFY_START_OF_STREAM,
-            MFT_MESSAGE_SET_D3D_MANAGER, MFT_OUTPUT_DATA_BUFFER, MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES,
-            MFT_OUTPUT_STREAM_PROVIDES_SAMPLES, MFT_REGISTER_TYPE_INFO, MFTEnum2, MFVideoFormat_H264,
-            MFVideoFormat_HEVC, MFVideoFormat_NV12, MFVideoInterlace_Progressive,
-            eAVEncCommonRateControlMode_LowDelayVBR,
+            MFCreateMemoryBuffer, MFCreateSample, MFCreateTrackedSample, MFMediaType_Video,
+            MFSampleExtension_CleanPoint, MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_ADAPTER_LUID,
+            MFT_ENUM_FLAG_ASYNCMFT, MFT_ENUM_FLAG_HARDWARE, MFT_ENUM_FLAG_LOCALMFT,
+            MFT_ENUM_FLAG_SORTANDFILTER, MFT_ENUM_FLAG_SYNCMFT, MFT_MESSAGE_COMMAND_FLUSH,
+            MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, MFT_MESSAGE_NOTIFY_END_STREAMING,
+            MFT_MESSAGE_NOTIFY_START_OF_STREAM, MFT_MESSAGE_SET_D3D_MANAGER, MFT_OUTPUT_DATA_BUFFER,
+            MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES, MFT_OUTPUT_STREAM_PROVIDES_SAMPLES,
+            MFT_REGISTER_TYPE_INFO, MFTEnum2, MFVideoFormat_H264, MFVideoFormat_HEVC, MFVideoFormat_NV12,
+            MFVideoInterlace_Progressive, eAVEncCommonRateControlMode_LowDelayVBR,
         },
         System::{Com::CoTaskMemFree, Variant::VARIANT},
         UI::WindowsAndMessaging::{
@@ -67,7 +67,7 @@ mod imp {
     use crate::win::{
         encoder_pump::{Event, Pump, Stage, output_wait},
         h264::{ensure_mf_started, video_adapters},
-        screen_capture::{DxgiScreenCapture, GpuFrameConverter, cursor_hotspot},
+        screen_capture::{DxgiScreenCapture, GpuFrameConverter, PooledFrame, cursor_hotspot},
     };
     use crate::{core_host, win};
 
@@ -943,20 +943,39 @@ mod imp {
             }
         }
 
-        /// Feeds one GPU NV12 `ID3D11Texture2D` surface without CPU readback and
-        /// drains encoded Annex-B H.264 or H.265 access units `(is_keyframe, bytes)`.
+        /// Feeds one GPU NV12 frame without CPU readback and drains encoded
+        /// Annex-B H.264 or H.265 access units `(is_keyframe, bytes)`. The
+        /// frame's texture is used again only once the encoder lets go of it.
         pub(crate) fn encode_surface(
             &mut self,
-            tex: &ID3D11Texture2D,
+            mut frame: PooledFrame,
             hns: i64,
             dur_hns: i64,
             stop: &AtomicBool,
         ) -> windows::core::Result<Vec<(bool, Vec<u8>)>> {
-            // SAFETY: wraps `tex` in a DXGI surface buffer and submits it to the MFT.
+            // SAFETY: wraps the frame's texture in a DXGI surface buffer and submits it to the MFT.
             unsafe {
-                let sample = make_dxgi_sample(tex, hns, dur_hns)?;
+                let sample = make_dxgi_sample(&mut frame, hns, dur_hns)?;
                 self.encode_sample(&sample, dur_hns, stop)
             }
+        }
+
+        /// Collects what the encoder has ready without feeding it a frame:
+        /// for a tick with no texture free for one.
+        pub(crate) fn collect(&mut self, stop: &AtomicBool) -> windows::core::Result<Vec<(bool, Vec<u8>)>> {
+            if stop.load(Ordering::Relaxed) {
+                return Err(MF_E_OPERATION_CANCELLED.into());
+            }
+            let mut out = Vec::new();
+            if self.async_events.is_some() {
+                self.poll_events(Duration::ZERO)?;
+                // SAFETY: one ProcessOutput per HaveOutput event.
+                unsafe { self.serve_outputs(&mut out)? };
+                if let Err(stage) = self.pump.check(Instant::now()) {
+                    return Err(self.fail(stage, ERROR_TIMEOUT.to_hresult().into()));
+                }
+            }
+            Ok(out)
         }
 
         /// Logs the encoder's first output: it works.
@@ -1436,23 +1455,58 @@ mod imp {
 
     #[cfg(windows)]
     unsafe fn make_dxgi_sample(
-        tex: &ID3D11Texture2D,
+        frame: &mut PooledFrame,
         hns: i64,
         dur_hns: i64,
     ) -> windows::core::Result<IMFSample> {
-        // SAFETY: wraps `tex` in a DXGI surface buffer and attaches sample timing.
+        // SAFETY: wraps the texture in a DXGI surface buffer and attaches sample timing.
         unsafe {
-            let buf: IMFMediaBuffer = MFCreateDXGISurfaceBuffer(&ID3D11Texture2D::IID, tex, 0, false)?;
+            let buf: IMFMediaBuffer =
+                MFCreateDXGISurfaceBuffer(&ID3D11Texture2D::IID, frame.texture(), 0, false)?;
             if let Ok(two_d) = buf.cast::<IMF2DBuffer>()
                 && let Ok(len) = two_d.GetContiguousLength()
             {
                 let _ = buf.SetCurrentLength(len);
             }
-            let sample: IMFSample = MFCreateSample()?;
+            // A tracked sample says when the encoder has let go of it, and the
+            // texture is free again then. Without one, it's free once this
+            // call is done, as before.
+            let tracked = MFCreateTrackedSample().ok();
+            let sample: IMFSample = match tracked.as_ref() {
+                Some(tracked) => tracked.cast()?,
+                None => MFCreateSample()?,
+            };
             sample.AddBuffer(&buf)?;
             sample.SetSampleTime(hns)?;
             sample.SetSampleDuration(dur_hns.max(1))?;
+            if let Some(tracked) = tracked
+                && let Some(busy) = frame.hand_off()
+            {
+                let released: IMFAsyncCallback = FrameReleased { busy: Arc::clone(&busy) }.into();
+                if tracked.SetAllocator(&released, None).is_err() {
+                    busy.store(false, Ordering::Release);
+                }
+            }
             Ok(sample)
+        }
+    }
+
+    /// Frees a pooled frame's texture once the encoder has let go of its sample.
+    #[cfg(windows)]
+    #[windows::core::implement(IMFAsyncCallback)]
+    struct FrameReleased {
+        busy: Arc<AtomicBool>,
+    }
+
+    #[cfg(windows)]
+    impl IMFAsyncCallback_Impl for FrameReleased_Impl {
+        fn GetParameters(&self, _: *mut u32, _: *mut u32) -> windows::core::Result<()> {
+            Err(E_NOTIMPL.into())
+        }
+
+        fn Invoke(&self, _: windows::core::Ref<IMFAsyncResult>) -> windows::core::Result<()> {
+            self.busy.store(false, Ordering::Release);
+            Ok(())
         }
     }
 
@@ -2057,14 +2111,16 @@ mod imp {
         }
     }
 
+    /// `src_tex` scaled and converted to NV12 in a texture the encoder
+    /// doesn't hold; None while it holds them all.
     #[cfg(windows)]
-    fn convert_to_gpu_nv12<'a>(
-        gpu_nv12: &'a mut Option<GpuFrameConverter>,
+    fn convert_to_gpu_nv12(
+        gpu_nv12: &mut Option<GpuFrameConverter>,
         device: &ID3D11Device,
         src_tex: &ID3D11Texture2D,
         dst_w: u32,
         dst_h: u32,
-    ) -> windows::core::Result<&'a ID3D11Texture2D> {
+    ) -> windows::core::Result<Option<PooledFrame>> {
         let mut desc = D3D11_TEXTURE2D_DESC::default();
         // SAFETY: valid D3D11 texture interface.
         unsafe { src_tex.GetDesc(&mut desc) };
@@ -2073,7 +2129,23 @@ mod imp {
         if !gpu_nv12.as_ref().is_some_and(|conv| conv.matches(device, src_size, dst_size)) {
             *gpu_nv12 = Some(GpuFrameConverter::nv12(device, src_size, dst_size)?);
         }
-        gpu_nv12.as_mut().ok_or_else(|| windows::core::Error::from(E_FAIL))?.convert(src_tex, None)
+        gpu_nv12.as_mut().ok_or_else(|| windows::core::Error::from(E_FAIL))?.convert_pooled(src_tex, None)
+    }
+
+    /// Encodes a GPU frame, or with every texture held by the encoder,
+    /// collects what it has ready so it lets go of some.
+    #[cfg(windows)]
+    fn encode_gpu_frame(
+        enc: &mut ScreenEncoder,
+        frame: Option<PooledFrame>,
+        hns: i64,
+        dur_hns: i64,
+        stop: &AtomicBool,
+    ) -> windows::core::Result<Vec<(bool, Vec<u8>)>> {
+        match frame {
+            Some(frame) => enc.encode_surface(frame, hns, dur_hns, stop),
+            None => enc.collect(stop),
+        }
     }
 
     #[cfg(any(windows, target_os = "linux"))]
@@ -3359,13 +3431,13 @@ mod imp {
                     if let Some(capture) = window_capture.as_mut() {
                         if let Some((dev, src_tex)) = capture.latest_texture(place.in_window) {
                             match convert_to_gpu_nv12(&mut gpu_nv12, dev, src_tex, dst_w, dst_h) {
-                                Ok(nv12_tex) => {
+                                Ok(frame) => {
                                     let time_us = started.elapsed().as_micros() as u64;
                                     let hns = (time_us * 10) as i64;
                                     if let Some(enc) = encoder.as_mut() {
                                         encoded = Some((
                                             time_us,
-                                            enc.encode_surface(nv12_tex, hns, dur_hns, &stop),
+                                            encode_gpu_frame(enc, frame, hns, dur_hns, &stop),
                                         ));
                                     }
                                 }
@@ -3386,13 +3458,13 @@ mod imp {
                         Ok(Some(src_tex)) => {
                             dxgi_wait_started = None;
                             match convert_to_gpu_nv12(&mut gpu_nv12, &dev, src_tex, dst_w, dst_h) {
-                                Ok(nv12_tex) => {
+                                Ok(frame) => {
                                     let time_us = started.elapsed().as_micros() as u64;
                                     let hns = (time_us * 10) as i64;
                                     if let Some(enc) = encoder.as_mut() {
                                         encoded = Some((
                                             time_us,
-                                            enc.encode_surface(nv12_tex, hns, dur_hns, &stop),
+                                            encode_gpu_frame(enc, frame, hns, dur_hns, &stop),
                                         ));
                                     }
                                 }
@@ -4197,23 +4269,31 @@ mod imp {
             bgra_to_nv12(&vec![128u8; (w as usize) * (h as usize) * 4], w as usize, h as usize, &mut nv12);
             let stop = AtomicBool::new(false);
 
-            let keyframes_after = |enc: &mut ScreenEncoder, start: i64, count: i64| {
-                (start..start + count)
-                    .flat_map(|i| enc.encode(&nv12, i * 333_333, 333_333, &stop).expect("encode frame"))
-                    .filter(|(keyframe, data)| *keyframe && has_h264_idr(data))
-                    .count()
+            let mut next = 0i64;
+            let mut encode_next = |enc: &mut ScreenEncoder| {
+                next += 1;
+                enc.encode(&nv12, next * 333_333, 333_333, &stop).expect("encode frame")
             };
-            // The first frame is a keyframe; the next few (well inside the 2 s GOP) are not.
-            assert_eq!(keyframes_after(&mut enc, 0, 1), 1, "the stream starts with a keyframe");
-            assert_eq!(keyframes_after(&mut enc, 1, 5), 0, "no keyframes mid-GOP unprompted");
+            let keyframes = |packets: Vec<(bool, Vec<u8>)>| {
+                packets.iter().filter(|(keyframe, data)| *keyframe && has_h264_idr(data)).count()
+            };
+            // The first frame out is a keyframe. A hardware encoder may send it
+            // a frame or two later.
+            let first = (0..10).map(|_| encode_next(&mut enc)).find(|packets| !packets.is_empty());
+            assert_eq!(first.map(keyframes), Some(1), "the stream starts with a keyframe");
+            // The next few (well inside the 2 s GOP) are not.
+            let unprompted: usize = (0..5).map(|_| keyframes(encode_next(&mut enc))).sum();
+            assert_eq!(unprompted, 0, "no keyframes mid-GOP unprompted");
             assert!(enc.request_keyframe(), "the H.264 encoder takes keyframe requests");
-            assert_eq!(keyframes_after(&mut enc, 6, 2), 1, "a requested keyframe arrives promptly");
+            let requested: usize = (0..4).map(|_| keyframes(encode_next(&mut enc))).sum();
+            assert_eq!(requested, 1, "a requested keyframe arrives promptly");
             assert!(enc.set_bitrate(1_000_000), "the bitrate changes in place");
         }
 
+        /// A D3D11 device on the first hardware adapter, its LUID, and a BGRA
+        /// texture of `size` filled with one colour. None without a GPU.
         #[cfg(windows)]
-        #[test]
-        fn gpu_bgra_to_nv12_and_surface_encoder_round_trip_when_available() {
+        fn gpu_source(size: (u32, u32)) -> Option<(ID3D11Device, u64, ID3D11Texture2D)> {
             use windows::Win32::Graphics::{
                 Direct3D::D3D_DRIVER_TYPE_UNKNOWN,
                 Direct3D11::{
@@ -4224,16 +4304,10 @@ mod imp {
                 Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC},
             };
 
-            let Ok(adapters) = video_adapters() else {
-                return;
-            };
-            let Some(adapter) = adapters.into_iter().next() else {
-                eprintln!("No hardware DXGI adapter available");
-                return;
-            };
+            let adapter = video_adapters().ok()?.into_iter().next()?;
             let mut device = None;
             // SAFETY: creates a hardware D3D11 device on the first non-software adapter.
-            let created = unsafe {
+            unsafe {
                 D3D11CreateDevice(
                     &adapter.adapter,
                     D3D_DRIVER_TYPE_UNKNOWN,
@@ -4245,31 +4319,19 @@ mod imp {
                     None,
                     None,
                 )
-            };
-            if created.is_err() {
-                return;
+                .ok()?;
             }
-            let Some(device) = device else {
-                return;
-            };
+            let device: ID3D11Device = device?;
             if let Ok(mt) = device.cast::<ID3D11Multithread>() {
                 // SAFETY: valid D3D11 multithread interface.
                 unsafe {
                     let _ = mt.SetMultithreadProtected(true);
                 }
             }
-            let (src_w, src_h) = (640u32, 360u32);
-            let (dst_w, dst_h) = target_dimensions(src_w, src_h, 1280);
-            let Ok(mut converter) = GpuFrameConverter::nv12(&device, (src_w, src_h), (dst_w, dst_h)) else {
-                eprintln!("ID3D11VideoProcessor BGRA->NV12 unavailable");
-                return;
-            };
-            let mut bgra = vec![0u8; (src_w as usize) * (src_h as usize) * 4];
+            let (w, h) = size;
+            let mut bgra = vec![0u8; (w as usize) * (h as usize) * 4];
             for px in bgra.as_chunks_mut::<4>().0.iter_mut() {
-                px[0] = 200;
-                px[1] = 100;
-                px[2] = 50;
-                px[3] = 255;
+                *px = [200, 100, 50, 255];
             }
             let mut src_tex: Option<ID3D11Texture2D> = None;
             // SAFETY: creates a BGRA8 texture initialized from `bgra`.
@@ -4277,8 +4339,8 @@ mod imp {
                 device
                     .CreateTexture2D(
                         &D3D11_TEXTURE2D_DESC {
-                            Width: src_w,
-                            Height: src_h,
+                            Width: w,
+                            Height: h,
                             MipLevels: 1,
                             ArraySize: 1,
                             Format: DXGI_FORMAT_B8G8R8A8_UNORM,
@@ -4292,32 +4354,143 @@ mod imp {
                         },
                         Some(&D3D11_SUBRESOURCE_DATA {
                             pSysMem: bgra.as_ptr().cast(),
-                            SysMemPitch: src_w * 4,
+                            SysMemPitch: w * 4,
                             SysMemSlicePitch: bgra.len() as u32,
                         }),
                         Some(&mut src_tex),
                     )
-                    .unwrap();
+                    .ok()?;
             }
-            let src_tex = src_tex.unwrap();
-            let nv12_tex = converter.convert(&src_tex, None).unwrap();
-            let mut enc =
-                match ScreenEncoder::new_gpu("h264", dst_w, dst_h, 30, 2_000_000, &device, adapter.luid) {
-                    Ok(enc) => enc,
-                    Err(error) => {
-                        eprintln!("D3D11-aware H.264 encoder unavailable: {error}");
-                        return;
-                    }
-                };
+            Some((device, adapter.luid, src_tex?))
+        }
+
+        #[cfg(windows)]
+        #[test]
+        fn gpu_bgra_to_nv12_and_surface_encoder_round_trip_when_available() {
+            let (src_w, src_h) = (640u32, 360u32);
+            let Some((device, luid, src_tex)) = gpu_source((src_w, src_h)) else {
+                eprintln!("No hardware D3D11 device available");
+                return;
+            };
+            let (dst_w, dst_h) = target_dimensions(src_w, src_h, 1280);
+            let Ok(mut converter) = GpuFrameConverter::nv12(&device, (src_w, src_h), (dst_w, dst_h)) else {
+                eprintln!("ID3D11VideoProcessor BGRA->NV12 unavailable");
+                return;
+            };
+            let mut enc = match ScreenEncoder::new_gpu("h264", dst_w, dst_h, 30, 2_000_000, &device, luid) {
+                Ok(enc) => enc,
+                Err(error) => {
+                    eprintln!("D3D11-aware H.264 encoder unavailable: {error}");
+                    return;
+                }
+            };
             let stop = AtomicBool::new(false);
-            let mut packets = 0usize;
+            let mut packets = Vec::new();
             for i in 0..8 {
-                packets += enc
-                    .encode_surface(nv12_tex, i * 333_333, 333_333, &stop)
-                    .expect("encode GPU surface")
-                    .len();
+                let frame = converter.convert_pooled(&src_tex, None).unwrap();
+                packets.extend(
+                    encode_gpu_frame(&mut enc, frame, i * 333_333, 333_333, &stop)
+                        .expect("encode GPU surface"),
+                );
             }
-            assert!(packets > 0, "D3D11-aware encoder must emit H.264 access units");
+            assert!(!packets.is_empty(), "D3D11-aware encoder must emit H.264 access units");
+            assert!(packets[0].0 && has_h264_sps(&packets[0].1), "it starts with a keyframe and its SPS");
+            assert!(converter.pooled_frames() <= 3, "an encoder that answers each frame needs few textures");
+        }
+
+        /// An encoder that keeps reading frames while it takes the next ones:
+        /// a frame never goes into a texture it holds, the pool grows to 8,
+        /// and then frames are skipped rather than drawn over held ones.
+        #[cfg(windows)]
+        #[test]
+        fn gpu_frames_held_by_the_encoder_are_not_drawn_over() {
+            use crate::win::fake_encoder_mft::{FakeConfig, FakeEncoder};
+            use crate::win::screen_capture::MAX_POOLED_FRAMES;
+
+            let (w, h) = (320u32, 240u32);
+            let Some((device, _, src_tex)) = gpu_source((w, h)) else {
+                eprintln!("No hardware D3D11 device available");
+                return;
+            };
+            let Ok(mut converter) = GpuFrameConverter::nv12(&device, (w, h), (w, h)) else {
+                eprintln!("ID3D11VideoProcessor BGRA->NV12 unavailable");
+                return;
+            };
+            ensure_mf_started().unwrap();
+            let stop = AtomicBool::new(false);
+
+            // Holds the last 3: the pool grows past them and stays there.
+            let (transform, log) = FakeEncoder::create(FakeConfig { hold: 3, ..FakeConfig::default() });
+            let mut enc =
+                ScreenEncoder::from_transform("h264", transform, w, h, 30, 2_000_000, None).unwrap();
+            let mut held: std::collections::VecDeque<usize> = Default::default();
+            for i in 0..20 {
+                let frame = converter.convert_pooled(&src_tex, None).unwrap().expect("a free texture");
+                let raw = frame.texture().as_raw() as usize;
+                assert!(!held.contains(&raw), "frame {i} went into a texture the encoder holds");
+                assert!(
+                    !encode_gpu_frame(&mut enc, Some(frame), i * 333_333, 333_333, &stop).unwrap().is_empty()
+                );
+                held.push_back(raw);
+                if held.len() > 3 {
+                    held.pop_front();
+                }
+            }
+            assert_eq!(log.lock().unwrap().held, 3);
+            let grown = converter.pooled_frames();
+            assert!((4..=5).contains(&grown), "{grown} textures for 3 held");
+            drop(enc);
+
+            // Holds more than there may be: frames are skipped, none drawn over.
+            let (transform, _log) =
+                FakeEncoder::create(FakeConfig { hold: MAX_POOLED_FRAMES + 4, ..FakeConfig::default() });
+            let mut enc =
+                ScreenEncoder::from_transform("h264", transform, w, h, 30, 2_000_000, None).unwrap();
+            let mut skipped = 0;
+            for i in 0..12 {
+                let frame = converter.convert_pooled(&src_tex, None).unwrap();
+                skipped += usize::from(frame.is_none());
+                encode_gpu_frame(&mut enc, frame, i * 333_333, 333_333, &stop).unwrap();
+            }
+            assert_eq!(converter.pooled_frames(), MAX_POOLED_FRAMES);
+            assert_eq!(skipped, 12 - MAX_POOLED_FRAMES);
+            // Once the encoder lets go, they're free again (the release is
+            // reported on a Media Foundation thread).
+            drop(enc);
+            let deadline = Instant::now() + Duration::from_secs(2);
+            let mut freed = converter.convert_pooled(&src_tex, None).unwrap();
+            while freed.is_none() && Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(1));
+                freed = converter.convert_pooled(&src_tex, None).unwrap();
+            }
+            assert!(freed.is_some());
+        }
+
+        /// The encoder letting go of a tracked sample frees its texture.
+        #[cfg(windows)]
+        #[test]
+        fn a_tracked_sample_frees_its_frame_when_released() {
+            ensure_mf_started().unwrap();
+            let busy = Arc::new(AtomicBool::new(true));
+            // SAFETY: plain Media Foundation sample calls.
+            unsafe {
+                let tracked = MFCreateTrackedSample().unwrap();
+                let sample: IMFSample = tracked.cast().unwrap();
+                sample.AddBuffer(&MFCreateMemoryBuffer(16).unwrap()).unwrap();
+                let released: IMFAsyncCallback = FrameReleased { busy: Arc::clone(&busy) }.into();
+                tracked.SetAllocator(&released, None).unwrap();
+                let held_by_encoder = sample.clone();
+                drop(sample);
+                drop(tracked);
+                std::thread::sleep(Duration::from_millis(20));
+                assert!(busy.load(Ordering::Acquire), "still held");
+                drop(held_by_encoder);
+            }
+            let deadline = Instant::now() + Duration::from_secs(2);
+            while busy.load(Ordering::Acquire) && Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            assert!(!busy.load(Ordering::Acquire), "free once nothing holds it");
         }
     }
 }

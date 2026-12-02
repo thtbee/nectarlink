@@ -2,7 +2,14 @@
 //! GPU screen capture via DXGI Desktop Duplication and single-pass BGRA-to-NV12
 //! scaling and color conversion via `ID3D11VideoProcessor`.
 
-use std::{cell::Cell, mem::ManuallyDrop};
+use std::{
+    cell::Cell,
+    mem::ManuallyDrop,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use windows::{
     Win32::{
@@ -314,7 +321,7 @@ impl DxgiScreenCapture {
                 *serial = Some(self.frame_serial);
             }
             let (width, height) = converter.dst_size;
-            (&converter.output_texture, (width, height, DXGI_FORMAT_B8G8R8A8_UNORM))
+            (converter.output(), (width, height, DXGI_FORMAT_B8G8R8A8_UNORM))
         };
 
         if !should_draw_pointer(self.dxgi_pointer_visible) {
@@ -502,8 +509,97 @@ pub fn cursor_hotspot(cursor: HCURSOR) -> (i32, i32) {
     hotspot
 }
 
-/// Rotates, crops, scales or converts a BGRA8 GPU texture into a persistent GPU
-/// `ID3D11Texture2D` in a single `ID3D11VideoProcessor` pass.
+/// The most frames an encoder may hold at once before frames are skipped.
+pub const MAX_POOLED_FRAMES: usize = 8;
+
+/// Output frames that an encoder may still read after it took them, so a
+/// new frame never goes into one it holds: a slot is busy from when it's
+/// handed out until whoever holds it says it's done.
+pub struct FramePool<T> {
+    slots: Vec<(T, Arc<AtomicBool>)>,
+    max: usize,
+    next: usize,
+}
+
+impl<T> FramePool<T> {
+    pub fn new(max: usize) -> Self {
+        Self { slots: Vec::new(), max: max.max(1), next: 0 }
+    }
+
+    #[cfg(test)]
+    pub fn len(&self) -> usize {
+        self.slots.len()
+    }
+
+    /// Adds a slot without handing it out.
+    pub fn push(&mut self, item: T) {
+        self.slots.push((item, Arc::new(AtomicBool::new(false))));
+    }
+
+    pub fn get(&self, index: usize) -> Option<&T> {
+        self.slots.get(index).map(|(item, _)| item)
+    }
+
+    /// Hands out a free slot, taking turns, or a new one from `make` while
+    /// all are busy and there's room. None while all `max` are busy.
+    pub fn acquire<E>(
+        &mut self,
+        make: impl FnOnce() -> Result<T, E>,
+    ) -> Result<Option<(usize, Arc<AtomicBool>)>, E> {
+        let count = self.slots.len();
+        let free = (0..count)
+            .map(|offset| (self.next + offset) % count)
+            .find(|&index| !self.slots[index].1.load(Ordering::Acquire));
+        let index = match free {
+            Some(index) => index,
+            None if count < self.max => {
+                self.push(make()?);
+                count
+            }
+            None => return Ok(None),
+        };
+        let busy = Arc::clone(&self.slots[index].1);
+        busy.store(true, Ordering::Release);
+        self.next = (index + 1) % self.slots.len();
+        Ok(Some((index, busy)))
+    }
+}
+
+/// A frame from [`GpuFrameConverter::convert_pooled`]. Its texture isn't
+/// used again until it's released: when this drops, or, once handed off,
+/// when whoever took it says so.
+pub struct PooledFrame {
+    texture: ID3D11Texture2D,
+    busy: Option<Arc<AtomicBool>>,
+}
+
+impl PooledFrame {
+    pub fn texture(&self) -> &ID3D11Texture2D {
+        &self.texture
+    }
+
+    /// Takes over releasing the texture: store false in the flag returned
+    /// once nothing reads it any more.
+    pub fn hand_off(&mut self) -> Option<Arc<AtomicBool>> {
+        self.busy.take()
+    }
+}
+
+impl Drop for PooledFrame {
+    fn drop(&mut self) {
+        if let Some(busy) = self.busy.take() {
+            busy.store(false, Ordering::Release);
+        }
+    }
+}
+
+struct OutputSlot {
+    texture: ID3D11Texture2D,
+    view: ID3D11VideoProcessorOutputView,
+}
+
+/// Rotates, crops, scales or converts a BGRA8 GPU texture into GPU
+/// `ID3D11Texture2D`s in a single `ID3D11VideoProcessor` pass.
 pub struct GpuFrameConverter {
     device: ID3D11Device,
     video: ID3D11VideoDevice,
@@ -512,8 +608,10 @@ pub struct GpuFrameConverter {
     processor: ID3D11VideoProcessor,
     src_size: (u32, u32),
     dst_size: (u32, u32),
-    output_texture: ID3D11Texture2D,
-    output_view: ID3D11VideoProcessorOutputView,
+    /// The first is what [`Self::convert`] writes; [`Self::convert_pooled`]
+    /// takes turns between them all.
+    outputs: FramePool<OutputSlot>,
+    output_desc: D3D11_TEXTURE2D_DESC,
     /// Views of the last two textures converted: a screen's frame and its
     /// copy with the pointer take turns as the pointer comes and goes.
     cached_inputs: [Option<(ID3D11Texture2D, ID3D11VideoProcessorInputView)>; 2],
@@ -531,7 +629,7 @@ impl std::fmt::Debug for GpuFrameConverter {
 }
 
 impl GpuFrameConverter {
-    /// Creates a video processor and persistent NV12 render-target texture on `device`.
+    /// Creates a video processor and NV12 render-target textures on `device`.
     pub fn nv12(
         device: &ID3D11Device,
         src_size: (u32, u32),
@@ -587,38 +685,31 @@ impl GpuFrameConverter {
                 context.VideoProcessorSetStreamRotation(&processor, 0, true, rotation);
             }
 
-            let mut output_texture = None;
-            device.CreateTexture2D(
-                &D3D11_TEXTURE2D_DESC {
-                    Width: dw,
-                    Height: dh,
-                    MipLevels: 1,
-                    ArraySize: 1,
-                    Format: format,
-                    SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
-                    Usage: D3D11_USAGE_DEFAULT,
-                    BindFlags: D3D11_BIND_RENDER_TARGET.0 as u32,
-                    CPUAccessFlags: 0,
-                    MiscFlags: 0,
-                },
-                None,
-                Some(&mut output_texture),
-            )?;
-            let output_texture = output_texture.ok_or_else(|| windows::core::Error::from(E_FAIL))?;
-
-            let mut output_view = None;
-            video.CreateVideoProcessorOutputView(
-                &output_texture,
-                &enumerator,
-                &D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC {
-                    ViewDimension: D3D11_VPOV_DIMENSION_TEXTURE2D,
-                    Anonymous: D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC_0 {
-                        Texture2D: D3D11_TEX2D_VPOV { MipSlice: 0 },
-                    },
-                },
-                Some(&mut output_view),
-            )?;
-            let output_view = output_view.ok_or_else(|| windows::core::Error::from(E_FAIL))?;
+            let mut output_desc = D3D11_TEXTURE2D_DESC {
+                Width: dw,
+                Height: dh,
+                MipLevels: 1,
+                ArraySize: 1,
+                Format: format,
+                SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+                Usage: D3D11_USAGE_DEFAULT,
+                // The video processor writes it; hardware encoders read it as a
+                // shader resource too (as Chromium gives them), where the driver
+                // allows that for the format.
+                BindFlags: (D3D11_BIND_RENDER_TARGET.0 | D3D11_BIND_SHADER_RESOURCE.0) as u32,
+                CPUAccessFlags: 0,
+                MiscFlags: 0,
+            };
+            let first = match create_output(device, &video, &enumerator, &output_desc) {
+                Ok(slot) => slot,
+                Err(error) => {
+                    tracing::debug!(%error, "GPU frame texture can't be a shader resource; using a render target only");
+                    output_desc.BindFlags = D3D11_BIND_RENDER_TARGET.0 as u32;
+                    create_output(device, &video, &enumerator, &output_desc)?
+                }
+            };
+            let mut outputs = FramePool::new(MAX_POOLED_FRAMES);
+            outputs.push(first);
 
             let full = RECT { left: 0, top: 0, right: dw as i32, bottom: dh as i32 };
             context.VideoProcessorSetStreamFrameFormat(&processor, 0, D3D11_VIDEO_FRAME_FORMAT_PROGRESSIVE);
@@ -663,8 +754,8 @@ impl GpuFrameConverter {
                 processor,
                 src_size,
                 dst_size,
-                output_texture,
-                output_view,
+                outputs,
+                output_desc,
                 cached_inputs: [None, None],
                 next_slot: 0,
             })
@@ -676,12 +767,57 @@ impl GpuFrameConverter {
         self.device.as_raw() == device.as_raw() && self.src_size == src_size && self.dst_size == dst_size
     }
 
-    /// Crops (`src_rect`), scales, and converts `src` into the persistent output texture.
+    /// The texture [`Self::convert`] writes.
+    pub fn output(&self) -> &ID3D11Texture2D {
+        // The first slot is made with the converter and never removed.
+        &self.outputs.get(0).expect("the first output slot").texture
+    }
+
+    /// Crops (`src_rect`), scales, and converts `src` into the output texture,
+    /// the same one each time: for a frame that's used before the next one.
     pub fn convert(
         &mut self,
         src: &ID3D11Texture2D,
         src_rect: Option<RECT>,
     ) -> windows::core::Result<&ID3D11Texture2D> {
+        self.blit(src, src_rect, 0)?;
+        Ok(self.output())
+    }
+
+    /// Like [`Self::convert`], into a texture nothing holds: for an encoder
+    /// that may still read earlier frames. None while all
+    /// [`MAX_POOLED_FRAMES`] are held.
+    pub fn convert_pooled(
+        &mut self,
+        src: &ID3D11Texture2D,
+        src_rect: Option<RECT>,
+    ) -> windows::core::Result<Option<PooledFrame>> {
+        let Self { device, video, enumerator, outputs, output_desc, .. } = self;
+        let Some((index, busy)) =
+            outputs.acquire(|| create_output(device, video, enumerator, output_desc))?
+        else {
+            return Ok(None);
+        };
+        let frame = PooledFrame {
+            texture: self.outputs.get(index).expect("acquired slot").texture.clone(),
+            busy: Some(busy),
+        };
+        self.blit(src, src_rect, index)?;
+        Ok(Some(frame))
+    }
+
+    /// How many output textures there are now.
+    #[cfg(test)]
+    pub fn pooled_frames(&self) -> usize {
+        self.outputs.len()
+    }
+
+    fn blit(
+        &mut self,
+        src: &ID3D11Texture2D,
+        src_rect: Option<RECT>,
+        slot: usize,
+    ) -> windows::core::Result<()> {
         let (sw, sh) = self.src_size;
         let source_rect = match src_rect {
             Some(r) => RECT {
@@ -733,17 +869,46 @@ impl GpuFrameConverter {
                 pInputSurface: ManuallyDrop::new(Some(input_view)),
                 ..Default::default()
             };
+            let output = self.outputs.get(slot).ok_or_else(|| windows::core::Error::from(E_INVALIDARG))?;
             let result = self.context.VideoProcessorBlt(
                 &self.processor,
-                &self.output_view,
+                &output.view,
                 0,
                 std::slice::from_ref(&stream),
             );
             drop(ManuallyDrop::take(&mut stream.pInputSurface));
             result?;
             self.device.GetImmediateContext()?.Flush();
-            Ok(&self.output_texture)
+            Ok(())
         }
+    }
+}
+
+/// A texture for the video processor to write, and its view.
+fn create_output(
+    device: &ID3D11Device,
+    video: &ID3D11VideoDevice,
+    enumerator: &ID3D11VideoProcessorEnumerator,
+    desc: &D3D11_TEXTURE2D_DESC,
+) -> windows::core::Result<OutputSlot> {
+    // SAFETY: D3D11 texture and view creation on a live device.
+    unsafe {
+        let mut texture = None;
+        device.CreateTexture2D(desc, None, Some(&mut texture))?;
+        let texture = texture.ok_or_else(|| windows::core::Error::from(E_FAIL))?;
+        let mut view = None;
+        video.CreateVideoProcessorOutputView(
+            &texture,
+            enumerator,
+            &D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC {
+                ViewDimension: D3D11_VPOV_DIMENSION_TEXTURE2D,
+                Anonymous: D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC_0 {
+                    Texture2D: D3D11_TEX2D_VPOV { MipSlice: 0 },
+                },
+            },
+            Some(&mut view),
+        )?;
+        Ok(OutputSlot { texture, view: view.ok_or_else(|| windows::core::Error::from(E_FAIL))? })
     }
 }
 
@@ -935,6 +1100,47 @@ mod tests {
         converter.convert(&drawn, None).expect("the video processor takes the copy");
         converter.convert(&frame, None).expect("and the plain frame, by turns");
         converter.convert(&drawn, None).expect("the copy's view is kept");
+    }
+
+    #[test]
+    fn a_held_frame_is_never_handed_out_again() {
+        let mut pool = FramePool::new(3);
+        let made = Cell::new(0);
+        let make = || -> Result<u32, ()> {
+            made.set(made.get() + 1);
+            Ok(made.get())
+        };
+        let (a, a_busy) = pool.acquire(make).unwrap().unwrap();
+        let (b, b_busy) = pool.acquire(make).unwrap().unwrap();
+        assert_ne!(a, b, "the first is held, so a second is made");
+        a_busy.store(false, Ordering::Release);
+        let (c, _c_busy) = pool.acquire(make).unwrap().unwrap();
+        assert_eq!(c, a, "a released one is used again before a new one is made");
+        assert_eq!(pool.len(), 2);
+        let (d, _d_busy) = pool.acquire(make).unwrap().unwrap();
+        assert_eq!(pool.len(), 3);
+        assert!(![a, b].contains(&d));
+        assert!(pool.acquire(make).unwrap().is_none(), "all held and no room: the frame is skipped");
+        assert_eq!(made.get(), 3);
+        b_busy.store(false, Ordering::Release);
+        assert_eq!(pool.acquire(make).unwrap().map(|(i, _)| i), Some(b));
+    }
+
+    #[test]
+    fn free_frames_take_turns() {
+        let mut pool = FramePool::new(4);
+        for i in 0..3 {
+            pool.push(i);
+        }
+        let order: Vec<usize> = (0..5)
+            .map(|_| {
+                let (index, busy) = pool.acquire(|| Err::<i32, ()>(())).unwrap().unwrap();
+                busy.store(false, Ordering::Release);
+                index
+            })
+            .collect();
+        assert_eq!(order, [0, 1, 2, 0, 1]);
+        assert!(pool.acquire(|| Err::<i32, ()>(())).is_ok(), "a free one is there, nothing is made");
     }
 
     #[test]
