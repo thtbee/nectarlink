@@ -192,6 +192,12 @@ change things that need a step from you, and its notes say so.
   tried the same encoder again. The PC now drives these encoders the way they expect, moves on
   at once from one that fails, and remembers on that PC an encoder that keeps failing, so the
   next share doesn't wait for it. Thanks to the reporters of
+- **Sharing the PC's screen no longer stalls on some graphics chips.** On some PCs the phone
+  showed nothing for a long time, or nothing at all, when sharing the PC's screen: the PC
+  waited on the graphics chip's video encoder in a way it doesn't answer, then tried the same
+  encoder again. The PC now drives these encoders the way Windows documents, moves on at once
+  from one that fails, and remembers on that PC an encoder that keeps failing, so the next
+  share doesn't wait for it. Thanks to the reporters of
   [#903](https://github.com/thtbee/nectarlink/issues/903) and [#116](https://github.com/thtbee/nectarlink/issues/116).
 
 ## 0.1.6 (2026-12-02)
