@@ -182,6 +182,10 @@ change things that need a step from you, and its notes say so.
   previous or next arrow in Photos no longer closes the photo and opens whichever album sat behind
   it, and clicks and scrolls in a chat's picture viewer stay in it too. Thanks to [@SolomonNumb1](https://github.com/SolomonNumb1)
   ([#915](https://github.com/thtbee/nectarlink/pull/915)).
+- **Playing a video from Photos no longer shows a photo-format notice.** After a video opened in
+  your video player, the viewer behind it said the photo's format can't be shown at full size.
+  Thanks to [@SolomonNumb1](https://github.com/SolomonNumb1)
+  ([#916](https://github.com/thtbee/nectarlink/pull/916)).
 
 ## 0.1.6 (2026-12-02)
 
