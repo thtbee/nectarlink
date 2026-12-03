@@ -358,8 +358,8 @@ impl Platform for DesktopPlatform {
     fn storage_mkdir(&self, path: &str) -> Result<(), StorageError> {
         pc_storage::storage_mkdir(path)
     }
-    fn storage_rename(&self, path: &str, new_name: &str) -> Result<(), StorageError> {
-        pc_storage::storage_rename(path, new_name)
+    fn storage_rename(&self, from: &str, to: &str, replace: bool) -> Result<(), StorageError> {
+        pc_storage::storage_rename(from, to, replace)
     }
     fn storage_delete(&self, path: &str, confirmed: bool) -> Result<(), StorageError> {
         pc_storage::storage_delete(path, confirmed)

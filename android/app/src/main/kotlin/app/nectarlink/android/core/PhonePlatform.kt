@@ -499,7 +499,7 @@ internal class PhonePlatform(
 
     override fun storageMkdir(path: String) = storage().mkdir(path)
 
-    override fun storageRename(from: String, to: String) = storage().rename(from, to)
+    override fun storageRename(from: String, to: String, replace: Boolean) = storage().rename(from, to, replace)
 
     override fun storageDelete(path: String, confirmed: Boolean) = storage().delete(path, confirmed)
 

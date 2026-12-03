@@ -138,6 +138,14 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Safe saves work on the phone's storage on Linux and macOS.** Apps that save by writing a
+  copy beside the file and renaming it over the file, like KeePassXC and anything using Qt's
+  QSaveFile, failed there: the phone refused to rename onto a file that already existed. On
+  Linux the save could also hang for seconds when the phone reported a change in that folder
+  during it. The rename now replaces the file, as on a disk (a folder is never replaced), and
+  a file deleted while it was still open no longer comes back when it's closed. Needs 0.1.7 on
+  the phone too. Thanks to [@EMAXD178](https://github.com/EMAXD178)
+  ([#948](https://github.com/thtbee/nectarlink/issues/948)).
 - **Folding a section on the phone's Home closes in one move.** Folding Sound and media, System
   or another section of a PC's card closed the gap below it with a second jump after the fold
   ([#952](https://github.com/thtbee/nectarlink/issues/952)).

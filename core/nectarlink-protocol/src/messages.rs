@@ -5270,6 +5270,11 @@ impl StorageMkdir {
 pub struct StorageRename {
     pub from: String,
     pub to: String,
+    /// Replace a file already at `to`, as a rename on a disk does (a safe
+    /// save's last step). Without it, a file at `to` refuses the rename. A
+    /// folder at `to` always does. Devices from before it ignore it and refuse.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub replace: bool,
 }
 
 impl std::fmt::Debug for StorageRename {
@@ -7649,9 +7654,25 @@ name"
             Envelope::from_cbor(&Envelope::new(types::STORAGE_WRITE_DONE, &old).unwrap().to_cbor()).unwrap();
         assert!(!env.body::<StorageWriteDone>().unwrap().actual);
 
-        let rename = StorageRename { from: "a.txt".into(), to: "b.txt".into() };
+        let rename = StorageRename { from: "a.txt".into(), to: "b.txt".into(), replace: false };
         assert!(rename.is_valid());
-        assert!(!StorageRename { from: "a.txt".into(), to: "a.txt".into() }.is_valid());
+        assert!(!StorageRename { from: "a.txt".into(), to: "a.txt".into(), replace: true }.is_valid());
+        // A rename from before `replace` reads as one that never replaces, and
+        // one that doesn't replace looks the same as before on the wire.
+        #[derive(Serialize, Deserialize, PartialEq, Debug)]
+        struct Before017 {
+            from: String,
+            to: String,
+        }
+        let old = Before017 { from: "a.txt".into(), to: "b.txt".into() };
+        let env = Envelope::from_cbor(&Envelope::new(types::STORAGE_RENAME, &old).unwrap().to_cbor()).unwrap();
+        assert_eq!(env.body::<StorageRename>().unwrap(), rename);
+        let env = Envelope::from_cbor(&Envelope::new(types::STORAGE_RENAME, &rename).unwrap().to_cbor()).unwrap();
+        assert_eq!(env.body::<Before017>().unwrap(), old);
+        let replacing = StorageRename { replace: true, ..rename };
+        let env =
+            Envelope::from_cbor(&Envelope::new(types::STORAGE_RENAME, &replacing).unwrap().to_cbor()).unwrap();
+        assert!(env.body::<StorageRename>().unwrap().replace);
     }
 
     #[test]

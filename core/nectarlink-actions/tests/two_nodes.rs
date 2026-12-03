@@ -80,8 +80,8 @@ impl Platform for Phone {
     fn storage_mkdir(&self, path: &str) -> Result<(), StorageError> {
         self.storage.mkdir(path)
     }
-    fn storage_rename(&self, from: &str, to: &str) -> Result<(), StorageError> {
-        self.storage.rename(from, to)
+    fn storage_rename(&self, from: &str, to: &str, replace: bool) -> Result<(), StorageError> {
+        self.storage.rename(from, to, replace)
     }
     fn storage_delete(&self, path: &str, confirmed: bool) -> Result<(), StorageError> {
         self.storage.delete(path, confirmed)

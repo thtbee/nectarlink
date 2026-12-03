@@ -285,8 +285,8 @@ internal class GuardedPlatform internal constructor(
         inner.storageMkdir(path)
     }
 
-    override fun storageRename(from: String, to: String) = guardStorage("storageRename") {
-        inner.storageRename(from, to)
+    override fun storageRename(from: String, to: String, replace: Boolean) = guardStorage("storageRename") {
+        inner.storageRename(from, to, replace)
     }
 
     override fun storageDelete(path: String, confirmed: Boolean) = guardStorage("storageDelete") {

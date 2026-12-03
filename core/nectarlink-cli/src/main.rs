@@ -2532,9 +2532,14 @@ impl Platform for TerminalPlatform {
         println!("Created folder {path} in phone storage.");
         Ok(())
     }
-    fn storage_rename(&self, from: &str, to: &str) -> std::result::Result<(), nectarlink_core::StorageError> {
+    fn storage_rename(
+        &self,
+        from: &str,
+        to: &str,
+        replace: bool,
+    ) -> std::result::Result<(), nectarlink_core::StorageError> {
         let s = PHONE_STORAGE.get().ok_or(nectarlink_core::StorageError::Unsupported)?;
-        s.rename(from, to)?;
+        s.rename(from, to, replace)?;
         println!("Renamed {from} -> {to} in phone storage.");
         Ok(())
     }
@@ -3331,7 +3336,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                     println!("Deleted {path}");
                 }
                 StorageArg::Mv { from, to } => {
-                    node.storage_rename(id, from.clone(), to.clone())
+                    node.storage_rename(id, from.clone(), to.clone(), false)
                         .await
                         .with_context(|| format!("failed to rename {from:?} -> {to:?}"))?;
                     println!("Renamed {from} -> {to}");

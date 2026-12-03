@@ -377,7 +377,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             let platform = shared.platform.clone();
             let from = req.from.clone();
             let to = req.to.clone();
-            let res = tokio::task::spawn_blocking(move || platform.storage_rename(&from, &to))
+            let replace = req.replace;
+            let res = tokio::task::spawn_blocking(move || platform.storage_rename(&from, &to, replace))
                 .await
                 .unwrap_or_else(|e| Err(StorageError::Failed(e.to_string())));
             match res {
@@ -831,8 +832,9 @@ pub(crate) async fn rename(
     session: &Arc<Session>,
     from: String,
     to: String,
+    replace: bool,
 ) -> Result<()> {
-    let body = StorageRename { from, to };
+    let body = StorageRename { from, to, replace };
     if !body.is_valid() {
         return Err(Error::Protocol("invalid storage rename path".into()));
     }
@@ -1279,14 +1281,19 @@ impl FolderStorage {
         self.ensure_inside(&canon_root, &canon)
     }
 
-    pub fn rename(&self, from: &str, to: &str) -> std::result::Result<(), StorageError> {
+    pub fn rename(&self, from: &str, to: &str, replace: bool) -> std::result::Result<(), StorageError> {
         let src = self.resolve_existing(from, false)?;
         let dst = self.resolve_target(to)?;
-        // Renaming never replaces another file (a case-only rename on a
+        // A rename replaces another file only when asked to, and only a file
+        // with a file, never a folder or a link (a case-only rename on a
         // case-insensitive disk finds itself, which is fine).
-        if std::fs::symlink_metadata(&dst).is_ok() && std::fs::canonicalize(&dst).ok().as_ref() != Some(&src)
+        if let Ok(existing) = std::fs::symlink_metadata(&dst)
+            && std::fs::canonicalize(&dst).ok().as_ref() != Some(&src)
         {
-            return Err(StorageError::Failed("a file or folder with that name already exists".into()));
+            let file_over_file = existing.file_type().is_file() && src.is_file();
+            if !(replace && file_over_file) {
+                return Err(StorageError::Failed("a file or folder with that name already exists".into()));
+            }
         }
         if let Some(parent) = dst.parent() {
             std::fs::create_dir_all(parent).map_err(|e| StorageError::Failed(e.to_string()))?;
@@ -1379,10 +1386,10 @@ mod tests {
         std::fs::write(root.path().join("a.txt"), "a").unwrap();
         std::fs::write(root.path().join("b.txt"), "b").unwrap();
 
-        assert!(storage.rename("a.txt", "b.txt").is_err());
+        assert!(storage.rename("a.txt", "b.txt", false).is_err());
         assert_eq!(std::fs::read_to_string(root.path().join("b.txt")).unwrap(), "b");
-        storage.rename("a.txt", "A.txt").unwrap();
-        storage.rename("A.txt", "c.txt").unwrap();
+        storage.rename("a.txt", "A.txt", false).unwrap();
+        storage.rename("A.txt", "c.txt", false).unwrap();
 
         // Two photos of the same name trashed one after the other: both kept.
         std::fs::create_dir(root.path().join("x")).unwrap();
@@ -1396,6 +1403,32 @@ mod tests {
             .collect();
         kept.sort();
         assert_eq!(kept, ["1", "2"]);
+    }
+
+    // A safe save (#948): the new copy is written beside the file, then
+    // renamed over it. Only a file replaces a file, and only when asked.
+    #[test]
+    fn a_replacing_rename_saves_over_a_file_but_never_a_folder() {
+        let root = tempfile::tempdir().unwrap();
+        let storage = FolderStorage::new(root.path());
+        std::fs::write(root.path().join("db.kdbx"), "old").unwrap();
+        std::fs::write(root.path().join("db.kdbx.tmp"), "new").unwrap();
+        storage.rename("db.kdbx.tmp", "db.kdbx", true).unwrap();
+        assert_eq!(std::fs::read_to_string(root.path().join("db.kdbx")).unwrap(), "new");
+        assert!(!root.path().join("db.kdbx.tmp").exists());
+
+        // Nothing at the target: a plain rename.
+        storage.rename("db.kdbx", "moved.kdbx", true).unwrap();
+        assert_eq!(std::fs::read_to_string(root.path().join("moved.kdbx")).unwrap(), "new");
+
+        std::fs::create_dir(root.path().join("folder")).unwrap();
+        std::fs::write(root.path().join("folder/inside.txt"), "kept").unwrap();
+        assert!(storage.rename("moved.kdbx", "folder", true).is_err());
+        assert_eq!(std::fs::read_to_string(root.path().join("folder/inside.txt")).unwrap(), "kept");
+        std::fs::create_dir(root.path().join("other")).unwrap();
+        std::fs::write(root.path().join("file.txt"), "f").unwrap();
+        assert!(storage.rename("other", "file.txt", true).is_err());
+        assert_eq!(std::fs::read_to_string(root.path().join("file.txt")).unwrap(), "f");
     }
 
     #[test]

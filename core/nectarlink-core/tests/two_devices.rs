@@ -855,10 +855,10 @@ impl Platform for RecordingPlatform {
         let storage = guard.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?;
         storage.mkdir(path)
     }
-    fn storage_rename(&self, from: &str, to: &str) -> Result<(), nectarlink_core::StorageError> {
+    fn storage_rename(&self, from: &str, to: &str, replace: bool) -> Result<(), nectarlink_core::StorageError> {
         let guard = self.storage.lock().unwrap();
         let storage = guard.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?;
-        storage.rename(from, to)
+        storage.rename(from, to, replace)
     }
     fn storage_delete(&self, path: &str, confirmed: bool) -> Result<(), nectarlink_core::StorageError> {
         let guard = self.storage.lock().unwrap();
@@ -6231,12 +6231,26 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
     // `rename` moves the uploaded file into `Projects/renamed.bin`.
     with_timeout(
         "rename file",
-        pc.node.storage_rename(phone_id, "Documents/upload.bin", "Projects/renamed.bin"),
+        pc.node.storage_rename(phone_id, "Documents/upload.bin", "Projects/renamed.bin", false),
     )
     .await
     .unwrap();
     assert!(!storage_root.path().join("Documents/upload.bin").exists());
     assert_eq!(std::fs::read(storage_root.path().join("Projects/renamed.bin")).unwrap(), payload);
+
+    // A safe save's last step (#948): renamed over the file only when asked.
+    std::fs::write(storage_root.path().join("Projects/db.kdbx"), b"old").unwrap();
+    std::fs::write(storage_root.path().join("Projects/db.kdbx.tmp"), b"new").unwrap();
+    assert!(pc.node.storage_rename(phone_id, "Projects/db.kdbx.tmp", "Projects/db.kdbx", false).await.is_err());
+    assert_eq!(std::fs::read(storage_root.path().join("Projects/db.kdbx")).unwrap(), b"old");
+    with_timeout(
+        "replacing rename",
+        pc.node.storage_rename(phone_id, "Projects/db.kdbx.tmp", "Projects/db.kdbx", true),
+    )
+    .await
+    .unwrap();
+    assert_eq!(std::fs::read(storage_root.path().join("Projects/db.kdbx")).unwrap(), b"new");
+    assert!(!storage_root.path().join("Projects/db.kdbx.tmp").exists());
 
     // `delete`: media file moves to trash even with `confirmed = false`; non-media requires `confirmed = true`.
     with_timeout("trash photo", pc.node.storage_delete(phone_id, "DCIM/photo.jpg", false)).await.unwrap();
