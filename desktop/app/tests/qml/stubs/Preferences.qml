@@ -49,6 +49,7 @@ QtObject {
     property bool nectarIslandTransfers: true
     property int nectarIslandSize: 100
     property string trayLeftClick: "open"
+    property string trayDoubleClick: "open"
     property string trayMiddleClick: "none"
     property string trayWheel: "none"
     property string trayHover: "off"

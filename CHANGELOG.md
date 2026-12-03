@@ -236,6 +236,13 @@ change things that need a step from you, and its notes say so.
   open them there. It only comes out while a phone is connected, and never over fullscreen apps.
   Off by default. Thanks to [@aihehye](https://github.com/aihehye)
   ([#754](https://github.com/thtbee/nectarlink/pull/754)).
+- **Choose what each click on the tray icon does.** Left-click, double-click and middle-click
+  each open NectarLink, show Now playing or the Shelf, open Send files, show the phone's screen,
+  play or pause, or do nothing; on Windows a click can open the tray menu too. Set them in
+  **Settings › General**. A double-click never runs the left-click's action as well, and one click
+  only waits for a second when the two do different things. Thanks to
+  [@jed84](https://github.com/jed84) for the idea
+  ([#914](https://github.com/thtbee/nectarlink/issues/914)).
 
 ### Fixed
 

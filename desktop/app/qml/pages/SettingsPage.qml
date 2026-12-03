@@ -3798,43 +3798,7 @@ Item {
 
                             Divider { width: parent.width }
 
-                            ListRow {
-                                id: trayLeftRow
-                                width: parent.width
-                                iconPath: Icons.music
-                                newKey: "tray-media"
-                                title: qsTr("Tray left-click")
-                                description: qsTr("Right-click still opens the menu, which also has Now playing.")
-                                Segmented {
-                                    maxWidth: Math.max(180, trayLeftRow.width - 32)
-                                    options: [
-                                        { value: "open", label: qsTr("Open NectarLink") },
-                                        { value: "flyout", label: qsTr("Now playing") }
-                                    ]
-                                    value: Preferences.trayLeftClick
-                                    onPicked: (val) => Preferences.trayLeftClick = val
-                                }
-                            }
-
-                            Divider { width: parent.width }
-
-                            ListRow {
-                                id: trayMiddleRow
-                                width: parent.width
-                                iconPath: Icons.play
-                                title: qsTr("Tray middle-click")
-                                description: qsTr("Acts on what's playing. The phone comes first when both play.")
-                                Segmented {
-                                    maxWidth: Math.max(180, trayMiddleRow.width - 32)
-                                    options: [
-                                        { value: "none", label: qsTr("Nothing") },
-                                        { value: "play_pause", label: qsTr("Play or pause") },
-                                        { value: "flyout", label: qsTr("Now playing") }
-                                    ]
-                                    value: Preferences.trayMiddleClick
-                                    onPicked: (val) => Preferences.trayMiddleClick = val
-                                }
-                            }
+                            TrayClickRows { width: parent.width }
 
                             Column {
                                 visible: Qt.platform.os === "windows"

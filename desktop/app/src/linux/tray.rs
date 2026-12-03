@@ -17,13 +17,18 @@ use std::{
     time::{Duration, Instant},
 };
 
+use crate::{
+    settings::TrayClickAction,
+    tray_clicks::{self, Click},
+};
+
 /// What the user or the system asked for.
 #[allow(dead_code)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayEvent {
     Open,
-    LeftClick,
-    MiddleClick,
+    /// A click on the icon asked for this (#914). Never `None`.
+    Click(TrayClickAction),
     HoverOpen,
     HoverClose,
     Wheel(i32),
@@ -1532,11 +1537,24 @@ fn spawn_portal_appearance_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHa
     });
 }
 
+/// A click on the icon, as Qt reported it.
+pub(crate) fn parse_tray_click(line: &str) -> Option<Click> {
+    match line.trim() {
+        "LEFT_CLICK" => Some(Click::Left),
+        "DOUBLE_CLICK" => Some(Click::Double),
+        "MIDDLE_CLICK" => Some(Click::Middle),
+        _ => None,
+    }
+}
+
+/// The desktop's double-click time, as Qt has it.
+fn double_click_time() -> Duration {
+    Duration::from_millis(u64::from(crate::bridge::native::ffi::linux_tray_double_click_ms()).max(1))
+}
+
 pub(crate) fn parse_tray_helper_action(line: &str) -> Option<TrayEvent> {
     match line.trim() {
         "OPEN" => Some(TrayEvent::Open),
-        "LEFT_CLICK" => Some(TrayEvent::LeftClick),
-        "MIDDLE_CLICK" => Some(TrayEvent::MiddleClick),
         "NOW_PLAYING" => Some(TrayEvent::NowPlaying),
         "COMMAND_PALETTE" => Some(TrayEvent::CommandPalette),
         "SHELF" => Some(TrayEvent::Shelf),
@@ -1642,21 +1660,39 @@ impl Tray {
             let stop_clone = Arc::clone(&stop);
             let handler_clone = Arc::clone(&shared_handler);
             if let Ok(handle) = std::thread::Builder::new().name("tray-qt-actions".into()).spawn(move || {
+                let mut clicks = tray_clicks::Dispatcher::default();
                 while !stop_clone.load(Ordering::Acquire) {
-                    let action = crate::bridge::native::ffi::linux_tray_wait_action(200);
+                    // Wake for a click waiting to see if a second one follows.
+                    let timeout = clicks
+                        .wait(double_click_time(), Instant::now())
+                        .map_or(200, |wait| u32::try_from(wait.as_millis()).unwrap_or(200).clamp(1, 200));
+                    let action = crate::bridge::native::ffi::linux_tray_wait_action(timeout);
                     if stop_clone.load(Ordering::Acquire) {
                         break;
                     }
-                    if !action.is_empty()
-                        && let Some(ev) = parse_tray_helper_action(&action)
-                    {
-                        if matches!(
-                            ev,
-                            TrayEvent::CommandPalette | TrayEvent::TakePhoto | TrayEvent::ScanDocument
-                        ) {
-                            record_foreground_window();
+                    let (actions, interval, now) =
+                        (tray_clicks::Actions::current(), double_click_time(), Instant::now());
+                    let outcome = match parse_tray_click(&action) {
+                        Some(click) => clicks.click(click, actions, interval, now),
+                        None => {
+                            if !action.is_empty()
+                                && let Some(ev) = parse_tray_helper_action(&action)
+                            {
+                                if matches!(
+                                    ev,
+                                    TrayEvent::CommandPalette
+                                        | TrayEvent::TakePhoto
+                                        | TrayEvent::ScanDocument
+                                ) {
+                                    record_foreground_window();
+                                }
+                                handler_clone.emit(ev);
+                            }
+                            clicks.timer(actions, interval, now)
                         }
-                        handler_clone.emit(ev);
+                    };
+                    for action in outcome.run {
+                        handler_clone.emit(TrayEvent::Click(action));
                     }
                 }
             }) {
@@ -1874,8 +1910,11 @@ mod tests {
     #[test]
     fn parse_tray_helper_action_maps_all_menu_items() {
         assert_eq!(parse_tray_helper_action("OPEN\n"), Some(TrayEvent::Open));
-        assert_eq!(parse_tray_helper_action("LEFT_CLICK"), Some(TrayEvent::LeftClick));
-        assert_eq!(parse_tray_helper_action("MIDDLE_CLICK"), Some(TrayEvent::MiddleClick));
+        assert_eq!(parse_tray_helper_action("LEFT_CLICK"), None);
+        assert_eq!(parse_tray_click("LEFT_CLICK"), Some(Click::Left));
+        assert_eq!(parse_tray_click("DOUBLE_CLICK\n"), Some(Click::Double));
+        assert_eq!(parse_tray_click("MIDDLE_CLICK"), Some(Click::Middle));
+        assert_eq!(parse_tray_click("OPEN"), None);
         assert_eq!(parse_tray_helper_action("NOW_PLAYING"), Some(TrayEvent::NowPlaying));
         assert_eq!(parse_tray_helper_action("COMMAND_PALETTE"), Some(TrayEvent::CommandPalette));
         assert_eq!(parse_tray_helper_action("SHELF"), Some(TrayEvent::Shelf));
