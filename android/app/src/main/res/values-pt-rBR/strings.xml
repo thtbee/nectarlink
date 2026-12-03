@@ -478,6 +478,8 @@
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
     <string name="pc_mirror_quality_desc">Qualidade da transmissão: %1$s</string>
+    <string name="pc_mirror_sound_on_phone">Som no celular</string>
+    <string name="pc_mirror_sound_on_phone_desc">O som do PC toca aqui, como em Reproduzir no celular. O PC fica mudo se estiver configurado assim.</string>
     <string name="pc_mirror_viewport_desc">Tela %1$s</string>
 
     <!-- Voice recorder to PC -->

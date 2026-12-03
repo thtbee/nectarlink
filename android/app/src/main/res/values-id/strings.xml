@@ -709,6 +709,8 @@
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
     <string name="pc_mirror_quality_desc">Kualitas siaran: %1$s</string>
+    <string name="pc_mirror_sound_on_phone">Suara di ponsel</string>
+    <string name="pc_mirror_sound_on_phone_desc">Suara PC diputar di sini, seperti Putar di ponsel. PC ikut dibisukan jika diatur begitu di PC.</string>
     <string name="pc_mirror_viewport_desc">Layar %1$s</string>
     <string name="pc_mirror_screen">Layar %1$d</string>
     <string name="pc_mirror_screen_desc">Menampilkan layar %1$d dari %2$d. Ketuk untuk layar berikutnya.</string>

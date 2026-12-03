@@ -3525,11 +3525,13 @@ mod imp {
         }
         let watched = options.watch.as_deref().map(crate::play_on_phone::Watched::follow);
         let mut window_capture: Option<win::window_capture::WindowCapture> = None;
-        let _sound = watched.is_some().then(|| SoundToPhone::start(peer));
+        // Sound on phone: the PC's sound with its screen, as Play on phone sends it.
+        let with_sound = sends_sound(&options);
+        let _sound = with_sound.then(|| SoundToPhone::start(peer));
         if watched.is_some() {
             tracing::info!(peer = %peer.short(), fps, bitrate, "streaming a player to the phone");
         } else {
-            tracing::info!(peer = %peer.short(), fps, bitrate, "sharing this PC's screen");
+            tracing::info!(peer = %peer.short(), fps, bitrate, with_sound, "sharing this PC's screen");
         }
 
         #[cfg(windows)]
@@ -4118,15 +4120,23 @@ mod imp {
         }
     }
 
-    /// Mute this PC's speakers while a phone watches (the setting).
+    /// Whether a sharing sends the PC's sound to the phone: always while it
+    /// watches a player (Play on phone), and with the screen when the phone
+    /// asked for it (Sound on phone).
+    pub(crate) fn sends_sound(options: &MirrorStart) -> bool {
+        options.watch.is_some() || options.audio
+    }
+
+    /// Mute this PC's speakers while a phone watches or listens (the setting).
     static MUTE_WHILE_WATCHED: AtomicBool = AtomicBool::new(true);
 
     pub fn set_mute_while_watched(on: bool) {
         MUTE_WHILE_WATCHED.store(on, Ordering::Relaxed);
     }
 
-    /// The PC's sound going to a phone that watches one of its players (as
-    /// Phone speaker sends it), with the PC's speakers muted if the user wants
+    /// The PC's sound going to a phone that watches one of its players, or
+    /// views the screen with Sound on phone (as Phone speaker sends it), with
+    /// the PC's speakers muted if the user wants
     /// (capturing the sound doesn't depend on them), for as long as this lives;
     /// then as before.
     /// The PC's sound goes to the phone while it watches, and comes back
@@ -4200,6 +4210,27 @@ mod imp {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        #[test]
+        fn the_pcs_sound_goes_with_a_player_or_when_the_phone_asks() {
+            let screen = MirrorStart {
+                max_size: 1280,
+                fps: 30,
+                bitrate: 4_000_000,
+                audio: false,
+                session: nectarlink_core::MIRROR_SCREEN,
+                app: None,
+                stay_awake: false,
+                screen_off: false,
+                watch: None,
+                sound_only: false,
+                display: None,
+                app_user: None,
+            };
+            assert!(!sends_sound(&screen), "the screen alone, as before");
+            assert!(sends_sound(&MirrorStart { audio: true, ..screen.clone() }), "Sound on phone");
+            assert!(sends_sound(&MirrorStart { watch: Some("chrome".into()), ..screen }), "Play on phone");
+        }
 
         #[cfg(windows)]
         #[test]

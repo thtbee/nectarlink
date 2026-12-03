@@ -173,13 +173,27 @@ pub fn notification_otp(n: &Notification) -> Option<String> {
 /// phone or keeping it in any clipboard history (ours or Windows'). Never
 /// logs the code.
 pub fn copy_otp(code: &str) {
+    copy_otp_as(code, false);
+}
+
+/// [`copy_otp`]; `automatically` when no one asked, which takes it off the
+/// clipboard again later (`crate::otp::copied`).
+fn copy_otp_as(code: &str, automatically: bool) {
     let trimmed = code.trim();
     if trimmed.is_empty() {
         return;
     }
-    if crate::win::clipboard::write_private(trimmed).is_ok() {
+    if let Ok(mark) = crate::win::clipboard::write_secret(trimmed) {
+        crate::otp::copied(trimmed, automatically, mark);
         crate::bridge::app::show_message(tr!("Notifications", "Code copied"));
     }
+}
+
+/// A one-time code arrived from the phone: kept for the shortcut that types
+/// it, and copied when the setting says so.
+pub fn otp_received(code: &str) {
+    crate::otp::received(code);
+    maybe_auto_copy_otp(code);
 }
 
 /// Copies a notification's text, with its title on the line before when
@@ -224,7 +238,7 @@ pub fn maybe_auto_copy_otp(code: &str) {
         }
         *last = Some((trimmed.to_owned(), now));
     }
-    copy_otp(trimmed);
+    copy_otp_as(trimmed, true);
 }
 
 /// Pictures from notifications, kept a day longer than their history lasts.
@@ -443,7 +457,7 @@ fn show(device: DeviceId, n: &Notification) {
     let otp = notification_otp(n);
     if let Some(code) = &otp {
         otp_codes(|c| c.insert((device, n.key.clone()), code.clone()));
-        maybe_auto_copy_otp(code);
+        otp_received(code);
     }
     let (device_name, icon, rule, image, phone_dnd) = core_host::host().hub.read(|s| {
         let dnd = s.toggles.get(&device).is_some_and(|t| t.dnd);

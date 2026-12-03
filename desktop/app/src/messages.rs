@@ -2281,7 +2281,8 @@ pub fn on_event(event: &NodeEvent) {
                     load_messages(None);
                 }
             }
-            if crate::notifications::auto_copy_otp_enabled()
+            // A code in a new text: copied, or kept for the shortcut that types it.
+            if (crate::notifications::auto_copy_otp_enabled() || crate::otp::shortcut_on())
                 && let Some(node) = core_host::node()
             {
                 let dev = *d;
@@ -2292,7 +2293,7 @@ pub fn on_event(event: &NodeEvent) {
                         && now_ms().saturating_sub(top.date) < 60_000
                         && let Some(code) = one_time_code(&top.snippet)
                     {
-                        crate::notifications::maybe_auto_copy_otp(&code);
+                        crate::notifications::otp_received(&code);
                     }
                 });
             }

@@ -9035,6 +9035,16 @@ Wymagania
         <source>Send</source>
         <translation>Wyślij</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h"/>
+        <source>No code from the last 2 minutes.</source>
+        <translation>Brak kodu z ostatnich 2 minut.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h"/>
+        <source>Let go of the shortcut&apos;s keys to type the code.</source>
+        <translation>Puść klawisze skrótu, aby wpisać kod.</translation>
+    </message>
 </context>
 <context>
     <name>NotificationsPage</name>
@@ -12361,8 +12371,8 @@ Wymagania
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2279"/>
-        <source>With Play on phone, the phone still gets the sound.</source>
-        <translation>Przy włączonej opcji Odtwarzaj na telefonie dźwięk nadal trafia do telefonu.</translation>
+        <source>With Play on phone or Sound on phone, the phone still gets the sound.</source>
+        <translation>Przy opcji Odtwórz na telefonie lub Dźwięk na telefonie dźwięk nadal trafia do telefonu.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="263"/>
@@ -14360,6 +14370,41 @@ Wymagania
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Custom</source>
         <translation>Własne</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1935"/>
+        <source>Clear copied codes</source>
+        <translation>Czyść skopiowane kody</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1937"/>
+        <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.</source>
+        <translation>Usuń automatycznie skopiowany kod ze schowka po 45 sekundach, chyba że w międzyczasie coś zostanie skopiowane. W Linuksie wymaga to pulpitu Wayland, który pozwala aplikacjom korzystać ze schowka w tle, np. KDE Plasma lub Sway; w innych kod zostaje.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1938"/>
+        <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since.</source>
+        <translation>Usuń automatycznie skopiowany kod ze schowka po 45 sekundach, chyba że w międzyczasie coś zostanie skopiowane.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3883"/>
+        <source>Type latest code</source>
+        <translation>Wpisz najnowszy kod</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3885"/>
+        <source>Types the newest one-time code from the last 2 minutes into the field you&apos;re in. The clipboard isn&apos;t used.</source>
+        <translation>Wpisuje najnowszy kod jednorazowy z ostatnich 2 minut w pole, w którym jesteś. Schowek nie jest używany.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3886"/>
+        <source>Typing a code with a shortcut works on Windows for now.</source>
+        <translation>Wpisywanie kodu skrótem działa na razie tylko w Windows.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3934"/>
+        <source>Type latest code shortcut</source>
+        <translation>Skrót wpisywania najnowszego kodu</translation>
     </message>
 </context>
 <context>

@@ -71,6 +71,8 @@ pub mod qobject {
         #[qproperty(bool, suggest_clipboard_actions)]
         /// Copy one-time codes from phone notifications and SMS automatically.
         #[qproperty(bool, auto_copy_otp)]
+        /// Take an automatically copied code off the clipboard after 45 seconds.
+        #[qproperty(bool, clear_copied_otp, cxx_name = "clearCopiedOtp")]
         /// Mark a text conversation read on the phone when it's read here.
         #[qproperty(bool, mark_read_on_phone)]
         /// Show mirrored chat-app conversations (WhatsApp, Telegram, etc.) in Messages (#865).
@@ -169,6 +171,10 @@ pub mod qobject {
         #[qproperty(QString, command_palette_hotkey)]
         /// Global hotkey for the Shelf panel (e.g. `"Ctrl+Alt+S"`).
         #[qproperty(QString, shelf_hotkey)]
+        /// The global hotkey that types the newest one-time code is on (Windows).
+        #[qproperty(bool, type_otp_hotkey_on, cxx_name = "typeOtpHotkeyOn")]
+        /// Its keys (e.g. `"Ctrl+Alt+O"`).
+        #[qproperty(QString, type_otp_hotkey, cxx_name = "typeOtpHotkey")]
         /// AI agents may use NectarLink (MCP, the CLI, the v2 API). Off by default.
         #[qproperty(bool, agent_access_enabled)]
         /// Every agent is read-only.
@@ -511,6 +517,7 @@ pub struct PreferencesRust {
     clipboard_history: bool,
     suggest_clipboard_actions: bool,
     auto_copy_otp: bool,
+    clear_copied_otp: bool,
     mark_read_on_phone: bool,
     show_chat_apps_in_messages: bool,
     pause_media_on_call: bool,
@@ -560,6 +567,8 @@ pub struct PreferencesRust {
     continuity_scan_hotkey: QString,
     command_palette_hotkey: QString,
     shelf_hotkey: QString,
+    type_otp_hotkey_on: bool,
+    type_otp_hotkey: QString,
     agent_access_enabled: bool,
     agent_read_only: bool,
     local_api_enabled: bool,
@@ -656,6 +665,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         crate::clipboard::set_suggest_actions(settings.suggest_clipboard_actions);
         self.as_mut().set_auto_copy_otp(settings.auto_copy_otp);
         crate::notifications::set_auto_copy_otp(settings.auto_copy_otp);
+        self.as_mut().set_clear_copied_otp(settings.clear_copied_otp);
+        crate::otp::set_clear_copied(settings.clear_copied_otp);
         self.as_mut().set_mark_read_on_phone(settings.mark_read_on_phone);
         crate::messages::set_mark_read_on_phone(settings.mark_read_on_phone);
         self.as_mut().set_show_chat_apps_in_messages(settings.show_chat_apps_in_messages);
@@ -720,6 +731,9 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_continuity_scan_hotkey(QString::from(&settings.continuity_scan_hotkey));
         self.as_mut().set_command_palette_hotkey(QString::from(&settings.command_palette_hotkey));
         self.as_mut().set_shelf_hotkey(QString::from(&settings.shelf_hotkey));
+        self.as_mut().set_type_otp_hotkey_on(settings.type_otp_hotkey_on);
+        self.as_mut().set_type_otp_hotkey(QString::from(&settings.type_otp_hotkey));
+        crate::otp::set_type_shortcut(settings.type_otp_hotkey_on, &settings.type_otp_hotkey);
         self.as_mut().set_agent_access_enabled(settings.agent_access_enabled);
         self.as_mut().set_agent_read_only(settings.agent_read_only);
         self.as_mut().set_local_api_enabled(settings.local_api_enabled);
@@ -872,6 +886,24 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_auto_copy_otp_changed(|p| {
                 crate::notifications::set_auto_copy_otp(p.auto_copy_otp);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_clear_copied_otp_changed(|p| {
+                crate::otp::set_clear_copied(p.clear_copied_otp);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_type_otp_hotkey_on_changed(|p| {
+                crate::otp::set_type_shortcut(p.type_otp_hotkey_on, &String::from(&p.type_otp_hotkey));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_type_otp_hotkey_changed(|p| {
+                crate::otp::set_type_shortcut(p.type_otp_hotkey_on, &String::from(&p.type_otp_hotkey));
                 p.save();
             })
             .release();
@@ -1773,6 +1805,7 @@ impl qobject::Preferences {
             clipboard_history: p.clipboard_history,
             suggest_clipboard_actions: p.suggest_clipboard_actions,
             auto_copy_otp: p.auto_copy_otp,
+            clear_copied_otp: p.clear_copied_otp,
             mark_read_on_phone: p.mark_read_on_phone,
             show_chat_apps_in_messages: p.show_chat_apps_in_messages,
             pause_media_on_call: p.pause_media_on_call,
@@ -1831,6 +1864,8 @@ impl qobject::Preferences {
             continuity_scan_hotkey: String::from(&p.continuity_scan_hotkey),
             command_palette_hotkey: String::from(&p.command_palette_hotkey),
             shelf_hotkey: String::from(&p.shelf_hotkey),
+            type_otp_hotkey_on: p.type_otp_hotkey_on,
+            type_otp_hotkey: String::from(&p.type_otp_hotkey).trim().to_owned(),
             agent_access_enabled: p.agent_access_enabled,
             agent_read_only: p.agent_read_only,
             local_api_enabled: p.local_api_enabled,

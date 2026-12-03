@@ -8969,6 +8969,16 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>Send</source>
         <translation>送信</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h"/>
+        <source>No code from the last 2 minutes.</source>
+        <translation>直近2分以内のコードはありません。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h"/>
+        <source>Let go of the shortcut&apos;s keys to type the code.</source>
+        <translation>コードを入力するには、ショートカットのキーを離してください。</translation>
+    </message>
 </context>
 <context>
     <name>NotificationsPage</name>
@@ -12139,8 +12149,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2279"/>
-        <source>With Play on phone, the phone still gets the sound.</source>
-        <translation>スマートフォンで再生している場合も、スマートフォン側に音が届きます。</translation>
+        <source>With Play on phone or Sound on phone, the phone still gets the sound.</source>
+        <translation>「スマートフォンで再生」や「スマートフォンで音を再生」を使っている場合も、スマートフォン側に音が届きます。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="263"/>
@@ -14270,6 +14280,41 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Custom</source>
         <translation>カスタム</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1935"/>
+        <source>Clear copied codes</source>
+        <translation>コピーしたコードを消去</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1937"/>
+        <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.</source>
+        <translation>自動でコピーしたコードを45秒後にクリップボードから消去します。その間に何かがコピーされた場合は消去しません。Linux では、KDE Plasma や Sway など、アプリがバックグラウンドでクリップボードを使える Wayland デスクトップが必要です。それ以外ではコードは残ります。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1938"/>
+        <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since.</source>
+        <translation>自動でコピーしたコードを45秒後にクリップボードから消去します。その間に何かがコピーされた場合は消去しません。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3883"/>
+        <source>Type latest code</source>
+        <translation>最新のコードを入力</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3885"/>
+        <source>Types the newest one-time code from the last 2 minutes into the field you&apos;re in. The clipboard isn&apos;t used.</source>
+        <translation>直近2分以内に届いた最新のワンタイムコードを、入力中の欄に入力します。クリップボードは使いません。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3886"/>
+        <source>Typing a code with a shortcut works on Windows for now.</source>
+        <translation>ショートカットでのコード入力は、現在 Windows のみ対応しています。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3934"/>
+        <source>Type latest code shortcut</source>
+        <translation>最新のコードを入力するショートカット</translation>
     </message>
 </context>
 <context>

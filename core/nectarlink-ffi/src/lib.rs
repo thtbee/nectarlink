@@ -5128,7 +5128,9 @@ impl NectarlinkNode {
 
     /// Asks a paired PC to stream its screen to this phone (`mirror.start`, `session == 0`),
     /// or with `watch`, what that PC player plays, with its sound (Play on phone, after the
-    /// PC offered it).
+    /// PC offered it). With `sound` (Sound on phone), the PC's sound comes with its screen,
+    /// from a PC that offers `mirror.capture.sound`; any other sends the screen alone.
+    #[allow(clippy::too_many_arguments)]
     pub async fn start_pc_mirror(
         &self,
         pc_id: String,
@@ -5137,6 +5139,7 @@ impl NectarlinkNode {
         bitrate: u32,
         watch: Option<String>,
         display: Option<u32>,
+        sound: bool,
     ) -> Result<()> {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();
@@ -5144,7 +5147,7 @@ impl NectarlinkNode {
             max_size,
             fps,
             bitrate,
-            audio: watch.is_some(),
+            audio: watch.is_some() || sound,
             session: core::MIRROR_SCREEN,
             app: None,
             stay_awake: false,

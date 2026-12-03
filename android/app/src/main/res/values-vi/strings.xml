@@ -471,6 +471,8 @@
 <string name="pc_mirror_quality_720p">720p</string>
 <string name="pc_mirror_quality_1080p">1080p</string>
 <string name="pc_mirror_quality_desc">Chất lượng phát: %1$s</string>
+<string name="pc_mirror_sound_on_phone">Âm thanh trên điện thoại</string>
+<string name="pc_mirror_sound_on_phone_desc">Âm thanh của PC phát tại đây, giống Phát trên điện thoại. PC sẽ tắt tiếng nếu được cài đặt như vậy.</string>
 <string name="pc_mirror_viewport_desc">Màn hình %1$s</string>
 <!-- Voice recorder to PC -->
 <string name="action_record_pc">Ghi âm</string>

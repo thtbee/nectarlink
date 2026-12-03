@@ -487,6 +487,8 @@
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
     <string name="pc_mirror_quality_desc">Jakość transmisji: %1$s</string>
+    <string name="pc_mirror_sound_on_phone">Dźwięk na telefonie</string>
+    <string name="pc_mirror_sound_on_phone_desc">Dźwięk komputera gra tutaj, tak jak przy Odtwórz na telefonie. Komputer się wycisza, jeśli tak ustawiono.</string>
     <string name="pc_mirror_viewport_desc">Ekran %1$s</string>
 
     <!-- Voice recorder to PC -->

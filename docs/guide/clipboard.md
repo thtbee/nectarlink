@@ -70,6 +70,7 @@ Both the Windows app and the Android app keep an optional encrypted local **Clip
 
 - **Sync clipboard** (`Settings › General`, default: **On**): Automatically sends text and images copied on the PC to connected phones and paired PCs.
 - **Copy one-time codes** (`Settings › General`, default: **Off**): Automatically copies verification codes detected in phone notifications and SMS messages to the PC clipboard.
+- **Clear copied codes** (`Settings › General`, default: **On**): Removes an automatically copied code from the clipboard after 45 seconds, but only if nothing was copied since, not even the same code again. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.
 - **Copy received files** (`Settings › General`, default: **On**): Places newly received files onto the Windows file clipboard (`CF_HDROP`) so they are ready to paste with `Ctrl+V`.
 - **Suggest clipboard actions** (`Settings › General`, default: **On**): Shows context chips (**Open**, **Open in Maps**, **Call**, **Track**, **Email**) when matching text arrives.
 - **Clipboard history** (`Settings › Storage & Privacy`, default: **On**): Stores up to 50 synced clips (kept for 7 days, up to 128 MB) in an encrypted local file, with a one-click **Clear** button.

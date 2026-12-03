@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -71,6 +72,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.LocalTextStyle
@@ -115,6 +117,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -136,6 +139,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.ui.theme.LocalReducedMotion
+import app.nectarlink.android.ui.theme.nectarSwitchColors
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.PcDisplay
 import app.nectarlink.core.TouchPhase
@@ -578,6 +582,11 @@ fun PcMirrorView(
 
     // Video looks its best at 1080p; the PC's desktop starts at 720p.
     var highQuality by rememberSaveable { mutableStateOf(watch != null) }
+    // Sound on phone: the PC's sound with its screen, from a PC that sends it.
+    val pcSendsSound = pc?.has(PcViewerSound.CAPABILITY) == true
+    val soundOffered = PcViewerSound.offered(watching = watch != null, pcSends = pcSendsSound)
+    var soundOn by remember { mutableStateOf(PcViewerSound.isOn(context)) }
+    val withSound = PcViewerSound.asks(soundOn, watching = watch != null, pcSends = pcSendsSound)
     var showKeyboardBar by rememberSaveable { mutableStateOf(false) }
     // Full screen only: the screen moves the pointer like a touchpad, for precision.
     var touchpadMode by rememberSaveable { mutableStateOf(false) }
@@ -878,7 +887,7 @@ fun PcMirrorView(
     val maxSize = if (highQuality) 1920 else 1280
     val bitrate = if (highQuality) 8_000_000 else 4_000_000
 
-    LaunchedEffect(attempt, maxSize, bitrate, streamGen) {
+    LaunchedEffect(attempt, maxSize, bitrate, streamGen, withSound) {
         if (!canView || viewingSession !== session) return@LaunchedEffect
         val initialRequest = !initialRequestFinished
         if (!initialRequest && captureFailed) return@LaunchedEffect
@@ -888,7 +897,7 @@ fun PcMirrorView(
         hasRenderedFrame = false
         android.util.Log.i(
             "PcMirrorView",
-            "startPcMirror maxSize=$maxSize fps=30 bitrate=$bitrate",
+            "startPcMirror maxSize=$maxSize fps=30 bitrate=$bitrate sound=$withSound",
         )
         val request = core.startPcMirror(
             pcId,
@@ -898,6 +907,7 @@ fun PcMirrorView(
             watch = watch,
             display = display,
             clearCachedVideo = initialRequest || switching,
+            sound = withSound,
         ) ?: return@LaunchedEffect
         asked = true
         if (initialRequest) {
@@ -2081,7 +2091,40 @@ fun PcMirrorView(
                     FitLabel(qualityShortLabel)
                 }
             }
+            if (soundOffered) {
+                SoundOnPhoneRow(
+                    checked = soundOn,
+                    onCheckedChange = { on ->
+                        soundOn = on
+                        PcViewerSound.setOn(context, on)
+                        reconnectTick++
+                    },
+                )
+            }
         }
+    }
+}
+
+/** The Sound on phone switch under the PC's screen, with what it does to the PC. */
+@Composable
+private fun SoundOnPhoneRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.pc_mirror_sound_on_phone), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                stringResource(R.string.pc_mirror_sound_on_phone_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        // The whole row is the switch, for touch and for TalkBack.
+        Switch(checked = checked, onCheckedChange = null, colors = nectarSwitchColors())
     }
 }
 

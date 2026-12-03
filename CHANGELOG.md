@@ -83,6 +83,19 @@ change things that need a step from you, and its notes say so.
   device controls, or turn off **Show Now playing on Home** under **Settings › Appearance**.
   Thanks to [@w-rakeeb](https://github.com/w-rakeeb) ([#902](https://github.com/thtbee/nectarlink/pull/902),
   [#900](https://github.com/thtbee/nectarlink/issues/900)).
+- **Sound on phone while viewing the PC's screen.** Viewing the PC's screen from the phone used
+  to come without sound. Turn on **Sound on phone** under the picture and the PC's sound plays on
+  the phone too, the way Play on phone sends it, until you leave the screen view. The PC mutes
+  its own speakers meanwhile if **Mute this PC while a phone watches** is on there, as it does for
+  Play on phone. Off by default and remembered; the PC needs this version too.
+- **One-time codes don't linger, and a shortcut types the latest one.** A code copied
+  automatically now comes off the PC's clipboard after 45 seconds, unless anything was copied
+  since; turn off **Clear copied codes** to keep it. On Linux that needs a Wayland desktop such
+  as KDE Plasma or Sway. On Windows, turn on **Type latest code**
+  under **Shortcuts & Rules** (`Ctrl+Alt+O`, or keys of your own) and it types the newest code
+  from the last 2 minutes into the field you're in, without the clipboard. Thanks to
+  [@aihehye](https://github.com/aihehye) for the idea
+  ([Discussion #744](https://github.com/thtbee/nectarlink/discussions/744)).
 
 ### Fixed
 

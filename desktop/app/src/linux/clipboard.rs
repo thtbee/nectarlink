@@ -632,6 +632,27 @@ pub fn clear_private(text: &str) {
     }
 }
 
+/// Puts a one-time code on the clipboard as [`write_private`] does, and gives
+/// a mark of this copy for [`clear_secret`]: only where the clipboard tells
+/// when another app copies over it (Wayland's data-control), and `None`
+/// elsewhere, since text alone can't tell our copy from the user's copy of the
+/// same code.
+pub fn write_secret(text: &str) -> Result<Option<u64>, String> {
+    write_text_marked(text, None, None, true)
+}
+
+/// Empties the clipboard if it's still our copy of `text` that `mark`
+/// ([`write_secret`]) stands for: nothing was copied since, by anyone, not
+/// even the same text again.
+pub fn clear_secret(text: &str, mark: u64) {
+    let ours = LAST_PRIVATE_TEXT.lock().unwrap_or_else(|e| e.into_inner()).as_deref() == Some(text);
+    if ours && super::data_control::clear_if_owned(mark) {
+        *LAST_PRIVATE_TEXT.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        *LAST_CLIP.lock().unwrap_or_else(|e| e.into_inner()) = Clip::Empty;
+    }
+}
+
 /// The text a password manager marked private, for sending it when the user
 /// allows that.
 pub fn read_private_text() -> Option<String> {
@@ -706,6 +727,17 @@ pub fn write_private(text: &str) -> Result<(), String> {
 }
 
 fn write_text(text: &str, html: Option<&str>, rtf: Option<&str>, private: bool) -> Result<(), String> {
+    write_text_marked(text, html, rtf, private).map(drop)
+}
+
+/// [`write_text`], giving a mark of the copy where the clipboard tells when
+/// another app copies over it ([`super::data_control::write_owned`]).
+fn write_text_marked(
+    text: &str,
+    html: Option<&str>,
+    rtf: Option<&str>,
+    private: bool,
+) -> Result<Option<u64>, String> {
     let mut html_owned = html.filter(|s| !s.trim().is_empty()).map(str::to_owned);
     let mut rtf_owned = rtf.filter(|s| !s.trim().is_empty()).map(str::to_owned);
 
@@ -754,15 +786,20 @@ fn write_text(text: &str, html: Option<&str>, rtf: Option<&str>, private: bool) 
 
     if !cfg!(test)
         && super::data_control::active()
-        && super::data_control::write(text_offers(text, html_owned.as_deref(), rtf_owned.as_deref(), private))
+        && let Some(mark) = super::data_control::write_owned(text_offers(
+            text,
+            html_owned.as_deref(),
+            rtf_owned.as_deref(),
+            private,
+        ))
     {
-        return Ok(());
+        return Ok(Some(mark));
     }
 
     if !cfg!(test) && wayland_helpers() {
         let args: &[&str] = if private { &["--sensitive"] } else { &[] };
         if pipe_to_cmd("wl-copy", args, text.as_bytes()).is_ok() {
-            return Ok(());
+            return Ok(None);
         }
     }
 
@@ -782,7 +819,7 @@ fn write_text(text: &str, html: Option<&str>, rtf: Option<&str>, private: bool) 
             }
         }
     }
-    Ok(())
+    Ok(None)
 }
 
 pub fn write_image(mime: &str, bytes: &[u8]) -> Result<(), String> {

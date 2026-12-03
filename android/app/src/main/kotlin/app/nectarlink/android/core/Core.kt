@@ -3301,6 +3301,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /**
      * Asks a paired PC to start streaming its desktop screen to this phone (`mirror.start`,
      * session 0), or with [watch], what that PC player plays, with its sound (Play on phone).
+     * With [sound] (Sound on phone), the PC's sound comes with its screen.
      */
     fun startPcMirror(
         id: String,
@@ -3310,6 +3311,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         watch: String? = null,
         display: Int? = null,
         clearCachedVideo: Boolean = false,
+        sound: Boolean = false,
     ): Job? = enqueuePcMirrorRequest { node ->
         _pcMirrorCaptureFailed.compareAndSet(id, null)
         if (clearCachedVideo) clearPcMirrorVideo(id)
@@ -3321,6 +3323,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 bitrate.coerceIn(500_000, 20_000_000).toUInt(),
                 watch,
                 display?.takeIf { it >= 0 }?.toUInt(),
+                sound,
             )
         } catch (e: NectarlinkException) {
             _messages.tryEmit(describe(e))

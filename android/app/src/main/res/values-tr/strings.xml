@@ -477,6 +477,8 @@
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
     <string name="pc_mirror_quality_desc">Yayın kalitesi: %1$s</string>
+    <string name="pc_mirror_sound_on_phone">Ses telefonda</string>
+    <string name="pc_mirror_sound_on_phone_desc">Bilgisayarın sesi, Telefonda oynat gibi burada çalar. Bilgisayar böyle ayarlandıysa sesini kapatır.</string>
     <string name="pc_mirror_viewport_desc">%1$s ekranı</string>
 
     <!-- Voice recorder to PC -->

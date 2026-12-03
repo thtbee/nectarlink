@@ -75,6 +75,8 @@ pub enum TrayEvent {
     FlyoutDismiss,
     CommandPalette,
     Shelf,
+    /// Type the newest one-time code into the field in use (its shortcut).
+    TypeOtp,
     TakePhoto,
     ScanDocument,
     FindPhone,
@@ -125,6 +127,7 @@ const HOTKEY_PHOTO_ID: i32 = 101;
 const HOTKEY_SCAN_ID: i32 = 102;
 const HOTKEY_PALETTE_ID: i32 = 103;
 const HOTKEY_SHELF_ID: i32 = 104;
+const HOTKEY_OTP_ID: i32 = 105;
 const ICON_ID: u32 = 1;
 const CMD_OPEN: u32 = 1;
 const CMD_FIND_PHONE: u32 = 2;
@@ -151,6 +154,8 @@ static WHEEL_ENABLED: AtomicBool = AtomicBool::new(false);
 static LAST_EXTERNAL_FOREGROUND: Mutex<Option<(isize, String)>> = Mutex::new(None);
 static HOTKEY_SPECS: Mutex<(String, String, String, String)> =
     Mutex::new((String::new(), String::new(), String::new(), String::new()));
+/// The keys that type the newest one-time code; empty while that's off.
+static OTP_HOTKEY: Mutex<String> = Mutex::new(String::new());
 
 thread_local! {
     static HANDLER: RefCell<Option<Handler>> = RefCell::new(None);
@@ -637,15 +642,29 @@ pub fn update_hotkeys(photo_spec: &str, scan_spec: &str, palette_spec: &str, she
     }
 }
 
+/// Sets the keys that type the newest one-time code (`""` turns it off).
+pub fn set_type_otp_hotkey(spec: &str) {
+    *OTP_HOTKEY.lock().unwrap_or_else(|e| e.into_inner()) = spec.trim().to_owned();
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    if raw != 0 {
+        // SAFETY: Posting WM_UPDATE_HOTKEYS to the tray window wakes the tray thread to apply hotkeys.
+        unsafe {
+            let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_UPDATE_HOTKEYS, WPARAM(0), LPARAM(0));
+        }
+    }
+}
+
 unsafe fn apply_hotkeys_on_window(hwnd: HWND) {
     let (photo_spec, scan_spec, palette_spec, shelf_spec) =
         HOTKEY_SPECS.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let otp_spec = OTP_HOTKEY.lock().unwrap_or_else(|e| e.into_inner()).clone();
     // SAFETY: Unregistering and registering hotkeys on the thread that owns `hwnd`.
     unsafe {
         let _ = UnregisterHotKey(Some(hwnd), HOTKEY_PHOTO_ID);
         let _ = UnregisterHotKey(Some(hwnd), HOTKEY_SCAN_ID);
         let _ = UnregisterHotKey(Some(hwnd), HOTKEY_PALETTE_ID);
         let _ = UnregisterHotKey(Some(hwnd), HOTKEY_SHELF_ID);
+        let _ = UnregisterHotKey(Some(hwnd), HOTKEY_OTP_ID);
         if let Some((mods, vk)) = parse_hotkey(&photo_spec)
             && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_PHOTO_ID, HOT_KEY_MODIFIERS(mods), vk)
         {
@@ -665,6 +684,11 @@ unsafe fn apply_hotkeys_on_window(hwnd: HWND) {
             && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_SHELF_ID, HOT_KEY_MODIFIERS(mods), vk)
         {
             tracing::debug!(hotkey = %shelf_spec, error = %e, "could not register Shelf hotkey");
+        }
+        if let Some((mods, vk)) = parse_hotkey(&otp_spec)
+            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_OTP_ID, HOT_KEY_MODIFIERS(mods), vk)
+        {
+            tracing::debug!(hotkey = %otp_spec, error = %e, "could not register the type-code hotkey");
         }
     }
 }
@@ -768,6 +792,7 @@ impl Drop for Tray {
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_SCAN_ID);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_PALETTE_ID);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_SHELF_ID);
+            let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_OTP_ID);
             let hook = FG_HOOK.with(|h| h.replace(HWINEVENTHOOK::default()));
             if !hook.is_invalid() {
                 let _ = UnhookWinEvent(hook);
@@ -1115,6 +1140,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 HOTKEY_SCAN_ID => emit(TrayEvent::ScanDocument),
                 HOTKEY_PALETTE_ID => emit(TrayEvent::CommandPalette),
                 HOTKEY_SHELF_ID => emit(TrayEvent::Shelf),
+                HOTKEY_OTP_ID => emit(TrayEvent::TypeOtp),
                 _ => {}
             }
             LRESULT(0)
