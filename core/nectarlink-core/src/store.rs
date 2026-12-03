@@ -1654,15 +1654,17 @@ impl Store {
     }
 
     pub fn insert_timeline(&self, entry: &NewTimelineEntry, now_unix: i64) -> Result<i64> {
-        let cached_retention = *self.timeline_retention.lock().unwrap_or_else(|e| e.into_inner());
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
-            let retention = match cached_retention {
-                Some(r) => r,
-                None => {
-                    let r = read_retention_conn(&tx)?;
-                    *self.timeline_retention.lock().unwrap_or_else(|e| e.into_inner()) = Some(r);
-                    r
+            let retention = {
+                let mut cache = self.timeline_retention.lock().unwrap_or_else(|e| e.into_inner());
+                match *cache {
+                    Some(r) => r,
+                    None => {
+                        let r = read_retention_conn(&tx)?;
+                        *cache = Some(r);
+                        r
+                    }
                 }
             };
             exec_cached(
@@ -1919,18 +1921,19 @@ impl Store {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
             let mut last_changed: Option<String> = None;
-            let mut pruned_threads: std::collections::HashSet<String> = std::collections::HashSet::new();
+            let mut touched_threads: std::collections::HashSet<String> = std::collections::HashSet::new();
             for (n, cached_icon) in items {
                 if let Some(tid) =
                     upsert_chat_notification_tx(&tx, &peer_str, n, cached_icon.as_deref(), is_snapshot)?
                 {
-                    if pruned_threads.insert(tid.clone()) {
-                        prune_chat_messages_conn(&tx, &peer_str, &tid)?;
-                    }
+                    touched_threads.insert(tid.clone());
                     last_changed = Some(tid);
                 }
             }
-            if last_changed.is_some() {
+            for tid in &touched_threads {
+                prune_chat_messages_conn(&tx, &peer_str, tid)?;
+            }
+            if !touched_threads.is_empty() {
                 prune_chat_threads_conn(&tx, &peer_str)?;
             }
             tx.commit()?;

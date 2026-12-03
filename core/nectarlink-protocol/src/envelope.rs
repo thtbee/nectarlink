@@ -350,23 +350,32 @@ fn read_byte(bytes: &[u8], pos: &mut usize) -> Result<u8, ProtocolError> {
     Ok(b)
 }
 
+fn read_slice<'a>(
+    bytes: &'a [u8],
+    pos: &mut usize,
+    len: usize,
+    err: &str,
+) -> Result<&'a [u8], ProtocolError> {
+    let end = (*pos).checked_add(len).ok_or_else(|| bad("length overflow"))?;
+    let slice = bytes.get(*pos..end).ok_or_else(|| bad(err))?;
+    *pos = end;
+    Ok(slice)
+}
+
 fn read_cbor_arg(bytes: &[u8], pos: &mut usize, ai: u8) -> Result<u64, ProtocolError> {
     match ai {
         0..=23 => Ok(u64::from(ai)),
         24 => Ok(u64::from(read_byte(bytes, pos)?)),
         25 => {
-            let slice = bytes.get(*pos..*pos + 2).ok_or_else(|| bad("truncated u16"))?;
-            *pos += 2;
+            let slice = read_slice(bytes, pos, 2, "truncated u16")?;
             Ok(u64::from(u16::from_be_bytes([slice[0], slice[1]])))
         }
         26 => {
-            let slice = bytes.get(*pos..*pos + 4).ok_or_else(|| bad("truncated u32"))?;
-            *pos += 4;
+            let slice = read_slice(bytes, pos, 4, "truncated u32")?;
             Ok(u64::from(u32::from_be_bytes([slice[0], slice[1], slice[2], slice[3]])))
         }
         27 => {
-            let slice = bytes.get(*pos..*pos + 8).ok_or_else(|| bad("truncated u64"))?;
-            *pos += 8;
+            let slice = read_slice(bytes, pos, 8, "truncated u64")?;
             Ok(u64::from_be_bytes(slice.try_into().expect("8 bytes")))
         }
         _ => Err(bad("invalid CBOR additional info")),
@@ -397,9 +406,8 @@ fn read_cbor_text_slice_or_owned<'a>(
     let ai = head & 0x1f;
     if ai != 31 {
         let len = usize::try_from(read_cbor_arg(bytes, pos, ai)?).map_err(|_| bad("text length overflow"))?;
-        let slice = bytes.get(*pos..*pos + len).ok_or_else(|| bad("truncated text string"))?;
+        let slice = read_slice(bytes, pos, len, "truncated text string")?;
         let text = std::str::from_utf8(slice).map_err(|_| bad("invalid UTF-8 in text string"))?;
-        *pos += len;
         return Ok(std::borrow::Cow::Borrowed(text));
     }
     let mut out = String::new();
@@ -416,10 +424,9 @@ fn read_cbor_text_slice_or_owned<'a>(
         }
         let len =
             usize::try_from(read_cbor_arg(bytes, pos, chunk_ai)?).map_err(|_| bad("text length overflow"))?;
-        let slice = bytes.get(*pos..*pos + len).ok_or_else(|| bad("truncated text chunk"))?;
+        let slice = read_slice(bytes, pos, len, "truncated text chunk")?;
         let text = std::str::from_utf8(slice).map_err(|_| bad("invalid UTF-8 in text chunk"))?;
         out.push_str(text);
-        *pos += len;
     }
 }
 
@@ -488,15 +495,13 @@ fn skip_cbor_item(bytes: &[u8], pos: &mut usize, depth: usize) -> Result<(), Pro
                     }
                     let len =
                         usize::try_from(read_cbor_arg(bytes, pos, cai)?).map_err(|_| bad("length overflow"))?;
-                    let slice = bytes.get(*pos..*pos + len).ok_or_else(|| bad("truncated text chunk"))?;
+                    let slice = read_slice(bytes, pos, len, "truncated text chunk")?;
                     std::str::from_utf8(slice).map_err(|_| bad("invalid UTF-8"))?;
-                    *pos += len;
                 }
             }
             let len = usize::try_from(read_cbor_arg(bytes, pos, ai)?).map_err(|_| bad("length overflow"))?;
-            let slice = bytes.get(*pos..*pos + len).ok_or_else(|| bad("truncated text string"))?;
+            let slice = read_slice(bytes, pos, len, "truncated text string")?;
             std::str::from_utf8(slice).map_err(|_| bad("invalid UTF-8"))?;
-            *pos += len;
             Ok(())
         }
         4 => {
@@ -702,6 +707,28 @@ mod tests {
         deep.extend(std::iter::repeat_n(0x81, 200));
         deep.push(0x00);
         assert!(matches!(Envelope::from_cbor(&deep), Err(ProtocolError::BadMessage(_))));
+
+        // Crafted max-length CBOR text headers (u64::MAX / u32::MAX, both definite and
+        // indefinite chunks, in keys, `t`, and `b`) must error cleanly without usize overflow.
+        let crafted_cases: &[&[u8]] = &[
+            // Map with key having u64::MAX text length.
+            &[0xa1, 0x7b, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff],
+            // Map with key having u32::MAX text length.
+            &[0xa1, 0x7a, 0xff, 0xff, 0xff, 0xff],
+            // Indefinite key text chunk with u64::MAX length.
+            &[0xa1, 0x7f, 0x7b, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff],
+            // Field `t` with u64::MAX text length.
+            &[0xa1, 0x61, b't', 0x7b, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff],
+            // Field `b` definite text string with u64::MAX length.
+            &[0xa2, 0x61, b't', 0x61, b'x', 0x61, b'b', 0x7b, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff],
+            // Field `b` indefinite text chunk with u64::MAX length.
+            &[0xa2, 0x61, b't', 0x61, b'x', 0x61, b'b', 0x7f, 0x7b, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff],
+            // Field `b` definite byte string with u64::MAX length.
+            &[0xa2, 0x61, b't', 0x61, b'x', 0x61, b'b', 0x5b, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff],
+        ];
+        for case in crafted_cases {
+            assert!(matches!(Envelope::from_cbor(case), Err(ProtocolError::BadMessage(_))));
+        }
     }
 
     #[test]
