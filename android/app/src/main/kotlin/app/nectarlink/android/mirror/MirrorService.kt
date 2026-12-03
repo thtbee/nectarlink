@@ -32,8 +32,10 @@ import app.nectarlink.android.elevated.ElevatedDisplayStream
 import app.nectarlink.services.client.NectarlinkServiceContract
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,9 +68,11 @@ class MirrorService : Service() {
     /** When this session started sharing (elapsed realtime). */
     @Volatile private var startedAtMs = 0L
     private var elevatedDisplayListener: android.hardware.display.DisplayManager.DisplayListener? = null
+    private var resizeChannel: Channel<Triple<Int, Int, Int>>? = null
+    private var resizeJob: Job? = null
     private var sound: SoundCapture? = null
     private var audioDeviceCallback: AudioDeviceCallback? = null
-    private var pcId: String? = null
+    @Volatile private var pcId: String? = null
     private var stayAwake: Boolean = false
     private var screenOff: Boolean = false
     private var soundOnly: Boolean = false
@@ -256,6 +260,16 @@ class MirrorService : Service() {
         if (elevatedSocket !== socket) return
         var curW = initW
         var curH = initH
+        resizeJob?.cancel()
+        resizeChannel?.close()
+        val pendingResizes = Channel<Triple<Int, Int, Int>>(Channel.CONFLATED)
+        resizeChannel = pendingResizes
+        resizeJob = scope.launch {
+            for ((nw, nh, ndpi) in pendingResizes) {
+                if (elevatedSocket !== socket) break
+                socket.resize(nw, nh, ndpi)
+            }
+        }
         val displays = getSystemService(android.hardware.display.DisplayManager::class.java)
         val listener = object : android.hardware.display.DisplayManager.DisplayListener {
             override fun onDisplayChanged(displayId: Int) {
@@ -264,10 +278,9 @@ class MirrorService : Service() {
                 if (nw != curW || nh != curH) {
                     curW = nw
                     curH = nh
-                    val sock = elevatedSocket ?: return
-                    Thread {
-                        sock.resize(nw, nh, ndpi)
-                    }.start()
+                    if (elevatedSocket === socket) {
+                        pendingResizes.trySend(Triple(nw, nh, ndpi))
+                    }
                 }
             }
             override fun onDisplayAdded(displayId: Int) {}
@@ -514,6 +527,10 @@ class MirrorService : Service() {
             getSystemService(android.hardware.display.DisplayManager::class.java)?.unregisterDisplayListener(it)
         }
         elevatedDisplayListener = null
+        resizeJob?.cancel()
+        resizeJob = null
+        resizeChannel?.close()
+        resizeChannel = null
         elevatedSocket?.let { runCatching { it.close() } }
         elevatedSocket = null
         encoder?.stop()
