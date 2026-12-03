@@ -2028,8 +2028,20 @@ async fn capabilities_follow_power_and_toggles() {
     let elevated =
         Upgrade { action: UpgradeAction::RaisePower(PowerLevel::Elevated), effort: Effort::Minutes(2) };
     assert_eq!(matrix.state("clipboard.auto_phone_to_pc"), Some(FeatureState::Locked { upgrade: elevated }));
-    // Both devices compute the same matrix for the pair.
-    assert_eq!(phone.node.capabilities(pc_id).unwrap().features, matrix.features);
+    // Both devices compute the same matrix for the pair, except that what the
+    // phone has to allow for this PC is the phone's own switch on the phone.
+    // Whether the PC has heard what the phone allows yet is a race here.
+    let as_on_phone = |state: FeatureState| match state {
+        FeatureState::Locked { upgrade: Upgrade { action: UpgradeAction::AllowOnPhone(toggle), effort } } => {
+            FeatureState::Locked {
+                upgrade: Upgrade { action: UpgradeAction::EnableDeviceToggle(toggle), effort },
+            }
+        }
+        other => other,
+    };
+    let from_pc: std::collections::BTreeMap<_, _> =
+        matrix.features.iter().map(|(feature, state)| (*feature, as_on_phone(*state))).collect();
+    assert_eq!(phone.node.capabilities(pc_id).unwrap().features, from_pc);
 
     // The phone is raised to Elevated and now offers automatic clipboard.
     phone.node.update_power(PowerLevel::Elevated, vec!["clip.read.auto".into(), "clip.write".into()]).await;
