@@ -12,6 +12,9 @@ NativeWindow {
 
     readonly property bool dark: Setup.dark
     readonly property bool removing: Setup.mode === "remove"
+    readonly property bool windowShown: window.visible
+        && window.visibility !== Window.Hidden
+        && window.visibility !== Window.Minimized
     readonly property bool animate: !Setup.reduceMotion
     readonly property string phase: Setup.phase
 
@@ -93,6 +96,7 @@ NativeWindow {
         HiveBackdrop {
             anchors.fill: parent
             animate: window.animate
+            paused: !window.active || !window.windowShown
             lineColor: window.comb
             glowColor: window.combGlow
             strength: window.removing ? 0.7 : 1
@@ -167,7 +171,8 @@ NativeWindow {
 
             property real breath: 0
             SequentialAnimation on breath {
-                running: window.animate && window.phase === "working" && !window.removing
+                running: window.animate && window.windowShown && emblem.visible
+                    && window.phase === "working" && !window.removing
                 loops: Animation.Infinite
                 NumberAnimation { from: 0; to: 1; duration: 1500; easing.type: Easing.InOutSine }
                 NumberAnimation { from: 1; to: 0; duration: 1500; easing.type: Easing.InOutSine }

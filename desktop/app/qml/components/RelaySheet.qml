@@ -56,10 +56,16 @@ Sheet {
         }
     }
 
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
+
     Timer {
         interval: 2000
         repeat: true
-        running: sheet.opened && sheet.visible
+        running: sheet.opened && sheet.visible && sheet.windowShown
+        onRunningChanged: if (running) sheet.snapshotJson = AppController.relaySnapshot()
         onTriggered: sheet.snapshotJson = AppController.relaySnapshot()
     }
 

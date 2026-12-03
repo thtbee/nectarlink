@@ -449,6 +449,8 @@ NativeWindow {
         AppController.watchBadges(window.currentDeviceId)
         AppController.setCallsOpen(window.page === "calls")
         followBackdrop()
+        if (window.crashCheckEligible)
+            Report.checkCrash()
         if (!window.activeFocusItem && window.contentItem)
             window.contentItem.forceActiveFocus()
     }
@@ -538,61 +540,73 @@ NativeWindow {
             NumberAnimation { duration: 420; easing.type: Easing.OutCubic }
         }
 
-        // Fixed-resolution 256x256 ambient mesh + blur so window resizing never
-        // reallocates full-window GPU blur FBOs on every pixel.
-        Item {
-            id: glassColorMesh
-            width: 256
-            height: 256
-            visible: false
-            layer.enabled: glassMeshBlur.visible && window.visible && window.visibility !== Window.Minimized
-            layer.textureSize: Qt.size(256, 256)
-            layer.smooth: true
+        // Fixed-resolution 256x256 ambient mesh + blur, loaded only while the
+        // Glass backdrop is actually shown so other themes allocate zero blur FBOs.
+        Loader {
+            anchors.fill: parent
+            active: artworkAmbient.visible
+            sourceComponent: Component {
+                Item {
+                    anchors.fill: parent
 
-            Rectangle {
-                width: 174; height: 174; radius: 87
-                x: -31; y: -42
-                color: Theme.primary
-                opacity: Theme.dark ? 0.56 : 0.44
-                Behavior on color { ColorAnimation { duration: 480 } }
-            }
-            Rectangle {
-                width: 154; height: 154; radius: 77
-                x: 123; y: 56
-                color: Theme.primaryContainer
-                opacity: Theme.dark ? 0.62 : 0.52
-                Behavior on color { ColorAnimation { duration: 480 } }
-            }
-            Rectangle {
-                width: 138; height: 138; radius: 69
-                x: 31; y: 128
-                color: Theme.secondaryContainer
-                opacity: Theme.dark ? 0.54 : 0.46
-                Behavior on color { ColorAnimation { duration: 480 } }
-            }
-            Rectangle {
-                width: 108; height: 108; radius: 54
-                x: 159; y: -15
-                color: Qt.lighter(Theme.primary, 1.35)
-                opacity: Theme.dark ? 0.34 : 0.28
-                Behavior on color { ColorAnimation { duration: 480 } }
-            }
-        }
+                    Item {
+                        id: glassColorMesh
+                        width: 256
+                        height: 256
+                        visible: false
+                        layer.enabled: glassMeshBlur.visible && window.visible
+                            && window.visibility !== Window.Minimized
+                            && window.visibility !== Window.Hidden
+                        layer.textureSize: Qt.size(256, 256)
+                        layer.smooth: true
 
-        MultiEffect {
-            id: glassMeshBlur
-            width: 256
-            height: 256
-            source: glassColorMesh
-            visible: Theme.glass
-            autoPaddingEnabled: false
-            blurEnabled: true
-            blurMax: 48
-            blur: 1.0
-            saturation: Theme.dark ? 0.42 : 0.30
-            transform: Scale {
-                xScale: artworkAmbient.width / 256
-                yScale: artworkAmbient.height / 256
+                        Rectangle {
+                            width: 174; height: 174; radius: 87
+                            x: -31; y: -42
+                            color: Theme.primary
+                            opacity: Theme.dark ? 0.56 : 0.44
+                            Behavior on color { ColorAnimation { duration: 480 } }
+                        }
+                        Rectangle {
+                            width: 154; height: 154; radius: 77
+                            x: 123; y: 56
+                            color: Theme.primaryContainer
+                            opacity: Theme.dark ? 0.62 : 0.52
+                            Behavior on color { ColorAnimation { duration: 480 } }
+                        }
+                        Rectangle {
+                            width: 138; height: 138; radius: 69
+                            x: 31; y: 128
+                            color: Theme.secondaryContainer
+                            opacity: Theme.dark ? 0.54 : 0.46
+                            Behavior on color { ColorAnimation { duration: 480 } }
+                        }
+                        Rectangle {
+                            width: 108; height: 108; radius: 54
+                            x: 159; y: -15
+                            color: Qt.lighter(Theme.primary, 1.35)
+                            opacity: Theme.dark ? 0.34 : 0.28
+                            Behavior on color { ColorAnimation { duration: 480 } }
+                        }
+                    }
+
+                    MultiEffect {
+                        id: glassMeshBlur
+                        width: 256
+                        height: 256
+                        source: glassColorMesh
+                        visible: Theme.glass
+                        autoPaddingEnabled: false
+                        blurEnabled: true
+                        blurMax: 48
+                        blur: 1.0
+                        saturation: Theme.dark ? 0.42 : 0.30
+                        transform: Scale {
+                            xScale: artworkAmbient.width / 256
+                            yScale: artworkAmbient.height / 256
+                        }
+                    }
+                }
             }
         }
 
@@ -1047,12 +1061,20 @@ NativeWindow {
                         color: Theme.error
                         opacity: 0
                         SequentialAnimation on opacity {
-                            running: sharingPill.shown && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
+                            running: sharingPill.shown && sharingPill.visible
+                                && window.visible
+                                && window.visibility !== Window.Minimized
+                                && window.visibility !== Window.Hidden
+                                && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
                             loops: Animation.Infinite
                             NumberAnimation { from: 0.45; to: 0; duration: 1400; easing.type: Easing.OutCubic }
                         }
                         SequentialAnimation on scale {
-                            running: sharingPill.shown && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
+                            running: sharingPill.shown && sharingPill.visible
+                                && window.visible
+                                && window.visibility !== Window.Minimized
+                                && window.visibility !== Window.Hidden
+                                && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
                             loops: Animation.Infinite
                             NumberAnimation { from: 1; to: 2.4; duration: 1400; easing.type: Easing.OutCubic }
                         }
@@ -1312,23 +1334,52 @@ NativeWindow {
         }
     }
 
-    CrashCard {
-        eligible: AppController.status === "ready" && !window.showWalkthrough && window.visible
+    readonly property bool crashCheckEligible: AppController.status === "ready" && !window.showWalkthrough && window.visible
+    onCrashCheckEligibleChanged: if (crashCheckEligible) Report.checkCrash()
+    Loader {
+        anchors.fill: parent
+        active: Report.crash !== ""
+        sourceComponent: Component {
+            CrashCard {
+                eligible: window.crashCheckEligible
+            }
+        }
     }
 
-    StarPrompt {
-        eligible: AppController.status === "ready" && !window.showWalkthrough && window.active
-        onStarred: Links.open("repo")
-        onSupported: Links.open("donate")
+    Loader {
+        id: starPromptLoader
+        anchors.fill: parent
+        readonly property bool needed: !Preferences.starPromptDone
+        onNeededChanged: if (needed) active = true
+        active: false
+        Component.onCompleted: if (needed) active = true
+        sourceComponent: Component {
+            StarPrompt {
+                eligible: AppController.status === "ready" && !window.showWalkthrough && window.active
+                onStarred: Links.open("repo")
+                onSupported: Links.open("donate")
+                onPhaseChanged: if (phase === "gone") Qt.callLater(() => { starPromptLoader.active = false })
+            }
+        }
     }
 
     // Now and then after an update, an ask to come chat on Discord: never
     // while the star prompt or What's new is open, one ask at a time.
-    DiscordPrompt {
-        eligible: AppController.status === "ready" && !window.showWalkthrough && window.active
-            && Preferences.starPromptDone
-            && !(whatsNewLoader.item && whatsNewLoader.item.opened)
-        onJoined: Links.open("discord")
+    Loader {
+        id: discordPromptLoader
+        anchors.fill: parent
+        readonly property bool needed: !Preferences.communityPromptDone && Preferences.communityPromptDue
+        onNeededChanged: if (needed) active = true
+        active: false
+        Component.onCompleted: if (needed) active = true
+        sourceComponent: Component {
+            DiscordPrompt {
+                eligible: AppController.status === "ready" && !window.showWalkthrough && window.active
+                    && Preferences.starPromptDone
+                    && !(whatsNewLoader.item && whatsNewLoader.item.opened)
+                onJoined: Links.open("discord")
+            }
+        }
     }
 
     // ---- First run ----
@@ -1354,20 +1405,32 @@ NativeWindow {
     }
 
     // ---- Overlays ----
-    DeviceMenu {
+    Loader {
         id: deviceMenu
-        current: window.currentDeviceIndex
-        badges: window.deviceBadges
-        onPicked: (index) => {
-            AppController.currentDevice = index
-            if (window.page === "notifications") {
-                const pickedId = DeviceList.deviceIdAt(index)
-                window.notificationsDeviceFilter = pickedId
-                if (pageLoader.item && "deviceFilter" in pageLoader.item)
-                    pageLoader.item.deviceFilter = pickedId
+        anchors.fill: parent
+        z: 95
+        active: false
+        readonly property bool opened: item ? item.opened : false
+        function open() {
+            active = true
+            if (item) item.open()
+        }
+        sourceComponent: Component {
+            DeviceMenu {
+                current: window.currentDeviceIndex
+                badges: window.deviceBadges
+                onPicked: (index) => {
+                    AppController.currentDevice = index
+                    if (window.page === "notifications") {
+                        const pickedId = DeviceList.deviceIdAt(index)
+                        window.notificationsDeviceFilter = pickedId
+                        if (pageLoader.item && "deviceFilter" in pageLoader.item)
+                            pageLoader.item.deviceFilter = pickedId
+                    }
+                }
+                onPairRequested: window.openPairing()
             }
         }
-        onPairRequested: window.openPairing()
     }
     // The rail's badges count for the device shown; the Calls page showing
     // is looking at its missed calls.
@@ -1400,231 +1463,295 @@ NativeWindow {
     }
 
     // An AI agent asks the user to approve something (crate::agents).
-    AgentConfirmSheet {}
-
-    Sheet {
-        id: ringingSheet
-        opened: AppController.ringingFrom.length > 0
-        dismissable: false
-        cardWidth: 380
-        Column {
-            width: parent.width
-            spacing: 16
-            Avatar { anchors.horizontalCenter: parent.horizontalCenter; width: 56; height: 56; iconPath: Icons.ring; emphasized: true }
-            Txt {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: qsTr("%1 is ringing this PC").arg(AppController.ringingFrom)
-                role: "headline"
-                wrapMode: Text.WordWrap
-            }
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Stop ringing")
-                onClicked: AppController.stopRinging()
-            }
-        }
+    Loader {
+        id: agentConfirmLoader
+        anchors.fill: parent
+        z: 100
+        property bool triggered: Agents.confirmation.length > 0
+        onTriggeredChanged: if (triggered) active = true
+        active: false
+        Component.onCompleted: if (triggered) active = true
+        sourceComponent: Component { AgentConfirmSheet {} }
     }
 
-    Sheet {
-        id: remotePromptSheet
-        opened: AppController.remotePromptDeviceId.length > 0
-        cardWidth: 420
-        onOpenedChanged: {
-            if (!opened && AppController.remotePromptDeviceId.length > 0)
-                AppController.dismissRemotePrompt()
-        }
-        Column {
-            width: parent.width
-            spacing: 16
-            Avatar {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 56; height: 56
-                iconPath: Icons.phone
-                emphasized: true
-            }
-            Txt {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: qsTr("Allow %1 to control this PC?").arg(AppController.remotePromptDeviceName)
-                role: "headline"
-                wrapMode: Text.WordWrap
-            }
-            Txt {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: qsTr("%1 wants to use this PC's mouse and keyboard. You can change this in Settings.").arg(AppController.remotePromptDeviceName)
-                role: "body"
-                muted: true
-                wrapMode: Text.WordWrap
-            }
-            Row {
-                anchors.right: parent.right
-                spacing: 10
-                Button {
-                    variant: "text"
-                    text: qsTr("Not now")
-                    onClicked: AppController.dismissRemotePrompt()
-                }
-                Button {
-                    text: qsTr("Allow")
-                    onClicked: AppController.allowRemoteInput(AppController.remotePromptDeviceId)
+    Loader {
+        id: ringingSheetLoader
+        anchors.fill: parent
+        z: 100
+        property bool triggered: AppController.ringingFrom.length > 0
+        onTriggeredChanged: if (triggered) active = true
+        active: false
+        Component.onCompleted: if (triggered) active = true
+        sourceComponent: Component {
+            Sheet {
+                id: ringingSheet
+                opened: AppController.ringingFrom.length > 0
+                dismissable: false
+                cardWidth: 380
+                Column {
+                    width: parent.width
+                    spacing: 16
+                    Avatar { anchors.horizontalCenter: parent.horizontalCenter; width: 56; height: 56; iconPath: Icons.ring; emphasized: true }
+                    Txt {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: qsTr("%1 is ringing this PC").arg(AppController.ringingFrom)
+                        role: "headline"
+                        wrapMode: Text.WordWrap
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: qsTr("Stop ringing")
+                        onClicked: AppController.stopRinging()
+                    }
                 }
             }
         }
     }
 
-    Sheet {
-        id: pcMirrorPromptSheet
-        opened: AppController.pcMirrorPromptDeviceId.length > 0
-        cardWidth: 460
-        onOpenedChanged: {
-            if (!opened && AppController.pcMirrorPromptDeviceId.length > 0)
-                AppController.dismissPcMirrorPrompt()
-        }
-        Column {
-            width: parent.width
-            spacing: 16
-            Avatar {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 56; height: 56
-                iconPath: Icons.mirror
-                emphasized: true
-            }
-            Txt {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: qsTr("Allow %1 to view this PC's screen?").arg(AppController.pcMirrorPromptDeviceName)
-                role: "headline"
-                wrapMode: Text.WordWrap
-            }
-            Txt {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: qsTr("%1 wants to view this PC's screen. Control needs Remote mouse, keyboard & Deck in Settings.").arg(AppController.pcMirrorPromptDeviceName)
-                role: "body"
-                muted: true
-                wrapMode: Text.WordWrap
-            }
-            Row {
-                anchors.right: parent.right
-                spacing: 10
-                Button {
-                    variant: "text"
-                    text: qsTr("Not now")
-                    onClicked: AppController.dismissPcMirrorPrompt()
+    Loader {
+        id: remotePromptLoader
+        anchors.fill: parent
+        z: 100
+        property bool triggered: AppController.remotePromptDeviceId.length > 0
+        onTriggeredChanged: if (triggered) active = true
+        active: false
+        Component.onCompleted: if (triggered) active = true
+        sourceComponent: Component {
+            Sheet {
+                id: remotePromptSheet
+                opened: AppController.remotePromptDeviceId.length > 0
+                cardWidth: 420
+                onOpenedChanged: {
+                    if (!opened && AppController.remotePromptDeviceId.length > 0)
+                        AppController.dismissRemotePrompt()
                 }
-                Button {
-                    variant: "tonal"
-                    text: qsTr("Allow")
-                    onClicked: AppController.allowPcMirrorOnce(AppController.pcMirrorPromptDeviceId)
-                }
-                Button {
-                    text: qsTr("Allow for this device")
-                    onClicked: AppController.allowPcMirrorDevice(AppController.pcMirrorPromptDeviceId)
-                }
-            }
-        }
-    }
-
-    Sheet {
-        id: pcAudioPromptSheet
-        opened: AppController.pcAudioPromptDeviceId.length > 0
-        cardWidth: 460
-        onOpenedChanged: {
-            if (!opened && AppController.pcAudioPromptDeviceId.length > 0)
-                AppController.dismissPcAudioPrompt()
-        }
-        Column {
-            width: parent.width
-            spacing: 16
-            Avatar {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 56; height: 56
-                iconPath: Icons.speaker
-                emphasized: true
-            }
-            Txt {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: qsTr("Play this PC's sound on %1?").arg(AppController.pcAudioPromptDeviceName)
-                role: "headline"
-                wrapMode: Text.WordWrap
-            }
-            Txt {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: qsTr("%1 asked to play everything this PC plays, calls included, on itself.").arg(AppController.pcAudioPromptDeviceName)
-                role: "body"
-                muted: true
-                wrapMode: Text.WordWrap
-            }
-            Row {
-                anchors.right: parent.right
-                spacing: 10
-                Button {
-                    variant: "text"
-                    text: qsTr("Not now")
-                    onClicked: AppController.dismissPcAudioPrompt()
-                }
-                Button {
-                    variant: "tonal"
-                    text: qsTr("Allow")
-                    onClicked: AppController.allowPcAudioOnce(AppController.pcAudioPromptDeviceId)
-                }
-                Button {
-                    text: qsTr("Allow for this device")
-                    onClicked: AppController.allowPcAudioDevice(AppController.pcAudioPromptDeviceId)
+                Column {
+                    width: parent.width
+                    spacing: 16
+                    Avatar {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 56; height: 56
+                        iconPath: Icons.phone
+                        emphasized: true
+                    }
+                    Txt {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: qsTr("Allow %1 to control this PC?").arg(AppController.remotePromptDeviceName)
+                        role: "headline"
+                        wrapMode: Text.WordWrap
+                    }
+                    Txt {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: qsTr("%1 wants to use this PC's mouse and keyboard. You can change this in Settings.").arg(AppController.remotePromptDeviceName)
+                        role: "body"
+                        muted: true
+                        wrapMode: Text.WordWrap
+                    }
+                    Row {
+                        anchors.right: parent.right
+                        spacing: 10
+                        Button {
+                            variant: "text"
+                            text: qsTr("Not now")
+                            onClicked: AppController.dismissRemotePrompt()
+                        }
+                        Button {
+                            text: qsTr("Allow")
+                            onClicked: AppController.allowRemoteInput(AppController.remotePromptDeviceId)
+                        }
+                    }
                 }
             }
         }
     }
 
-    Sheet {
-        id: continuityPasteSheet
-        opened: AppController.continuityPastePromptVisible
-        cardWidth: 440
-        onOpenedChanged: {
-            if (!opened && AppController.continuityPastePromptVisible)
-                AppController.dismissContinuityPaste()
-        }
-        Column {
-            width: parent.width
-            spacing: 16
-            Avatar {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 56; height: 56
-                iconPath: Icons.camera
-                emphasized: true
-            }
-            Txt {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: AppController.continuityPastePromptTitle.length > 0
-                    ? AppController.continuityPastePromptTitle
-                    : qsTr("Photo ready on clipboard")
-                role: "headline"
-                wrapMode: Text.WordWrap
-            }
-            Txt {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: AppController.continuityPastePromptBody
-                role: "body"
-                muted: true
-                wrapMode: Text.WordWrap
-            }
-            Row {
-                anchors.right: parent.right
-                spacing: 10
-                Button {
-                    variant: "text"
-                    text: qsTr("Keep on clipboard")
-                    onClicked: AppController.dismissContinuityPaste()
+    Loader {
+        id: pcMirrorPromptLoader
+        anchors.fill: parent
+        z: 100
+        property bool triggered: AppController.pcMirrorPromptDeviceId.length > 0
+        onTriggeredChanged: if (triggered) active = true
+        active: false
+        Component.onCompleted: if (triggered) active = true
+        sourceComponent: Component {
+            Sheet {
+                id: pcMirrorPromptSheet
+                opened: AppController.pcMirrorPromptDeviceId.length > 0
+                cardWidth: 460
+                onOpenedChanged: {
+                    if (!opened && AppController.pcMirrorPromptDeviceId.length > 0)
+                        AppController.dismissPcMirrorPrompt()
                 }
-                Button {
-                    text: qsTr("Paste into active window")
-                    onClicked: AppController.confirmContinuityPaste()
+                Column {
+                    width: parent.width
+                    spacing: 16
+                    Avatar {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 56; height: 56
+                        iconPath: Icons.mirror
+                        emphasized: true
+                    }
+                    Txt {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: qsTr("Allow %1 to view this PC's screen?").arg(AppController.pcMirrorPromptDeviceName)
+                        role: "headline"
+                        wrapMode: Text.WordWrap
+                    }
+                    Txt {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: qsTr("%1 wants to view this PC's screen. Control needs Remote mouse, keyboard & Deck in Settings.").arg(AppController.pcMirrorPromptDeviceName)
+                        role: "body"
+                        muted: true
+                        wrapMode: Text.WordWrap
+                    }
+                    Row {
+                        anchors.right: parent.right
+                        spacing: 10
+                        Button {
+                            variant: "text"
+                            text: qsTr("Not now")
+                            onClicked: AppController.dismissPcMirrorPrompt()
+                        }
+                        Button {
+                            variant: "tonal"
+                            text: qsTr("Allow")
+                            onClicked: AppController.allowPcMirrorOnce(AppController.pcMirrorPromptDeviceId)
+                        }
+                        Button {
+                            text: qsTr("Allow for this device")
+                            onClicked: AppController.allowPcMirrorDevice(AppController.pcMirrorPromptDeviceId)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Loader {
+        id: pcAudioPromptLoader
+        anchors.fill: parent
+        z: 100
+        property bool triggered: AppController.pcAudioPromptDeviceId.length > 0
+        onTriggeredChanged: if (triggered) active = true
+        active: false
+        Component.onCompleted: if (triggered) active = true
+        sourceComponent: Component {
+            Sheet {
+                id: pcAudioPromptSheet
+                opened: AppController.pcAudioPromptDeviceId.length > 0
+                cardWidth: 460
+                onOpenedChanged: {
+                    if (!opened && AppController.pcAudioPromptDeviceId.length > 0)
+                        AppController.dismissPcAudioPrompt()
+                }
+                Column {
+                    width: parent.width
+                    spacing: 16
+                    Avatar {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 56; height: 56
+                        iconPath: Icons.speaker
+                        emphasized: true
+                    }
+                    Txt {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: qsTr("Play this PC's sound on %1?").arg(AppController.pcAudioPromptDeviceName)
+                        role: "headline"
+                        wrapMode: Text.WordWrap
+                    }
+                    Txt {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: qsTr("%1 asked to play everything this PC plays, calls included, on itself.").arg(AppController.pcAudioPromptDeviceName)
+                        role: "body"
+                        muted: true
+                        wrapMode: Text.WordWrap
+                    }
+                    Row {
+                        anchors.right: parent.right
+                        spacing: 10
+                        Button {
+                            variant: "text"
+                            text: qsTr("Not now")
+                            onClicked: AppController.dismissPcAudioPrompt()
+                        }
+                        Button {
+                            variant: "tonal"
+                            text: qsTr("Allow")
+                            onClicked: AppController.allowPcAudioOnce(AppController.pcAudioPromptDeviceId)
+                        }
+                        Button {
+                            text: qsTr("Allow for this device")
+                            onClicked: AppController.allowPcAudioDevice(AppController.pcAudioPromptDeviceId)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Loader {
+        id: continuityPasteLoader
+        anchors.fill: parent
+        z: 100
+        property bool triggered: AppController.continuityPastePromptVisible
+        onTriggeredChanged: if (triggered) active = true
+        active: false
+        Component.onCompleted: if (triggered) active = true
+        sourceComponent: Component {
+            Sheet {
+                id: continuityPasteSheet
+                opened: AppController.continuityPastePromptVisible
+                cardWidth: 440
+                onOpenedChanged: {
+                    if (!opened && AppController.continuityPastePromptVisible)
+                        AppController.dismissContinuityPaste()
+                }
+                Column {
+                    width: parent.width
+                    spacing: 16
+                    Avatar {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 56; height: 56
+                        iconPath: Icons.camera
+                        emphasized: true
+                    }
+                    Txt {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: AppController.continuityPastePromptTitle.length > 0
+                            ? AppController.continuityPastePromptTitle
+                            : qsTr("Photo ready on clipboard")
+                        role: "headline"
+                        wrapMode: Text.WordWrap
+                    }
+                    Txt {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: AppController.continuityPastePromptBody
+                        role: "body"
+                        muted: true
+                        wrapMode: Text.WordWrap
+                    }
+                    Row {
+                        anchors.right: parent.right
+                        spacing: 10
+                        Button {
+                            variant: "text"
+                            text: qsTr("Keep on clipboard")
+                            onClicked: AppController.dismissContinuityPaste()
+                        }
+                        Button {
+                            text: qsTr("Paste into active window")
+                            onClicked: AppController.confirmContinuityPaste()
+                        }
+                    }
                 }
             }
         }
@@ -1762,12 +1889,37 @@ NativeWindow {
         return true
     }
 
-    QuitSheet { id: quitSheet }
+    Loader {
+        id: quitSheet
+        anchors.fill: parent
+        z: 100
+        active: false
+        function ask(lines) {
+            active = true
+            if (item) item.ask(lines)
+        }
+        sourceComponent: Component { QuitSheet {} }
+    }
 
-    FirstCloseSheet {
+    Loader {
         id: firstCloseSheet
-        onKeepRunning: window.closeAfterAll()
-        onQuit: AppController.quitApp()
+        anchors.fill: parent
+        z: 100
+        active: false
+        readonly property bool opened: item ? item.opened : false
+        function ask() {
+            active = true
+            if (item) item.ask()
+        }
+        function close() {
+            if (item) item.close()
+        }
+        sourceComponent: Component {
+            FirstCloseSheet {
+                onKeepRunning: window.closeAfterAll()
+                onQuit: AppController.quitApp()
+            }
+        }
     }
 
     Shortcut {

@@ -1257,7 +1257,12 @@ Item {
                         property int minutes: 0
                         interval: 60000
                         repeat: true
-                        running: feed.count > 0
+                        running: feed.count > 0 && page.active
+                            && Window.window !== null
+                            && Window.window.visible
+                            && Window.window.visibility !== Window.Hidden
+                            && Window.window.visibility !== Window.Minimized
+                        onRunningChanged: if (running) minutes++
                         onTriggered: minutes++
                     }
                     // The page scrolls; this Column lays out every notification cleanly so
@@ -2350,314 +2355,364 @@ Item {
     }
 
     // What one app's notifications do on this PC.
-    NotificationAppSheet {
+    Loader {
         id: appSheet
+        anchors.fill: parent
+        z: 100
+        active: false
+        function openFor(app, appName, title, text) {
+            active = true
+            if (item) item.openFor(app, appName, title, text)
+        }
+        sourceComponent: Component { NotificationAppSheet {} }
     }
 
     // Set a custom PC-side nickname for a phone.
-    Sheet {
+    Loader {
         id: nicknameSheet
-        property string targetDeviceId: ""
-        property string currentName: ""
-        property string rawName: ""
-        cardWidth: 420
+        anchors.fill: parent
+        z: 100
+        active: false
         function openFor(devId, name, raw) {
-            targetDeviceId = devId
-            currentName = name
-            rawName = raw
-            nicknameInput.text = (name !== raw) ? name : ""
-            open()
-            nicknameInput.forceActiveFocus()
+            active = true
+            if (item) item.openFor(devId, name, raw)
         }
-        function saveNickname() {
-            Preferences.setNickname(targetDeviceId, nicknameInput.text.trim())
-            nicknameSheet.close()
-        }
-        Column {
-            width: parent.width
-            spacing: 16
-            Txt {
-                width: parent.width
-                text: qsTr("Phone nickname")
-                role: "headline"
-            }
-            Txt {
-                width: parent.width
-                wrapMode: Text.WordWrap
-                role: "body"
-                muted: true
-                text: qsTr("Set a custom name for this phone on your PC. Leave blank to use \"%1\".").arg(nicknameSheet.rawName)
-            }
-            Rectangle {
-                width: parent.width
-                height: 40
-                radius: Theme.radiusMd
-                color: Theme.surfaceContainerHighest
-                border.width: nicknameInput.activeFocus ? 2 : 1
-                border.color: nicknameInput.activeFocus ? Theme.primary : Theme.outlineVariant
+        sourceComponent: Component {
+            Sheet {
+                id: nicknameSheetBody
+                property string targetDeviceId: ""
+                property string currentName: ""
+                property string rawName: ""
+                cardWidth: 420
+                function openFor(devId, name, raw) {
+                    targetDeviceId = devId
+                    currentName = name
+                    rawName = raw
+                    nicknameInput.text = (name !== raw) ? name : ""
+                    open()
+                    nicknameInput.forceActiveFocus()
+                }
+                function saveNickname() {
+                    Preferences.setNickname(targetDeviceId, nicknameInput.text.trim())
+                    nicknameSheetBody.close()
+                }
+                Column {
+                    width: parent.width
+                    spacing: 16
+                    Txt {
+                        width: parent.width
+                        text: qsTr("Phone nickname")
+                        role: "headline"
+                    }
+                    Txt {
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        role: "body"
+                        muted: true
+                        text: qsTr("Set a custom name for this phone on your PC. Leave blank to use \"%1\".").arg(nicknameSheetBody.rawName)
+                    }
+                    Rectangle {
+                        width: parent.width
+                        height: 40
+                        radius: Theme.radiusMd
+                        color: Theme.surfaceContainerHighest
+                        border.width: nicknameInput.activeFocus ? 2 : 1
+                        border.color: nicknameInput.activeFocus ? Theme.primary : Theme.outlineVariant
 
-                TextInput {
-                    id: nicknameInput
-                    anchors.fill: parent
-                    anchors.margins: 10
-                    color: Theme.surfaceContent
-                    font.pixelSize: 14
-                    selectByMouse: true
-                    clip: true
-                    onAccepted: nicknameSheet.saveNickname()
-                }
-            }
-            Row {
-                anchors.right: parent.right
-                spacing: 8
-                Button {
-                    text: qsTr("Cancel")
-                    variant: "outline"
-                    onClicked: nicknameSheet.close()
-                }
-                Button {
-                    text: qsTr("Save")
-                    onClicked: nicknameSheet.saveNickname()
+                        TextInput {
+                            id: nicknameInput
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            color: Theme.surfaceContent
+                            font.pixelSize: 14
+                            selectByMouse: true
+                            clip: true
+                            onAccepted: nicknameSheetBody.saveNickname()
+                        }
+                    }
+                    Row {
+                        anchors.right: parent.right
+                        spacing: 8
+                        Button {
+                            text: qsTr("Cancel")
+                            variant: "outline"
+                            onClicked: nicknameSheetBody.close()
+                        }
+                        Button {
+                            text: qsTr("Save")
+                            onClicked: nicknameSheetBody.saveNickname()
+                        }
+                    }
                 }
             }
         }
     }
 
     // Notifications from the last day that are gone from the phone.
-    AppsSheet {
+    Loader {
         id: appsSheet
+        anchors.fill: parent
+        z: 100
+        active: false
+        function openFor(device, name) {
+            active = true
+            if (item) item.openFor(device, name)
+        }
+        sourceComponent: Component { AppsSheet {} }
     }
 
-    Sheet {
+    Loader {
         id: historySheet
-        cardWidth: 560
-        Column {
-            width: parent.width
-            spacing: 12
-            Item {
-                width: parent.width
-                height: Math.max(historyTitle.height, clearHistory.height)
-                Txt { id: historyTitle; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Notification history"); role: "headline" }
-                Button {
-                    id: clearHistory
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: NotificationHistory.count > 0
-                    variant: "text"
-                    size: "sm"
-                    text: qsTr("Clear history")
-                    onClicked: NotificationList.clearHistory()
-                }
-            }
-            Txt {
-                width: parent.width
-                wrapMode: Text.WordWrap
-                role: "bodySmall"
-                muted: true
-                text: NotificationHistory.count > 0
-                      ? qsTr("Dismissed notifications from the last 24 hours.")
-                      : qsTr("No recent notifications.")
-            }
-            // Search: by app, title or text, ignoring case.
-            Rectangle {
-                width: parent.width
-                height: 40
-                visible: NotificationHistory.count > 0
-                radius: Theme.graphite ? Theme.radiusSm : height / 2
-                color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
-                border.width: historySearch.activeFocus ? 2 : 1
-                border.color: historySearch.activeFocus ? Theme.primary : Theme.outlineVariant
-                Icon {
-                    id: searchIcon
-                    anchors.left: parent.left
-                    anchors.leftMargin: 14
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 18; height: 18
-                    path: Icons.search
-                    color: Theme.surfaceContentVariant
-                }
-                TextInput {
-                    id: historySearch
-                    readonly property string query: text.trim().toLocaleLowerCase()
-                    function matches(fields) {
-                        return query.length === 0 || fields.join(" ").toLocaleLowerCase().indexOf(query) >= 0
-                    }
-                    anchors.left: searchIcon.right
-                    anchors.leftMargin: 10
-                    anchors.right: parent.right
-                    anchors.rightMargin: 16
-                    anchors.verticalCenter: parent.verticalCenter
-                    font.family: Theme.fontUi
-                    font.pixelSize: 14
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primaryContainer
-                    selectedTextColor: Theme.primaryContainerContent
-                    clip: true
-                    Keys.onEscapePressed: (event) => {
-                        // Clears first; a second Escape closes the sheet.
-                        event.accepted = text.length > 0
-                        text = ""
-                    }
-                    Accessible.name: qsTr("Search notification history")
-                    Txt {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: Theme.hintShown(historySearch)
-                        role: "body"
-                        muted: true
-                        text: qsTr("Search notification history")
-                    }
-                }
-            }
-            Flickable {
-                width: parent.width
-                height: Math.min(historyColumn.height, page.height - 260)
-                contentHeight: historyColumn.height
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
+        anchors.fill: parent
+        z: 100
+        active: false
+        function open() {
+            active = true
+            if (item) item.open()
+        }
+        sourceComponent: Component {
+            Sheet {
+                id: historySheetBody
+                cardWidth: 560
                 Column {
-                    id: historyColumn
                     width: parent.width
-                    Repeater {
-                        model: historySheet.opened ? NotificationHistory : null
-                        delegate: HistoryItem {
-                            required property string deviceId
-                            required property string app
-                            width: historyColumn.width
-                            visible: historySearch.matches([appName, title, text, sub])
-                            canOpenApp: (AppController.capsRevision >= 0
-                                && AppController.featureState(deviceId, "mirroring.app_windows").state === "available")
-                                && app.length > 0
-                            onOpenAppRequested: {
-                                historySheet.close()
-                                Mirror.startApp(deviceId, app, appName.length > 0 ? appName : app)
+                    spacing: 12
+                    Item {
+                        width: parent.width
+                        height: Math.max(historyTitle.height, clearHistory.height)
+                        Txt { id: historyTitle; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Notification history"); role: "headline" }
+                        Button {
+                            id: clearHistory
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: NotificationHistory.count > 0
+                            variant: "text"
+                            size: "sm"
+                            text: qsTr("Clear history")
+                            onClicked: NotificationList.clearHistory()
+                        }
+                    }
+                    Txt {
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        role: "bodySmall"
+                        muted: true
+                        text: NotificationHistory.count > 0
+                              ? qsTr("Dismissed notifications from the last 24 hours.")
+                              : qsTr("No recent notifications.")
+                    }
+                    // Search: by app, title or text, ignoring case.
+                    Rectangle {
+                        width: parent.width
+                        height: 40
+                        visible: NotificationHistory.count > 0
+                        radius: Theme.graphite ? Theme.radiusSm : height / 2
+                        color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
+                        border.width: historySearch.activeFocus ? 2 : 1
+                        border.color: historySearch.activeFocus ? Theme.primary : Theme.outlineVariant
+                        Icon {
+                            id: searchIcon
+                            anchors.left: parent.left
+                            anchors.leftMargin: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 18; height: 18
+                            path: Icons.search
+                            color: Theme.surfaceContentVariant
+                        }
+                        TextInput {
+                            id: historySearch
+                            readonly property string query: text.trim().toLocaleLowerCase()
+                            function matches(fields) {
+                                return query.length === 0 || fields.join(" ").toLocaleLowerCase().indexOf(query) >= 0
+                            }
+                            anchors.left: searchIcon.right
+                            anchors.leftMargin: 10
+                            anchors.right: parent.right
+                            anchors.rightMargin: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            font.family: Theme.fontUi
+                            font.pixelSize: 14
+                            color: Theme.surfaceContent
+                            selectionColor: Theme.primaryContainer
+                            selectedTextColor: Theme.primaryContainerContent
+                            clip: true
+                            Keys.onEscapePressed: (event) => {
+                                // Clears first; a second Escape closes the sheet.
+                                event.accepted = text.length > 0
+                                text = ""
+                            }
+                            Accessible.name: qsTr("Search notification history")
+                            Txt {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: Theme.hintShown(historySearch)
+                                role: "body"
+                                muted: true
+                                text: qsTr("Search notification history")
                             }
                         }
                     }
+                    Flickable {
+                        width: parent.width
+                        height: Math.min(historyColumn.height, page.height - 260)
+                        contentHeight: historyColumn.height
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        Column {
+                            id: historyColumn
+                            width: parent.width
+                            Repeater {
+                                model: historySheetBody.opened ? NotificationHistory : null
+                                delegate: HistoryItem {
+                                    required property string deviceId
+                                    required property string app
+                                    width: historyColumn.width
+                                    visible: historySearch.matches([appName, title, text, sub])
+                                    canOpenApp: (AppController.capsRevision >= 0
+                                        && AppController.featureState(deviceId, "mirroring.app_windows").state === "available")
+                                        && app.length > 0
+                                    onOpenAppRequested: {
+                                        historySheetBody.close()
+                                        Mirror.startApp(deviceId, app, appName.length > 0 ? appName : app)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Txt {
+                        width: parent.width
+                        visible: historySearch.query.length > 0 && historyColumn.height === 0
+                        horizontalAlignment: Text.AlignHCenter
+                        role: "body"
+                        muted: true
+                        text: qsTr("Nothing matches “%1”.").arg(historySearch.text.trim())
+                    }
+                    Row {
+                        anchors.right: parent.right
+                        Button { text: qsTr("Done"); onClicked: historySheetBody.close() }
+                    }
                 }
-            }
-            Txt {
-                width: parent.width
-                visible: historySearch.query.length > 0 && historyColumn.height === 0
-                horizontalAlignment: Text.AlignHCenter
-                role: "body"
-                muted: true
-                text: qsTr("Nothing matches “%1”.").arg(historySearch.text.trim())
-            }
-            Row {
-                anchors.right: parent.right
-                Button { text: qsTr("Done"); onClicked: historySheet.close() }
             }
         }
     }
 
-    Sheet {
+    Loader {
         id: clipboardSheet
-        cardWidth: 560
-        readonly property var items: {
-            if (!clipboardSheet.opened)
-                return []
-            try {
-                return JSON.parse(AppController.clipboardHistory)
-            } catch (e) {
-                return []
-            }
+        anchors.fill: parent
+        z: 100
+        active: false
+        function open() {
+            active = true
+            if (item) item.open()
         }
-        Column {
-            width: parent.width
-            spacing: 12
-            Item {
-                width: parent.width
-                height: Math.max(clipboardTitle.height, clearClipboard.height)
-                Txt { id: clipboardTitle; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Clipboard history"); role: "headline" }
-                Button {
-                    id: clearClipboard
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: clipboardSheet.items.length > 0
-                    variant: "text"
-                    size: "sm"
-                    text: qsTr("Clear history")
-                    onClicked: AppController.clearClipboardHistory()
-                }
-            }
-            Txt {
-                width: parent.width
-                wrapMode: Text.WordWrap
-                role: "bodySmall"
-                muted: true
-                text: clipboardSheet.items.length > 0
-                      ? qsTr("Last 50 shared clips.")
-                      : qsTr("No shared clips yet.")
-            }
-            Rectangle {
-                width: parent.width
-                height: 40
-                visible: clipboardSheet.items.length > 0
-                radius: Theme.graphite ? Theme.radiusSm : height / 2
-                color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
-                border.width: clipboardSearch.activeFocus ? 2 : 1
-                border.color: clipboardSearch.activeFocus ? Theme.primary : Theme.outlineVariant
-                Icon {
-                    id: clipSearchIcon
-                    anchors.left: parent.left
-                    anchors.leftMargin: 14
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 18; height: 18
-                    path: Icons.search
-                    color: Theme.surfaceContentVariant
-                }
-                TextInput {
-                    id: clipboardSearch
-                    readonly property string query: text.trim().toLocaleLowerCase()
-                    function matches(fields) {
-                        return query.length === 0 || fields.join(" ").toLocaleLowerCase().indexOf(query) >= 0
-                    }
-                    anchors.left: clipSearchIcon.right
-                    anchors.leftMargin: 10
-                    anchors.right: parent.right
-                    anchors.rightMargin: 16
-                    anchors.verticalCenter: parent.verticalCenter
-                    font.family: Theme.fontUi
-                    font.pixelSize: 14
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primaryContainer
-                    selectedTextColor: Theme.primaryContainerContent
-                    clip: true
-                    Keys.onEscapePressed: (event) => {
-                        event.accepted = text.length > 0
-                        text = ""
-                    }
-                    Accessible.name: qsTr("Search clipboard history")
-                    Txt {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: Theme.hintShown(clipboardSearch)
-                        role: "body"
-                        muted: true
-                        text: qsTr("Search clipboard history")
+        sourceComponent: Component {
+            Sheet {
+                id: clipboardSheetBody
+                cardWidth: 560
+                readonly property var items: {
+                    if (!clipboardSheetBody.opened)
+                        return []
+                    try {
+                        return JSON.parse(AppController.clipboardHistory)
+                    } catch (e) {
+                        return []
                     }
                 }
-            }
-            Flickable {
-                width: parent.width
-                height: Math.min(clipboardColumn.height, page.height - 260)
-                contentHeight: clipboardColumn.height
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
                 Column {
-                    id: clipboardColumn
                     width: parent.width
-                    Repeater {
-                        model: clipboardSheet.items
-                        delegate: Item {
-                            id: clipRow
-                            required property var modelData
-                            required property int index
-                            readonly property string sourceLabel: modelData.incoming
-                                ? (modelData.deviceName ? qsTr("From %1").arg(modelData.deviceName) : qsTr("From phone"))
-                                : (modelData.deviceName ? qsTr("Sent to %1").arg(modelData.deviceName) : qsTr("From this PC"))
-                            readonly property string timeLabel: page.relativeTime(modelData.timestamp || 0)
-                            width: clipboardColumn.width
-                            visible: clipboardSearch.matches([
+                    spacing: 12
+                    Item {
+                        width: parent.width
+                        height: Math.max(clipboardTitle.height, clearClipboard.height)
+                        Txt { id: clipboardTitle; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Clipboard history"); role: "headline" }
+                        Button {
+                            id: clearClipboard
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: clipboardSheetBody.items.length > 0
+                            variant: "text"
+                            size: "sm"
+                            text: qsTr("Clear history")
+                            onClicked: AppController.clearClipboardHistory()
+                        }
+                    }
+                    Txt {
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        role: "bodySmall"
+                        muted: true
+                        text: clipboardSheetBody.items.length > 0
+                              ? qsTr("Last 50 shared clips.")
+                              : qsTr("No shared clips yet.")
+                    }
+                    Rectangle {
+                        width: parent.width
+                        height: 40
+                        visible: clipboardSheetBody.items.length > 0
+                        radius: Theme.graphite ? Theme.radiusSm : height / 2
+                        color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
+                        border.width: clipboardSearch.activeFocus ? 2 : 1
+                        border.color: clipboardSearch.activeFocus ? Theme.primary : Theme.outlineVariant
+                        Icon {
+                            id: clipSearchIcon
+                            anchors.left: parent.left
+                            anchors.leftMargin: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 18; height: 18
+                            path: Icons.search
+                            color: Theme.surfaceContentVariant
+                        }
+                        TextInput {
+                            id: clipboardSearch
+                            readonly property string query: text.trim().toLocaleLowerCase()
+                            function matches(fields) {
+                                return query.length === 0 || fields.join(" ").toLocaleLowerCase().indexOf(query) >= 0
+                            }
+                            anchors.left: clipSearchIcon.right
+                            anchors.leftMargin: 10
+                            anchors.right: parent.right
+                            anchors.rightMargin: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            font.family: Theme.fontUi
+                            font.pixelSize: 14
+                            color: Theme.surfaceContent
+                            selectionColor: Theme.primaryContainer
+                            selectedTextColor: Theme.primaryContainerContent
+                            clip: true
+                            Keys.onEscapePressed: (event) => {
+                                event.accepted = text.length > 0
+                                text = ""
+                            }
+                            Accessible.name: qsTr("Search clipboard history")
+                            Txt {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: Theme.hintShown(clipboardSearch)
+                                role: "body"
+                                muted: true
+                                text: qsTr("Search clipboard history")
+                            }
+                        }
+                    }
+                    Flickable {
+                        width: parent.width
+                        height: Math.min(clipboardColumn.height, page.height - 260)
+                        contentHeight: clipboardColumn.height
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        Column {
+                            id: clipboardColumn
+                            width: parent.width
+                            Repeater {
+                                model: clipboardSheetBody.items
+                                delegate: Item {
+                                    id: clipRow
+                                    required property var modelData
+                                    required property int index
+                                    readonly property string sourceLabel: modelData.incoming
+                                        ? (modelData.deviceName ? qsTr("From %1").arg(modelData.deviceName) : qsTr("From phone"))
+                                        : (modelData.deviceName ? qsTr("Sent to %1").arg(modelData.deviceName) : qsTr("From this PC"))
+                                    readonly property string timeLabel: page.relativeTime(modelData.timestamp || 0)
+                                    width: clipboardColumn.width
+                                    visible: clipboardSearch.matches([
                                 modelData.text || "",
                                 sourceLabel,
                                 modelData.kind === "image" ? qsTr("Image") : ""
@@ -2724,6 +2779,7 @@ Item {
                                         anchors.fill: parent
                                         anchors.margins: 4
                                         source: clipRow.modelData.imageDataUrl || ""
+                                        sourceSize: Qt.size(360, 176)
                                         fillMode: Image.PreserveAspectFit
                                         asynchronous: true
                                         mipmap: true
@@ -2744,7 +2800,7 @@ Item {
                                     iconPath: Icons.globe
                                     label: qsTr("Open on phone")
                                     onClicked: {
-                                        clipboardSheet.close()
+                                        clipboardSheetBody.close()
                                         AppController.openLinkOnPhone(page.currentDeviceId, clipRow.modelData.text)
                                     }
                                 }
@@ -2753,7 +2809,7 @@ Item {
                                     iconPath: Icons.send
                                     label: qsTr("Send to phone")
                                     onClicked: {
-                                        clipboardSheet.close()
+                                        clipboardSheetBody.close()
                                         AppController.sendClipboardHistory(page.currentDeviceId, clipRow.modelData.id)
                                     }
                                 }
@@ -2774,21 +2830,23 @@ Item {
                                     onClicked: AppController.deleteClipboardHistory(clipRow.modelData.id)
                                 }
                             }
+                                }
+                            }
                         }
                     }
+                    Txt {
+                        width: parent.width
+                        visible: clipboardSearch.query.length > 0 && clipboardColumn.height === 0
+                        horizontalAlignment: Text.AlignHCenter
+                        role: "body"
+                        muted: true
+                        text: qsTr("Nothing matches “%1”.").arg(clipboardSearch.text.trim())
+                    }
+                    Row {
+                        anchors.right: parent.right
+                        Button { text: qsTr("Done"); onClicked: clipboardSheetBody.close() }
+                    }
                 }
-            }
-            Txt {
-                width: parent.width
-                visible: clipboardSearch.query.length > 0 && clipboardColumn.height === 0
-                horizontalAlignment: Text.AlignHCenter
-                role: "body"
-                muted: true
-                text: qsTr("Nothing matches “%1”.").arg(clipboardSearch.text.trim())
-            }
-            Row {
-                anchors.right: parent.right
-                Button { text: qsTr("Done"); onClicked: clipboardSheet.close() }
             }
         }
     }
@@ -3518,8 +3576,16 @@ Item {
     }
 
     // Inline lightbox preview for notification images.
-    NotificationImageSheet {
+    Loader {
         id: imagePreviewSheet
+        anchors.fill: parent
+        z: 100
+        active: false
+        function openFor(url, title) {
+            active = true
+            if (item) item.openFor(url, title)
+        }
+        sourceComponent: Component { NotificationImageSheet {} }
     }
 
     Rectangle {

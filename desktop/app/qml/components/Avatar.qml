@@ -26,12 +26,19 @@ Rectangle {
     readonly property color ink: Theme.graphite ? Theme.surfaceContent
                                : tinted ? Qt.hsla(hue, 0.55, Theme.dark ? 0.85 : 0.25, 1)
                                : (emphasized ? Theme.primaryContainerContent : Theme.surfaceContentVariant)
-    Icon {
-        visible: avatar.iconPath.length > 0
+    Loader {
         anchors.centerIn: parent
-        width: avatar.width * 0.5; height: width
-        path: avatar.iconPath
-        color: avatar.ink
+        width: avatar.width * 0.5
+        height: width
+        active: avatar.iconPath.length > 0
+        visible: active
+        sourceComponent: Component {
+            Icon {
+                anchors.fill: parent
+                path: avatar.iconPath
+                color: avatar.ink
+            }
+        }
     }
     Txt {
         visible: avatar.iconPath.length === 0
@@ -41,11 +48,17 @@ Rectangle {
         weight: 700
         color: avatar.ink
     }
-    RoundedImage {
+    Loader {
         anchors.fill: parent
-        radius: avatar.radius
-        visible: avatar.photo.length > 0 && status === Image.Ready
-        source: avatar.photo
-        sourceSize: Qt.size(Math.max(avatar.width, 1) * 2, Math.max(avatar.height, 1) * 2)
+        active: avatar.photo.length > 0
+        sourceComponent: Component {
+            RoundedImage {
+                anchors.fill: parent
+                radius: avatar.radius
+                visible: status === Image.Ready
+                source: avatar.photo
+                sourceSize: Qt.size(Math.max(avatar.width, 1) * 2, Math.max(avatar.height, 1) * 2)
+            }
+        }
     }
 }

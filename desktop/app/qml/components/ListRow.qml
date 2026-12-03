@@ -30,19 +30,24 @@ Item {
         ? texts.implicitHeight + trailingSlot.childrenRect.height + 34
         : Math.max(56, texts.implicitHeight + 20, trailingSlot.childrenRect.height + 16)
 
-    Icon {
-        id: icon
-        visible: row.iconPath.length > 0
+    Loader {
+        id: iconLoader
+        active: row.iconPath.length > 0
+        visible: active
         anchors.left: parent.left
         anchors.verticalCenter: row.stackTrailing ? texts.verticalCenter : parent.verticalCenter
-        path: row.iconPath
-        filled: row.iconFilled
-        color: Theme.surfaceContentVariant
+        sourceComponent: Component {
+            Icon {
+                path: row.iconPath
+                filled: row.iconFilled
+                color: Theme.surfaceContentVariant
+            }
+        }
     }
     Column {
         id: texts
-        anchors.left: icon.visible ? icon.right : parent.left
-        anchors.leftMargin: icon.visible ? 14 : 0
+        anchors.left: iconLoader.visible ? iconLoader.right : parent.left
+        anchors.leftMargin: iconLoader.visible ? 14 : 0
         anchors.right: row.stackTrailing ? parent.right : trailingSlot.left
         anchors.rightMargin: row.stackTrailing ? 0 : 16
         y: row.stackTrailing ? 12 : Math.round((row.height - height) / 2)
@@ -52,7 +57,7 @@ Item {
             height: titleText.height
             Txt {
                 id: titleText
-                width: Math.min(implicitWidth, parent.width - (newPill.visible ? newPill.width + 8 : 0))
+                width: Math.min(implicitWidth, parent.width - (newPillLoader.visible ? newPillLoader.width + 8 : 0))
                 text: row.title
                 opacity: row.dimmed ? 0.62 : 1
                 role: "title"
@@ -60,12 +65,14 @@ Item {
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
             }
-            NewPill {
-                id: newPill
-                visible: row.isNew
+            Loader {
+                id: newPillLoader
+                active: row.isNew
+                visible: active
                 anchors.left: titleText.right
                 anchors.leftMargin: 8
                 y: Math.max(0, Math.round((titleText.font.pixelSize * 1.3 - height) / 2))
+                sourceComponent: Component { NewPill {} }
             }
         }
         Txt {

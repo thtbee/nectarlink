@@ -1597,6 +1597,7 @@ Item {
                                             anchors.fill: parent
                                             source: appRow.modelData.icon
                                             sourceSize: Qt.size(56, 56)
+                                            asynchronous: true
                                             mipmap: true
                                             visible: status === Image.Ready
                                         }
@@ -5882,7 +5883,17 @@ Item {
         }
     }
 
-    RelaySheet { id: relaySheet }
+    Loader {
+        id: relaySheet
+        anchors.fill: parent
+        z: 100
+        active: false
+        function open() {
+            active = true
+            if (item) item.open()
+        }
+        sourceComponent: Component { RelaySheet {} }
+    }
 
     Sheet {
         id: hotspotSheet
@@ -5993,7 +6004,12 @@ Item {
         Timer {
             interval: 2000
             repeat: true
-            running: logSheet.opened && logSheet.live
+            running: logSheet.opened && logSheet.visible && logSheet.live
+                && Window.window !== null
+                && Window.window.visible
+                && Window.window.visibility !== Window.Hidden
+                && Window.window.visibility !== Window.Minimized
+            onRunningChanged: if (running) logSheet.refresh()
             onTriggered: logSheet.refresh()
         }
 
@@ -6128,7 +6144,13 @@ Item {
         Column {
             width: parent.width
             spacing: 12
-            CallAudioTestCard { width: parent.width }
+            Loader {
+                width: parent.width
+                active: callAudioTestSheet.opened || callAudioTestSheet.visible
+                sourceComponent: Component {
+                    CallAudioTestCard { width: parent ? parent.width : 0 }
+                }
+            }
             Row {
                 anchors.right: parent.right
                 Button { variant: "text"; text: qsTr("Close"); onClicked: callAudioTestSheet.close() }

@@ -52,6 +52,9 @@ Sheet {
         armed = false
         if (request !== null) armTimer.restart()
     }
+    Component.onCompleted: {
+        if (request !== null) armTimer.restart()
+    }
 
     Timer { id: armTimer; interval: 1000; onTriggered: sheet.armed = true }
     Shortcut {

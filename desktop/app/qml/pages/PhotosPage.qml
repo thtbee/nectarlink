@@ -865,7 +865,8 @@ Item {
                 visible: Photos.count > 0
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                cacheBuffer: height
+                reuseItems: true
+                cacheBuffer: Math.max(0, height)
                 readonly property int columns: Math.max(2, Math.floor((width - 8) / 164))
                 cellWidth: Math.floor((width - 8) / columns)
                 cellHeight: cellWidth
@@ -1487,6 +1488,13 @@ Item {
         Component.onCompleted: checkThumb()
         onItemIdChanged: checkThumb()
         onThumbChanged: if (thumb.length > 0) requestedThumbId = ""
+        GridView.onPooled: {
+            if (requestedThumbId.length > 0 && thumb.length === 0) {
+                Photos.dropThumb(requestedThumbId)
+                requestedThumbId = ""
+            }
+        }
+        GridView.onReused: checkThumb()
         Component.onDestruction: {
             if (requestedThumbId.length > 0 && thumb.length === 0)
                 Photos.dropThumb(requestedThumbId)

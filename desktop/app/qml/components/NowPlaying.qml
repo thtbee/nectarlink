@@ -101,7 +101,11 @@ Card {
     padding: expanded ? 14 : 12
     radius: embeddedInHero ? 22 : Theme.radiusLg
 
-    readonly property bool activelyRendered: card.visible
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
+    readonly property bool activelyRendered: card.visible && card.windowShown
         && (alwaysActive || Qt.application.state === Qt.ApplicationActive)
     readonly property bool windowResizing: Window.window && Window.window.resizing ? true : false
 
@@ -156,7 +160,7 @@ Card {
         Image {
             id: cardArtBg
             anchors.fill: parent
-            source: card.art
+            source: card.visible ? card.art : ""
             sourceSize: Qt.size(96, 96)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
@@ -752,7 +756,7 @@ Card {
                     id: artwork
                     anchors.fill: parent
                     radius: cover.radius
-                    source: card.art
+                    source: card.visible ? card.art : ""
                     sourceSize: Qt.size(160, 160)
                 }
                 Accessible.role: Accessible.Button

@@ -17,8 +17,14 @@ Rectangle {
     implicitHeight: inner.childrenRect.height + padding * 2
     Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
 
-    GlassRim {
-        radius: cardRoot.radius
+    Loader {
+        anchors.fill: parent
+        active: Theme.glass
+        sourceComponent: Component {
+            GlassRim {
+                radius: cardRoot.radius
+            }
+        }
     }
 
     Item {

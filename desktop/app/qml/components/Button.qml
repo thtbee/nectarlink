@@ -143,18 +143,32 @@ FocusScope {
             id: row
             anchors.centerIn: parent
             spacing: 8
-            Spinner {
-                visible: button.busy
+            Loader {
+                active: button.busy
+                visible: active
                 anchors.verticalCenter: parent.verticalCenter
-                width: 16; height: 16
-                color: button.foreground
+                width: active ? 16 : 0
+                height: active ? 16 : 0
+                sourceComponent: Component {
+                    Spinner {
+                        width: 16; height: 16
+                        color: button.foreground
+                    }
+                }
             }
-            Icon {
-                visible: button.iconPath.length > 0 && !button.busy
+            Loader {
+                active: button.iconPath.length > 0 && !button.busy
+                visible: active
                 anchors.verticalCenter: parent.verticalCenter
-                width: button.small ? 16 : 18; height: width
-                path: button.iconPath
-                color: button.foreground
+                width: active ? (button.small ? 16 : 18) : 0
+                height: width
+                sourceComponent: Component {
+                    Icon {
+                        width: button.small ? 16 : 18; height: width
+                        path: button.iconPath
+                        color: button.foreground
+                    }
+                }
             }
             Txt {
                 anchors.verticalCenter: parent.verticalCenter
