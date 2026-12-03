@@ -64,10 +64,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
-- **Wake PC also sends to the PC's IP and reports send failures.** Wake-on-LAN now sends magic
-  packets to the PC's last known local IPv4 address alongside subnet and global broadcasts (for
-  routers that drop broadcasts), also on the phone's Wi-Fi when a VPN or mobile data is the
-  default network, and the phone now shows a message if no wake packet could go out.
+- **Wake PC works on more networks, and says when it couldn't send.** Wake PC also sends the
+  wake signal straight to the PC's address, so it works on routers and mesh systems that drop
+  broadcasts, and sends it over the phone's Wi-Fi even when a VPN or mobile data is in charge.
+  When nothing could be sent, the phone tells you instead of waiting for a PC that was never
+  asked. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#928](https://github.com/thtbee/nectarlink/pull/928), [#923](https://github.com/thtbee/nectarlink/issues/923)).
 - **Phone apps in name order for Chinese too.** Apps with Chinese names are sorted by their
   pinyin among the others, the way the phone's launcher lists them, instead of after all the
   Latin names in no clear order ([#857](https://github.com/thtbee/nectarlink/issues/857)).
