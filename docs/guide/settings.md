@@ -26,7 +26,7 @@ Preferences are stored atomically in `%LOCALAPPDATA%\Nectarlink\desktop-settings
 
 ### 1. Devices
 
-Every paired device in its own card, with its connection, **Unpair**, and for a phone **Join this phone's hotspot** (the saved Wi-Fi network this PC joins when Instant Hotspot turns it on). When a phone allows mirroring and control only while it's near this PC, its card says so, with **Ask on phone** to change it there (see [Holding Notifications While You're Away](notifications.md#holding-notifications-while-youre-away-from-the-pc)). Below them: **Pair a new device** and **This PC's name**, how this PC shows on your phones and other PCs (empty uses the computer's name). With nothing paired, the card offers **Pair a device** and **Install on a phone**.
+Every paired device in its own card, with its connection, **Unpair**, **Pin to the sidebar** (keeps it in the sidebar, in the order you choose, for switching in one click; see [Several Devices](getting-started.md#several-devices)), and for a phone **Join this phone's hotspot** (the saved Wi-Fi network this PC joins when Instant Hotspot turns it on). When a phone allows mirroring and control only while it's near this PC, its card says so, with **Ask on phone** to change it there (see [Holding Notifications While You're Away](notifications.md#holding-notifications-while-youre-away-from-the-pc)). Below them: **Pair a new device** and **This PC's name**, how this PC shows on your phones and other PCs (empty uses the computer's name). With nothing paired, the card offers **Pair a device** and **Install on a phone**.
 
 ---
 

@@ -151,6 +151,10 @@ pub mod qobject {
         #[qproperty(i32, phone_sound_buffer_ms)]
         /// Goes up when an app is pinned or unpinned, so Apps reads the pins again.
         #[qproperty(i32, pins_revision, cxx_name = "pinsRevision")]
+        /// The devices pinned to the sidebar (#873): a JSON list of device
+        /// IDs, in the user's order. Changed with `setRailPinned` and
+        /// `moveRailDevice`.
+        #[qproperty(QString, rail_devices, cxx_name = "railDevices")]
         /// How big the app draws, in percent. Takes effect after a restart.
         #[qproperty(i32, ui_scale)]
         /// Folder where voice recordings from phones are saved.
@@ -438,6 +442,18 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setAppPinned"]
         fn set_app_pinned(self: Pin<&mut Preferences>, device_id: &QString, pkg: &QString, on: bool);
+        /// Pins a device to the sidebar (last), or unpins it (#873).
+        #[qinvokable]
+        #[cxx_name = "setRailPinned"]
+        fn set_rail_pinned(self: Pin<&mut Preferences>, device_id: &QString, on: bool);
+        /// Moves a pinned device to place `to` in the sidebar.
+        #[qinvokable]
+        #[cxx_name = "moveRailDevice"]
+        fn move_rail_device(self: Pin<&mut Preferences>, device_id: &QString, to: i32);
+        /// How many devices can be pinned to the sidebar.
+        #[qinvokable]
+        #[cxx_name = "maxRailDevices"]
+        fn max_rail_devices(self: &Preferences) -> i32;
         /// Gets custom nickname for a device or empty.
         #[qinvokable]
         fn nickname_of(self: &Preferences, device_id: &QString) -> QString;
@@ -574,6 +590,7 @@ pub struct PreferencesRust {
     battery_low_threshold: i32,
     phone_sound_buffer_ms: i32,
     pins_revision: i32,
+    rail_devices: QString,
     ui_scale: i32,
     recordings_folder: QString,
     recordings_folder_is_default: bool,
@@ -740,6 +757,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_battery_low_threshold(i32::from(settings.battery_low_threshold));
         self.as_mut().set_phone_sound_buffer_ms(i32::from(settings.phone_sound_buffer_ms));
         self.as_mut().set_ui_scale(i32::from(settings.ui_scale));
+        self.as_mut().set_rail_devices(rail_devices_json(&settings.rail_devices));
         let start_effective = crate::startup::effective(settings.start_with_windows);
         self.as_mut().set_start_with_windows(start_effective);
         self.as_mut().set_start_at_login(start_effective);
@@ -1390,6 +1408,13 @@ impl qobject::Preferences {
         if *self.whats_new_dismissed() != disk.whats_new_dismissed {
             self.as_mut().set_whats_new_dismissed(disk.whats_new_dismissed);
         }
+        // An unpaired device left the sidebar (core_host): show it, and save
+        // it here, in order with this object's other saves.
+        let rail = rail_devices_json(&crate::settings::rail_devices());
+        if *self.rail_devices() != rail {
+            self.as_mut().set_rail_devices(rail);
+            self.as_mut().save();
+        }
         // Only read: writing this snapshot back could undo a save that came
         // in between.
     }
@@ -1523,6 +1548,32 @@ impl qobject::Preferences {
         let next = self.pins_revision().wrapping_add(1);
         self.as_mut().set_pins_revision(next);
         self.save();
+    }
+
+    pub fn set_rail_pinned(self: Pin<&mut Self>, device_id: &QString, on: bool) {
+        let id = String::from(device_id);
+        let list = crate::settings::with_rail_pinned(paired_rail_devices(), &id, on);
+        self.apply_rail_devices(list);
+    }
+
+    pub fn move_rail_device(self: Pin<&mut Self>, device_id: &QString, to: i32) {
+        let id = String::from(device_id);
+        let to = usize::try_from(to).unwrap_or(0);
+        let list = crate::settings::with_rail_moved(paired_rail_devices(), &id, to);
+        self.apply_rail_devices(list);
+    }
+
+    pub fn max_rail_devices(&self) -> i32 {
+        crate::settings::MAX_RAIL_DEVICES as i32
+    }
+
+    fn apply_rail_devices(mut self: Pin<&mut Self>, list: Vec<String>) {
+        crate::settings::set_rail_devices(list);
+        let json = rail_devices_json(&crate::settings::rail_devices());
+        if *self.rail_devices() != json {
+            self.as_mut().set_rail_devices(json);
+            self.save();
+        }
     }
 
     pub fn nickname_of(&self, device_id: &QString) -> QString {
@@ -1900,6 +1951,7 @@ impl qobject::Preferences {
             keep_screen_off: crate::settings::keep_screen_off_phones(),
             device_nicknames: crate::settings::device_nicknames(),
             pinned_apps: crate::settings::pinned_apps_all(),
+            rail_devices: crate::settings::rail_devices(),
             start_with_windows: p.start_choice,
             recordings_folder: p.custom_recordings_folder.clone(),
             recordings_format: RecordingFormat::from_str_lossy(&String::from(&p.recordings_format)),
@@ -1991,6 +2043,19 @@ impl qobject::Preferences {
     fn save(self: Pin<&mut Self>) {
         save_in_background(self.current_settings());
     }
+}
+
+/// The pinned sidebar devices as QML reads them: a JSON list of IDs.
+fn rail_devices_json(devices: &[String]) -> QString {
+    QString::from(&serde_json::to_string(devices).unwrap_or_else(|_| "[]".into()))
+}
+
+/// The pinned sidebar devices that are still paired, so a place counted in
+/// the sidebar (which shows only those) is a place in the list.
+fn paired_rail_devices() -> Vec<String> {
+    let paired: Vec<String> =
+        core_host::host().hub.read(|s| s.devices.iter().map(|d| d.id.to_string()).collect());
+    crate::settings::rail_devices_among(crate::settings::rail_devices(), &paired)
 }
 
 /// Saves off the UI thread (the write is flushed to disk, which can take a
