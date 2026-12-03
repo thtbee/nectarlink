@@ -1845,7 +1845,24 @@ bool linux_clipboard_write_files(rust::Slice<const rust::String> paths)
 
 namespace {
 std::atomic<bool> g_appQuitting{false};
-std::atomic<bool> g_sessionEnding{false};
+// When the session last asked to end (steady clock, ms; 0 = never). Qt says
+// nothing when another app cancels a logout, so the close guard stays off only
+// for a while after the request: long enough for a real logout to finish.
+std::atomic<int64_t> g_sessionEndAskedMs{0};
+constexpr int64_t kSessionEndWindowMs = 30'000;
+
+int64_t steady_now_ms()
+{
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
+bool session_ending()
+{
+    const int64_t asked = g_sessionEndAskedMs.load(std::memory_order_acquire);
+    return asked != 0 && steady_now_ms() - asked < kSessionEndWindowMs;
+}
 
 // Sees Qt's quit event before the app handles it, whoever sent it: Qt.quit(),
 // the macOS Dock's Quit, logout.
@@ -1876,7 +1893,7 @@ void watch_app_quit()
     // Windows asks before logoff and shutdown (WM_QUERYENDSESSION), as do
     // XSMP desktops: a window that held its close back then would stop them.
     QObject::connect(qGuiApp, &QGuiApplication::commitDataRequest, qGuiApp, [](QSessionManager &) {
-        g_sessionEnding.store(true, std::memory_order_release);
+        g_sessionEndAskedMs.store(std::max<int64_t>(steady_now_ms(), 1), std::memory_order_release);
     });
 #endif
 }
@@ -1888,7 +1905,7 @@ bool app_quit_in_progress()
 
 bool close_guard_suspended()
 {
-    return g_appQuitting.load(std::memory_order_acquire) || g_sessionEnding.load(std::memory_order_acquire);
+    return g_appQuitting.load(std::memory_order_acquire) || session_ending();
 }
 
 int32_t popup_menu_at(rust::Str owner, int32_t x, int32_t y, rust::Slice<const rust::String> items)

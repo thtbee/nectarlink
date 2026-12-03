@@ -1676,9 +1676,11 @@ NativeWindow {
     }
 
     // Closes for real: App.onMainClosed() keeps NectarLink in the tray.
+    // handleClose() runs inside the close event that was held back, and Qt
+    // ignores a close() made during that one, so close once it has returned.
     function closeAfterAll() {
         window.closeGuard = false
-        window.close()
+        Qt.callLater(() => window.close())
     }
 
     // App.askToQuit(): something live would stop, so ask here.
