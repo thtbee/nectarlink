@@ -3,10 +3,10 @@ import QtQuick
 import QtQuick.Window
 import app.nectarlink
 
-// Sleek frosted pill that slides out from the configured screen edge when
-// the user drags local file(s) (`CF_HDROP`) to that edge. Never takes keyboard
-// focus and stays click-through (`WindowTransparentForInput`) while the native
-// Win32 IDropTarget beneath handles the drag-and-drop session.
+// The pill that slides out from the chosen screen edge when the user drags
+// local file(s) (`CF_HDROP`) to that edge. Never takes keyboard focus and stays
+// click-through (`WindowTransparentForInput`) while the native Win32
+// IDropTarget beneath handles the drag-and-drop session.
 Window {
     id: edgeDropWin
 
@@ -134,19 +134,6 @@ Window {
             }
         }
 
-        // Subtle outer ambient halo around the frosted pill
-        Rectangle {
-            anchors.centerIn: pill
-            width: pill.width + 6
-            height: pill.height + 6
-            radius: height / 2
-            color: "transparent"
-            border.width: 1.5
-            border.color: AppController.edgeDropSent
-                ? Qt.rgba(0.29, 0.87, 0.50, 0.34)
-                : Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.28)
-        }
-
         Rectangle {
             id: pill
             anchors.verticalCenter: parent.verticalCenter
@@ -156,15 +143,11 @@ Window {
             anchors.leftMargin: 8
             width: Math.min(parent.width - 16, Math.max(196, contentRow.implicitWidth + 32))
             height: 46
-            radius: height / 2
+            radius: Theme.pill(height)
             clip: true
-            color: Theme.glass
-                ? (Theme.dark ? Qt.rgba(0.08, 0.09, 0.12, 0.88) : Qt.rgba(0.98, 0.985, 0.995, 0.90))
-                : Theme.surfaceContainerHigh
+            color: Theme.surfaceContainerHigh
             border.width: 1
-            border.color: AppController.edgeDropSent
-                ? Qt.rgba(0.29, 0.87, 0.50, 0.65)
-                : Theme.primary
+            border.color: Theme.outlineVariant
 
             Behavior on width {
                 enabled: !Theme.reduceMotion
@@ -185,17 +168,23 @@ Window {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 28
                     height: 28
-                    radius: 14
+                    radius: Theme.pill(height)
+                    // Sent: the theme's ink, never a success green.
                     color: AppController.edgeDropSent
-                        ? Qt.rgba(0.29, 0.87, 0.50, 0.20)
+                        ? Theme.primary
                         : Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.18)
+
+                    Behavior on color {
+                        enabled: !Theme.reduceMotion
+                        ColorAnimation { duration: 150; easing.type: Easing.OutCubic }
+                    }
 
                     Icon {
                         anchors.centerIn: parent
                         width: 15
                         height: 15
                         path: AppController.edgeDropSent ? Icons.check : Icons.send
-                        color: AppController.edgeDropSent ? "#22C55E" : Theme.primary
+                        color: AppController.edgeDropSent ? Theme.primaryContent : Theme.primary
                     }
                 }
 
