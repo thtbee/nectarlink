@@ -49,6 +49,9 @@ pub mod qobject {
         /// Hive's comb breathes and pulses.
         #[qproperty(bool, comb_motion)]
         #[qproperty(bool, close_to_tray)]
+        /// The user has said what closing the window does; the first close
+        /// asks until then (#814).
+        #[qproperty(bool, close_choice_made)]
         /// The tray icon in one colour, matching the taskbar.
         #[qproperty(bool, tray_one_colour, cxx_name = "trayOneColour")]
         /// What left-clicking the tray icon does: "open" or "flyout".
@@ -506,6 +509,7 @@ pub struct PreferencesRust {
     backdrop: bool,
     comb_motion: bool,
     close_to_tray: bool,
+    close_choice_made: bool,
     tray_one_colour: bool,
     tray_left_click: QString,
     tray_middle_click: QString,
@@ -650,6 +654,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_backdrop(settings.backdrop);
         self.as_mut().set_comb_motion(settings.comb_motion);
         self.as_mut().set_close_to_tray(settings.close_to_tray);
+        self.as_mut().set_close_choice_made(settings.close_choice_made);
         self.as_mut().set_tray_one_colour(settings.tray_one_colour);
         self.as_mut().set_tray_left_click(QString::from(&settings.tray_left_click));
         self.as_mut().set_tray_middle_click(QString::from(&settings.tray_middle_click));
@@ -822,6 +827,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_media_player_order_changed(|p| p.save()).release();
         self.as_mut().on_media_player_custom_order_changed(|p| p.save()).release();
         self.as_mut().on_close_to_tray_changed(|p| p.save()).release();
+        self.as_mut().on_close_choice_made_changed(|p| p.save()).release();
         self.as_mut()
             .on_tray_one_colour_changed(|p| {
                 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
@@ -1790,6 +1796,7 @@ impl qobject::Preferences {
             backdrop: p.backdrop,
             comb_motion: p.comb_motion,
             close_to_tray: p.close_to_tray,
+            close_choice_made: p.close_choice_made,
             tray_one_colour: p.tray_one_colour,
             // Whatever is saved now is the choice, not the old default.
             tray_icon_default_applied: true,

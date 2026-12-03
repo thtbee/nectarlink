@@ -896,6 +896,12 @@ pub struct Settings {
     /// Closing the window keeps NectarLink running in the tray.
     #[serde(default = "default_close_to_tray", alias = "close_to_tray")]
     pub close_to_tray: bool,
+    /// The user has said what closing the window does (#814): the first close
+    /// asks until then. A file from before the question lacks the key, and
+    /// those installs already live with closing to the tray, so it reads as
+    /// true there; only a new install starts without it.
+    #[serde(default = "default_true", alias = "close_choice_made")]
+    pub close_choice_made: bool,
     /// The tray icon in one colour, white or black to match the taskbar
     /// (#479) or the menu bar, instead of the coloured tile. On by default
     /// on macOS.
@@ -1344,6 +1350,7 @@ impl Default for Settings {
             backdrop: true,
             comb_motion: true,
             close_to_tray: default_close_to_tray(),
+            close_choice_made: false,
             tray_one_colour: default_tray_one_colour(),
             tray_icon_default_applied: true,
             tray_left_click: default_tray_left_click(),
@@ -1789,6 +1796,7 @@ mod tests {
             backdrop: false,
             comb_motion: false,
             close_to_tray: false,
+            close_choice_made: true,
             tray_one_colour: true,
             tray_icon_default_applied: true,
             tray_left_click: "flyout".into(),
@@ -2238,8 +2246,10 @@ mod tests {
         assert!(!s.pause_media_on_call);
 
         // 8. Empty `{}` object and unknown legacy enum values (`"theme": "sepia"`, `"accent": "ultraviolet"`)
+        // A settings file, even an empty one, is an existing install: the
+        // first close doesn't ask (#814).
         fs::write(dir.path().join(FILE_NAME), "{}").unwrap();
-        assert_eq!(Settings::load(dir.path()), Settings::default());
+        assert_eq!(Settings::load(dir.path()), Settings { close_choice_made: true, ..Settings::default() });
 
         let unknown_enums = r#"{
             "theme": "sepia",
@@ -2339,6 +2349,30 @@ mod tests {
         let d = Settings::load(fresh.path());
         assert_eq!(d.tray_one_colour, cfg!(target_os = "macos"));
         assert!(d.tray_icon_default_applied);
+    }
+
+    #[test]
+    fn the_first_close_question_is_for_new_installs_only() {
+        // No file: a new install, which asks on the first close.
+        let fresh = tempfile::tempdir().unwrap();
+        assert!(!Settings::load(fresh.path()).close_choice_made);
+        // A file from before the question: already living with the tray.
+        let old = tempfile::tempdir().unwrap();
+        fs::write(old.path().join(FILE_NAME), r#"{"closeToTray": true, "theme": "bloom"}"#).unwrap();
+        let s = Settings::load(old.path());
+        assert!(s.close_choice_made);
+        assert!(s.close_to_tray);
+        // A new install's file, saved before the question was answered, still asks.
+        let mut saved = Settings::load(fresh.path());
+        saved.save(fresh.path()).unwrap();
+        assert!(!Settings::load(fresh.path()).close_choice_made);
+        // The answer is kept.
+        saved.close_choice_made = true;
+        saved.close_to_tray = false;
+        saved.save(fresh.path()).unwrap();
+        let answered = Settings::load(fresh.path());
+        assert!(answered.close_choice_made);
+        assert!(!answered.close_to_tray);
     }
 
     #[test]

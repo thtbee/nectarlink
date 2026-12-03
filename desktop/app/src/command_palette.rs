@@ -197,6 +197,10 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
         crate::continuity_camera::start("scan");
         return None;
     }
+    if id == "action:quit" {
+        crate::bridge::app::ask_to_quit();
+        return None;
+    }
     if id == "action:pause_notifications" {
         crate::bridge::app::toggle_notifications_pause();
         return None;
@@ -886,6 +890,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         keywords: "setup walkthrough onboarding welcome guide tour start first run".into(),
         base_boost: 63,
     });
+    out.push(quit_candidate());
 
     // 2. Quick Toggles for the primary phone
     if let Some((_, dev_id, ref dev_name, _)) = primary {
@@ -1308,6 +1313,22 @@ fn clipboard_number_candidates(candidates: &[PaletteCandidate], clip: &str) -> V
     ]
 }
 
+/// Quit NectarLink (#814). Last on an empty search, so it never sits above
+/// the everyday actions; "quit", "exit" and the like find it first.
+fn quit_candidate() -> PaletteCandidate {
+    PaletteCandidate {
+        id: "action:quit".into(),
+        title: tr!("CommandPalette", "Quit NectarLink"),
+        subtitle: tr!("CommandPalette", "Stop running on this PC until you open it again"),
+        category: tr!("CommandPalette", "Actions"),
+        icon: "power".into(),
+        badge: String::new(),
+        shortcut: if cfg!(target_os = "macos") { "⌘Q" } else { "Ctrl+Q" }.into(),
+        keywords: "quit exit close stop shut down end".into(),
+        base_boost: 1,
+    }
+}
+
 /// Above every other item (the highest otherwise is 100).
 const CLIPBOARD_BOOST: i64 = 150;
 
@@ -1713,6 +1734,20 @@ mod tests {
         // English queries still find English commands first.
         assert_eq!(top("wake pc"), "Wake PC");
         assert_eq!(top("mirror whatsapp"), "Mirror WhatsApp");
+    }
+
+    #[test]
+    fn quit_is_found_by_name_and_never_leads_the_empty_list() {
+        let mut candidates = sample_candidates();
+        candidates.push(quit_candidate());
+        for query in ["quit", "exit", "Quit NectarLink", "shut down"] {
+            assert_eq!(filter_and_rank(&candidates, query)[0].id, "action:quit", "{query}");
+        }
+        let first = filter_and_rank(&candidates, "");
+        assert_ne!(first[0].id, "action:quit");
+        if let Some(pos) = first.iter().position(|c| c.id == "action:quit") {
+            assert_eq!(pos, first.len() - 1, "Quit sits below every other action");
+        }
     }
 
     #[test]

@@ -812,6 +812,11 @@
         <source>This PC</source>
         <translation>本机</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="19"/>
+        <source>Island settings</source>
+        <translation>Island 设置</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -2770,6 +2775,16 @@
         <location filename="rust_strings.h" line="267"/>
         <source>Wi-Fi turned on</source>
         <translation>Wi-Fi 已开启</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="204"/>
+        <source>Quit NectarLink</source>
+        <translation>退出 NectarLink</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="242"/>
+        <source>Stop running on this PC until you open it again</source>
+        <translation>在你再次打开之前，停止在这台电脑上运行</translation>
     </message>
 </context>
 <context>
@@ -12062,15 +12077,12 @@ What it needs
         <translation>登录时在托盘中启动。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1252"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1255"/>
         <source>Stay in system tray</source>
-        <translation>保持在系统托盘</translation>
+        <translation type="vanished">保持在系统托盘</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1253"/>
         <source>Keep running when the window is closed.</source>
-        <translation>关闭窗口后继续运行。</translation>
+        <translation type="vanished">关闭窗口后继续运行。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1298"/>
@@ -14379,6 +14391,21 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="3934"/>
         <source>Type latest code shortcut</source>
         <translation>输入最新验证码的快捷键</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="50"/>
+        <source>Quit NectarLink</source>
+        <translation>退出 NectarLink</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="51"/>
+        <source>Stop running on this PC until you open it again</source>
+        <translation>在你再次打开之前，停止在这台电脑上运行</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="52"/>
+        <source>quit exit close stop shut down</source>
+        <translation>退出 关闭 停止 结束</translation>
     </message>
 </context>
 <context>
@@ -16757,6 +16784,161 @@ What it needs
         <location filename="../qml/components/ContextMenu.qml" line="62"/>
         <source>Actions</source>
         <translation>操作</translation>
+    </message>
+</context>
+<context>
+    <name>QuitFlow</name>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="19"/>
+        <source>A file is still sending to %1.</source>
+        <translation>仍有一个文件正在发送到 %1。</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/components/QuitFlow.qml" line="20"/>
+        <source>%n files are still sending to %1.</source>
+        <translation>
+            <numerusform>仍有 %n 个文件正在发送到 %1。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="24"/>
+        <source>A file is still coming from %1.</source>
+        <translation>仍有一个文件正在从 %1 传来。</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/components/QuitFlow.qml" line="25"/>
+        <source>%n files are still coming from %1.</source>
+        <translation>
+            <numerusform>仍有 %n 个文件正在从 %1 传来。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="28"/>
+        <source>A call is using this PC&apos;s speakers and microphone.</source>
+        <translation>有通话正在使用这台电脑的扬声器和麦克风。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="31"/>
+        <source>%1 is watching this PC&apos;s screen.</source>
+        <translation>%1 正在查看这台电脑的屏幕。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="34"/>
+        <source>%1&apos;s screen is open on this PC.</source>
+        <translation>%1 的屏幕正在这台电脑上显示。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="37"/>
+        <source>%1&apos;s screen is being recorded.</source>
+        <translation>正在录制 %1 的屏幕。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="40"/>
+        <source>%1&apos;s camera is in use as a webcam.</source>
+        <translation>%1 的相机正被用作摄像头。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="43"/>
+        <source>An update is downloading.</source>
+        <translation>正在下载更新。</translation>
+    </message>
+</context>
+<context>
+    <name>QuitSheet</name>
+    <message>
+        <location filename="../qml/components/QuitSheet.qml" line="23"/>
+        <source>Quit NectarLink?</source>
+        <translation>退出 NectarLink？</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitSheet.qml" line="48"/>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitSheet.qml" line="54"/>
+        <source>Quit</source>
+        <translation>退出</translation>
+    </message>
+</context>
+<context>
+    <name>FirstCloseSheet</name>
+    <message>
+        <location filename="../qml/components/FirstCloseSheet.qml" line="38"/>
+        <source>Keep NectarLink running in the tray?</source>
+        <translation>让 NectarLink 在托盘中继续运行？</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FirstCloseSheet.qml" line="46"/>
+        <source>It keeps bringing your phone&apos;s calls, messages and notifications to this PC. You can change this in Settings › General.</source>
+        <translation>这样它会继续把手机的来电、消息和通知带到这台电脑上。你可以在“设置 › 通用”中更改。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FirstCloseSheet.qml" line="53"/>
+        <source>Quit</source>
+        <translation>退出</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FirstCloseSheet.qml" line="59"/>
+        <source>Keep running</source>
+        <translation>继续运行</translation>
+    </message>
+</context>
+<context>
+    <name>CloseChoiceRow</name>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="15"/>
+        <source>Stay in system tray</source>
+        <translation>保持在系统托盘</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="19"/>
+        <source>When closing the window</source>
+        <translation>关闭窗口时</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="21"/>
+        <source>Your desktop has no system tray, so closing the window quits NectarLink.</source>
+        <translation>你的桌面没有系统托盘，因此关闭窗口会退出 NectarLink。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="22"/>
+        <source>Keep NectarLink running in the menu bar, or quit it.</source>
+        <translation>让 NectarLink 在菜单栏中继续运行，或退出。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="23"/>
+        <source>Keep NectarLink running in the tray, or quit it.</source>
+        <translation>让 NectarLink 在托盘中继续运行，或退出。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="37"/>
+        <source>Keep in menu bar</source>
+        <translation>保留在菜单栏</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="37"/>
+        <source>Keep in tray</source>
+        <translation>保留在托盘</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="38"/>
+        <source>Quit</source>
+        <translation>退出</translation>
+    </message>
+</context>
+<context>
+    <name>QuitRow</name>
+    <message>
+        <location filename="../qml/components/QuitRow.qml" line="31"/>
+        <location filename="../qml/components/QuitRow.qml" line="60"/>
+        <source>Quit NectarLink</source>
+        <translation>退出 NectarLink</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitRow.qml" line="32"/>
+        <source>Stop running on this PC until you open it again</source>
+        <translation>在你再次打开之前，停止在这台电脑上运行</translation>
     </message>
 </context>
 </TS>

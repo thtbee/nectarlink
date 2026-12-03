@@ -608,11 +608,24 @@ bool NativeWindow::grabToFile(const QString &path)
     return image.save(path);
 }
 
+void NativeWindow::setCloseGuard(bool on)
+{
+    if (m_closeGuard == on)
+        return;
+    m_closeGuard = on;
+    emit closeGuardChanged();
+}
+
 bool NativeWindow::event(QEvent *event)
 {
     if (QQmlEngine *engine = qmlEngine(this))
         register_qml_engine(engine);
     if (event->type() == QEvent::Close) {
+        if (m_closeGuard && !close_guard_suspended()) {
+            event->ignore();
+            emit closeBlocked();
+            return true;
+        }
         trimD3DResources(this);
         event->accept();
         emit closeRequested();

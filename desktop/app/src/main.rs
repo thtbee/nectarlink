@@ -72,6 +72,7 @@ mod pointer_flow;
 #[cfg(test)]
 mod qml_hints;
 mod qr;
+mod quit;
 mod quit_watchdog;
 mod recordings;
 mod remote;
@@ -1076,6 +1077,9 @@ fn main() -> ExitCode {
     let jump_list_data_dir = options.data_dir.clone();
     std::thread::spawn(move || win::jumplist::register(jump_list_data_dir.as_deref()));
     bridge::native::ffi::keep_running_without_windows();
+    bridge::native::ffi::watch_app_quit();
+    // In the app's language: Quit in the macOS app menu asks like every Quit.
+    bridge::native::ffi::mac_install_app_menu(&i18n::tr!("App", "Quit NectarLink"));
     // Text falls back to system fonts if these are missing, so it's not fatal.
     let fonts = bridge::native::ffi::load_bundled_fonts();
     if fonts < BUNDLED_FONTS {
