@@ -253,6 +253,7 @@ Item {
             island: "general", "sync-clipboard": "clipboard", passwords: "clipboard",
             "toolbar-layout": "screen", "toolbar-beside": "screen", "frame-rate": "screen",
             "mark-read-on-phone": "messages", "media-time": "sound", speaker: "sound", "ring-sound": "sound",
+            "play-one-at-a-time": "sound", "media-solid-colour": "sound", "media-player-order": "sound",
             "own-name": "devices", battery: "notifications", "unlock-pc": "lock_wake", wol: "lock_wake",
             "beside-this-pc": "control", webcam: "camera", calls: "calls", "photo-backup": "photos",
             folder_sync: "files", recordings: "files", "received-folder": "files", report: "help",
