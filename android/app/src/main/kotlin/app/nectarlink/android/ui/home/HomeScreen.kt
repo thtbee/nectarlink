@@ -107,6 +107,7 @@ import app.nectarlink.android.files.ReceivedFiles
 import app.nectarlink.android.files.transferTitle
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.mirror.MirrorSession
+import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.recorder.RecorderSession
@@ -1059,14 +1060,31 @@ internal fun LiveStreamingBanner(
     onPrimaryAction: () -> Unit,
     secondaryActionLabel: String? = null,
     onSecondaryAction: (() -> Unit)? = null,
+    soundLevel: PcSoundVolume.Level? = null,
 ) {
+    var volumeExpanded by remember(soundLevel?.pcId) { mutableStateOf(true) }
+    val foldedLevel = soundLevel?.takeUnless { volumeExpanded }
+    val stopButton: @Composable () -> Unit = {
+        Button(
+            onClick = onPrimaryAction,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.tertiary,
+                contentColor = MaterialTheme.colorScheme.onTertiary,
+            ),
+        ) {
+            Text(primaryActionLabel)
+        }
+    }
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            modifier = Modifier.fillMaxWidth().padding(
+                horizontal = if (foldedLevel == null) 20.dp else 14.dp,
+                vertical = if (foldedLevel == null) 20.dp else 6.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val dotColor = MaterialTheme.colorScheme.tertiary
@@ -1079,45 +1097,98 @@ internal fun LiveStreamingBanner(
                         .size(10.dp)
                         .drawBehind { drawCircle(dotColor) },
                 )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f),
-                    )
+                if (foldedLevel != null) {
+                    val level = stringResource(R.string.deck_volume_percent, foldedLevel.percent)
+                    Row(
+                        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
+                            contentDescription = title
+                        },
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.pc_audio_volume),
+                            Modifier.weight(1f, fill = false),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        Text(level, style = MaterialTheme.typography.labelLarge)
+                    }
+                    stopButton()
+                } else {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f),
+                        )
+                    }
+                }
+                if (soundLevel != null) {
+                    IconButton(onClick = { volumeExpanded = !volumeExpanded }) {
+                        Icon(
+                            imageVector = ChevronDownIcon,
+                            contentDescription = stringResource(R.string.pc_audio_volume),
+                            modifier = Modifier.size(16.dp).graphicsLayer {
+                                rotationZ = if (volumeExpanded) 180f else 0f
+                            },
+                        )
+                    }
                 }
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Button(
-                    onClick = onPrimaryAction,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.tertiary,
-                        contentColor = MaterialTheme.colorScheme.onTertiary,
-                    ),
+            if (foldedLevel == null) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(primaryActionLabel)
-                }
-                if (secondaryActionLabel != null && onSecondaryAction != null) {
-                    OutlinedButton(
-                        onClick = onSecondaryAction,
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        ),
-                        border = BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.4f),
-                        ),
-                    ) {
-                        Text(secondaryActionLabel)
+                    if (soundLevel != null) {
+                        Column(Modifier.weight(1f)) {
+                            var draggingLevel by remember { mutableStateOf<Float?>(null) }
+                            val shownLevel = draggingLevel ?: soundLevel.percent.toFloat()
+                            val volumeLabel = stringResource(R.string.pc_audio_volume)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(volumeLabel, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                                Text(
+                                    stringResource(R.string.deck_volume_percent, shownLevel.roundToInt()),
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
+                            Slider(
+                                value = shownLevel,
+                                onValueChange = { draggingLevel = it },
+                                onValueChangeFinished = {
+                                    draggingLevel?.let { PcSoundVolume.setLevel(soundLevel.pcId, it.roundToInt()) }
+                                    draggingLevel = null
+                                },
+                                valueRange = 0f..100f,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = MaterialTheme.colorScheme.tertiary,
+                                    activeTrackColor = MaterialTheme.colorScheme.tertiary,
+                                    inactiveTrackColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.38f),
+                                ),
+                                modifier = Modifier.fillMaxWidth().semantics { contentDescription = volumeLabel },
+                            )
+                        }
+                    }
+                    stopButton()
+                    if (secondaryActionLabel != null && onSecondaryAction != null) {
+                        OutlinedButton(
+                            onClick = onSecondaryAction,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.4f),
+                            ),
+                        ) {
+                            Text(secondaryActionLabel)
+                        }
                     }
                 }
             }
