@@ -1030,7 +1030,7 @@ fun SettingsScreen(
                         state.hideElevated,
                     )
                     SettingRowDivider()
-                    BankingPauseAccess()
+                    BankingPauseAccess(hideElevated = state.hideElevated)
                     SettingRowDivider()
                     DndAccess(state.dndAccess)
                     SettingRowDivider()

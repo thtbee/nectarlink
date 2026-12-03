@@ -1582,6 +1582,8 @@
     <string name="banking_paused_title">Призупинено для банківського застосунку</string>
     <string name="banking_paused_text">Параметри розробника, налагодження й служба спеціальних можливостей NectarLink вимкнені, доки ви з нього не вийдете.</string>
     <string name="banking_turn_back_on">Увімкнути знову</string>
+    <string name="banking_assist_offer_title">Тримати Assist вимкненим, доки він не потрібен ПК?</string>
+    <string name="banking_assist_offer_text">З параметром «Assist лише тоді, коли ПК використовує телефон» служба спеціальних можливостей NectarLink працює лише тоді, коли ПК керує цим телефоном. Деяким банківським застосункам потрібно, щоб вона була вимкнена для відкриття.</string>
     <string name="action_done">Готово</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>

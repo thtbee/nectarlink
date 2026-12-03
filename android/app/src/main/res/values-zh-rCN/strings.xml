@@ -1428,6 +1428,8 @@
     <string name="banking_paused_title">已为银行应用暂停</string>
     <string name="banking_paused_text">在你离开该应用之前，开发者选项、调试和NectarLink的无障碍服务将保持关闭。</string>
     <string name="banking_turn_back_on">重新开启</string>
+    <string name="banking_assist_offer_title">在电脑需要使用前保持 Assist 关闭？</string>
+    <string name="banking_assist_offer_text">开启“仅在电脑使用手机时开启 Assist”后，NectarLink 的无障碍服务只会在电脑控制这台手机时开启。部分银行应用需要关闭无障碍服务才能打开。</string>
     <string name="action_done">完成</string>
     <string name="device_name_in_profile">%1$s（%2$s）</string>
     <string name="profile_work">工作</string>

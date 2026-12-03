@@ -33,6 +33,10 @@ object AssistOnDemand {
     private const val ENABLED = "enabled"
     /** Saved while the service is off because of this, to turn it back on. */
     private const val OFF_BY_US = "off_by_us"
+    /** Set once the first-banking-app offer has been shown on this device (#931). */
+    private const val BANKING_OFFERED = "banking_offered"
+    /** True while that one-time offer card is waiting for an answer (#931). */
+    private const val BANKING_OFFER_PENDING = "banking_offer_pending"
 
     /** How long the service stays on after the last session ends, so switching windows doesn't flap it. */
     private const val OFF_DELAY_MS = 15_000L
@@ -45,6 +49,10 @@ object AssistOnDemand {
     private val _enabled = MutableStateFlow(false)
     /** Whether the user turned this on. */
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
+
+    private val _bankingOfferPending = MutableStateFlow(false)
+    /** Whether the one-time offer after adding the first banking app is waiting for an answer. */
+    val bankingOfferPending: StateFlow<Boolean> = _bankingOfferPending.asStateFlow()
 
     /** Whether an off is waiting on [OFF_DELAY_MS], so more calls don't keep pushing it back. */
     private var offPending = false
@@ -63,7 +71,10 @@ object AssistOnDemand {
     /** At process start: reads the setting and brings the service in line. */
     fun init(context: Context) {
         appContext = context.applicationContext
-        _enabled.value = prefs(context).getBoolean(ENABLED, false)
+        val saved = prefs(context)
+        val on = saved.getBoolean(ENABLED, false)
+        _enabled.value = on
+        _bankingOfferPending.value = !on && saved.getBoolean(BANKING_OFFER_PENDING, false)
         reconcile(context)
     }
 
@@ -73,14 +84,76 @@ object AssistOnDemand {
     @Synchronized
     fun setEnabled(context: Context, on: Boolean) {
         appContext = context.applicationContext
-        prefs(context).edit(commit = true) { putBoolean(ENABLED, on) }
+        prefs(context).edit(commit = true) {
+            putBoolean(ENABLED, on)
+            if (on) putBoolean(BANKING_OFFER_PENDING, false)
+        }
         _enabled.value = on
+        if (on) _bankingOfferPending.value = false
         if (!on) {
             cancelOff()
             giveBack(context)
         } else {
             reconcile(context)
         }
+    }
+
+    /**
+     * Called after the user updates their banking Pause list (#931). Arms the
+     * one-time offer when they add their first banking app, never enabling
+     * Assist on demand silently.
+     */
+    @Synchronized
+    fun onBankingAppsChanged(
+        context: Context,
+        hadAppsBefore: Boolean,
+        hasAppsNow: Boolean,
+        hideElevated: Boolean = false,
+    ) {
+        val saved = prefs(context)
+        if (!hasAppsNow) {
+            if (saved.getBoolean(BANKING_OFFER_PENDING, false)) {
+                saved.edit(commit = true) { putBoolean(BANKING_OFFER_PENDING, false) }
+                _bankingOfferPending.value = false
+            }
+            return
+        }
+        val shouldOffer = AssistOffer.shouldOfferOnAdd(
+            hadAppsBefore = hadAppsBefore,
+            hasAppsNow = hasAppsNow,
+            alreadyOffered = saved.getBoolean(BANKING_OFFERED, false),
+            assistOnDemandEnabled = isEnabled(context),
+            elevatedSetUp = Elevated.isSetUp(),
+            canChangeSettings = BankingPause.canChangeSettings(context),
+            hideElevated = hideElevated,
+        )
+        if (!shouldOffer) return
+        saved.edit(commit = true) {
+            putBoolean(BANKING_OFFERED, true)
+            putBoolean(BANKING_OFFER_PENDING, true)
+        }
+        _bankingOfferPending.value = true
+    }
+
+    /** User tapped Turn on on the first-banking-app offer card. */
+    @Synchronized
+    fun acceptBankingOffer(context: Context) {
+        prefs(context).edit(commit = true) {
+            putBoolean(BANKING_OFFERED, true)
+            putBoolean(BANKING_OFFER_PENDING, false)
+        }
+        _bankingOfferPending.value = false
+        setEnabled(context, true)
+    }
+
+    /** User tapped Not now on the first-banking-app offer card. */
+    @Synchronized
+    fun dismissBankingOffer(context: Context) {
+        prefs(context).edit(commit = true) {
+            putBoolean(BANKING_OFFERED, true)
+            putBoolean(BANKING_OFFER_PENDING, false)
+        }
+        _bankingOfferPending.value = false
     }
 
     /** Whether the phone streams to a PC: its screen or app windows ([app.nectarlink.android.mirror.StreamPower]). */

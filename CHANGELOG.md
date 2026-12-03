@@ -434,6 +434,12 @@ change things that need a step from you, and its notes say so.
   from outside the Play Store. Since many banking apps check as they start, before NectarLink
   can see them, the card and the pause notification point to the app's shortcut, which pauses
   first. Thanks to [@jed84](https://github.com/jed84) ([#931](https://github.com/thtbee/nectarlink/issues/931)).
+- **Pause for banking apps offers Assist only while a PC uses the phone.** The first time you add a
+  banking app to Pause with `Elevated` set up, an inline card offers to turn on **Assist only while
+  a PC uses the phone** (**Turn on** / **Not now**) so the accessibility helper stays off between
+  sessions. It never turns itself on, asks only once per device, and can still be changed later in
+  Settings. Thanks to [@jed84](https://github.com/jed84)
+  ([#931](https://github.com/thtbee/nectarlink/issues/931)).
 - **App windows take clicks again on a locked Xiaomi, Redmi or POCO phone.** HyperOS puts an app
   window to sleep along with the phone, so clicks and scrolls in it did nothing until the phone was
   unlocked, while typing still worked. Now a click or scroll in a window wakes the phone first, its
