@@ -1644,7 +1644,12 @@
     <string name="banking_pick_title">Aplikasi perbankan</string>
     <string name="banking_search">Cari aplikasi</string>
     <string name="banking_shortcut">Tambahkan pintasan</string>
-    <string name="banking_shortcut_hint">Jika sebuah aplikasi tetap menolak dibuka, buka lewat pintasannya: NectarLink menjeda dulu, lalu membukanya.</string>
+    <string name="banking_shortcut_hint">Banyak aplikasi perbankan memeriksa saat mulai, sebelum NectarLink bisa melihatnya terbuka. Jika salah satunya menolak dibuka, tambahkan pintasannya dan buka dari situ: NectarLink menjeda dulu, lalu membukanya.</string>
+    <string name="banking_needs_background">Berjalan di latar belakang nonaktif, jadi NectarLink tidak bisa melihat aplikasi perbankan terbuka, dan pintasannya membukanya tanpa jeda. Aktifkan di Latar belakang &amp; baterai.</string>
+    <string name="banking_partly_paused">Dijeda sekarang, tetapi Android membiarkan beberapa pengaturan ini tetap aktif, jadi aplikasi perbankan mungkin masih mendeteksinya.</string>
+    <string name="banking_not_paused">Android tidak mengizinkan NectarLink mematikan pengaturan ini, jadi aplikasi perbankan masih melihatnya. Matikan Opsi pengembang dan Assist secara manual sebelum membukanya.</string>
+    <string name="banking_cant_change">Beberapa aplikasi perbankan juga memeriksa hal yang tidak bisa dimatikan NectarLink, seperti root, Shizuku, atau aplikasi yang dipasang dari luar Play Store.</string>
+    <string name="banking_paused_shortcut">Jika %1$s tetap tidak mau dibuka, tambahkan pintasannya di NectarLink pada Jeda untuk aplikasi perbankan, lalu buka dari situ.</string>
     <string name="banking_channel">Jeda untuk aplikasi perbankan</string>
     <string name="banking_paused_title">Dijeda untuk aplikasi perbankan</string>
     <string name="banking_paused_text">Opsi pengembang, debugging, dan layanan aksesibilitas NectarLink nonaktif sampai Anda keluar dari aplikasi itu.</string>

@@ -1551,7 +1551,12 @@
     <string name="banking_pick_title">Aplicaciones bancarias</string>
     <string name="banking_search">Buscar aplicaciones</string>
     <string name="banking_shortcut">Añadir acceso directo</string>
-    <string name="banking_shortcut_hint">Si una aplicación sigue sin abrirse, ábrela desde su acceso directo: NectarLink se pausa primero y después la abre.</string>
+    <string name="banking_shortcut_hint">Muchas aplicaciones bancarias hacen su comprobación al iniciarse, antes de que NectarLink pueda verlas abiertas. Si una no se abre, añade su acceso directo y ábrela desde ahí: NectarLink se pausa primero y después la abre.</string>
+    <string name="banking_needs_background">Ejecutar en segundo plano está desactivado, así que NectarLink no puede ver cuándo se abre una aplicación bancaria, y su acceso directo la abre sin pausar. Actívalo en Segundo plano y batería.</string>
+    <string name="banking_partly_paused">En pausa ahora, pero Android mantuvo activados algunos de estos ajustes, así que una aplicación bancaria aún podría detectarlos.</string>
+    <string name="banking_not_paused">Android no dejó que NectarLink desactivara estos ajustes, así que las aplicaciones bancarias aún los ven. Desactiva a mano las opciones de desarrollador y Assist antes de abrir una.</string>
+    <string name="banking_cant_change">Algunas aplicaciones bancarias también comprueban cosas que NectarLink no puede desactivar, como el root, Shizuku o las aplicaciones instaladas fuera de Play Store.</string>
+    <string name="banking_paused_shortcut">Si %1$s sigue sin abrirse, añade su acceso directo en NectarLink, en Pausa para aplicaciones bancarias, y ábrela desde ahí.</string>
     <string name="banking_channel">Pausa para aplicaciones bancarias</string>
     <string name="banking_paused_title">En pausa para una aplicación bancaria</string>
     <string name="banking_paused_text">Las opciones de desarrollador, la depuración y el servicio de accesibilidad de NectarLink están desactivados hasta que salgas de la aplicación bancaria.</string>

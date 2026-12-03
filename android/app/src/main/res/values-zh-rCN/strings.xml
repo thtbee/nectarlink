@@ -1400,7 +1400,12 @@
     <string name="banking_pick_title">银行应用</string>
     <string name="banking_search">搜索应用</string>
     <string name="banking_shortcut">添加快捷方式</string>
-    <string name="banking_shortcut_hint">如果应用仍然无法打开，请通过它的快捷方式打开：NectarLink会先暂停，再打开它。</string>
+    <string name="banking_shortcut_hint">很多银行应用在启动时就会检查，早于NectarLink发现它们打开。如果某个应用无法打开，请添加它的快捷方式并从那里打开：NectarLink会先暂停，再打开它。</string>
+    <string name="banking_needs_background">“在后台运行”已关闭，因此NectarLink无法发现银行应用打开，其快捷方式也会直接打开应用而不暂停。请在“后台与电池”中开启。</string>
+    <string name="banking_partly_paused">已暂停，但Android让其中一些设置保持开启，银行应用可能仍会察觉。</string>
+    <string name="banking_not_paused">Android不允许NectarLink关闭这些设置，银行应用仍能看到它们。打开银行应用前，请手动关闭开发者选项和Assist。</string>
+    <string name="banking_cant_change">部分银行应用还会检查NectarLink无法关闭的内容，例如root、Shizuku或从Play商店以外安装的应用。</string>
+    <string name="banking_paused_shortcut">如果%1$s仍然无法打开，请在NectarLink的“为银行应用暂停”中添加它的快捷方式，并从那里打开。</string>
     <string name="banking_channel">为银行应用暂停</string>
     <string name="banking_paused_title">已为银行应用暂停</string>
     <string name="banking_paused_text">在你离开该应用之前，开发者选项、调试和NectarLink的无障碍服务将保持关闭。</string>

@@ -1540,7 +1540,12 @@
     <string name="banking_pick_title">Bankacılık uygulamaları</string>
     <string name="banking_search">Uygulamalarda ara</string>
     <string name="banking_shortcut">Kısayol ekle</string>
-    <string name="banking_shortcut_hint">Bir uygulama hâlâ açılmıyorsa onu kısayolundan açın: NectarLink önce duraklar, sonra uygulamayı açar.</string>
+    <string name="banking_shortcut_hint">Birçok bankacılık uygulaması daha başlarken, NectarLink açıldığını görmeden önce kontrol yapar. Biri açılmıyorsa kısayolunu ekleyin ve oradan açın: NectarLink önce duraklar, sonra uygulamayı açar.</string>
+    <string name="banking_needs_background">Arka planda çalıştır kapalı, bu yüzden NectarLink bir bankacılık uygulamasının açıldığını göremez ve kısayolu uygulamayı duraklatmadan açar. Arka plan ve pil bölümünden açın.</string>
+    <string name="banking_partly_paused">Şu anda duraklatıldı, ancak Android bu ayarların bazılarını açık bıraktı; bir bankacılık uygulaması bunları yine de fark edebilir.</string>
+    <string name="banking_not_paused">Android, NectarLink\'in bu ayarları kapatmasına izin vermedi; bankacılık uygulamaları bunları hâlâ görüyor. Birini açmadan önce Geliştirici seçeneklerini ve Assist\'i elle kapatın.</string>
+    <string name="banking_cant_change">Bazı bankacılık uygulamaları NectarLink\'in kapatamayacağı şeyleri de kontrol eder: root, Shizuku veya Play Store dışından yüklenen uygulamalar gibi.</string>
+    <string name="banking_paused_shortcut">%1$s hâlâ açılmıyorsa NectarLink\'te Bankacılık uygulamaları için duraklat bölümünden kısayolunu ekleyin ve oradan açın.</string>
     <string name="banking_channel">Bankacılık uygulamaları için duraklat</string>
     <string name="banking_paused_title">Bir bankacılık uygulaması için duraklatıldı</string>
     <string name="banking_paused_text">Geliştirici seçenekleri, hata ayıklama ve NectarLink\'in erişilebilirlik hizmeti, uygulamadan çıkana kadar kapalı.</string>

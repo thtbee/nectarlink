@@ -1541,7 +1541,12 @@
     <string name="banking_pick_title">Banking-Apps</string>
     <string name="banking_search">Apps suchen</string>
     <string name="banking_shortcut">Verknüpfung hinzufügen</string>
-    <string name="banking_shortcut_hint">Falls sich eine App weiterhin nicht öffnen lässt, starte sie über ihre Verknüpfung: NectarLink pausiert zuerst und öffnet dann die App.</string>
+    <string name="banking_shortcut_hint">Viele Banking-Apps prüfen schon beim Start, bevor NectarLink sie erkennen kann. Wenn sich eine nicht öffnen lässt, füge ihre Verknüpfung hinzu und öffne sie darüber: NectarLink pausiert zuerst und öffnet dann die App.</string>
+    <string name="banking_needs_background">„Im Hintergrund ausführen“ ist aus. NectarLink erkennt deshalb keine geöffnete Banking-App, und ihre Verknüpfung öffnet sie ohne Pause. Schalte es unter „Hintergrund &amp; Akku“ ein.</string>
+    <string name="banking_partly_paused">Aktuell pausiert, aber Android hat einige dieser Einstellungen eingeschaltet gelassen. Eine Banking-App könnte sie also noch bemerken.</string>
+    <string name="banking_not_paused">Android hat NectarLink diese Einstellungen nicht ausschalten lassen, Banking-Apps sehen sie also weiterhin. Schalte Entwickleroptionen und Assist von Hand aus, bevor du eine öffnest.</string>
+    <string name="banking_cant_change">Einige Banking-Apps prüfen auch Dinge, die NectarLink nicht ausschalten kann, etwa Root, Shizuku oder Apps, die nicht aus dem Play Store installiert wurden.</string>
+    <string name="banking_paused_shortcut">Falls sich %1$s weiterhin nicht öffnen lässt, füge in NectarLink unter „Für Banking-Apps pausieren“ ihre Verknüpfung hinzu und öffne sie darüber.</string>
     <string name="banking_channel">Für Banking-Apps pausieren</string>
     <string name="banking_paused_title">Für eine Banking-App pausiert</string>
     <string name="banking_paused_text">Entwickleroptionen, Debugging und der Bedienungshilfendienst von NectarLink sind ausgeschaltet, bis du die App verlässt.</string>

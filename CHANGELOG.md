@@ -209,6 +209,14 @@ change things that need a step from you, and its notes say so.
   "Queue is full", although NectarLink reads a file sent from the PC from where it is and keeps
   no copy. Only the copies it keeps while they wait (files shared from the phone, clipboard
   images) still count toward the 10 GB.
+- **Pause for banking apps says when it couldn't pause.** If Android refused to turn off one of
+  the settings, the pause stopped there and left the rest on, yet still said it had paused. Each
+  setting is now turned off on its own, so one refusal doesn't keep debugging on, and the
+  settings card says when something stayed on. The card also says when **Run in the
+  background** is off, which the pause needs, and what it can't switch off, such as root or apps
+  from outside the Play Store. Since many banking apps check as they start, before NectarLink
+  can see them, the card and the pause notification point to the app's shortcut, which pauses
+  first. Thanks to [@jed84](https://github.com/jed84) ([#931](https://github.com/thtbee/nectarlink/issues/931)).
 - **App windows take clicks again on a locked Xiaomi, Redmi or POCO phone.** HyperOS puts an app
   window to sleep along with the phone, so clicks and scrolls in it did nothing until the phone was
   unlocked, while typing still worked. Now a click or scroll in a window wakes the phone first, its

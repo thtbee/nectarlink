@@ -48,6 +48,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.banking.OpenWithPauseActivity
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.ui.Preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -64,8 +65,10 @@ internal fun BankingPauseAccess() {
     var chosen by remember { mutableStateOf(BankingPause.apps(context)) }
     var canChange by remember { mutableStateOf(BankingPause.canChangeSettings(context)) }
     var usage by remember { mutableStateOf(BankingPause.hasUsageAccess(context)) }
+    var background by remember { mutableStateOf(Preferences.isBackgroundServiceEnabled(context)) }
     var picking by remember { mutableStateOf(false) }
     val paused by BankingPause.paused.collectAsStateWithLifecycle()
+    val shortfall by BankingPause.shortfall.collectAsStateWithLifecycle()
 
     fun refreshUsageAccess() {
         usage = BankingPause.hasUsageAccess(context)
@@ -85,6 +88,7 @@ internal fun BankingPauseAccess() {
     LifecycleResumeEffect(Unit) {
         canChange = BankingPause.canChangeSettings(context)
         usage = BankingPause.hasUsageAccess(context)
+        background = Preferences.isBackgroundServiceEnabled(context)
         onPauseOrDispose {}
     }
 
@@ -117,13 +121,23 @@ internal fun BankingPauseAccess() {
                     }) { Text(stringResource(R.string.action_allow)) }
                 }
                 paused -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Note(stringResource(R.string.banking_paused_now), Modifier.weight(1f).padding(end = 12.dp))
+                    Note(
+                        stringResource(
+                            if (shortfall == BankingPause.Shortfall.PARTLY) R.string.banking_partly_paused else R.string.banking_paused_now,
+                        ),
+                        Modifier.weight(1f).padding(end = 12.dp),
+                    )
                     TextButton(onClick = { BankingPause.resume(context) }) {
                         Text(stringResource(R.string.banking_turn_back_on))
                     }
                 }
+                // The pause runs in the background service, which stops with the app.
+                !background -> Note(stringResource(R.string.banking_needs_background))
+                shortfall == BankingPause.Shortfall.NOTHING -> Note(stringResource(R.string.banking_not_paused))
             }
             val canPin = remember { OpenWithPauseActivity.canPin(context) }
+            // The shortcut is what works for apps that check as they start, so it comes first.
+            if (canPin) Text(stringResource(R.string.banking_shortcut_hint), style = MaterialTheme.typography.bodyMedium)
             for (app in remember(chosen) { describe(context, chosen) }) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     AppIcon(app.icon)
@@ -139,7 +153,7 @@ internal fun BankingPauseAccess() {
                     }
                 }
             }
-            if (canPin) Note(stringResource(R.string.banking_shortcut_hint))
+            Note(stringResource(R.string.banking_cant_change))
         }
     }
 
