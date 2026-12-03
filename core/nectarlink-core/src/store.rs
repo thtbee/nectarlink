@@ -2626,30 +2626,45 @@ impl Store {
 
     /// Computes the earliest wakeup timestamp (`expires_at` across all waiting items, or
     /// `next_retry_ms` across waiting items for `online_peers`), or `None` if no items are waiting.
-    pub fn next_queue_wake_ms(&self, online_peers: &[DeviceId]) -> Result<Option<i64>> {
+    ///
+    /// Retries in a lane listed in `busy_lanes` are left out: that lane's worker is already
+    /// on it and wakes the coordinator when it stops, so counting them would only make the
+    /// coordinator spin while the worker is busy with something else in the same lane.
+    pub(crate) fn next_queue_wake_ms(
+        &self,
+        online_peers: &[DeviceId],
+        busy_lanes: &std::collections::HashSet<(DeviceId, QueueLane)>,
+    ) -> Result<Option<i64>> {
         self.with(|c| {
             let min_expire: Option<i64> = c
-                .query_row(
-                    "SELECT MIN(expires_at) FROM send_queue WHERE status = 'waiting'",
-                    [],
-                    |r| r.get(0),
-                )
+                .query_row("SELECT MIN(expires_at) FROM send_queue WHERE status = 'waiting'", [], |r| {
+                    r.get(0)
+                })
                 .optional()?
                 .flatten();
             let min_retry: Option<i64> = if online_peers.is_empty() {
                 None
             } else {
                 let mut stmt = c.prepare_cached(
-                    "SELECT peer_id, next_retry_ms FROM send_queue WHERE status = 'waiting' AND next_retry_ms > 0",
+                    "SELECT peer_id, kind, next_retry_ms FROM send_queue
+                     WHERE status = 'waiting' AND next_retry_ms > 0",
                 )?;
-                let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
-                let online_strs: BTreeSet<String> = online_peers.iter().map(ToString::to_string).collect();
+                let rows = stmt.query_map([], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?))
+                })?;
                 let mut best: Option<i64> = None;
                 for row in rows {
-                    let (peer_str, retry_ms) = row?;
-                    if online_strs.contains(&peer_str) {
-                        best = Some(best.map_or(retry_ms, |b| b.min(retry_ms)));
+                    let (peer_str, kind, retry_ms) = row?;
+                    let Ok(peer) = peer_str.parse::<DeviceId>() else { continue };
+                    if !online_peers.contains(&peer) {
+                        continue;
                     }
+                    if let Some(kind) = QueueKind::from_str_opt(&kind)
+                        && busy_lanes.contains(&(peer, kind.lane()))
+                    {
+                        continue;
+                    }
+                    best = Some(best.map_or(retry_ms, |b| b.min(retry_ms)));
                 }
                 best
             };
@@ -5291,17 +5306,20 @@ mod tests {
 
         // When offline_peer is not in online_peers, next_queue_wake_ms ignores its next_retry_ms
         // and returns only min(expires_at).
-        let wake_no_online = store.next_queue_wake_ms(&[]).unwrap();
+        let wake_no_online = store.next_queue_wake_ms(&[], &std::collections::HashSet::new()).unwrap();
         assert_eq!(wake_no_online, Some(item_off.expires_at));
 
         // When offline_peer IS in online_peers, its next_retry_ms is returned.
-        let wake_with_online = store.next_queue_wake_ms(&[offline_peer]).unwrap();
+        let wake_with_online =
+            store.next_queue_wake_ms(&[offline_peer], &std::collections::HashSet::new()).unwrap();
         assert_eq!(wake_with_online, Some(now_ms + 1_000));
 
         // clear_send_queue_retry_delays resets next_retry_ms to 0 for the disconnected peer.
         assert_eq!(store.clear_send_queue_retry_delays(&offline_peer).unwrap(), 1);
         assert_eq!(
-            store.next_queue_wake_ms(&[offline_peer, online_peer]).unwrap(),
+            store
+                .next_queue_wake_ms(&[offline_peer, online_peer], &std::collections::HashSet::new())
+                .unwrap(),
             Some(item_off.expires_at)
         );
     }
@@ -5454,5 +5472,28 @@ mod tests {
             .collect();
         assert_eq!(waiting.len(), 1);
         assert_eq!(waiting[0].id, "clip-failed");
+    }
+
+    #[test]
+    fn a_busy_lanes_retries_dont_wake_the_queue_coordinator() {
+        let store = Store::in_memory().unwrap();
+        let peer = DeviceId([0x44; 32]);
+        store.upsert_peer(&peer, &info("Pixel"), 100).unwrap();
+        let now_ms = 1_760_000_000_000i64;
+        let link = QueuePayload::Link { url: "https://nectarlink.dev/a".into(), title: None };
+        let item = store.enqueue_send_item("l1", &peer, &link, None, now_ms).unwrap();
+        store.mark_queue_retry_or_wait("l1", 1, now_ms + 500, Some("retry")).unwrap();
+        let none = std::collections::HashSet::new();
+        assert_eq!(store.next_queue_wake_ms(&[peer], &none).unwrap(), Some(now_ms + 500));
+
+        // The messages lane has a worker: its retry is the worker's, only the expiry is left.
+        let messages_busy: std::collections::HashSet<_> = [(peer, QueueLane::Messages)].into();
+        assert_eq!(store.next_queue_wake_ms(&[peer], &messages_busy).unwrap(), Some(item.expires_at));
+        // A worker in the other lane changes nothing.
+        let files_busy: std::collections::HashSet<_> = [(peer, QueueLane::Files)].into();
+        assert_eq!(store.next_queue_wake_ms(&[peer], &files_busy).unwrap(), Some(now_ms + 500));
+        // Another device's busy lane neither.
+        let other_busy: std::collections::HashSet<_> = [(DeviceId([0x45; 32]), QueueLane::Messages)].into();
+        assert_eq!(store.next_queue_wake_ms(&[peer], &other_busy).unwrap(), Some(now_ms + 500));
     }
 }
