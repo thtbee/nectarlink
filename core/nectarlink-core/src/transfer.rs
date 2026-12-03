@@ -1651,14 +1651,14 @@ pub(crate) async fn accept_stream(
                 && h.op == nectarlink_protocol::messages::storage::OP_READ
                 && h.v == nectarlink_protocol::messages::storage::VERSION =>
         {
-            crate::storage::serve_read(shared, session.peer, send, recv).await;
+            crate::storage::serve_read(shared, &session, send, recv).await;
         }
         Some(h)
             if h.svc == nectarlink_protocol::messages::storage::SERVICE
                 && h.op == nectarlink_protocol::messages::storage::OP_WRITE
                 && h.v == nectarlink_protocol::messages::storage::VERSION =>
         {
-            crate::storage::serve_write(shared, session.peer, send, recv).await;
+            crate::storage::serve_write(shared, &session, send, recv).await;
         }
         _ => {
             let reply = Envelope::error(ErrorCode::Unsupported, "unknown stream");
