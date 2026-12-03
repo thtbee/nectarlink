@@ -1194,6 +1194,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             // Plugged in or out, or battery saver turned on or off.
             if wparam.0 == PBT_APMPOWERSTATUSCHANGE {
                 emit(TrayEvent::AppearanceChanged);
+                crate::pc_battery::wake();
             }
             LRESULT(1)
         }
