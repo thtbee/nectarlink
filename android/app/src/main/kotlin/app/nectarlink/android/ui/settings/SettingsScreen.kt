@@ -62,6 +62,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import app.nectarlink.android.ui.AppLanguage
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import androidx.compose.material3.RadioButton
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.res.pluralStringResource
@@ -287,7 +289,7 @@ fun SettingsScreen(
                             var expanded by remember { mutableStateOf(false) }
                             Box {
                                 IconButton(onClick = { expanded = true }) {
-                                    Icon(painterResource(R.drawable.ic_more_vertical), contentDescription = stringResource(R.string.app_menu))
+                                    Icon(painterResource(NectarIcons.MoreVertical), contentDescription = stringResource(R.string.app_menu))
                                 }
                                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                                     DropdownMenuItem(
@@ -578,10 +580,11 @@ fun SettingsScreen(
                                             },
                                     ) {
                                         if (isSelected) {
-                                            Text(
-                                                text = "✓",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = if (isBlackSeed) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.Black,
+                                            Icon(
+                                                painter = painterResource(NectarIcons.CheckLight),
+                                                contentDescription = null,
+                                                tint = if (isBlackSeed) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.Black,
+                                                modifier = Modifier.size(NectarIconSize.Sm),
                                             )
                                         }
                                     }

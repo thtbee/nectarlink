@@ -84,13 +84,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -105,6 +100,8 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.contacts.PhoneContacts
@@ -466,13 +463,17 @@ fun HomeScreen(
                     }
                 }) {
                     Icon(
-                        painterResource(R.drawable.ic_refresh),
+                        painterResource(NectarIcons.Refresh),
                         contentDescription = stringResource(R.string.action_refresh),
-                        modifier = Modifier.graphicsLayer { rotationZ = spin.value },
+                        modifier = Modifier.size(NectarIconSize.Lg).graphicsLayer { rotationZ = spin.value },
                     )
                 }
                 FilledTonalIconButton(onClick = onPairNew) {
-                    Icon(painterResource(R.drawable.ic_qr), contentDescription = stringResource(R.string.action_pair_new))
+                    Icon(
+                        painterResource(NectarIcons.QrScanner),
+                        contentDescription = stringResource(R.string.action_pair_new),
+                        modifier = Modifier.size(NectarIconSize.Lg),
+                    )
                 }
             }
         }
@@ -1082,9 +1083,10 @@ private fun CommunityInviteCard(onJoin: () -> Unit, onDismiss: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painterResource(R.drawable.ic_chat),
+                painterResource(NectarIcons.Chat),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(NectarIconSize.Lg),
             )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1363,11 +1365,11 @@ private fun PermissionsSetupCard(
                 )
             }
             Icon(
-                imageVector = ChevronDownIcon,
+                painter = painterResource(NectarIcons.ExpandMore),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
-                    .size(20.dp)
+                    .size(NectarIconSize.Md)
                     .graphicsLayer { rotationZ = chevronRotation },
             )
         }
@@ -1591,7 +1593,11 @@ private fun PeerCard(
                 onClick = { onRing(device.id, !ringing) },
                 modifier = Modifier.weight(1f),
             ) {
-                Icon(imageVector = BellIcon, contentDescription = null, modifier = Modifier.size(15.dp))
+                Icon(
+                    painter = painterResource(NectarIcons.forRing(ringing)),
+                    contentDescription = null,
+                    modifier = Modifier.size(NectarIconSize.Md),
+                )
                 Spacer(Modifier.width(6.dp))
                 ButtonLabel(stringResource(if (ringing) R.string.action_stop_ringing else R.string.action_ring_device))
             }
@@ -1601,7 +1607,11 @@ private fun PeerCard(
                 onClick = { pickFiles.launch(arrayOf("*/*")) },
                 modifier = Modifier.weight(1f),
             ) {
-                Icon(imageVector = SendArrowIcon, contentDescription = null, modifier = Modifier.size(15.dp))
+                Icon(
+                    painter = painterResource(NectarIcons.Send),
+                    contentDescription = null,
+                    modifier = Modifier.size(NectarIconSize.Md),
+                )
                 Spacer(Modifier.width(6.dp))
                 ButtonLabel(stringResource(R.string.action_send_files))
             }
@@ -1612,7 +1622,11 @@ private fun PeerCard(
             onClick = { context.startActivity(SendActivity.sendClipboardIntent(context, device.id)) },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Icon(imageVector = ClipboardIcon, contentDescription = null, modifier = Modifier.size(15.dp))
+            Icon(
+                painter = painterResource(NectarIcons.Clipboard),
+                contentDescription = null,
+                modifier = Modifier.size(NectarIconSize.Md),
+            )
             Spacer(Modifier.width(6.dp))
             ButtonLabel(stringResource(R.string.action_send_clipboard))
         }
@@ -1622,7 +1636,11 @@ private fun PeerCard(
             onClick = { onChat(device.id) },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Icon(painter = painterResource(R.drawable.ic_chat), contentDescription = null, modifier = Modifier.size(15.dp))
+            Icon(
+                painter = painterResource(NectarIcons.Chat),
+                contentDescription = null,
+                modifier = Modifier.size(NectarIconSize.Md),
+            )
             Spacer(Modifier.width(6.dp))
             ButtonLabel(stringResource(R.string.action_chat))
         }
@@ -1835,7 +1853,6 @@ private fun PcCard(
                     title = stringResource(R.string.home_section_screen),
                     folded = HomeFolds.SCREEN in folds,
                     color = sectionLabelColor,
-                    chevron = ChevronDownIcon,
                     onToggle = { HomeFolds.toggle(context, HomeFolds.SCREEN) },
                 )
                 AnimatedVisibility(
@@ -1856,9 +1873,9 @@ private fun PcCard(
                                 modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                             ) {
                                 Icon(
-                                    imageVector = RemotePcIcon,
+                                    painter = painterResource(NectarIcons.Desktop),
                                     contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier.size(NectarIconSize.Md),
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 ButtonLabel(stringResource(R.string.action_remote_pc))
@@ -1871,9 +1888,9 @@ private fun PcCard(
                                 modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                             ) {
                                 Icon(
-                                    imageVector = DeckGridIcon,
+                                    painter = painterResource(NectarIcons.Dashboard),
                                     contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier.size(NectarIconSize.Md),
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 ButtonLabel(stringResource(R.string.action_deck_pc))
@@ -1891,9 +1908,9 @@ private fun PcCard(
                                 modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             ) {
                                 Icon(
-                                    imageVector = DeskClockIcon,
+                                    painter = painterResource(NectarIcons.Schedule),
                                     contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier.size(NectarIconSize.Md),
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 ButtonLabel(stringResource(R.string.action_desk_pc))
@@ -1906,9 +1923,9 @@ private fun PcCard(
                                 modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                             ) {
                                 Icon(
-                                    imageVector = CameraLensIcon,
+                                    painter = painterResource(NectarIcons.Videocam),
                                     contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier.size(NectarIconSize.Md),
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 ButtonLabel(stringResource(R.string.action_webcam_pc))
@@ -1922,7 +1939,6 @@ private fun PcCard(
                     title = stringResource(R.string.home_section_transfer),
                     folded = HomeFolds.TRANSFER in folds,
                     color = sectionLabelColor,
-                    chevron = ChevronDownIcon,
                     onToggle = { HomeFolds.toggle(context, HomeFolds.TRANSFER) },
                     top = 12.dp,
                 )
@@ -1955,9 +1971,9 @@ private fun PcCard(
                                     modifier = Modifier.weight(1f),
                                 ) {
                                     Icon(
-                                        imageVector = SendArrowIcon,
+                                        painter = painterResource(NectarIcons.Send),
                                         contentDescription = null,
-                                        modifier = Modifier.size(15.dp),
+                                        modifier = Modifier.size(NectarIconSize.Md),
                                     )
                                     Spacer(Modifier.width(6.dp))
                                     ButtonLabel(stringResource(R.string.action_send_files))
@@ -1970,9 +1986,9 @@ private fun PcCard(
                                     modifier = Modifier.weight(1f),
                                 ) {
                                     Icon(
-                                        imageVector = FolderIcon,
+                                        painter = painterResource(NectarIcons.Folder),
                                         contentDescription = null,
-                                        modifier = Modifier.size(15.dp),
+                                        modifier = Modifier.size(NectarIconSize.Md),
                                     )
                                     Spacer(Modifier.width(6.dp))
                                     ButtonLabel(stringResource(R.string.action_send_folder))
@@ -1991,9 +2007,9 @@ private fun PcCard(
                                     modifier = Modifier.weight(1f),
                                 ) {
                                     Icon(
-                                        imageVector = ClipboardIcon,
+                                        painter = painterResource(NectarIcons.Clipboard),
                                         contentDescription = null,
-                                        modifier = Modifier.size(15.dp),
+                                        modifier = Modifier.size(NectarIconSize.Md),
                                     )
                                     Spacer(Modifier.width(6.dp))
                                     ButtonLabel(stringResource(R.string.action_send_clipboard))
@@ -2006,9 +2022,9 @@ private fun PcCard(
                                     modifier = Modifier.weight(1f),
                                 ) {
                                     Icon(
-                                        imageVector = PcFolderIcon,
+                                        painter = painterResource(NectarIcons.FolderOpen),
                                         contentDescription = null,
-                                        modifier = Modifier.size(15.dp),
+                                        modifier = Modifier.size(NectarIconSize.Md),
                                     )
                                     Spacer(Modifier.width(6.dp))
                                     ButtonLabel(stringResource(R.string.action_browse_pc_files))
@@ -2025,9 +2041,9 @@ private fun PcCard(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_chat),
+                                painter = painterResource(NectarIcons.Chat),
                                 contentDescription = null,
-                                modifier = Modifier.size(15.dp),
+                                modifier = Modifier.size(NectarIconSize.Md),
                             )
                             Spacer(Modifier.width(6.dp))
                             ButtonLabel(stringResource(R.string.action_chat))
@@ -2045,7 +2061,6 @@ private fun PcCard(
                         title = stringResource(R.string.home_section_sound),
                         folded = HomeFolds.SOUND in folds,
                         color = sectionLabelColor,
-                        chevron = ChevronDownIcon,
                         onToggle = { HomeFolds.toggle(context, HomeFolds.SOUND) },
                         top = 12.dp,
                     )
@@ -2090,7 +2105,6 @@ private fun PcCard(
                     title = stringResource(R.string.home_section_system),
                     folded = HomeFolds.SYSTEM in folds,
                     color = sectionLabelColor,
-                    chevron = ChevronDownIcon,
                     onToggle = { HomeFolds.toggle(context, HomeFolds.SYSTEM) },
                     top = 12.dp,
                 )
@@ -2120,9 +2134,9 @@ private fun PcCard(
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Icon(
-                                    imageVector = MicIcon,
+                                    painter = painterResource(NectarIcons.Mic),
                                     contentDescription = null,
-                                    modifier = Modifier.size(15.dp),
+                                    modifier = Modifier.size(NectarIconSize.Md),
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 ButtonLabel(stringResource(R.string.action_record_pc))
@@ -2135,9 +2149,9 @@ private fun PcCard(
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Icon(
-                                    imageVector = BellIcon,
+                                    painter = painterResource(NectarIcons.forRing(ringing)),
                                     contentDescription = null,
-                                    modifier = Modifier.size(15.dp),
+                                    modifier = Modifier.size(NectarIconSize.Md),
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 ButtonLabel(stringResource(if (ringing) R.string.action_stop_ringing else R.string.action_ring_pc))
@@ -2306,10 +2320,10 @@ private fun PcAudioCardSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_speaker),
+                painter = painterResource(NectarIcons.forSpeakerActive(streamingToPhone)),
                 contentDescription = null,
                 tint = ink.copy(alpha = 0.9f),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(NectarIconSize.Md),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -2352,10 +2366,10 @@ private fun PcAudioCardSection(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(
-                    imageVector = MicIcon,
+                    painter = painterResource(NectarIcons.forMic(active = micOn)),
                     contentDescription = null,
                     tint = ink.copy(alpha = 0.9f),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(NectarIconSize.Md),
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -2391,12 +2405,12 @@ private fun PcAudioCardSection(
                 modifier = Modifier.size(32.dp),
             ) {
                 Icon(
-                    painter = painterResource(if (deckState.muted) R.drawable.ic_sound_off else R.drawable.ic_speaker),
+                    painter = painterResource(NectarIcons.forMute(deckState.muted)),
                     contentDescription = stringResource(
                         if (deckState.muted) R.string.pc_audio_unmute else R.string.pc_audio_mute,
                     ),
                     tint = ink.copy(alpha = if (deckState.muted) 0.85f else 0.9f),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(NectarIconSize.Md),
                 )
             }
             Slider(
@@ -2843,9 +2857,9 @@ private fun LocalSendCard(
                 modifier = Modifier.size(32.dp),
             ) {
                 Icon(
-                    painterResource(R.drawable.ic_refresh),
+                    painterResource(NectarIcons.Refresh),
                     contentDescription = stringResource(R.string.action_refresh),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(NectarIconSize.Md),
                 )
             }
         }
@@ -2995,15 +3009,15 @@ private fun SendQueueRow(
         item.kind == FfiQueueKind.FOLDER ||
         item.kind == FfiQueueKind.HANDOFF_DOCUMENT ||
         item.kind == FfiQueueKind.RECORDING
-    val kindIcon = when (item.kind) {
-        FfiQueueKind.CLIPBOARD, FfiQueueKind.CLIPBOARD_IMAGE -> ClipboardIcon
-        FfiQueueKind.LINK -> LinkChainIcon
+    val kindIconRes = when (item.kind) {
+        FfiQueueKind.CLIPBOARD, FfiQueueKind.CLIPBOARD_IMAGE -> NectarIcons.Clipboard
+        FfiQueueKind.LINK -> NectarIcons.Link
         FfiQueueKind.FILES,
         FfiQueueKind.FOLDER,
         FfiQueueKind.HANDOFF_DOCUMENT,
         FfiQueueKind.RECORDING,
         FfiQueueKind.TASK_NOTIFY,
-        FfiQueueKind.CAMERA_REQUEST -> SendArrowIcon
+        FfiQueueKind.CAMERA_REQUEST -> NectarIcons.Send
     }
     val status = item.status
     val targetId = item.activeTransferId ?: item.id
@@ -3056,10 +3070,10 @@ private fun SendQueueRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
-                imageVector = kindIcon,
+                painter = painterResource(kindIconRes),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(NectarIconSize.Md),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Row(
@@ -3105,10 +3119,10 @@ private fun SendQueueRow(
                         modifier = Modifier.size(32.dp),
                     ) {
                         Icon(
-                            imageVector = CloseQueueIcon,
+                            painter = painterResource(NectarIcons.Close),
                             contentDescription = stringResource(R.string.action_cancel),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(NectarIconSize.Sm),
                         )
                     }
                 }
@@ -3901,8 +3915,9 @@ private fun PcFilesSheet(
                 }
                 IconButton(onClick = { refreshTick++ }) {
                     Icon(
-                        painterResource(R.drawable.ic_refresh),
+                        painterResource(NectarIcons.Refresh),
                         contentDescription = stringResource(R.string.action_refresh),
+                        modifier = Modifier.size(NectarIconSize.Lg),
                     )
                 }
             }
@@ -3976,10 +3991,11 @@ private fun PcFilesSheet(
                                         style = MaterialTheme.typography.titleSmall,
                                         modifier = Modifier.weight(1f),
                                     )
-                                    Text(
-                                        "›",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    Icon(
+                                        painter = painterResource(NectarIcons.ChevronRight),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(NectarIconSize.Sm),
                                     )
                                 }
                             }
@@ -4079,10 +4095,11 @@ private fun PcFilesSheet(
                                         }
                                     }
                                     if (isDir) {
-                                        Text(
-                                            "›",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        Icon(
+                                            painter = painterResource(NectarIcons.ChevronRight),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(NectarIconSize.Sm),
                                         )
                                     }
                                 }
@@ -4105,116 +4122,6 @@ private fun openSavedPcFile(context: android.content.Context, uri: Uri, fileName
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(Intent.createChooser(view, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
-}
-
-private fun softContinuousVector(name: String, svgPath: String, strokeWidth: Float = 1.9f): ImageVector {
-    val nodes = androidx.compose.ui.graphics.vector.PathParser().parsePathString(svgPath).toNodes()
-    return ImageVector.Builder(
-        name = name,
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f,
-    ).addPath(
-        pathData = nodes,
-        fill = null,
-        stroke = SolidColor(Color.White),
-        strokeLineWidth = strokeWidth,
-        strokeLineCap = StrokeCap.Round,
-        strokeLineJoin = StrokeJoin.Round,
-    ).build()
-}
-
-private val RemotePcIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "RemotePc",
-        svgPath = "M2,6A2.5,2.5 0 0,1 4.5,3.5H19.5A2.5,2.5 0 0,1 22,6V15A2.5,2.5 0 0,1 19.5,17.5H4.5A2.5,2.5 0 0,1 2,15Z M8,21H16 M12,17.5V21",
-    )
-}
-
-private val DeckGridIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "DeckGrid",
-        svgPath = "M3.5,5.5A2,2 0 0,1 5.5,3.5H9.5A2,2 0 0,1 11.5,5.5V9.5A2,2 0 0,1 9.5,11.5H5.5A2,2 0 0,1 3.5,9.5Z M12.5,5.5A2,2 0 0,1 14.5,3.5H18.5A2,2 0 0,1 20.5,5.5V9.5A2,2 0 0,1 18.5,11.5H14.5A2,2 0 0,1 12.5,9.5Z M3.5,14.5A2,2 0 0,1 5.5,12.5H9.5A2,2 0 0,1 11.5,14.5V18.5A2,2 0 0,1 9.5,20.5H5.5A2,2 0 0,1 3.5,18.5Z M12.5,14.5A2,2 0 0,1 14.5,12.5H18.5A2,2 0 0,1 20.5,14.5V18.5A2,2 0 0,1 18.5,20.5H14.5A2,2 0 0,1 12.5,18.5Z",
-    )
-}
-
-private val CameraLensIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "CameraLens",
-        svgPath = "M15.5,10.2L20.2,7.3A1,1 0 0,1 21.7,8.1V15.9A1,1 0 0,1 20.2,16.7L15.5,13.8 M2.5,8A2.5,2.5 0 0,1 5,5.5H13A2.5,2.5 0 0,1 15.5,8V16A2.5,2.5 0 0,1 13,18.5H5A2.5,2.5 0 0,1 2.5,16Z",
-    )
-}
-
-private val SendArrowIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "SendArrow",
-        svgPath = "M12,16V4 M7,9L12,4L17,9 M4,20H20",
-    )
-}
-
-internal val ChevronDownIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "ChevronDown",
-        svgPath = "M6,9L12,15L18,9",
-        strokeWidth = 2.2f,
-    )
-}
-
-private val DeskClockIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "DeskClock",
-        svgPath = "M3,7A2.5,2.5 0 0,1 5.5,4.5H18.5A2.5,2.5 0 0,1 21,7V17A2.5,2.5 0 0,1 18.5,19.5H5.5A2.5,2.5 0 0,1 3,17Z M12,8.5V12L14.5,13.5",
-    )
-}
-
-private val FolderIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "Folder",
-        svgPath = "M20,19.5A2,2 0 0,0 22,17.5V8.5A2,2 0 0,0 20,6.5H12.1A2,2 0 0,1 10.4,5.6L9.5,4.4A2,2 0 0,0 7.9,3.5H4A2,2 0 0,0 2,5.5V17.5A2,2 0 0,0 4,19.5Z",
-    )
-}
-
-private val ClipboardIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "Clipboard",
-        svgPath = "M9,3.5H15A1.5,1.5 0 0,1 16.5,5V5.5A1.5,1.5 0 0,1 15,7H9A1.5,1.5 0 0,1 7.5,5.5V5A1.5,1.5 0 0,1 9,3.5Z M16.5,5H18A2.5,2.5 0 0,1 20.5,7.5V19A2.5,2.5 0 0,1 18,21.5H6A2.5,2.5 0 0,1 3.5,19V7.5A2.5,2.5 0 0,1 6,5H7.5",
-    )
-}
-
-private val PcFolderIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "PcFolder",
-        svgPath = "M20,19.5A2,2 0 0,0 22,17.5V8.5A2,2 0 0,0 20,6.5H12.1A2,2 0 0,1 10.4,5.6L9.5,4.4A2,2 0 0,0 7.9,3.5H4A2,2 0 0,0 2,5.5V17.5A2,2 0 0,0 4,19.5Z M9,13H15 M12,10.5L14.5,13L12,15.5",
-    )
-}
-
-private val MicIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "Mic",
-        svgPath = "M12,2.5A3.2,3.2 0 0,1 15.2,5.7V11.3A3.2,3.2 0 0,1 8.8,11.3V5.7A3.2,3.2 0 0,1 12,2.5Z M18.5,10.5V11.3A6.5,6.5 0 0,1 5.5,11.3V10.5 M12,17.8V21.5 M8.5,21.5H15.5",
-    )
-}
-
-private val BellIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "Bell",
-        svgPath = "M6,8.5A6,6 0 0,1 18,8.5C18,14.5 20.2,16.5 20.2,16.5H3.8C3.8,16.5 6,14.5 6,8.5 M10.2,20A2.1,2.1 0 0,0 13.8,20",
-    )
-}
-
-private val LinkChainIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "LinkChain",
-        svgPath = "M10,14A4.5,4.5 0 0,0 16.4,14L19.2,11.2A4.5,4.5 0 0,0 12.8,4.8L11.2,6.4 M14,10A4.5,4.5 0 0,0 7.6,10L4.8,12.8A4.5,4.5 0 0,0 11.2,19.2L12.8,17.6",
-    )
-}
-
-private val CloseQueueIcon: ImageVector by lazy {
-    softContinuousVector(
-        name = "CloseQueue",
-        svgPath = "M6,6L18,18 M18,6L6,18",
-    )
 }
 
 // The PC card's buttons sit two to a row, so the default 24 dp side padding

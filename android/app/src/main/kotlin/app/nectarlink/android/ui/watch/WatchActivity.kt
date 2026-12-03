@@ -13,7 +13,6 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,10 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -57,6 +54,8 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.media.WatchOffers
 import app.nectarlink.android.ui.Preferences
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.remote.PcMirrorView
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.NectarlinkTheme
@@ -283,7 +282,11 @@ private fun WatchScreen(
                         ),
                         modifier = Modifier.size(40.dp).semantics { contentDescription = closeLabel },
                     ) {
-                        CloseIcon()
+                        Icon(
+                            painter = painterResource(NectarIcons.Close),
+                            contentDescription = null,
+                            modifier = Modifier.size(NectarIconSize.Md),
+                        )
                     }
                 }
                 Row(
@@ -292,7 +295,7 @@ private fun WatchScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (canSeek) {
-                        SkipButton(R.drawable.ic_fast_rewind, stringResource(R.string.watch_back_10)) {
+                        SkipButton(NectarIcons.FastRewind, stringResource(R.string.watch_back_10)) {
                             seekTo(positionMs - SKIP_MS)
                         }
                     }
@@ -313,13 +316,13 @@ private fun WatchScreen(
                         modifier = Modifier.size(64.dp).semantics { contentDescription = label },
                     ) {
                         Icon(
-                            painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
+                            painter = painterResource(NectarIcons.forPlayback(isPlaying)),
                             contentDescription = null,
-                            modifier = Modifier.size(30.dp),
+                            modifier = Modifier.size(NectarIconSize.Xl),
                         )
                     }
                     if (canSeek) {
-                        SkipButton(R.drawable.ic_fast_forward, stringResource(R.string.watch_forward_10)) {
+                        SkipButton(NectarIcons.FastForward, stringResource(R.string.watch_forward_10)) {
                             seekTo(positionMs + SKIP_MS)
                         }
                     }
@@ -399,16 +402,6 @@ internal fun clock(ms: Long): String {
         "%d:%02d:%02d".format(hours, minutes, seconds)
     } else {
         "%d:%02d".format(minutes, seconds)
-    }
-}
-
-/** An X, in the stroke style of the app's other drawn icons. */
-@Composable
-private fun CloseIcon() {
-    Canvas(Modifier.size(16.dp)) {
-        val width = 2.dp.toPx()
-        drawLine(Color.White, Offset(0f, 0f), Offset(size.width, size.height), width, StrokeCap.Round)
-        drawLine(Color.White, Offset(size.width, 0f), Offset(0f, size.height), width, StrokeCap.Round)
     }
 }
 

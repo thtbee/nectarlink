@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **One icon set across the Android app.** Every screen, widget and Quick Settings tile on the phone
+  now uses Material Symbols Rounded with the same metaphors as the PC app (paper-plane send,
+  dashboard Deck, Material gear and USB), filled icons for selected tabs, active toggles and
+  playback controls, and right-to-left mirroring for directional icons. The notification icon and
+  themed monochrome launcher icon now keep a clear gap around the center drop.
 - **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
   taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
   **Settings › General**; Left, Center and Right work there too. Thanks to

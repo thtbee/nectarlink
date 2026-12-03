@@ -63,6 +63,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.core.Device
 import kotlinx.coroutines.delay
 import kotlin.math.min
@@ -349,7 +350,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
                 .padding(top = 12.dp)
                 .size(40.dp),
         ) {
-            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.gamepad_close))
+            Icon(painterResource(NectarIcons.Close), contentDescription = stringResource(R.string.gamepad_close))
         }
 
         val status = access

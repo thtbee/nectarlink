@@ -63,6 +63,8 @@ import app.nectarlink.android.media.ACTION_STREAM_DEVICES_CHANGED
 import app.nectarlink.android.media.ACTION_VOLUME_CHANGED
 import app.nectarlink.android.media.EXTRA_VOLUME_STREAM_TYPE
 import app.nectarlink.android.media.PcMedia
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.core.DeckState
 import app.nectarlink.core.MediaAction
@@ -187,9 +189,9 @@ internal fun MediaCenterCard(
                     },
                 ) {
                     Icon(
-                        imageVector = ChevronDownIcon,
+                        painter = painterResource(NectarIcons.ExpandMore),
                         contentDescription = title,
-                        modifier = Modifier.size(16.dp).graphicsLayer {
+                        modifier = Modifier.size(NectarIconSize.Xs).graphicsLayer {
                             rotationZ = if (expanded) 0f else -90f
                         },
                     )
@@ -263,7 +265,7 @@ private fun MediaPage(
                     )
                 } else {
                     Icon(
-                        painterResource(R.drawable.ic_music),
+                        painterResource(NectarIcons.Music),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -299,7 +301,7 @@ private fun MediaPage(
                 onClick = { onCommand(MediaAction.PREVIOUS, null) },
                 enabled = MediaAction.PREVIOUS in player.actions,
             ) {
-                Icon(painterResource(R.drawable.ic_skip_previous), stringResource(R.string.media_previous))
+                Icon(painterResource(NectarIcons.SkipPrevious), stringResource(R.string.media_previous))
             }
             val playing = player.playing
             FilledTonalIconButton(
@@ -308,7 +310,7 @@ private fun MediaPage(
                 modifier = Modifier.size(52.dp),
             ) {
                 Icon(
-                    painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
+                    painterResource(NectarIcons.forPlayback(playing)),
                     stringResource(if (playing) R.string.media_pause else R.string.media_play),
                 )
             }
@@ -316,7 +318,7 @@ private fun MediaPage(
                 onClick = { onCommand(MediaAction.NEXT, null) },
                 enabled = MediaAction.NEXT in player.actions,
             ) {
-                Icon(painterResource(R.drawable.ic_skip_next), stringResource(R.string.media_next))
+                Icon(painterResource(NectarIcons.SkipNext), stringResource(R.string.media_next))
             }
         }
         when (entry) {

@@ -103,17 +103,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
@@ -126,6 +122,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -151,6 +148,8 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.nectarSwitchColors
 import app.nectarlink.core.MirrorInputEvent
@@ -502,16 +501,16 @@ private fun RailButton(
     height: Dp,
     selected: Boolean = false,
     description: String = label,
-    icon: ImageVector? = null,
+    @DrawableRes iconRes: Int? = null,
     iconOnly: Boolean = false,
     onClick: () -> Unit,
 ) {
     RailTile(height = height, selected = selected, description = description, onClick = onClick) {
-        if (iconOnly && icon != null) {
+        if (iconOnly && iconRes != null) {
             Icon(
-                imageVector = icon,
+                painter = painterResource(iconRes),
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(NectarIconSize.Md),
             )
         } else {
             // One word stays whole on one line and shrinks to fit; two words may
@@ -1424,28 +1423,28 @@ fun PcMirrorView(
                         height = h,
                         selected = mouseActive,
                         description = modeDescription,
-                        icon = if (mouseActive) MouseModeIcon else TouchModeIcon,
+                        iconRes = NectarIcons.forMirrorMode(mouseActive),
                         iconOnly = compactRail,
                     ) { toggleControlMode() }
                     if (mouseActive) {
                         RailButton(
                             label = leftClickLabel,
                             height = h,
-                            icon = LeftClickIcon,
+                            iconRes = NectarIcons.LeftClick,
                             iconOnly = compactRail,
                         ) { leftClick() }
                     }
                     RailButton(
                         label = rightClickLabel,
                         height = h,
-                        icon = RightClickIcon,
+                        iconRes = NectarIcons.RightClick,
                         iconOnly = compactRail,
                     ) { rightClick(onStatus) }
                     RailButton(
                         label = keyboardLabel,
                         height = h,
                         selected = showKeyboardBar,
-                        icon = KeyboardIcon,
+                        iconRes = NectarIcons.forKeyboard(showKeyboardBar),
                         iconOnly = compactRail,
                     ) { showKeyboardBar = !showKeyboardBar }
                     RailButton(
@@ -1456,13 +1455,13 @@ fun PcMirrorView(
                     RailButton(
                         label = copyLabel,
                         height = h,
-                        icon = CopyIcon,
+                        iconRes = NectarIcons.Copy,
                         iconOnly = compactRail,
                     ) { core.remoteKey(pcId, "copy", onStatus = onStatus) }
                     RailButton(
                         label = pasteLabel,
                         height = h,
-                        icon = PasteIcon,
+                        iconRes = NectarIcons.Clipboard,
                         iconOnly = compactRail,
                     ) { core.remoteKey(pcId, "paste", onStatus = onStatus) }
                 }
@@ -2273,10 +2272,10 @@ fun PcMirrorView(
                                         ),
                                 ) {
                                     Icon(
-                                        imageVector = EnterKeyIcon,
+                                        painter = painterResource(NectarIcons.KeyboardReturn),
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.size(20.dp),
+                                        modifier = Modifier.size(NectarIconSize.Md),
                                     )
                                 }
                             }
@@ -2294,10 +2293,10 @@ fun PcMirrorView(
                                         .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(10.dp)),
                                 ) {
                                     Icon(
-                                        imageVector = BackspaceKeyIcon,
+                                        painter = painterResource(NectarIcons.Backspace),
                                         contentDescription = null,
                                         tint = Color.White,
-                                        modifier = Modifier.size(20.dp),
+                                        modifier = Modifier.size(NectarIconSize.Md),
                                     )
                                 }
                             }
@@ -2332,7 +2331,11 @@ fun PcMirrorView(
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                                 modifier = Modifier.semantics { contentDescription = backspaceLabel },
                             ) {
-                                Text("⌫")
+                                Icon(
+                                    painter = painterResource(NectarIcons.Backspace),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(NectarIconSize.Md),
+                                )
                             }
                         }
                     }
@@ -2409,19 +2412,19 @@ fun PcMirrorView(
                     RailButton(
                         label = taskViewLabel,
                         height = h,
-                        icon = TaskViewIcon,
+                        iconRes = NectarIcons.TaskView,
                         iconOnly = compactRail,
                     ) { core.sendPcMirrorInput(pcId, MirrorInputEvent.Key("recents")) }
                     RailButton(
                         label = switchWindowLabel,
                         height = h,
-                        icon = SwitchWindowIcon,
+                        iconRes = NectarIcons.Window,
                         iconOnly = compactRail,
                     ) { core.remoteKey(pcId, "tab", listOf("alt"), onStatus) }
                     RailButton(
                         label = undoLabel,
                         height = h,
-                        icon = UndoIcon,
+                        iconRes = NectarIcons.Undo,
                         iconOnly = compactRail,
                     ) { core.remoteKey(pcId, "undo", onStatus = onStatus) }
                     RailButton(
@@ -2437,7 +2440,7 @@ fun PcMirrorView(
                             label = screenLabel,
                             height = h,
                             description = screenA11yLabel,
-                            icon = ScreenIcon,
+                            iconRes = NectarIcons.Desktop,
                             iconOnly = compactRail,
                         ) { nextScreen() }
                     }
@@ -2483,56 +2486,12 @@ private fun ExpandCollapseIcon(
     isFullScreen: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val path = remember { Path() }
-    Canvas(modifier = modifier.size(18.dp)) {
-        val w = size.width
-        val h = size.height
-        val stroke = Stroke(
-            width = 1.9.dp.toPx(),
-            cap = StrokeCap.Round,
-            join = StrokeJoin.Round,
-        )
-        fun sx(v: Float) = (v / 24f) * w
-        fun sy(v: Float) = (v / 24f) * h
-
-        path.rewind()
-        if (!isFullScreen) {
-            // Four outward corner brackets (expand to full screen)
-            path.moveTo(sx(4f), sy(9f))
-            path.lineTo(sx(4f), sy(4f))
-            path.lineTo(sx(9f), sy(4f))
-
-            path.moveTo(sx(15f), sy(4f))
-            path.lineTo(sx(20f), sy(4f))
-            path.lineTo(sx(20f), sy(9f))
-
-            path.moveTo(sx(20f), sy(15f))
-            path.lineTo(sx(20f), sy(20f))
-            path.lineTo(sx(15f), sy(20f))
-
-            path.moveTo(sx(9f), sy(20f))
-            path.lineTo(sx(4f), sy(20f))
-            path.lineTo(sx(4f), sy(15f))
-        } else {
-            // Four inward corner brackets (collapse full screen)
-            path.moveTo(sx(4f), sy(9f))
-            path.lineTo(sx(9f), sy(9f))
-            path.lineTo(sx(9f), sy(4f))
-
-            path.moveTo(sx(15f), sy(4f))
-            path.lineTo(sx(15f), sy(9f))
-            path.lineTo(sx(20f), sy(9f))
-
-            path.moveTo(sx(20f), sy(15f))
-            path.lineTo(sx(15f), sy(15f))
-            path.lineTo(sx(15f), sy(20f))
-
-            path.moveTo(sx(9f), sy(20f))
-            path.lineTo(sx(9f), sy(15f))
-            path.lineTo(sx(4f), sy(15f))
-        }
-        drawPath(path = path, color = Color.White, style = stroke)
-    }
+    Icon(
+        painter = painterResource(NectarIcons.forFullScreen(isFullScreen)),
+        contentDescription = null,
+        tint = Color.White,
+        modifier = modifier.size(NectarIconSize.Md),
+    )
 }
 
 /**
@@ -2857,104 +2816,6 @@ private suspend fun PointerInputScope.mouseGestures(
             }
         }
     }
-}
-
-private fun mirrorStrokeIcon(name: String, path: String): ImageVector =
-    ImageVector.Builder(
-        name = name,
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f,
-    ).addPath(
-        pathData = PathParser().parsePathString(path).toNodes(),
-        fill = null,
-        stroke = SolidColor(Color.White),
-        strokeLineWidth = 1.8f,
-        strokeLineCap = StrokeCap.Round,
-        strokeLineJoin = StrokeJoin.Round,
-    ).build()
-
-private fun mouseClickIcon(name: String, fillPath: String): ImageVector =
-    ImageVector.Builder(
-        name = name,
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f,
-    ).addPath(
-        pathData = PathParser().parsePathString(fillPath).toNodes(),
-        fill = SolidColor(Color.White),
-    ).addPath(
-        pathData = PathParser().parsePathString(
-            "M7,9A5,5 0 0,1 17,9V15A5,5 0 0,1 7,15Z M12,4V10 M7,10H17",
-        ).toNodes(),
-        fill = null,
-        stroke = SolidColor(Color.White),
-        strokeLineWidth = 1.8f,
-        strokeLineCap = StrokeCap.Round,
-        strokeLineJoin = StrokeJoin.Round,
-    ).build()
-
-private val TouchModeIcon: ImageVector by lazy {
-    mirrorStrokeIcon("MirrorTouchMode", "M12,10V19 M9.5,14V18A2.5,2.5 0 0,0 14.5,18V14 M7.5,10A4.5,4.5 0 0,1 16.5,10")
-}
-
-private val MouseModeIcon: ImageVector by lazy {
-    mirrorStrokeIcon("MirrorMouseMode", "M6,4L6,18L10,14L13,20L15,19L12,13L18,13Z")
-}
-
-private val LeftClickIcon: ImageVector by lazy {
-    mouseClickIcon("MirrorLeftClick", "M7,10V9A5,5 0 0,1 12,4V10Z")
-}
-
-private val RightClickIcon: ImageVector by lazy {
-    mouseClickIcon("MirrorRightClick", "M12,4A5,5 0 0,1 17,9V10H12Z")
-}
-
-private val KeyboardIcon: ImageVector by lazy {
-    mirrorStrokeIcon(
-        "MirrorKeyboard",
-        "M3,7A1.5,1.5 0 0,1 4.5,5.5H19.5A1.5,1.5 0 0,1 21,7V17A1.5,1.5 0 0,1 19.5,18.5H4.5A1.5,1.5 0 0,1 3,17Z M6.5,9.5H7.5 M10.5,9.5H11.5 M14.5,9.5H15.5 M17.5,9.5H17.6 M6.5,12.5H7.5 M10.5,12.5H11.5 M14.5,12.5H15.5 M8,15.5H16",
-    )
-}
-
-private val CopyIcon: ImageVector by lazy {
-    mirrorStrokeIcon(
-        "MirrorCopy",
-        "M9,9H18A1,1 0 0,1 19,10V18A1,1 0 0,1 18,19H10A1,1 0 0,1 9,18Z M5,15V6A1,1 0 0,1 6,5H15",
-    )
-}
-
-private val PasteIcon: ImageVector by lazy {
-    mirrorStrokeIcon(
-        "MirrorPaste",
-        "M9,4H15V7H9Z M9,5.5H6.5A1.5,1.5 0 0,0 5,7V18.5A1.5,1.5 0 0,0 6.5,20H17.5A1.5,1.5 0 0,0 19,18.5V7A1.5,1.5 0 0,0 17.5,5.5H15",
-    )
-}
-
-private val TaskViewIcon: ImageVector by lazy {
-    mirrorStrokeIcon("MirrorTaskView", "M4,5H11V11H4Z M14,5H20V11H14Z M7,14H17V19H7Z")
-}
-
-private val SwitchWindowIcon: ImageVector by lazy {
-    mirrorStrokeIcon("MirrorSwitchWindow", "M4,7H15V15H4Z M9,15V18H20V10H15")
-}
-
-private val UndoIcon: ImageVector by lazy {
-    mirrorStrokeIcon("MirrorUndo", "M9,6L5,10L9,14 M5,10H14.5A4.5,4.5 0 0,1 14.5,19H11")
-}
-
-private val ScreenIcon: ImageVector by lazy {
-    mirrorStrokeIcon("MirrorScreen", "M3.5,5.5H20.5V15.5H3.5Z M12,15.5V19 M8.5,19H15.5")
-}
-
-private val EnterKeyIcon: ImageVector by lazy {
-    mirrorStrokeIcon("MirrorEnterKey", "M19,7V13H6 M10,9L6,13L10,17")
-}
-
-private val BackspaceKeyIcon: ImageVector by lazy {
-    mirrorStrokeIcon("MirrorBackspaceKey", "M21,6H9L3,12L9,18H21V6Z M12,9.5L17,14.5 M17,9.5L12,14.5")
 }
 
 private fun createVideoDecoder(mime: String, preferSoftware: Boolean): MediaCodec {
