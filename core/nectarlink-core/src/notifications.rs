@@ -407,6 +407,18 @@ impl Shared {
     }
 }
 
+/// Runs a conversation write on a blocking thread and gives back the thread it
+/// changed, if any. A snapshot can hold dozens of conversations, and SQLite
+/// waits on the disk, which mustn't hold up the async workers (two on Android)
+/// that every session runs on.
+async fn on_store(
+    shared: &Arc<Shared>,
+    write: impl FnOnce(&crate::store::Store) -> Result<Option<String>> + Send + 'static,
+) -> Option<String> {
+    let shared = shared.clone();
+    tokio::task::spawn_blocking(move || write(&shared.store)).await.ok()?.ok().flatten()
+}
+
 /// Handles a `notify.*` message on a session. Returns false for other types.
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
     let peer = session.peer;
@@ -421,15 +433,20 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     .filter_map(Notification::sanitized)
                     .take(SNAPSHOT_ITEMS)
                     .collect();
-                let mut changed_thread = None;
+                let mut chats = Vec::new();
                 for n in &items {
+                    // Every item: this also keeps the app's icon for later notifications.
                     let cached_icon = shared.notifications.peer_icon(peer, &n.app, n.icon.as_deref());
-                    if let Ok(Some(tid)) =
-                        shared.store.upsert_chat_notification(&peer, n, cached_icon.as_deref(), true)
-                    {
-                        changed_thread = Some(tid);
+                    if crate::store::is_chat_notification(n) {
+                        chats.push((n.clone(), cached_icon));
                     }
                 }
+                let changed_thread = if chats.is_empty() {
+                    None
+                } else {
+                    on_store(shared, move |store| store.upsert_chat_notifications_batch(&peer, &chats, true))
+                        .await
+                };
                 if let Some(thread) = changed_thread {
                     shared.emit(NodeEvent::SmsChanged { device: peer, thread: Some(thread) });
                 }
@@ -443,9 +460,16 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             {
                 let cached_icon =
                     shared.notifications.peer_icon(peer, &notification.app, notification.icon.as_deref());
-                if let Ok(Some(thread)) =
-                    shared.store.upsert_chat_notification(&peer, &notification, cached_icon.as_deref(), false)
-                {
+                let changed_thread = if crate::store::is_chat_notification(&notification) {
+                    let n = notification.clone();
+                    on_store(shared, move |store| {
+                        store.upsert_chat_notification(&peer, &n, cached_icon.as_deref(), false)
+                    })
+                    .await
+                } else {
+                    None
+                };
+                if let Some(thread) = changed_thread {
                     shared.emit(NodeEvent::SmsChanged { device: peer, thread: Some(thread) });
                 }
                 shared.emit(NodeEvent::NotificationPosted { device: peer, notification });
@@ -457,7 +481,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 && !key.is_empty()
                 && key.len() <= nectarlink_protocol::messages::notify_limits::KEY_BYTES
             {
-                if let Ok(Some(thread)) = shared.store.mark_chat_notification_removed(&peer, &key) {
+                let removed = key.clone();
+                if let Some(thread) =
+                    on_store(shared, move |store| store.mark_chat_notification_removed(&peer, &removed)).await
+                {
                     shared.emit(NodeEvent::SmsChanged { device: peer, thread: Some(thread) });
                 }
                 shared.emit(NodeEvent::NotificationRemoved { device: peer, key });

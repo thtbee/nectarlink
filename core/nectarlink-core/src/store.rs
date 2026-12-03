@@ -1819,158 +1819,56 @@ impl Store {
         app_icon: Option<&[u8]>,
         is_snapshot: bool,
     ) -> Result<Option<String>> {
-        let Some(conv) = &n.conversation else {
+        if !is_chat_notification(n) {
             return Ok(None);
-        };
-        if conv.messages.is_empty() || conv.title.trim().is_empty() {
-            return Ok(None);
-        };
-        let thread_id = chat_thread_id(&n.app, &conv.title);
-        let reply_action_id = n.actions.iter().find(|a| a.reply).map(|a| a.id.clone());
-        let Some(latest) = conv.messages.last() else {
-            return Ok(None);
-        };
-        let snippet = latest.text.clone();
-        let last_sender = if latest.self_sent { None } else { latest.sender.clone() };
-        let updated_ms = conv.messages.iter().map(|m| m.time).max().unwrap_or(n.when).max(n.when);
+        }
         let peer_str = peer.to_string();
-        let icon_bytes = app_icon.or(n.icon.as_deref());
-
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
-            let existing: Vec<(String, String, bool)> = {
-                let mut stmt = tx.prepare_cached(
-                    "SELECT IFNULL(sender, ''), text, self_sent
-                     FROM (
-                         SELECT id, sender, text, time_ms, self_sent
-                         FROM chat_messages
-                         WHERE peer = ?1 AND thread_id = ?2
-                         ORDER BY time_ms DESC, id DESC
-                         LIMIT 50
-                     )
-                     ORDER BY time_ms ASC, id ASC",
-                )?;
-                stmt.query_map(params![peer_str, thread_id], |r| {
-                    Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)? != 0))
-                })?
-                .collect::<rusqlite::Result<Vec<_>>>()?
-            };
-
-            let incoming_keys: Vec<(String, String, bool)> = conv
-                .messages
-                .iter()
-                .map(|m| (m.sender.clone().unwrap_or_default(), m.text.clone(), m.self_sent))
-                .collect();
-
-            let mut matched_prefix = 0usize;
-            for p in (1..=incoming_keys.len().min(existing.len())).rev() {
-                let prefix = &incoming_keys[..p];
-                if existing.windows(p).any(|w| w == prefix) {
-                    matched_prefix = p;
-                    break;
-                }
+            let thread = upsert_chat_notification_tx(&tx, &peer_str, n, app_icon, is_snapshot)?;
+            if let Some(thread_id) = &thread {
+                prune_chat_conn(&tx, &peer_str, thread_id)?;
             }
-
-            let mut new_incoming_count = 0i64;
-            for msg in conv.messages.iter().skip(matched_prefix) {
-                let exists: Option<i64> = tx
-                    .query_row(
-                        "SELECT id FROM chat_messages
-                         WHERE peer = ?1 AND thread_id = ?2
-                           AND IFNULL(sender, '') = IFNULL(?3, '')
-                           AND text = ?4
-                           AND self_sent = ?5
-                           AND (time_ms = ?6 OR (self_sent != 0 AND ABS(time_ms - ?6) <= 5000))
-                         LIMIT 1",
-                        params![
-                            peer_str,
-                            thread_id,
-                            msg.sender,
-                            msg.text,
-                            i64::from(msg.self_sent),
-                            msg.time,
-                        ],
-                        |r| r.get(0),
-                    )
-                    .optional()?;
-                if exists.is_none() {
-                    tx.execute(
-                        "INSERT INTO chat_messages (peer, thread_id, sender, text, time_ms, self_sent, avatar)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                        params![
-                            peer_str,
-                            thread_id,
-                            msg.sender,
-                            msg.text,
-                            msg.time,
-                            i64::from(msg.self_sent),
-                            msg.avatar,
-                        ],
-                    )?;
-                    if !msg.self_sent {
-                        new_incoming_count += 1;
-                    }
-                }
-            }
-
-            let snapshot_unread = new_incoming_count.min(conv.messages.len() as i64);
-            let initial_unread = if is_snapshot { snapshot_unread } else { new_incoming_count };
-            tx.execute(
-                "INSERT INTO chat_threads (
-                    peer, thread_id, app, app_name, notification_key, reply_action_id,
-                    title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon
-                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 1, ?13, ?14)
-                 ON CONFLICT(peer, thread_id) DO UPDATE SET
-                    app = excluded.app,
-                    app_name = excluded.app_name,
-                    notification_key = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
-                        THEN excluded.notification_key ELSE chat_threads.notification_key END,
-                    reply_action_id = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
-                        THEN excluded.reply_action_id ELSE chat_threads.reply_action_id END,
-                    title = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
-                        THEN excluded.title ELSE chat_threads.title END,
-                    is_group = excluded.is_group,
-                    -- An older notification (a replay after reconnecting) doesn't
-                    -- replace what the newest one said.
-                    snippet = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
-                        THEN excluded.snippet ELSE chat_threads.snippet END,
-                    last_sender = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
-                        THEN excluded.last_sender ELSE chat_threads.last_sender END,
-                    updated_ms = MAX(chat_threads.updated_ms, excluded.updated_ms),
-                    unread = CASE
-                        WHEN ?15 != 0 THEN CASE
-                            WHEN ?16 > 0 THEN ?16
-                            ELSE chat_threads.unread
-                        END
-                        ELSE chat_threads.unread + ?17
-                    END,
-                    active = 1,
-                    avatar = COALESCE(excluded.avatar, chat_threads.avatar),
-                    app_icon = COALESCE(excluded.app_icon, chat_threads.app_icon)",
-                params![
-                    peer_str,
-                    thread_id,
-                    n.app,
-                    n.app_name,
-                    n.key,
-                    reply_action_id,
-                    conv.title.trim(),
-                    i64::from(conv.group),
-                    snippet,
-                    last_sender,
-                    updated_ms,
-                    initial_unread,
-                    conv.avatar,
-                    icon_bytes,
-                    i64::from(is_snapshot),
-                    snapshot_unread,
-                    new_incoming_count,
-                ],
-            )?;
-
-            prune_chat_conn(&tx, &peer_str, &thread_id)?;
             tx.commit()?;
-            Ok(Some(thread_id))
+            Ok(thread)
+        })
+    }
+
+    /// Records many notifications (a phone's snapshot after it connects) in one
+    /// transaction, pruning each touched thread and the thread list once at the
+    /// end instead of after every item. Returns the last thread that changed.
+    pub fn upsert_chat_notifications_batch(
+        &self,
+        peer: &DeviceId,
+        items: &[(Notification, Option<Vec<u8>>)],
+        is_snapshot: bool,
+    ) -> Result<Option<String>> {
+        if !items.iter().any(|(n, _)| is_chat_notification(n)) {
+            return Ok(None);
+        }
+        let peer_str = peer.to_string();
+        self.with(|c| {
+            let tx = c.unchecked_transaction()?;
+            let mut last_changed = None;
+            let mut touched: Vec<String> = Vec::new();
+            for (n, icon) in items {
+                if let Some(thread_id) =
+                    upsert_chat_notification_tx(&tx, &peer_str, n, icon.as_deref(), is_snapshot)?
+                {
+                    if !touched.contains(&thread_id) {
+                        touched.push(thread_id.clone());
+                    }
+                    last_changed = Some(thread_id);
+                }
+            }
+            for thread_id in &touched {
+                prune_chat_messages_conn(&tx, &peer_str, thread_id)?;
+            }
+            if !touched.is_empty() {
+                prune_chat_threads_conn(&tx, &peer_str)?;
+            }
+            tx.commit()?;
+            Ok(last_changed)
         })
     }
 
@@ -3134,6 +3032,163 @@ const SELECT_CHAT_THREADS: &str = "SELECT thread_id, app, app_name, notification
      title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon \
      FROM chat_threads";
 
+/// Whether `n` is a conversation that has a thread: a titled
+/// `MessagingStyle` notification with at least one message.
+pub(crate) fn is_chat_notification(n: &Notification) -> bool {
+    n.conversation.as_ref().is_some_and(|c| !c.messages.is_empty() && !c.title.trim().is_empty())
+}
+
+/// Records one `MessagingStyle` notification in its thread (new messages and
+/// the thread's row) inside the caller's transaction `tx`, without pruning.
+/// Returns the thread, or `None` for a notification that isn't a conversation.
+fn upsert_chat_notification_tx(
+    tx: &Connection,
+    peer_str: &str,
+    n: &Notification,
+    app_icon: Option<&[u8]>,
+    is_snapshot: bool,
+) -> rusqlite::Result<Option<String>> {
+    let Some(conv) = &n.conversation else {
+        return Ok(None);
+    };
+    if conv.messages.is_empty() || conv.title.trim().is_empty() {
+        return Ok(None);
+    };
+    let thread_id = chat_thread_id(&n.app, &conv.title);
+    let reply_action_id = n.actions.iter().find(|a| a.reply).map(|a| a.id.clone());
+    let Some(latest) = conv.messages.last() else {
+        return Ok(None);
+    };
+    let snippet = latest.text.clone();
+    let last_sender = if latest.self_sent { None } else { latest.sender.clone() };
+    let updated_ms = conv.messages.iter().map(|m| m.time).max().unwrap_or(n.when).max(n.when);
+    let icon_bytes = app_icon.or(n.icon.as_deref());
+
+    let existing: Vec<(String, String, bool)> = {
+        let mut stmt = tx.prepare_cached(
+            "SELECT IFNULL(sender, ''), text, self_sent
+             FROM (
+                 SELECT id, sender, text, time_ms, self_sent
+                 FROM chat_messages
+                 WHERE peer = ?1 AND thread_id = ?2
+                 ORDER BY time_ms DESC, id DESC
+                 LIMIT 50
+             )
+             ORDER BY time_ms ASC, id ASC",
+        )?;
+        stmt.query_map(params![peer_str, thread_id], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)? != 0))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?
+    };
+
+    let incoming_keys: Vec<(String, String, bool)> = conv
+        .messages
+        .iter()
+        .map(|m| (m.sender.clone().unwrap_or_default(), m.text.clone(), m.self_sent))
+        .collect();
+
+    let mut matched_prefix = 0usize;
+    for p in (1..=incoming_keys.len().min(existing.len())).rev() {
+        let prefix = &incoming_keys[..p];
+        if existing.windows(p).any(|w| w == prefix) {
+            matched_prefix = p;
+            break;
+        }
+    }
+
+    let mut new_incoming_count = 0i64;
+    for msg in conv.messages.iter().skip(matched_prefix) {
+        let exists: Option<i64> = tx
+            .query_row(
+                "SELECT id FROM chat_messages
+                 WHERE peer = ?1 AND thread_id = ?2
+                   AND IFNULL(sender, '') = IFNULL(?3, '')
+                   AND text = ?4
+                   AND self_sent = ?5
+                   AND (time_ms = ?6 OR (self_sent != 0 AND ABS(time_ms - ?6) <= 5000))
+                 LIMIT 1",
+                params![peer_str, thread_id, msg.sender, msg.text, i64::from(msg.self_sent), msg.time,],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if exists.is_none() {
+            tx.execute(
+                "INSERT INTO chat_messages (peer, thread_id, sender, text, time_ms, self_sent, avatar)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    peer_str,
+                    thread_id,
+                    msg.sender,
+                    msg.text,
+                    msg.time,
+                    i64::from(msg.self_sent),
+                    msg.avatar,
+                ],
+            )?;
+            if !msg.self_sent {
+                new_incoming_count += 1;
+            }
+        }
+    }
+
+    let snapshot_unread = new_incoming_count.min(conv.messages.len() as i64);
+    let initial_unread = if is_snapshot { snapshot_unread } else { new_incoming_count };
+    tx.execute(
+        "INSERT INTO chat_threads (
+            peer, thread_id, app, app_name, notification_key, reply_action_id,
+            title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 1, ?13, ?14)
+         ON CONFLICT(peer, thread_id) DO UPDATE SET
+            app = excluded.app,
+            app_name = excluded.app_name,
+            notification_key = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
+                THEN excluded.notification_key ELSE chat_threads.notification_key END,
+            reply_action_id = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
+                THEN excluded.reply_action_id ELSE chat_threads.reply_action_id END,
+            title = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
+                THEN excluded.title ELSE chat_threads.title END,
+            is_group = excluded.is_group,
+            -- An older notification (a replay after reconnecting) doesn't
+            -- replace what the newest one said.
+            snippet = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
+                THEN excluded.snippet ELSE chat_threads.snippet END,
+            last_sender = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
+                THEN excluded.last_sender ELSE chat_threads.last_sender END,
+            updated_ms = MAX(chat_threads.updated_ms, excluded.updated_ms),
+            unread = CASE
+                WHEN ?15 != 0 THEN CASE
+                    WHEN ?16 > 0 THEN ?16
+                    ELSE chat_threads.unread
+                END
+                ELSE chat_threads.unread + ?17
+            END,
+            active = 1,
+            avatar = COALESCE(excluded.avatar, chat_threads.avatar),
+            app_icon = COALESCE(excluded.app_icon, chat_threads.app_icon)",
+        params![
+            peer_str,
+            thread_id,
+            n.app,
+            n.app_name,
+            n.key,
+            reply_action_id,
+            conv.title.trim(),
+            i64::from(conv.group),
+            snippet,
+            last_sender,
+            updated_ms,
+            initial_unread,
+            conv.avatar,
+            icon_bytes,
+            i64::from(is_snapshot),
+            snapshot_unread,
+            new_incoming_count,
+        ],
+    )?;
+    Ok(Some(thread_id))
+}
+
 fn prune_chat_messages_conn(c: &Connection, peer_str: &str, thread_id: &str) -> rusqlite::Result<()> {
     c.execute(
         "DELETE FROM chat_messages
@@ -3151,6 +3206,12 @@ fn prune_chat_messages_conn(c: &Connection, peer_str: &str, thread_id: &str) -> 
 
 fn prune_chat_conn(c: &Connection, peer_str: &str, thread_id: &str) -> rusqlite::Result<()> {
     prune_chat_messages_conn(c, peer_str, thread_id)?;
+    prune_chat_threads_conn(c, peer_str)
+}
+
+/// Drops `peer_str`'s threads that are too old or past the per-device limit,
+/// and any messages left without a thread.
+fn prune_chat_threads_conn(c: &Connection, peer_str: &str) -> rusqlite::Result<()> {
     let max_updated: Option<i64> = c
         .query_row("SELECT MAX(updated_ms) FROM chat_threads WHERE peer = ?1", [peer_str], |r| r.get(0))
         .optional()?
@@ -5495,5 +5556,71 @@ mod tests {
         // Another device's busy lane neither.
         let other_busy: std::collections::HashSet<_> = [(DeviceId([0x45; 32]), QueueLane::Messages)].into();
         assert_eq!(store.next_queue_wake_ms(&[peer], &other_busy).unwrap(), Some(now_ms + 500));
+    }
+
+    fn chat_notification(title: &str, text: &str, when: i64) -> Notification {
+        use nectarlink_protocol::messages::{NotificationChatMessage, NotificationConversation};
+        Notification {
+            key: format!("chat|{title}"),
+            app: "com.chat".into(),
+            app_name: "Chat".into(),
+            title: Some(title.into()),
+            text: Some(text.into()),
+            sub: None,
+            when,
+            actions: Vec::new(),
+            silent: false,
+            ongoing: false,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: Some(NotificationConversation {
+                v: 1,
+                title: title.into(),
+                group: false,
+                avatar: None,
+                messages: vec![NotificationChatMessage {
+                    sender: Some(title.into()),
+                    text: text.into(),
+                    time: when,
+                    self_sent: false,
+                    avatar: None,
+                }],
+            }),
+        }
+    }
+
+    #[test]
+    fn a_snapshot_of_conversations_is_written_in_one_go_like_one_at_a_time() {
+        let now_ms = crate::now_unix() * 1000;
+        let (peer, other) = (DeviceId([0x55; 32]), DeviceId([0x56; 32]));
+        let plain = Notification { conversation: None, ..chat_notification("Ads", "50% off", now_ms) };
+        let items = vec![
+            (chat_notification("Alice", "hello", now_ms - 2_000), None),
+            (plain.clone(), None),
+            (chat_notification("Bob", "world", now_ms - 1_000), Some(vec![1u8, 2, 3])),
+            (chat_notification("Alice", "hello again", now_ms), None),
+        ];
+        let batched = Store::in_memory().unwrap();
+        let last = batched.upsert_chat_notifications_batch(&peer, &items, true).unwrap();
+        assert_eq!(last.as_deref(), Some(chat_thread_id("com.chat", "Alice").as_str()));
+
+        let one_by_one = Store::in_memory().unwrap();
+        for (n, icon) in &items {
+            one_by_one.upsert_chat_notification(&other, n, icon.as_deref(), true).unwrap();
+        }
+        let summary = |store: &Store, peer: &DeviceId| -> Vec<(String, String, u32, bool)> {
+            store
+                .chat_threads(peer)
+                .unwrap()
+                .into_iter()
+                .map(|t| (t.title, t.snippet, t.unread, t.app_icon.is_some()))
+                .collect()
+        };
+        assert_eq!(summary(&batched, &peer), summary(&one_by_one, &other));
+        assert_eq!(summary(&batched, &peer).len(), 2, "the plain notification has no thread");
+
+        // Nothing that is a conversation: nothing written, nothing to report.
+        assert_eq!(batched.upsert_chat_notifications_batch(&peer, &[(plain, None)], true).unwrap(), None);
     }
 }
