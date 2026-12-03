@@ -21,7 +21,7 @@ use nectarlink_protocol::{
     ALPN_PAIR, ALPN_SESSION, DeviceId, Envelope, ErrorCode,
     messages::{
         Battery, ClipSet, DeviceInfo, DeviceKind, HelloUpdate, MediaCommand, MediaPlayer, Notification,
-        NotifyAction, NotifyKey, PowerLevel, Ring, types,
+        NotifyAction, NotifyKey, PermAsk, PowerLevel, Ring, types,
     },
     pairing::PairingUri,
 };
@@ -214,6 +214,10 @@ pub(crate) struct Shared {
     dial_failures: Mutex<HashMap<DeviceId, u32>>,
     /// The last capability matrix emitted per device, to emit only changes.
     matrices: Mutex<HashMap<DeviceId, CapabilityMatrix>>,
+    /// The toggles each peer has on for this device, as it last announced
+    /// them (`hello.update.allows`). Kept while it's away; unknown for
+    /// peers before 0.1.7.
+    peer_allows: Mutex<HashMap<DeviceId, std::collections::BTreeSet<String>>>,
     pub(crate) away_mode: std::sync::atomic::AtomicBool,
     /// Only USB connections are allowed: nothing is dialed, accepted,
     /// announced or looked up over any network.
@@ -1444,10 +1448,42 @@ impl Shared {
         if self.internet_on() {
             paths.push(ConnectionPath::Relay);
         }
+        let allows = lock(&self.peer_allows).get(peer).cloned();
         Ok(features::compute(
             *peer,
-            MatrixInputs { local: &local, peer: &remote, paths: &paths, toggles: &toggles },
+            MatrixInputs {
+                local: &local,
+                peer: &remote,
+                paths: &paths,
+                toggles: &toggles,
+                peer_allows: allows.as_ref(),
+            },
         ))
+    }
+
+    /// Tells a peer which toggles this device has on for it
+    /// (`hello.update.allows`), so it can show what's waiting on this side.
+    pub(crate) async fn send_allows(&self, session: &Arc<Session>) {
+        let Ok(toggles) = self.store.toggles(&session.peer) else { return };
+        let allows = features::DEVICE_TOGGLES
+            .iter()
+            .filter(|(name, default)| toggles.get(*name).copied().unwrap_or(*default))
+            .map(|(name, _)| (*name).to_owned())
+            .collect();
+        let update = HelloUpdate { allows: Some(allows), ..Default::default() };
+        if let Ok(env) = Envelope::new(types::HELLO_UPDATE, &update) {
+            let _ = session.send(env).await;
+        }
+    }
+
+    /// Stores what a peer announced it allows this device, and recomputes
+    /// its matrix.
+    pub(crate) fn peer_allows_changed(&self, peer: &DeviceId, allows: Vec<String>) {
+        let allows = features::sanitize_allows(allows);
+        let changed = lock(&self.peer_allows).insert(*peer, allows.clone()).as_ref() != Some(&allows);
+        if changed {
+            self.refresh_capabilities(peer);
+        }
     }
 
     /// Recomputes a device's capability matrix and emits it if it changed.
@@ -1630,6 +1666,7 @@ impl Shared {
         lock(&self.lan_seen).remove(peer);
         lock(&self.dial_failures).remove(peer);
         lock(&self.matrices).remove(peer);
+        lock(&self.peer_allows).remove(peer);
         lock(&self.remote).remove_peer(peer);
         lock(&self.storage).remove_peer(peer);
         self.toggles.remove_peer(peer);
@@ -1810,6 +1847,7 @@ impl Shared {
             shared.send_notification_snapshot(&s).await;
             shared.send_call_state(&s).await;
             shared.send_toggles_state(&s).await;
+            shared.send_allows(&s).await;
             crate::actions::send_wake_info(&shared, &s).await;
             crate::beacon::send_key(&shared, &s).await;
             crate::actions::send_active_tasks(&shared, &s).await;
@@ -2206,6 +2244,15 @@ impl ProtocolHandler for PairProtocol {
     }
 }
 
+/// See [`Node::peer_permissions`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PeerPermissions {
+    pub power: PowerLevel,
+    pub permissions: Vec<(features::Permission, bool)>,
+    pub allows: Option<std::collections::BTreeSet<String>>,
+    pub can_ask: bool,
+}
+
 /// The NectarLink engine. One per app.
 ///
 /// Commands are async methods; everything that changes is reported through
@@ -2327,6 +2374,7 @@ impl Node {
             incoming_turns: Mutex::new(HashMap::new()),
             dial_failures: Mutex::new(HashMap::new()),
             matrices: Mutex::new(HashMap::new()),
+            peer_allows: Mutex::new(HashMap::new()),
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
             usb_only: std::sync::atomic::AtomicBool::new(config.usb_only),
             local_network: std::sync::atomic::AtomicBool::new(true),
@@ -3029,6 +3077,38 @@ impl Node {
         self.shared.capability_matrix(&peer)
     }
 
+    /// What a paired device allows this one, for a Permissions screen:
+    /// its power level, the Android permissions its features use and
+    /// whether it has them (read from what it announces), the toggles it has
+    /// on for this device (`None` before 0.1.7 or before it first said), and
+    /// whether it takes [`Node::ask_peer`].
+    pub fn peer_permissions(&self, peer: DeviceId) -> Result<PeerPermissions> {
+        let record = self.shared.store.get_peer(&peer)?.ok_or(Error::NotPaired)?;
+        let can_ask = record.caps.contains(PermAsk::CAP);
+        Ok(PeerPermissions {
+            power: record.power.effective(),
+            permissions: features::phone_permissions(&record.caps),
+            allows: lock(&self.shared.peer_allows).get(&peer).cloned(),
+            can_ask,
+        })
+    }
+
+    /// Asks a paired device to show where its user allows `what`
+    /// (`perm.ask`, docs/protocol/v0.md §7.5): `"power"`,
+    /// `"permission:<id>"` or `"allow:<toggle>"`. The device has to be
+    /// connected and offer `perm.ask`.
+    pub async fn ask_peer(&self, peer: DeviceId, what: &str) -> Result<()> {
+        let ask = PermAsk { what: what.to_owned() };
+        if !ask.is_valid() {
+            return Err(Error::Protocol(format!("not something to ask for: {what:?}")));
+        }
+        if !self.shared.offers(&peer, PermAsk::CAP)? {
+            return Err(Error::Unsupported);
+        }
+        let session = self.shared.session(&peer).ok_or(Error::Offline)?;
+        session.send(Envelope::new(types::PERM_ASK, &ask)?).await
+    }
+
     /// The per-device toggles (see [`features::DEVICE_TOGGLES`]) with their
     /// current values.
     pub fn device_toggles(&self, peer: DeviceId) -> Result<Vec<(&'static str, bool)>> {
@@ -3085,6 +3165,10 @@ impl Node {
             self.shared.store.clear_unlock_forget_pending(&peer)?;
         }
         self.shared.refresh_capabilities(&peer);
+        if let Some(session) = self.shared.session(&peer) {
+            let shared = self.shared.clone();
+            self.shared.runtime.spawn(async move { shared.send_allows(&session).await });
+        }
         if toggle == notifications::TOGGLE {
             self.notifications_toggled(peer, enabled);
         }
@@ -5216,7 +5300,7 @@ impl Node {
             local.extra_capabilities = extra_capabilities;
             local.capabilities()
         };
-        let update = HelloUpdate { power: Some(power), caps: Some(caps), device: None };
+        let update = HelloUpdate { power: Some(power), caps: Some(caps), ..Default::default() };
         if let Ok(env) = Envelope::new(types::HELLO_UPDATE, &update) {
             self.shared.broadcast(env).await;
         }

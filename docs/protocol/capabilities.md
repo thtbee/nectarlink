@@ -87,6 +87,7 @@ capability is missing.
 | `mic.stream` | Streams its microphone when its user agrees ([mic](mic.md)) | app update (asks for the microphone permission when first used) |
 | `media.watch` | Shows a PC's playback streamed to it (Play on phone, [media](media.md) §4) | app update |
 | `camera.capture` | Captures a photo or document scan on request ([Continuity Camera](v0.md#12-continuity-camera-cameracapture)) | camera permission |
+| `perm.ask` | Shows its user where to allow what a paired PC asks for (`perm.ask`, [v0 §7.5](v0.md#75-asking-for-permission-permask)) | app update (0.1.7) |
 
 ## Desktop
 

@@ -106,6 +106,13 @@ pub enum NodeEvent {
     },
     /// What works with a device changed (see `docs/architecture/capabilities.md`).
     Capabilities(CapabilityMatrix),
+    /// A paired device asks the user to allow something here (`perm.ask`,
+    /// docs/protocol/v0.md §7.5): `"power"`, `"permission:<id>"` or
+    /// `"allow:<toggle>"`. The app shows where to allow it.
+    PermissionAsked {
+        device: DeviceId,
+        what: String,
+    },
     Battery {
         device: DeviceId,
         battery: Battery,

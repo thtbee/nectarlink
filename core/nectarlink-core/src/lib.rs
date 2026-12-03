@@ -175,7 +175,7 @@ pub use nectarlink_protocol::{
     },
     pairing::PairingUri,
 };
-pub use node::{DataRetentionCounts, Node, PeerDiagnostics};
+pub use node::{DataRetentionCounts, Node, PeerDiagnostics, PeerPermissions};
 pub use notifications::{NotificationError, SHOW as NOTIFY_SHOW};
 pub use palette::{
     ACHROMATIC_SEED_RGB, MAX_SAMPLE_SIDE, Palette as ThemePaletteMap, RolePalette, ThemeScheme,
