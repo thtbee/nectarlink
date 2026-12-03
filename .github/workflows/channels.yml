@@ -54,9 +54,12 @@ jobs:
         run: |
           set -euo pipefail
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt --output SHA256SUMS.txt
-          # Releases made before the release workflow attested its sums.
+          # Releases made before the release workflow attested its sums: only
+          # the exact sums file it published (checked against its run's log).
           case "$TAG" in
-            v0.1.6) echo "::warning::$TAG predates attested sums; signing its sums as published" ;;
+            v0.1.6)
+              echo "3907e2268d3669016b2beb62d6fb17ed30c678349be824138376c6684911d1a5  SHA256SUMS.txt" | sha256sum -c -
+              ;;
             *)
               gh attestation verify SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
                 --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
