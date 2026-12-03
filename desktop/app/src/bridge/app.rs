@@ -869,11 +869,11 @@ pub fn request_activation() {
 }
 
 /// Opens a page of the main window (from any thread), as the rail would.
-pub(crate) fn show_page(page: &str) {
-    if let Some(qt) = controller() {
-        let page = QString::from(page);
-        let _ = qt.queue(move |mut object| object.as_mut().set_current_page(page));
-    }
+/// False while the main window isn't up yet.
+pub(crate) fn show_page(page: &str) -> bool {
+    let Some(qt) = controller() else { return false };
+    let page = QString::from(page);
+    qt.queue(move |mut object| object.as_mut().set_current_page(page)).is_ok()
 }
 
 /// Brings up the Messages page for `device` (from any thread). The
