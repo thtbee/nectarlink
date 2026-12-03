@@ -412,6 +412,8 @@ object Elevated {
 
     /** The network changed: try now, and keep trying from a short delay. */
     fun onNetworkChanged() {
+        // A network Elevated knows may be tried once more after each join.
+        if (::context.isInitialized) wirelessGuard.networkChanged()
         if (held) return
         retryAttempt = 0
         scope.launch { start() }
@@ -489,19 +491,28 @@ object Elevated {
         runCatching { Settings.Global.getInt(context.contentResolver, name, 0) == 1 }.getOrDefault(false)
 
     /**
-     * The Wi-Fi network the phone is on, as [ReconnectPolicy.fingerprint], or
-     * null when it isn't on one. A VPN on top doesn't hide it: Wireless
-     * debugging follows the Wi-Fi.
+     * The Wi-Fi network the phone is on, or null when it isn't on one: its
+     * [ReconnectPolicy.fingerprint], and its access point when Android gives
+     * the BSSID (only with location access since Android 9, which NectarLink
+     * doesn't ask for). A VPN on top doesn't hide it: Wireless debugging
+     * follows the Wi-Fi.
      */
     @Suppress("DEPRECATION")
-    private fun wifiNetwork(): String? = runCatching {
+    private fun wifiNetwork(): WirelessDebuggingGuard.WifiId? = runCatching {
         val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return null
         (listOfNotNull(connectivity.activeNetwork) + connectivity.allNetworks).firstNotNullOfOrNull { network ->
             val caps = connectivity.getNetworkCapabilities(network) ?: return@firstNotNullOfOrNull null
             if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
                 return@firstNotNullOfOrNull null
             }
-            connectivity.getLinkProperties(network)?.let(ReconnectPolicy::fingerprint)
+            val fingerprint = connectivity.getLinkProperties(network)?.let(ReconnectPolicy::fingerprint)
+                ?: return@firstNotNullOfOrNull null
+            val bssid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                (caps.transportInfo as? android.net.wifi.WifiInfo)?.bssid
+            } else {
+                context.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)?.connectionInfo?.bssid
+            }
+            WirelessDebuggingGuard.WifiId(fingerprint, WirelessDebuggingGuard.accessPoint(bssid))
         }
     }.getOrNull()
 
@@ -895,20 +906,22 @@ object Elevated {
         prefs().edit { putBoolean(TURN_ON_WIRELESS, on) }
     }
 
-    /** Whether Elevated may turn Wireless debugging on now, on this network ([WirelessDebuggingGuard]). */
-    private fun mayTurnOnWirelessDebugging(): Boolean = wirelessGuard.mayTurnOn(
-        turnsOn = turnsOnWirelessDebugging(),
-        canWrite = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED,
-        developerOptions = global(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
-        network = wifiNetwork(),
-    )
+    /** Whether Elevated may turn Wireless debugging on now, on [network] ([WirelessDebuggingGuard]). */
+    private fun mayTurnOnWirelessDebugging(network: WirelessDebuggingGuard.WifiId? = wifiNetwork()): Boolean =
+        wirelessGuard.mayTurnOn(
+            turnsOn = turnsOnWirelessDebugging(),
+            canWrite = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED,
+            developerOptions = global(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
+            network = network,
+        )
 
     /** Wireless debugging back on, when NectarLink may (granted at the first start, and allowed here). */
     private fun turnOnWirelessDebugging() {
         runCatching {
             if (Settings.Global.getInt(context.contentResolver, ADB_WIFI, 0) == 1) return
-            if (!mayTurnOnWirelessDebugging()) return
-            wirelessGuard.wroteOn()
+            val network = wifiNetwork() ?: return
+            if (!mayTurnOnWirelessDebugging(network)) return
+            wirelessGuard.wroteOn(network)
             Settings.Global.putInt(context.contentResolver, ADB_WIFI, 1)
             Thread.sleep(1500) // adbd announces itself.
         }.onFailure { Log.i(TAG, "can't turn on wireless debugging", it) }
