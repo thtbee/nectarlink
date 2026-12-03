@@ -364,14 +364,6 @@ fn caller(call: &CallState) -> String {
         .unwrap_or_else(|| tr!("Calls", "Unknown caller"))
 }
 
-/// The caller's picture as a file: the phone's, else this computer's contact's.
-pub fn caller_photo(device: DeviceId, call: &CallState) -> Option<PathBuf> {
-    call.photo
-        .as_deref()
-        .and_then(|photo| save_photo(device, &call.id, photo))
-        .or_else(|| call.number.as_deref().and_then(local_contacts::find).and_then(|f| f.photo))
-}
-
 fn phone_name(device: DeviceId) -> String {
     core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"))
 }
