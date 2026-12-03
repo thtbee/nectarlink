@@ -4088,12 +4088,14 @@ Item {
                                 }
                             }
 
-                            Divider { width: parent.width; visible: Preferences.nectarIslandMedia }
+                            Divider { width: parent.width; visible: islandPcMediaRow.visible }
 
                             // #472: Spotify, a browser, any player Windows' media controls know.
+                            // Not on a Mac, which doesn't tell other apps what plays yet.
                             ListRow {
+                                id: islandPcMediaRow
                                 width: parent.width
-                                visible: Preferences.nectarIslandMedia
+                                visible: Preferences.nectarIslandMedia && Qt.platform.os !== "osx"
                                 title: qsTr("This PC's players too")
                                 description: qsTr("Also show music and videos playing on this PC. With more than one, a button switches between them.")
                                 Toggle {

@@ -100,6 +100,29 @@ Item {
             AppController.islandTransferMenuAction = ""
             ring(false)
             activateSpy.clear()
+            island.onMac = false
+            Preferences.nectarIsland = true
+            Preferences.nectarIslandNotifications = true
+        }
+
+        function test_on_a_mac_new_notifications_are_left_to_the_pill_while_it_shows_them() {
+            island.onMac = true
+            compare(island.mode, "idle")
+            verify(AppController.islandTakesAlerts)
+            Preferences.nectarIslandNotifications = false
+            verify(!AppController.islandTakesAlerts, "the pill doesn't show alerts")
+            Preferences.nectarIslandNotifications = true
+            verify(AppController.islandTakesAlerts)
+            // A transfer comes first, so a new notification gets its banner.
+            start("a", "holiday.mp4")
+            compare(island.mode, "transfer")
+            verify(!AppController.islandTakesAlerts)
+        }
+
+        function test_elsewhere_notifications_keep_their_banners() {
+            compare(island.mode, "idle")
+            verify(!island.takesAlerts)
+            verify(!AppController.islandTakesAlerts)
         }
 
         function test_a_finished_transfer_says_complete() {

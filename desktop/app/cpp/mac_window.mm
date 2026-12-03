@@ -4,6 +4,7 @@
 
 #import <AppKit/AppKit.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 
@@ -12,6 +13,11 @@ extern "C" {
 // The primary screen's work area, the screen minus the menu bar and the Dock,
 // in physical pixels from the top left, as the other systems report it
 // (QML divides by the device pixel ratio). False without a screen.
+//
+// Its top is never above the menu bar's bottom, the camera housing's or the
+// status bar's height: with the menu bar set to hide, the visible frame
+// reaches the top of the screen, and a window placed there would sit under
+// the notch, and under the menu bar as it slides in.
 bool nl_mac_work_area(int32_t *x, int32_t *y, int32_t *width, int32_t *height)
 {
     @autoreleasepool {
@@ -22,12 +28,17 @@ bool nl_mac_work_area(int32_t *x, int32_t *y, int32_t *width, int32_t *height)
         const NSRect frame = primary.frame;
         const NSRect usable = primary.visibleFrame;
         const CGFloat scale = primary.backingScaleFactor;
+        CGFloat top = NSMaxY(frame) - NSMaxY(usable);
+        if (@available(macOS 12.0, *))
+            top = std::max(top, primary.safeAreaInsets.top);
+        top = std::max(top, NSStatusBar.systemStatusBar.thickness);
+        const CGFloat bottom = NSMinY(usable) - NSMinY(frame);
+        const CGFloat usableHeight = NSHeight(frame) - top - bottom;
         // AppKit counts from the bottom left; Qt, and the callers, from the top left.
         *x = static_cast<int32_t>(std::lround((usable.origin.x - frame.origin.x) * scale));
-        *y = static_cast<int32_t>(
-            std::lround((NSMaxY(frame) - NSMaxY(usable)) * scale));
+        *y = static_cast<int32_t>(std::lround(top * scale));
         *width = static_cast<int32_t>(std::lround(usable.size.width * scale));
-        *height = static_cast<int32_t>(std::lround(usable.size.height * scale));
+        *height = static_cast<int32_t>(std::lround(usableHeight * scale));
         return *width > 0 && *height > 0;
     }
 }
@@ -37,6 +48,10 @@ bool nl_mac_work_area(int32_t *x, int32_t *y, int32_t *width, int32_t *height)
 // (a Qt tool window hides then, which a menu bar app always is). Qt sets
 // these when it makes the window, so this runs once it's on screen. Not over
 // full-screen apps, as on Windows, where the Island steps aside for them.
+//
+// Floating level, above app windows but below the menu bar, the Dock and
+// macOS's own panels: the window can never cover the menu bar, even while
+// it slides in, or a menu bar item's menu.
 void nl_mac_style_overlay_window(const char *title)
 {
     @autoreleasepool {
@@ -44,7 +59,7 @@ void nl_mac_style_overlay_window(const char *title)
         for (NSWindow *window in NSApp.windows) {
             if (![window.title isEqualToString:wanted])
                 continue;
-            window.level = NSStatusWindowLevel;
+            window.level = NSFloatingWindowLevel;
             window.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces
                 | NSWindowCollectionBehaviorStationary | NSWindowCollectionBehaviorIgnoresCycle;
             window.hidesOnDeactivate = NO;

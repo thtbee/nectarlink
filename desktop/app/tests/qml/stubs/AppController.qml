@@ -50,6 +50,9 @@ QtObject {
         return islandCoverForTest
     }
     function pointerInside(x, y, width, height) { return pointerInsideForTest }
+    // One surface per notification (macOS): what the Island last said.
+    property bool islandTakesAlerts: false
+    function setIslandTakesAlerts(on) { islandTakesAlerts = on }
     // The app also matches Chinese names by pinyin (search.rs); here, only as typed.
     property var lastTextMatch: null
     function textMatches(query, plain, names) {

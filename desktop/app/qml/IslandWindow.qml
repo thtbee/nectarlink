@@ -457,6 +457,17 @@ Window {
     }
 
     readonly property bool hasActivity: mode !== "idle"
+    // Set by the QML tests, which run on any system.
+    property bool onMac: Qt.platform.os === "osx"
+
+    // One surface per notification (macOS): while a new phone notification
+    // would show here, its banner is left out. Calls, transfers and media
+    // come first, so then the banner still shows.
+    readonly property bool takesAlerts: onMac && Preferences.nectarIsland
+        && Preferences.nectarIslandNotifications
+        && (mode === "idle" || mode === "notification" || mode === "waiting")
+    onTakesAlertsChanged: AppController.setIslandTakesAlerts(takesAlerts)
+    Component.onDestruction: AppController.setIslandTakesAlerts(false)
     readonly property bool onWayland: Qt.platform.pluginName.startsWith("wayland")
     // Wayland lets the Island be dragged, but a window that hides comes back
     // wherever the compositor puts it. So after activity it stays, empty and
@@ -498,6 +509,7 @@ Window {
 
     Component.onCompleted: {
         lastNotificationCount = NotificationList.count
+        AppController.setIslandTakesAlerts(takesAlerts)
         Qt.callLater(() => {
             recomputeMedia()
             recomputeTransfer()

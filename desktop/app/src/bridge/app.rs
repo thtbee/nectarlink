@@ -247,6 +247,10 @@ pub mod qobject {
         /// Whether this system can tell what's under the Island (Windows).
         #[qinvokable]
         fn island_aware(self: &AppController) -> bool;
+        /// Whether the Island's pill would show a new phone notification now,
+        /// so its banner is left out (macOS: one surface per notification).
+        #[qinvokable]
+        fn set_island_takes_alerts(self: &AppController, on: bool);
 
         /// Toggles the slide-out Shelf panel at the screen edge without stealing focus.
         #[qinvokable]
@@ -3142,6 +3146,10 @@ impl qobject::AppController {
 
     pub fn island_aware(&self) -> bool {
         cfg!(windows)
+    }
+
+    pub fn set_island_takes_alerts(&self, on: bool) {
+        crate::notifications::set_island_takes_alerts(on);
     }
 
     pub fn work_area(&self) -> cxx_qt_lib::QMap<cxx_qt_lib::QMapPair_QString_QVariant> {

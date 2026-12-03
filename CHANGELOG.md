@@ -247,6 +247,10 @@ change things that need a step from you, and its notes say so.
   saying it is wrong. Thanks to [@MakeTheNewHistory](https://github.com/MakeTheNewHistory) for
   finding the cause and to [@TheFootlessBird](https://github.com/TheFootlessBird) for the fix
   ([#887](https://github.com/thtbee/nectarlink/issues/887)).
+- **Nectar Island on a Mac stays out of the menu bar.** The pill sits under the menu bar and the
+  camera housing, even with the menu bar set to hide, and never over a menu. With **Alerts** on, a
+  new phone notification shows in the pill or as a banner, not both. **This PC's players too** is
+  gone from the Mac's Settings, where it did nothing.
 - **Photos Delete resets if you don't confirm.** After clicking **Delete** (or pressing `Delete`
   in the photo viewer), the **Move to the phone's trash?** prompt now resets after 5 seconds or on
   Escape, and announces the confirmation step to screen readers
