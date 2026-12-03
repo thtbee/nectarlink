@@ -12,7 +12,7 @@ The **Calls** page on your PC lets you see incoming phone calls with caller ID, 
 | :--- | :--- |
 | **Android Permissions** | **Calls on your PC** (`READ_PHONE_STATE`, `READ_CALL_LOG`, `ANSWER_PHONE_CALLS`, `CALL_PHONE`) and **Contacts on your PC** (`READ_CONTACTS`) in **Settings › Permissions › Calls, contacts and messages**. |
 | **Android Power Level** | `Standard` for incoming call alerts, caller ID, answer, decline, hang up, call log, dialer, and volume control. `Elevated` (on Android 12+) enables in-call **Mute**, **Speakerphone**, **Hold**, and **Keypad (DTMF)** controls from the PC, and (on Android 13+, Windows) talking through your PC. |
-| **Per-Device Toggles** | **Calls** and **Contacts** (both enabled by default in **Settings › Devices** on the PC). |
+| **Per-Device Toggles** | **Calls** and **Contacts** (both enabled by default in **Settings › Calls** on the PC). |
 | **Network** | Local network, USB cable, or **Connect over mobile data**. |
 
 ## Step-by-Step Use
@@ -20,7 +20,7 @@ The **Calls** page on your PC lets you see incoming phone calls with caller ID, 
 ### Handling Incoming Calls on Your PC
 
 1. When your phone rings, NectarLink displays an incoming call banner on your PC (and expands `Nectar Island` if enabled) showing the caller's name, phone number, and contact photo.
-2. If **Pause media during calls** is enabled in **Settings › Camera & Audio**, any music or video playing on your PC pauses automatically while the phone is ringing or in a call, and resumes when the call ends.
+2. If **Pause media during calls** is enabled in **Settings › Calls**, any music or video playing on your PC pauses automatically while the phone is ringing or in a call, and resumes when the call ends.
 3. From the incoming call banner on your PC, you can:
    - Click **Answer** to pick up the call on your phone.
    - Click **Decline** to send the caller to voicemail.
@@ -53,7 +53,7 @@ With `Elevated` on Android 13 or newer, the call in progress can move to your PC
 
 Use headphones if you can: on speakers, your PC's microphone also picks up the other person.
 
-On Windows, calls use Windows' default communications microphone, and on a Mac the system's default microphone. To pick another one, go to **Settings › Camera & Audio › Microphone for calls**; a change applies to a call that's already on the PC too.
+On Windows, calls use Windows' default communications microphone, and on a Mac the system's default microphone. To pick another one, go to **Settings › Calls › Microphone for calls**; a change applies to a call that's already on the PC too.
 
 If Windows' default communications microphone is off or missing, NectarLink uses the default microphone instead. If NectarLink says Windows keeps it off the microphone, turn on **Settings › Privacy & security › Microphone › Let desktop apps access your microphone** in Windows.
 
@@ -63,7 +63,7 @@ On Linux, call audio goes to the PC over Bluetooth instead, as for a headset.
 
 ### Testing the sound without a call
 
-If the other person says they can't hear you well (or at all), try **Settings › Camera & Audio › Calls through this PC › Test call audio** on Windows or macOS. It opens a fake call, marked as a test, and works with no call going on.
+If the other person says they can't hear you well (or at all), try **Settings › Calls › Calls through this PC › Test call audio** on Windows or macOS. It opens a fake call, marked as a test, and works with no call going on.
 
 - **With your phone connected** (and an up-to-date NectarLink on it), your voice goes to your phone, plays on its speaker and comes back to this PC's speakers or headphones, the way a call's sound travels. You hear what the phone received.
 - **Without it** (the phone is off, away, or has an older NectarLink), the test records 5 seconds from this PC's microphone and plays them back, and says that it ran on this PC alone.
@@ -72,10 +72,10 @@ It shows the microphone it records from (its name, and on a Mac its own sample r
 
 ## What the Options Do
 
-- **Calls toggle** (`Settings › Devices` on PC, **On** by default): Enables caller ID, call log sync, incoming call alerts, and call control for that phone.
-- **Contacts toggle** (`Settings › Devices` on PC, **On** by default): Syncs your phone's contacts so caller ID and the dialer show names and photos.
-- **Also use the Mac's Contacts** (`Settings › Camera & Audio` on a Mac, **Off** by default): Adds the people only the Mac's Contacts app knows (macOS asks once): a caller the phone has no name for gets their name and picture, in the call notification, on Home and in `Nectar Island`, and the dialer and the new-message box list them with the phone's. A person both have is one contact, with the phone's name. Numbers match however they're written, so `+33 6 12 34 56 78` and `06 12 34 56 78` are one number. These contacts never leave the Mac, and turning this off removes their pictures from NectarLink's cache.
-- **Pause media during calls** (`Settings › Camera & Audio` on PC, **On** by default): Automatically pauses active Windows media playback when a call rings or connects on your phone, and resumes playback when the call finishes unless you manually changed playback in the meantime.
+- **Calls toggle** (`Settings › Calls` on PC, **On** by default): Enables caller ID, call log sync, incoming call alerts, and call control for that phone.
+- **Contacts toggle** (`Settings › Calls` on PC, **On** by default): Syncs your phone's contacts so caller ID and the dialer show names and photos.
+- **Also use the Mac's Contacts** (`Settings › Calls` on a Mac, **Off** by default): Adds the people only the Mac's Contacts app knows (macOS asks once): a caller the phone has no name for gets their name and picture, in the call notification, on Home and in `Nectar Island`, and the dialer and the new-message box list them with the phone's. A person both have is one contact, with the phone's name. Numbers match however they're written, so `+33 6 12 34 56 78` and `06 12 34 56 78` are one number. These contacts never leave the Mac, and turning this off removes their pictures from NectarLink's cache.
+- **Pause media during calls** (`Settings › Calls` on PC, **On** by default): Automatically pauses active Windows media playback when a call rings or connects on your phone, and resumes playback when the call finishes unless you manually changed playback in the meantime.
 - **Island triggers › Calls** (`Settings › General` on PC, **On** by default when `Nectar Island` is enabled): Shows incoming and active phone calls inside the top-of-screen `Nectar Island` pill.
 
 ## Data and Privacy

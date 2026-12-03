@@ -12,7 +12,7 @@ NectarLink mirrors your phone's notifications to your PC in real time. You can r
 | :--- | :--- |
 | **Android Permission** | **Notification access** (`Settings › Permissions › Notifications › Show notifications on your PC`). On Android 13+, if the switch is grayed out, open **App info › Allow restricted settings** first. |
 | **Android Power Level** | `Standard` for all regular notifications, inline replies, actions, and Live Updates. `Elevated` is required on Android 15 and newer if you want to receive notifications that Android's Enhanced Confirmation Mode marks as sensitive (such as SMS one-time verification codes). |
-| **Per-Device Toggle** | **Notifications** (enabled by default in **Settings › Devices** on the PC). |
+| **Per-Device Toggle** | **Notifications** (enabled by default in **Settings › Notifications** on the PC). |
 | **Network** | Local network, USB cable, or **Connect over mobile data**. |
 
 ## Step-by-Step Use
@@ -48,7 +48,7 @@ When an incoming notification or SMS contains a 4-to-8-digit one-time verificati
 </p>
 
 1. NectarLink extracts the verification code locally on your device and adds a prominent **Copy code (`123456`)** button to both the Windows notification popup and the notification card on Home.
-2. If you turn on **Copy one-time codes** in **Settings › General**, NectarLink copies the verification code to your PC clipboard automatically as soon as it arrives and shows a brief confirmation banner so you can press `Ctrl+V` straight into your browser.
+2. If you turn on **Copy one-time codes** in **Settings › Clipboard**, NectarLink copies the verification code to your PC clipboard automatically as soon as it arrives and shows a brief confirmation banner so you can press `Ctrl+V` straight into your browser.
 3. One-time verification codes are never written to your clipboard history or `Timeline`, and copying an OTP on your PC never loops it back to the phone.
 
 ### Viewing Dismissed Notification History
@@ -57,20 +57,20 @@ If you accidentally swipe away an alert on your phone or want to check a notific
 
 1. In the **Notifications** card on PC Home, switch the filter from **Active** to **History**.
 2. NectarLink displays dismissed notifications from the last day by default (up to 300 items; longer if you choose, see below), complete with search filtering by app name or text.
-3. You can clear the history at any time, turn it off, or choose how long it stays (1 day to 30 days) in **Settings › Storage & Privacy**.
+3. You can clear the history at any time, turn it off, or choose how long it stays (1 day to 30 days) in **Settings › Storage and privacy**.
 
 ### Forwarding PC Notifications to Your Phone (Optional)
 
 To get alerts from your PC on your phone, open **Settings › Notifications** on the PC and turn on **Forward PC notifications**. It's **off by default**. What it sends depends on the PC:
 
 - **Linux**: other apps' desktop notifications, such as calendar reminders or chat messages, read from the session's notification service. NectarLink's own notifications and passing ones (like volume changes) are left out.
-- **Windows and macOS**: only your automations' alerts. When a rule in **Settings › Shortcuts & Rules** runs, the phone shows what ran and why for about 10 seconds. Other apps' notifications aren't read on these systems yet.
+- **Windows and macOS**: only your automations' alerts. When a rule in **Settings › Shortcuts and rules** runs, the phone shows what ran and why for about 10 seconds. Other apps' notifications aren't read on these systems yet.
 
 They arrive on connected phones in the **PC notifications** channel.
 
 ## What the Options Do
 
-All notification settings live in **Settings › Notifications** (and **Settings › General** / **Settings › Storage & Privacy**) on the PC:
+All notification settings live in **Settings › Notifications** (and **Settings › Clipboard** / **Settings › Storage and privacy**) on the PC:
 
 - **Follow phone Do not disturb** (`Settings › Notifications`, default: **Off**): When turned on, your PC silences popup toasts whenever your phone is in Do Not Disturb mode. Notifications still arrive quietly in the NectarLink feed so you can read them when you want.
 - **Keep pop-ups paused after a restart** (`Settings › Notifications`, default: **Off**): **Pause pop-ups** on Home normally lasts until NectarLink quits. With this on, it stays paused through restarts until you press **Resume pop-ups**.
@@ -81,9 +81,9 @@ All notification settings live in **Settings › Notifications** (and **Settings
   - **Show** (default): Shows a Windows popup toast and lists the alert in the NectarLink feed.
   - **No pop-ups**: Suppresses Windows popup toasts for that app while keeping its notifications visible inside the NectarLink feed.
   - **Hide**: Completely blocks notifications from that app on your PC. The phone keeps them to itself: they aren't sent to this PC at all, nor are that app's chats.
-- **Copy one-time codes** (`Settings › General`, default: **Off**): Automatically copies detected verification codes from incoming notifications and SMS messages to the PC clipboard.
-- **Notification history** (`Settings › Storage & Privacy`, default: **On**): Keeps dismissed phone notifications on the PC. Includes a one-click **Clear** button.
-- **Keep notification history for** (`Settings › Storage & Privacy`, default: **1 day**): 1 day, 3 days, 1 week or 30 days. Up to 300 alerts a day are kept, at most 3,000.
+- **Copy one-time codes** (`Settings › Clipboard`, default: **Off**): Automatically copies detected verification codes from incoming notifications and SMS messages to the PC clipboard.
+- **Notification history** (`Settings › Storage and privacy`, default: **On**): Keeps dismissed phone notifications on the PC. Includes a one-click **Clear** button.
+- **Keep notification history for** (`Settings › Storage and privacy`, default: **1 day**): 1 day, 3 days, 1 week or 30 days. Up to 300 alerts a day are kept, at most 3,000.
 
 ## Data and Privacy
 

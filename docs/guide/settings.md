@@ -6,20 +6,283 @@ This page explains every setting in the PC app (Windows and Linux) and the Andro
   <img src="images/settings-appearance.png" alt="Categorized two-pane Settings screen in NectarLink for Windows" width="760">
 </p>
 
-## Windows 11 App Settings
+## PC App Settings
 
-On Windows, **Settings** uses a two-pane layout with 14 categories in the left navigation rail (or a scrollable top pill bar when the window is narrower than 680 pixels). Preferences are stored atomically in `%LOCALAPPDATA%\Nectarlink\desktop-settings.json`, while per-device permissions live in your local SQLite database (`nectarlink.db`).
+Settings lists 22 sections in three groups: **Your devices**, **Features** and **App**. By default a sidebar shows one section at a time. **Appearance › Settings layout** switches to **One page**, which lists every section with a header that folds it open where it is; several can be open at once, and **Fold all** closes them. Windows narrower than 680 pixels always show one page. Search, at the top, finds a setting in any section, folded or not, shows it as *Section › Setting*, and opens that section on it.
+
+After the update that brought One page, Settings asks once whether to try it. **Try** switches; **Not now**, Escape or a click outside keeps the sidebar, and it doesn't ask again. A new install doesn't ask.
+
+A feature's section starts with a card for each paired device it works with, holding that device's switches for the feature on this PC, then the options for the whole app. A switch the device hasn't allowed yet is greyed with the reason under it (*Needs Contacts on Pixel 9*, *Waiting for Pixel 9 to allow this*) and **Ask on phone** beside it, which opens the right screen on the phone; it then says *Sent. Finish on Pixel 9.* A phone on 0.1.6 or older gets *Open NectarLink on Pixel 9 to allow it* instead of the button. A section's header shows **Needs permission** when something switched on can't work on a device yet, and **Limited** when it works with a limit, such as the clipboard at Assist. All of it comes from the same capability matrix the app uses everywhere ([Capabilities](../architecture/capabilities.md)).
+
+Preferences are stored atomically in `%LOCALAPPDATA%\Nectarlink\desktop-settings.json`, and the per-device switches in the local SQLite database (`nectarlink.db`). Links to the old sections (Camera & Audio, Files & Sync, Community, Report a problem) open where those settings are now.
+
+<p align="center">
+  <img src="images/settings-appearance.png" alt="Settings in NectarLink for Windows" width="760">
+</p>
 
 ---
 
-### 1. Appearance
+## Your devices
 
-Controls the visual theme, light/dark mode, accent palette, OLED black surfaces, and Windows 11 Mica backdrop.
+### 1. Devices
 
-| Setting | Options / Default | What It Does |
+Every paired device in its own card, with its connection, **Unpair**, and for a phone **Join this phone's hotspot** (the saved Wi-Fi network this PC joins when Instant Hotspot turns it on). Below them: **Pair a new device** and **This PC's name**, how this PC shows on your phones and other PCs (empty uses the computer's name). With nothing paired, the card offers **Pair a device** and **Install on a phone**.
+
+---
+
+### 2. Permissions
+
+What each device allows, read-only, since it's granted on the device: its power level (Basic, Assist or Elevated) with **Change on phone**, the Android permissions it hasn't allowed, then **Not allowed for this PC**, its own switches for this PC that are off (*Browse this phone's storage in File Explorer*, *Use this phone as a microphone*, *Unlock this PC with your fingerprint*, *Share my clipboard with it*, *Accept its clipboard*, *Open its links here*), each with **Ask on phone**. Everything allowed folds into one row. The header counts what's left to allow. A last card lists what this PC needs itself: the virtual camera add-on, and NectarLink in Program Files for unlocking with the phone. This PC's own switches for each device are in the features, never here.
+
+---
+
+### 3. Install on a phone
+
+Installs the phone app over a USB cable. It looks for phones only while the section is open.
+
+---
+
+## Features
+
+### 4. Calls
+
+Uses Phone and Contacts on your phones.
+
+Per paired device:
+
+| Switch | Default | What It Controls |
+| :--- | :--- | :--- |
+| **Calls** (`calls`) | **On** | Incoming call banners, caller ID, recent call history, dialing from the PC, and in-call controls. |
+| **Talk through this PC** (`call_audio`) | **On** | Moving a call's sound to this PC: its speakers and microphone. |
+| **Contacts** (`contacts`) | **On** | Syncing phone contacts and avatars for Calls and Messages. |
+
+| Setting | Default | What It Does |
+| :--- | :--- | :--- |
+| **Pause media during calls** | **On** (default) | Automatically pauses media playing on this PC when your phone rings or is in an active call, and resumes when the call ends. |
+| **Microphone for calls** *(Windows and macOS)* | System default | Which microphone this PC uses when you talk through it on a call. |
+| **Test call audio** | **Test** button | Speak into this PC's microphone and hear it come back through the phone, with the levels a call would use. Works without a call. |
+| **Also use the Mac's Contacts** *(macOS)* | **Off** | Adds the people only this Mac knows, for names and pictures on calls and messages. macOS asks once. |
+
+---
+
+### 5. Messages
+
+Uses SMS and Contacts on your phones. **Copy one-time codes** is in Clipboard.
+
+Per paired device:
+
+| Switch | Default | What It Controls |
+| :--- | :--- | :--- |
+| **Messages** (`messages`) | **On** | Syncing SMS/MMS conversations and Unified Conversations, and sending text or MMS replies from the PC. |
+
+| Setting | Default | What It Does |
+| :--- | :--- | :--- |
+| **Mark texts read on the phone** | **Off** | When you read an SMS conversation on your PC it is marked read on the phone too, so the phone's unread count and notification match. NectarLink presses the messaging app's own **Mark as read** button on the conversation's notification (needs notification access), and dismisses the notification if the app has no such button. With `Elevated` it also marks the texts read in the phone's messages directly. Nothing happens when the conversation has no notification on the phone and `Elevated` is off. |
+| **Show chat apps in Messages** | **On** | Includes conversations from messaging apps like Telegram and WhatsApp alongside SMS. Their notifications still show when it's off. |
+
+---
+
+### 6. Notifications
+
+Both ways, with quiet times and the phone's battery. Uses Notification access on your phones. Notification history is in Storage and privacy.
+
+Per paired device:
+
+| Switch | Default | What It Controls |
+| :--- | :--- | :--- |
+| **Notifications** (`notifications`) | **On** | Receiving phone notifications on the PC, inline replies, action buttons, and optional PC-to-phone notification forwarding. |
+
+| Setting | Default | What It Does |
+| :--- | :--- | :--- |
+| **Quiet while this PC is locked** | **On** | No pop-ups while the PC is locked; notifications still collect on Home. |
+| **Don't receive while this PC is locked** | **Off** | The phone sends nothing until you unlock, then Home shows what's still on the phone. |
+| **Keep pop-ups paused after a restart** | **Off** | **Pause pop-ups** on Home stays on until you resume them, even after a restart. |
+| **Follow phone Do not disturb** | **Off** (default) | Mutes Windows notification popups on this PC whenever your phone is in Do Not Disturb mode (notifications still wait quietly in the NectarLink feed). |
+| **Quiet hours** | **Set a schedule** button | Opens Windows 11 **System › Notifications** settings to configure automatic Focus / Do Not Disturb schedules. |
+| **Per-app notification rules** | `Show` (default), `No pop-ups`, `Hide` | For every phone app that has posted a notification: **Show** displays both Windows popups and feed cards; **No pop-ups** keeps alerts in the NectarLink feed without desktop popups; **Hide** blocks that app's notifications completely. |
+| **Forward PC notifications** | **Off** (default) | Sends the PC's alerts to connected phones. On Linux, other apps' desktop notifications; on Windows and macOS, only your automations' alerts. See [Forwarding PC Notifications](notifications.md#forwarding-pc-notifications-to-your-phone-optional). |
+| **Battery alerts** | **On** | Shows a desktop notification when a connected phone's battery drops low or reaches a full charge. The other way round, the phone says when a connected laptop's battery drops to 15% unplugged, once until it's charged again; turn that off in Android's notification settings for NectarLink (**PC battery**). |
+| **Low battery at** and **Full charge target** *(with Battery alerts on)* | 20%, and 100% | When the low battery alert comes, and whether the full one comes at 100% or at 80% for a phone with battery protection. |
+
+---
+
+### 7. Photos
+
+Uses Photos and videos on your phones. **Sync on Wi-Fi only**, which photo backup follows, is in Files.
+
+Per paired device:
+
+| Switch | Default | What It Controls |
+| :--- | :--- | :--- |
+| **Photos** (`photos`) | **On** | Browsing the phone's camera roll, screenshots, and albums in the **Photos** page and receiving new photo alerts. |
+
+| Setting | Default | What It Does |
+| :--- | :--- | :--- |
+| **Photo backup** *(per phone)* | **Off** | Copies new photos from every album into a folder on this PC, by year and month, never deleting anything. With **Include videos**, **Back up now** and a folder of your choice. |
+
+---
+
+### 8. Files
+
+Both ways, plus folder sync and sending. Uses Storage on your phones.
+
+Per paired device:
+
+| Switch | Default | What It Controls |
+| :--- | :--- | :--- |
+| **Files** (`files`) | **On** | Sending and receiving files, folders, and `Handoff` links/documents. |
+| **Show the phone in File Explorer** (`storage`) | **Off** (and the phone's own **Browse this phone's storage in File Explorer** for this PC) | Mounting the phone's storage under `%USERPROFILE%\Nectarlink\<Phone name>` via Windows Cloud Files (includes an **Open** button when enabled), and allowing the phone to browse shared PC folders when **Your PC in your pocket** is also turned on. |
+| **Voice recordings** (`recordings`) | **On** | Receiving voice notes recorded on the phone. |
+| **Open links from this phone** (`links`) | **On** | Opening the web links and map locations this phone sends in your browser. Turned off, the phone hears that links are off for it here. |
+| **Remote PC file access** (`remote_files`) | **Off** | Allowing storage browsing when the phone and PC are connected over mobile data / relay (**Connect over mobile data**) rather than your local Wi-Fi network. |
+
+| Setting | Default | What It Does |
+| :--- | :--- | :--- |
+| **File Explorer Send to** | **On** (default) | Adds your paired phones to the right-click **Send to** menu in Windows File Explorer. |
+| **Save received files in** | `Downloads\Nectarlink` (default); **Choose folder** / **Reset to default** | The folder files from your devices are saved in. If the folder you chose isn't there or can't take files, they go to `Downloads\Nectarlink` and NectarLink tells you once. Mirror screenshots and recordings stay in `Downloads\Nectarlink`. |
+| **Open files shared from the phone** | **Off** (default) | When you share a single photo or document from the phone, opens it in its default Windows app as soon as it arrives. When off, the file is saved in the folder for received files without opening anything. |
+| **Copy received files** | **On** | Automatically places small incoming files received from your phone onto the Windows clipboard (`CF_HDROP`) so you can press `Ctrl+V` to paste them anywhere. |
+| **LocalSend on local network** | **Off** (default) | Enables the built-in LocalSend v2.1 client and server (UDP/TCP port `53317`) to send and receive files with nearby LocalSend devices on your Wi-Fi network without pairing. |
+| **Voice recordings** | Format: `M4A` (default), `MP3`, `WAV`, `FLAC`; Folder: **Choose folder** / **Reset** | Sets where incoming voice notes from your phone are saved (`Documents\Nectarlink Recordings` or `Downloads\Nectarlink` by default) and automatically converts them to MP3, WAV, or FLAC if selected. |
+| **Synced folders** | **Sync now**, **Add folder**, per-rule toggle, **Edit** & **Remove** | Configures automatic folder sync rules: **Phone to PC**, **PC to phone** or **Both ways** (keeping conflict copies), with BLAKE3 integrity verification. See [Automatic Folder Sync](files-and-transfers.md#automatic-folder-sync). |
+| **Sync on Wi-Fi only** | **Off** | Folder sync and photo backup wait while the phone is away, so they don't use its mobile data. |
+| **Your PC in your pocket** | **Off** (default) | Shares your PC's `Downloads`, `Documents`, `Desktop`, `Pictures`, and `NectarLink Shared` folders with paired phones that have **File Explorer integration** enabled. |
+
+---
+
+### 9. Clipboard
+
+Copy on one device, paste on another. Clipboard history is in Storage and privacy, and **Copy received files** in Files.
+
+Per paired device:
+
+| Switch | Default | What It Controls |
+| :--- | :--- | :--- |
+| **Clipboard** (`clipboard`) | **On** | Sharing copied text, HTML, images, and files between this PC and the selected phone. |
+
+| Setting | Default | What It Does |
+| :--- | :--- | :--- |
+| **Sync clipboard** | **On** | Automatically sends text and images copied on this PC (`Ctrl+C`) to connected phones and paired PCs. |
+| **Clipboard follows control** | **On** | Sends the PC clipboard to the phone when you start controlling it: the mouse moves into its mirror window, or a remote control session starts. |
+| **Suggest clipboard actions** | **On** | Offers one-click context chips (**Open**, **Open in Maps**, **Call**, **Track**, **Email**) when a web link, street address, phone number, parcel tracking number, or email address arrives from your phone's clipboard. |
+| **Copy one-time codes** | **Off** | Automatically copies 4-to-8-digit verification codes detected in incoming phone notifications and SMS messages onto your PC clipboard. |
+| **Sync copied passwords** *(Windows and Linux)* | **Off** | Also sends what password managers mark private. It leaves the phone's clipboard after a minute where Android allows it and is never kept in history. |
+
+---
+
+### 10. Screen
+
+Mirroring and app windows on this PC, and this PC's screen on your phones.
+
+Per paired device:
+
+| Switch | Default | What It Controls |
+| :--- | :--- | :--- |
+| **Screen mirroring** (`mirroring`) | **On** | Mirroring the phone's screen and opening phone apps in windows (`app window`) on this PC. |
+| **Keep phone screen off** | **Off** | Mirroring and app windows start with this phone's screen off. Needs Elevated. |
+| **Share PC screen to phone** (`pc_mirror`) | **Off** | Allowing this phone to view this PC's screen (reverse mirroring) without showing a one-time consent dialog on every session. |
+
+| Setting | Default | What It Does |
+| :--- | :--- | :--- |
+| **Mirror quality** | **Balanced** | **Sharper** is the phone's full resolution, **Smoother** holds up on weak Wi-Fi, **Adaptive** lowers the picture while this PC can't keep up. |
+| **Frame rate** | **60** | 30, 60, 90 or 120 frames a second, where the phone's screen refreshes that fast. |
+| **Enter sends messages**, **Right-click is a long press** | **Off** | How the keyboard and mouse act in mirroring and app windows. |
+| **Toolbar in mirroring and app windows**, **Toolbar layout**, **Toolbar beside the picture** | On, **Top bar**, Off | Whether the window's toolbar shows, as a row, a side bar or compact, and whether it gets its own strip beside the picture. |
+| **Mute this PC while a phone watches** | **On** | With **Play on phone**, the phone still gets the sound. |
+
+---
+
+### 11. Camera
+
+The phone as a webcam, photos and scans. Uses Camera on your phones. The **Take photo** and **Scan document** shortcuts are in Shortcuts and rules. On Windows, until the virtual camera add-on is set up, a note at the top offers **Set up**.
+
+Per paired device:
+
+| Switch | Default | What It Controls |
+| :--- | :--- | :--- |
+| **Webcam** (`webcam`) | **On** | Using this phone's camera as a webcam and triggering Continuity Camera photo/document captures. |
+
+| Setting | Default | What It Does |
+| :--- | :--- | :--- |
+| **Virtual camera add-on** | **Set up** / **Remove** | Registers or unregisters `nectarlink_vcam.dll` with Windows 11 Media Foundation (requires a one-time Administrator prompt) so **NectarLink Webcam** appears in Zoom, Teams, Meet, and OBS. |
+| **Phone** *(shown when more than one phone is paired)* | First paired phone | Picks which paired phone provides the webcam video feed. |
+| **Camera** | `Back` (default), `Front` | Selects the phone's rear or front camera lens. |
+| **Mirror image** | **Off** (default) | Flips the webcam video horizontally. |
+| **Resolution** | `720p` (default), `1080p`, `4K` | Sets the vertical resolution (`720`, `1080`, or `2160`) of the webcam video stream at 30 fps. |
+| **Torch on with the back camera** | **Off** | Turns the phone's torch on when the webcam starts with the back camera. |
+| **Start webcam / Stop webcam & Preview** | Live 16:9 preview | Starts or stops the webcam stream and displays a live preview directly inside Settings. |
+
+---
+
+### 12. Sound and media
+
+Media controls, phone sound and the microphone. Uses Microphone on your phones.
+
+Per paired device:
+
+| Switch | Default | What It Controls |
+| :--- | :--- | :--- |
+| **Media controls** (`media`) | **On** | Showing now-playing media and transport controls in both directions, and streaming PC audio via **Phone as speaker**. |
+| **Phone as microphone** (`mic`) | **On** | Using this phone's microphone on this PC. Starting it from the PC still needs a tap on the phone. |
+
+| Setting | Default | What It Does |
+| :--- | :--- | :--- |
+| **Now playing time** | **Remaining** | What the time on the right of Now playing on Home shows. |
+| **Stream PC audio to phone** | **Off** (default) | Streams real-time Windows system audio (uncompressed 16-bit stereo) to your connected phone so you can listen through your phone's speakers or headphones. |
+| **Phone sound buffer** | **Medium** | A bigger buffer smooths phone sound on a busy Wi-Fi, with a little more delay. |
+| **Phone as microphone** and **Microphone volume** | Off, 100% | Starts the phone's microphone into an output; with a virtual audio cable, apps pick its other end as a microphone. |
+| **Ring sound** | Default sound, or a file you pick | What plays when your phone rings this PC to find it. **Choose file** picks a WAV, MP3, OGG or FLAC file (WAV, MP3, FLAC, AIFF or M4A on a Mac). **Play** tries it for five seconds, and **Use default** goes back to the system alarm sound. If the file is moved or won't play, the default sound rings instead. |
+
+---
+
+### 13. Control
+
+Both ways: mouse, keyboard and Deck.
+
+Per paired device:
+
+| Switch | Default | What It Controls |
+| :--- | :--- | :--- |
+| **Remote mouse, keyboard & Deck** (`remote_input`) | **Off** | Allowing this phone to move the PC cursor, type keystrokes, use presentation controls, and press standard `Deck` tiles. |
+| **Run Deck shell commands** (`commands`) | **Off** | Allowing this phone to trigger `Deck` tiles that execute custom shell commands on this PC. Only enable for a phone you trust. |
+| **Phone controls** (`toggles`) | **On** | Viewing and changing the phone's volume, ringer mode, Do Not Disturb, flashlight, brightness, Wi-Fi, and Bluetooth from PC Home. |
+| **Beside this PC** *(Windows)* | **Off** | Move the mouse past the left or right edge of the screen to use it on that device, and type there. Ctrl+Alt+Esc comes back. |
+
+| Setting | Default | What It Does |
+| :--- | :--- | :--- |
+| **OBS Studio** | Port `4455`, no password | Where Deck tiles with `obs:` commands (`obs:record`, `obs:stream`, `obs:scene:<name>`) reach OBS's WebSocket server on this PC. Enter the password from OBS's **Tools › WebSocket Server Settings** and click **Save**; it is stored encrypted with Windows DPAPI. **Test connection** checks the port and password. |
+
+---
+
+### 14. Lock, unlock and wake
+
+From your phone, with your fingerprint.
+
+Per paired device:
+
+| Switch | Default | What It Controls |
+| :--- | :--- | :--- |
+| **Lock, sleep & wake PC** (`pc_actions`) | **On** | Allowing this phone to lock or sleep this PC and receive its MAC addresses for Wake-on-LAN. |
+| **Unlock this PC with the phone** *(Windows and Linux)* | **Off** | Unlocks the lock screen with your fingerprint on the phone, once the phone allows it for this PC too. On Windows it asks for the Windows password once and needs NectarLink in Program Files. |
+
+| Setting | Default | What It Does |
+| :--- | :--- | :--- |
+| **Wake from your phone** | Read-only status indicator (`Ready`, `Off in Windows`, `Check settings`, `No adapter`) | Inspects your active Windows network adapter and tells you whether Wake on LAN is enabled in Device Manager so your phone can wake this PC from sleep. |
+
+---
+
+## App
+
+### 15. Appearance
+
+Theme, mode, size and layout.
+
+| Setting | Default | What It Does |
 | :--- | :--- | :--- |
 | **Theme** | `Hive`, `Bloom` (default), `Glass`, `Graphite`, `Fluent` | Selects the visual style. **Hive** is honey on charcoal (dark) or warm wax (light), with a living honeycomb behind the whole window that grows from the logo, breathes, and sends soft pulses of light; its colors are fixed, so the color options below are hidden. **Bloom** uses soft, tinted Material You surfaces. **Glass** renders translucent cards over the Windows backdrop, each with a lit glass rim: a specular edge from the top left, a softer reflection at the bottom right, and a faint inner glow. **Graphite** uses high-contrast monochrome ink-on-paper surfaces. **Fluent** looks like Windows 11's own apps: Mica behind everything, Segoe UI Variable, Windows' controls and your Windows accent color, so the color options below are hidden and Mica is always on (on Windows 10 and Linux it uses solid colors). |
 | **Mode** | `System` (default), `Light`, `Dark` | Follows Windows 11's system light/dark mode or locks NectarLink to Light or Dark. |
+| **App size** | **100%** | Makes text and everything else bigger, from the next start. |
+| **Settings layout** | **Sidebar** | **Sidebar** shows one section at a time. **One page** lists every section, and each opens where it is. A narrow window always shows one page. |
 | **Color** *(shown in Bloom and Glass)* | **Wallpaper** (default), **Honey**, **Lavender**, **Ocean**, **Sage**, **Black**, **Media artwork**, or **Phone color pills** | Picks the accent seed color. **Wallpaper** extracts colors from your desktop wallpaper. **Media artwork** dynamically adapts the app's palette to the album art of whatever song is currently playing. **Phone color pills** sync live with each paired phone's Material You wallpaper palette. |
 | **Pure black (AMOLED)** | **Off** (default) | Shown inline as an **AMOLED** pill when the **Black** color swatch is selected in Bloom/Glass, or as a dedicated row in **Graphite Dark**. Replaces dark gray backgrounds with pure `#000000` black for OLED monitors. |
 | **Animated comb** *(Hive)* | **On** (default) | Lets Hive's honeycomb breathe and pulse. It also holds still while animations are off in Windows, while energy saver is on, and while the window isn't in front. Shown in place of **Mica backdrop**, which Hive doesn't use. |
@@ -27,12 +290,13 @@ Controls the visual theme, light/dark mode, accent palette, OLED black surfaces,
 
 ---
 
-### 2. General
+### 16. General
 
-Controls startup behavior, the system tray, `Nectar Island`, battery notifications, and clipboard automation.
+Language, startup, the tray and Nectar Island.
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
+| **Language** | **System** | NectarLink follows the system language unless you pick one. |
 | **Start with Windows** | **On** for installed copies | Launches NectarLink quietly in the Windows system tray when you sign in to your PC. |
 | **Stay in system tray** | **On** | Keeps NectarLink running in the system tray (unloading the UI window to ~5 to 10 MB working set) when you close the main window, so your phone stays connected. When turned off, closing the window quits the app completely. On macOS the Dock icon goes too, and the menu bar icon stays. |
 | **Tray icon** | **Color**, and **One color** on macOS | The tray icon as the colored tile, or in one color: white or black to match the taskbar on Windows or the menu bar on macOS, or the panel's colors where the desktop recolors tray icons, as KDE Plasma does. |
@@ -45,111 +309,12 @@ Controls startup behavior, the system tray, `Nectar Island`, battery notificatio
 | **Play one at a time** | **Off** | Pressing Play in NectarLink (Now playing on Home, the tray flyout, Nectar Island) pauses everything else playing on this PC and your phones. Players you start in their own apps aren't affected. |
 | **Nectar Island** | **Off** | Shows a compact pill at the top center of your primary monitor during active phone events. Automatically hides during full-screen games/videos or Windows Do Not Disturb. |
 | **Island triggers** *(shown when Nectar Island is On)* | **Calls**: On, **Transfers**: On, **Media**: On, **Alerts**: Off | Toggles which phone events expand `Nectar Island`: incoming/active **Calls**, active file **Transfers**, now-playing **Media**, and phone notification **Alerts** (including OTPs, timers, and recordings). |
-| **Battery alerts** | **On** | Shows a desktop notification when a connected phone's battery drops low or reaches a full charge. The other way round, the phone says when a connected laptop's battery drops to 15% unplugged, once until it's charged again; turn that off in Android's notification settings for NectarLink (**PC battery**). |
-| **Sync clipboard** | **On** | Automatically sends text and images copied on this PC (`Ctrl+C`) to connected phones and paired PCs. |
-| **Clipboard follows control** | **On** | Sends the PC clipboard to the phone when you start controlling it: the mouse moves into its mirror window, or a remote control session starts. |
-| **Mark texts read on the phone** | **Off** | When you read an SMS conversation on your PC it is marked read on the phone too, so the phone's unread count and notification match. NectarLink presses the messaging app's own **Mark as read** button on the conversation's notification (needs notification access), and dismisses the notification if the app has no such button. With `Elevated` it also marks the texts read in the phone's messages directly. Nothing happens when the conversation has no notification on the phone and `Elevated` is off. |
-| **Copy one-time codes** | **Off** | Automatically copies 4-to-8-digit verification codes detected in incoming phone notifications and SMS messages onto your PC clipboard. |
-| **Copy received files** | **On** | Automatically places small incoming files received from your phone onto the Windows clipboard (`CF_HDROP`) so you can press `Ctrl+V` to paste them anywhere. |
-| **Suggest clipboard actions** | **On** | Offers one-click context chips (**Open**, **Open in Maps**, **Call**, **Track**, **Email**) when a web link, street address, phone number, parcel tracking number, or email address arrives from your phone's clipboard. |
 
 ---
 
-### 3. Devices
+### 17. Shortcuts and rules
 
-Lists your paired phones (with a device selector pill bar at the top when more than one phone is paired), a **Pair a new device** button, an **Unpair** button, and 20 per-device feature permission toggles grouped into three sections.
-
-<p align="center">
-  <img src="images/settings-devices.png" alt="Per-device feature permission toggles in Settings › Devices on Windows" width="760">
-</p>
-
-#### Group A: Calls, messages & notifications
-
-| Per-Device Toggle | Default | What It Controls for the Selected Phone |
-| :--- | :--- | :--- |
-| **Notifications** (`notifications`) | **On** | Receiving phone notifications on the PC, inline replies, action buttons, and optional PC-to-phone notification forwarding. |
-| **Messages** (`messages`) | **On** | Syncing SMS/MMS conversations and Unified Conversations, and sending text or MMS replies from the PC. |
-| **Calls** (`calls`) | **On** | Incoming call banners, caller ID, recent call history, dialing from the PC, and in-call controls. |
-| **Contacts** (`contacts`) | **On** | Syncing phone contacts and avatars for Calls and Messages. |
-
-#### Group B: Files, photos & clipboard
-
-| Per-Device Toggle | Default | What It Controls for the Selected Phone |
-| :--- | :--- | :--- |
-| **Clipboard** (`clipboard`) | **On** | Sharing copied text, HTML, images, and files between this PC and the selected phone. |
-| **Open links from this phone** (`links`) | **On** | Opening the web links and map locations this phone sends in your browser. Turned off, the phone hears that links are off for it here. |
-| **Files** (`files`) | **On** | Sending and receiving files, folders, and `Handoff` links/documents. |
-| **Photos** (`photos`) | **On** | Browsing the phone's camera roll, screenshots, and albums in the **Photos** page and receiving new photo alerts. |
-| **Voice recordings** (`recordings`) | **On** | Receiving voice notes recorded on the phone. |
-| **File Explorer integration** (`storage`) | **Off** | Mounting the phone's storage under `%USERPROFILE%\Nectarlink\<Phone name>` via Windows Cloud Files (includes an **Open** button when enabled), and allowing the phone to browse shared PC folders when **Your PC in your pocket** is also turned on. |
-| **Remote PC file access** (`remote_files`) | **Off** | Allowing storage browsing when the phone and PC are connected over mobile data / relay (**Connect over mobile data**) rather than your local Wi-Fi network. |
-
-#### Group C: Screen, camera & control
-
-| Per-Device Toggle | Default | What It Controls for the Selected Phone |
-| :--- | :--- | :--- |
-| **Media controls** (`media`) | **On** | Showing now-playing media and transport controls in both directions, and streaming PC audio via **Phone as speaker**. |
-| **Phone controls** (`toggles`) | **On** | Viewing and changing the phone's volume, ringer mode, Do Not Disturb, flashlight, brightness, Wi-Fi, and Bluetooth from PC Home. |
-| **Screen mirroring** (`mirroring`) | **On** | Mirroring the phone's screen and opening phone apps in windows (`app window`) on this PC. |
-| **Share PC screen to phone** (`pc_mirror`) | **Off** | Allowing this phone to view this PC's screen (reverse mirroring) without showing a one-time consent dialog on every session. |
-| **Webcam** (`webcam`) | **On** | Using this phone's camera as a webcam and triggering Continuity Camera photo/document captures. |
-| **Phone as microphone** (`mic`) | **On** | Using this phone's microphone on this PC. Starting it from the PC still needs a tap on the phone. |
-| **Lock, sleep & wake PC** (`pc_actions`) | **On** | Allowing this phone to lock or sleep this PC and receive its MAC addresses for Wake-on-LAN. |
-| **Remote mouse, keyboard & Deck** (`remote_input`) | **Off** | Allowing this phone to move the PC cursor, type keystrokes, use presentation controls, and press standard `Deck` tiles. |
-| **Run Deck shell commands** (`commands`) | **Off** | Allowing this phone to trigger `Deck` tiles that execute custom shell commands on this PC. Only enable for a phone you trust. |
-
----
-
-### 4. Camera & Audio
-
-Configures **Phone as speaker**, call media pausing, the **NectarLink Webcam** virtual camera add-on, and live camera stream settings.
-
-| Setting | Options / Default | What It Does |
-| :--- | :--- | :--- |
-| **Stream PC audio to phone** | **Off** (default) | Streams real-time Windows system audio (uncompressed 16-bit stereo) to your connected phone so you can listen through your phone's speakers or headphones. |
-| **Pause media during calls** | **On** (default) | Automatically pauses media playing on this PC when your phone rings or is in an active call, and resumes when the call ends. |
-| **Ring sound** | Default sound, or a file you pick | What plays when your phone rings this PC to find it. **Choose file** picks a WAV, MP3, OGG or FLAC file (WAV, MP3, FLAC, AIFF or M4A on a Mac). **Play** tries it for five seconds, and **Use default** goes back to the system alarm sound. If the file is moved or won't play, the default sound rings instead. |
-| **Virtual camera add-on** | **Set up** / **Remove** | Registers or unregisters `nectarlink_vcam.dll` with Windows 11 Media Foundation (requires a one-time Administrator prompt) so **NectarLink Webcam** appears in Zoom, Teams, Meet, and OBS. |
-| **Phone** *(shown when more than one phone is paired)* | First paired phone | Picks which paired phone provides the webcam video feed. |
-| **Camera** | `Back` (default), `Front` | Selects the phone's rear or front camera lens. |
-| **Mirror image** | **Off** (default) | Flips the webcam video horizontally. |
-| **Resolution** | `720p` (default), `1080p`, `4K` | Sets the vertical resolution (`720`, `1080`, or `2160`) of the webcam video stream at 30 fps. |
-| **Start webcam / Stop webcam & Preview** | Live 16:9 preview | Starts or stops the webcam stream and displays a live preview directly inside Settings. |
-
----
-
-### 5. Notifications
-
-Configures Do Not Disturb synchronization, PC-to-phone notification forwarding, Windows Quiet Hours, and per-app notification rules.
-
-| Setting | Options / Default | What It Does |
-| :--- | :--- | :--- |
-| **Follow phone Do not disturb** | **Off** (default) | Mutes Windows notification popups on this PC whenever your phone is in Do Not Disturb mode (notifications still wait quietly in the NectarLink feed). |
-| **Forward PC notifications** | **Off** (default) | Sends the PC's alerts to connected phones. On Linux, other apps' desktop notifications; on Windows and macOS, only your automations' alerts. See [Forwarding PC Notifications](notifications.md#forwarding-pc-notifications-to-your-phone-optional). |
-| **Quiet hours** | **Set a schedule** button | Opens Windows 11 **System › Notifications** settings to configure automatic Focus / Do Not Disturb schedules. |
-| **Per-app notification rules** | `Show` (default), `No pop-ups`, `Hide` | For every phone app that has posted a notification: **Show** displays both Windows popups and feed cards; **No pop-ups** keeps alerts in the NectarLink feed without desktop popups; **Hide** blocks that app's notifications completely. |
-
----
-
-### 6. Files & Sync
-
-Configures File Explorer integration, PC folder sharing, LocalSend, voice recording output, and automatic folder synchronization.
-
-| Setting | Options / Default | What It Does |
-| :--- | :--- | :--- |
-| **File Explorer Send to** | **On** (default) | Adds your paired phones to the right-click **Send to** menu in Windows File Explorer. |
-| **Your PC in your pocket** | **Off** (default) | Shares your PC's `Downloads`, `Documents`, `Desktop`, `Pictures`, and `NectarLink Shared` folders with paired phones that have **File Explorer integration** enabled. |
-| **LocalSend on local network** | **Off** (default) | Enables the built-in LocalSend v2.1 client and server (UDP/TCP port `53317`) to send and receive files with nearby LocalSend devices on your Wi-Fi network without pairing. |
-| **Save received files in** | `Downloads\Nectarlink` (default); **Choose folder** / **Reset to default** | The folder files from your devices are saved in. If the folder you chose isn't there or can't take files, they go to `Downloads\Nectarlink` and NectarLink tells you once. Mirror screenshots and recordings stay in `Downloads\Nectarlink`. |
-| **Open files shared from the phone** | **Off** (default) | When you share a single photo or document from the phone, opens it in its default Windows app as soon as it arrives. When off, the file is saved in the folder for received files without opening anything. |
-| **Voice recordings** | Format: `M4A` (default), `MP3`, `WAV`, `FLAC`; Folder: **Choose folder** / **Reset** | Sets where incoming voice notes from your phone are saved (`Documents\Nectarlink Recordings` or `Downloads\Nectarlink` by default) and automatically converts them to MP3, WAV, or FLAC if selected. |
-| **Synced folders** | **Sync now**, **Add folder**, per-rule toggle, **Edit** & **Remove** | Configures automatic folder sync rules: **Phone to PC**, **PC to phone** or **Both ways** (keeping conflict copies), with BLAKE3 integrity verification. See [Automatic Folder Sync](files-and-transfers.md#automatic-folder-sync). |
-
----
-
-### 7. Shortcuts & Rules
-
-Configures global Windows keyboard shortcuts and trigger-action automation rules.
+Hotkeys and automations.
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
@@ -158,24 +323,22 @@ Configures global Windows keyboard shortcuts and trigger-action automation rules
 | **Take photo** | `Ctrl+Alt+C` | Global Windows shortcut to trigger Continuity Camera in Photo mode on your phone. |
 | **Scan document** | `Ctrl+Alt+D` | Global Windows shortcut to trigger Continuity Camera in Document Scan mode on your phone. |
 | **Trigger-action rules** | Empty by default (includes quick buttons for **Lock PC on disconnect** and **Pause media on ring**) | Runs automated actions on your PC (`Lock this PC`, `Sleep this PC`, `Pause PC media`, `Resume PC media`, `Mute PC audio`, `Unmute PC audio`, `Show notification`, `Run command`) when a phone event occurs (`When phone connects`, `When phone disconnects`, `When phone rings`, `When call ends`, `When phone battery is low`, `When phone is charged`). |
-| **OBS Studio** | Port `4455`, no password | Where Deck tiles with `obs:` commands (`obs:record`, `obs:stream`, `obs:scene:<name>`) reach OBS's WebSocket server on this PC. Enter the password from OBS's **Tools › WebSocket Server Settings** and click **Save**; it is stored encrypted with Windows DPAPI. **Test connection** checks the port and password. |
-
-<p align="center">
-  <img src="images/settings-obs.png" alt="Shortcuts and Rules settings with the OBS Studio card" width="760">
-</p>
 
 ---
 
-### 8. Storage & Privacy
+### 18. AI agents
 
-Displays live item counts and disk usage for every local history store and cache, with individual **Clear** buttons and a master **Clear everything** action.
+Assistants that use your devices. See [AI agents](ai-agents.md).
 
-<p align="center">
-  <img src="images/settings-storage.png" alt="Storage and Privacy settings on Windows showing retention periods and Clear buttons" width="760">
-</p>
+---
 
-| Setting | Retention / Default | What It Does |
+### 19. Storage and privacy
+
+History, caches and what leaves this PC.
+
+| Setting | Default | What It Does |
 | :--- | :--- | :--- |
+| **Hide from screen sharing** | **Off** | Keeps NectarLink windows, mirrored screens and pop-ups out of screen shares and screenshots. |
 | **Send an anonymous daily count** | **On** | Once a day sends the app's version, the platform and how often each feature worked or failed, with no ID. Off, nothing goes. See [Privacy and Security](privacy-and-security.md). |
 | **Clipboard history** | **On** (default) / up to 50 clips / 128 MB / kept 7 days | Toggles the Windows DPAPI encrypted local clipboard history (`clipboard_history.enc` and `clipboard_images/<id>.enc`) and provides a **Clear** button. |
 | **Notification history** | **On** (default) / up to 300 alerts a day, at most 3,000 | Keeps dismissed phone notifications (`notification-history.json`) and cached notification images on this PC, with a **Clear** button. |
@@ -184,34 +347,35 @@ Displays live item counts and disk usage for every local history store and cache
 | **Cached messages** | Kept 90 days | Shows the count and disk size of cached SMS and Unified Conversation threads and MMS attachments, with a **Clear** button. |
 | **Photo thumbnails** | Kept 30 days | Shows the count and disk size of cached gallery thumbnails in `%LOCALAPPDATA%\Nectarlink\cache\photos-thumbs\`, with a **Clear** button. |
 | **Transfer history** | Kept with `Timeline` | Shows the number of logged file transfer records and lets you **Clear** the log (never deletes saved files in `Downloads`). |
+| **Clear photo thumbnails when disconnected** | **Off** | Removes cached photo thumbnails as soon as a phone disconnects. |
 | **Clear all local history & caches** | **Clear everything...** button | Wipes clipboard history, `Timeline`, notification history, cached messages, photo thumbnails, and transfer history on this PC in one step while keeping your paired devices, settings, and downloaded files intact. |
+
+<p align="center">
+  <img src="images/settings-storage.png" alt="Storage and privacy settings on Windows" width="760">
+</p>
 
 ---
 
-### 9. Connection & About
+### 20. Connection
 
-Provides network diagnostics, **Connect over mobile data**, Wake-on-LAN readiness, the local HTTP automation API, version info and logs. Updates have a section of their own.
-
-<p align="center">
-  <img src="images/settings-connection.png" alt="Connection and About settings on Windows" width="760">
-</p>
+The Doctor, the network, the API and logs.
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
 | **Connection Doctor** | **Check** button | Runs a live check of Windows Firewall rules, network profile type (Public vs Private), active VPN interfaces, and suspected Wi-Fi AP isolation, and fixes firewall or network profile issues with one click. |
 | **Connect over mobile data** | **Off** | Allows this PC and paired phones to stay connected over LTE/5G or across separate networks via end-to-end encrypted relay packets when direct LAN/USB is unavailable. |
-| **Bluetooth when there's no network** | **Off** | With a phone also paired in Windows' or Linux's Bluetooth settings, keeps notifications, texts, calls (without their sound), clipboard text and quick settings going over Bluetooth when there's no Wi-Fi, data or cable. Files, mirroring, the webcam and other heavy features wait for a network. Turn it on on the phone too. Not on Mac yet. |
 | **Use USB debugging** | **On** | Connects, pairs, installs the app and starts Elevated over a USB cable. Off, NectarLink never asks a phone on a cable for USB debugging. Applies when NectarLink restarts. |
-| **Wake from your phone** | Read-only status indicator (`Ready`, `Off in Windows`, `Check settings`, `No adapter`) | Inspects your active Windows network adapter and tells you whether Wake on LAN is enabled in Device Manager so your phone can wake this PC from sleep. |
+| **Bluetooth when there's no network** | **Off** | With a phone also paired in Windows' or Linux's Bluetooth settings, keeps notifications, texts, calls (without their sound), clipboard text and quick settings going over Bluetooth when there's no Wi-Fi, data or cable. Files, mirroring, the webcam and other heavy features wait for a network. Turn it on on the phone too. Not on Mac yet. |
+| **Network interface** *(Linux)* | System default | Which network interface local connections and relays use. |
+| **Iroh relay servers** | **Manage** button | Active routes, their latency, and the relay servers in use. |
 | **Local automation API** | **Off** (default port `53320`) | Starts the loopback-only HTTP/JSON server (`127.0.0.1:<port>`) for PowerToys, AutoHotkey, and scripts, and writes the 256-bit Bearer token to `%LOCALAPPDATA%\Nectarlink\api-token.json`. |
-| **NectarLink `<version>`** | **Open logs** and **Report a problem** buttons | Shows the app version and this PC's device name, opens the local diagnostic logs folder, or starts a problem report. |
+| **Notifications and messages** *(with the API on)* | **Off** | Tools using the API can also read your phones' notifications and conversations. Apps you hide stay hidden. |
 | **Detailed log** | Toggle, **Off** by default | Also logs what the USB cable, the connection and a call's sound do, step by step, to find out why something doesn't connect. The log still holds no names, numbers, messages, files or addresses. Turn it off again when you're done: it fills the log's two files faster. |
 | **View the log** | **View** button | Shows the end of this app's log, updating as it goes, with a box to show only the lines with a word (`usb`, `heartbeat`, `call`…), **Copy** and **Open folder**. |
-| **Setup walkthrough & Features guide** | Action buttons / Command Palette entries | Reopens the first-run setup walkthrough or the interactive in-app Features Guide at any time. |
 
 ---
 
-### 10. Updates
+### 21. Updates
 
 The version and everything about updates, with when the PC last checked.
 
@@ -222,6 +386,12 @@ The version and everything about updates, with when the PC last checked.
 | **Check for updates** | **On** (shown on installed copies) | Checks the update channel's feed over HTTPS (`https://raw.githubusercontent.com/thtbee/nectarlink/channels/<channel>.json`) 30 seconds after startup, then every 12 hours on **Stable** and every 2 hours on **Nightly** (twice as long on battery), and tells your phone when there's a new build. A check of an unchanged feed is a few hundred bytes. |
 | **Update channel** | **Stable** (**Nightly** on a nightly build) | **Stable** gets releases. **Nightly** gets a build from the latest code every couple of hours when it changes, with the newest fixes and features and sometimes new bugs, and releases too. Switching back to **Stable** keeps the nightly installed until the next release is newer. An install stays on its channel when it takes a release, until you change it. |
 | **Install updates automatically** | **On** | Installs a newer release by itself when nobody has used the PC for 10 minutes and nothing is in progress (no mirroring, app window, transfer, call, screen sharing or webcam). No administrator prompt: the installer sets up a task that does it. Turn it off to install from the notification or **Check for updates** when you choose; the task then installs nothing, and **Update** asks for an administrator. Where updates install for every account, the last choice anyone made counts for the whole PC. |
+
+---
+
+### 22. Help and about
+
+**Report a problem** comes first: tell us what went wrong, and see the whole report before it goes anywhere. **Your reports** has the reports you sent, the answers and a place to reply. Then **Setup walkthrough**, **Features guide**, the version with **Open logs**, and Community: Discord, X, GitHub and **Support NectarLink**.
 
 ---
 
