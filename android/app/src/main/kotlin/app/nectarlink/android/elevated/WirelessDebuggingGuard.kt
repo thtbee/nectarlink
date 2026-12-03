@@ -86,6 +86,14 @@ internal class WirelessDebuggingGuard(
     /** The network where the user tapped Try again: it may be turned on there once more. */
     @Volatile private var userAsked: String? = null
 
+    /**
+     * When it went off and [confirmDecline] hasn't decided yet whether that
+     * was a no. Until then nothing turns it on again: a retry in those few
+     * seconds would bring the prompt straight back, and leave it on for
+     * [confirmDecline] to read, so the Cancel would never count.
+     */
+    @Volatile private var awaitingSince: Long? = null
+
     // Until the app restarts: what a fingerprint alone may decide.
     private val workedThisSession = mutableSetOf<String>()
     private val declinedThisSession = mutableSetOf<String>()
@@ -99,6 +107,7 @@ internal class WirelessDebuggingGuard(
     @Synchronized
     fun mayTurnOn(turnsOn: Boolean, canWrite: Boolean, developerOptions: Boolean, network: WifiId?): Boolean {
         if (!turnsOn || !canWrite || !developerOptions || network == null) return false
+        if (awaitingSince?.let { now() - it in 0 until AWAIT_MS } == true) return false
         val fingerprint = network.fingerprint
         val accessPoint = network.accessPoint
         if (fingerprint == userAsked) return true
@@ -145,7 +154,9 @@ internal class WirelessDebuggingGuard(
         if (!on) {
             // Android also turns it off when the Wi-Fi changes; [confirmDecline]
             // looks again once the network has settled.
-            return if (was != false || pending) Change.MaybeDeclined else Change.None
+            if (was == false && !pending) return Change.None
+            awaitingSince = now()
+            return Change.MaybeDeclined
         }
         if (was == true) return Change.None
         val sinceOwnWrite = ownWriteAt?.let { now() - it }
@@ -168,6 +179,7 @@ internal class WirelessDebuggingGuard(
         wasRunning: Boolean,
         developerOptions: Boolean,
     ): Boolean {
+        awaitingSince = null
         if (!stillOff || networkNow == null || !networkNow.sameNetwork(networkThen)) return false
         val sinceOwnWrite = ownWriteAt?.let { now() - it }
         val soonAfterOwnWrite = sinceOwnWrite != null && sinceOwnWrite in 0 until DECLINE_WINDOW_MS
@@ -200,6 +212,7 @@ internal class WirelessDebuggingGuard(
     @Synchronized
     fun worked(network: WifiId?) {
         pendingOn = false
+        awaitingSince = null
         if (network == null) return
         if (userAsked == network.fingerprint) userAsked = null
         undecline(network)
@@ -223,6 +236,12 @@ internal class WirelessDebuggingGuard(
     }
 
     companion object {
+        /**
+         * Longest wait for [confirmDecline] after it went off, should it never
+         * run: Elevated checks after a few seconds.
+         */
+        const val AWAIT_MS = 30_000L
+
         /** A change this soon after Elevated turned it on is Elevated's own. */
         const val OWN_WRITE_MS = 10_000L
 

@@ -101,6 +101,58 @@ class WirelessDebuggingGuardTest {
         assertFalse(mayTurnOn(PARENTS))
     }
 
+    /**
+     * A retry can run between Cancel and [WirelessDebuggingGuard.confirmDecline]
+     * a few seconds later. Even where Elevated may otherwise turn it on (it
+     * worked here, Try again, an approved access point), it doesn't then:
+     * that would bring the prompt back and hide the Cancel.
+     */
+    @Test
+    fun noWriteWhileACancelIsBeingDecided() {
+        for (bypass in listOf("worked", "try again", "access point")) {
+            val network = if (bypass == "access point") HOME_AP1 else HOME
+            restart()
+            store.approved = emptyList()
+            store.declined = emptyMap()
+            when (bypass) {
+                "worked" -> guard.worked(HOME)
+                "try again" -> guard.userAsked(HOME)
+                else -> {
+                    guard.worked(HOME_AP1)
+                    restart()
+                }
+            }
+            guard.seen(false)
+            assertTrue(bypass, mayTurnOn(network))
+            guard.wroteOn(network)
+            assertEquals(Change.None, guard.onChanged(on = true, quiet = false))
+            clock += 1_000
+            assertEquals(bypass, Change.MaybeDeclined, guard.onChanged(on = false, quiet = false))
+            clock += 2_000
+            assertFalse("$bypass: a retry 2 s after Cancel doesn't write", mayTurnOn(network))
+            clock += 1_000
+            assertTrue(guard.confirmDecline(network, network, stillOff = true, wasRunning = false, developerOptions = true))
+            assertFalse("$bypass: and the Cancel counts", mayTurnOn(network))
+        }
+    }
+
+    @Test
+    fun whenTheOffWasntANoRetriesGoOn() {
+        guard.worked(HOME)
+        guard.seen(true)
+        assertEquals(Change.MaybeDeclined, guard.onChanged(on = false, quiet = false))
+        assertFalse(mayTurnOn(HOME))
+        // The Wi-Fi changed meanwhile: not a no, and Elevated may turn it on again.
+        assertFalse(guard.confirmDecline(HOME, PARENTS, stillOff = true, wasRunning = true, developerOptions = true))
+        assertTrue(mayTurnOn(HOME))
+        // Were the check never to run, the hold ends by itself.
+        guard.onChanged(on = true, quiet = false)
+        guard.onChanged(on = false, quiet = false)
+        assertFalse(mayTurnOn(HOME))
+        clock += WirelessDebuggingGuard.AWAIT_MS
+        assertTrue(mayTurnOn(HOME))
+    }
+
     @Test
     fun aSettledOffWithoutAWriteOrAnOnIsNothing() {
         guard.seen(false)

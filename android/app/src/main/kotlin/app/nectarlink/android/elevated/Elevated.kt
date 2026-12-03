@@ -451,6 +451,9 @@ object Elevated {
                         if (declined) {
                             Log.i(TAG, "wireless debugging was turned off: not turning it on again on this network")
                             if (!running) cancelRetry()
+                        } else if (!running && !held) {
+                            // Not a no: retries held back while this was decided go on.
+                            scheduleRetry()
                         }
                     }
                 }
