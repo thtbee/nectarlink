@@ -8640,6 +8640,16 @@ What it needs
         <source>Send</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../rust_strings.h"/>
+        <source>No code from the last 2 minutes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../rust_strings.h"/>
+        <source>Let go of the shortcut&apos;s keys to type the code.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>NotificationsPage</name>
@@ -13835,6 +13845,36 @@ What it needs
     <message>
         <location filename="../../qml/pages/SettingsPage.qml" line="2236"/>
         <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="1935"/>
+        <source>Clear copied codes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="1936"/>
+        <source>Take a code copied automatically off the clipboard after 45 seconds, unless you copied something else since.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3883"/>
+        <source>Type latest code</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3885"/>
+        <source>Types the newest one-time code from the last 2 minutes into the field you&apos;re in. The clipboard isn&apos;t used.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3886"/>
+        <source>Typing a code with a shortcut works on Windows for now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3934"/>
+        <source>Type latest code shortcut</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

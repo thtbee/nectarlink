@@ -9000,6 +9000,16 @@ What it needs
         <source>Send</source>
         <translation>Отправить</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h"/>
+        <source>No code from the last 2 minutes.</source>
+        <translation>За последние 2 минуты кодов не было.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h"/>
+        <source>Let go of the shortcut&apos;s keys to type the code.</source>
+        <translation>Отпустите клавиши сочетания, чтобы ввести код.</translation>
+    </message>
 </context>
 <context>
     <name>NotificationsPage</name>
@@ -14228,6 +14238,36 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="2236"/>
         <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
         <translation>Windows загружает это только из NectarLink в Program Files. Переустановите его в папку по умолчанию, затем выключите и включите это снова.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1935"/>
+        <source>Clear copied codes</source>
+        <translation>Удалять скопированные коды</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1936"/>
+        <source>Take a code copied automatically off the clipboard after 45 seconds, unless you copied something else since.</source>
+        <translation>Убирать автоматически скопированный код из буфера обмена через 45 секунд, если вы не скопировали с тех пор что-то другое.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3883"/>
+        <source>Type latest code</source>
+        <translation>Ввести последний код</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3885"/>
+        <source>Types the newest one-time code from the last 2 minutes into the field you&apos;re in. The clipboard isn&apos;t used.</source>
+        <translation>Вводит последний одноразовый код за 2 минуты в поле, где стоит курсор. Буфер обмена не используется.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3886"/>
+        <source>Typing a code with a shortcut works on Windows for now.</source>
+        <translation>Ввод кода сочетанием клавиш пока работает только в Windows.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3934"/>
+        <source>Type latest code shortcut</source>
+        <translation>Сочетание для ввода последнего кода</translation>
     </message>
 </context>
 <context>

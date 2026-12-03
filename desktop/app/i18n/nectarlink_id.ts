@@ -8791,6 +8791,16 @@ Kebutuhannya
         <source>Send</source>
         <translation>Kirim</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h"/>
+        <source>No code from the last 2 minutes.</source>
+        <translation>Tidak ada kode dari 2 menit terakhir.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h"/>
+        <source>Let go of the shortcut&apos;s keys to type the code.</source>
+        <translation>Lepaskan tombol pintasan untuk mengetik kode.</translation>
+    </message>
 </context>
 <context>
     <name>NowPlaying</name>
@@ -13588,6 +13598,36 @@ Kebutuhannya
         <location filename="../qml/pages/SettingsPage.qml" line="2236"/>
         <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
         <translation>Windows hanya memuat ini dari NectarLink di Program Files. Instal ulang di folder bawaannya, lalu matikan dan nyalakan lagi.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1935"/>
+        <source>Clear copied codes</source>
+        <translation>Hapus kode yang disalin</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1936"/>
+        <source>Take a code copied automatically off the clipboard after 45 seconds, unless you copied something else since.</source>
+        <translation>Hapus kode yang disalin otomatis dari papan klip setelah 45 detik, kecuali Anda sudah menyalin hal lain sejak itu.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3883"/>
+        <source>Type latest code</source>
+        <translation>Ketik kode terbaru</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3885"/>
+        <source>Types the newest one-time code from the last 2 minutes into the field you&apos;re in. The clipboard isn&apos;t used.</source>
+        <translation>Mengetik kode sekali pakai terbaru dari 2 menit terakhir ke kolom yang sedang Anda gunakan. Papan klip tidak dipakai.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3886"/>
+        <source>Typing a code with a shortcut works on Windows for now.</source>
+        <translation>Untuk saat ini, mengetik kode dengan pintasan hanya berfungsi di Windows.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3934"/>
+        <source>Type latest code shortcut</source>
+        <translation>Pintasan ketik kode terbaru</translation>
     </message>
 </context>
 <context>

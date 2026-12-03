@@ -9035,6 +9035,16 @@ Wymagania
         <source>Send</source>
         <translation>Wyślij</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h"/>
+        <source>No code from the last 2 minutes.</source>
+        <translation>Brak kodu z ostatnich 2 minut.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h"/>
+        <source>Let go of the shortcut&apos;s keys to type the code.</source>
+        <translation>Puść klawisze skrótu, aby wpisać kod.</translation>
+    </message>
 </context>
 <context>
     <name>NotificationsPage</name>
@@ -14275,6 +14285,36 @@ Wymagania
         <location filename="../qml/pages/SettingsPage.qml" line="2236"/>
         <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
         <translation>Windows wczytuje to tylko z NectarLink w Program Files. Zainstaluj go ponownie w domyślnym folderze, a potem wyłącz i włącz tę opcję.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1935"/>
+        <source>Clear copied codes</source>
+        <translation>Czyść skopiowane kody</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1936"/>
+        <source>Take a code copied automatically off the clipboard after 45 seconds, unless you copied something else since.</source>
+        <translation>Usuń automatycznie skopiowany kod ze schowka po 45 sekundach, chyba że w międzyczasie skopiujesz coś innego.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3883"/>
+        <source>Type latest code</source>
+        <translation>Wpisz najnowszy kod</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3885"/>
+        <source>Types the newest one-time code from the last 2 minutes into the field you&apos;re in. The clipboard isn&apos;t used.</source>
+        <translation>Wpisuje najnowszy kod jednorazowy z ostatnich 2 minut w pole, w którym jesteś. Schowek nie jest używany.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3886"/>
+        <source>Typing a code with a shortcut works on Windows for now.</source>
+        <translation>Wpisywanie kodu skrótem działa na razie tylko w Windows.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3934"/>
+        <source>Type latest code shortcut</source>
+        <translation>Skrót wpisywania najnowszego kodu</translation>
     </message>
 </context>
 <context>

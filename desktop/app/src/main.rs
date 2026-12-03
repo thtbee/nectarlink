@@ -51,6 +51,7 @@ mod new_settings;
 mod notification_store;
 mod notifications;
 mod obs;
+mod otp;
 mod palette;
 mod pc_audio_stream;
 mod pc_battery;
@@ -952,6 +953,7 @@ fn main() -> ExitCode {
     clipboard::set_history_enabled(settings.clipboard_history);
     clipboard::set_suggest_actions(settings.suggest_clipboard_actions);
     notifications::set_auto_copy_otp(settings.auto_copy_otp);
+    otp::set_clear_copied(settings.clear_copied_otp);
     messages::set_mark_read_on_phone(settings.mark_read_on_phone);
     messages::set_show_chat_apps(settings.show_chat_apps_in_messages);
     // Paused pop-ups stay paused after a restart, if the user chose that (#442).
@@ -979,6 +981,7 @@ fn main() -> ExitCode {
         &settings.command_palette_hotkey,
         &settings.shelf_hotkey,
     );
+    otp::set_type_shortcut(settings.type_otp_hotkey_on, &settings.type_otp_hotkey);
     let updated_from = updater::note_running_version(&data_dir);
     nectarlink_core::whats_new::note_start(&data_dir, updated_from.is_some());
     // A new install has seen every new setting; an update shows them (#656).

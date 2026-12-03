@@ -9009,6 +9009,16 @@ What it needs
         <source>Send</source>
         <translation>发送</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h"/>
+        <source>No code from the last 2 minutes.</source>
+        <translation>最近 2 分钟内没有验证码。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h"/>
+        <source>Let go of the shortcut&apos;s keys to type the code.</source>
+        <translation>松开快捷键后才能输入验证码。</translation>
+    </message>
 </context>
 <context>
     <name>NotificationsPage</name>
@@ -14249,6 +14259,36 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="2236"/>
         <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
         <translation>Windows 只会从 Program Files 中的 NectarLink 加载此功能。请重新安装到默认文件夹，然后关闭再打开此开关。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1935"/>
+        <source>Clear copied codes</source>
+        <translation>清除已复制的验证码</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1936"/>
+        <source>Take a code copied automatically off the clipboard after 45 seconds, unless you copied something else since.</source>
+        <translation>自动复制的验证码会在 45 秒后从剪贴板清除，除非你之后复制了其他内容。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3883"/>
+        <source>Type latest code</source>
+        <translation>输入最新验证码</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3885"/>
+        <source>Types the newest one-time code from the last 2 minutes into the field you&apos;re in. The clipboard isn&apos;t used.</source>
+        <translation>将最近 2 分钟内最新的一次性验证码输入到当前输入框中，不使用剪贴板。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3886"/>
+        <source>Typing a code with a shortcut works on Windows for now.</source>
+        <translation>目前仅 Windows 支持用快捷键输入验证码。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3934"/>
+        <source>Type latest code shortcut</source>
+        <translation>输入最新验证码的快捷键</translation>
     </message>
 </context>
 <context>

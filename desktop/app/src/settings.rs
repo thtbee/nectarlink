@@ -194,6 +194,9 @@ fn default_island_look() -> String {
     "dark".into()
 }
 
+/// The keys that type the newest one-time code, until the user picks others.
+pub const DEFAULT_TYPE_OTP_HOTKEY: &str = "Ctrl+Alt+O";
+
 fn default_true() -> bool {
     true
 }
@@ -901,6 +904,10 @@ pub struct Settings {
     /// Copy one-time codes from phone notifications and SMS automatically.
     #[serde(alias = "auto_copy_otp", alias = "smart_otp_auto_copy")]
     pub auto_copy_otp: bool,
+    /// Take an automatically copied one-time code off the clipboard after 45
+    /// seconds, if it's still there (Discussion #744).
+    #[serde(default = "default_true")]
+    pub clear_copied_otp: bool,
     /// Mark a text conversation read on the phone too when it's read here
     /// (needs Elevated on the phone).
     #[serde(alias = "mark_read_on_phone")]
@@ -1056,6 +1063,11 @@ pub struct Settings {
     /// Global hotkey to slide out the Shelf panel at the screen edge (e.g. `"Ctrl+Alt+S"`, or `""` to disable).
     #[serde(alias = "shelf_hotkey")]
     pub shelf_hotkey: String,
+    /// The global hotkey that types the newest one-time code is on (off by
+    /// default; Windows only for now).
+    pub type_otp_hotkey_on: bool,
+    /// Its keys (e.g. `"Ctrl+Alt+O"`).
+    pub type_otp_hotkey: String,
     /// Whether the localhost HTTP/JSON automation API (`127.0.0.1:<local_api_port>`) is enabled (off by default).
     #[serde(default, alias = "local_api_enabled")]
     pub local_api_enabled: bool,
@@ -1294,6 +1306,7 @@ impl Default for Settings {
             clipboard_history: true,
             suggest_clipboard_actions: true,
             auto_copy_otp: false,
+            clear_copied_otp: true,
             mark_read_on_phone: false,
             show_chat_apps_in_messages: true,
             pause_media_on_call: true,
@@ -1341,6 +1354,8 @@ impl Default for Settings {
             continuity_scan_hotkey: "Ctrl+Alt+D".into(),
             command_palette_hotkey: "Ctrl+Alt+Space".into(),
             shelf_hotkey: "Ctrl+Alt+S".into(),
+            type_otp_hotkey_on: false,
+            type_otp_hotkey: DEFAULT_TYPE_OTP_HOTKEY.into(),
             local_api_enabled: false,
             local_api_port: default_local_api_port(),
             local_api_private: false,
@@ -1694,6 +1709,10 @@ mod tests {
         assert_eq!(def, Settings::default());
         assert_eq!(def.command_palette_hotkey, "Ctrl+Alt+Space");
         assert_eq!(def.shelf_hotkey, "Ctrl+Alt+S");
+        // One-time codes: cleared after copying, and no shortcut until asked for.
+        assert!(def.clear_copied_otp);
+        assert!(!def.type_otp_hotkey_on);
+        assert_eq!(def.type_otp_hotkey, "Ctrl+Alt+O");
         assert!(!def.local_api_enabled);
         assert!(!def.local_api_private);
         assert_eq!(def.local_api_port, 53320);
@@ -1723,6 +1742,7 @@ mod tests {
             clipboard_history: false,
             suggest_clipboard_actions: false,
             auto_copy_otp: true,
+            clear_copied_otp: false,
             mark_read_on_phone: true,
             show_chat_apps_in_messages: false,
             pause_media_on_call: false,
@@ -1773,6 +1793,8 @@ mod tests {
             continuity_scan_hotkey: "Ctrl+Alt+S".into(),
             command_palette_hotkey: "Ctrl+Shift+Space".into(),
             shelf_hotkey: "Ctrl+Alt+E".into(),
+            type_otp_hotkey_on: true,
+            type_otp_hotkey: "Ctrl+Shift+F9".into(),
             local_api_enabled: true,
             local_api_port: 54321,
             local_api_private: true,
@@ -1997,6 +2019,8 @@ mod tests {
         assert!(!s.clipboard_history);
         assert!(!s.suggest_clipboard_actions);
         assert!(s.auto_copy_otp);
+        assert!(s.clear_copied_otp, "a code copied automatically is cleared unless turned off");
+        assert!(!s.type_otp_hotkey_on);
         assert!(!s.pause_media_on_call);
         assert!(s.sync_dnd);
 
