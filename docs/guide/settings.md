@@ -1,6 +1,6 @@
 # Settings Reference
 
-This page explains every setting in the PC app (Windows and Linux) and the Android app one by one, including its exact in-app label, default value, and what changing it does.
+This page explains every setting in the PC app (Windows, Linux and macOS) and the Android app one by one, including its exact in-app label, default value, and what changing it does.
 
 <p align="center">
   <img src="images/settings-appearance.png" alt="Categorized two-pane Settings screen in NectarLink for Windows" width="760">

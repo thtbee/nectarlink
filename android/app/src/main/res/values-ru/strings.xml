@@ -1349,7 +1349,7 @@
     <string name="home_whats_new_guide">Новое: обзор функций</string>
     <string name="home_guide_card_body">Узнайте обо всех функциях NectarLink, проверьте разрешения или нажмите «Показать», чтобы сразу перейти к нужной настройке.</string>
     <string name="home_no_pc_paired">ПК пока не связан</string>
-    <string name="home_no_pc_body">Откройте NectarLink на ПК с Windows или Linux, чтобы связать по QR-коду или поиском в локальной сети, или снова откройте пошаговую настройку.</string>
+    <string name="home_no_pc_body">Откройте NectarLink на ПК с Windows, macOS или Linux, чтобы связать по QR-коду или поиском в локальной сети, или снова откройте пошаговую настройку.</string>
     <string name="home_background_clipboard_title">Буфер обмена в фоне и полное управление</string>
     <string name="home_background_clipboard_body">Синхронизируйте буфер обмена в фоне и включите сенсорное управление через отладку по Wi-Fi.</string>
     <string name="home_section_screen">Экран, камера и ввод</string>

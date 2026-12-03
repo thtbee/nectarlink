@@ -1474,7 +1474,7 @@
     <string name="home_whats_new_guide">Neu: Funktionsübersicht</string>
     <string name="home_guide_card_body">Entdecke jede Funktion von NectarLink, prüfe aktive Berechtigungen oder tippe auf „Zeig es mir“, um direkt zur jeweiligen Einstellung zu springen.</string>
     <string name="home_no_pc_paired">Noch kein PC gekoppelt</string>
-    <string name="home_no_pc_body">Öffne NectarLink auf deinem Windows- oder Linux-PC, um per QR-Code oder lokaler Erkennung zu koppeln, oder starte den Einrichtungsassistenten erneut.</string>
+    <string name="home_no_pc_body">Öffne NectarLink auf deinem Windows-, Mac- oder Linux-PC, um per QR-Code oder lokaler Erkennung zu koppeln, oder starte den Einrichtungsassistenten erneut.</string>
     <string name="home_background_clipboard_title">Hintergrund-Zwischenablage &amp; volle Steuerung</string>
     <string name="home_background_clipboard_body">Synchronisiere die Zwischenablage im Hintergrund und aktiviere die Touch-Steuerung über Kabelloses Debugging.</string>
     <string name="home_section_screen">Bildschirm, Kamera &amp; Eingabe</string>

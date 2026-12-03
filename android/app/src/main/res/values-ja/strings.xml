@@ -1466,7 +1466,7 @@
     <string name="home_whats_new_guide">新着情報：機能ガイド</string>
     <string name="home_guide_card_body">NectarLinkの全機能を確認したり、リアルタイムの権限をチェックしたり、「表示する」をタップして任意の操作画面へ直接移動したりできます。</string>
     <string name="home_no_pc_paired">まだペアリング済みのPCはありません</string>
-    <string name="home_no_pc_body">WindowsまたはLinux PCでNectarLinkを開き、QRコードまたはローカル検出でペアリングするか、セットアップガイドを再度開いてください。</string>
+    <string name="home_no_pc_body">Windows、Mac、またはLinux PCでNectarLinkを開き、QRコードまたはローカル検出でペアリングするか、セットアップガイドを再度開いてください。</string>
     <string name="home_background_clipboard_title">バックグラウンドクリップボード＆フルコントロール</string>
     <string name="home_background_clipboard_body">バックグラウンドでクリップボードを同期し、ワイヤレス デバッグによるタッチ操作を有効にします。</string>
     <string name="home_section_screen">画面・カメラ・入力</string>

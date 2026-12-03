@@ -1335,7 +1335,7 @@
     <string name="home_whats_new_guide">新增：功能指南</string>
     <string name="home_guide_card_body">了解 NectarLink 的每一项功能、查看实时权限状态，或点「带我去」直接跳到对应开关。</string>
     <string name="home_no_pc_paired">尚未配对电脑</string>
-    <string name="home_no_pc_body">在 Windows 或 Linux 电脑上打开 NectarLink，用二维码或本地发现来配对，也可以重新打开设置向导。</string>
+    <string name="home_no_pc_body">在 Windows、Mac 或 Linux 电脑上打开 NectarLink，用二维码或本地发现来配对，也可以重新打开设置向导。</string>
     <string name="home_background_clipboard_title">后台剪贴板与完全控制</string>
     <string name="home_background_clipboard_body">在后台同步剪贴板，并通过无线调试启用触控。</string>
     <string name="home_section_screen">屏幕、摄像头与输入</string>

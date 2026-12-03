@@ -1473,7 +1473,7 @@
     <string name="home_whats_new_guide">Yenilikler: Özellik rehberi</string>
     <string name="home_guide_card_body">Tüm NectarLink özelliklerini keşfedin, izinleri canlı olarak kontrol edin veya herhangi bir kontrole doğrudan gitmek için Göster\'e dokunun.</string>
     <string name="home_no_pc_paired">Henüz eşleştirilmiş bilgisayar yok</string>
-    <string name="home_no_pc_body">QR kodu veya yerel keşifle eşleştirmek için Windows ya da Linux bilgisayarınızda NectarLink\'i açın veya kurulum rehberini yeniden açın.</string>
+    <string name="home_no_pc_body">QR kodu veya yerel keşifle eşleştirmek için Windows, Mac ya da Linux bilgisayarınızda NectarLink\'i açın veya kurulum rehberini yeniden açın.</string>
     <string name="home_background_clipboard_title">Arka planda pano ve tam kontrol</string>
     <string name="home_background_clipboard_body">Panoyu arka planda eşitleyin ve Kablosuz hata ayıklama ile dokunmatik kontrolü etkinleştirin.</string>
     <string name="home_section_screen">Ekran, Kamera ve Giriş</string>

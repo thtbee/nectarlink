@@ -1,6 +1,6 @@
 # Known Limitations
 
-NectarLink aims to be completely transparent about what works out of the box, what requires an optional setup step, and what is restricted by Windows, Linux, Android or device hardware.
+NectarLink aims to be completely transparent about what works out of the box, what requires an optional setup step, and what is restricted by Windows, Linux, macOS, Android or device hardware.
 
 ## Summary of Platform and Hardware Limitations
 

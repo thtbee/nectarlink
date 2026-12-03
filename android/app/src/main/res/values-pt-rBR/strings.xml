@@ -1474,7 +1474,7 @@
     <string name="home_whats_new_guide">Novidade: Guia de recursos</string>
     <string name="home_guide_card_body">Explore todos os recursos do NectarLink, confira as permissões ao vivo ou toque em Mostrar para ir direto a qualquer controle.</string>
     <string name="home_no_pc_paired">Nenhum PC pareado ainda</string>
-    <string name="home_no_pc_body">Abra o NectarLink no seu PC com Windows ou Linux para parear por código QR ou pela rede local, ou reabra o passo a passo de configuração.</string>
+    <string name="home_no_pc_body">Abra o NectarLink no seu PC com Windows, Mac ou Linux para parear por código QR ou pela rede local, ou reabra o passo a passo de configuração.</string>
     <string name="home_background_clipboard_title">Área de transferência em segundo plano e controle completo</string>
     <string name="home_background_clipboard_body">Sincronize a área de transferência em segundo plano e ative o controle por toque pela Depuração por Wi-Fi.</string>
     <string name="home_section_screen">Tela, câmera e controle</string>

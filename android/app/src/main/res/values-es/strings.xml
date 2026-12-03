@@ -1483,7 +1483,7 @@
     <string name="home_whats_new_guide">Novedades: guía de funciones</string>
     <string name="home_guide_card_body">Explora todas las funciones de NectarLink, comprueba sus permisos o toca Muéstrame para acceder directamente a sus controles.</string>
     <string name="home_no_pc_paired">Aún no hay ningún PC emparejado</string>
-    <string name="home_no_pc_body">Abre NectarLink en tu PC con Windows o Linux para emparejarlo mediante código QR o detección local, o vuelve a abrir el tutorial de configuración.</string>
+    <string name="home_no_pc_body">Abre NectarLink en tu PC con Windows, Mac o Linux para emparejarlo mediante código QR o detección local, o vuelve a abrir el tutorial de configuración.</string>
     <string name="home_background_clipboard_title">Portapapeles en segundo plano y control total</string>
     <string name="home_background_clipboard_body">Sincroniza el portapapeles en segundo plano y activa el control táctil mediante la depuración inalámbrica.</string>
     <string name="home_section_screen">Pantalla, cámara y entrada</string>

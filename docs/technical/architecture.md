@@ -6,7 +6,7 @@ NectarLink is built around a shared Rust core library (`nectarlink-core`) that i
 
 ```text
 +-------------------------------------------------------------------------------+
-| Windows or Linux PC                                                           |
+| Windows, Linux or macOS PC                                                    |
 |                                                                               |
 |  +-------------------------------------------------------------------------+  |
 |  | desktop/app (nectarlink-desktop)                                        |  |
@@ -87,7 +87,7 @@ Command-line binary (`nectarlink`) in `core/nectarlink-cli/` for headless operat
 
 ### 5. `desktop/app` (`nectarlink-desktop`)
 
-The desktop client for Windows and Linux, combining a Rust service host with a Qt 6.12 Quick/QML user interface bridged via `cxx-qt` `0.10`.
+The desktop client for Windows, Linux and macOS, combining a Rust service host with a Qt 6.12 Quick/QML user interface bridged via `cxx-qt` `0.10`.
 
 - **Qt Bridges (`desktop/app/src/bridge/`)**: One bridge per area (`app.rs`, `devices.rs`, `messages.rs`, `calls.rs`, `photos.rs`, `media.rs`, `mirror.rs`, `transfers.rs`, `prefs.rs` and others) exposes state and actions to QML. Design tokens come from `qml/Tokens.qml` and `qml/Theme.qml`.
 - **Platform Modules (`desktop/app/src/win/`, `desktop/app/src/linux/`)**: The same interface on each system: audio, clipboard, input, tray, video, storage integration and so on. `crate::win` resolves to the module for the system being built.

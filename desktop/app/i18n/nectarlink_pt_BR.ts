@@ -5477,12 +5477,12 @@
     <name>Guide</name>
     <message>
         <location filename="rust_strings.h" line="428"/>
-        <source>1. Install NectarLink on your PC (Windows 11 or Linux) and your Android phone (Android 8.0 or newer).
+        <source>1. Install NectarLink on your PC (Windows, Mac or Linux) and your Android phone (Android 8.0 or newer).
 2. Connect both devices to the same Wi-Fi network, or plug your phone into your PC with a USB cable.
 3. Open the Pair step in the setup walkthrough, or click + (Pair a new device) at the bottom of the left rail.
 4. Scan the QR code from the NectarLink Android app, or select your phone from the nearby devices list and confirm that the 6-digit code matches on both screens.
 5. Choose which features to share for that phone and grant only the Android permissions you want to use.</source>
-        <translation>1. Instale o NectarLink no PC (Windows 11 ou Linux) e no celular Android (Android 8.0 ou posterior).
+        <translation>1. Instale o NectarLink no PC (Windows, Mac ou Linux) e no celular Android (Android 8.0 ou posterior).
 2. Conecte os dois dispositivos à mesma rede Wi-Fi ou conecte o celular ao PC por USB.
 3. Abra a etapa Parear no passo a passo de configuração ou clique em + (Parear um novo dispositivo) na parte inferior da barra lateral.
 4. Escaneie o código QR com o app NectarLink para Android ou selecione o celular na lista de dispositivos próximos e confira se o código de 6 dígitos é igual nas duas telas.

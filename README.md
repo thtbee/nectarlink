@@ -7,7 +7,7 @@
 **Your Android phone and your PC, working as one.**
 
 Notifications, messages, calls, clipboard, files, photos, screen mirroring and
-phone apps in windows, between Android and Windows 10 (2004+), Windows 11 or Linux. Free and open source.
+phone apps in windows, between Android and Windows 10 (2004+), Windows 11, Linux or a Mac (preview). Free and open source.
 Local-first, end-to-end encrypted, no account and no cloud.
 
 Hi, I'm Bee, and yes, a bee built an app called NectarLink. I build cool stuff
@@ -250,7 +250,7 @@ Windows backdrop; and **Graphite**, ink on paper. All in light and dark.
 
 - **One core, two apps.** Protocol, pairing, sessions, the trust store and the
   capability matrix live in Rust (`core/`) and run unchanged on both platforms.
-- **Native on both sides.** A desktop app for Windows and Linux built with Qt
+- **Native on both sides.** A desktop app for Windows, Linux and macOS built with Qt
   Quick and Rust, and an Android app built with Jetpack Compose.
 - **Capability matrix.** Both apps work out which features a pair of devices
   supports and what would enable the rest, so the interface never offers
@@ -348,7 +348,7 @@ nix develop                       # enter development environment
 
 ## Documentation
 
-- [User guide](docs/guide/README.md): setup, pairing and every feature, on Windows, Linux and Android
+- [User guide](docs/guide/README.md): setup, pairing and every feature, on Windows, Linux, macOS and Android
 - [Technical documentation](docs/technical/README.md): architecture, security model, protocol, storage, performance and builds
 - [Protocol v0](docs/protocol/v0.md) and the [capability registry](docs/protocol/capabilities.md)
 - [Architecture decision records](docs/adr) and the [design system](docs/design/README.md)

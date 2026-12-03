@@ -1487,7 +1487,7 @@
     <string name="home_whats_new_guide">Co nowego: przewodnik po funkcjach</string>
     <string name="home_guide_card_body">Poznaj wszystkie funkcje NectarLink, sprawdź aktualne uprawnienia lub dotknij Pokaż mi, aby przejść bezpośrednio do dowolnej opcji.</string>
     <string name="home_no_pc_paired">Nie sparowano jeszcze żadnego komputera</string>
-    <string name="home_no_pc_body">Otwórz NectarLink na komputerze z Windows lub Linux, aby sparować go za pomocą kodu QR lub wykrywania w sieci lokalnej, albo ponownie otwórz przewodnik konfiguracji.</string>
+    <string name="home_no_pc_body">Otwórz NectarLink na komputerze z Windows, macOS lub Linux, aby sparować go za pomocą kodu QR lub wykrywania w sieci lokalnej, albo ponownie otwórz przewodnik konfiguracji.</string>
     <string name="home_background_clipboard_title">Schowek w tle i pełne sterowanie</string>
     <string name="home_background_clipboard_body">Synchronizuj schowek w tle i włącz sterowanie dotykiem przez debugowanie bezprzewodowe.</string>
     <string name="home_section_screen">Ekran, kamera i sterowanie</string>

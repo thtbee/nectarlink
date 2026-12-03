@@ -1481,7 +1481,7 @@
     <string name="home_whats_new_guide">What is new: Features guide</string>
     <string name="home_guide_card_body">Explore every NectarLink feature, check live permissions, or tap Show me to jump straight to any control.</string>
     <string name="home_no_pc_paired">No PC paired yet</string>
-    <string name="home_no_pc_body">Open NectarLink on your Windows or Linux PC to pair by QR code or local discovery, or reopen the setup walkthrough.</string>
+    <string name="home_no_pc_body">Open NectarLink on your Windows, Mac or Linux PC to pair by QR code or local discovery, or reopen the setup walkthrough.</string>
     <string name="home_background_clipboard_title">Background clipboard &amp; full control</string>
     <string name="home_background_clipboard_body">Sync clipboard in the background and enable touch control via Wireless Debugging.</string>
     <string name="home_section_screen">Screen, Camera &amp; Input</string>
