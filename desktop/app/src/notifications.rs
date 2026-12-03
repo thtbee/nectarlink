@@ -37,6 +37,19 @@ static QUIET_WHEN_LOCKED: AtomicBool = AtomicBool::new(false);
 static HOLD_WHEN_LOCKED: AtomicBool = AtomicBool::new(false);
 /// How often the lock is looked at, for the phone to stop within moments of it.
 const LOCK_LOOK_EVERY: std::time::Duration = std::time::Duration::from_secs(2);
+/// How often the lock is looked at on Windows while it reports locks and
+/// unlocks as they happen: only in case one is missed.
+#[cfg(windows)]
+const LOCK_LOOK_WITH_EVENTS: std::time::Duration = std::time::Duration::from_secs(30);
+/// After Windows reports a lock or unlock, the lock is looked at this often for
+/// [`LOCK_FOLLOW_UP_FOR`]: the report can come a moment before the session
+/// shows the change, and the next look would otherwise be the fallback's.
+const LOCK_FOLLOW_UP_EVERY: std::time::Duration = std::time::Duration::from_millis(400);
+const LOCK_FOLLOW_UP_FOR: std::time::Duration = std::time::Duration::from_secs(5);
+/// Wakes [`start_lock_watch`] when the setting or the session's lock changes.
+static LOCK_WATCH_WAKE: tokio::sync::Notify = tokio::sync::Notify::const_new();
+/// Windows reported a lock or unlock since the watch last looked.
+static SESSION_LOCK_CHANGED: AtomicBool = AtomicBool::new(false);
 
 /// Keys that have a toast, per device, so a snapshot can remove the toasts
 /// of notifications that went away meanwhile.
@@ -85,6 +98,29 @@ pub fn set_paused(on: bool) {
 
 pub fn set_hold_when_locked(on: bool) {
     HOLD_WHEN_LOCKED.store(on, Ordering::Relaxed);
+    LOCK_WATCH_WAKE.notify_one();
+}
+
+/// Windows reported that the session was locked or unlocked
+/// (`WM_WTSSESSION_CHANGE`): the lock watch looks at once, and again shortly
+/// after in case the session didn't show it yet.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn session_lock_changed() {
+    SESSION_LOCK_CHANGED.store(true, Ordering::Release);
+    LOCK_WATCH_WAKE.notify_one();
+}
+
+/// How long the lock watch waits before its next look: `poll_every`, or
+/// sooner while following up a reported lock or unlock (until `follow_up_until`).
+fn next_lock_look(
+    poll_every: std::time::Duration,
+    follow_up_until: Option<std::time::Instant>,
+    now: std::time::Instant,
+) -> std::time::Duration {
+    match follow_up_until {
+        Some(until) if now < until => poll_every.min(LOCK_FOLLOW_UP_EVERY),
+        _ => poll_every,
+    }
 }
 
 /// What a look at the lock changes: `Some` when phones need telling.
@@ -98,13 +134,44 @@ pub fn start_lock_watch() {
     core_host::spawn(async {
         let Some(node) = core_host::wait_for_node().await else { return };
         let mut holding = false;
-        let mut look = tokio::time::interval(LOCK_LOOK_EVERY);
+        // Until when a reported lock or unlock is followed up.
+        let mut follow_up_until = None;
         loop {
-            look.tick().await;
+            // Keeps a wake-up that comes while this looks (`notify_one`).
+            let wake = LOCK_WATCH_WAKE.notified();
+            if SESSION_LOCK_CHANGED.swap(false, Ordering::AcqRel) {
+                follow_up_until = Some(std::time::Instant::now() + LOCK_FOLLOW_UP_FOR);
+            }
             let wanted = HOLD_WHEN_LOCKED.load(Ordering::Relaxed);
             if let Some(hold) = hold_change(holding, wanted, crate::win::session_locked) {
                 node.hold_notifications(hold).await;
                 holding = hold;
+                // The change showed: nothing left to follow up.
+                follow_up_until = None;
+            }
+            if !wanted && !holding {
+                wake.await;
+                continue;
+            }
+            if !holding && !core_host::has_online_device() {
+                tokio::select! {
+                    () = wake => {}
+                    () = core_host::wait_for_online_device() => {}
+                }
+                continue;
+            }
+            #[cfg(windows)]
+            let poll_every = if crate::win::tray::has_session_notifications() {
+                LOCK_LOOK_WITH_EVENTS
+            } else {
+                LOCK_LOOK_EVERY
+            };
+            #[cfg(not(windows))]
+            let poll_every = LOCK_LOOK_EVERY;
+            let wait = next_lock_look(poll_every, follow_up_until, std::time::Instant::now());
+            tokio::select! {
+                () = wake => {}
+                () = tokio::time::sleep(wait) => {}
             }
         }
     });
@@ -831,6 +898,27 @@ mod tests {
         // Switched off while locked: carry on straight away.
         assert_eq!(hold_change(true, false, || true), Some(false));
         assert_eq!(hold_change(false, false, || panic!("no need to look")), None);
+    }
+
+    #[test]
+    fn a_reported_lock_is_looked_at_again_soon_not_at_the_fallback() {
+        use std::time::{Duration, Instant};
+        let now = Instant::now();
+        let fallback = Duration::from_secs(30);
+        // Windows reported a lock the session doesn't show yet: the next look is soon.
+        let wait = next_lock_look(fallback, Some(now + LOCK_FOLLOW_UP_FOR), now);
+        assert!(wait <= Duration::from_millis(500), "{wait:?}");
+        assert!(wait >= Duration::from_millis(300), "{wait:?}");
+        // Still soon near the end of the follow-up, and back to the fallback after it.
+        let near_end = now + LOCK_FOLLOW_UP_FOR - Duration::from_millis(1);
+        assert_eq!(next_lock_look(fallback, Some(now + LOCK_FOLLOW_UP_FOR), near_end), LOCK_FOLLOW_UP_EVERY);
+        assert_eq!(next_lock_look(fallback, Some(now), now + Duration::from_millis(1)), fallback);
+        assert_eq!(next_lock_look(fallback, None, now), fallback);
+        // A poll that is already quicker isn't slowed down.
+        assert_eq!(
+            next_lock_look(Duration::from_millis(100), Some(now + LOCK_FOLLOW_UP_FOR), now),
+            Duration::from_millis(100)
+        );
     }
 
     fn make_note(title: Option<&str>, text: Option<&str>) -> Notification {
