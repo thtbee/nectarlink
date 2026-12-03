@@ -116,6 +116,22 @@ NativeWindow {
     }
     readonly property int currentDeviceIndex: DeviceList.count > 0
         ? Math.min(Math.max(0, AppController.currentDevice), DeviceList.count - 1) : 0
+    // Notifications' optional "All phones" filter across paired devices.
+    property string notificationsDeviceFilter: ""
+    readonly property bool showDevicePillBar: DeviceList.count > 1
+        && (window.page === "home" || window.page === "notifications" || window.page === "messages"
+            || window.page === "calls" || window.page === "photos" || window.page === "apps")
+    Connections {
+        target: DeviceList
+        function onCountChanged() {
+            if (DeviceList.count <= 1 || (window.notificationsDeviceFilter.length > 0
+                    && DeviceList.rowOf(window.notificationsDeviceFilter) < 0)) {
+                window.notificationsDeviceFilter = ""
+                if (pageLoader.item && "deviceFilter" in pageLoader.item)
+                    pageLoader.item.deviceFilter = ""
+            }
+        }
+    }
     // Read again whenever the rows change (revision): a reorder or a rename
     // keeps the count, and these calls alone wouldn't notice.
     readonly property string currentDeviceId: DeviceList.count > 0 && DeviceList.revision >= 0
@@ -1146,9 +1162,37 @@ NativeWindow {
             Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
             border.width: 0
 
+            DevicePillBar {
+                id: devicePillBar
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                visible: window.showDevicePillBar
+                current: window.currentDeviceIndex
+                showAllOption: window.page === "notifications"
+                allSelected: window.page === "notifications" && window.notificationsDeviceFilter === ""
+                selectedDeviceId: window.notificationsDeviceFilter
+                onAllClicked: {
+                    window.notificationsDeviceFilter = ""
+                    if (pageLoader.item && "deviceFilter" in pageLoader.item)
+                        pageLoader.item.deviceFilter = ""
+                }
+                onPicked: (index, deviceId) => {
+                    AppController.currentDevice = index
+                    if (window.page === "notifications") {
+                        window.notificationsDeviceFilter = deviceId
+                        if (pageLoader.item && "deviceFilter" in pageLoader.item)
+                            pageLoader.item.deviceFilter = deviceId
+                    }
+                }
+            }
+
             Loader {
                 id: pageLoader
-                anchors.fill: parent
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: devicePillBar.visible ? devicePillBar.bottom : parent.top
+                anchors.bottom: parent.bottom
                 active: !window.welcome && AppController.status === "ready"
                 property bool firstLoadDone: false
                 transform: [
@@ -1209,6 +1253,15 @@ NativeWindow {
                         item.deviceId = Qt.binding(() => window.currentDeviceId)
                     if ("deviceName" in item)
                         item.deviceName = Qt.binding(() => window.currentDeviceName)
+                    if ("externalDeviceBar" in item)
+                        item.externalDeviceBar = true
+                    if (window.page === "notifications" && "deviceFilter" in item) {
+                        item.deviceFilter = window.notificationsDeviceFilter
+                        item.deviceFilterChanged.connect(() => {
+                            if (window.page === "notifications" && pageLoader.item === item)
+                                window.notificationsDeviceFilter = item.deviceFilter
+                        })
+                    }
                     item.active = true
                     if (window.pendingSettingsSection.length > 0 && "openTarget" in item) {
                         item.openTarget(window.pendingSettingsSection)
@@ -1290,7 +1343,15 @@ NativeWindow {
         id: deviceMenu
         current: window.currentDeviceIndex
         badges: window.deviceBadges
-        onPicked: (index) => AppController.currentDevice = index
+        onPicked: (index) => {
+            AppController.currentDevice = index
+            if (window.page === "notifications") {
+                const pickedId = DeviceList.deviceIdAt(index)
+                window.notificationsDeviceFilter = pickedId
+                if (pageLoader.item && "deviceFilter" in pageLoader.item)
+                    pageLoader.item.deviceFilter = pickedId
+            }
+        }
         onPairRequested: window.openPairing()
     }
     // The rail's badges count for the device shown; the Calls page showing

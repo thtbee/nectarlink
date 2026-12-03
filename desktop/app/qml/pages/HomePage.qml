@@ -10,6 +10,7 @@ import app.nectarlink
 Item {
     id: page
     property bool active: true
+    property bool externalDeviceBar: false
     property int current: AppController.currentDevice
     Connections {
         target: AppController
@@ -370,10 +371,10 @@ Item {
                 }
             }
 
-            // Device switcher (only with more than one device).
+            // Device switcher (only when no shell-wide device bar is shown).
             Row {
                 spacing: 8
-                visible: DeviceList.count > 1
+                visible: !page.externalDeviceBar && DeviceList.count > 1
                 Repeater {
                     model: DeviceList
                     delegate: Chip {
