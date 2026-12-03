@@ -2982,6 +2982,54 @@ async fn phones_lock_pcs_and_links_open_on_either_side() {
     assert_eq!(pc.platform.links.lock().unwrap().len(), 2);
 }
 
+/// Two PCs open links on each other (#731): `pc.links` follows what the
+/// other PC offers, and each PC's own `links` switch for the other decides
+/// what opens there.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_pcs_open_links_on_each_other() {
+    let mut desktop = device("Desktop", DeviceKind::Desktop).await;
+    let mut laptop = device("Laptop", DeviceKind::Laptop).await;
+    pair_qr(&mut desktop, &mut laptop).await;
+    let (desktop_id, laptop_id) = (desktop.node.device_id(), laptop.node.device_id());
+
+    for (node, peer) in [(&desktop.node, laptop_id), (&laptop.node, desktop_id)] {
+        let matrix = node.capabilities(peer).unwrap();
+        assert_eq!(matrix.state("pc.links"), Some(FeatureState::Available));
+        // The phone's own links feature doesn't apply between PCs.
+        assert!(matches!(matrix.state("device.links_to_phone"), Some(FeatureState::Unsupported { .. })));
+    }
+
+    with_timeout("to laptop", desktop.node.open_link(laptop_id, "https://example.com/a".into()))
+        .await
+        .expect("opened");
+    with_timeout("to desktop", laptop.node.open_link(desktop_id, "geo:51.5072,-0.1276".into()))
+        .await
+        .expect("opened");
+    assert_eq!(*laptop.platform.links.lock().unwrap(), ["https://example.com/a"]);
+    assert_eq!(*desktop.platform.links.lock().unwrap(), ["geo:51.5072,-0.1276"]);
+    let script = desktop.node.open_link(laptop_id, "javascript:alert(1)".into()).await;
+    assert!(script.is_err());
+    assert_eq!(laptop.platform.links.lock().unwrap().len(), 1);
+
+    // The laptop's user turned links off for the desktop: nothing opens
+    // there, and the desktop hears why. The laptop still sends its own.
+    laptop.node.set_device_toggle(desktop_id, "links", false).unwrap();
+    let refused =
+        with_timeout("refused", desktop.node.open_link(laptop_id, "https://example.com/b".into())).await;
+    assert!(matches!(refused, Err(Error::Denied)), "{refused:?}");
+    assert_eq!(laptop.platform.links.lock().unwrap().len(), 1);
+    with_timeout("to desktop", laptop.node.open_link(desktop_id, "https://example.org/c".into()))
+        .await
+        .expect("opened");
+    assert_eq!(desktop.platform.links.lock().unwrap().len(), 2);
+
+    laptop.node.set_device_toggle(desktop_id, "links", true).unwrap();
+    with_timeout("on again", desktop.node.open_link(laptop_id, "https://example.com/d".into()))
+        .await
+        .expect("opened");
+    assert_eq!(*laptop.platform.links.lock().unwrap(), ["https://example.com/a", "https://example.com/d"]);
+}
+
 /// Deterministic, incompressible-looking test data.
 fn data(len: usize, seed: u64) -> Vec<u8> {
     let mut x = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
