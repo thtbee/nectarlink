@@ -5,6 +5,7 @@
 
 #![allow(unsafe_code)]
 
+pub mod admin_folder;
 pub mod audio;
 pub mod audio_in;
 pub mod audio_out;

@@ -61,6 +61,12 @@ const STABLE_EVERY: Duration = Duration::from_secs(12 * 3600);
 /// changed) waits at least this long after the last one.
 const MIN_BETWEEN: Duration = Duration::from_secs(5 * 60);
 const MAX_INSTALLER: u64 = 400 * 1024 * 1024;
+/// How the folders the update service downloads into start.
+const SERVICE_DIR_PREFIX: &str = "nectarlink-update-";
+/// How long the app waits to hear how the elevated update went: the time to
+/// read the feed and copy and check the installer, or download it again.
+#[cfg(windows)]
+const ELEVATED_WAIT: Duration = Duration::from_secs(10 * 60);
 /// The toast "device" for update notices.
 pub const TOAST_GROUP: &str = "update";
 pub const ACTION_UPDATE: &str = "update";
@@ -777,12 +783,14 @@ fn staging_dir() -> PathBuf {
 }
 
 fn sha256_file(path: &Path) -> std::io::Result<String> {
-    use std::io::Read;
-    let mut file = std::fs::File::open(path)?;
+    sha256_read(std::fs::File::open(path)?)
+}
+
+fn sha256_read(mut reader: impl std::io::Read) -> std::io::Result<String> {
     let mut hasher = Sha256::new();
     let mut buffer = vec![0u8; 256 * 1024];
     loop {
-        let read = file.read(&mut buffer)?;
+        let read = reader.read(&mut buffer)?;
         if read == 0 {
             break;
         }
@@ -994,6 +1002,54 @@ pub fn run_elevated(channel: Option<&str>) -> ExitCode {
     install_latest(&log, true)
 }
 
+/// Where the update service or the elevated update stopped, as its exit
+/// code: the app reads it after the administrator prompt, and Task Scheduler
+/// shows it as the task's last result.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ServiceExit {
+    /// The feed couldn't be read.
+    Check = 2,
+    /// The update found isn't one the service installs ([`service_accepts`]).
+    Refused = 3,
+    /// No folder only administrators can change for the download.
+    NoFolder = 4,
+    /// The installer couldn't be copied or downloaded, or didn't match.
+    Download = 5,
+    /// The installer didn't start.
+    Start = 6,
+}
+
+impl ServiceExit {
+    const ALL: [ServiceExit; 5] = [
+        ServiceExit::Check,
+        ServiceExit::Refused,
+        ServiceExit::NoFolder,
+        ServiceExit::Download,
+        ServiceExit::Start,
+    ];
+
+    fn code(self) -> ExitCode {
+        ExitCode::from(self as u8)
+    }
+
+    #[cfg_attr(not(windows), allow(dead_code))]
+    fn from_code(code: u32) -> Option<Self> {
+        Self::ALL.into_iter().find(|exit| *exit as u32 == code)
+    }
+
+    /// For the app's log.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    fn reason(self) -> &'static str {
+        match self {
+            ServiceExit::Check => "couldn't read the update feed",
+            ServiceExit::Refused => "the update isn't one to install",
+            ServiceExit::NoFolder => "no folder only administrators can change for the download",
+            ServiceExit::Download => "the installer couldn't be fetched, or didn't match",
+            ServiceExit::Start => "the installer didn't start",
+        }
+    }
+}
+
 /// Installs the latest release if it's newer than this copy, from a copy in
 /// [`service_dir`] checked there; with `open_after`, the installer opens the
 /// new version (`/RUN`).
@@ -1006,31 +1062,33 @@ fn install_latest(log: &dyn Fn(&str), open_after: bool) -> ExitCode {
         }
         Err(e) => {
             log(&format!("couldn't check: {e}"));
-            return ExitCode::FAILURE;
+            return ServiceExit::Check.code();
         }
     };
     if let Err(why) = service_accepts(&update, channel(), env!("CARGO_PKG_VERSION")) {
         log(&format!("{} not installed: {why}", update.version));
-        return ExitCode::FAILURE;
+        return ServiceExit::Refused.code();
     }
     let dir = match service_dir() {
         Ok(dir) => dir,
         Err(e) => {
             log(&format!("no folder for the download: {e}"));
-            return ExitCode::FAILURE;
+            return ServiceExit::NoFolder.code();
         }
     };
-    let path = match download_verified(&update, &dir) {
-        Ok(path) => path,
+    let verified = match download_verified(&update, &dir) {
+        Ok(verified) => verified,
         Err(e) => {
+            let _ = std::fs::remove_dir_all(&dir);
             log(&format!("{} not installed: {e}", update.version));
-            return ExitCode::FAILURE;
+            return ServiceExit::Download.code();
         }
     };
+    let path = &verified.path;
     // Not waited for: the installer replaces this program, which must not be running.
     #[cfg(windows)]
     let spawned = {
-        let mut cmd = std::process::Command::new(&path);
+        let mut cmd = std::process::Command::new(path);
         cmd.arg("/S");
         if open_after {
             cmd.arg("/RUN");
@@ -1045,7 +1103,7 @@ fn install_latest(log: &dyn Fn(&str), open_after: bool) -> ExitCode {
         if name.ends_with(".deb") {
             std::process::Command::new("sh")
                 .args(["-c", "apt-get install -y -- \"$1\" || dpkg -i -- \"$1\"", "sh"])
-                .arg(&path)
+                .arg(path)
                 .stdin(std::process::Stdio::null())
                 .stdout(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null())
@@ -1053,7 +1111,7 @@ fn install_latest(log: &dyn Fn(&str), open_after: bool) -> ExitCode {
         } else if name.ends_with(".rpm") {
             std::process::Command::new("sh")
                 .args(["-c", RPM_INSTALL_COMMAND, "sh"])
-                .arg(&path)
+                .arg(path)
                 .stdin(std::process::Stdio::null())
                 .stdout(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null())
@@ -1066,7 +1124,7 @@ fn install_latest(log: &dyn Fn(&str), open_after: bool) -> ExitCode {
                     "tar -C \"$2\" -xzf \"$1\" && set -- \"$2\"/Nectarlink-*/install.sh && [ -x \"$1\" ] && \"$1\"",
                     "sh",
                 ])
-                .arg(&path)
+                .arg(path)
                 .arg(&dir)
                 .stdin(std::process::Stdio::null())
                 .stdout(std::process::Stdio::null())
@@ -1077,16 +1135,19 @@ fn install_latest(log: &dyn Fn(&str), open_after: bool) -> ExitCode {
             Err(std::io::Error::other(format!("{name} isn't installed by the update service")))
         }
     };
-    match spawned {
+    let exit = match spawned {
         Ok(_) => {
             log(&format!("installing {}", update.version));
             ExitCode::SUCCESS
         }
         Err(e) => {
             log(&format!("couldn't start the installer: {e}"));
-            ExitCode::FAILURE
+            ServiceExit::Start.code()
         }
-    }
+    };
+    // Held until the installer has started (see `Verified`).
+    drop(verified);
+    exit
 }
 
 /// What the update service installs, checked again however the update was
@@ -1129,39 +1190,78 @@ fn unix_seconds_now() -> String {
     format!("[{secs}]")
 }
 
-/// A new, empty folder for the download that only SYSTEM and administrators
-/// can change: Windows' `SystemTemp` (older Windows: the SYSTEM account's
-/// temp folder, whose new subfolders users can't write to). Earlier ones are
-/// removed first (in `SystemTemp` only, where nobody else can create them).
-/// Removes the folders earlier runs downloaded into. Links are left alone;
-/// only SYSTEM (or root) can create entries where these live.
+/// Removes the folders earlier runs downloaded into: only ours, never through
+/// a link. On Windows only folders that only administrators can change, the
+/// way [`service_dir`] makes them: users may add folders to Windows' `Temp`,
+/// and theirs are left alone.
 fn remove_old_service_dirs(parent: &Path) {
     let Ok(entries) = std::fs::read_dir(parent) else { return };
     for entry in entries.flatten() {
         let is_dir = entry.file_type().is_ok_and(|t| t.is_dir() && !t.is_symlink());
-        if is_dir && entry.file_name().to_string_lossy().starts_with("nectarlink-update-") {
+        if is_dir
+            && entry.file_name().to_string_lossy().starts_with(SERVICE_DIR_PREFIX)
+            && made_by_service(&entry.path())
+        {
             let _ = std::fs::remove_dir_all(entry.path());
         }
     }
 }
 
+/// Made by [`service_dir`]: only administrators can change it.
 #[cfg(windows)]
-fn service_dir() -> std::io::Result<PathBuf> {
-    let windows =
-        std::env::var_os("SystemRoot").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\Windows"));
-    let system_temp = windows.join("SystemTemp");
-    // Older Windows: the SYSTEM account's temp folder, whose subfolders users
-    // can't change either.
-    let parent = if system_temp.is_dir() { system_temp } else { std::env::temp_dir() };
-    remove_old_service_dirs(&parent);
+fn made_by_service(dir: &Path) -> bool {
+    crate::win::admin_folder::is_admin_only(dir)
+}
+
+/// Only root can make folders in `/var/cache`.
+#[cfg(not(windows))]
+fn made_by_service(_dir: &Path) -> bool {
+    true
+}
+
+/// A name for a new download folder nobody can guess.
+fn new_service_dir_name() -> std::io::Result<String> {
     let mut random = [0u8; 8];
     if !crate::win::secure_random(&mut random) {
         return Err(std::io::Error::other("no secure random source"));
     }
-    let name = format!("nectarlink-update-{}", random.iter().map(|b| format!("{b:02x}")).collect::<String>());
-    let dir = parent.join(name);
-    std::fs::create_dir(&dir)?;
-    Ok(dir)
+    Ok(format!("{SERVICE_DIR_PREFIX}{}", random.iter().map(|b| format!("{b:02x}")).collect::<String>()))
+}
+
+/// Where [`service_dir`] may make its folder, best first: Windows' own
+/// `SystemTemp` (Windows 11, and Windows 10 updated since 2023), then
+/// Windows' `Temp`, where users may add things but can't change or remove
+/// what others made there. Both under the Windows folder as Windows reports
+/// it. Never the user's temp folder, which they can change, nor anywhere the
+/// environment points.
+#[cfg(windows)]
+fn service_parents(windows: &Path) -> [PathBuf; 2] {
+    [windows.join("SystemTemp"), windows.join("Temp")]
+}
+
+/// A new, empty folder for the download that only SYSTEM and administrators
+/// can change, in the first of [`service_parents`] that only they can
+/// change too. None at all: the update isn't installed. Earlier runs' folders
+/// there are removed first.
+#[cfg(windows)]
+fn service_dir() -> std::io::Result<PathBuf> {
+    use crate::win::admin_folder;
+    let windows =
+        admin_folder::windows_dir().ok_or_else(|| std::io::Error::other("Windows didn't say where it is"))?;
+    let name = new_service_dir_name()?;
+    let mut tried = Vec::new();
+    for parent in service_parents(&windows) {
+        if !admin_folder::is_admin_only(&parent) {
+            tried.push(format!("{}: missing, or others can change it", parent.display()));
+            continue;
+        }
+        remove_old_service_dirs(&parent);
+        match admin_folder::create(&parent, &name) {
+            Ok(dir) => return Ok(dir),
+            Err(e) => tried.push(e.to_string()),
+        }
+    }
+    Err(std::io::Error::other(tried.join("; ")))
 }
 
 #[cfg(not(windows))]
@@ -1169,36 +1269,122 @@ fn service_dir() -> std::io::Result<PathBuf> {
     use std::os::unix::fs::DirBuilderExt;
     let parent = PathBuf::from("/var/cache");
     remove_old_service_dirs(&parent);
-    let mut random = [0u8; 8];
-    if !crate::win::secure_random(&mut random) {
-        return Err(std::io::Error::other("no secure random source"));
-    }
-    let name = format!("nectarlink-update-{}", random.iter().map(|b| format!("{b:02x}")).collect::<String>());
-    let dir = parent.join(name);
+    let dir = parent.join(new_service_dir_name()?);
     std::fs::DirBuilder::new().mode(0o700).create(&dir)?;
     Ok(dir)
 }
 
-/// The installer in `dir` (only SYSTEM can write there), checked against
-/// the release's sums: copied from the app's download when that matches,
-/// downloaded otherwise. Errors are for the log.
-fn download_verified(update: &Update, dir: &Path) -> Result<PathBuf, String> {
-    let expected = update.sha256.clone();
+/// A checked installer in the service's folder, held open from the check
+/// until it has started. On Windows nobody can change, rename or delete it
+/// while it's held, so what was checked is what runs.
+struct Verified {
+    path: PathBuf,
+    _held: std::fs::File,
+}
+
+/// `path` opened for reading the way [`Verified`] holds it: on Windows
+/// others may only read it while it's open (Windows starts a program that
+/// way too), and a link is opened as itself, not followed.
+#[cfg(windows)]
+fn open_held(path: &Path) -> std::io::Result<std::fs::File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows::Win32::Storage::FileSystem::{FILE_FLAG_OPEN_REPARSE_POINT, FILE_SHARE_READ};
+    std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(FILE_SHARE_READ.0)
+        .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT.0)
+        .open(path)
+}
+
+#[cfg(not(windows))]
+fn open_held(path: &Path) -> std::io::Result<std::fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW).open(path)
+}
+
+/// The app's download, opened as SYSTEM or an administrator from the shared
+/// folder any user may write to: a link is opened as itself (and then
+/// refused), and a pipe server put in its place can't act as this process.
+#[cfg(windows)]
+fn open_staged(path: &Path) -> std::io::Result<std::fs::File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows::Win32::Storage::FileSystem::{FILE_FLAG_OPEN_REPARSE_POINT, SECURITY_IDENTIFICATION};
+    std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT.0)
+        .security_qos_flags(SECURITY_IDENTIFICATION.0)
+        .open(path)
+}
+
+#[cfg(not(windows))]
+fn open_staged(path: &Path) -> std::io::Result<std::fs::File> {
+    open_held(path)
+}
+
+/// Whether an open file is a plain file, not a link, a folder or a device.
+fn is_plain_file(file: &std::fs::File) -> std::io::Result<bool> {
+    let meta = file.metadata()?;
+    Ok(meta.is_file() && !meta.file_type().is_symlink())
+}
+
+/// Copies the app's download at `from` into a new file at `to`. On failure
+/// nothing is left at `to`.
+fn copy_installer(from: &Path, to: &Path) -> std::io::Result<()> {
+    let mut source = open_staged(from)?;
+    if !is_plain_file(&source)? {
+        return Err(std::io::Error::other("not a regular file"));
+    }
+    let mut out = std::fs::OpenOptions::new().write(true).create_new(true).open(to)?;
+    let copied = std::io::copy(&mut source, &mut out).and_then(|_| out.sync_all());
+    drop(out);
+    if copied.is_err() {
+        let _ = std::fs::remove_file(to);
+    }
+    copied
+}
+
+/// `path`, held open ([`open_held`]), if it's a plain file whose SHA-256 is
+/// `expected`; the check reads it through the handle that's then held.
+fn open_checked(path: &Path, expected: &str) -> Result<std::fs::File, String> {
+    let file = open_held(path).map_err(|e| e.to_string())?;
+    if !is_plain_file(&file).map_err(|e| e.to_string())? {
+        return Err("not a regular file".into());
+    }
+    if sha256_read(&file).map_err(|e| e.to_string())? != expected {
+        return Err("checksum mismatch".into());
+    }
+    Ok(file)
+}
+
+/// The installer in `dir` (only SYSTEM and administrators can write there),
+/// checked against the release's sums: copied from the app's download when
+/// that matches, downloaded otherwise. Errors are for the log.
+fn download_verified(update: &Update, dir: &Path) -> Result<Verified, String> {
     let path = dir.join(&update.installer_name);
     // Copied first and checked after, so what's checked is what runs.
     let staged = staging_dir().join(&update.installer_name);
-    if is_regular_file(&staged) && std::fs::copy(&staged, &path).is_ok() {
-        if sha256_file(&path).is_ok_and(|h| h == expected) {
-            return Ok(path);
+    if is_regular_file(&staged) {
+        match copy_installer(&staged, &path) {
+            Ok(()) => match open_checked(&path, &update.sha256) {
+                Ok(held) => return Ok(Verified { path, _held: held }),
+                Err(_) => {
+                    let _ = std::fs::remove_file(&path);
+                }
+            },
+            Err(e) => tracing::info!(error = %e, "the app's download wasn't copied; downloading again"),
         }
-        let _ = std::fs::remove_file(&path);
     }
-    http::download(&update.installer_url, &path, MAX_INSTALLER, |_, _| {})?;
-    if sha256_file(&path).map_err(|e| e.to_string())? != expected {
+    if let Err(e) = http::download(&update.installer_url, &path, MAX_INSTALLER, |_, _| {}) {
         let _ = std::fs::remove_file(&path);
-        return Err("checksum mismatch".into());
+        return Err(e);
     }
-    Ok(path)
+    match open_checked(&path, &update.sha256) {
+        Ok(held) => Ok(Verified { path, _held: held }),
+        Err(e) => {
+            let _ = std::fs::remove_file(&path);
+            Err(e)
+        }
+    }
 }
 
 /// The installer with Windows' administrator prompt (no update task). The
@@ -1206,7 +1392,8 @@ fn download_verified(update: &Update, dir: &Path) -> Result<PathBuf, String> {
 /// in a folder this account can change could be swapped between being
 /// checked and being run, so it's checked and run only once elevated, from
 /// a copy only administrators can change. The download staged here is
-/// reused when it matches.
+/// reused when it matches. Waits to hear how that went, so a failure there
+/// is said here.
 #[cfg(windows)]
 fn install_with_prompt(_update: &Update, _staged: &Path) -> Result<(), String> {
     let failed = |e: String| {
@@ -1216,7 +1403,14 @@ fn install_with_prompt(_update: &Update, _staged: &Path) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| failed(e.to_string()))?;
     // The installer closes this copy itself, then opens the new version.
     match crate::win::elevated::start(&exe, &format!("{ELEVATED_ARG} {}", channel().as_str())) {
-        Ok(_) => Ok(()),
+        Ok(process) => match process.wait(ELEVATED_WAIT) {
+            // Still going after all that time: it may yet install.
+            Some(0) | None => Ok(()),
+            Some(code) => {
+                let reason = ServiceExit::from_code(code).map_or("it stopped", ServiceExit::reason);
+                Err(failed(format!("the elevated update didn't install (exit code {code}): {reason}")))
+            }
+        },
         Err(crate::win::elevated::Error::Declined) => {
             Err(failed("the administrator prompt was declined".into()))
         }
@@ -1848,5 +2042,99 @@ mod tests {
             assert_eq!(Channel::parse(&read_small_file(&file).unwrap()), None, "{other}");
         }
         assert_eq!(read_small_file(dir.path()), None, "a folder isn't read");
+    }
+
+    /// SHA-256 of `hello`.
+    const HELLO_SHA256: &str = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824";
+
+    #[cfg(windows)]
+    #[test]
+    fn the_service_folder_is_under_the_windows_folder_and_never_the_users_temp() {
+        let parents = service_parents(Path::new(r"C:\Windows"));
+        assert_eq!(parents, [PathBuf::from(r"C:\Windows\SystemTemp"), PathBuf::from(r"C:\Windows\Temp")]);
+        let windows = crate::win::admin_folder::windows_dir().unwrap();
+        let user_temp = std::env::temp_dir();
+        for parent in service_parents(&windows) {
+            assert!(parent.starts_with(&windows), "{}", parent.display());
+            assert!(!parent.starts_with(&user_temp), "{}", parent.display());
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn download_folders_someone_else_made_are_left_alone() {
+        let parent = tempfile::tempdir().unwrap();
+        let theirs = parent.path().join(format!("{SERVICE_DIR_PREFIX}0011223344556677"));
+        std::fs::create_dir(&theirs).unwrap();
+        std::fs::write(theirs.join("keep.txt"), "mine").unwrap();
+        remove_old_service_dirs(parent.path());
+        assert!(theirs.join("keep.txt").is_file());
+    }
+
+    #[test]
+    fn download_folder_names_are_new_each_time() {
+        let a = new_service_dir_name().unwrap();
+        let b = new_service_dir_name().unwrap();
+        assert!(a.starts_with(SERVICE_DIR_PREFIX) && a.len() == SERVICE_DIR_PREFIX.len() + 16, "{a}");
+        assert_ne!(a, b);
+    }
+
+    #[test]
+    fn only_a_file_with_the_releases_checksum_is_held_for_running() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Nectarlink-0.1.6-x64-setup.exe");
+        std::fs::write(&path, "hello").unwrap();
+        assert!(open_checked(&path, HELLO_SHA256).is_ok());
+        assert_eq!(open_checked(&path, &"0".repeat(64)).unwrap_err(), "checksum mismatch");
+        assert!(open_checked(dir.path(), HELLO_SHA256).is_err(), "a folder isn't an installer");
+        assert!(open_checked(&dir.path().join("missing.exe"), HELLO_SHA256).is_err());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_held_installer_cannot_be_changed_renamed_or_deleted() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Nectarlink-0.1.6-x64-setup.exe");
+        std::fs::write(&path, "hello").unwrap();
+        let held = open_checked(&path, HELLO_SHA256).unwrap();
+        assert!(std::fs::OpenOptions::new().write(true).open(&path).is_err());
+        assert!(std::fs::rename(&path, dir.path().join("other.exe")).is_err());
+        assert!(std::fs::remove_file(&path).is_err());
+        // Reading, the way Windows opens a program to start it, still works.
+        assert_eq!(std::fs::read(&path).unwrap(), b"hello");
+        drop(held);
+        std::fs::write(&path, "changed").unwrap();
+    }
+
+    #[test]
+    fn the_apps_download_is_copied_into_a_new_file_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let staged = dir.path().join("staged.exe");
+        std::fs::write(&staged, "hello").unwrap();
+        let copy = dir.path().join("copy.exe");
+        copy_installer(&staged, &copy).unwrap();
+        assert_eq!(std::fs::read(&copy).unwrap(), b"hello");
+        // Something already there is neither used nor replaced.
+        std::fs::write(&copy, "already here").unwrap();
+        assert!(copy_installer(&staged, &copy).is_err());
+        assert_eq!(std::fs::read(&copy).unwrap(), b"already here");
+        // A folder isn't copied.
+        let other = dir.path().join("other.exe");
+        assert!(copy_installer(dir.path(), &other).is_err());
+        assert!(!other.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_apps_download_is_never_read_through_a_link() {
+        let dir = tempfile::tempdir().unwrap();
+        let real = dir.path().join("real.exe");
+        std::fs::write(&real, "hello").unwrap();
+        let link = dir.path().join("link.exe");
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        let copy = dir.path().join("copy.exe");
+        assert!(copy_installer(&link, &copy).is_err());
+        assert!(!copy.exists());
+        assert!(open_checked(&link, HELLO_SHA256).is_err());
     }
 }

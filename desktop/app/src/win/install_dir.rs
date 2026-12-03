@@ -165,7 +165,7 @@ fn is_reparse_point(path: &Path) -> bool {
 /// A folder's owner and permissions, as SID strings. `None` when they can't
 /// be read, when the entry is a junction or symbolic link, or when there are
 /// no permissions at all (a null DACL lets everyone do everything).
-fn security(folder: &Path) -> Option<(String, Vec<Ace>)> {
+pub(crate) fn security(folder: &Path) -> Option<(String, Vec<Ace>)> {
     if is_reparse_point(folder) {
         return None;
     }
