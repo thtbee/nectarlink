@@ -89,6 +89,11 @@ change things that need a step from you, and its notes say so.
 - **Linux: no crash when screen sharing ends.** Stopping a share of the PC's screen to the phone
   on Wayland could crash part of the app as it let go of the screen sharing session
   ([#933](https://github.com/thtbee/nectarlink/issues/933)).
+- **The unlock prompt stays up on the phone's lock screen.** When a PC asked to be unlocked while
+  the phone was locked, the fingerprint prompt flashed and went away, so it only worked with the
+  phone unlocked first. It now shows over the lock screen and turns the screen on. If a phone's
+  lock screen still closes it, the phone asks to be unlocked and then shows the prompt again.
+  Thanks to [@SKBotNL](https://github.com/SKBotNL) ([#929](https://github.com/thtbee/nectarlink/issues/929)).
 - **Phone apps in name order for Chinese too.** Apps with Chinese names are sorted by their
   pinyin among the others, the way the phone's launcher lists them, instead of after all the
   Latin names in no clear order ([#857](https://github.com/thtbee/nectarlink/issues/857)).
