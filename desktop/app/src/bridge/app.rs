@@ -2353,13 +2353,17 @@ impl qobject::AppController {
                 qt.queue(move |object| object.unlock_result(device, QString::from("needs_program_files")));
             return;
         }
-        let _ = unlock::take_failure();
-        crate::win::vcam::run_elevated(arg, move |ok| {
+        crate::win::vcam::run_elevated_for_code(arg, move |code| {
             core_host::refresh_capabilities();
+            let ok = code == Some(0);
             if !ok {
-                let reason = unlock::take_failure();
-                let reason = reason.as_deref().unwrap_or("declined, or no reason given");
-                tracing::warn!(arg, reason, "unlock with phone: the administrator step failed");
+                let reason = match code {
+                    None => "declined, or still running after a minute",
+                    Some(code) => {
+                        unlock::SetupFailure::from_exit_code(code).map_or("no reason given", |f| f.reason())
+                    }
+                };
+                tracing::warn!(arg, ?code, reason, "unlock with phone: the administrator step failed");
             }
             if on {
                 let result = if ok { "registered" } else { "register_failed" };

@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 
 use windows::{
     Win32::{
-        Foundation::{CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_SUCCESS},
+        Foundation::{CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_SUCCESS, WAIT_OBJECT_0},
         Media::{
             KernelStreaming::{KSCATEGORY_CAPTURE, KSCATEGORY_VIDEO, KSCATEGORY_VIDEO_CAMERA},
             MediaFoundation::{
@@ -176,9 +176,15 @@ pub fn unregister_hklm() -> Result<(), String> {
 /// Launches `nectarlink-desktop.exe <arg>` elevated via `ShellExecuteExW` (`"runas"`)
 /// and invokes `on_done` once the helper process exits.
 pub fn run_elevated(arg: &'static str, on_done: impl FnOnce(bool) + Send + 'static) {
+    run_elevated_for_code(arg, move |code| on_done(code == Some(0)));
+}
+
+/// [`run_elevated`], telling `on_done` the exit code: `None` when it didn't
+/// start (the prompt was declined) or was still running after a minute.
+pub fn run_elevated_for_code(arg: &'static str, on_done: impl FnOnce(Option<u32>) + Send + 'static) {
     std::thread::spawn(move || {
         let Ok(exe) = std::env::current_exe() else {
-            on_done(false);
+            on_done(None);
             return;
         };
         let exe_h = HSTRING::from(exe.as_os_str());
@@ -194,16 +200,18 @@ pub fn run_elevated(arg: &'static str, on_done: impl FnOnce(bool) + Send + 'stat
         };
         let ok = unsafe { ShellExecuteExW(&mut info) }.is_ok();
         if !ok || info.hProcess.is_invalid() {
-            on_done(false);
+            on_done(None);
             return;
         }
-        unsafe {
-            let _ = WaitForSingleObject(info.hProcess, 60_000);
+        // SAFETY: a valid process handle from ShellExecuteExW, closed once here.
+        let code = unsafe {
+            let exited = WaitForSingleObject(info.hProcess, 60_000) == WAIT_OBJECT_0;
             let mut code = 1u32;
-            let _ = GetExitCodeProcess(info.hProcess, &mut code);
+            let read = GetExitCodeProcess(info.hProcess, &mut code).is_ok();
             let _ = CloseHandle(info.hProcess);
-            on_done(code == 0);
-        }
+            (exited && read).then_some(code)
+        };
+        on_done(code);
     });
 }
 
