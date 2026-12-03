@@ -295,6 +295,22 @@ async fn one_approval_runs_the_action_once_however_many_requests_carry_it() {
     }
 }
 
+#[tokio::test(start_paused = true)]
+async fn an_unanswered_confirmation_expires() {
+    use nectarlink_actions::gateway::CONFIRM_EXPIRES_S;
+    let host = FakeHost { silent: true, ..Default::default() };
+    let s = setup(host, &[(Scope::Messages, Access::Write)]);
+    let err = s.gw.invoke(&s.caller, "t.always", json!({ "body": "hi" })).await.unwrap_err();
+    assert_eq!(err.code, Code::ConfirmationPending);
+    let id = err.details.unwrap()["confirmation_id"].as_str().unwrap().to_owned();
+
+    tokio::time::advance(Duration::from_secs(CONFIRM_EXPIRES_S + 1)).await;
+    tokio::task::yield_now().await;
+    let err =
+        s.gw.invoke(&s.caller, "t.always", json!({ "body": "hi", "confirmation_id": id })).await.unwrap_err();
+    assert_eq!(err.code, Code::NotFound, "the confirmation is no longer usable");
+}
+
 #[tokio::test]
 async fn sensitive_calls_are_rate_limited() {
     let s = setup(FakeHost::default(), &[(Scope::Messages, Access::Write)]);

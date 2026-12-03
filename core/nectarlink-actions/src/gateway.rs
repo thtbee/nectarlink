@@ -15,7 +15,7 @@ use std::{
 use nectarlink_core::{DeviceId, Node};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
-use tokio::sync::watch;
+use tokio::{sync::watch, time::Instant as TokioInstant};
 
 use crate::{
     deck::TileEffects,
@@ -138,6 +138,7 @@ struct Pending {
     action: &'static str,
     args_hash: String,
     decision: watch::Receiver<Option<Decision>>,
+    expires: TokioInstant,
 }
 
 #[derive(Debug)]
@@ -434,7 +435,8 @@ impl Gateway {
         };
         let mut decision = match confirmation_id {
             Some(id) => {
-                let pending = lock(&self.pending);
+                let mut pending = lock(&self.pending);
+                prune_expired(&mut pending);
                 let p = pending.get(&id).ok_or_else(|| {
                     ActionError::new(
                         Code::NotFound,
@@ -464,13 +466,16 @@ impl Gateway {
                 tokio::spawn(async move {
                     let _ = tx.send(Some(answer.await));
                 });
-                lock(&self.pending).insert(
+                let mut pending = lock(&self.pending);
+                prune_expired(&mut pending);
+                pending.insert(
                     id.clone(),
                     Pending {
                         client_id: client.id.clone(),
                         action: def.id,
                         args_hash: hash,
                         decision: rx.clone(),
+                        expires: TokioInstant::now() + Duration::from_secs(CONFIRM_EXPIRES_S),
                     },
                 );
                 (id, rx)
@@ -773,6 +778,11 @@ fn summarize(args: &Value) -> String {
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn prune_expired(pending: &mut HashMap<String, Pending>) {
+    let now = TokioInstant::now();
+    pending.retain(|_, p| p.expires > now);
 }
 
 #[cfg(test)]
