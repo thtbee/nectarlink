@@ -24,30 +24,54 @@ internal object AppCallRules {
 
     /**
      * Whether a notification is a call in another app. The dialer's own
-     * call notifications aren't: those calls reach PCs as phone calls. A
-     * call is CallStyle, or in the call category and ongoing or full-screen
-     * (a missed-call notice some apps file under "call" is neither).
+     * call notifications aren't: those calls reach PCs as phone calls.
+     *
+     * A call is CallStyle, or in the call category with real signs of a call:
+     * a full-screen intent ([fullScreen], also when Android 14+ took it away
+     * for want of permission), or ongoing with buttons or a call timer. The
+     * category alone isn't enough (#930): Firefox-based browsers file their
+     * ongoing "Microphone is on" notice under it, with no buttons or timer, and
+     * a missed-call notice some apps file there isn't ongoing.
      */
     fun isAppCall(
         pkg: String,
         category: String?,
         callType: Int,
-        ongoingOrFullScreen: Boolean,
+        fullScreen: Boolean,
+        ongoing: Boolean,
+        actionCount: Int,
+        showsTimer: Boolean,
         own: String,
         dialers: Set<String>,
     ): Boolean {
         if (pkg == own || pkg in dialers || pkg in TELEPHONY || pkg.contains("incallui")) return false
-        return callType != CALL_TYPE_NONE || (category == CATEGORY_CALL && ongoingOrFullScreen)
+        if (callType != CALL_TYPE_NONE) return true
+        if (category != CATEGORY_CALL) return false
+        return fullScreen || (ongoing && (actionCount > 0 || showsTimer))
+    }
+
+    /**
+     * Whether a call notification shows a ringing call: CallStyle says so,
+     * or it rings over the lock screen (a full-screen intent), or one of its
+     * buttons is called Answer. Buttons found only by where they sit don't
+     * count, so an outgoing call or one already answered never looks like
+     * one that rang, and can't end as a missed call.
+     */
+    fun ringing(callType: Int, fullScreen: Boolean, titles: List<String>): Boolean = when (callType) {
+        CALL_TYPE_INCOMING, CALL_TYPE_SCREENING -> true
+        CALL_TYPE_NONE -> fullScreen || titles.any { matches(it, ANSWER) }
+        else -> false
     }
 
     /**
      * Ringing or answered. CallStyle says so; other call notifications show
-     * a running timer once the call is answered.
+     * a running timer once the call is answered, and without one they ring
+     * only with [ringing]'s signs (else it's outgoing, or answered already).
      */
-    fun phase(callType: Int, showsTimer: Boolean): CallPhase = when (callType) {
+    fun phase(callType: Int, showsTimer: Boolean, ringing: Boolean): CallPhase = when (callType) {
         CALL_TYPE_INCOMING, CALL_TYPE_SCREENING -> CallPhase.RINGING
         CALL_TYPE_ONGOING -> CallPhase.ACTIVE
-        else -> if (showsTimer) CallPhase.ACTIVE else CallPhase.RINGING
+        else -> if (showsTimer || !ringing) CallPhase.ACTIVE else CallPhase.RINGING
     }
 
     private val ANSWER = listOf(
