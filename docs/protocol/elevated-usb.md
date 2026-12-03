@@ -6,15 +6,17 @@
 Elevated runs a small helper on the phone as Android's shell user
 (`app_process`, from the app's own APK). The phone normally starts it through
 its own wireless debugging. A phone plugged into a PC with USB debugging
-allowed can instead ask that PC to start it, the way scrcpy starts its server.
+allowed — or reached by that PC over wireless `adb connect` while keeping its
+session on Wi-Fi — can instead ask that PC to start it, the way scrcpy starts
+its server.
 
 ## 1. Capability
 
 | Capability | Offered by | Meaning |
 |---|---|---|
-| `elevated.usb` | PC | Can start a USB-connected phone's helper over adb |
+| `elevated.usb` | PC | Can start an adb-connected phone's helper over adb |
 
-A PC offers it while it watches adb for USB phones.
+A PC offers it while it watches adb for phones.
 
 ## 2. Messages
 
@@ -26,7 +28,8 @@ t = "elevated.usb.ready"   id = n   b = { port: uint }
 The phone sends `elevated.usb.start`. The PC:
 
 1. Refuses unless the request is valid (§3) and the phone is connected to it
-   over USB, through that phone's own adb serial.
+   over USB (through that phone's own adb serial) or over wireless adb after
+   `app.nectarlink.adbprobe` confirms that serial is the requesting phone.
 2. Runs each grant in the phone's shell, waiting up to 10 seconds for each.
 3. Runs `CLASSPATH=<apk> app_process /system/bin
    app.nectarlink.android.elevated.InputServer <token>` and waits up to 15
@@ -35,7 +38,7 @@ The phone sends `elevated.usb.start`. The PC:
 
 The phone connects to the helper on `127.0.0.1:<port>` with the token, as when
 it starts the helper itself. The helper runs while the PC holds its adb shell:
-until the phone asks again, the USB tunnel ends, or the PC's node stops.
+until the phone asks again, the adb connection ends, or the PC's node stops.
 
 ## 3. What the PC accepts
 
