@@ -74,12 +74,13 @@ Item {
             toField.text = ""
 
             // Typing a comma commits the number as a chip too.
-            toField.text = "+15550101,"
+            toField.text = "+15550101, "
             compare(page.composeRecipients.length, 2)
             compare(page.composeRecipients[1].number, "+15550101")
             compare(toField.text, "")
 
             // Remove the first chip via its remove button, then re-add another with +.
+            waitForRendering(page)
             const rmBtn = root.find(page, "removeRecipientBtn_0")
             tryVerify(() => rmBtn !== null && rmBtn.visible && rmBtn.width > 0)
             waitForRendering(rmBtn)
@@ -115,6 +116,7 @@ Item {
 
             toField.forceActiveFocus()
             tryVerify(() => toField.activeFocus)
+            waitForRendering(toField)
             keyClick(Qt.Key_Backspace)
             compare(page.composeRecipients.length, 1)
             compare(page.composeRecipients[0].number, "+15550100")

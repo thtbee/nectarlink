@@ -146,6 +146,7 @@ Item {
     readonly property string recipientQuery: toField.text.trim()
     readonly property var recipientMatches: {
         if (!composing || recipientQuery.length === 0) return []
+        const chosen = composeRecipients
         const out = []
         const queryDigits = recipientQuery.replace(/\D/g, "")
         for (let i = 0; i < contacts.length && out.length < 6; i++) {
@@ -1093,7 +1094,9 @@ Item {
                                 ? modelData.name : modelData.number
                             objectName: "recipientChip_" + index
                             height: 28
-                            width: Math.min(composeHeaderFlow.width, rcLabel.implicitWidth + 32)
+                            width: composeHeaderFlow.width > 0
+                                ? Math.min(composeHeaderFlow.width, rcLabel.implicitWidth + 38)
+                                : rcLabel.implicitWidth + 38
                             radius: 14
                             color: Theme.secondaryContainer
                             border.width: Theme.graphite || Theme.glass ? 1 : 0
@@ -1145,7 +1148,7 @@ Item {
                         objectName: "toField"
                         width: page.composeRecipients.length === 0
                             ? composeHeaderFlow.width
-                            : Math.max(Math.min(composeHeaderFlow.width, 160), Math.min(composeHeaderFlow.width, 220))
+                            : Math.min(composeHeaderFlow.width, 220)
                         height: 28
                         verticalAlignment: TextInput.AlignVCenter
                         font.family: Theme.fontUi
@@ -1164,7 +1167,7 @@ Item {
                             const trailing = parts.pop()
                             for (let i = 0; i < parts.length; i++)
                                 page.addRecipient(parts[i], "")
-                            text = trailing.trimStart()
+                            text = trailing.replace(/^\s+/, "")
                         }
                         Keys.onReturnPressed: {
                             if (toField.text.trim().length > 0)
