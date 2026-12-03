@@ -93,7 +93,7 @@
     <string name="elevated_title">Elevated</string>
     <string name="elevated_not_set_up">Касания в реальном времени, любые клавиши, а также выключение микрофона, удержание и клавиатура в вызовах с ПК.</string>
     <string name="elevated_turn_on_wireless">Включать отладку по Wi-Fi автоматически</string>
-    <string name="elevated_turn_on_wireless_hint">Она нужна Elevated, поэтому он снова включает её, если она выключена, в любой сети Wi-Fi. Выключите это, чтобы включать её самостоятельно в параметрах для разработчиков.</string>
+    <string name="elevated_turn_on_wireless_hint">Она нужна Elevated, поэтому он снова включает её, если она выключена, но только в сетях, где он уже работал. Выключите это, чтобы включать её самостоятельно в параметрах для разработчиков.</string>
     <string name="elevated_waiting">Ожидание отладки по Wi-Fi. Включите её в параметрах для разработчиков.</string>
     <string name="elevated_starting">Запуск…</string>
     <string name="elevated_running">Вкл.: мышь и клавиатура ПК работают как настоящий сенсорный экран и клавиатура.</string>

@@ -99,7 +99,7 @@
     <string name="elevated_title">Elevated</string>
     <string name="elevated_not_set_up">PCからの通話時に、リアルタイムタッチ、全キー操作、ミュート、保留、キーパッド操作が可能です。</string>
     <string name="elevated_turn_on_wireless">ワイヤレス デバッグを自動でオンにする</string>
-    <string name="elevated_turn_on_wireless_hint">Elevated に必要なため、オフになっていればどの Wi-Fi でもオンに戻します。オフにすると、開発者向けオプションで自分でオンにします。</string>
+    <string name="elevated_turn_on_wireless_hint">Elevated に必要なため、以前に使えたネットワークでのみ、オフになっていればオンに戻します。オフにすると、開発者向けオプションで自分でオンにします。</string>
     <string name="elevated_waiting">ワイヤレス デバッグを待機中です。「開発者向けオプション」で有効にしてください。</string>
     <string name="elevated_starting">開始中…</string>
     <string name="elevated_running">オン：PCのマウスとキーボードが、本物のタッチスクリーンやキーボードのように動作します。</string>

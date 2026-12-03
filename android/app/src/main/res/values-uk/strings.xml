@@ -98,7 +98,7 @@
     <string name="elevated_title">Elevated</string>
     <string name="elevated_not_set_up">Сенсорне введення в реальному часі, усі клавіші, а також вимкнення мікрофона, утримання й клавіатура під час дзвінків з ПК.</string>
     <string name="elevated_turn_on_wireless">Вмикати бездротове налагодження автоматично</string>
-    <string name="elevated_turn_on_wireless_hint">Воно потрібне для Elevated, тож вмикається знову, коли виявиться вимкненим, у будь-якій мережі Wi-Fi. Вимкніть це, щоб вмикати його самостійно в параметрах розробника.</string>
+    <string name="elevated_turn_on_wireless_hint">Воно потрібне для Elevated, тож вмикається знову, коли виявиться вимкненим, але лише в мережах, де воно вже працювало. Вимкніть це, щоб вмикати його самостійно в параметрах розробника.</string>
     <string name="elevated_waiting">Чекаємо на бездротове налагодження. Увімкніть його в параметрах розробника.</string>
     <string name="elevated_starting">Запуск…</string>
     <string name="elevated_running">Увімкнено: миша й клавіатура ПК працюють як справжній сенсорний екран і клавіатура.</string>

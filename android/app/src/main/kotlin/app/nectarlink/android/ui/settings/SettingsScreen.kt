@@ -1880,7 +1880,7 @@ private fun ElevatedAccess() {
                             return@launch
                         }
                         PairingNotification.show(context)
-                        if (!Elevated.start()) {
+                        if (!Elevated.tryAgain()) {
                             openDeveloperOptionsSettings(context)
                         }
                     }
@@ -1894,7 +1894,7 @@ private fun ElevatedAccess() {
             }
         }
         // Set up through Wireless debugging: whether NectarLink may turn it back on by
-        // itself (on any Wi-Fi), or leaves that to the user.
+        // itself (on networks where it has worked), or leaves that to the user.
         if (Elevated.isSetUp() && !viaShizuku && !Elevated.rootActive && state != Elevated.State.Starting) {
             var turnsOn by remember { mutableStateOf(Elevated.turnsOnWirelessDebugging()) }
             val turnsOnTitle = stringResource(R.string.elevated_turn_on_wireless)

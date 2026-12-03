@@ -93,7 +93,7 @@
     <string name="elevated_title">Elevated</string>
     <string name="elevated_not_set_up">从电脑实现实时触控、全部按键，以及通话中的静音、保持和拨号盘。</string>
     <string name="elevated_turn_on_wireless">自动开启无线调试</string>
-    <string name="elevated_turn_on_wireless_hint">Elevated 需要它，所以发现它关闭时会在任何 Wi-Fi 上重新开启。关闭此项后，请自行在开发者选项中开启。</string>
+    <string name="elevated_turn_on_wireless_hint">Elevated 需要它，所以发现它关闭时会重新开启，但仅限于以前成功使用过的网络。关闭此项后，请自行在开发者选项中开启。</string>
     <string name="elevated_waiting">正在等待无线调试，请在开发者选项中开启。</string>
     <string name="elevated_starting">正在启动…</string>
     <string name="elevated_running">已开启：电脑的鼠标和键盘就像真实的触摸屏和键盘一样工作。</string>
