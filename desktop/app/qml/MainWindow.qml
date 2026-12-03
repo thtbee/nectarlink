@@ -1047,12 +1047,20 @@ NativeWindow {
                         color: Theme.error
                         opacity: 0
                         SequentialAnimation on opacity {
-                            running: sharingPill.shown && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
+                            running: sharingPill.shown && sharingPill.visible
+                                && window.visible
+                                && window.visibility !== Window.Minimized
+                                && window.visibility !== Window.Hidden
+                                && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
                             loops: Animation.Infinite
                             NumberAnimation { from: 0.45; to: 0; duration: 1400; easing.type: Easing.OutCubic }
                         }
                         SequentialAnimation on scale {
-                            running: sharingPill.shown && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
+                            running: sharingPill.shown && sharingPill.visible
+                                && window.visible
+                                && window.visibility !== Window.Minimized
+                                && window.visibility !== Window.Hidden
+                                && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
                             loops: Animation.Infinite
                             NumberAnimation { from: 1; to: 2.4; duration: 1400; easing.type: Easing.OutCubic }
                         }

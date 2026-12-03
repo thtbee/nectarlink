@@ -22,7 +22,11 @@ Item {
 
     readonly property bool active: status === "requested" || status === "waiting" || status === "running" || status === "paused"
     readonly property bool showBar: status === "waiting" || status === "running" || status === "paused"
-    readonly property bool motion: !Theme.reduceMotion && item.visible
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
+    readonly property bool motion: !Theme.reduceMotion && item.visible && item.windowShown
     // Progress as drawn. Updates arrive a few times a second; easing each one
     // over about the same time keeps the bar gliding instead of stepping.
     property real shown: status === "done" ? 1 : Math.max(0, Math.min(1, progress))

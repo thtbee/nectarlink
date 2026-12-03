@@ -1257,7 +1257,13 @@ Item {
                         property int minutes: 0
                         interval: 60000
                         repeat: true
-                        running: feed.count > 0
+                        // Window is read off the page: attached to a Timer, it has no window.
+                        running: feed.count > 0 && page.active
+                            && page.Window.window !== null
+                            && page.Window.window.visible
+                            && page.Window.window.visibility !== Window.Hidden
+                            && page.Window.window.visibility !== Window.Minimized
+                        onRunningChanged: if (running) minutes++
                         onTriggered: minutes++
                     }
                     // The page scrolls; this Column lays out every notification cleanly so
