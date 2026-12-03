@@ -167,6 +167,9 @@ internal class GuardedPlatform internal constructor(
 
     override fun appUninstallRequested(pcId: String, pkg: String): Boolean = guard("appUninstallRequested", false) { inner.appUninstallRequested(pcId, pkg) }
 
+    override fun appManageRequested(pcId: String, pkg: String, action: String): app.nectarlink.core.AppManageResult =
+        guard("appManageRequested", app.nectarlink.core.AppManageResult.FAILED) { inner.appManageRequested(pcId, pkg, action) }
+
     override fun mirrorStopRequested(pcId: String, session: UInt) = guard("mirrorStopRequested", Unit) { inner.mirrorStopRequested(pcId, session) }
 
     override fun mirrorKeyframeRequested(pcId: String, session: UInt) = guard("mirrorKeyframeRequested", Unit) { inner.mirrorKeyframeRequested(pcId, session) }
@@ -213,7 +216,7 @@ internal class GuardedPlatform internal constructor(
 
     override fun cameraCaptureCancelled(pcId: String, requestId: String) = guard("cameraCaptureCancelled", Unit) { inner.cameraCaptureCancelled(pcId, requestId) }
 
-    override fun phoneApps(): List<PhoneApp> = guard("phoneApps", emptyList()) { inner.phoneApps() }
+    override fun phoneApps(withOff: Boolean): List<PhoneApp> = guard("phoneApps", emptyList()) { inner.phoneApps(withOff) }
 
     override fun smsThreads(limit: UInt): List<SmsThread> = guard("smsThreads", emptyList()) { inner.smsThreads(limit) }
 

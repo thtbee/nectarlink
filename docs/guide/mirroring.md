@@ -14,6 +14,7 @@ NectarLink streams your phone's screen to your PC in a dedicated window at up to
 | **Tap, swipe, scroll, and type from PC** | `Assist` (Android Accessibility Service enabled in **Settings › Permissions › Control from your PC**) or `Elevated` (Wireless Debugging). `Elevated` adds real-time touch dragging, XInput gamepad passthrough, and stylus pressure/tilt. |
 | **Turn off physical phone screen while mirroring** | `Elevated` power level. |
 | **Phone apps in individual PC windows (`app window`)** | `Elevated` power level on Android 11 or newer. |
+| **Look after the phone's apps from the PC** | `Elevated` power level. Clear storage and Turn off or on also need **Manage apps from this PC**, in the phone's settings for that PC (off by default). |
 | **Reverse mirroring (PC screen on phone)** | Per-device **Share PC screen to phone** (`pc_mirror`) toggle in PC **Settings › Screen** (off by default), or one-time approval on the PC's consent dialog when requested from the phone. Controlling the PC from the reverse-mirror view also requires **Remote mouse, keyboard & Deck** (`remote_input`, off by default). |
 
 ## Step-by-Step Use
@@ -88,6 +89,24 @@ With `Elevated` on Android 11 or newer, you can run individual phone apps in sep
 6. The phone's sound comes to your PC with its app windows, and the phone itself goes quiet. It's the phone's whole sound, so with several app windows open you hear all of them. The speaker icon in any `app window` toolbar mutes it on the PC, and the sound stops when you close the last `app window`.
 7. **Work and cloned apps**: When both your phone and PC support it, **Apps** also includes launchable apps from your unlocked Work profile and cloned / OEM twin profiles (for example Xiaomi Dual Apps / XSpace, Samsung Dual Messenger, ColorOS, or Honor App Twin). Cloned apps show a badge on the icon, while Work-profile apps keep Android's briefcase badge. Locked profiles, profiles in quiet mode, Private Space, Guests, and other device users are never listed or launchable.
 
+### Looking After Your Phone's Apps from the PC
+
+With `Elevated`, **Apps** also does what the phone's App info screen does. This works on any Android version, including Android Go phones that can't open apps in windows: there, clicking an app shows what you can do with it.
+
+Right-click an app (or long-press it, or press the Menu key) to see:
+
+- **App info on the phone**: opens the app's App info screen on the phone, for anything else, such as permissions or notifications.
+- **Force stop**: stops the app, for one that's stuck.
+- **Clear storage**: clears everything the app keeps on the phone, its accounts, settings and files. It asks again first, since this can't be undone.
+- **Turn off**: turns the app off, as Android's **Disable** does. It stays on the phone but won't run or show up until you turn it on again. It asks again first.
+- **Turn on**: shown for an app that's turned off. Turned-off apps show faded in **Apps**, marked **Off**, so you can find them again.
+
+**App info** and **Force stop** work right away. **Clear storage**, **Turn off** and **Turn on** also need **Manage apps from this PC**, in `Settings › PCs › <PC>` on the phone, off by default; until then the PC says **Turn on Manage apps from this PC on the phone first.** Before clearing or turning off one of Android's own apps or Google Play services, the PC warns that Android and other apps may rely on it.
+
+Some apps are never stopped, cleared or turned off from the PC, since the phone or NectarLink need them: Android itself, System UI, Settings, the phone app, the permission controller, WebView, the package installer, NectarLink, and the home screen, keyboard, SMS and phone apps you use. The PC says so if you try. Only your phone's main user's apps can be looked after, not Work or cloned ones.
+
+To install an app, drop one or more `.apk` files on **Apps**, or click the download button beside the search box. They're sent to the phone, which asks you to confirm each install.
+
 ### Desktop Display Mode (DeX / Desktop Mode)
 
 On phones that support a desktop launcher layout on secondary displays (such as Samsung DeX or Android 14+ Desktop Mode), you can launch a 16:9 desktop workspace in a window on your PC from the mirroring menu (`Elevated`).
@@ -123,6 +142,7 @@ On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for
 
 - **Live streaming only**: Video frames and audio samples are encoded in hardware, transmitted directly over your end-to-end encrypted QUIC connection, and decoded into GPU textures in memory. Nothing is recorded to disk unless you explicitly press **Save screenshot** (`Ctrl+S`) or **Record video** (`Ctrl+R`).
 - **Session log in `Timeline`**: When a mirroring session ends, `Timeline` records a single summary entry noting the device name and session duration (without storing any video or screenshots).
+- **Your phone's app list**: It goes to the PC only when **Apps** asks for it. Turned-off apps are listed only for a PC that can look after them, and the PC never saves them. Neither side logs which apps you have or which one you managed.
 - **Consent and visibility**: Phone-to-PC mirroring shows a persistent **Sharing your screen with `<PC>`** notification on your phone with a **Stop** button (and an **app is open in a window on a PC** notification with **Close all** when using `app window` streaming). PC-to-phone reverse mirroring requires PC consent and shows a persistent **Stop sharing** banner on the PC.
 
 ## Limits

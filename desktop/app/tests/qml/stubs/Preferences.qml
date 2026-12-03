@@ -47,6 +47,17 @@ QtObject {
     property string newSettings: "[]"
     property var seenSections: []
     function markNewSettingsSeen(section) { seenSections = seenSections.concat([section]) }
+    // Apps pinned to the top of the Apps page (#477), by device.
+    property int pinsRevision: 0
+    property var pins: ({})
+    function pinnedApps(device) { return JSON.stringify(pins[device] || []) }
+    function setAppPinned(device, key, on) {
+        const next = Object.assign({}, pins)
+        const list = (next[device] || []).filter(k => k !== key)
+        next[device] = on ? list.concat([key]) : list
+        pins = next
+        pinsRevision++
+    }
     property string settingsLayout: "sidebar"
     property bool settingsLayoutOffer: false
     property var layoutAnswers: []

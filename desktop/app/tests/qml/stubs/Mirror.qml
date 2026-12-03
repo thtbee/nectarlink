@@ -12,14 +12,47 @@ QtObject {
     property var lastResize: null
     property var presses: []
     property var startedApps: []
+    // The Apps page (#762): the phone's apps as the bridge gives them, and what was asked.
+    property string apps: "[]"
+    property string appsDevice: ""
+    property string appsState: ""
+    property string appsError: ""
+    property string recentApps: "[]"
+    property var loadedApps: []
+    property var managed: []
+    property var installs: []
+    property var uninstalled: []
 
     function reset() {
         startedApps = []
+        apps = "[]"
+        appsDevice = ""
+        appsState = ""
+        appsError = ""
+        recentApps = "[]"
+        loadedApps = []
+        managed = []
+        installs = []
+        uninstalled = []
     }
 
     function startApp(device, app, label) {
         startedApps = startedApps.concat([{ device: device, app: app, label: label }])
     }
+    function loadApps(device) { loadedApps = loadedApps.concat([device]) }
+    function manageApp(device, pkg, label, action) {
+        managed = managed.concat([{ device: device, pkg: pkg, label: label, action: action }])
+    }
+    function installApks(device, urls) {
+        const apks = urls.filter(u => /\.apk$/i.test(u))
+        installs = installs.concat([{ device: device, urls: urls }])
+        return apks.length
+    }
+    function uninstallApp(device, pkg, label) { uninstalled = uninstalled.concat([pkg]) }
+    function appShortcutsSupported() { return false }
+    function hasAppShortcut(device, key) { return false }
+    function addAppShortcut(device, key, label) {}
+    function removeAppShortcut(device, key, label) {}
     function resize(key, w, h) { lastResize = { width: w, height: h } }
     function press(key, what) { presses = presses.concat([what]) }
     function saveGeometry(key, x, y, w, h) {}

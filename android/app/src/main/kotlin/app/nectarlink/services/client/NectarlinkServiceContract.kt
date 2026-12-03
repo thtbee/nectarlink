@@ -59,6 +59,91 @@ object NectarlinkServiceContract {
         return true
     }
 
+    /** What a PC may ask the Elevated helper to do to one of the phone's apps (`mirror.apps.manage`, #762). */
+    const val APP_INFO = "info"
+    const val APP_FORCE_STOP = "force_stop"
+    const val APP_CLEAR_DATA = "clear_data"
+    const val APP_OFF = "off"
+    const val APP_ON = "on"
+    val APP_ACTIONS: Set<String> = setOf(APP_INFO, APP_FORCE_STOP, APP_CLEAR_DATA, APP_OFF, APP_ON)
+
+    /**
+     * Apps a PC may never stop, clear or turn off (#762): Android's own core,
+     * whatever NectarLink and Elevated run on (the shell is what the helper
+     * runs as), and the installer a PC's .apk goes through. The phone adds the
+     * ones it reads when asked: its home screen, keyboard, texts and phone apps.
+     */
+    val PROTECTED_APP_PACKAGES: Set<String> = setOf(
+        "android",
+        "com.android.systemui",
+        "com.android.settings",
+        "com.android.shell",
+        "com.android.phone",
+        "com.android.providers.settings",
+        "com.android.permissioncontroller",
+        "com.google.android.permissioncontroller",
+        "com.android.webview",
+        "com.google.android.webview",
+        "com.android.packageinstaller",
+        "com.google.android.packageinstaller",
+    )
+
+    /** Whether [action] needs the phone's Manage apps from this PC switch: all but App info and Force stop, which lose nothing. */
+    fun appActionNeedsSwitch(action: String): Boolean = action != APP_INFO && action != APP_FORCE_STOP
+
+    /** Whether the phone refuses to stop, clear or turn off [pkg] (App info opens for any app). */
+    fun isProtectedApp(pkg: String, extraProtected: Set<String> = emptySet()): Boolean =
+        isNectarlinkPackage(pkg) ||
+            pkg == SERVICE_PACKAGE ||
+            pkg.startsWith("$SERVICE_PACKAGE.") ||
+            pkg in PROTECTED_APP_PACKAGES ||
+            pkg in extraProtected
+
+    /**
+     * The command for [action] on [pkg], the main user's app, as arguments
+     * (never one shell line), or null when it may not run: not a package, an
+     * action this version doesn't know, or a protected app ([isProtectedApp];
+     * App info opens for any app).
+     */
+    fun appManageCommand(action: String, pkg: String, extraProtected: Set<String> = emptySet()): List<String>? {
+        if (!isValidPackageName(pkg)) return null
+        if (action != APP_INFO && isProtectedApp(pkg, extraProtected)) return null
+        return when (action) {
+            APP_INFO -> listOf(
+                "am", "start", "--user", "0",
+                "-a", "android.settings.APPLICATION_DETAILS_SETTINGS",
+                "-d", "package:$pkg",
+            )
+            APP_FORCE_STOP -> listOf("am", "force-stop", "--user", "0", pkg)
+            APP_CLEAR_DATA -> listOf("pm", "clear", "--user", "0", pkg)
+            APP_OFF -> listOf("pm", "disable-user", "--user", "0", pkg)
+            APP_ON -> listOf("pm", "enable", "--user", "0", pkg)
+            else -> null
+        }
+    }
+
+    /**
+     * Whether the [appManageCommand] for [action] worked, from its exit code
+     * and what it printed: `pm` says so in words, and on some Androids exits
+     * 0 even when it didn't.
+     */
+    fun appManageSucceeded(action: String, exitCode: Int, output: String): Boolean {
+        val lines = output.lines().map { it.trim() }
+        val failed = output.contains("Exception occurred") ||
+            lines.any { line -> APP_MANAGE_FAILURES.any { line.startsWith(it) } }
+        if (exitCode != 0 || failed) return false
+        return when (action) {
+            APP_INFO, APP_FORCE_STOP -> true
+            APP_CLEAR_DATA -> lines.any { it == "Success" }
+            APP_OFF -> lines.any { it.endsWith("new state: disabled-user") }
+            APP_ON -> lines.any { it.endsWith("new state: enabled") }
+            else -> false
+        }
+    }
+
+    /** How `am` and `pm` start a line that says it didn't work. */
+    private val APP_MANAGE_FAILURES = listOf("Error", "Failure", "Failed", "Security exception")
+
     fun isAllowedProvisionPackage(
         pkg: String,
         allowedClientPackages: Set<String> = emptySet(),

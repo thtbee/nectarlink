@@ -24,6 +24,15 @@ change things that need a step from you, and its notes say so.
   or zoom. Pinch now always zooms the picture. Thanks to
   [@yiriyangguang](https://github.com/yiriyangguang) for the detailed ideas
   ([#775](https://github.com/thtbee/nectarlink/issues/775)).
+- **Look after your phone's apps from the PC.** With Elevated, right-click an app in **Apps** to
+  open its App info on the phone, force stop it, clear its storage, or turn it off and on again.
+  Clearing and turning apps off or on also needs **Manage apps from this PC** on the phone, off by
+  default, and both ask again before anything is lost. Turned-off apps show faded so you can turn
+  them on later. Apps the phone needs, such as System UI, the home screen and the keyboard, are
+  left alone. It works on Android Go phones too, which can't open apps in windows, and dropping
+  `.apk` files on **Apps** sends them to the phone to install. Thanks to
+  [@mdziczkowski](https://github.com/mdziczkowski)
+  ([#762](https://github.com/thtbee/nectarlink/issues/762)).
 - **Pick Fluent's backdrop.** The Fluent theme can show Mica, Mica Alt (more of your wallpaper's
   color), Acrylic or no backdrop, under Settings, Appearance, as Windows 11 draws them for its own
   apps. Mica stays the default.

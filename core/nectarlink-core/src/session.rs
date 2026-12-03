@@ -866,6 +866,8 @@ fn is_background_rpc(t: &str) -> bool {
             | types::MIRROR_APPS
             // The phone waits up to 8 s for the app to be gone.
             | types::MIRROR_APP_UNINSTALL
+            // The phone runs a command and checks it worked.
+            | types::MIRROR_APP_MANAGE
             | types::WEBCAM_START
             | types::CAMERA_CAPTURE_REQUEST
             | types::STORAGE_LIST
@@ -1312,7 +1314,9 @@ mod tests {
     #[test]
     fn slow_phone_requests_run_beside_the_control_stream() {
         use nectarlink_protocol::messages::types;
-        for t in [types::MIRROR_APPS, types::MIRROR_APP_UNINSTALL, types::UNLOCK_REQUEST] {
+        for t in
+            [types::MIRROR_APPS, types::MIRROR_APP_UNINSTALL, types::MIRROR_APP_MANAGE, types::UNLOCK_REQUEST]
+        {
             assert!(is_background_rpc(t), "{t}");
         }
         // Order matters for these.

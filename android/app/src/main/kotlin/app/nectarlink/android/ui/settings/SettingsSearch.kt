@@ -32,6 +32,7 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("devices", R.string.unlock_pc_toggle),
     SettingsSearchEntry("devices", R.string.start_without_asking_toggle),
     SettingsSearchEntry("devices", R.string.mirror_ask_toggle),
+    SettingsSearchEntry("devices", R.string.manage_apps_toggle),
     SettingsSearchEntry("devices", R.string.clip_share_toggle),
     SettingsSearchEntry("devices", R.string.clip_accept_toggle),
     SettingsSearchEntry("devices", R.string.links_device_toggle),

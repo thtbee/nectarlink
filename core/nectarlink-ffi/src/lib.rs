@@ -1539,6 +1539,10 @@ pub struct PhoneApp {
     pub user_id: Option<u32>,
     /// Secondary profile kind (`"work"` or `"clone"`), or `None` for the main user.
     pub profile_kind: Option<String>,
+    /// Turned off on the phone (main user only): listed only when the PC
+    /// asked for these, to turn them on again (#762).
+    #[uniffi(default = false)]
+    pub off: bool,
 }
 
 impl std::fmt::Debug for PhoneApp {
@@ -1547,8 +1551,25 @@ impl std::fmt::Debug for PhoneApp {
             .field("pkg", &self.pkg)
             .field("user_id", &self.user_id)
             .field("profile_kind", &self.profile_kind)
+            .field("off", &self.off)
             .finish_non_exhaustive()
     }
+}
+
+/// How a PC's request for one of the phone's apps went
+/// (`app_manage_requested`, #762).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum AppManageResult {
+    /// Done, and checked.
+    Done,
+    /// The phone's "Manage apps from this PC" switch is off for that PC.
+    SwitchOff,
+    /// The phone never does that to this app.
+    Protected,
+    /// Not on this phone, or not on its Android.
+    Unsupported,
+    /// It tried and it didn't work.
+    Failed,
 }
 
 /// The bytes of a config packet for 16-bit PCM sound.
@@ -3231,6 +3252,11 @@ pub trait Platform: Send + Sync {
     fn mirror_requested(&self, pc_id: String, options: MirrorOptions) -> bool;
     /// A PC asked to uninstall `pkg` (D349): true once it's gone.
     fn app_uninstall_requested(&self, pc_id: String, pkg: String) -> bool;
+    /// A PC asked to do `action` (`info`, `force_stop`, `clear_data`, `off`
+    /// or `on`) to `pkg`, an app of this phone's main user (#762). The core
+    /// checked the PC may mirror; check the per-PC switch and the apps the
+    /// phone protects, do it, and check it's done. Never log `pkg`.
+    fn app_manage_requested(&self, pc_id: String, pkg: String, action: String) -> AppManageResult;
     /// The PC stopped watching the screen (session 0) or an app window.
     fn mirror_stop_requested(&self, pc_id: String, session: u32);
     /// The PC needs a keyframe.
@@ -3291,8 +3317,9 @@ pub trait Platform: Send + Sync {
     fn camera_capture_requested(&self, pc_id: String, request_id: String, mode: String) -> bool;
     /// The PC cancelled an in-flight Continuity Camera capture request.
     fn camera_capture_cancelled(&self, pc_id: String, request_id: String);
-    /// A PC asked for the apps it may open in windows (launchable ones).
-    fn phone_apps(&self) -> Vec<PhoneApp>;
+    /// A PC asked for the apps it may open in windows (launchable ones);
+    /// with `with_off`, also the launchable ones turned off, marked `off`.
+    fn phone_apps(&self, with_off: bool) -> Vec<PhoneApp>;
     /// A PC asked for the latest conversations, newest first.
     fn sms_threads(&self, limit: u32) -> Vec<SmsThread>;
     /// A PC asked for a conversation's messages before `before` (Unix ms;
@@ -3556,6 +3583,22 @@ impl core::Platform for PlatformAdapter {
             Err("the phone couldn't uninstall it".into())
         }
     }
+    fn app_manage_requested(
+        &self,
+        peer: &DeviceId,
+        pkg: &str,
+        action: &str,
+    ) -> Result<(), core::AppManageRefusal> {
+        match self.0.app_manage_requested(peer.to_string(), pkg.to_owned(), action.to_owned()) {
+            AppManageResult::Done => Ok(()),
+            AppManageResult::SwitchOff => Err(core::AppManageRefusal::SwitchOff),
+            AppManageResult::Protected => Err(core::AppManageRefusal::Protected),
+            AppManageResult::Unsupported => Err(core::AppManageRefusal::Unsupported),
+            AppManageResult::Failed => {
+                Err(core::AppManageRefusal::Failed("the phone said it didn't work".into()))
+            }
+        }
+    }
     fn mirror_requested(&self, peer: &DeviceId, options: &core::MirrorStart) -> Result<(), String> {
         let options = MirrorOptions {
             max_size: options.max_size,
@@ -3681,10 +3724,10 @@ impl core::Platform for PlatformAdapter {
     fn camera_capture_cancelled(&self, peer: &DeviceId, request_id: &str) {
         self.0.camera_capture_cancelled(peer.to_string(), request_id.to_owned());
     }
-    fn phone_apps(&self) -> Result<Vec<core::PhoneApp>, String> {
+    fn phone_apps(&self, with_off: bool) -> Result<Vec<core::PhoneApp>, String> {
         Ok(self
             .0
-            .phone_apps()
+            .phone_apps(with_off)
             .into_iter()
             .map(|a| core::PhoneApp {
                 pkg: a.pkg,
@@ -3692,6 +3735,7 @@ impl core::Platform for PlatformAdapter {
                 icon: a.icon,
                 user_id: a.user_id.filter(|&u| u > 0),
                 profile_kind: a.profile_kind,
+                off: with_off && a.off,
             })
             .collect())
     }

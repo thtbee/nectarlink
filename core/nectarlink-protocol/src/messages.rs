@@ -119,6 +119,9 @@ pub mod types {
     pub const MIRROR_APPS: &str = "mirror.apps";
     /// PC → phone: uninstall this app (`AppUninstall`); answered `ok` once it's gone.
     pub const MIRROR_APP_UNINSTALL: &str = "mirror.apps.uninstall";
+    /// PC → phone: do one thing to one of its apps (`AppManage`, #762);
+    /// answered `ok` once the phone checked it's done.
+    pub const MIRROR_APP_MANAGE: &str = "mirror.apps.manage";
     pub const MIRROR_NOTICE: &str = "mirror.notice";
     /// Phone → PC: its screens (an empty `MirrorDisplays` asks; answered with one).
     pub const MIRROR_DISPLAYS: &str = "mirror.displays";
@@ -1584,6 +1587,10 @@ pub mod mirror {
     }
     /// Offered by phones that uninstall an app a PC asks for (Elevated, D349).
     pub const APP_UNINSTALL: &str = "mirror.apps.uninstall";
+    /// Offered by phones that look after their apps for a PC (Elevated,
+    /// #762): `mirror.apps.manage`, and turned-off apps in `mirror.apps`
+    /// when a PC asks for them (`AppsQuery::off`).
+    pub const APP_MANAGE: &str = "mirror.apps.manage";
     /// The session of the phone's own screen; app windows have others.
     pub const SCREEN: u32 = 0;
     /// Apps in a `mirror.apps` answer, at most.
@@ -1609,6 +1616,42 @@ pub mod mirror {
     pub const MAX_DISPLAYS: usize = 16;
     /// Highest secondary Android user profile id (`user_id` / `app_user`).
     pub const MAX_APP_USER: u32 = 100_000;
+}
+
+/// What a PC may ask a phone to do to one of its apps (`mirror.apps.manage`,
+/// #762), and the phone's reasons for saying no.
+pub mod app_manage {
+    /// Opens the app's App info screen on the phone.
+    pub const INFO: &str = "info";
+    /// Stops the app, as App info's Force stop does.
+    pub const FORCE_STOP: &str = "force_stop";
+    /// Clears all the app's data on the phone, as Clear storage does.
+    pub const CLEAR_DATA: &str = "clear_data";
+    /// Turns the app off (Android's Disable): it stays on the phone, but
+    /// doesn't run or show up.
+    pub const OFF: &str = "off";
+    /// Turns a turned-off app on again.
+    pub const ON: &str = "on";
+    /// Every action this version knows. A phone answers others `UNSUPPORTED`.
+    pub const ACTIONS: [&str; 5] = [INFO, FORCE_STOP, CLEAR_DATA, OFF, ON];
+
+    /// Error code: the phone's "Manage apps from this PC" switch is off for
+    /// that PC (it's needed for every action but [`INFO`] and [`FORCE_STOP`]).
+    pub const SWITCH_OFF: &str = "APP_MANAGE_OFF";
+    /// Error code: the phone never does that to this app (NectarLink, the
+    /// home screen, the keyboard, parts of Android itself).
+    pub const PROTECTED: &str = "APP_PROTECTED";
+
+    /// Whether this version knows `action`.
+    pub fn is_action(action: &str) -> bool {
+        ACTIONS.contains(&action)
+    }
+
+    /// Whether `action` needs the phone's "Manage apps from this PC" switch:
+    /// all but opening App info and stopping the app, which lose nothing.
+    pub fn needs_switch(action: &str) -> bool {
+        !matches!(action, INFO | FORCE_STOP)
+    }
 }
 
 /// Whether `name` looks like an Android package name.
@@ -1893,6 +1936,10 @@ pub struct PhoneApp {
     /// or `None` for main-user apps.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile_kind: Option<String>,
+    /// Turned off on the phone: it can't open, only be turned on again. Only
+    /// in answers to a PC that asked for them (`AppsQuery::off`, #762).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub off: bool,
 }
 
 impl std::fmt::Debug for PhoneApp {
@@ -1901,6 +1948,7 @@ impl std::fmt::Debug for PhoneApp {
             .field("pkg", &self.pkg)
             .field("user_id", &self.user_id)
             .field("profile_kind", &self.profile_kind)
+            .field("off", &self.off)
             .field("icon", &self.icon.as_ref().map(Vec::len))
             .finish_non_exhaustive()
     }
@@ -1916,6 +1964,37 @@ impl AppUninstall {
     pub fn is_valid(&self) -> bool {
         is_package_name(&self.pkg)
     }
+}
+
+/// Body of `mirror.apps.manage`: one action (one of [`app_manage::ACTIONS`])
+/// on one of the phone's apps, for its main user.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AppManage {
+    pub pkg: String,
+    pub action: String,
+}
+
+impl AppManage {
+    /// A real package name. An action this version doesn't know is still a
+    /// valid message: the phone answers it `UNSUPPORTED`, so newer PCs can
+    /// ask older phones.
+    pub fn is_valid(&self) -> bool {
+        is_package_name(&self.pkg)
+            && !self.action.is_empty()
+            && self.action.len() <= 32
+            && self.action.bytes().all(|b| b.is_ascii_lowercase() || b == b'_')
+    }
+}
+
+/// Body of a `mirror.apps` request. PCs before 0.1.7 send none, which reads
+/// as all defaults; phones before it ignore it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct AppsQuery {
+    /// Also list the apps turned off on the phone (`PhoneApp::off`), for a
+    /// PC that can turn them on again. Only phones offering
+    /// [`mirror::APP_MANAGE`] do.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub off: bool,
 }
 
 /// Body of a `mirror.apps` answer: the phone's apps, by name.
@@ -7832,6 +7911,7 @@ name"
                     icon: None,
                     user_id: None,
                     profile_kind: None,
+                    off: false,
                 },
                 PhoneApp {
                     pkg: "com.example.chat".into(),
@@ -7839,6 +7919,7 @@ name"
                     icon: None,
                     user_id: Some(10),
                     profile_kind: Some("work".into()),
+                    off: false,
                 },
                 PhoneApp {
                     pkg: "com.example.chat".into(),
@@ -7846,6 +7927,7 @@ name"
                     icon: None,
                     user_id: Some(999),
                     profile_kind: Some("clone".into()),
+                    off: false,
                 },
             ],
         };
@@ -7862,6 +7944,78 @@ name"
         ciborium::into_writer(&plain, &mut bytes).unwrap();
         let back: MirrorStart = ciborium::from_reader(bytes.as_slice()).unwrap();
         assert_eq!(back, plain);
+    }
+
+    #[test]
+    fn app_manage_round_trips_and_older_peers_read_it() {
+        let ask = AppManage { pkg: "com.example.chat".into(), action: app_manage::CLEAR_DATA.into() };
+        assert!(ask.is_valid());
+        let env = Envelope::new(types::MIRROR_APP_MANAGE, &ask).unwrap();
+        let back: AppManage = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back, ask);
+
+        // A newer PC's action is still a message: the phone says UNSUPPORTED.
+        let newer = AppManage { pkg: "com.example.chat".into(), action: "remove".into() };
+        assert!(newer.is_valid());
+        assert!(!app_manage::is_action(&newer.action));
+        for action in app_manage::ACTIONS {
+            assert!(app_manage::is_action(action), "{action}");
+            assert!(AppManage { pkg: "com.example.chat".into(), action: action.into() }.is_valid());
+        }
+        let long_pkg = "a.b".repeat(200);
+        for pkg in ["", "chat", "com..chat", "com.example.chat;reboot", "-k com.example", long_pkg.as_str()] {
+            assert!(!AppManage { pkg: pkg.into(), action: app_manage::OFF.into() }.is_valid(), "{pkg}");
+        }
+        let long_action = "x".repeat(33);
+        for action in ["", "Off", "off now", "off;reboot", long_action.as_str()] {
+            assert!(
+                !AppManage { pkg: "com.example.chat".into(), action: action.into() }.is_valid(),
+                "{action}"
+            );
+        }
+
+        // Only opening App info and stopping an app go without the phone's switch.
+        assert!(!app_manage::needs_switch(app_manage::INFO));
+        assert!(!app_manage::needs_switch(app_manage::FORCE_STOP));
+        for action in [app_manage::CLEAR_DATA, app_manage::OFF, app_manage::ON, "remove"] {
+            assert!(app_manage::needs_switch(action), "{action}");
+        }
+
+        // A request without a body (a PC before 0.1.7) asks for no turned-off apps.
+        assert_eq!(Envelope::empty(types::MIRROR_APPS).body::<AppsQuery>().unwrap(), AppsQuery::default());
+        let with_off = Envelope::new(types::MIRROR_APPS, &AppsQuery { off: true }).unwrap();
+        assert!(Envelope::from_cbor(&with_off.to_cbor()).unwrap().body::<AppsQuery>().unwrap().off);
+        // ...and an empty query stays an empty map on the wire.
+        let plain = Envelope::new(types::MIRROR_APPS, &AppsQuery::default()).unwrap();
+        assert_eq!(plain.b, Some(ciborium::Value::Map(Vec::new())));
+
+        // `off` travels only when set, and an older answer reads as on.
+        let on = PhoneApp {
+            pkg: "com.example.chat".into(),
+            label: "Chat".into(),
+            icon: None,
+            user_id: None,
+            profile_kind: None,
+            off: false,
+        };
+        let turned_off = PhoneApp { off: true, ..on.clone() };
+        let env =
+            Envelope::new(types::MIRROR_APPS, &PhoneApps { apps: vec![on.clone(), turned_off.clone()] })
+                .unwrap();
+        let back: PhoneApps = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back.apps, vec![on.clone(), turned_off]);
+        let mut bytes = Vec::new();
+        ciborium::into_writer(&on, &mut bytes).unwrap();
+        let fields: ciborium::Value = ciborium::from_reader(bytes.as_slice()).unwrap();
+        let keys: Vec<_> = fields.as_map().unwrap().iter().filter_map(|(k, _)| k.as_text()).collect();
+        assert!(!keys.contains(&"off"), "{keys:?}");
+
+        // The refusals are codes a PC can tell apart, not prose.
+        for code in [app_manage::SWITCH_OFF, app_manage::PROTECTED] {
+            let env = Envelope::error(crate::ErrorCode::Other(code.into()), "no");
+            let body: ErrorBody = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+            assert_eq!(body.code.as_str(), code);
+        }
     }
 
     #[test]
@@ -8183,6 +8337,8 @@ name"
                     MirrorResize,
                     PhoneApp,
                     PhoneApps,
+                    AppManage,
+                    AppsQuery,
                     MirrorInput
                 ),
                 _ => try_decode!(
