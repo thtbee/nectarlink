@@ -366,6 +366,13 @@
     <string name="report_view">Lihat</string>
     <string name="report_entry_body">Ceritakan apa yang salah. Anda melihat seluruh laporan sebelum dikirim ke mana pun.</string>
     <string name="report_log_request_title">%1$s meminta log ponsel ini</string>
+    <string name="channel_permission_asks">Permintaan izin</string>
+    <string name="permission_ask_power_title">%1$s meminta daya lebih</string>
+    <string name="permission_ask_power_text">Ketuk untuk memilih tingkat daya yang lebih tinggi untuk NectarLink.</string>
+    <string name="permission_ask_permission_title">%1$s meminta izin</string>
+    <string name="permission_ask_permission_text">Ketuk untuk melihat apa yang dibutuhkan NectarLink dan mengizinkannya.</string>
+    <string name="permission_ask_allow_title">%1$s meminta Anda mengizinkannya</string>
+    <string name="permission_ask_allow_text">Ketuk untuk melihat apa yang diizinkan ponsel ini untuk PC itu, lalu nyalakan yang dibutuhkan.</string>
     <string name="report_log_request_text">Untuk laporan masalah yang sedang Anda buat. Log tidak memuat nama, pesan, berkas, nomor, atau alamat. Anda melihat seluruh laporan sebelum dikirim.</string>
     <string name="report_log_share">Bagikan</string>
     <string name="report_log_dont_share">Jangan bagikan</string>

@@ -1636,6 +1636,13 @@
     <string name="report_entry_body">Cuéntanos qué salió mal. Verás el informe completo antes de que se envíe.</string>
     <string name="channel_report_requests">Solicitudes de informes de problemas</string>
     <string name="report_log_request_title">%1$s pide el registro de este teléfono</string>
+    <string name="channel_permission_asks">Solicitudes para permitir</string>
+    <string name="permission_ask_power_title">%1$s pide más potencia</string>
+    <string name="permission_ask_power_text">Toca para elegir un nivel de potencia más alto para NectarLink.</string>
+    <string name="permission_ask_permission_title">%1$s pide un permiso</string>
+    <string name="permission_ask_permission_text">Toca para ver qué necesita NectarLink y permitirlo.</string>
+    <string name="permission_ask_allow_title">%1$s te pide que lo permitas</string>
+    <string name="permission_ask_allow_text">Toca para ver qué deja hacer este teléfono a ese PC y activa lo que necesita.</string>
     <string name="report_log_request_text">Para un informe de problema que estás haciendo. El registro no tiene nombres, mensajes, archivos, números ni direcciones. Verás el informe completo antes de enviarlo.</string>
     <string name="report_log_share">Compartir</string>
     <string name="report_log_dont_share">No compartir</string>

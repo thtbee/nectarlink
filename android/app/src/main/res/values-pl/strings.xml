@@ -1640,6 +1640,13 @@
     <string name="report_entry_body">Napisz, co poszło nie tak. Zobaczysz całe zgłoszenie, zanim gdziekolwiek trafi.</string>
     <string name="channel_report_requests">Prośby o zgłoszenia problemów</string>
     <string name="report_log_request_title">%1$s prosi o dziennik tego telefonu</string>
+    <string name="channel_permission_asks">Prośby o zgodę</string>
+    <string name="permission_ask_power_title">%1$s prosi o wyższy poziom mocy</string>
+    <string name="permission_ask_power_text">Dotknij, aby wybrać wyższy poziom mocy dla NectarLink.</string>
+    <string name="permission_ask_permission_title">%1$s prosi o uprawnienie</string>
+    <string name="permission_ask_permission_text">Dotknij, aby zobaczyć, czego potrzebuje NectarLink, i na to zezwolić.</string>
+    <string name="permission_ask_allow_title">%1$s prosi o zgodę</string>
+    <string name="permission_ask_allow_text">Dotknij, aby zobaczyć, na co ten telefon pozwala temu komputerowi, i włącz to, czego potrzebuje.</string>
     <string name="report_log_request_text">Do zgłoszenia problemu, które tworzysz. Dziennik nie zawiera nazw, wiadomości, plików, numerów ani adresów. Zobaczysz całe zgłoszenie przed wysłaniem.</string>
     <string name="report_log_share">Udostępnij</string>
     <string name="report_log_dont_share">Nie udostępniaj</string>

@@ -1626,6 +1626,13 @@
     <string name="report_entry_body">Conte o que deu errado. Você vê o relatório inteiro antes de ele ir para qualquer lugar.</string>
     <string name="channel_report_requests">Pedidos de relatórios de problemas</string>
     <string name="report_log_request_title">%1$s pede o registro deste celular</string>
+    <string name="channel_permission_asks">Pedidos para permitir</string>
+    <string name="permission_ask_power_title">%1$s pede mais poder</string>
+    <string name="permission_ask_power_text">Toque para escolher um nível de poder maior para o NectarLink.</string>
+    <string name="permission_ask_permission_title">%1$s pede uma permissão</string>
+    <string name="permission_ask_permission_text">Toque para ver o que o NectarLink precisa e permitir.</string>
+    <string name="permission_ask_allow_title">%1$s pede que você permita</string>
+    <string name="permission_ask_allow_text">Toque para ver o que este celular deixa aquele PC fazer e ative o que ele precisa.</string>
     <string name="report_log_request_text">Para um relatório de problema que você está fazendo. O registro não tem nomes, mensagens, arquivos, números nem endereços. Você vê o relatório inteiro antes de ele ser enviado.</string>
     <string name="report_log_share">Compartilhar</string>
     <string name="report_log_dont_share">Não compartilhar</string>
