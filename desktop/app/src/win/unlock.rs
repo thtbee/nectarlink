@@ -21,7 +21,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-use nectarlink_core::{DeviceId, Error, unlock::Secret};
+use nectarlink_core::{
+    DeviceId, Error,
+    unlock::{FromPhoneRefusal, Secret},
+};
 use windows::{
     Win32::{
         Foundation::{
@@ -368,20 +371,45 @@ fn phone_request_ready(session: u32) -> bool {
     UNLOCKED_SINCE_START.load(Ordering::SeqCst) && session_locked(session)
 }
 
-pub(crate) fn request_from_phone(phone: DeviceId) -> bool {
-    if !SERVING.load(Ordering::SeqCst)
-        || !this_session().is_some_and(phone_request_ready)
-        || !enrolled_with(phone)
-    {
-        return false;
-    }
-    let Ok(mut request) = PHONE_REQUEST.lock() else { return false };
+/// A local, paired phone asks to unlock: notes the request for the lock
+/// screen, or says which check failed. The checks are those of
+/// [`phone_request_ready`] and [`requested_phone`], plus this phone being
+/// enrolled and no other request waiting.
+pub(crate) fn request_from_phone(phone: DeviceId) -> Result<(), FromPhoneRefusal> {
+    let state = this_session().map(|session| session_info(session).0);
+    from_phone_check(
+        state,
+        enrolled_with(phone),
+        SERVING.load(Ordering::SeqCst),
+        UNLOCKED_SINCE_START.load(Ordering::SeqCst),
+    )?;
+    let Ok(mut request) = PHONE_REQUEST.lock() else { return Err(FromPhoneRefusal::NotReady) };
     let now = Instant::now();
     if request.is_some_and(|(_, expires)| now < expires) {
-        return false;
+        return Err(FromPhoneRefusal::Busy);
     }
     *request = Some((phone, now + Duration::from_secs(10)));
-    true
+    Ok(())
+}
+
+/// Which check a phone's request fails, in the order that tells the user the
+/// most: no point typing the password on a PC that isn't locked, or one that
+/// isn't set up for this phone. Every check must pass for `Ok`; a session
+/// Windows says nothing about is never taken as locked.
+fn from_phone_check(
+    state: Option<SessionState>,
+    enrolled: bool,
+    serving: bool,
+    unlocked_since_start: bool,
+) -> Result<(), FromPhoneRefusal> {
+    match state {
+        None | Some(SessionState::Unknown) => Err(FromPhoneRefusal::NotReady),
+        Some(SessionState::Unlocked) => Err(FromPhoneRefusal::NotLocked),
+        Some(SessionState::Locked) if !enrolled => Err(FromPhoneRefusal::NotEnrolled),
+        Some(SessionState::Locked) if !serving => Err(FromPhoneRefusal::NotReady),
+        Some(SessionState::Locked) if !unlocked_since_start => Err(FromPhoneRefusal::PasswordFirst),
+        Some(SessionState::Locked) => Ok(()),
+    }
 }
 
 fn requested_phone(session: u32, take: bool) -> Option<DeviceId> {
@@ -1172,6 +1200,36 @@ mod tests {
         assert!(!should_record(SessionState::Locked, LOGON));
         assert!(!should_record(SessionState::Unlocked, 0));
         assert!(!should_record(SessionState::Unlocked, -1));
+    }
+
+    #[test]
+    fn a_phone_hears_which_unlock_check_failed() {
+        use FromPhoneRefusal::*;
+        use SessionState::{Locked, Unknown, Unlocked};
+        let check = from_phone_check;
+        assert_eq!(check(Some(Locked), true, true, true), Ok(()));
+        // Windows can't say which session, or how it is.
+        assert_eq!(check(None, true, true, true), Err(NotReady));
+        assert_eq!(check(Some(Unknown), true, true, true), Err(NotReady));
+        assert_eq!(check(Some(Unlocked), true, true, true), Err(NotLocked));
+        assert_eq!(check(Some(Locked), false, true, true), Err(NotEnrolled));
+        assert_eq!(check(Some(Locked), true, false, true), Err(NotReady));
+        assert_eq!(check(Some(Locked), true, true, false), Err(PasswordFirst));
+        // The most useful reason wins when several checks fail.
+        assert_eq!(check(Some(Unlocked), false, false, false), Err(NotLocked));
+        assert_eq!(check(Some(Locked), false, false, false), Err(NotEnrolled));
+        assert_eq!(check(Some(Locked), true, false, false), Err(NotReady));
+        // Every check has to pass: no combination but all of them unlocks.
+        for (enrolled, serving, since) in (0..8).map(|b| (b & 1 != 0, b & 2 != 0, b & 4 != 0)) {
+            for state in [None, Some(Locked), Some(Unlocked), Some(Unknown)] {
+                let all = state == Some(Locked) && enrolled && serving && since;
+                assert_eq!(
+                    check(state, enrolled, serving, since).is_ok(),
+                    all,
+                    "{state:?} {enrolled} {serving} {since}"
+                );
+            }
+        }
     }
 
     #[test]

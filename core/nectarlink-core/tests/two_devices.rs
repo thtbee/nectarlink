@@ -96,6 +96,8 @@ struct RecordingPlatform {
     unlock_answer: Mutex<FakeKeystore>,
     unlock_forgotten: Mutex<Vec<(nectarlink_core::DeviceId, Option<String>)>>,
     unlock_initiator: Mutex<Option<nectarlink_core::DeviceId>>,
+    /// Why the PC refuses an unlock a phone asks for, whichever phone asks.
+    unlock_from_phone_refusal: Mutex<Option<nectarlink_core::unlock::FromPhoneRefusal>>,
     linux_unlock_asks: Mutex<Vec<nectarlink_core::linux_unlock::Ask>>,
     linux_unlock_keys: Mutex<std::collections::HashMap<(nectarlink_core::DeviceId, u32), Vec<u8>>>,
     linux_enrollment_pause: Mutex<Option<LinuxUnlockPause>>,
@@ -716,8 +718,18 @@ impl Platform for RecordingPlatform {
         self.phone_toggles.lock().unwrap().push((id.to_owned(), value.clone()));
         Ok(())
     }
-    fn unlock_from_phone(&self, phone: nectarlink_core::DeviceId) -> bool {
-        *self.unlock_initiator.lock().unwrap() == Some(phone)
+    fn unlock_from_phone(
+        &self,
+        phone: nectarlink_core::DeviceId,
+    ) -> Result<(), nectarlink_core::unlock::FromPhoneRefusal> {
+        if let Some(refusal) = *self.unlock_from_phone_refusal.lock().unwrap() {
+            return Err(refusal);
+        }
+        if *self.unlock_initiator.lock().unwrap() == Some(phone) {
+            Ok(())
+        } else {
+            Err(nectarlink_core::unlock::FromPhoneRefusal::NotEnrolled)
+        }
     }
     fn unlock_wrap(
         &self,
@@ -4966,27 +4978,64 @@ async fn linux_unlock_over_a_usb_only_session() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn phone_initiated_unlock_requires_both_toggles_and_pc_acceptance() {
-    use nectarlink_core::unlock::{FROM_PHONE, KEY, PC, TOGGLE};
+    use nectarlink_core::unlock::{FROM_PHONE, KEY, PC, PcUnlockRefusal, TOGGLE};
 
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PC, FROM_PHONE]).await;
     let mut phone = device_with("Pixel", DeviceKind::Phone, &[KEY]).await;
     pair_qr(&mut pc, &mut phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
     let request = || phone.node.unlock_from_phone(pc_id);
+    let refused = |r: Result<(), Error>| match r {
+        Err(Error::PcUnlockRefused(reason)) => reason,
+        other => panic!("expected a refusal with a reason, got {other:?}"),
+    };
 
-    assert!(matches!(request().await, Err(Error::Denied)));
+    // Off on the phone: it doesn't ask.
+    assert_eq!(refused(request().await), PcUnlockRefusal::Off);
     phone.node.set_device_toggle(pc_id, TOGGLE, true).unwrap();
-    assert!(matches!(request().await, Err(Error::Denied)));
+    // Off on the PC: it says so.
+    assert_eq!(refused(request().await), PcUnlockRefusal::Off);
 
     pc.node.set_device_toggle(phone_id, TOGGLE, true).unwrap();
-    assert!(matches!(request().await, Err(Error::Denied)), "the PC platform refused the request");
+    assert_eq!(refused(request().await), PcUnlockRefusal::NotEnrolled, "the PC platform refused the request");
 
     *pc.platform.unlock_initiator.lock().unwrap() = Some(phone_id);
     request().await.unwrap();
     assert!(phone.platform.unlock_asks.lock().unwrap().is_empty(), "the request itself starts no biometric");
 
     pc.node.set_device_toggle(phone_id, TOGGLE, false).unwrap();
-    assert!(matches!(request().await, Err(Error::Denied)));
+    assert_eq!(refused(request().await), PcUnlockRefusal::Off);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_hears_why_its_pc_wont_unlock() {
+    use nectarlink_core::unlock::{FROM_PHONE, FromPhoneRefusal, KEY, PC, PcUnlockRefusal, TOGGLE};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PC, FROM_PHONE]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[KEY]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, TOGGLE, true).unwrap();
+    phone.node.set_device_toggle(pc_id, TOGGLE, true).unwrap();
+    *pc.platform.unlock_initiator.lock().unwrap() = Some(phone_id);
+
+    for (platform, phone_sees) in [
+        (FromPhoneRefusal::NotReady, PcUnlockRefusal::NotReady),
+        (FromPhoneRefusal::NotLocked, PcUnlockRefusal::NotLocked),
+        (FromPhoneRefusal::PasswordFirst, PcUnlockRefusal::PasswordFirst),
+        (FromPhoneRefusal::NotEnrolled, PcUnlockRefusal::NotEnrolled),
+        (FromPhoneRefusal::Busy, PcUnlockRefusal::Busy),
+    ] {
+        *pc.platform.unlock_from_phone_refusal.lock().unwrap() = Some(platform);
+        match phone.node.unlock_from_phone(pc_id).await {
+            Err(Error::PcUnlockRefused(reason)) => assert_eq!(reason, phone_sees, "{platform:?}"),
+            other => panic!("{platform:?}: expected {phone_sees:?}, got {other:?}"),
+        }
+    }
+
+    // Reported only: with nothing refusing, the same request goes through.
+    *pc.platform.unlock_from_phone_refusal.lock().unwrap() = None;
+    phone.node.unlock_from_phone(pc_id).await.unwrap();
 }
 
 #[tokio::test(flavor = "multi_thread")]

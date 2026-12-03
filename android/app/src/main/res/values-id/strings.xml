@@ -603,6 +603,13 @@
 
     <!-- PC power and files -->
     <string name="pc_unlock_unavailable">Kunci PC, lalu coba lagi saat terhubung ke jaringan yang sama.</string>
+    <string name="pc_unlock_off">Buka kunci dimatikan untuk %1$s. Aktifkan di NectarLink di PC dan di ponsel ini.</string>
+    <string name="pc_unlock_away">Hubungkan ponsel ini ke jaringan yang sama dengan %1$s, lalu coba lagi.</string>
+    <string name="pc_unlock_not_locked">%1$s tidak terkunci, jadi tidak ada yang perlu dibuka.</string>
+    <string name="pc_unlock_password_first">Masuk ke %1$s dengan kata sandi Anda sekali. Setelah dimulai ulang, PC memerlukannya sebelum ponsel ini dapat membuka kuncinya.</string>
+    <string name="pc_unlock_not_enrolled">Buka kunci dengan ponsel ini belum disiapkan untuk akun di %1$s. Aktifkan di NectarLink di PC.</string>
+    <string name="pc_unlock_not_ready">%1$s tidak dapat dibuka kuncinya dari sini saat ini. Mulai ulang NectarLink di PC, lalu coba lagi.</string>
+    <string name="pc_unlock_busy">%1$s sedang dibuka kuncinya. Coba lagi dalam beberapa detik.</string>
     <string name="pc_restart_requested">Permintaan mulai ulang dikirim untuk %1$s.</string>
     <string name="pc_locked">%1$s terkunci.</string>
     <string name="pc_sleeping">%1$s akan tidur.</string>

@@ -313,6 +313,13 @@
     <string name="action_lock_pc">Bilgisayarı kilitle</string>
     <string name="action_unlock_pc">Bilgisayarın kilidini aç</string>
     <string name="pc_unlock_unavailable">Bilgisayarı kilitle, ardından iki cihaz da aynı ağa bağlıyken tekrar dene.</string>
+    <string name="pc_unlock_off">%1$s için kilit açma kapalı. Bilgisayardaki ve bu telefondaki NectarLink uygulamasında açın.</string>
+    <string name="pc_unlock_away">Bu telefonu %1$s ile aynı ağa bağlayın, ardından tekrar deneyin.</string>
+    <string name="pc_unlock_not_locked">%1$s kilitli değil, açılacak bir kilit yok.</string>
+    <string name="pc_unlock_password_first">%1$s üzerinde bir kez parolanızla oturum açın. Yeniden başlatmadan sonra bu telefonun kilidi açabilmesi için önce bu gerekir.</string>
+    <string name="pc_unlock_not_enrolled">%1$s üzerindeki hesap için bu telefonla kilit açma ayarlanmamış. Bilgisayardaki NectarLink uygulamasında açın.</string>
+    <string name="pc_unlock_not_ready">Bu telefon şu anda %1$s üzerindeki kilidi açamıyor. Bilgisayarda NectarLink uygulamasını yeniden başlatın, ardından tekrar deneyin.</string>
+    <string name="pc_unlock_busy">%1$s üzerindeki kilit zaten açılıyor. Birkaç saniye sonra tekrar deneyin.</string>
     <string name="action_sleep_pc">Uyut</string>
     <string name="action_hibernate_pc">Hazırda beklet</string>
     <string name="action_phone_sound_on_pc">Telefon sesini bilgisayarda çal</string>

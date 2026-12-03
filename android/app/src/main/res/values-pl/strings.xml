@@ -315,6 +315,13 @@
     <string name="action_lock_pc">Zablokuj komputer</string>
     <string name="action_unlock_pc">Odblokuj komputer</string>
     <string name="pc_unlock_unavailable">Zablokuj komputer i spróbuj ponownie, gdy oba urządzenia będą połączone z tą samą siecią.</string>
+    <string name="pc_unlock_off">Odblokowywanie jest wyłączone dla %1$s. Włącz je w NectarLink na komputerze i na tym telefonie.</string>
+    <string name="pc_unlock_away">Połącz ten telefon z tą samą siecią co %1$s, a potem spróbuj ponownie.</string>
+    <string name="pc_unlock_not_locked">%1$s nie jest zablokowany, więc nie ma czego odblokowywać.</string>
+    <string name="pc_unlock_password_first">Zaloguj się raz na %1$s swoim hasłem. Po ponownym uruchomieniu komputer tego wymaga, zanim ten telefon będzie mógł go odblokować.</string>
+    <string name="pc_unlock_not_enrolled">Odblokowywanie tym telefonem nie jest skonfigurowane dla konta na %1$s. Włącz je w NectarLink na komputerze.</string>
+    <string name="pc_unlock_not_ready">Nie można teraz odblokować %1$s stąd. Uruchom ponownie NectarLink na komputerze i spróbuj jeszcze raz.</string>
+    <string name="pc_unlock_busy">%1$s jest już odblokowywany. Spróbuj ponownie za kilka sekund.</string>
     <string name="action_sleep_pc">Uśpij</string>
     <string name="action_hibernate_pc">Hibernuj</string>
     <string name="action_phone_sound_on_pc">Odtwarzaj dźwięk telefonu na komputerze</string>

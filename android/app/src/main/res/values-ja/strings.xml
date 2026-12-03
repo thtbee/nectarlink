@@ -312,6 +312,13 @@
     <string name="action_lock_pc">PCをロック</string>
     <string name="action_unlock_pc">PCのロックを解除</string>
     <string name="pc_unlock_unavailable">PCをロックし、両方の端末が同じネットワークに接続されている状態でもう一度お試しください。</string>
+    <string name="pc_unlock_off">%1$s のロック解除はオフになっています。PC とこのスマートフォンの NectarLink でオンにしてください。</string>
+    <string name="pc_unlock_away">このスマートフォンを %1$s と同じネットワークに接続してから、もう一度お試しください。</string>
+    <string name="pc_unlock_not_locked">%1$s はロックされていないため、解除するものはありません。</string>
+    <string name="pc_unlock_password_first">%1$s に一度パスワードでサインインしてください。再起動後は、このスマートフォンでロックを解除する前にそれが必要です。</string>
+    <string name="pc_unlock_not_enrolled">%1$s のアカウントでは、このスマートフォンでのロック解除が設定されていません。PC の NectarLink でオンにしてください。</string>
+    <string name="pc_unlock_not_ready">現在、ここから %1$s のロックを解除できません。PC で NectarLink を再起動してから、もう一度お試しください。</string>
+    <string name="pc_unlock_busy">%1$s はすでにロック解除中です。数秒後にもう一度お試しください。</string>
     <string name="action_sleep_pc">スリープ</string>
     <string name="action_hibernate_pc">ハイバネート</string>
     <string name="action_phone_sound_on_pc">スマートフォンの音声をPCで再生</string>

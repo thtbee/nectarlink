@@ -305,6 +305,13 @@
     <string name="action_lock_pc">锁定电脑</string>
     <string name="action_unlock_pc">解锁电脑</string>
     <string name="pc_unlock_unavailable">请锁定电脑，确保两台设备连接到同一网络，然后重试。</string>
+    <string name="pc_unlock_off">%1$s 的解锁功能已关闭。请在电脑和这台手机的 NectarLink 中打开。</string>
+    <string name="pc_unlock_away">请将这台手机连接到与 %1$s 相同的网络，然后重试。</string>
+    <string name="pc_unlock_not_locked">%1$s 没有锁定，无需解锁。</string>
+    <string name="pc_unlock_password_first">请先在 %1$s 上用密码登录一次。重启后需要这样做，这台手机才能解锁它。</string>
+    <string name="pc_unlock_not_enrolled">%1$s 上的账户尚未设置用这台手机解锁。请在电脑的 NectarLink 中打开。</string>
+    <string name="pc_unlock_not_ready">现在无法从这里解锁 %1$s。请重启电脑上的 NectarLink，然后重试。</string>
+    <string name="pc_unlock_busy">%1$s 正在解锁。请几秒后重试。</string>
     <string name="action_sleep_pc">睡眠</string>
     <string name="action_hibernate_pc">休眠</string>
     <string name="action_phone_sound_on_pc">在电脑上播放手机声音</string>

@@ -314,6 +314,13 @@ change things that need a step from you, and its notes say so.
 - **Turning off Unlock with phone reaches the other device later.** Turning it off on the phone,
   or on the PC, or removing a user from it, now reaches the other one the next time they connect,
   so the lock screen stops asking a phone that can't unlock it any more.
+- **Unlock PC on the phone says why it didn't work.** Tapping **Unlock PC** always said to lock
+  the PC and connect to the same network, whatever stopped it. Now the phone says what it was:
+  unlocking is off, the phone isn't on the PC's network, the PC isn't locked, the PC needs your
+  password once since NectarLink started there, the account isn't set up for this phone, or an
+  unlock is already on its way. The PC's reasons need 0.1.7 on the PC too. Thanks to
+  [@Vonarian](https://github.com/Vonarian)
+  ([#981](https://github.com/thtbee/nectarlink/issues/981)).
 - **Typing a password from the PC types the password.** Without `Elevated`, typing into a
   password box on a mirrored phone could put the box's dots in it instead of what you typed, so
   the sign-in failed. In a password box that already holds text you didn't type from the PC,

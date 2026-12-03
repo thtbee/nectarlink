@@ -315,6 +315,13 @@
     <string name="action_lock_pc">Заблокувати ПК</string>
     <string name="action_unlock_pc">Розблокувати ПК</string>
     <string name="pc_unlock_unavailable">Заблокуйте ПК і спробуйте ще раз, коли обидва пристрої будуть у тій самій мережі.</string>
+    <string name="pc_unlock_off">Розблокування вимкнено для %1$s. Увімкніть його в NectarLink на ПК і на цьому телефоні.</string>
+    <string name="pc_unlock_away">Підключіть цей телефон до тієї самої мережі, що й %1$s, і спробуйте ще раз.</string>
+    <string name="pc_unlock_not_locked">%1$s не заблоковано, тож розблоковувати нічого.</string>
+    <string name="pc_unlock_password_first">Увійдіть на %1$s один раз із паролем. Після перезапуску це потрібно, перш ніж цей телефон зможе його розблокувати.</string>
+    <string name="pc_unlock_not_enrolled">Розблокування цим телефоном не налаштовано для облікового запису на %1$s. Увімкніть його в NectarLink на ПК.</string>
+    <string name="pc_unlock_not_ready">Зараз %1$s не можна розблокувати звідси. Перезапустіть NectarLink на ПК і спробуйте ще раз.</string>
+    <string name="pc_unlock_busy">%1$s уже розблоковується. Спробуйте ще раз за кілька секунд.</string>
     <string name="action_sleep_pc">Сон</string>
     <string name="action_hibernate_pc">Глибокий сон</string>
     <string name="action_phone_sound_on_pc">Відтворювати звук телефона на ПК</string>

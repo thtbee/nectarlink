@@ -5557,6 +5557,26 @@ pub mod unlock {
     /// `DENIED` instead.
     pub const ERR_RESTING: &str = "UNLOCK_RESTING";
 
+    // Messages a PC sends with `DENIED` when it refuses `unlock.from-phone`,
+    // so a phone from 0.1.7 can say why. Phones before then show their one
+    // text for any `DENIED`; PCs before then send another message.
+
+    /// Unlocking is off on the PC for this phone.
+    pub const FROM_PHONE_OFF: &str = "from-phone: off";
+    /// The PC doesn't see the connection as local.
+    pub const FROM_PHONE_AWAY: &str = "from-phone: away";
+    /// The PC's session isn't locked.
+    pub const FROM_PHONE_NOT_LOCKED: &str = "from-phone: not locked";
+    /// Nobody has typed the password on the PC since NectarLink started there.
+    pub const FROM_PHONE_PASSWORD_FIRST: &str = "from-phone: password first";
+    /// The signed-in user isn't set up to unlock with this phone.
+    pub const FROM_PHONE_NOT_ENROLLED: &str = "from-phone: not enrolled";
+    /// The PC can't unlock with a phone right now (its unlock service isn't
+    /// running, or it can't tell which session is its own).
+    pub const FROM_PHONE_NOT_READY: &str = "from-phone: not ready";
+    /// A request from a phone is already waiting on the lock screen.
+    pub const FROM_PHONE_BUSY: &str = "from-phone: busy";
+
     pub(crate) fn name_ok(s: &str) -> bool {
         !s.is_empty() && s.len() <= MAX_NAME && !s.chars().any(char::is_control)
     }

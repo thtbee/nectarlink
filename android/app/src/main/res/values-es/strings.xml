@@ -316,6 +316,13 @@
     <string name="action_lock_pc">Bloquear PC</string>
     <string name="action_unlock_pc">Desbloquear PC</string>
     <string name="pc_unlock_unavailable">Bloquea el PC y vuelve a intentarlo cuando ambos dispositivos estén conectados a la misma red.</string>
+    <string name="pc_unlock_off">El desbloqueo está desactivado para %1$s. Actívalo en NectarLink en el PC y en este teléfono.</string>
+    <string name="pc_unlock_away">Conecta este teléfono a la misma red que %1$s y vuelve a intentarlo.</string>
+    <string name="pc_unlock_not_locked">%1$s no está bloqueado, así que no hay nada que desbloquear.</string>
+    <string name="pc_unlock_password_first">Inicia sesión una vez en %1$s con tu contraseña. Después de un reinicio, la necesita antes de que este teléfono pueda desbloquearlo.</string>
+    <string name="pc_unlock_not_enrolled">El desbloqueo con este teléfono no está configurado para la cuenta de %1$s. Actívalo en NectarLink en el PC.</string>
+    <string name="pc_unlock_not_ready">%1$s no se puede desbloquear desde aquí ahora mismo. Reinicia NectarLink en el PC y vuelve a intentarlo.</string>
+    <string name="pc_unlock_busy">%1$s ya se está desbloqueando. Vuelve a intentarlo en unos segundos.</string>
     <string name="action_sleep_pc">Suspender</string>
     <string name="action_hibernate_pc">Hibernar</string>
     <string name="action_phone_sound_on_pc">Reproducir el sonido del teléfono en el PC</string>

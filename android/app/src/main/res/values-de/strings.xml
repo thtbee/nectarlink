@@ -313,6 +313,13 @@
     <string name="action_lock_pc">PC sperren</string>
     <string name="action_unlock_pc">PC entsperren</string>
     <string name="pc_unlock_unavailable">Sperre den PC und versuche es erneut, wenn beide Geräte mit demselben Netzwerk verbunden sind.</string>
+    <string name="pc_unlock_off">Entsperren ist für %1$s deaktiviert. Schalte es in NectarLink am PC und auf diesem Telefon ein.</string>
+    <string name="pc_unlock_away">Verbinde dieses Telefon mit demselben Netzwerk wie %1$s und versuche es dann erneut.</string>
+    <string name="pc_unlock_not_locked">%1$s ist nicht gesperrt, es gibt also nichts zu entsperren.</string>
+    <string name="pc_unlock_password_first">Melde dich einmal mit deinem Passwort an %1$s an. Nach einem Neustart braucht der PC das, bevor dieses Telefon ihn entsperren kann.</string>
+    <string name="pc_unlock_not_enrolled">Entsperren mit diesem Telefon ist für das Konto auf %1$s nicht eingerichtet. Schalte es in NectarLink am PC ein.</string>
+    <string name="pc_unlock_not_ready">%1$s kann gerade nicht von hier entsperrt werden. Starte NectarLink am PC neu und versuche es dann erneut.</string>
+    <string name="pc_unlock_busy">%1$s wird bereits entsperrt. Versuche es in ein paar Sekunden erneut.</string>
     <string name="action_sleep_pc">Energie sparen</string>
     <string name="action_hibernate_pc">Ruhezustand</string>
     <string name="action_phone_sound_on_pc">Smartphone-Ton auf dem PC abspielen</string>

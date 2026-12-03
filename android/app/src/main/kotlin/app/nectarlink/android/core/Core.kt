@@ -55,6 +55,7 @@ import app.nectarlink.core.NectarlinkNode
 import app.nectarlink.core.NodeOptions
 import app.nectarlink.core.Notification
 import app.nectarlink.core.PairingFailure
+import app.nectarlink.core.PcUnlockRefusal
 import app.nectarlink.core.PowerLevel
 import app.nectarlink.core.RecordingMarker
 import app.nectarlink.core.RelayEdit
@@ -3058,12 +3059,29 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             try {
                 node.unlockFromPhone(id)
             } catch (e: NectarlinkException) {
+                val name = _state.value.nameOf(id).orEmpty()
                 _messages.tryEmit(
-                    if (e is NectarlinkException.Denied) context.getString(R.string.pc_unlock_unavailable)
-                    else describe(e)
+                    when (e) {
+                        is NectarlinkException.PcUnlockRefused ->
+                            context.getString(pcUnlockRefusalText(e.reason), name)
+                        // A PC before 0.1.7 doesn't say why.
+                        is NectarlinkException.Denied -> context.getString(R.string.pc_unlock_unavailable)
+                        else -> describe(e)
+                    }
                 )
             }
         }
+    }
+
+    /** What the phone says when a PC won't start an unlock it asked for (#981). */
+    private fun pcUnlockRefusalText(reason: PcUnlockRefusal): Int = when (reason) {
+        PcUnlockRefusal.OFF -> R.string.pc_unlock_off
+        PcUnlockRefusal.AWAY -> R.string.pc_unlock_away
+        PcUnlockRefusal.NOT_LOCKED -> R.string.pc_unlock_not_locked
+        PcUnlockRefusal.PASSWORD_FIRST -> R.string.pc_unlock_password_first
+        PcUnlockRefusal.NOT_ENROLLED -> R.string.pc_unlock_not_enrolled
+        PcUnlockRefusal.NOT_READY -> R.string.pc_unlock_not_ready
+        PcUnlockRefusal.BUSY -> R.string.pc_unlock_busy
     }
 
     /** Locks a PC, or puts it to sleep; says how it went. */

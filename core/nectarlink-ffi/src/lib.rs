@@ -2232,6 +2232,44 @@ pub enum NectarlinkError {
     Storage { reason: String },
     #[error("internal error: {reason}")]
     Internal { reason: String },
+    /// The PC won't start an unlock this phone asked for, or this phone
+    /// didn't ask (#981). A PC before 0.1.7 gives [`NectarlinkError::Denied`].
+    #[error("can't unlock the PC: {reason:?}")]
+    PcUnlockRefused { reason: PcUnlockRefusal },
+}
+
+/// Why "Unlock PC" didn't start, for the phone to say.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PcUnlockRefusal {
+    /// Unlocking is off for the other device, here or on the PC.
+    Off,
+    /// Not on the same network (or the USB cable) as the PC.
+    Away,
+    /// The PC isn't locked.
+    NotLocked,
+    /// The PC needs its password typed once since NectarLink started there.
+    PasswordFirst,
+    /// The account on the PC isn't set up to unlock with this phone.
+    NotEnrolled,
+    /// The PC can't unlock with a phone right now.
+    NotReady,
+    /// The PC is already waiting on an unlock from a phone.
+    Busy,
+}
+
+impl From<core::unlock::PcUnlockRefusal> for PcUnlockRefusal {
+    fn from(reason: core::unlock::PcUnlockRefusal) -> Self {
+        use nectarlink_core::unlock::PcUnlockRefusal as R;
+        match reason {
+            R::Off => PcUnlockRefusal::Off,
+            R::Away => PcUnlockRefusal::Away,
+            R::NotLocked => PcUnlockRefusal::NotLocked,
+            R::PasswordFirst => PcUnlockRefusal::PasswordFirst,
+            R::NotEnrolled => PcUnlockRefusal::NotEnrolled,
+            R::NotReady => PcUnlockRefusal::NotReady,
+            R::Busy => PcUnlockRefusal::Busy,
+        }
+    }
 }
 
 // An exception in the app's answer (the key protector's): an error the core
@@ -2264,6 +2302,9 @@ impl From<core::Error> for NectarlinkError {
             core::Error::Io(e) => NectarlinkError::Storage { reason: e.to_string() },
             core::Error::Protocol(reason) | core::Error::Internal(reason) => {
                 NectarlinkError::Internal { reason }
+            }
+            core::Error::PcUnlockRefused(reason) => {
+                NectarlinkError::PcUnlockRefused { reason: reason.into() }
             }
         }
     }
@@ -6710,6 +6751,12 @@ mod tests {
             NectarlinkError::from(core::Error::Internal("x".into())),
             NectarlinkError::Internal { reason } if reason == "x"
         ));
+        assert_eq!(
+            NectarlinkError::from(core::Error::PcUnlockRefused(core::unlock::PcUnlockRefusal::PasswordFirst)),
+            NectarlinkError::PcUnlockRefused { reason: PcUnlockRefusal::PasswordFirst }
+        );
+        // A PC before 0.1.7 still reads as a plain denial.
+        assert_eq!(NectarlinkError::from(core::Error::Denied), NectarlinkError::Denied);
     }
 
     // Every error a foreign trait returns must take an unexpected exception

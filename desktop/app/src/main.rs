@@ -176,7 +176,10 @@ impl Platform for DesktopPlatform {
         win::clipboard::write_image(mime, bytes)
     }
     #[cfg(windows)]
-    fn unlock_from_phone(&self, phone: nectarlink_core::DeviceId) -> bool {
+    fn unlock_from_phone(
+        &self,
+        phone: nectarlink_core::DeviceId,
+    ) -> Result<(), nectarlink_core::unlock::FromPhoneRefusal> {
         win::unlock::request_from_phone(phone)
     }
 

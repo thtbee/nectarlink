@@ -320,6 +320,13 @@
     <string name="action_lock_pc">Lock PC</string>
     <string name="action_unlock_pc">Unlock PC</string>
     <string name="pc_unlock_unavailable">Lock the PC, then try again while connected to the same network.</string>
+    <string name="pc_unlock_off">Unlocking is off for %1$s. Turn it on in NectarLink on the PC and on this phone.</string>
+    <string name="pc_unlock_away">Connect this phone to the same network as %1$s, then try again.</string>
+    <string name="pc_unlock_not_locked">%1$s isn\'t locked, so there\'s nothing to unlock.</string>
+    <string name="pc_unlock_password_first">Sign in on %1$s with your password once. After a restart it needs that before this phone can unlock it.</string>
+    <string name="pc_unlock_not_enrolled">Unlocking with this phone isn\'t set up for the account on %1$s. Turn it on in NectarLink on the PC.</string>
+    <string name="pc_unlock_not_ready">%1$s can\'t be unlocked from here right now. Restart NectarLink on the PC, then try again.</string>
+    <string name="pc_unlock_busy">%1$s is already being unlocked. Try again in a few seconds.</string>
     <string name="action_sleep_pc">Sleep</string>
     <string name="action_hibernate_pc">Hibernate</string>
     <string name="action_phone_sound_on_pc">Play phone sound on the PC</string>

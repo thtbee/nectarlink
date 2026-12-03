@@ -310,6 +310,13 @@
 <string name="action_lock_pc">Khóa PC</string>
 <string name="action_unlock_pc">Mở khóa PC</string>
 <string name="pc_unlock_unavailable">Khóa PC, rồi thử lại khi cả hai thiết bị kết nối với cùng một mạng.</string>
+<string name="pc_unlock_off">Mở khóa đang tắt cho %1$s. Hãy bật trong NectarLink trên PC và trên điện thoại này.</string>
+<string name="pc_unlock_away">Hãy kết nối điện thoại này vào cùng mạng với %1$s, rồi thử lại.</string>
+<string name="pc_unlock_not_locked">%1$s không bị khóa, nên không có gì để mở khóa.</string>
+<string name="pc_unlock_password_first">Hãy đăng nhập vào %1$s bằng mật khẩu một lần. Sau khi khởi động lại, PC cần điều đó trước khi điện thoại này có thể mở khóa.</string>
+<string name="pc_unlock_not_enrolled">Mở khóa bằng điện thoại này chưa được thiết lập cho tài khoản trên %1$s. Hãy bật trong NectarLink trên PC.</string>
+<string name="pc_unlock_not_ready">Hiện không thể mở khóa %1$s từ đây. Hãy khởi động lại NectarLink trên PC, rồi thử lại.</string>
+<string name="pc_unlock_busy">%1$s đang được mở khóa. Hãy thử lại sau vài giây.</string>
 <string name="action_sleep_pc">Ngủ</string>
 <string name="action_hibernate_pc">Ngủ đông</string>
 <string name="action_phone_sound_on_pc">Phát âm thanh điện thoại trên PC</string>

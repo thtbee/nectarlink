@@ -16,6 +16,7 @@ non-exportable Keystore key that needs a biometric for each use.
 |---|---|---|
 | `unlock.key` | Phone | Can hold a wrapped key for a PC and release it after a strong biometric |
 | `unlock.pc` | PC | Can unlock its locked session with a phone |
+| `unlock.pc.from-phone` | PC | Takes `unlock.from-phone`: a phone may ask it to start an unlock |
 
 Both devices have an `unlock` per-device toggle, **off by default**. The
 requests below are refused when it's off on the receiving side (with
@@ -32,6 +33,7 @@ t = "unlock.wrapped"  re = n   b = { wrapped: bytes }
 t = "unlock.request"  id = n   b = { request: bytes(16), pc_name: text, user_name: text, user: text, wrapped: bytes }
 t = "unlock.release"  re = n   b = { request: bytes(16), key: bytes(32) }
 t = "unlock.forget"            b = { user?: text }
+t = "unlock.from-phone" id = n   (no body; the answer is the same type with re = n)
 ```
 
 ### 2.1 `unlock.enroll` (PC to phone)
@@ -86,6 +88,30 @@ them off the control stream (they never hold up other messages).
 Limits: names are 1 to 128 bytes without control characters; `user` is a
 security identifier (ASCII letters, digits and `-`, at most 184 bytes); keys
 are 32 bytes, request IDs 16, a wrapped key at most 256.
+
+### 2.4 `unlock.from-phone` (phone to PC)
+
+Sent when the user taps **Unlock PC** on the phone, only to a PC offering
+`unlock.pc.from-phone`, with the toggle on and on a direct local path. It
+carries no secret: a PC that takes it notes the request for a few seconds, and
+its lock screen then sends the phone an ordinary `unlock.request`, with all of
+section 2.2's rules. The PC answers an empty `unlock.from-phone`, or `DENIED`
+with one of these messages saying which check failed:
+
+| Message | Meaning |
+|---|---|
+| `from-phone: off` | Unlocking is off on the PC for this phone |
+| `from-phone: away` | The PC doesn't see the connection as local |
+| `from-phone: not locked` | The session isn't locked |
+| `from-phone: password first` | Nobody has typed the password since NectarLink started on the PC |
+| `from-phone: not enrolled` | The signed-in user isn't set up to unlock with this phone |
+| `from-phone: not ready` | The PC can't unlock with a phone right now (its unlock service isn't running) |
+| `from-phone: busy` | A request from a phone is already waiting |
+
+A phone matches the message exactly; any other `DENIED` (PCs before 0.1.7
+send `unlock needs an enrolled phone and a locked session`) is a plain refusal.
+The code stays `DENIED` so phones before 0.1.7 keep showing their one text.
+Nothing about the user's account is in the message.
 
 ## 3. Privacy and logging
 
