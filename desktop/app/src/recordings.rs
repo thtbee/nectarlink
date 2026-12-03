@@ -1205,8 +1205,9 @@ pub fn on_done(transfer: Transfer) {
             let final_path_str = final_path.to_string_lossy();
             let detail = match transfer.markers.len() {
                 0 => String::new(),
-                1 => "1 marker".to_owned(),
-                n => format!("{n} markers"),
+                // Stored with the row, so in the language at the time.
+                1 => tr!("Recordings", "1 marker"),
+                n => tr!("Recordings", "%1 markers", n),
             };
             node.update_timeline_by_ref(
                 &transfer.id,
@@ -1221,14 +1222,14 @@ pub fn on_done(transfer: Transfer) {
         let device = core_host::host()
             .hub
             .read(|s| s.name_of(&transfer.device))
-            .unwrap_or_else(|| "your phone".into());
+            .unwrap_or_else(|| tr!("App", "your phone"));
 
         let body = if transfer.markers.is_empty() {
             file_name
         } else if transfer.markers.len() == 1 {
-            format!("{file_name} · 1 marker")
+            tr!("Recordings", "%1 · 1 marker", file_name)
         } else {
-            format!("{file_name} · {} markers", transfer.markers.len())
+            tr!("Recordings", "%1 · %2 markers", file_name, transfer.markers.len())
         };
 
         toast::show(Toast {

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Bluetooth through BlueZ over D-Bus. Broadcasts the PC's proximity beacon
-//! (company `0xFFFF`, `NCTR\x01` + 8-byte device ID prefix, as on Windows) so
-//! phones set to "Wake when PC is nearby" find it, and, when walk-away
-//! automation is on, watches the signal strength of paired phones. Never
-//! spawns `bluetoothctl` or starts a scan of its own.
+//! Bluetooth through BlueZ over D-Bus. Broadcasts the PC's beacon
+//! (`nectarlink_core::beacon`, company `0xFFFF`, as on Windows) while a paired
+//! phone needs it, for "Wake when PC is nearby" or to tell whether it's near
+//! (#862), with a tag that changes every 15 minutes. Says what the adapter can
+//! do, so phones can tell "can't hear the PC" from "away". Never spawns
+//! `bluetoothctl` or starts a scan of its own.
 
 use std::collections::HashMap;
 use std::sync::{
@@ -13,21 +14,18 @@ use std::sync::{
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
-use nectarlink_core::DeviceId;
+use nectarlink_core::{PcBeacon, beacon::FRAME_LEN};
 use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
 
 pub const COMPANY_ID: u16 = 0xFFFF;
-pub const MAGIC: &[u8; 5] = b"NCTR\x01";
-pub const NEAR_RSSI_DBM: i16 = -72;
-pub const WALK_AWAY_RSSI_DBM: i16 = -85;
-pub const NECTARLINK_BLE_UUID: &str = "f81d4fae-7dec-11d0-a765-00a0c91e6bf6";
 
-const POLL_INTERVAL: Duration = Duration::from_secs(2);
-/// How often the beacon is checked when walk-away is off: it comes back this
-/// long after Bluetooth is turned back on.
-const BEACON_CHECK_INTERVAL: Duration = Duration::from_secs(15);
+/// How often the beacon is checked: whether a phone needs it (one setting up
+/// "Wake when PC is nearby" asks just before Android looks for it), and it
+/// comes back this long after Bluetooth is turned back on.
+const BEACON_CHECK_INTERVAL: Duration = Duration::from_secs(5);
 
 const BLUEZ: &str = "org.bluez";
+const ADAPTER: &str = "org.bluez.Adapter1";
 const ADVERTISING_MANAGER: &str = "org.bluez.LEAdvertisingManager1";
 const ADVERTISEMENT_PATH: &str = "/app/nectarlink/beacon";
 
@@ -38,88 +36,23 @@ static WORKER: Mutex<Option<JoinHandle<()>>> = Mutex::new(None);
 
 type ManagedObjects = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedValue>>>;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PairedPhone {
-    pub prefix: [u8; 8],
-    pub name: String,
-    pub model: Option<String>,
+/// Keeps the beacon as `node` says ([`nectarlink_core::Node::beacon_frame`])
+/// and tells it what the adapter can do.
+pub fn start(node: nectarlink_core::Node) {
+    let reporter = node.clone();
+    start_with(move || node.beacon_frame(), move |state| crate::core_host::report_beacon(&reporter, state));
 }
 
-#[derive(Debug, Clone, Default)]
-pub struct BluezDeviceCandidate {
-    pub address: Option<String>,
-    pub name: Option<String>,
-    pub alias: Option<String>,
-    pub rssi: Option<i16>,
-    pub uuids: Vec<String>,
-    pub mfg_payload: Option<Vec<u8>>,
-}
-
-#[derive(Debug, Default)]
-pub struct RssiTracker {
-    peers: HashMap<[u8; 8], PeerRssiState>,
-}
-
-#[derive(Debug, Clone, Default)]
-struct PeerRssiState {
-    samples: [i16; 4],
-    count: usize,
-    idx: usize,
-    armed_near: bool,
-}
-
-impl RssiTracker {
-    pub fn record(&mut self, prefix: [u8; 8], rssi: i16) -> bool {
-        let state = self.peers.entry(prefix).or_default();
-        state.samples[state.idx] = rssi;
-        state.idx = (state.idx + 1) % state.samples.len();
-        state.count = (state.count + 1).min(state.samples.len());
-        if state.count < state.samples.len() {
-            return false;
-        }
-        let sum: i32 = state.samples.iter().map(|&v| i32::from(v)).sum();
-        let avg = (sum / (state.samples.len() as i32)) as i16;
-        if avg >= NEAR_RSSI_DBM {
-            state.armed_near = true;
-            false
-        } else if state.armed_near && avg <= WALK_AWAY_RSSI_DBM {
-            state.armed_near = false;
-            true
-        } else {
-            false
-        }
-    }
-}
-
-pub fn build_manufacturer_payload(device_id: &DeviceId) -> [u8; 13] {
-    let mut out = [0u8; 13];
-    out[0..5].copy_from_slice(MAGIC);
-    out[5..13].copy_from_slice(&device_id.as_bytes()[0..8]);
-    out
-}
-
-/// Validates the `NCTR\x01` magic header and extracts the peer device ID prefix.
-/// Accepts either the 13-byte payload (5-byte magic + 8-byte prefix) or a 12-byte
-/// payload (5-byte magic + 7-byte prefix, zero-padded in the 8th byte).
-pub fn parse_manufacturer_payload(bytes: &[u8]) -> Option<[u8; 8]> {
-    if bytes.len() < 12 || &bytes[0..5] != MAGIC {
-        return None;
-    }
-    let mut prefix = [0u8; 8];
-    if bytes.len() >= 13 {
-        prefix.copy_from_slice(&bytes[5..13]);
-    } else {
-        prefix[0..7].copy_from_slice(&bytes[5..12]);
-    }
-    Some(prefix)
-}
-
-pub fn start(device_id: DeviceId) {
+fn start_with(
+    frame: impl Fn() -> Option<[u8; FRAME_LEN]> + Send + 'static,
+    report: impl Fn(PcBeacon) + Send + 'static,
+) {
     if RUNNING.swap(true, Ordering::SeqCst) {
         return;
     }
     *STOP_MU.lock().unwrap_or_else(|e| e.into_inner()) = false;
-    let handle = thread::Builder::new().name("ble-beacon".into()).spawn(move || run_worker(device_id)).ok();
+    let handle =
+        thread::Builder::new().name("ble-beacon".into()).spawn(move || run_worker(frame, report)).ok();
     if let Ok(mut guard) = WORKER.lock() {
         *guard = handle;
     }
@@ -138,143 +71,11 @@ pub fn stop() {
     }
 }
 
-fn walk_away_lock_enabled() -> bool {
-    let rules = crate::settings::automation_rules();
-    !crate::automations::matching_rules(&rules, crate::automations::TRIGGER_PHONE_WALKED_AWAY).is_empty()
-}
-
-fn paired_phones_from_hub() -> Vec<PairedPhone> {
-    crate::core_host::host().hub.read(|s| {
-        s.devices
-            .iter()
-            .map(|d| {
-                let mut prefix = [0u8; 8];
-                prefix.copy_from_slice(&d.id.as_bytes()[0..8]);
-                PairedPhone { prefix, name: d.info.name.clone(), model: d.info.model.clone() }
-            })
-            .collect()
-    })
-}
-
-fn fallback_peer_prefix(id_str: &str) -> [u8; 8] {
-    let mut out = [0u8; 8];
-    let bytes = id_str.as_bytes();
-    let start = bytes.len().saturating_sub(8);
-    for (dst, &src) in out.iter_mut().zip(&bytes[start..]) {
-        *dst = src;
-    }
-    out
-}
-
-fn names_match(candidate: &str, phone_name: &str) -> bool {
-    let c = candidate.trim();
-    let p = phone_name.trim();
-    !c.is_empty() && !p.is_empty() && c.eq_ignore_ascii_case(p)
-}
-
-/// Matches a BlueZ device candidate ONLY if:
-/// 1. It carries a valid `NCTR\x01` manufacturer payload (not our own prefix), OR
-/// 2. It advertises the NectarLink BLE service UUID (`f81d4fae-7dec-11d0-a765-00a0c91e6bf6`), OR
-/// 3. Its `Name` or `Alias` matches a paired phone in `hub`.
-///
-/// Arbitrary Bluetooth peripherals (headphones, mice, keyboards, etc.) never match.
-pub fn match_nectarlink_device(
-    candidate: &BluezDeviceCandidate,
-    own_prefix: &[u8; 8],
-    paired_phones: &[PairedPhone],
-) -> Option<[u8; 8]> {
-    if let Some(mfg_bytes) = &candidate.mfg_payload
-        && let Some(prefix) = parse_manufacturer_payload(mfg_bytes)
-    {
-        if &prefix == own_prefix {
-            return None;
-        }
-        if paired_phones.is_empty() || paired_phones.iter().any(|p| p.prefix == prefix) {
-            return Some(prefix);
-        }
-    }
-
-    let find_matching_phone = || -> Option<&PairedPhone> {
-        paired_phones.iter().find(|phone| {
-            candidate.name.as_deref().is_some_and(|n| {
-                names_match(n, &phone.name) || phone.model.as_deref().is_some_and(|m| names_match(n, m))
-            }) || candidate.alias.as_deref().is_some_and(|a| {
-                names_match(a, &phone.name) || phone.model.as_deref().is_some_and(|m| names_match(a, m))
-            })
-        })
-    };
-
-    if candidate.uuids.iter().any(|u| u.eq_ignore_ascii_case(NECTARLINK_BLE_UUID)) {
-        if let Some(phone) = find_matching_phone() {
-            return Some(phone.prefix);
-        }
-        if let Some(first) = paired_phones.first() {
-            return Some(first.prefix);
-        }
-        if let Some(addr) = &candidate.address {
-            let prefix = fallback_peer_prefix(addr);
-            if &prefix != own_prefix {
-                return Some(prefix);
-            }
-        }
-        return None;
-    }
-
-    find_matching_phone().map(|p| p.prefix)
-}
-
-fn extract_string(val: &OwnedValue) -> Option<String> {
-    <&str>::try_from(val).ok().map(str::to_owned)
-}
-
-fn extract_i16(val: &OwnedValue) -> Option<i16> {
-    if let Ok(v) = i16::try_from(val) {
-        return Some(v);
-    }
-    if let Ok(v) = i32::try_from(val) {
-        return i16::try_from(v).ok();
-    }
-    None
-}
-
-fn extract_string_list(val: &OwnedValue) -> Vec<String> {
-    if let Ok(list) = Vec::<String>::try_from(val.clone()) {
-        return list;
-    }
-    let Value::Array(arr) = &**val else {
-        return Vec::new();
-    };
-    arr.iter().filter_map(|item| <&str>::try_from(item).ok().map(str::to_owned)).collect()
-}
-
-fn extract_mfg_ffff(val: &OwnedValue) -> Option<Vec<u8>> {
-    let Value::Dict(dict) = &**val else {
-        return None;
-    };
-    for (k, v) in dict.iter() {
-        let key_matches = u16::try_from(k).is_ok_and(|id| id == COMPANY_ID);
-        if !key_matches {
-            continue;
-        }
-        let inner = match v {
-            Value::Value(inner) => inner.as_ref(),
-            other => other,
-        };
-        if let Value::Array(bytes_arr) = inner {
-            let mut out = Vec::with_capacity(bytes_arr.len());
-            for item in bytes_arr.iter() {
-                out.push(u8::try_from(item).ok()?);
-            }
-            return Some(out);
-        }
-    }
-    None
-}
-
 /// The beacon as BlueZ reads it: a non-connectable broadcast that carries only
-/// the manufacturer data.
+/// the manufacturer data. BlueZ reads it when it's registered, so a new frame
+/// is registered again.
 struct Advertisement {
-    payload: [u8; 13],
+    payload: Arc<Mutex<[u8; FRAME_LEN]>>,
     released: Arc<AtomicBool>,
 }
 
@@ -292,8 +93,8 @@ impl Advertisement {
 
     #[zbus(property)]
     fn manufacturer_data(&self) -> HashMap<u16, OwnedValue> {
-        let bytes =
-            OwnedValue::try_from(Value::from(self.payload.to_vec())).expect("byte arrays hold no fds");
+        let payload = *self.payload.lock().unwrap_or_else(|e| e.into_inner());
+        let bytes = OwnedValue::try_from(Value::from(payload.to_vec())).expect("byte arrays hold no fds");
         HashMap::from([(COMPANY_ID, bytes)])
     }
 }
@@ -302,6 +103,9 @@ impl Advertisement {
 /// advertise, following adapters as they are turned off and on.
 struct Beacon {
     adapter: Option<OwnedObjectPath>,
+    /// The frame BlueZ has, while registered.
+    registered: Option<[u8; FRAME_LEN]>,
+    payload: Arc<Mutex<[u8; FRAME_LEN]>>,
     released: Arc<AtomicBool>,
     last_error: Option<String>,
 }
@@ -311,29 +115,37 @@ impl Beacon {
     /// adding it to a connection afterwards needs a tokio runtime.
     fn serve(
         builder: zbus::blocking::connection::Builder<'_>,
-        device_id: &DeviceId,
     ) -> zbus::Result<(zbus::blocking::Connection, Self)> {
         let released = Arc::new(AtomicBool::new(false));
-        let advertisement =
-            Advertisement { payload: build_manufacturer_payload(device_id), released: released.clone() };
+        let payload = Arc::new(Mutex::new([0u8; FRAME_LEN]));
+        let advertisement = Advertisement { payload: payload.clone(), released: released.clone() };
         let conn = builder.serve_at(ADVERTISEMENT_PATH, advertisement)?.build()?;
-        Ok((conn, Self { adapter: None, released, last_error: None }))
+        Ok((conn, Self { adapter: None, registered: None, payload, released, last_error: None }))
     }
 
-    fn sync(&mut self, conn: &zbus::blocking::Connection, objects: &ManagedObjects) {
+    /// Broadcasts `frame` on the adapter that can, or nothing.
+    fn sync(
+        &mut self,
+        conn: &zbus::blocking::Connection,
+        objects: &ManagedObjects,
+        frame: Option<[u8; FRAME_LEN]>,
+    ) {
         if self.released.swap(false, Ordering::SeqCst) {
             self.adapter = None;
+            self.registered = None;
         }
-        let wanted = advertising_adapter(objects);
-        if self.adapter.is_some() && self.adapter == wanted {
+        let wanted = frame.and(advertising_adapter(objects));
+        if self.adapter.is_some() && self.adapter == wanted && self.registered == frame {
             return;
         }
         if let Some(previous) = self.adapter.take() {
             unregister(conn, &previous);
+            self.registered = None;
         }
-        let Some(adapter) = wanted else {
+        let (Some(adapter), Some(frame)) = (wanted, frame) else {
             return;
         };
+        *self.payload.lock().unwrap_or_else(|e| e.into_inner()) = frame;
         let options: HashMap<&str, Value<'_>> = HashMap::new();
         let path = ObjectPath::from_static_str_unchecked(ADVERTISEMENT_PATH);
         match conn.call_method(
@@ -344,8 +156,9 @@ impl Beacon {
             &(path, options),
         ) {
             Ok(_) => {
-                tracing::info!(adapter = adapter.as_str(), "broadcasting the Bluetooth beacon");
+                tracing::debug!(adapter = adapter.as_str(), "broadcasting the Bluetooth beacon");
                 self.adapter = Some(adapter);
+                self.registered = Some(frame);
                 self.last_error = None;
             }
             Err(e) => {
@@ -363,6 +176,7 @@ impl Beacon {
         if let Some(adapter) = self.adapter.take() {
             unregister(conn, &adapter);
         }
+        self.registered = None;
     }
 }
 
@@ -378,22 +192,46 @@ fn unregister(conn: &zbus::blocking::Connection, adapter: &OwnedObjectPath) {
     );
 }
 
+/// Whether these interfaces are an adapter that is turned on.
+fn powered(ifaces: &HashMap<String, HashMap<String, OwnedValue>>) -> bool {
+    ifaces
+        .get(ADAPTER)
+        .and_then(|props| props.get("Powered"))
+        .and_then(|v| bool::try_from(v).ok())
+        .unwrap_or(false)
+}
+
 /// The first powered adapter (by path, so the choice is stable) that can
 /// advertise.
 fn advertising_adapter(objects: &ManagedObjects) -> Option<OwnedObjectPath> {
     objects
         .iter()
-        .filter(|(_, ifaces)| {
-            ifaces.contains_key(ADVERTISING_MANAGER)
-                && ifaces
-                    .get("org.bluez.Adapter1")
-                    .and_then(|props| props.get("Powered"))
-                    .and_then(|v| bool::try_from(v).ok())
-                    .unwrap_or(false)
-        })
+        .filter(|(_, ifaces)| ifaces.contains_key(ADVERTISING_MANAGER) && powered(ifaces))
         .map(|(path, _)| path)
         .min_by(|a, b| a.as_str().cmp(b.as_str()))
         .cloned()
+}
+
+/// What phones are told this PC's Bluetooth can do (`pc.beacon_state`):
+/// `objects` is what BlueZ has (`None` without BlueZ), and `beacon` is the
+/// broadcast (`None` when it couldn't be served). A failed registration
+/// counts as "can't advertise" until one works.
+fn health(objects: Option<&ManagedObjects>, beacon: Option<&Beacon>) -> PcBeacon {
+    let Some(objects) = objects else { return PcBeacon::NoAdapter };
+    let adapters: Vec<_> = objects.values().filter(|ifaces| ifaces.contains_key(ADAPTER)).collect();
+    if adapters.is_empty() {
+        return PcBeacon::NoAdapter;
+    }
+    if !adapters.iter().any(|ifaces| powered(ifaces)) {
+        return PcBeacon::BtOff;
+    }
+    match beacon {
+        Some(beacon) if beacon.registered.is_some() => PcBeacon::Broadcasting,
+        Some(beacon) if beacon.last_error.is_none() && advertising_adapter(objects).is_some() => {
+            PcBeacon::Ready
+        }
+        _ => PcBeacon::CantAdvertise,
+    }
 }
 
 fn managed_objects(conn: &zbus::blocking::Connection) -> Option<ManagedObjects> {
@@ -403,38 +241,8 @@ fn managed_objects(conn: &zbus::blocking::Connection) -> Option<ManagedObjects> 
     reply.body().deserialize::<ManagedObjects>().ok()
 }
 
-fn poll_bluez_devices(objects: &ManagedObjects, own_prefix: &[u8; 8], tracker: &mut RssiTracker) {
-    let paired_phones = paired_phones_from_hub();
-    if paired_phones.is_empty() {
-        return;
-    }
-
-    for ifaces in objects.values() {
-        let Some(props) = ifaces.get("org.bluez.Device1") else {
-            continue;
-        };
-        let Some(rssi) = props.get("RSSI").and_then(extract_i16) else {
-            continue;
-        };
-        let candidate = BluezDeviceCandidate {
-            address: props.get("Address").and_then(extract_string),
-            name: props.get("Name").and_then(extract_string),
-            alias: props.get("Alias").and_then(extract_string),
-            rssi: Some(rssi),
-            uuids: props.get("UUIDs").map(extract_string_list).unwrap_or_default(),
-            mfg_payload: props.get("ManufacturerData").and_then(extract_mfg_ffff),
-        };
-        if let Some(prefix) = match_nectarlink_device(&candidate, own_prefix, &paired_phones)
-            && tracker.record(prefix, rssi)
-        {
-            tracing::info!("BLE walk-away threshold reached for paired phone; firing trigger");
-            crate::automations::fire_trigger(crate::automations::TRIGGER_PHONE_WALKED_AWAY);
-        }
-    }
-}
-
-fn run_worker(device_id: DeviceId) {
-    let served = zbus::blocking::connection::Builder::system().and_then(|b| Beacon::serve(b, &device_id));
+fn run_worker(frame: impl Fn() -> Option<[u8; FRAME_LEN]>, report: impl Fn(PcBeacon)) {
+    let served = zbus::blocking::connection::Builder::system().and_then(Beacon::serve);
     let (conn, mut beacon) = match served {
         Ok((conn, beacon)) => (conn, Some(beacon)),
         Err(e) => {
@@ -443,6 +251,7 @@ fn run_worker(device_id: DeviceId) {
                 Ok(conn) => (conn, None),
                 Err(_) => {
                     tracing::debug!("BLE beacon: system D-Bus unavailable; exiting worker");
+                    report(PcBeacon::NoAdapter);
                     RUNNING.store(false, Ordering::SeqCst);
                     return;
                 }
@@ -451,29 +260,27 @@ fn run_worker(device_id: DeviceId) {
     };
     if !super::dbus_name_has_owner(&conn, BLUEZ) {
         tracing::debug!("BLE beacon: BlueZ isn't running; exiting worker");
+        report(PcBeacon::NoAdapter);
         RUNNING.store(false, Ordering::SeqCst);
         return;
     }
 
-    let mut own_prefix = [0u8; 8];
-    own_prefix.copy_from_slice(&device_id.as_bytes()[0..8]);
-    let mut tracker = RssiTracker::default();
-
+    let mut reported = None;
     while RUNNING.load(Ordering::Relaxed) {
-        let walk_away = walk_away_lock_enabled();
-        if let Some(objects) = managed_objects(&conn) {
-            if let Some(beacon) = beacon.as_mut() {
-                beacon.sync(&conn, &objects);
-            }
-            if walk_away {
-                poll_bluez_devices(&objects, &own_prefix, &mut tracker);
-            }
+        let objects = managed_objects(&conn);
+        if let (Some(objects), Some(beacon)) = (objects.as_ref(), beacon.as_mut()) {
+            beacon.sync(&conn, objects, frame());
+        }
+        let state = health(objects.as_ref(), beacon.as_ref());
+        if reported != Some(state) {
+            reported = Some(state);
+            report(state);
         }
 
-        let interval = if walk_away { POLL_INTERVAL } else { BEACON_CHECK_INTERVAL };
         let guard = STOP_MU.lock().unwrap_or_else(|e| e.into_inner());
-        let _ = STOP_CV
-            .wait_timeout_while(guard, interval, |stopped| !*stopped && RUNNING.load(Ordering::Relaxed));
+        let _ = STOP_CV.wait_timeout_while(guard, BEACON_CHECK_INTERVAL, |stopped| {
+            !*stopped && RUNNING.load(Ordering::Relaxed)
+        });
     }
     if let Some(beacon) = beacon.as_mut() {
         beacon.stop(&conn);
@@ -484,123 +291,32 @@ fn run_worker(device_id: DeviceId) {
 mod tests {
     use super::*;
 
-    #[test]
-    fn builds_13_byte_manufacturer_payload_with_magic_and_id_prefix() {
-        let mut raw = [0u8; 32];
-        for (i, b) in raw.iter_mut().enumerate() {
-            *b = (i as u8).wrapping_mul(7).wrapping_add(3);
-        }
-        let id = DeviceId(raw);
-        let payload = build_manufacturer_payload(&id);
-        assert_eq!(payload.len(), 13);
-        assert_eq!(&payload[0..5], b"NCTR\x01");
-        assert_eq!(&payload[5..13], &raw[0..8]);
-        assert_eq!(COMPANY_ID, 0xFFFF);
+    fn extract_string(val: &OwnedValue) -> Option<String> {
+        <&str>::try_from(val).ok().map(str::to_owned)
     }
 
-    #[test]
-    fn manufacturer_payload_roundtrips_through_parser() {
-        let mut raw = [0u8; 32];
-        for (i, b) in raw.iter_mut().enumerate() {
-            *b = (i as u8).wrapping_add(0x10);
-        }
-        let id = DeviceId(raw);
-        let payload = build_manufacturer_payload(&id);
-        let parsed = parse_manufacturer_payload(&payload).expect("valid payload should parse");
-        assert_eq!(&parsed[..], &raw[0..8]);
-
-        // Also supports 12-byte payloads (5-byte magic + 7-byte prefix).
-        let parsed_12 = parse_manufacturer_payload(&payload[0..12]).expect("12-byte payload should parse");
-        assert_eq!(&parsed_12[0..7], &raw[0..7]);
-        assert_eq!(parsed_12[7], 0);
-    }
-
-    #[test]
-    fn parser_rejects_short_or_wrong_magic_payloads() {
-        assert_eq!(parse_manufacturer_payload(b""), None);
-        assert_eq!(parse_manufacturer_payload(b"NCTR\x01short"), None);
-        assert_eq!(parse_manufacturer_payload(b"NCTR\x0212345678"), None);
-        assert_eq!(parse_manufacturer_payload(b"XXXX\x0112345678"), None);
-    }
-
-    #[test]
-    fn rssi_tracker_fires_walk_away_only_after_armed_near() {
-        let mut tracker = RssiTracker::default();
-        let peer = [1, 2, 3, 4, 5, 6, 7, 8];
-        for _ in 0..4 {
-            assert!(!tracker.record(peer, -90));
-        }
-        for _ in 0..4 {
-            assert!(!tracker.record(peer, -65));
-        }
-        assert!(!tracker.record(peer, -88));
-        assert!(!tracker.record(peer, -90));
-        assert!(!tracker.record(peer, -92));
-        assert!(tracker.record(peer, -90));
-        assert!(!tracker.record(peer, -92));
-    }
-
-    #[test]
-    fn rssi_tracker_arms_at_near_threshold_and_fires_once_on_walk_away() {
-        let mut tracker = RssiTracker::default();
-        let peer = [9, 8, 7, 6, 5, 4, 3, 2];
-        // Exactly at NEAR_RSSI_DBM (-72) for 4 samples arms the tracker.
-        for _ in 0..4 {
-            assert!(!tracker.record(peer, NEAR_RSSI_DBM));
-        }
-        // Dropping to WALK_AWAY_RSSI_DBM (-85) across 4 samples triggers once.
-        assert!(!tracker.record(peer, WALK_AWAY_RSSI_DBM));
-        assert!(!tracker.record(peer, WALK_AWAY_RSSI_DBM));
-        assert!(!tracker.record(peer, WALK_AWAY_RSSI_DBM));
-        assert!(tracker.record(peer, WALK_AWAY_RSSI_DBM));
-        // Subsequent distant samples do not re-trigger without re-arming near.
-        for _ in 0..4 {
-            assert!(!tracker.record(peer, -95));
-        }
-    }
-
-    #[test]
-    fn matches_only_paired_phones_or_nectarlink_uuid_and_ignores_peripherals() {
-        let own_prefix = [0xAA; 8];
-        let phone_prefix = [1, 2, 3, 4, 5, 6, 7, 8];
-        let paired = vec![PairedPhone {
-            prefix: phone_prefix,
-            name: "Pixel 9 Pro".into(),
-            model: Some("Pixel 9 Pro".into()),
-        }];
-
-        // Arbitrary Bluetooth headphones / mice must NEVER match.
-        let headphones = BluezDeviceCandidate {
-            address: Some("11:22:33:44:55:66".into()),
-            name: Some("Sony WH-1000XM5".into()),
-            alias: Some("Sony WH-1000XM5".into()),
-            rssi: Some(-90),
-            uuids: vec!["0000110b-0000-1000-8000-00805f9b34fb".into()],
-            mfg_payload: None,
+    fn extract_mfg_ffff(val: &OwnedValue) -> Option<Vec<u8>> {
+        let Value::Dict(dict) = &**val else {
+            return None;
         };
-        assert_eq!(match_nectarlink_device(&headphones, &own_prefix, &paired), None);
-
-        // Paired phone matched by Name/Alias.
-        let by_name = BluezDeviceCandidate {
-            address: Some("AA:BB:CC:DD:EE:FF".into()),
-            name: Some("pixel 9 pro".into()),
-            alias: None,
-            rssi: Some(-65),
-            uuids: Vec::new(),
-            mfg_payload: None,
-        };
-        assert_eq!(match_nectarlink_device(&by_name, &own_prefix, &paired), Some(phone_prefix));
-
-        // Device advertising the NectarLink BLE service UUID matches.
-        let by_uuid = BluezDeviceCandidate {
-            address: Some("AA:BB:CC:DD:EE:FF".into()),
-            name: Some("Android".into()),
-            alias: None,
-            rssi: Some(-65),
-            uuids: vec![NECTARLINK_BLE_UUID.to_uppercase()],
-            mfg_payload: None,
-        };
-        assert_eq!(match_nectarlink_device(&by_uuid, &own_prefix, &paired), Some(phone_prefix));
+        for (k, v) in dict.iter() {
+            let key_matches = u16::try_from(k).is_ok_and(|id| id == COMPANY_ID);
+            if !key_matches {
+                continue;
+            }
+            let inner = match v {
+                Value::Value(inner) => inner.as_ref(),
+                other => other,
+            };
+            if let Value::Array(bytes_arr) = inner {
+                let mut out = Vec::with_capacity(bytes_arr.len());
+                for item in bytes_arr.iter() {
+                    out.push(u8::try_from(item).ok()?);
+                }
+                return Some(out);
+            }
+        }
+        None
     }
 
     fn adapter(path: &str, powered: bool, can_advertise: bool) -> ManagedObjects {
@@ -623,6 +339,34 @@ mod tests {
         assert_eq!(advertising_adapter(&objects).unwrap().as_str(), "/org/bluez/hci2");
         assert_eq!(advertising_adapter(&adapter("/org/bluez/hci0", false, true)), None);
         assert_eq!(advertising_adapter(&HashMap::new()), None);
+    }
+
+    #[test]
+    fn phones_are_told_what_this_pcs_bluetooth_can_do() {
+        let on = adapter("/org/bluez/hci0", true, true);
+        assert_eq!(health(None, None), PcBeacon::NoAdapter);
+        assert_eq!(health(Some(&HashMap::new()), None), PcBeacon::NoAdapter);
+        assert_eq!(health(Some(&adapter("/org/bluez/hci0", false, true)), None), PcBeacon::BtOff);
+        // Turned on, but it can't advertise or the beacon couldn't be served.
+        assert_eq!(health(Some(&adapter("/org/bluez/hci0", true, false)), None), PcBeacon::CantAdvertise);
+        assert_eq!(health(Some(&on), None), PcBeacon::CantAdvertise);
+
+        let payload = Arc::new(Mutex::new([0u8; FRAME_LEN]));
+        let released = Arc::new(AtomicBool::new(false));
+        let mut beacon = Beacon { adapter: None, registered: None, payload, released, last_error: None };
+        assert_eq!(health(Some(&on), Some(&beacon)), PcBeacon::Ready);
+        assert_eq!(
+            health(Some(&adapter("/org/bluez/hci0", true, false)), Some(&beacon)),
+            PcBeacon::CantAdvertise
+        );
+        beacon.registered = Some([0; FRAME_LEN]);
+        assert_eq!(health(Some(&on), Some(&beacon)), PcBeacon::Broadcasting);
+        // A failed registration says so until one works.
+        beacon.registered = None;
+        beacon.last_error = Some("Failed".into());
+        assert_eq!(health(Some(&on), Some(&beacon)), PcBeacon::CantAdvertise);
+        // Bluetooth off says that rather than "can't advertise".
+        assert_eq!(health(Some(&adapter("/org/bluez/hci0", false, true)), Some(&beacon)), PcBeacon::BtOff);
     }
 
     /// A private bus from `dbus-daemon`, stopped when dropped.
@@ -714,18 +458,33 @@ mod tests {
             .unwrap()
             .build()
             .unwrap();
-        let id = DeviceId([0x5A; 32]);
-        let (conn, mut beacon) = Beacon::serve(bus.connect(), &id).unwrap();
-        let register = format!(
-            "register {ADVERTISEMENT_PATH} broadcast {:?}",
-            Some(build_manufacturer_payload(&id).to_vec())
-        );
+        let (conn, mut beacon) = Beacon::serve(bus.connect()).unwrap();
+        let frame = nectarlink_core::beacon::frame(&[0x5A; 32], 7);
+        let register = format!("register {ADVERTISEMENT_PATH} broadcast {:?}", Some(frame.to_vec()));
         let unregister = format!("unregister {ADVERTISEMENT_PATH}");
         let (on, off) = (adapter("/org/bluez/hci0", true, true), adapter("/org/bluez/hci0", false, true));
+        let frame = Some(frame);
 
-        beacon.sync(&conn, &on);
-        beacon.sync(&conn, &on);
+        // No paired phone needs it: nothing is registered.
+        beacon.sync(&conn, &on, None);
+        assert!(manager.take().is_empty());
+
+        beacon.sync(&conn, &on, frame);
+        beacon.sync(&conn, &on, frame);
         assert_eq!(manager.take(), std::slice::from_ref(&register));
+
+        // The next window's frame is registered in its place.
+        let next = nectarlink_core::beacon::frame(&[0x5A; 32], 8);
+        beacon.sync(&conn, &on, Some(next));
+        assert_eq!(
+            manager.take(),
+            [
+                unregister.clone(),
+                format!("register {ADVERTISEMENT_PATH} broadcast {:?}", Some(next.to_vec()))
+            ]
+        );
+        beacon.sync(&conn, &on, frame);
+        assert_eq!(manager.take(), [unregister.clone(), register.clone()]);
 
         // BlueZ dropped it, so it goes back.
         bluez
@@ -737,14 +496,20 @@ mod tests {
                 &(),
             )
             .unwrap();
-        beacon.sync(&conn, &on);
+        beacon.sync(&conn, &on, frame);
         assert_eq!(manager.take(), std::slice::from_ref(&register));
 
         // Bluetooth turned off, then on again.
-        beacon.sync(&conn, &off);
-        beacon.sync(&conn, &off);
+        beacon.sync(&conn, &off, frame);
+        beacon.sync(&conn, &off, frame);
         assert_eq!(manager.take(), std::slice::from_ref(&unregister));
-        beacon.sync(&conn, &on);
+        beacon.sync(&conn, &on, frame);
+        assert_eq!(manager.take(), std::slice::from_ref(&register));
+
+        // The last phone that needed it went: it stops.
+        beacon.sync(&conn, &on, None);
+        assert_eq!(manager.take(), std::slice::from_ref(&unregister));
+        beacon.sync(&conn, &on, frame);
         assert_eq!(manager.take(), [register]);
 
         beacon.stop(&conn);
@@ -753,16 +518,14 @@ mod tests {
 
     #[test]
     fn start_and_stop_never_panic_when_ble_radio_is_absent_or_present() {
-        let id = DeviceId([0x42; 32]);
-        start(id);
+        start_with(|| None, |_| {});
         stop();
     }
 
     #[test]
     fn start_and_stop_are_idempotent_without_bluez() {
-        let id = DeviceId([0x24; 32]);
-        start(id);
-        start(id);
+        start_with(|| None, |_| {});
+        start_with(|| None, |_| {});
         stop();
         stop();
     }

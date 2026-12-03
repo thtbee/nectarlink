@@ -8,7 +8,8 @@ that trigger PC actions and reflect live PC state (playing/paused media,
 speaker volume and mute, microphone mute).
 
 The PC owns the Deck layout and action definitions: the phone receives only
-page and tile display metadata (`id`, `label`, `icon`, `color`, `kind`) and
+page and tile display metadata (`id`, `label`, `icon`, `color`, `kind`, and
+the ID of a tile's picture) and
 triggers actions by sending `deck.press { tile }` with the tile ID. The phone
 never sends commands, file paths, or URLs.
 
@@ -34,6 +35,7 @@ fallback for larger frames.
 t = "deck.layout"   b = DeckLayout                              // PC → phone, no reply
 t = "deck.state"    b = DeckState                               // PC → phone, no reply
 t = "deck.press"    id = n  b = { tile: text }                  // phone → PC
+t = "deck.image"    id = n  b = { id: text }                    // phone → PC, answered with deck.image.data
 t = "pc.audio.set"  id = n  b = { volume?: uint, muted?: bool } // phone → PC
 t = "audio.pcm"     b = AudioPcmFrame                           // PC → phone, no reply
 t = "ok"            re = n
@@ -63,6 +65,7 @@ DeckTile = {
   kind:  text,              // action kind (§2.5); never contains paths, URLs, or commands
   needs_commands: bool?,    // true when pressing it runs a shell command although its kind
                             // isn't "run_command" (a "macro" with a command step); left out when false
+  image: text?,             // the ID of the picture shown instead of the icon (§2.7); left out when none
 }
 ```
 
@@ -125,6 +128,7 @@ PcAudioSet = {
   volume?: uint,            // 0..=100, or 200 (stop phone speaker) / 201 (start phone speaker)
   muted?:  bool,
   output?: text,            // an `id` from DeckState.output_devices: make it the default output
+  keys?:   bool,            // the phone's volume buttons asked for volume or muted (#643)
 }
 
 AudioPcmFrame = {
@@ -139,6 +143,13 @@ the `AudioOutputDevice.id` rules (1..=256 UTF-8 bytes, no control characters).
 Windows sets it as the default for apps and system sounds (console and
 multimedia roles), Linux with `wpctl set-default` or `pactl set-default-sink`.
 A PC that doesn't know `output` sees an empty request and answers `BAD_MESSAGE`.
+
+`keys` (left out when false) says the phone's volume buttons asked for the
+change, not a slider. A Windows PC then presses its own volume keys
+(`VK_VOLUME_UP`, `VK_VOLUME_DOWN`, `VK_VOLUME_MUTE`) toward the asked level,
+so Windows shows its volume pop-up, and sets the level directly when Windows
+takes no notice of them. Other PCs, and PCs from before it, set the level. It
+means nothing with the phone speaker values `200` and `201`.
 
 While phone speaker streaming is active, small PCM frames (`<= 960` bytes) are
 sent as QUIC datagrams (`[b"NLPA": 4B][sample_rate: u32 LE][channels: u8][0: u8][pcm]`),
@@ -188,3 +199,33 @@ The PC answers `ok` once the switch is made and sends `deck.state` with the
 new values; `INTERNAL` when the system refused (Windows' radio access, or
 NetworkManager's or BlueZ's policy on Linux). A phone asks before turning the
 PC's Wi-Fi off, since it may be how it reaches that PC.
+
+### 2.7 `deck.image`
+
+A tile can show a picture the user chose on the PC instead of its icon
+(#490). The layout names it by ID, and a phone asks for each picture it
+doesn't have:
+
+```
+DeckImageGet = {
+  id: text,                 // 32 lowercase hex digits
+}
+
+DeckImage = {               // the answer, t = "deck.image.data"
+  id:  text,
+  png: bytes,               // a PNG, at most 64 KiB and 256 x 256 pixels
+}
+```
+
+A picture's ID is the first 16 bytes of the SHA-256 of its PNG, in lowercase
+hex, so the same picture keeps its ID and a phone can keep it as long as a
+tile names it. A phone checks that the PNG it gets hashes to the ID it asked
+for and fits the limits; otherwise the tile keeps its icon. It drops the
+pictures the PC's newest layout no longer names.
+
+The PC answers only a phone it sends its layout to: `DENIED` when both
+`remote_input` and `pc_actions` are off for it, `NOT_FOUND` for an ID it
+doesn't have, `UNSUPPORTED` when it doesn't offer `deck.actions`, and
+`BAD_MESSAGE` for an ID that isn't 32 hex digits. A PC that doesn't know
+pictures never names one, and a phone that doesn't know them ignores the field
+and shows the icon.

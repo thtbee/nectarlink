@@ -5,9 +5,12 @@ import QtQuick
 // Stands in for the Rust Preferences in QML tests: Bloom, light.
 QtObject {
     property string theme: "bloom"
+    property string uiLanguage: "en"
     property string colorMode: "light"
     property bool amoled: false
     property bool enterSends: false
+    property bool markReadOnPhone: false
+    property bool showChatAppsInMessages: true
     property bool starPromptDone: false
     property bool starPromptUpdated: false
     property int starPromptMinutes: 0
@@ -20,6 +23,12 @@ QtObject {
     property string seed: ""
     property string commandPaletteHotkey: ""
     property bool streamPcAudioToPhone: false
+    property string mediaTime: "remaining"
+    property bool exclusivePlayback: false
+    property string mediaView: "player"
+    property bool mediaSolidColour: false
+    property string mediaPlayerOrder: "auto"
+    property string mediaPlayerCustomOrder: "[]"
     property bool nectarIsland: true
     property bool nectarIslandCalls: true
     property bool nectarIslandMedia: true
@@ -28,4 +37,20 @@ QtObject {
     property bool nectarIslandPcMedia: false
     property bool nectarIslandNotifications: true
     property bool nectarIslandTransfers: true
+    property string trayLeftClick: "open"
+    property string trayMiddleClick: "none"
+    property string trayWheel: "none"
+    property string trayHover: "off"
+    property string newSettings: "[]"
+    property bool hideFromScreenCapture: false
+    property bool hideFromScreenCaptureSupported: false
+    property bool clearPhotoThumbnailsOnDisconnect: false
+    property bool rightClickLongPress: false
+    property bool hideMirrorToolbar: false
+    property bool mirrorToolbarBottom: false
+    property bool mirrorToolbarLeft: false
+    property bool mirrorToolbarOutside: false
+    property string mirrorToolbarLayout: "top"
+    property bool closeToTray: true
+    property bool closeChoiceMade: false
 }

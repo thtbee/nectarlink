@@ -59,6 +59,7 @@ import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageReadFile
 import app.nectarlink.core.StorageWriteDone
 import app.nectarlink.core.TaskNotify
+import app.nectarlink.core.TouchPhase
 import app.nectarlink.core.WebcamOptions
 
 /**
@@ -141,7 +142,7 @@ internal class PhonePlatform(
 
     override fun taskNotify(fromId: String, task: TaskNotify): Boolean = onTask(fromId, task)
 
-    override fun openPhoto(id: String): FileToSend? = RecentPhotos.open(context, id)
+    override fun openPhoto(id: String, shows: List<String>): FileToSend? = RecentPhotos.open(context, id, shows)
 
     override fun photoAlbums(): List<PhotoAlbum> = RecentPhotos.albums(context)
 
@@ -227,6 +228,8 @@ internal class PhonePlatform(
     override fun mirrorRotateRequested(pcId: String, landscape: Boolean) = MirrorService.rotate(pcId, landscape)
 
     override fun mirrorStopRequested(pcId: String, session: UInt) {
+        // No more typing from that PC: a password it typed isn't kept.
+        InputService.forgetTyping()
         if (session != SCREEN) return appWindows.close(pcId, session)
         onKeyboardFromPc(pcId, false)
         MirrorRequests.dismiss(context, pcId)
@@ -262,7 +265,7 @@ internal class PhonePlatform(
     // Another phone using this tablet as its touchpad and keyboard target (#651);
     // the core lets in only a device this one allowed.
     override fun deviceInput(peer: String, input: app.nectarlink.core.DeviceInput): Boolean =
-        app.nectarlink.android.elevated.DeviceControl.handle(input)
+        app.nectarlink.android.elevated.DeviceControl.handle(context, input)
 
     // Real events when Elevated runs; gestures through the accessibility service otherwise.
     override fun mirrorInput(pcId: String, session: UInt, requested: MirrorInputEvent) {
@@ -284,6 +287,7 @@ internal class PhonePlatform(
                 }
                 "keyboard_off" -> {
                     onKeyboardFromPc(pcId, false)
+                    InputService.forgetTyping()
                     return
                 }
             }
@@ -292,7 +296,15 @@ internal class PhonePlatform(
             InputService.handle(input)
             return
         }
-        if (!Elevated.handle(input)) InputService.handle(input)
+        if (!Elevated.handle(input)) {
+            InputService.handle(input)
+        } else if (input is MirrorInputEvent.Key || input is MirrorInputEvent.Text ||
+            (input is MirrorInputEvent.Touch && input.action == TouchPhase.DOWN)
+        ) {
+            // Text the helper types never reaches Assist's typing cache, which
+            // would otherwise write over it with the next accented letter.
+            InputService.forgetTyping()
+        }
     }
 
     override fun webcamRequested(pcId: String, options: WebcamOptions): Boolean {
@@ -309,13 +321,22 @@ internal class PhonePlatform(
 
     override fun micRequested(pcId: String): Boolean = onMic(pcId)
 
+    /** Asks "Allow once?" while this phone can't tell if it's near the PC (#862); blocks until answered. */
+    override fun proximityAllowOnce(pcId: String, pcName: String, what: String): Boolean =
+        app.nectarlink.android.proximity.ProximityPrompts.ask(context, pcId, pcName, what)
+
     // ---- Unlock the PC with this phone (ADR 0009) ----
 
     override fun unlockWrap(pc: String, pcName: String, userName: String, user: String, key: ByteArray): ByteArray {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !UnlockKeys.supported(context)) {
             throw UnlockRefusal.Unsupported()
         }
-        val cipher = runCatching { UnlockKeys.newWrapCipher(pc, user) }.getOrElse { throw UnlockRefusal.Unsupported() }
+        val cipher = runCatching { UnlockKeys.newWrapCipher(pc, user) }.getOrElse {
+            // Not "turn it on": it's on, and this phone's key storage said no.
+            android.util.Log.w("NectarLinkUnlock", "no unlock key", it)
+            UnlockPrompts.keyRefused(context, pcName)
+            throw UnlockRefusal.Unsupported()
+        }
         val authorized = UnlockPrompts.ask(context, pcName, userName, enroll = true, cipher, ENROLL_WAIT_MS)
         if (authorized == null) {
             UnlockKeys.forget(pc, user)

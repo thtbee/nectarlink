@@ -23,7 +23,7 @@ class OpenWithPauseActivity : Activity() {
         if (pkg != null && pkg in BankingPause.apps(this)) {
             if (BankingPause.isReady(this) && app.nectarlink.android.ui.Preferences.isBackgroundServiceEnabled(this)) {
                 app.nectarlink.android.service.ConnectionService.start(applicationContext)
-                BankingPause.pause(applicationContext)
+                BankingPause.pause(applicationContext, bank = pkg, fromShortcut = true)
             }
             packageManager.getLaunchIntentForPackage(pkg)?.let { launch ->
                 runCatching { startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -41,6 +41,14 @@ class OpenWithPauseActivity : Activity() {
         fun canPin(context: Context): Boolean =
             context.getSystemService(ShortcutManager::class.java)?.isRequestPinShortcutSupported == true
 
+        /** Whether the home screen has the "Open with banking pause" shortcut for [pkg]. */
+        fun isPinned(context: Context, pkg: String): Boolean = runCatching {
+            context.getSystemService(ShortcutManager::class.java)?.pinnedShortcuts.orEmpty()
+                .any { it.id == shortcutId(pkg) && it.isEnabled }
+        }.getOrDefault(false)
+
+        private fun shortcutId(pkg: String) = "banking_$pkg"
+
         /** Asks the launcher to add an "Open with banking pause" shortcut for [pkg]. */
         fun pin(context: Context, pkg: String, label: String): Boolean = runCatching {
             val manager = context.getSystemService(ShortcutManager::class.java) ?: return false
@@ -48,7 +56,7 @@ class OpenWithPauseActivity : Activity() {
                 .setAction(Intent.ACTION_VIEW)
                 .putExtra(EXTRA_PACKAGE, pkg)
             val bitmap = context.packageManager.getApplicationIcon(pkg).toBitmap(ICON_PX, ICON_PX)
-            val shortcut = ShortcutInfo.Builder(context, "banking_$pkg")
+            val shortcut = ShortcutInfo.Builder(context, shortcutId(pkg))
                 .setShortLabel(label)
                 .setLongLabel(label)
                 .setIcon(Icon.createWithBitmap(bitmap))

@@ -12,6 +12,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
 import app.nectarlink.android.NectarlinkApplication
+import app.nectarlink.android.ui.Preferences
 
 /**
  * Hands this phone's notifications to the core, which mirrors them to the
@@ -31,9 +32,15 @@ class NotificationListener : NotificationListenerService() {
 
     /** Keys already sent, so an update that shouldn't alert again doesn't. */
     private val sent = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    @Volatile private var lastAppliedHint: Int? = null
 
     override fun onListenerConnected() {
+        if (Preferences.isAppQuit(this)) {
+            requestUnbind()
+            return
+        }
         instance = this
+        lastAppliedHint = null
         if (isPcActive()) applyHostHints(true)
         work {
             val snapshot = runCatching { activeNotifications?.toList().orEmpty() }.getOrDefault(emptyList())
@@ -50,10 +57,17 @@ class NotificationListener : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         if (instance === this) instance = null
+        lastAppliedHint = null
         work {
             limiter.clear()
             sent.clear()
             core.notificationAccessChanged(false, emptyList())
+        }
+        // Still allowed: the system let go of it (a vendor killed the app, say).
+        // Without asking to be bound again, PCs get no notifications until the
+        // app is opened.
+        if (androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)) {
+            requestRebind(component(this))
         }
     }
 
@@ -109,15 +123,18 @@ class NotificationListener : NotificationListenerService() {
      */
     private fun work(task: () -> Unit) {
         try {
-            worker.execute(task)
+            worker.execute { if (!Preferences.isAppQuit(this)) task() }
         } catch (_: java.util.concurrent.RejectedExecutionException) {
         }
     }
 
     internal fun applyHostHints(pcActive: Boolean) {
         val quiet = pcActive && app.nectarlink.android.ui.Preferences.isQuietWhileUsingPc(this)
+        val hint = desiredHostHint(quiet)
+        if (!shouldApplyHostHint(hint, lastAppliedHint)) return
         runCatching {
-            requestListenerHints(if (quiet) HINT_HOST_DISABLE_NOTIFICATION_EFFECTS else 0)
+            requestListenerHints(hint)
+            lastAppliedHint = hint
         }
     }
 
@@ -150,34 +167,26 @@ class NotificationListener : NotificationListenerService() {
             private set
 
         @Volatile
-        private var pcActiveUntilMs: Long = 0L
-        private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
-        private val expirePcActive = Runnable {
-            if (!isPcActive()) {
-                instance?.applyHostHints(false)
-            }
-        }
+        private var pcActive: Boolean = false
 
-        fun isPcActive(): Boolean =
-            android.os.SystemClock.elapsedRealtime() < pcActiveUntilMs
+        fun isPcActive(): Boolean = pcActive
+
+        internal fun desiredHostHint(quiet: Boolean): Int =
+            if (quiet) HINT_HOST_DISABLE_NOTIFICATION_EFFECTS else 0
+
+        internal fun shouldApplyHostHint(desired: Int, lastApplied: Int?): Boolean =
+            desired != lastApplied
 
         /**
          * Updates whether the user is actively using a paired PC (`pc_active`
          * toggle). When active and the user turned on "Quiet while you use the
          * PC", Android's `HINT_HOST_DISABLE_NOTIFICATION_EFFECTS` silences the
          * phone's own notification sound and vibration; notifications still
-         * reach the PC either way.
+         * reach the PC either way. Cleared automatically when all PCs disconnect.
          */
         fun setPcActive(active: Boolean) {
-            mainHandler.removeCallbacks(expirePcActive)
-            if (active) {
-                pcActiveUntilMs = android.os.SystemClock.elapsedRealtime() + 65_000L
-                instance?.applyHostHints(true)
-                mainHandler.postDelayed(expirePcActive, 66_000L)
-            } else {
-                pcActiveUntilMs = 0L
-                instance?.applyHostHints(false)
-            }
+            pcActive = active
+            instance?.applyHostHints(active)
         }
 
         /** Applies the quiet setting again after it changed. */

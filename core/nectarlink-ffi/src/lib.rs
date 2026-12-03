@@ -729,6 +729,17 @@ pub enum Event {
         id: String,
         toggles: PhoneToggles,
     },
+    /// Proximity awareness (#862): this phone's verdict for PC `id` changed,
+    /// or what it listens for. `None` when it stops judging that PC.
+    Proximity {
+        id: String,
+        view: Option<ProximityView>,
+    },
+    /// PC `id` asked to change this phone's limits for it ("Ask on phone"):
+    /// offer its "When you're away" settings.
+    ProximityAsked {
+        id: String,
+    },
     /// A paired PC's stored Wake-on-LAN addresses changed (phones only).
     WakeInfoChanged {
         id: String,
@@ -768,6 +779,12 @@ pub enum Event {
     },
     /// The local cross-device timeline changed.
     TimelineChanged,
+    /// A paired device sent a note in the chat between them (#698).
+    ChatReceived {
+        id: String,
+        note_id: String,
+        text: String,
+    },
     /// The LocalSend compatibility setting or discovered LocalSend peers changed.
     LocalSendChanged,
     /// A PCM audio frame arrived from a paired PC (`audio.pcm`).
@@ -799,6 +816,8 @@ pub enum Event {
         codec: String,
         width: u32,
         height: u32,
+        /// Which of the PC's screens it shows (`PcDisplay::id`), when the PC says.
+        display: Option<u32>,
     },
     /// An encoded video frame arrived from a paired PC's screen stream.
     PcMirrorFrame {
@@ -861,6 +880,9 @@ pub struct DeckTile {
     pub icon: String,
     pub color: String,
     pub kind: String,
+    /// The picture shown instead of the icon (#490), by ID: read it with
+    /// `deck_image` once the phone has it.
+    pub image: Option<String>,
 }
 
 impl std::fmt::Debug for DeckTile {
@@ -876,7 +898,7 @@ impl std::fmt::Debug for DeckTile {
 
 impl From<core::DeckTile> for DeckTile {
     fn from(t: core::DeckTile) -> Self {
-        DeckTile { id: t.id, label: t.label, icon: t.icon, color: t.color, kind: t.kind }
+        DeckTile { id: t.id, label: t.label, icon: t.icon, color: t.color, kind: t.kind, image: t.image }
     }
 }
 
@@ -1009,6 +1031,151 @@ impl From<core::ClipSuggestion> for ClipSuggestion {
     }
 }
 
+/// How near counts for proximity awareness (#862).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum ProximityLevel {
+    /// "In the same room": the PC's beacon heard strongly enough.
+    Room,
+    /// "On the same network": no Bluetooth needed.
+    Network,
+    /// "At the desk": the strength "Measure where I sit" measured.
+    Desk,
+}
+
+impl From<core::ProximityLevel> for ProximityLevel {
+    fn from(level: core::ProximityLevel) -> Self {
+        match level {
+            core::ProximityLevel::Room => ProximityLevel::Room,
+            core::ProximityLevel::Network => ProximityLevel::Network,
+            core::ProximityLevel::Desk => ProximityLevel::Desk,
+        }
+    }
+}
+
+impl From<ProximityLevel> for core::ProximityLevel {
+    fn from(level: ProximityLevel) -> Self {
+        match level {
+            ProximityLevel::Room => core::ProximityLevel::Room,
+            ProximityLevel::Network => core::ProximityLevel::Network,
+            ProximityLevel::Desk => core::ProximityLevel::Desk,
+        }
+    }
+}
+
+/// Whether this phone can listen for its PCs' beacons.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum ProximityRadio {
+    On,
+    Off,
+    /// Nearby devices isn't allowed, or Android is older than 12.
+    NoPermission,
+}
+
+/// What this phone limits while it's away from one PC, and how near counts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct ProximitySettings {
+    /// "Hide notifications while I'm away".
+    pub notify: bool,
+    /// "Mirroring and control only while I'm near".
+    pub control: bool,
+    /// "Clipboard sync only while I'm near".
+    pub clipboard: bool,
+    pub level: ProximityLevel,
+    /// "At the desk": the level "Measure where I sit" set, in dBm.
+    pub desk_enter: Option<i16>,
+}
+
+impl From<core::ProximitySettings> for ProximitySettings {
+    fn from(s: core::ProximitySettings) -> Self {
+        Self {
+            notify: s.notify,
+            control: s.control,
+            clipboard: s.clipboard,
+            level: s.level.into(),
+            desk_enter: s.desk_enter,
+        }
+    }
+}
+
+impl From<ProximitySettings> for core::ProximitySettings {
+    fn from(s: ProximitySettings) -> Self {
+        Self {
+            notify: s.notify,
+            control: s.control,
+            clipboard: s.clipboard,
+            level: s.level.into(),
+            desk_enter: s.desk_enter,
+        }
+    }
+}
+
+/// This phone's verdict for one PC (or, on a PC, what a phone said).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ProximityView {
+    /// `"near"`, `"away"` or `"unknown"` ("can't tell").
+    pub state: String,
+    /// `"usb"`, `"ble"`, `"network"`, `"relay"`, `"not_heard"`, `"far"`,
+    /// `"bt_off"`, `"no_permission"`, `"pc_no_beacon"` or `"override"`.
+    pub reason: Option<String>,
+    pub level: ProximityLevel,
+    pub notify: bool,
+    pub control: bool,
+    pub clipboard: bool,
+    /// Unix milliseconds "I'm at <PC>" lasts until, while it does.
+    pub override_until_ms: Option<u64>,
+    /// The smoothed reading of the PC's beacon while listening, in dBm.
+    pub rssi_dbm: Option<i16>,
+    /// What the PC said about its beacon: `"ready"`, `"broadcasting"`,
+    /// `"no_adapter"`, `"bt_off"` or `"cant_advertise"`.
+    pub pc_beacon: Option<String>,
+    /// Whether this phone listens for that PC's beacon now.
+    pub scanning: bool,
+    /// Whether that PC's notifications are held for this phone being away.
+    pub notifications_held: bool,
+}
+
+impl From<core::ProximityView> for ProximityView {
+    fn from(v: core::ProximityView) -> Self {
+        Self {
+            notifications_held: v.notifications_held(),
+            state: v.state.as_str().to_owned(),
+            reason: v.reason.map(|r| r.as_str().to_owned()),
+            level: v.level.into(),
+            notify: v.gates.notify,
+            control: v.gates.control,
+            clipboard: v.gates.clipboard,
+            override_until_ms: v.override_until_ms,
+            rssi_dbm: v.rssi_dbm,
+            pc_beacon: v.pc_beacon.map(|b| b.as_str().to_owned()),
+            scanning: v.scanning,
+        }
+    }
+}
+
+/// A PC whose beacon this phone should listen for, and what to filter on.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ProximityScanTarget {
+    pub pc_id: String,
+    /// Manufacturer data for company `0xFFFF`, 13 bytes each.
+    pub frames: Vec<Vec<u8>>,
+    /// Service UUIDs (`xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx`), for a PC that
+    /// broadcasts that form (macOS).
+    pub uuids: Vec<String>,
+}
+
+/// "At the desk": the enter level for a median reading measured where the
+/// user sits (`clamp(median - 6, -85, -55)`).
+#[uniffi::export]
+pub fn proximity_desk_enter(median_dbm: i16) -> i16 {
+    core::proximity::Thresholds::desk(median_dbm).enter
+}
+
+/// How long "Measure where I sit" listens, in milliseconds.
+#[uniffi::export]
+pub fn proximity_calibration_ms() -> u64 {
+    core::proximity::tuning::CALIBRATION_MS
+}
+
 /// This phone's quick settings state (docs/protocol/toggles.md).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct PhoneToggles {
@@ -1023,6 +1190,8 @@ pub struct PhoneToggles {
     pub brightness: u8,
     pub wifi: bool,
     pub bluetooth: bool,
+    /// Location is on (#746); `None` when it can't be read.
+    pub location: Option<bool>,
 }
 
 impl From<core::PhoneToggles> for PhoneToggles {
@@ -1035,6 +1204,7 @@ impl From<core::PhoneToggles> for PhoneToggles {
             brightness: t.brightness,
             wifi: t.wifi,
             bluetooth: t.bluetooth,
+            location: t.location,
         }
     }
 }
@@ -1049,6 +1219,7 @@ impl From<PhoneToggles> for core::PhoneToggles {
             brightness: t.brightness,
             wifi: t.wifi,
             bluetooth: t.bluetooth,
+            location: t.location,
         }
     }
 }
@@ -1293,13 +1464,13 @@ impl MirrorStream {
 /// screen (session 0) or an app window.
 #[uniffi::export]
 pub fn mirror_config(width: u32, height: u32, session: u32) -> Vec<u8> {
-    core::MirrorConfig { codec: "h264".into(), width, height, session }.to_cbor()
+    core::MirrorConfig { codec: "h264".into(), width, height, session, display: None }.to_cbor()
 }
 
 /// The bytes of a config packet for a stream of `codec` (`"h264"`, `"h265"`, or `"av1"`).
 #[uniffi::export]
 pub fn mirror_config_codec(codec: String, width: u32, height: u32, session: u32) -> Vec<u8> {
-    core::MirrorConfig { codec, width, height, session }.to_cbor()
+    core::MirrorConfig { codec, width, height, session, display: None }.to_cbor()
 }
 
 /// What a PC asked to mirror, and how (docs/protocol/mirror.md).
@@ -1321,6 +1492,8 @@ pub struct MirrorOptions {
     pub screen_off: bool,
     /// Only the sound, no picture: the PC plays it without a window.
     pub sound_only: bool,
+    /// Secondary Android user profile that runs `app` (`None` for the main user `0`).
+    pub app_user: Option<u32>,
 }
 
 /// The phone's screen as the pointer the PC's mouse moves sees it, and how
@@ -1348,11 +1521,19 @@ pub struct PhoneApp {
     pub label: String,
     /// A small PNG icon (at most 8 KiB).
     pub icon: Option<Vec<u8>>,
+    /// Android user profile owning this app (`None` for the main user `0`).
+    pub user_id: Option<u32>,
+    /// Secondary profile kind (`"work"` or `"clone"`), or `None` for the main user.
+    pub profile_kind: Option<String>,
 }
 
 impl std::fmt::Debug for PhoneApp {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("PhoneApp").field("pkg", &self.pkg).finish_non_exhaustive()
+        f.debug_struct("PhoneApp")
+            .field("pkg", &self.pkg)
+            .field("user_id", &self.user_id)
+            .field("profile_kind", &self.profile_kind)
+            .finish_non_exhaustive()
     }
 }
 
@@ -1680,7 +1861,8 @@ pub struct StorageReadFile {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct StorageWriteDone {
     pub size: u64,
-    /// Unix milliseconds.
+    /// Unix milliseconds: the date the file has now, which can differ from
+    /// the one asked for. The PC compares it with what the phone lists later.
     pub modified: i64,
 }
 
@@ -1737,6 +1919,7 @@ pub enum TimelineKind {
     Photo,
     Recording,
     Session,
+    Message,
 }
 
 impl From<core::TimelineKind> for TimelineKind {
@@ -1748,6 +1931,7 @@ impl From<core::TimelineKind> for TimelineKind {
             core::TimelineKind::Photo => TimelineKind::Photo,
             core::TimelineKind::Recording => TimelineKind::Recording,
             core::TimelineKind::Session => TimelineKind::Session,
+            core::TimelineKind::Message => TimelineKind::Message,
         }
     }
 }
@@ -1761,6 +1945,7 @@ impl From<TimelineKind> for core::TimelineKind {
             TimelineKind::Photo => core::TimelineKind::Photo,
             TimelineKind::Recording => core::TimelineKind::Recording,
             TimelineKind::Session => core::TimelineKind::Session,
+            TimelineKind::Message => core::TimelineKind::Message,
         }
     }
 }
@@ -2038,12 +2223,20 @@ pub enum NectarlinkError {
     Internal { reason: String },
 }
 
+// An exception in the app's answer (the key protector's): an error the core
+// handles, never a panic (#846).
+impl From<uniffi::UnexpectedUniFFICallbackError> for NectarlinkError {
+    fn from(e: uniffi::UnexpectedUniFFICallbackError) -> Self {
+        NectarlinkError::Internal { reason: e.reason }
+    }
+}
+
 impl From<core::Error> for NectarlinkError {
     fn from(e: core::Error) -> Self {
         match e {
             core::Error::NotPaired => NectarlinkError::NotPaired,
             core::Error::Offline => NectarlinkError::Offline,
-            core::Error::Denied => NectarlinkError::Denied,
+            core::Error::Denied | core::Error::PhoneAway => NectarlinkError::Denied,
             core::Error::Declined => NectarlinkError::Declined,
             core::Error::Timeout => NectarlinkError::Timeout,
             core::Error::VersionTooOld { side } => {
@@ -2681,6 +2874,7 @@ impl Event {
             | NodeEvent::PcMirrorRequested { .. }
             // Shown on PCs only.
             | NodeEvent::MirrorNotice { .. }
+            | NodeEvent::MirrorEnded { .. }
             // A phone's microphone arrives on PCs only.
             | NodeEvent::Mic { .. } => return None,
             NodeEvent::RemoteInputRequested { device } => {
@@ -2692,6 +2886,12 @@ impl Event {
             NodeEvent::WakeInfoChanged { device, can_wake } => {
                 Event::WakeInfoChanged { id: device.to_string(), can_wake }
             }
+            NodeEvent::Proximity { device, view } => {
+                Event::Proximity { id: device.to_string(), view: view.map(Into::into) }
+            }
+            // A PC's "moves away" rules: nothing for a phone.
+            NodeEvent::PhoneWalked { .. } => return None,
+            NodeEvent::ProximityAsked { pc } => Event::ProximityAsked { id: pc.to_string() },
             NodeEvent::ReconnectChanged { device, on } => {
                 Event::ReconnectChanged { id: device.to_string(), on }
             }
@@ -2706,6 +2906,9 @@ impl Event {
                 Event::StorageChanged { id: device.to_string(), path }
             }
             NodeEvent::TimelineChanged => Event::TimelineChanged,
+            NodeEvent::ChatReceived { device, id, text } => {
+                Event::ChatReceived { id: device.to_string(), note_id: id, text }
+            }
             NodeEvent::LocalSendChanged => Event::LocalSendChanged,
             NodeEvent::QueueChanged => Event::QueueChanged,
             NodeEvent::QueueDroppedOnUnpair { peer, peer_name, dropped_count } => {
@@ -2921,8 +3124,11 @@ pub trait Platform: Send + Sync {
     /// False if it couldn't be shown.
     fn task_notify(&self, from_id: String, task: TaskNotify) -> bool;
     /// A PC asked for a photo or video from the gallery: open it, or
-    /// `null` when it's gone.
-    fn open_photo(&self, id: String) -> Option<FileToSend>;
+    /// `null` when it's gone. `shows`, when not empty: the PC asked only to
+    /// show it, and shows these still image formats (lowercase file
+    /// extensions). A photo in another one goes as a JPEG of it named
+    /// `….jpg`, where the phone can make one; otherwise as it is.
+    fn open_photo(&self, id: String, shows: Vec<String>) -> Option<FileToSend>;
     /// A PC asked for this phone's photo albums (folders), Camera and
     /// Screenshots first, then by count.
     fn photo_albums(&self) -> Vec<PhotoAlbum>;
@@ -3012,6 +3218,12 @@ pub trait Platform: Send + Sync {
     fn mic_requested(&self, pc_id: String) -> bool;
     /// The PC stopped listening to this phone's microphone: stop recording.
     fn mic_stop_requested(&self, pc_id: String);
+    /// PC `pc_id` asks for something "Mirroring and control only while I'm
+    /// near" covers while this phone can't tell if it's near: ask "Allow
+    /// once?" and block until answered (`what`: `mirror`, `app_window`,
+    /// `sound`, `camera`, `microphone`, `storage`, `photo_delete`,
+    /// `phone_toggle`). False refuses.
+    fn proximity_allow_once(&self, pc_id: String, pc_name: String, what: String) -> bool;
     /// A PC asked for call `call_id`'s sound (`call.audio.start`): get ready
     /// to carry it, then stream with `call_audio_open`. False refuses.
     fn call_audio_requested(&self, pc_id: String, call_id: String) -> bool;
@@ -3174,6 +3386,7 @@ impl core::MirrorSink for FfiMirrorSink {
             codec: config.codec,
             width: config.width,
             height: config.height,
+            display: config.display,
         });
     }
 
@@ -3296,6 +3509,7 @@ impl core::Platform for PlatformAdapter {
             stay_awake: options.stay_awake,
             screen_off: options.screen_off,
             sound_only: options.sound_only,
+            app_user: options.app_user,
         };
         if self.0.mirror_requested(peer.to_string(), options) {
             Ok(())
@@ -3375,6 +3589,9 @@ impl core::Platform for PlatformAdapter {
     fn mic_stop_requested(&self, peer: &DeviceId) {
         self.0.mic_stop_requested(peer.to_string());
     }
+    fn proximity_allow_once(&self, pc: &DeviceId, pc_name: &str, what: &str) -> bool {
+        self.0.proximity_allow_once(pc.to_string(), pc_name.to_owned(), what.to_owned())
+    }
     fn call_audio_requested(&self, peer: &DeviceId, call_id: &str) -> Result<(), String> {
         if self.0.call_audio_requested(peer.to_string(), call_id.to_owned()) {
             Ok(())
@@ -3411,7 +3628,13 @@ impl core::Platform for PlatformAdapter {
             .0
             .phone_apps()
             .into_iter()
-            .map(|a| core::PhoneApp { pkg: a.pkg, label: a.label, icon: a.icon })
+            .map(|a| core::PhoneApp {
+                pkg: a.pkg,
+                label: a.label,
+                icon: a.icon,
+                user_id: a.user_id.filter(|&u| u > 0),
+                profile_kind: a.profile_kind,
+            })
             .collect())
     }
     fn sms_threads(&self, limit: u32) -> Result<Vec<core::SmsThread>, String> {
@@ -3587,8 +3810,8 @@ impl core::Platform for PlatformAdapter {
             })
             .collect())
     }
-    fn open_photo(&self, id: &str) -> Result<core::OutgoingFile, String> {
-        let file = self.0.open_photo(id.to_owned()).ok_or("it's gone")?;
+    fn open_photo(&self, id: &str, shows: &[String]) -> Result<core::OutgoingFile, String> {
+        let file = self.0.open_photo(id.to_owned(), shows.to_vec()).ok_or("it's gone")?;
         file_to_send(file).map_err(|e| e.to_string())
     }
     fn photo_albums(&self) -> Result<Vec<core::PhotoAlbum>, String> {
@@ -3730,7 +3953,8 @@ impl core::Platform for PlatformAdapter {
     ) -> Result<core::StorageWriteDone, core::StorageError> {
         let staged_str = staged.to_string_lossy().into_owned();
         let done = self.0.storage_write(path.to_owned(), staged_str, modified)?;
-        Ok(core::StorageWriteDone { size: done.size, modified: done.modified })
+        // The app reports the date the file really has (PhoneStorage.write).
+        Ok(core::StorageWriteDone { size: done.size, modified: done.modified, actual: true })
     }
     fn storage_mkdir(&self, path: &str) -> Result<(), core::StorageError> {
         Ok(self.0.storage_mkdir(path.to_owned())?)
@@ -4051,6 +4275,14 @@ impl NectarlinkNode {
         self.node.set_discovery_fast(fast);
     }
 
+    /// Tells the core whether the device screen is interactive (on).
+    ///
+    /// When `false`, LAN discovery stays alive to answer peer queries, while
+    /// periodic mDNS announcements/queries slow down to save battery.
+    pub fn set_screen_interactive(&self, interactive: bool) {
+        self.node.set_screen_interactive(interactive);
+    }
+
     pub fn discovered_devices(&self) -> Vec<DiscoveredDevice> {
         self.node.discovered_devices().into_iter().map(Into::into).collect()
     }
@@ -4130,6 +4362,117 @@ impl NectarlinkNode {
             Ok(())
         })
         .await
+    }
+
+    /// Sends a note to device `id` in the chat between them (#698); its note ID.
+    pub async fn send_chat(&self, id: String, text: String) -> Result<String> {
+        let id = parse_id(&id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.send_chat(id, text).await?) }).await
+    }
+
+    /// Changes a note this device sent device `id`.
+    pub async fn edit_chat(&self, id: String, note_id: String, text: String) -> Result<()> {
+        let id = parse_id(&id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.edit_chat(id, note_id, text).await?) }).await
+    }
+
+    /// Deletes a note in the chat with device `id`, on both.
+    pub async fn delete_chat(&self, id: String, note_id: String) -> Result<()> {
+        let id = parse_id(&id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.delete_chat(id, note_id).await?) }).await
+    }
+
+    /// Whether paired device `id` offered `capability` (`chat.messages`, say)
+    /// when it last connected: false when its app is too old for it.
+    pub fn peer_offers(&self, id: String, capability: String) -> Result<bool> {
+        Ok(self.node.peer_offers(parse_id(&id)?, &capability))
+    }
+
+    /// Which session paired device `id` is connected through, as a number that
+    /// changes with every new session; `None` while it's offline. A link that
+    /// changes on the same path can still be a new connection: when the PC's
+    /// app restarts and dials again, its new session replaces the old one with
+    /// no "offline" between.
+    pub fn session_epoch(&self, id: String) -> Result<Option<u64>> {
+        Ok(self.node.session_epoch(&parse_id(&id)?))
+    }
+
+    /// The Bluetooth beacon frames paired PC `id` may broadcast around now
+    /// (`nectarlink_core::beacon`), to look for it. Empty until that PC has
+    /// given its beacon secret (an older PC never does).
+    pub fn peer_beacon_frames(&self, id: String) -> Result<Vec<Vec<u8>>> {
+        Ok(self.node.peer_beacon_frames(parse_id(&id)?).into_iter().map(|f| f.to_vec()).collect())
+    }
+
+    /// The beacon UUIDs paired PC `id` may broadcast around now, for a PC
+    /// that sends that form (macOS). Empty otherwise.
+    pub fn peer_beacon_uuids(&self, id: String) -> Result<Vec<String>> {
+        Ok(self.node.peer_beacon_uuids(parse_id(&id)?).iter().map(core::beacon::uuid_string).collect())
+    }
+
+    /// This phone's proximity settings for PC `id` (#862).
+    pub fn proximity_settings(&self, id: String) -> Result<ProximitySettings> {
+        Ok(self.node.proximity_settings(parse_id(&id)?).into())
+    }
+
+    /// Changes this phone's proximity settings for PC `id`.
+    pub fn set_proximity_settings(&self, id: String, settings: ProximitySettings) -> Result<()> {
+        Ok(self.node.set_proximity_settings(parse_id(&id)?, settings.into())?)
+    }
+
+    /// Whether this phone can listen for beacons now.
+    pub fn set_proximity_radio(&self, radio: ProximityRadio) {
+        self.node.set_proximity_radio(match radio {
+            ProximityRadio::On => core::ProximityRadio::On,
+            ProximityRadio::Off => core::ProximityRadio::Off,
+            ProximityRadio::NoPermission => core::ProximityRadio::NoPermission,
+        });
+    }
+
+    /// "I'm at <PC>" for PC `id`: near for an hour, or cancelled.
+    pub fn set_proximity_override(&self, id: String, on: bool) -> Result<()> {
+        self.node.set_proximity_override(parse_id(&id)?, on);
+        Ok(())
+    }
+
+    /// The scanner heard `data` (manufacturer data for company `0xFFFF`, or
+    /// a service UUID's 16 bytes) at `rssi_dbm`. Returns the PC's ID if it's
+    /// one of this phone's PCs.
+    pub fn proximity_heard(&self, data: Vec<u8>, rssi_dbm: i16) -> Option<String> {
+        self.node.proximity_heard(&data, rssi_dbm).map(|id| id.to_string())
+    }
+
+    /// The PCs to listen for now. Ask again on each `Event::Proximity` and
+    /// at every 15-minute window.
+    pub fn proximity_scan_targets(&self) -> Vec<ProximityScanTarget> {
+        self.node
+            .proximity_scan_targets()
+            .into_iter()
+            .map(|t| ProximityScanTarget {
+                pc_id: t.pc.to_string(),
+                frames: t.frames.iter().map(|f| f.to_vec()).collect(),
+                uuids: t.uuids.iter().map(core::beacon::uuid_string).collect(),
+            })
+            .collect()
+    }
+
+    /// This phone's verdict for PC `id`, once it has one.
+    pub fn proximity(&self, id: String) -> Result<Option<ProximityView>> {
+        Ok(self.node.proximity(parse_id(&id)?).map(Into::into))
+    }
+
+    /// The smoothed reading of PC `id`'s beacon now, for "Measure where I sit".
+    pub fn proximity_median(&self, id: String) -> Result<Option<i16>> {
+        Ok(self.node.proximity_median(parse_id(&id)?))
+    }
+
+    /// Whether automatic clipboard sync with PC `id` is paused because this
+    /// phone is away from it.
+    pub fn proximity_pauses_clipboard(&self, id: String) -> Result<bool> {
+        Ok(self.node.proximity_pauses_clipboard(parse_id(&id)?))
     }
 
     /// Dismisses a paired phone's or tablet's notification there, after it
@@ -4584,10 +4927,19 @@ impl NectarlinkNode {
         self.node.away_mode()
     }
 
-    /// Whether the phone has Wi-Fi, Ethernet or a VPN (#397): without, and
-    /// with mobile data off, PCs aren't dialed until one comes back.
+    /// Whether the phone has Wi-Fi, Ethernet, a VPN or its own hotspot or
+    /// tethering (#397): without, and with mobile data off, PCs aren't
+    /// dialed until one comes back.
     pub fn set_local_network(&self, available: bool) {
         self.node.set_local_network(available);
+    }
+
+    /// The IPv4 addresses mDNS should run on: the phone's hotspot or
+    /// tethering links and its Wi-Fi or Ethernet while it shares mobile data,
+    /// or none for the interface the system picks. Anything that isn't an
+    /// IPv4 address is skipped. Call `network_changed` after.
+    pub fn set_lan_addresses(&self, addresses: Vec<String>) {
+        self.node.set_lan_addresses(addresses.iter().filter_map(|a| a.parse::<std::net::Ipv4Addr>().ok()));
     }
 
     /// Enables or disables connecting over mobile data / non-LAN paths at runtime.
@@ -4604,6 +4956,14 @@ impl NectarlinkNode {
     /// relay or local discovery), or all the others again.
     pub fn set_usb_only(&self, enabled: bool) {
         self.node.set_usb_only(enabled);
+    }
+
+    /// Phone: keeps a nonce the PC `pc` sent through adb, so the tunnel that PC
+    /// opens next may pair without pairing mode, and returns this phone's device
+    /// ID. Call it only for the shell or root (the adb probe provider checks the
+    /// caller's UID). `None` when either isn't one.
+    pub fn allow_usb_pairing(&self, pc: String, nonce: String) -> Option<String> {
+        self.node.allow_usb_pairing(&pc, &nonce)
     }
 
     pub fn relay_snapshot(&self) -> RelaySnapshot {
@@ -4712,12 +5072,15 @@ impl NectarlinkNode {
     }
 
     /// Sends Wake-on-LAN magic packets for a paired PC over UDP to its stored
-    /// subnet broadcasts and `255.255.255.255` on ports 9 and 7, repeated a
-    /// few times over ~2 s.
-    pub async fn wake(&self, id: String) -> Result<()> {
+    /// subnet broadcasts, its last local address and `255.255.255.255` on
+    /// ports 9 and 7, repeated a few times over ~2 s. With `network` (the
+    /// phone's Wi-Fi or Ethernet `Network.getNetworkHandle()`), each packet
+    /// also goes out on that network. `NectarlinkError::Network` when not
+    /// one packet went out.
+    pub async fn wake(&self, id: String, network: Option<u64>) -> Result<()> {
         let id = parse_id(&id)?;
         let node = self.node.clone();
-        self.run(async move { Ok(node.wake(id).await?) }).await
+        self.run(async move { Ok(node.wake_on(id, network).await?) }).await
     }
 
     /// Opens a web link on a paired PC.
@@ -4918,6 +5281,12 @@ impl NectarlinkNode {
         Ok(self.node.deck_state(id).map(Into::into))
     }
 
+    /// The picture `image` on a tile of paired PC `id`'s Deck, a PNG, once
+    /// this phone has fetched it (a `DeckLayout` event follows when it has).
+    pub fn deck_image(&self, id: String, image: String) -> Result<Option<Vec<u8>>> {
+        Ok(self.node.deck_image(parse_id(&id)?, &image))
+    }
+
     /// Asks a paired PC to run the action bound to `tile` (`deck.press`).
     pub async fn deck_press(&self, id: String, tile: String) -> Result<()> {
         let id = parse_id(&id)?;
@@ -4930,6 +5299,19 @@ impl NectarlinkNode {
         let id = parse_id(&id)?;
         let node = self.node.clone();
         self.run(async move { Ok(node.set_pc_audio(id, volume, muted).await?) }).await
+    }
+
+    /// The same for this phone's volume buttons (#643): the PC may press its
+    /// own volume keys, so its volume pop-up shows.
+    pub async fn set_pc_audio_by_keys(
+        &self,
+        id: String,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<()> {
+        let id = parse_id(&id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.set_pc_audio_by_keys(id, volume, muted).await?) }).await
     }
 
     /// Asks a paired PC to turn its Wi-Fi and/or Bluetooth on or off
@@ -5000,9 +5382,24 @@ impl NectarlinkNode {
         .await
     }
 
+    /// Tells a paired PC that an app window (`session`) ended, and why when
+    /// it's worth showing there (`mirror.stop` with `reason`: its app
+    /// couldn't start). Over 300 bytes is cut short.
+    pub async fn mirror_end(&self, pc_id: String, session: u32, reason: Option<String>) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.mirror_end(id, session, reason).await;
+            Ok(())
+        })
+        .await
+    }
+
     /// Asks a paired PC to stream its screen to this phone (`mirror.start`, `session == 0`),
     /// or with `watch`, what that PC player plays, with its sound (Play on phone, after the
-    /// PC offered it).
+    /// PC offered it). With `sound` (Sound on phone), the PC's sound comes with its screen,
+    /// from a PC that offers `mirror.capture.sound`; any other sends the screen alone.
+    #[allow(clippy::too_many_arguments)]
     pub async fn start_pc_mirror(
         &self,
         pc_id: String,
@@ -5011,6 +5408,7 @@ impl NectarlinkNode {
         bitrate: u32,
         watch: Option<String>,
         display: Option<u32>,
+        sound: bool,
     ) -> Result<()> {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();
@@ -5018,7 +5416,7 @@ impl NectarlinkNode {
             max_size,
             fps,
             bitrate,
-            audio: watch.is_some(),
+            audio: watch.is_some() || sound,
             session: core::MIRROR_SCREEN,
             app: None,
             stay_awake: false,
@@ -5026,6 +5424,7 @@ impl NectarlinkNode {
             watch,
             sound_only: false,
             display,
+            app_user: None,
         };
         self.run(async move { Ok(node.mirror_start(id, options).await?) }).await
     }
@@ -5690,6 +6089,9 @@ pub fn record_crash(kind: String, location: String, message: String, thread: Opt
         thread: thread.map(|t| clean(&t)),
         version: crash::version(),
         at,
+        frames: None,
+        cause: None,
+        build: None,
     };
     crash::record(&record);
     core::diag::health::count(core::diag::health::Feature::Crash, core::diag::health::Code::Ok);
@@ -6291,6 +6693,28 @@ mod tests {
             NectarlinkError::from(core::Error::Internal("x".into())),
             NectarlinkError::Internal { reason } if reason == "x"
         ));
+    }
+
+    // Every error a foreign trait returns must take an unexpected exception
+    // from the app, or UniFFI panics on it (#597, #846).
+    #[test]
+    fn an_exception_in_an_app_answer_is_an_error_not_a_panic() {
+        fn unexpected<E>() -> std::result::Result<(), E>
+        where
+            std::result::Result<(), E>: uniffi::LiftReturn<crate::UniFfiTag>,
+        {
+            <std::result::Result<(), E> as uniffi::LiftReturn<crate::UniFfiTag>>::handle_callback_unexpected_error(
+                uniffi::UnexpectedUniFFICallbackError { reason: "boom".into() },
+            )
+        }
+        assert!(matches!(
+            unexpected::<NectarlinkError>(),
+            Err(NectarlinkError::Internal { reason }) if reason == "boom"
+        ));
+        assert!(unexpected::<UnlockRefusal>().is_err());
+        assert!(unexpected::<NotificationFailure>().is_err());
+        assert!(unexpected::<MediaFailure>().is_err());
+        assert!(unexpected::<StorageFailure>().is_err());
     }
 
     #[test]

@@ -118,26 +118,26 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "filterByApp"]
         fn filter_by_app(self: &Messages, app: &QString);
-        /// Marks conversations unread (a JSON array of IDs) until opened, and on the phone
-        /// when it offers it (`unreadSyncs`).
+        /// Marks a phone's conversations unread (a JSON array of IDs) until
+        /// opened. Only on this PC, and only while that phone is shown.
         #[qinvokable]
         #[cxx_name = "markThreadsUnread"]
-        fn mark_threads_unread(self: &Messages, ids: &QString);
-        /// Deletes conversations (a JSON array of IDs) from this PC; the phone keeps its own
-        /// unless `onPhone` (the user chose it, and the phone offers it: `phoneCanDelete`).
+        fn mark_threads_unread(self: &Messages, device: &QString, ids: &QString);
+        /// Deletes a phone's conversations (a JSON array of IDs) from this PC;
+        /// the phone keeps its own. Only while that phone is shown.
         #[qinvokable]
         #[cxx_name = "deleteThreads"]
-        fn delete_threads(self: &Messages, ids: &QString, on_phone: bool);
-        /// Deletes messages of the open conversation (a JSON array of IDs) from this PC, and
-        /// from the phone when `onPhone` (the user chose it, and the phone offers it).
+        fn delete_threads(self: &Messages, device: &QString, ids: &QString);
+        /// Deletes messages (a JSON array of IDs) of a phone's conversation from
+        /// this PC, while it's the one open.
         #[qinvokable]
         #[cxx_name = "deleteMessages"]
-        fn delete_messages(self: &Messages, ids: &QString, on_phone: bool);
-        /// Marks messages of the open conversation (a JSON array of IDs) unread, on the phone
-        /// when it offers it (`unreadSyncs`), and leaves the conversation.
+        fn delete_messages(self: &Messages, device: &QString, thread: &QString, ids: &QString);
+        /// Marks a phone's open conversation unread and leaves it, while it's
+        /// still the one open. Only on this PC.
         #[qinvokable]
-        #[cxx_name = "markMessagesUnread"]
-        fn mark_messages_unread(self: &Messages, ids: &QString);
+        #[cxx_name = "markOpenUnread"]
+        fn mark_open_unread(self: &Messages, device: &QString, thread: &QString);
         /// Puts a picture of the conversation (its file URL) on the clipboard.
         #[qinvokable]
         #[cxx_name = "copyImage"]
@@ -352,20 +352,28 @@ impl qobject::Messages {
         messages::set_app_filter(String::from(app));
     }
 
-    pub fn mark_threads_unread(&self, ids: &QString) {
-        messages::mark_threads_unread(ids_of(ids));
+    pub fn mark_threads_unread(&self, device: &QString, ids: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::mark_threads_unread(device, ids_of(ids));
+        }
     }
 
-    pub fn delete_threads(&self, ids: &QString, on_phone: bool) {
-        messages::delete_threads(ids_of(ids), on_phone);
+    pub fn delete_threads(&self, device: &QString, ids: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::delete_threads(device, ids_of(ids));
+        }
     }
 
-    pub fn delete_messages(&self, ids: &QString, on_phone: bool) {
-        messages::delete_messages(ids_of(ids), on_phone);
+    pub fn delete_messages(&self, device: &QString, thread: &QString, ids: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::delete_messages(device, String::from(thread), ids_of(ids));
+        }
     }
 
-    pub fn mark_messages_unread(&self, ids: &QString) {
-        messages::mark_messages_unread(ids_of(ids));
+    pub fn mark_open_unread(&self, device: &QString, thread: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::mark_open_unread(device, String::from(thread));
+        }
     }
 
     pub fn copy_image(&self, url: &QString) {

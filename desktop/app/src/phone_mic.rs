@@ -232,7 +232,7 @@ pub fn phone() -> Option<(DeviceId, String)> {
 /// Asks `phone` for its microphone; its user taps Start there.
 pub fn start(phone: DeviceId) {
     let Some(node) = core_host::node() else { return };
-    let name = core_host::host().hub.read(|s| s.name_of(&phone)).unwrap_or_else(|| "your phone".into());
+    let name = core_host::host().hub.read(|s| s.name_of(&phone)).unwrap_or_else(|| tr!("App", "your phone"));
     set_phase(Phase::Asking(phone));
     let ask = ASKS.fetch_add(1, Ordering::Relaxed) + 1;
     // Nobody tapped Start or Not now on the phone: stop waiting when its request goes.

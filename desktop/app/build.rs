@@ -20,6 +20,7 @@ const QML: &[&str] = &[
     "qml/IslandWindow.qml",
     "qml/LaserOverlay.qml",
     "qml/MainWindow.qml",
+    "qml/MediaFlyoutWindow.qml",
     "qml/MirrorWindow.qml",
     "qml/ShelfWindow.qml",
     "qml/components/AgentConfirmSheet.qml",
@@ -30,12 +31,17 @@ const QML: &[&str] = &[
     "qml/components/Button.qml",
     "qml/components/CallAudioTestCard.qml",
     "qml/components/CallCard.qml",
+    "qml/components/ChatAttachment.qml",
+    "qml/components/ChatNote.qml",
+    "qml/components/PictureViewer.qml",
+    "qml/components/ZoomImage.qml",
     "qml/components/CaptionButtons.qml",
     "qml/components/Card.qml",
     "qml/components/Chip.qml",
     "qml/components/ContextMenu.qml",
     "qml/components/CodeDigits.qml",
     "qml/components/CommandPalette.qml",
+    "qml/components/DeckBadge.qml",
     "qml/components/Divider.qml",
     "qml/components/GlassRim.qml",
     "qml/components/DoctorSheet.qml",
@@ -47,11 +53,21 @@ const QML: &[&str] = &[
     "qml/components/LockChip.qml",
     "qml/components/NavItem.qml",
     "qml/components/NewPill.qml",
+    "qml/components/NotificationAppSheet.qml",
+    "qml/components/NotificationImageSheet.qml",
     "qml/components/NotificationItem.qml",
+    "qml/components/NotificationUndoBar.qml",
     "qml/components/NowPlaying.qml",
+    "qml/components/NowPlayingSelection.qml",
+    "qml/components/PhoneFront.qml",
     "qml/components/PhoneInstallPane.qml",
     "qml/components/PhonePickerSheet.qml",
     "qml/components/QrCode.qml",
+    "qml/components/QuitFlow.qml",
+    "qml/components/QuitRow.qml",
+    "qml/components/QuitSheet.qml",
+    "qml/components/FirstCloseSheet.qml",
+    "qml/components/CloseChoiceRow.qml",
     "qml/components/RelaySheet.qml",
     "qml/components/ReportSheet.qml",
     "qml/components/YourReportsSheet.qml",
@@ -77,10 +93,12 @@ const QML: &[&str] = &[
     "qml/components/Txt.qml",
     "qml/pages/AppsPage.qml",
     "qml/pages/CallsPage.qml",
+    "qml/pages/ChatPage.qml",
     "qml/pages/DeckPage.qml",
     "qml/pages/FeaturesGuidePage.qml",
     "qml/pages/HomePage.qml",
     "qml/pages/MessagesPage.qml",
+    "qml/pages/NotificationsPage.qml",
     "qml/pages/PairingPanel.qml",
     "qml/pages/PhotosPage.qml",
     "qml/pages/SettingsPage.qml",
@@ -382,8 +400,22 @@ fn compile_translations() {
 
 fn main() {
     println!("cargo::rustc-check-cfg=cfg(linux_ffmpeg_video)");
+    println!("cargo::rustc-check-cfg=cfg(linux_gst_nvenc)");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
         build_linux_video_codec();
+        println!("cargo:rerun-if-changed=cpp/linux_gst_nvenc.cpp");
+        if let Ok(gst) = pkg_config::Config::new().cargo_metadata(false).probe("gstreamer-app-1.0")
+            && let Ok(video) = pkg_config::Config::new().cargo_metadata(false).probe("gstreamer-video-1.0")
+        {
+            cc::Build::new()
+                .cpp(true)
+                .std("c++17")
+                .includes(gst.include_paths.into_iter().chain(video.include_paths))
+                .file("cpp/linux_gst_nvenc.cpp")
+                .compile("nectarlink_gst_nvenc");
+            println!("cargo::rustc-link-lib=dl");
+            println!("cargo::rustc-cfg=linux_gst_nvenc");
+        }
     }
     println!("cargo:rerun-if-changed=src/mark.rs");
     for qml in QML.iter().chain(QML_SINGLETONS.iter()) {
@@ -406,6 +438,8 @@ fn main() {
         .include_dir("cpp")
         .cpp_files([
             "cpp/app_helpers.cpp",
+            "cpp/input_region.h",
+            "cpp/input_region.cpp",
             "cpp/native_window.h",
             "cpp/native_window.cpp",
             "cpp/video_view.h",
@@ -418,6 +452,7 @@ fn main() {
             "src/bridge/app.rs",
             "src/bridge/agents.rs",
             "src/bridge/calls.rs",
+            "src/bridge/chat.rs",
             "src/bridge/devices.rs",
             "src/bridge/history.rs",
             "src/bridge/media.rs",
@@ -445,10 +480,16 @@ fn main() {
         println!("cargo:rustc-link-lib=ole32");
         println!("cargo:rustc-link-lib=shell32");
         println!("cargo:rustc-link-lib=user32");
-        // Trimmed Windows builds can lack the Cloud Files API. Load it on first
-        // use so the app still starts there; storage.rs checks for it first.
+        // Trimmed Windows builds can lack the Cloud Files API, and Windows N
+        // editions lack Media Foundation until the Media Feature Pack is added
+        // (#883). Load them on first use so the app (and the installer, which
+        // runs it) still starts there: storage.rs checks for the Cloud Files
+        // API first, and every Media Foundation use goes through
+        // `win::h264::ensure_mf_started`, which checks for it.
         if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
-            println!("cargo:rustc-link-arg=/DELAYLOAD:cldapi.dll");
+            for dll in ["cldapi.dll", "mfplat.dll", "mfreadwrite.dll", "mf.dll"] {
+                println!("cargo:rustc-link-arg=/DELAYLOAD:{dll}");
+            }
             println!("cargo:rustc-link-lib=delayimp");
         }
     } else if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
@@ -459,11 +500,10 @@ fn main() {
         );
     } else if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         build_macos_audio_loopback();
-        build_macos_notifications();
-        build_macos_sysext();
-        build_macos_window();
         build_macos_contacts();
         build_macos_share();
+        build_macos_window();
+        build_macos_beacon();
         println!("cargo:rustc-link-lib=framework=AppKit");
         println!("cargo:rustc-link-lib=framework=Security");
         println!("cargo:rustc-link-lib=framework=SystemExtensions");
@@ -474,12 +514,14 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=ScreenCaptureKit");
         println!("cargo:rustc-link-lib=framework=CoreMedia");
         println!("cargo:rustc-link-lib=framework=Foundation");
-        println!("cargo:rustc-link-lib=framework=UserNotifications");
         println!("cargo:rustc-link-lib=framework=AVFoundation");
         println!("cargo:rustc-link-lib=framework=Contacts");
+        println!("cargo:rustc-link-lib=framework=CoreBluetooth");
     }
     println!("cargo:rerun-if-changed=cpp/app_helpers.h");
     println!("cargo:rerun-if-changed=cpp/app_helpers.cpp");
+    println!("cargo:rerun-if-changed=cpp/input_region.h");
+    println!("cargo:rerun-if-changed=cpp/input_region.cpp");
     println!("cargo:rerun-if-changed=cpp/native_window.h");
     println!("cargo:rerun-if-changed=cpp/native_window.cpp");
     println!("cargo:rerun-if-changed=cpp/video_view.h");
@@ -509,22 +551,13 @@ fn build_linux_video_codec() {
     println!("cargo::rustc-cfg=linux_ffmpeg_video");
 }
 
-fn build_macos_notifications() {
-    println!("cargo::rerun-if-changed=cpp/mac_notifications.mm");
+fn build_macos_share() {
+    println!("cargo::rerun-if-changed=cpp/mac_share.mm");
     cc::Build::new()
-        .file("cpp/mac_notifications.mm")
+        .file("cpp/mac_share.mm")
         .flag("-fobjc-arc")
         .flag("-std=c++17")
-        .compile("nectarlink_mac_notifications");
-}
-
-fn build_macos_sysext() {
-    println!("cargo::rerun-if-changed=cpp/mac_sysext.mm");
-    cc::Build::new()
-        .file("cpp/mac_sysext.mm")
-        .flag("-fobjc-arc")
-        .flag("-std=c++17")
-        .compile("nectarlink_mac_sysext");
+        .compile("nectarlink_mac_share");
 }
 
 fn build_macos_window() {
@@ -536,6 +569,15 @@ fn build_macos_window() {
         .compile("nectarlink_mac_window");
 }
 
+fn build_macos_beacon() {
+    println!("cargo::rerun-if-changed=cpp/mac_beacon.mm");
+    cc::Build::new()
+        .file("cpp/mac_beacon.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_beacon");
+}
+
 fn build_macos_audio_loopback() {
     println!("cargo::rerun-if-changed=cpp/mac_audio_loopback.mm");
     cc::Build::new()
@@ -543,15 +585,6 @@ fn build_macos_audio_loopback() {
         .flag("-fobjc-arc")
         .flag("-std=c++17")
         .compile("nectarlink_mac_audio_loopback");
-}
-
-fn build_macos_share() {
-    println!("cargo::rerun-if-changed=cpp/mac_share.mm");
-    cc::Build::new()
-        .file("cpp/mac_share.mm")
-        .flag("-fobjc-arc")
-        .flag("-std=c++17")
-        .compile("nectarlink_mac_share");
 }
 
 fn build_macos_contacts() {

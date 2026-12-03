@@ -11,6 +11,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.mirror.InputService
 import app.nectarlink.core.Link
 import app.nectarlink.core.CountInstall
 import app.nectarlink.core.CrashCard
@@ -66,6 +68,10 @@ object Reports {
                 add(pair("nearby_wifi", granted(context, Manifest.permission.NEARBY_WIFI_DEVICES)))
             }
             add(pair("background_kills", Crashes.backgroundKills(context).toString()))
+            // How the PC's taps reach the phone: without either, a mirror only shows the
+            // screen, and most "it takes no clicks" reports turn on this (#696).
+            add(pair("assist", onOff(InputService.enabled(context))))
+            add(pair("elevated", elevatedName(Elevated.state.value)))
         }
         val extra = buildList {
             add(pair("battery saver", onOff(power?.isPowerSaveMode == true)))
@@ -278,6 +284,14 @@ object Reports {
 
     private fun granted(context: Context, permission: String) =
         if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) "granted" else "denied"
+
+    internal fun elevatedName(state: Elevated.State): String = when (state) {
+        Elevated.State.NotSetUp -> "not_set_up"
+        Elevated.State.Waiting -> "waiting"
+        Elevated.State.Starting -> "starting"
+        Elevated.State.Running -> "running"
+        is Elevated.State.Failed -> "failed_" + state.reason.name.replace(Regex("(?<=[a-z])(?=[A-Z])"), "_").lowercase()
+    }
 
     internal fun bucketName(bucket: Int?): String = when (bucket) {
         UsageStatsManager.STANDBY_BUCKET_ACTIVE -> "active"

@@ -119,6 +119,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(ErrorCode::Denied, "the microphone is off for this device")
             } else if !shared.we_offer(mic::STREAM) {
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't stream its microphone")
+            } else if let Err(refusal) =
+                crate::proximity::check(shared, session, crate::proximity::Trusted::Microphone).await
+            {
+                refusal
             } else {
                 match tokio::task::spawn_blocking(move || platform.mic_requested(&peer))
                     .await

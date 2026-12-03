@@ -66,7 +66,7 @@ Pure wire-protocol crate with no runtime IO or platform dependencies beyond `tok
 The central networking, USB/ADB transport, persistence, and feature runtime.
 
 - **Node and Session Engine (`src/node.rs`, `src/session.rs`)**: Manages the `iroh::Endpoint`, accepts incoming `ALPN_PAIR` and `ALPN_SESSION` connections, runs the `hello` / `hello.update` capability handshake, maintains per-peer connection state, and multiplexes control messages, bulk streams, and QUIC datagrams.
-- **Zero-Shell-Out ADB & USB Tunnel (`core/nectarlink-adb`, `src/usb.rs`)**: Speaks the ADB host protocol directly over TCP (`127.0.0.1:5037`) to track attached USB Android devices via `host:track-devices` without spawning `adb.exe` subprocesses per poll, configures port forwards (`host-serial:<serial>:forward:tcp:0;tcp:53319`), and opens a TCP-carried UDP tunnel (`NLQU` header) so `iroh` QUIC datagrams traverse the USB cable with full TLS 1.3 encryption and congestion control. When nothing answers on the port (a phone set to USB only stops while idle), the PC wakes the app with `am broadcast` to its `UsbWakeReceiver`, and starts its service with `am start-foreground-service` once a phone that says `usb_only` in its hello is connected; both components ask for `android.permission.DUMP`, which only the shell holds.
+- **Zero-Shell-Out ADB & USB Tunnel (`core/nectarlink-adb`, `src/usb.rs`)**: Speaks the ADB host protocol directly over TCP (`127.0.0.1:5037`, or the port in `ANDROID_ADB_SERVER_PORT`) to track attached USB Android devices via `host:track-devices` without spawning `adb.exe` subprocesses per poll, configures port forwards (`host-serial:<serial>:forward:tcp:0;tcp:53319`), and opens a TCP-carried UDP tunnel (`NLQU` header) so `iroh` QUIC datagrams traverse the USB cable with full TLS 1.3 encryption and congestion control. When nothing answers on the port (a phone set to USB only stops while idle), the PC wakes the app with `am broadcast` to its `UsbWakeReceiver`, and starts its service with `am start-foreground-service` once a phone that says `usb_only` in its hello is connected; both components ask for `android.permission.DUMP`, which keeps ordinary apps out, though a user can grant it to an app, so they only start things. Before it opens a tunnel to a phone it isn't paired with, the PC checks with `dumpsys package` that the app owns the `AdbProbeProvider` authority, asks the provider through `content query` to keep a one-time nonce for this PC, and repeats the nonce in its hello; the provider answers only the shell or root, by the caller's UID, and names the phone. A listener the provider doesn't name gets a tunnel but no pairing without pairing mode, from either side. The phone pairs without pairing mode only over a tunnel whose hello carried a nonce kept for the PC it names, since any app on the phone can reach the loopback port (protocol §9.3).
 - **Persistence (`src/store.rs`)**: Embedded SQLite database (`nectarlink.db`, schema version 7) storing paired devices, per-device capability toggles, key-value settings, unified timeline entries, `MessagingStyle` chat threads/messages, and the persistent FIFO send queue (`send_queue`).
 - **Resumable Transfers (`src/transfer.rs`)**: Implements `files.v0` multi-file transfers with BLAKE3 integrity verification (`blake3`), `.part` byte-offset resume, pause/resume/cancel semantics, and automatic queueing when a peer is offline or mid-disconnect.
 - **Perceptual Color Engine (`src/palette.rs`)**: Extracts Material You HCT + OKLab 15-role light and dark color palettes (`ThemeScheme`) from album cover art.
@@ -81,9 +81,9 @@ UniFFI `0.32` bridge (`src/lib.rs`) compiled via `cargo-ndk` into `libnectarlink
 - Marshals async Rust events into Kotlin `EventCallback` interfaces (`NodeEvent`) and exposes synchronous/asynchronous methods for pairing, messaging, file transfers, send queue inspection, media sessions, and stream creation.
 - Accepts a Kotlin-implemented `ForeignKeyProtector` so Android's `KeystoreKeyProtector` (AES-256-GCM inside `AndroidKeyStore`, hardware-backed when supported by the device) seals `identity.key` and `clipboard_history.enc` inside Rust.
 
-### 4. `cli` (`nectarlink-cli`)
+### 4. `core/nectarlink-cli` (`nectarlink-cli`)
 
-Command-line binary (`nectarlink`) in top-level `cli/` for headless operation, scripted integration testing, `notify-when` task completion alerts, and diagnostic commands (`id`, `pair`, `qr-host`, `send`, `status`).
+Command-line binary (`nectarlink`) in `core/nectarlink-cli/` for headless operation, scripted integration testing, `notify-when` task completion alerts, and diagnostic commands (`id`, `pair`, `qr-host`, `send`, `status`).
 
 ### 5. `desktop/app` (`nectarlink-desktop`)
 
@@ -112,7 +112,7 @@ A standalone Windows Media Foundation virtual camera COM DLL (`nectarlink_vcam.d
 
 ### 7. `android/app` (`app.nectarlink.android`)
 
-The Android application written in Kotlin with Jetpack Compose (`compileSdk = 37`, `targetSdk = 37`, `minSdk = 26`).
+The Android application written in Kotlin with Jetpack Compose (`compileSdk = 37.1`, `targetSdk = 37`, `minSdk = 26`).
 
 - **Foreground Service (`service/ConnectionService.kt`)**: Hosts the `NectarlinkNode` singleton, maintains wake/Wi-Fi locks as needed, and coordinates the feature handlers, one package per area (`sms`, `calls`, `contacts`, `media`, `photos`, `storage`, `recorder`, `toggles`, `webcam`, `mirror`).
 - **Notification Listener (`notifications/NotificationListener.kt`)**: Implements `NotificationListenerService` to stream active notifications, `MessagingStyle` conversation threads, inline replies, and action invocations.

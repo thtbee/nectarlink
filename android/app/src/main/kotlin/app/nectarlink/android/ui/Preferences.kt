@@ -25,6 +25,9 @@ class Preferences(context: Context) {
     private val _suggestClipboardActions = MutableStateFlow(prefs.getBoolean(SUGGEST_CLIPBOARD_ACTIONS, true))
     val suggestClipboardActions: StateFlow<Boolean> = _suggestClipboardActions.asStateFlow()
 
+    private val _showNowPlaying = MutableStateFlow(prefs.getBoolean(SHOW_NOW_PLAYING, true))
+    val showNowPlaying: StateFlow<Boolean> = _showNowPlaying.asStateFlow()
+
     private val _volumeKeysControlPc = MutableStateFlow(prefs.getBoolean(VOLUME_KEYS_CONTROL_PC, true))
     val volumeKeysControlPc: StateFlow<Boolean> = _volumeKeysControlPc.asStateFlow()
 
@@ -52,17 +55,17 @@ class Preferences(context: Context) {
     }
 
     /**
-     * The invitation to try Hive shows until it's answered, and again after
-     * an update (a reinstall clears this anyway): it remembers the version
-     * that answered it.
+     * The invitation to try Hive shows until it's answered, and again once
+     * a new release line arrives (0.1 to 0.2), not after every nightly or
+     * patch: it remembers the line that answered it. A reinstall clears it.
      */
     private val _hiveInviteShown = MutableStateFlow(
-        prefs.getLong(HIVE_INVITE_ANSWERED, -1L) != app.nectarlink.android.BuildConfig.VERSION_CODE.toLong(),
+        prefs.getString(HIVE_INVITE_LINE, null) != releaseLine(app.nectarlink.android.BuildConfig.VERSION_NAME),
     )
     val hiveInviteShown: StateFlow<Boolean> = _hiveInviteShown.asStateFlow()
 
     fun answerHiveInvite() {
-        prefs.edit { putLong(HIVE_INVITE_ANSWERED, app.nectarlink.android.BuildConfig.VERSION_CODE.toLong()) }
+        prefs.edit { putString(HIVE_INVITE_LINE, releaseLine(app.nectarlink.android.BuildConfig.VERSION_NAME)) }
         _hiveInviteShown.value = false
     }
 
@@ -163,6 +166,11 @@ class Preferences(context: Context) {
         }
     }
 
+    fun updateShowNowPlaying(enabled: Boolean) {
+        prefs.edit { putBoolean(SHOW_NOW_PLAYING, enabled) }
+        _showNowPlaying.value = enabled
+    }
+
     fun updateVolumeKeysControlPc(enabled: Boolean) {
         prefs.edit { putBoolean(VOLUME_KEYS_CONTROL_PC, enabled) }
         _volumeKeysControlPc.value = enabled
@@ -180,6 +188,7 @@ class Preferences(context: Context) {
         prefs.edit { putBoolean(QUIET_WHILE_USING_PC, enabled) }
         _quietWhileUsingPc.value = enabled
         app.nectarlink.android.notifications.NotificationListener.refreshHostHints()
+        (appContext as? app.nectarlink.android.NectarlinkApplication)?.core?.refreshCapabilities()
     }
 
     fun updateHideFromRecents(hide: Boolean) {
@@ -217,7 +226,11 @@ class Preferences(context: Context) {
         private const val AMOLED = "amoled_black"
         private const val COMB_MOTION = "comb_motion"
         private const val HOME_CARD_SEED = "home_card_seed"
-        private const val HIVE_INVITE_ANSWERED = "hive_invite_answered_version"
+        private const val HIVE_INVITE_LINE = "hive_invite_answered_line"
+
+        /** A version's release line, major.minor: "0.1.6-nightly.14" is "0.1". */
+        internal fun releaseLine(version: String): String =
+            version.trim().split('.', '-', '+').take(2).joinToString(".")
         private const val COMMUNITY_VERSION = "community_invite_version"
         private const val COMMUNITY_ARMED = "community_invite_armed"
         private const val COMMUNITY_DONE = "community_invite_done"
@@ -225,6 +238,7 @@ class Preferences(context: Context) {
         private const val COMMUNITY_AT = "community_invite_at"
         private const val TOUCHPAD_SENSITIVITY = "touchpad_sensitivity"
         private const val SUGGEST_CLIPBOARD_ACTIONS = "suggest_clipboard_actions"
+        private const val SHOW_NOW_PLAYING = "show_now_playing"
         private const val VOLUME_KEYS_CONTROL_PC = "volume_keys_control_pc"
         private const val QUIET_WHILE_USING_PC = "quiet_while_using_pc"
         private const val PC_SOUND_BUFFER_MS = "pc_sound_buffer_ms"
@@ -374,6 +388,15 @@ class Preferences(context: Context) {
             context.applicationContext
                 .getSharedPreferences("appearance", Context.MODE_PRIVATE)
                 .getBoolean(BACKGROUND_SERVICE_ENABLED, true)
+
+        fun isAppQuit(context: Context): Boolean =
+            context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
+                .getBoolean("app_quit", false)
+
+        fun setAppQuit(context: Context, quit: Boolean) {
+            context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
+                .edit { putBoolean("app_quit", quit) }
+        }
 
         fun setBackgroundServiceEnabled(context: Context, enabled: Boolean) {
             context.applicationContext

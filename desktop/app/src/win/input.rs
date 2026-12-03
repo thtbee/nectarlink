@@ -15,17 +15,17 @@ use windows::Win32::{
         Input::{
             Ime::ImmGetDefaultIMEWnd,
             KeyboardAndMouse::{
-                GetKeyState, GetKeyboardLayout, HKL, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE,
-                KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
-                MAPVK_VK_TO_VSC, MOUSE_EVENT_FLAGS, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_HWHEEL,
-                MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP,
-                MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_VIRTUALDESK,
-                MOUSEEVENTF_WHEEL, MOUSEINPUT, MapVirtualKeyExW, SendInput, ToUnicodeEx, VIRTUAL_KEY, VK_A,
-                VK_B, VK_BACK, VK_C, VK_CAPITAL, VK_CONTROL, VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_F1,
-                VK_F5, VK_HOME, VK_INSERT, VK_LEFT, VK_LWIN, VK_MEDIA_NEXT_TRACK, VK_MEDIA_PLAY_PAUSE,
-                VK_MEDIA_PREV_TRACK, VK_MENU, VK_NEXT, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE,
-                VK_TAB, VK_UP, VK_V, VK_VOLUME_DOWN, VK_VOLUME_MUTE, VK_VOLUME_UP, VK_X, VK_Y, VK_Z,
-                VkKeyScanExW,
+                GetAsyncKeyState, GetKeyState, GetKeyboardLayout, HKL, INPUT, INPUT_0, INPUT_KEYBOARD,
+                INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP,
+                KEYEVENTF_UNICODE, MAPVK_VK_TO_VSC, MOUSE_EVENT_FLAGS, MOUSEEVENTF_ABSOLUTE,
+                MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN,
+                MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP,
+                MOUSEEVENTF_VIRTUALDESK, MOUSEEVENTF_WHEEL, MOUSEINPUT, MapVirtualKeyExW, SendInput,
+                ToUnicodeEx, VIRTUAL_KEY, VK_A, VK_B, VK_BACK, VK_C, VK_CAPITAL, VK_CONTROL, VK_DELETE,
+                VK_DOWN, VK_END, VK_ESCAPE, VK_F1, VK_F5, VK_HOME, VK_INSERT, VK_LEFT, VK_LWIN,
+                VK_MEDIA_NEXT_TRACK, VK_MEDIA_PLAY_PAUSE, VK_MEDIA_PREV_TRACK, VK_MENU, VK_NEXT, VK_PRIOR,
+                VK_RETURN, VK_RIGHT, VK_RWIN, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP, VK_V, VK_VOLUME_DOWN,
+                VK_VOLUME_MUTE, VK_VOLUME_UP, VK_X, VK_Y, VK_Z, VkKeyScanExW,
             },
         },
         WindowsAndMessaging::{
@@ -329,6 +329,28 @@ pub fn type_text(text: &str) {
     }
 }
 
+/// Waits, at most `limit`, until no Ctrl, Alt, Shift or Windows key is held
+/// down: the keys of a shortcut that typing follows. Typed while Ctrl or Alt
+/// is still down, characters would be shortcuts of their own. False if they
+/// are still down at the end.
+pub fn wait_for_modifiers_released(limit: Duration) -> bool {
+    let held = || {
+        [VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN].iter().any(|key| {
+            // SAFETY: a plain query of the keyboard's state; the high bit is "down now".
+            let state = unsafe { GetAsyncKeyState(i32::from(key.0)) };
+            state < 0
+        })
+    };
+    let until = Instant::now() + limit;
+    while held() {
+        if Instant::now() >= until {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    true
+}
+
 /// The keyboard layout of the window being typed into, and whether Caps Lock is on;
 /// `None` when an input method there is on (it would turn keys into its own text).
 fn typing_layout() -> Option<(HKL, bool)> {
@@ -565,6 +587,30 @@ pub fn press_key(key: &str, mods: &[KeyMod]) {
     }
     wait_for_last_keystroke(AFTER_KEY);
     send_inputs(&inputs);
+}
+
+/// Presses the PC's volume keys, as its own keyboard would, so Windows
+/// changes the volume and shows its pop-up (#643). False when Windows took
+/// none of them.
+pub fn press_volume_keys(keys: &[crate::volume_keys::VolumeKey]) -> bool {
+    use crate::volume_keys::VolumeKey;
+    let inputs: Vec<INPUT> = keys
+        .iter()
+        .flat_map(|key| {
+            let vk = match key {
+                VolumeKey::Up => VK_VOLUME_UP,
+                VolumeKey::Down => VK_VOLUME_DOWN,
+                VolumeKey::Mute => VK_VOLUME_MUTE,
+            };
+            [vk_input(vk, true, false), vk_input(vk, true, true)]
+        })
+        .collect();
+    if inputs.is_empty() {
+        return false;
+    }
+    // SAFETY: `inputs` is a valid slice of `INPUT` structs.
+    let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+    sent as usize == inputs.len()
 }
 
 /// Executes a presentation slide action.

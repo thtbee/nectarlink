@@ -10,8 +10,13 @@
 //! Any signed-in user may start it, so updates need no prompt. With
 //! automatic updates on, the app starts it at a quiet moment (nobody at the
 //! PC, nothing being mirrored, sent or called); "Update" starts it right
-//! away. Without the task (a copy installed before it existed), "Update"
-//! runs the installer with the usual administrator prompt.
+//! away. With them off, the app says so in a file beside the downloads and
+//! the task installs nothing; "Update" then asks for an administrator, as
+//! it does without the task (a copy installed before it existed).
+//!
+//! Whatever starts the task, it installs only an official build for the
+//! PC's channel that is newer than the installed one and matches its
+//! published SHA-256 ([`service_accepts`]).
 //!
 //! The app downloads the installer first, as the user, showing progress and
 //! resuming after a dropped connection ([`stage`]), into a shared folder.
@@ -183,13 +188,73 @@ fn write_service_channel(_channel: Channel) {}
 
 /// The channel for the update task: any user may set it, and it only picks
 /// between this repository's own builds, which the task checks as always.
+/// Anything but `stable` or `nightly` is ignored.
 #[cfg(windows)]
 fn read_service_channel() -> Option<Channel> {
-    let path = service_channel_file();
-    if !is_regular_file(&path) {
+    Channel::parse(&read_small_file(&service_channel_file())?)
+}
+
+/// Where the app tells the update task whether updates install by
+/// themselves on this PC.
+#[cfg(windows)]
+fn service_auto_file() -> PathBuf {
+    staging_dir().with_file_name("update-auto")
+}
+
+/// Tells the update task whether it may install by itself, for every
+/// account on this PC: the last choice anyone made.
+#[cfg(windows)]
+fn write_service_auto(on: bool) {
+    let path = service_auto_file();
+    if read_small_file(&path).and_then(|v| parse_service_auto(&v)) == Some(on) {
+        return;
+    }
+    let written = path
+        .parent()
+        .map_or(Ok(()), std::fs::create_dir_all)
+        .and_then(|()| std::fs::write(&path, if on { "on" } else { "off" }));
+    if let Err(e) = written {
+        tracing::warn!(error = %e, "the update task won't know whether updates install by themselves");
+    }
+}
+
+#[cfg(not(windows))]
+fn write_service_auto(_on: bool) {}
+
+/// Whether the update task may install: `Some(false)` once someone turned
+/// automatic updates off, `None` when nobody chose (on, as before).
+#[cfg(windows)]
+fn read_service_auto() -> Option<bool> {
+    parse_service_auto(&read_small_file(&service_auto_file())?)
+}
+
+#[cfg(not(windows))]
+fn read_service_auto() -> Option<bool> {
+    None
+}
+
+/// `on` or `off`; anything else is no choice at all.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+fn parse_service_auto(value: &str) -> Option<bool> {
+    match value.trim() {
+        "on" => Some(true),
+        "off" => Some(false),
+        _ => None,
+    }
+}
+
+/// A short regular file's text: never through a link, and never more than a
+/// few bytes, since any user may write in the shared folder.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+fn read_small_file(path: &Path) -> Option<String> {
+    use std::io::Read;
+    if !is_regular_file(path) {
         return None;
     }
-    Channel::parse(&std::fs::read_to_string(path).ok()?)
+    const MOST: u64 = 16;
+    let mut text = String::new();
+    std::fs::File::open(path).ok()?.take(MOST + 1).read_to_string(&mut text).ok()?;
+    (text.len() as u64 <= MOST).then_some(text)
 }
 
 fn is_regular_file(path: &Path) -> bool {
@@ -234,6 +299,16 @@ pub fn set_auto(on: bool) {
 /// Whether a newer release installs by itself at a quiet moment.
 pub fn set_auto_install(on: bool) {
     AUTO_INSTALL.store(on, Ordering::Relaxed);
+}
+
+/// Tells the update task whether updates install by themselves on this PC
+/// (`on`: automatic checks and installs are both on). `chosen`: the user
+/// just changed it. At startup only "off" is passed on, so that one
+/// account's default never undoes what another account turned off.
+pub fn set_machine_auto(on: bool, chosen: bool) {
+    if chosen || !on {
+        write_service_auto(on);
+    }
 }
 
 /// Whether this copy updates itself (an installed one, not a build run
@@ -373,7 +448,7 @@ fn announce(update: &Update) {
         attribution: "NectarLink".into(),
         icon: None,
         image: None,
-        actions: vec![(ACTION_UPDATE.into(), "Update".into())],
+        actions: vec![(ACTION_UPDATE.into(), tr!("Updater", "Update"))],
         reply: None,
         silent: true,
         progress: None,
@@ -476,6 +551,20 @@ fn feed_update(found: &feed::Feed, current: &str) -> Option<Update> {
         sums_url: None,
         sha256: Some(file.sha256.clone()),
     })
+}
+
+/// Whether `path` is a link or a junction (a reparse point Windows follows).
+fn is_link(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink())
+}
+
+/// Whether `name` in the staging folder is an installer of ours (or one being
+/// downloaded), the only files staging clears.
+fn is_old_installer(name: &str) -> bool {
+    let name = name.strip_suffix(".part").unwrap_or(name);
+    [".exe", ".msi", ".deb", ".rpm", ".AppImage", ".dmg", ".tar.gz", ".zip"]
+        .iter()
+        .any(|suffix| is_installer_name(name, suffix))
 }
 
 /// Whether `name` is one of our files ending in `suffix`. The name becomes
@@ -693,12 +782,14 @@ fn task_registered() -> bool {
 /// Blocking. Returns what went wrong, in words for the user. On success the
 /// app is about to quit for the installer.
 pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
-    let update = available().ok_or("There's no update to install.")?;
+    let update = available().ok_or_else(|| tr!("Updater", "There's no update to install."))?;
     let staged = stage(&update, progress).map_err(|e| {
         tracing::warn!(error = %e, "update download failed");
         e.for_user()
     })?;
-    if task_registered() {
+    // With automatic updates off on this PC the task installs nothing, so
+    // the installer asks for an administrator instead.
+    if task_registered() && read_service_auto() != Some(false) {
         match install_with_task(true) {
             Ok(()) => return Ok(()),
             Err(e) => {
@@ -825,13 +916,19 @@ pub fn stage(update: &Update, progress: impl FnMut(u64, u64)) -> Result<PathBuf,
     {
         std::fs::create_dir_all(&dir).map_err(|e| StageError::Disk(e.to_string()))?;
     }
+    // On Windows the folder is shared by every user of the PC, who may each
+    // change it: one replaced by a link to another user's folder isn't used,
+    // and only our own installers are ever cleared from it.
+    if is_link(&dir) || dir.parent().is_some_and(is_link) {
+        return Err(StageError::Disk("untrusted staging directory".into()));
+    }
     let path = dir.join(&update.installer_name);
     let part = dir.join(format!("{}.part", update.installer_name));
-    // Older versions' files.
+    // Older versions' installers.
     if let Ok(entries) = std::fs::read_dir(&dir) {
         for entry in entries.flatten() {
             let p = entry.path();
-            if p != path && p != part {
+            if p != path && p != part && is_old_installer(&entry.file_name().to_string_lossy()) {
                 let _ = std::fs::remove_file(p);
             }
         }
@@ -975,6 +1072,10 @@ pub fn run_service() -> ExitCode {
                 .and_then(|mut f| std::io::Write::write_all(&mut f, line.as_bytes()));
         }
     };
+    if read_service_auto() == Some(false) {
+        log("automatic updates are off on this PC");
+        return ExitCode::SUCCESS;
+    }
     if let Some(channel) = read_service_channel() {
         *CHANNEL.lock().unwrap_or_else(|e| e.into_inner()) = Some(channel);
     }
@@ -1009,6 +1110,10 @@ fn install_latest(log: &dyn Fn(&str), open_after: bool) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    if let Err(why) = service_accepts(&update, channel(), env!("CARGO_PKG_VERSION")) {
+        log(&format!("{} not installed: {why}", update.version));
+        return ExitCode::FAILURE;
+    }
     let dir = match service_dir() {
         Ok(dir) => dir,
         Err(e) => {
@@ -1083,6 +1188,44 @@ fn install_latest(log: &dyn Fn(&str), open_after: bool) -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// What the update service installs, checked again however the update was
+/// found: a build strictly newer than `current`, a release when `channel` is
+/// Stable, an installer for this kind of install from this repository's
+/// releases, and a SHA-256 to check it by (or the release's sums file).
+fn service_accepts(update: &Update, channel: Channel, current: &str) -> Result<(), &'static str> {
+    service_accepts_for(update, channel, current, install_suffixes())
+}
+
+fn service_accepts_for(
+    update: &Update,
+    channel: Channel,
+    current: &str,
+    suffixes: &[&str],
+) -> Result<(), &'static str> {
+    let official =
+        |url: &str| url.starts_with(RELEASE_DOWNLOADS) && !url[RELEASE_DOWNLOADS.len()..].contains("..");
+    if version::compare(&update.version, current).is_none() || !is_newer(&update.version, current) {
+        return Err("not newer than the installed version");
+    }
+    if channel == Channel::Stable && version::channel_of(&update.version) != Channel::Stable {
+        return Err("not a release, and this PC follows Stable");
+    }
+    if !suffixes.iter().any(|suffix| is_installer_name(&update.installer_name, suffix)) {
+        return Err("not an installer for this PC");
+    }
+    if !official(&update.installer_url) {
+        return Err("not from this project's releases");
+    }
+    let checked = match update.sha256.as_deref() {
+        Some(hash) => hash.len() == 64 && hash.chars().all(|c| c.is_ascii_hexdigit()),
+        None => update.sums_url.as_deref().is_some_and(official),
+    };
+    if !checked {
+        return Err("no checksum to check it by");
+    }
+    Ok(())
 }
 
 /// Seconds since 1970, for the log (no calendar needed).
@@ -1419,6 +1562,18 @@ pub fn note_running_version(data_dir: &Path) -> Option<String> {
     previous.filter(|p| is_newer(current, p))
 }
 
+/// A version's release line, its major and minor numbers: `0.1.6-nightly.14`
+/// is `(0, 1)`. Every nightly and patch of a line shares it.
+pub fn release_line(version: &str) -> Option<(u64, u64)> {
+    let mut parts = version.trim().split(['.', '-', '+']);
+    Some((parts.next()?.parse().ok()?, parts.next()?.parse().ok()?))
+}
+
+/// Whether an update from `previous` to `current` reached a new release line.
+pub fn new_release_line(previous: &str, current: &str) -> bool {
+    release_line(previous) != release_line(current)
+}
+
 /// Just updated: says so, and when the window was asked for, brings it to
 /// the front. Started from the background, Windows would otherwise leave
 /// the new window behind whatever the user has open.
@@ -1486,6 +1641,16 @@ impl Clone for Release {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_release_line_is_major_and_minor() {
+        assert_eq!(super::release_line("0.1.6-nightly.14"), Some((0, 1)));
+        assert_eq!(super::release_line("0.2.0"), Some((0, 2)));
+        assert_eq!(super::release_line("1.0.0-nightly.3+canary.abc"), Some((1, 0)));
+        assert_eq!(super::release_line("junk"), None);
+        assert!(!super::new_release_line("0.1.6-nightly.13", "0.1.6-nightly.14"));
+        assert!(!super::new_release_line("0.1.5", "0.1.6"));
+        assert!(super::new_release_line("0.1.9", "0.2.0-nightly.1"));
+    }
 
     #[test]
     fn notes_only_open_on_the_projects_page() {
@@ -1750,6 +1915,18 @@ mod tests {
     }
 
     #[test]
+    fn staging_clears_only_our_installers() {
+        assert!(is_old_installer("Nectarlink-0.1.5-x64-setup.exe"));
+        assert!(is_old_installer("Nectarlink-0.1.6-nightly.13-x64-setup.exe.part"));
+        assert!(is_old_installer("nectarlink_0.1.5_amd64.deb"));
+        for name in
+            ["identity.key", "settings.json", "api-token.json", "notes.txt", "Nectarlink", "update-channel"]
+        {
+            assert!(!is_old_installer(name), "{name}");
+        }
+    }
+
+    #[test]
     fn finds_the_installer_hash() {
         let hash = "a".repeat(64);
         let sums = format!("{hash}  Nectarlink-9.0.0-x64-setup.exe\n{}  other.txt\n", "b".repeat(64));
@@ -1766,5 +1943,92 @@ mod tests {
         assert!(!is_regular_file(dir.path()));
         std::fs::write(&file, "nightly").unwrap();
         assert!(is_regular_file(&file));
+    }
+
+    fn service_update(version: &str) -> Update {
+        Update {
+            version: version.into(),
+            name: None,
+            notes_url: String::new(),
+            installer_url: format!("{RELEASE_DOWNLOADS}v{version}/Nectarlink-{version}-x64-setup.exe"),
+            installer_name: format!("Nectarlink-{version}-x64-setup.exe"),
+            sums_url: None,
+            sha256: Some("a".repeat(64)),
+        }
+    }
+
+    const SETUP: &[&str] = &["-x64-setup.exe"];
+
+    #[test]
+    fn the_service_installs_only_a_newer_official_build_for_its_channel() {
+        let ok = |u: &Update, channel| service_accepts_for(u, channel, "0.1.5", SETUP);
+        assert_eq!(ok(&service_update("0.1.6"), Channel::Stable), Ok(()));
+        assert_eq!(ok(&service_update("0.1.6-nightly.3"), Channel::Nightly), Ok(()));
+        // A release is for nightly installs too, a nightly never for stable ones.
+        assert_eq!(ok(&service_update("0.1.6"), Channel::Nightly), Ok(()));
+        assert!(ok(&service_update("0.1.6-nightly.3"), Channel::Stable).is_err());
+        // Never the same version again, an older one, or something that isn't a version.
+        for version in ["0.1.5", "0.1.4", "0.1.5-nightly.9", "latest", ""] {
+            assert!(ok(&service_update(version), Channel::Nightly).is_err(), "{version}");
+        }
+    }
+
+    #[test]
+    fn the_service_needs_our_download_and_a_checksum() {
+        let ok = |u: &Update| service_accepts_for(u, Channel::Stable, "0.1.5", SETUP);
+        for url in [
+            "https://example.com/Nectarlink-0.1.6-x64-setup.exe".to_owned(),
+            "https://github.com/someone/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x64-setup.exe"
+                .to_owned(),
+            format!(
+                "{RELEASE_DOWNLOADS}../../../someone/x/releases/download/v1/Nectarlink-0.1.6-x64-setup.exe"
+            ),
+        ] {
+            let mut moved = service_update("0.1.6");
+            moved.installer_url = url.clone();
+            assert!(ok(&moved).is_err(), "{url}");
+        }
+        for name in ["setup.exe", "Nectarlink-0.1.6.msi", r"..\Nectarlink-0.1.6-x64-setup.exe"] {
+            let mut renamed = service_update("0.1.6");
+            renamed.installer_name = name.into();
+            assert!(ok(&renamed).is_err(), "{name}");
+        }
+        let mut unchecked = service_update("0.1.6");
+        unchecked.sha256 = None;
+        assert!(ok(&unchecked).is_err(), "nothing to check it by");
+        unchecked.sums_url = Some("https://example.com/SHA256SUMS.txt".into());
+        assert!(ok(&unchecked).is_err(), "sums from elsewhere");
+        unchecked.sums_url = Some(format!("{RELEASE_DOWNLOADS}v0.1.6/SHA256SUMS.txt"));
+        assert_eq!(ok(&unchecked), Ok(()), "the release's own sums");
+        let mut short = service_update("0.1.6");
+        short.sha256 = Some("abc".into());
+        assert!(ok(&short).is_err());
+    }
+
+    #[test]
+    fn the_shared_switch_reads_on_off_or_nothing() {
+        assert_eq!(parse_service_auto("off"), Some(false));
+        assert_eq!(parse_service_auto("on\r\n"), Some(true));
+        for other in ["", "no", "0", "false", "offf"] {
+            assert_eq!(parse_service_auto(other), None, "{other}");
+        }
+    }
+
+    #[test]
+    fn files_in_the_shared_folder_are_read_only_a_little_way() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("update-channel");
+        assert_eq!(read_small_file(&file), None);
+        std::fs::write(&file, "nightly").unwrap();
+        assert_eq!(read_small_file(&file).as_deref(), Some("nightly"));
+        assert_eq!(Channel::parse(&read_small_file(&file).unwrap()), Some(Channel::Nightly));
+        // A long file isn't read at all.
+        std::fs::write(&file, format!("nightly{}", " ".repeat(100_000))).unwrap();
+        assert_eq!(read_small_file(&file), None);
+        for other in ["beta", "Nightly", "stable\0", "../stable"] {
+            std::fs::write(&file, other).unwrap();
+            assert_eq!(Channel::parse(&read_small_file(&file).unwrap()), None, "{other}");
+        }
+        assert_eq!(read_small_file(dir.path()), None, "a folder isn't read");
     }
 }

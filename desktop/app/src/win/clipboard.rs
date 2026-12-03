@@ -27,8 +27,8 @@ use windows::{
         System::{
             DataExchange::{
                 AddClipboardFormatListener, CloseClipboard, EmptyClipboard, GetClipboardData,
-                GetClipboardOwner, IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW,
-                SetClipboardData,
+                GetClipboardOwner, GetClipboardSequenceNumber, IsClipboardFormatAvailable, OpenClipboard,
+                RegisterClipboardFormatW, SetClipboardData,
             },
             LibraryLoader::GetModuleHandleW,
             Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock},
@@ -36,8 +36,9 @@ use windows::{
         UI::{
             Shell::{DROPFILES, DragQueryFileW, HDROP},
             WindowsAndMessaging::{
-                CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, HWND_MESSAGE, MSG,
-                RegisterClassExW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_CLIPBOARDUPDATE, WNDCLASSEXW,
+                CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, HWND_MESSAGE, KillTimer, MSG,
+                RegisterClassExW, SetTimer, WINDOW_EX_STYLE, WINDOW_STYLE, WM_CLIPBOARDUPDATE, WM_TIMER,
+                WNDCLASSEXW,
             },
         },
     },
@@ -52,6 +53,17 @@ const CF_DIBV5: u32 = 17;
 /// Copied bitmaps larger than this aren't read (an 8K screenshot is
 /// about 130 MB raw).
 const MAX_BITMAP_BYTES: usize = 160 * 1024 * 1024;
+/// What the watcher reads of a copied image for sending (#688): a PNG over
+/// what a phone takes can't be sent, and a bitmap past a 5K screen's is
+/// left alone rather than held open while tens of MB are copied.
+const WATCH_MAX_PNG_BYTES: usize = nectarlink_core::CLIP_MAX_IMAGE_BYTES as usize;
+const WATCH_MAX_BITMAP_BYTES: usize = 64 * 1024 * 1024;
+/// How long the clipboard has to stay unchanged before a copy is read: apps
+/// such as Snipping Tool write in steps (a bitmap, then a PNG a few hundred
+/// ms later), and reading in between would get in their way (#688).
+const SETTLE: Duration = Duration::from_millis(400);
+/// The watcher's timer for [`SETTLE`].
+const SETTLE_TIMER: usize = 1;
 
 /// A copied image, as the app offered it.
 #[derive(Clone, PartialEq, Eq)]
@@ -117,6 +129,9 @@ static LAST_WRITTEN_RICH: Mutex<Option<WrittenRich>> = Mutex::new(None);
 /// Whether anything takes what's copied now (#688). Until it says yes, a copy
 /// isn't read: the clipboard stays free for the app that wrote it.
 static WANTED: OnceLock<fn() -> bool> = OnceLock::new();
+/// The clipboard's sequence number when the watcher last read it, so a
+/// change it already read isn't read again.
+static LAST_SEQUENCE: Mutex<Option<u32>> = Mutex::new(None);
 
 /// Sets what [`start`]'s watcher asks before it opens the clipboard for a copy.
 pub fn set_wanted(wanted: fn() -> bool) {
@@ -203,7 +218,22 @@ fn run() -> windows::core::Result<()> {
 
 unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if msg == WM_CLIPBOARDUPDATE {
-        on_clipboard_changed(hwnd);
+        // Read once it has settled: each change starts the wait again.
+        // SAFETY: a timer on this thread's own window, killed when it fires.
+        unsafe { SetTimer(Some(hwnd), SETTLE_TIMER, SETTLE.as_millis() as u32, None) };
+        return LRESULT(0);
+    }
+    if msg == WM_TIMER && wparam.0 == SETTLE_TIMER {
+        // SAFETY: the timer set above.
+        let _ = unsafe { KillTimer(Some(hwnd), SETTLE_TIMER) };
+        // SAFETY: no preconditions.
+        let sequence = unsafe { GetClipboardSequenceNumber() };
+        let mut last = LAST_SEQUENCE.lock().unwrap_or_else(|e| e.into_inner());
+        if *last != Some(sequence) {
+            *last = Some(sequence);
+            drop(last);
+            on_clipboard_changed(hwnd);
+        }
         return LRESULT(0);
     }
     // SAFETY: default handling for everything else.
@@ -220,7 +250,7 @@ fn on_clipboard_changed(hwnd: HWND) {
     if !WANTED.get().is_none_or(|wanted| wanted()) && !rich_echo_possible() {
         return;
     }
-    let clip = read_with(Some(hwnd), true);
+    let clip = read_limited(Some(hwnd), true, WATCH_MAX_PNG_BYTES, WATCH_MAX_BITMAP_BYTES);
     // A password manager's: the listener decides, by the user's choice.
     if matches!(clip, Clip::Private) {
         if let Some(on_copy) = ON_COPY.get() {
@@ -285,6 +315,62 @@ pub fn clear_private(text: &str) {
     if let Err(error) = unsafe { EmptyClipboard() } {
         tracing::warn!(%error, "can't clear a password from the clipboard");
     }
+}
+
+/// Puts a one-time code on the clipboard as [`write_private`] does, and gives
+/// the clipboard's sequence number for this copy, for [`clear_secret`].
+pub fn write_secret(text: &str) -> Result<Option<u64>, String> {
+    write_private(text)?;
+    // SAFETY: no preconditions.
+    Ok(Some(u64::from(unsafe { GetClipboardSequenceNumber() })))
+}
+
+/// Empties the clipboard if it still holds the copy of `text` that `mark`
+/// ([`write_secret`]) stands for: nothing was copied since, by anyone, not
+/// even the same text again. The clipboard stays open from the check to the
+/// emptying, so no copy can land in between.
+pub fn clear_secret(text: &str, mark: u64) {
+    let Some(mut open) = Opened::open(window()) else { return };
+    clear_if_unchanged(&mut open, text, mark);
+}
+
+/// The clipboard while it's open on this thread: no other app can copy to it
+/// until it's closed.
+trait HeldClipboard {
+    /// The clipboard's sequence number, which moves with every copy.
+    fn sequence(&self) -> u64;
+    fn text(&self) -> Option<String>;
+    fn empty(&mut self) -> bool;
+}
+
+impl HeldClipboard for Opened {
+    fn sequence(&self) -> u64 {
+        // SAFETY: no preconditions.
+        u64::from(unsafe { GetClipboardSequenceNumber() })
+    }
+
+    fn text(&self) -> Option<String> {
+        read_unicode_text()
+    }
+
+    fn empty(&mut self) -> bool {
+        // SAFETY: the clipboard is open on this thread while `self` lives.
+        match unsafe { EmptyClipboard() } {
+            Ok(()) => true,
+            Err(error) => {
+                tracing::warn!(%error, "can't clear a code from the clipboard");
+                false
+            }
+        }
+    }
+}
+
+/// [`clear_secret`]'s check and emptying, on a held clipboard: emptied only
+/// while its sequence number is still `mark` and it still holds `text`.
+fn clear_if_unchanged(clipboard: &mut impl HeldClipboard, text: &str, mark: u64) -> bool {
+    clipboard.sequence() == mark
+        && clipboard.text().is_some_and(|now| now.replace("\r\n", "\n") == text.replace("\r\n", "\n"))
+        && clipboard.empty()
 }
 
 /// The text a password manager marked private, for sending it when the user
@@ -470,17 +556,23 @@ fn set_block(format: u32, data: &[u8]) -> Result<(), String> {
 }
 
 /// The clipboard, opened; closed when dropped. Other apps hold it briefly
-/// while they write, so opening retries for a moment.
+/// while they write, so opening tries again a few times, waiting longer
+/// each time rather than asking the busy app again at once (#688).
 struct Opened;
+
+/// The waits between tries to open the clipboard: about 0.6 s in all.
+const OPEN_RETRY_WAITS_MS: [u64; 6] = [10, 20, 40, 80, 160, 320];
 
 impl Opened {
     fn open(owner: Option<HWND>) -> Option<Opened> {
-        for _ in 0..20 {
+        for wait in std::iter::once(0).chain(OPEN_RETRY_WAITS_MS) {
+            if wait > 0 {
+                std::thread::sleep(Duration::from_millis(wait));
+            }
             // SAFETY: opening the clipboard for this thread; closed in Drop.
             if unsafe { OpenClipboard(owner) }.is_ok() {
                 return Some(Opened);
             }
-            std::thread::sleep(Duration::from_millis(15));
         }
         None
     }
@@ -501,6 +593,12 @@ fn format(name: &str) -> u32 {
 }
 
 fn read_with(owner: Option<HWND>, skip_private: bool) -> Clip {
+    read_limited(owner, skip_private, MAX_BITMAP_BYTES, MAX_BITMAP_BYTES)
+}
+
+/// [`read_with`], reading a PNG of at most `max_png` bytes, or a bitmap of at
+/// most `max_bitmap`; a larger image reads as [`Clip::Empty`].
+fn read_limited(owner: Option<HWND>, skip_private: bool, max_png: usize, max_bitmap: usize) -> Clip {
     // SAFETY: format availability checks need no open clipboard.
     let has = |format: u32| format != 0 && unsafe { IsClipboardFormatAvailable(format) }.is_ok();
     let png = format("PNG");
@@ -525,27 +623,12 @@ fn read_with(owner: Option<HWND>, skip_private: bool) -> Clip {
             .into_iter()
             .filter(|&(format, _)| has(format))
             .find_map(|(format, is_png)| {
-                let bytes = read_block(format)?;
+                let bytes = read_block_up_to(format, if is_png { max_png } else { max_bitmap })?;
                 Some(Clip::Image(if is_png { Image::Png(bytes) } else { Image::Bitmap(bytes) }))
             })
             .unwrap_or(Clip::Empty);
     }
-    // SAFETY: the clipboard is open; the data handle is valid until it's
-    // closed, and the text is read within the block's size.
-    let text = unsafe {
-        let Ok(handle) = GetClipboardData(CF_UNICODETEXT) else { return Clip::Empty };
-        let block = HGLOBAL(handle.0);
-        let units = GlobalSize(block) / 2;
-        let data = GlobalLock(block).cast::<u16>();
-        if data.is_null() {
-            return Clip::Empty;
-        }
-        let slice = std::slice::from_raw_parts(data, units);
-        let len = slice.iter().position(|&c| c == 0).unwrap_or(units);
-        let text = String::from_utf16_lossy(&slice[..len]);
-        let _ = GlobalUnlock(block);
-        text
-    };
+    let Some(text) = read_unicode_text() else { return Clip::Empty };
     if text.trim().is_empty() {
         return Clip::Empty;
     }
@@ -646,16 +729,73 @@ pub(crate) fn decode_cf_rtf(bytes: &[u8]) -> Option<String> {
     s.starts_with("{\\rtf").then(|| s.to_owned())
 }
 
+/// The clipboard's text (`CF_UNICODETEXT`). The clipboard must be open.
+fn read_unicode_text() -> Option<String> {
+    // SAFETY: the caller opened the clipboard; the data handle is valid until
+    // it's closed, and the text is read within the block's size.
+    unsafe {
+        let handle = GetClipboardData(CF_UNICODETEXT).ok()?;
+        let block = HGLOBAL(handle.0);
+        let units = GlobalSize(block) / 2;
+        let data = GlobalLock(block).cast::<u16>();
+        if data.is_null() {
+            return None;
+        }
+        let slice = std::slice::from_raw_parts(data, units);
+        let len = slice.iter().position(|&c| c == 0).unwrap_or(units);
+        let text = String::from_utf16_lossy(&slice[..len]);
+        let _ = GlobalUnlock(block);
+        Some(text)
+    }
+}
+
+/// The copied text, for a glance at it (the Shelf): only text, never an
+/// image or rich formats, and read only when the clipboard changed since the
+/// last glance (#688). Content marked private reads as nothing.
+pub fn peek_text() -> Option<String> {
+    static LAST: Mutex<Option<(u32, Option<String>)>> = Mutex::new(None);
+    // SAFETY: no preconditions.
+    let sequence = unsafe { GetClipboardSequenceNumber() };
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((seen, text)) = last.as_ref()
+        && *seen == sequence
+    {
+        return text.clone();
+    }
+    // SAFETY: format availability checks need no open clipboard.
+    let has = |format: u32| format != 0 && unsafe { IsClipboardFormatAvailable(format) }.is_ok();
+    let private =
+        has(format("ExcludeClipboardContentFromMonitorProcessing")) || has(format("Clipboard Viewer Ignore"));
+    let text = if has(CF_UNICODETEXT) && !private {
+        Opened::open(window()).and_then(|_open| {
+            if let Some(0) = read_dword(format("CanIncludeInClipboardHistory")) {
+                return None;
+            }
+            read_unicode_text().filter(|t| !t.trim().is_empty())
+        })
+    } else {
+        None
+    };
+    *last = Some((sequence, text.clone()));
+    text
+}
+
 /// A format's raw bytes, if present and not too large. The clipboard must
 /// be open.
 fn read_block(format: u32) -> Option<Vec<u8>> {
+    read_block_up_to(format, MAX_BITMAP_BYTES)
+}
+
+/// [`read_block`], for a block of at most `max` bytes: a larger one is left
+/// where it is, unread.
+fn read_block_up_to(format: u32, max: usize) -> Option<Vec<u8>> {
     // SAFETY: the caller opened the clipboard; the block is read within its
     // size while locked.
     unsafe {
         let handle = GetClipboardData(format).ok()?;
         let block = HGLOBAL(handle.0);
         let size = GlobalSize(block);
-        if size == 0 || size > MAX_BITMAP_BYTES {
+        if size == 0 || size > max {
             return None;
         }
         let data = GlobalLock(block).cast::<u8>();
@@ -805,6 +945,65 @@ pub fn write_files(paths: &[PathBuf]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A clipboard held open, as [`clear_secret`] holds the real one.
+    struct FakeClipboard {
+        sequence: u64,
+        text: Option<String>,
+        emptied: bool,
+    }
+
+    impl FakeClipboard {
+        /// Our automatic copy of `code`, at sequence number `sequence`.
+        fn with_our_copy(code: &str, sequence: u64) -> Self {
+            Self { sequence, text: Some(code.to_owned()), emptied: false }
+        }
+
+        /// Another app copies `text`, which moves the sequence number.
+        fn copied_elsewhere(&mut self, text: &str) {
+            self.sequence += 1;
+            self.text = Some(text.to_owned());
+        }
+    }
+
+    impl HeldClipboard for FakeClipboard {
+        fn sequence(&self) -> u64 {
+            self.sequence
+        }
+        fn text(&self) -> Option<String> {
+            self.text.clone()
+        }
+        fn empty(&mut self) -> bool {
+            self.text = None;
+            self.emptied = true;
+            true
+        }
+    }
+
+    #[test]
+    fn a_code_nothing_was_copied_over_is_cleared() {
+        let mut clipboard = FakeClipboard::with_our_copy("482913", 7);
+        assert!(clear_if_unchanged(&mut clipboard, "482913", 7));
+        assert!(clipboard.emptied);
+    }
+
+    #[test]
+    fn a_copy_made_since_stays() {
+        let mut clipboard = FakeClipboard::with_our_copy("482913", 7);
+        clipboard.copied_elsewhere("meeting notes");
+        assert!(!clear_if_unchanged(&mut clipboard, "482913", 7));
+        assert!(!clipboard.emptied);
+        assert_eq!(clipboard.text.as_deref(), Some("meeting notes"));
+    }
+
+    #[test]
+    fn the_same_code_copied_again_elsewhere_stays() {
+        let mut clipboard = FakeClipboard::with_our_copy("482913", 7);
+        // The user copies the same digits again from the SMS app.
+        clipboard.copied_elsewhere("482913");
+        assert!(!clear_if_unchanged(&mut clipboard, "482913", 7));
+        assert!(!clipboard.emptied, "the user's own copy of the code stays");
+    }
 
     #[test]
     fn cf_html_and_rtf_round_trip() {

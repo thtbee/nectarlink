@@ -63,13 +63,16 @@ Item {
         messageModel.sync(messageRows)
         messageList.positionViewAtBeginning()
     }
-    // Conversations matching the search box.
-    readonly property string query: search.text.trim().toLocaleLowerCase()
+    // Conversations matching the search box. Names (the title and the last
+    // sender) also match their pinyin (search.rs); the rest only as typed.
+    readonly property string query: search.text.trim()
     readonly property var shownThreads: query.length === 0 ? threads
-        : threads.filter(t => (t.title + " " + t.addresses + " " + (t.appName || "") + " " + (t.lastSender || "") + " " + t.snippet).toLocaleLowerCase().indexOf(query) >= 0)
+        : threads.filter(t => AppController.textMatches(query,
+            t.title + " " + t.addresses + " " + (t.appName || "") + " " + (t.lastSender || "") + " " + t.snippet,
+            t.title + " " + (t.lastSender || "")))
 
     // Contacts matching the "To" field when starting a new message.
-    readonly property string recipientQuery: toField.text.trim().toLocaleLowerCase()
+    readonly property string recipientQuery: toField.text.trim()
     readonly property var recipientMatches: {
         if (!composing || recipientQuery.length === 0) return []
         const out = []
@@ -87,7 +90,7 @@ Item {
                 const digitsMatch = queryDigits.length >= 3
                     && (numDigits.indexOf(queryDigits) >= 0
                         || (queryDigits.charAt(0) === "0" && numDigits.indexOf(queryDigits.slice(1)) >= 0))
-                if (digitsMatch || (c.name + " " + num + " " + label).toLocaleLowerCase().indexOf(recipientQuery) >= 0) {
+                if (digitsMatch || AppController.textMatches(recipientQuery, c.name + " " + num + " " + label, c.name)) {
                     out.push({
                         name: c.name,
                         number: num,
@@ -116,18 +119,6 @@ Item {
         }
     }
 
-    // Where to save the picture being looked at.
-    FileDialog {
-        id: saveImageDialog
-        title: qsTr("Save picture")
-        fileMode: FileDialog.SaveFile
-        nameFilters: [qsTr("Pictures (*.jpg *.jpeg *.png *.gif *.webp)"), qsTr("All files (*)")]
-        onAccepted: {
-            if (selectedFile.toString().length > 0)
-                Messages.saveImage(msgImagePreviewSheet.imageUrl, selectedFile.toString())
-        }
-    }
-
     // Attach from this computer (the file dialog) or from the phone (its
     // photos and files, in a picker).
     property bool attachMenuOpen: false
@@ -145,6 +136,18 @@ Item {
         onAttached: composer.focusText()
     }
 
+    // Where to save the picture being looked at.
+    FileDialog {
+        id: saveImageDialog
+        title: qsTr("Save picture")
+        fileMode: FileDialog.SaveFile
+        nameFilters: [qsTr("Pictures (*.jpg *.jpeg *.png *.gif *.webp)"), qsTr("All files (*)")]
+        onAccepted: {
+            if (selectedFile.toString().length > 0)
+                Messages.saveImage(msgImagePreviewSheet.imageUrl, selectedFile.toString())
+        }
+    }
+
     // Back to the list: nothing open.
     function closeChat() {
         Messages.closeThread()
@@ -154,31 +157,49 @@ Item {
 
     // ---- What can be done with conversations and messages ----
     function markThreadsUnread(ids) {
-        Messages.markThreadsUnread(JSON.stringify(ids))
+        Messages.markThreadsUnread(deviceId, JSON.stringify(ids))
         threadSel.clear()
+    }
+    // Marks the open conversation unread, all of it, and leaves it.
+    function markOpenUnread() {
+        msgSel.clear()
+        Messages.markOpenUnread(deviceId, Messages.thread)
     }
     // The text of the selected messages, oldest first.
     function textOf(ids) {
         return messages.filter(m => ids.indexOf(m.id) >= 0 && m.body.length > 0).map(m => m.body).join("\n")
     }
-    // Deleting asks first.
-    property var pendingDelete: ({ kind: "threads", ids: [] })
+    // Deleting asks first. What is asked about is kept with the phone (and the
+    // conversation) it's on: IDs repeat from phone to phone.
+    property var pendingDelete: ({ kind: "threads", ids: [], device: "", thread: "" })
     function askDelete(kind, ids) {
-        pendingDelete = { kind: kind, ids: ids }
+        pendingDelete = { kind: kind, ids: ids, device: deviceId, thread: Messages.thread }
         deleteSheet.open()
     }
-    // `onPhone`: also delete on the phone, which the user chose for this once; never by default.
-    function confirmDelete(onPhone) {
+    function confirmDelete() {
         deleteSheet.close()
-        const ids = JSON.stringify(pendingDelete.ids)
-        const phone = onPhone === true && deleteSheet.phoneToo
-        if (pendingDelete.kind === "threads") {
-            Messages.deleteThreads(ids, phone)
+        const pending = pendingDelete
+        pendingDelete = { kind: "threads", ids: [], device: "", thread: "" }
+        if (pending.device !== deviceId || pending.ids.length === 0)
+            return
+        const ids = JSON.stringify(pending.ids)
+        if (pending.kind === "threads") {
+            Messages.deleteThreads(pending.device, ids)
             threadSel.clear()
         } else {
-            Messages.deleteMessages(ids, phone)
+            Messages.deleteMessages(pending.device, pending.thread, ids)
             msgSel.clear()
         }
+    }
+    // Another phone, or another conversation for what is about messages: the
+    // menu and the question about deleting no longer apply.
+    function dropPending(phoneChanged) {
+        if (menu.opened && (phoneChanged || menuKind !== "thread"))
+            menu.close()
+        if (deleteSheet.opened && (phoneChanged || pendingDelete.kind === "messages"))
+            deleteSheet.close()
+        if (phoneChanged || pendingDelete.kind === "messages")
+            pendingDelete = { kind: "threads", ids: [], device: "", thread: "" }
     }
 
     // The menus: what applies to the item under the pointer, or to the whole
@@ -209,7 +230,7 @@ Item {
             out.push({ key: "select", label: qsTr("Select"), icon: Icons.checkSquare })
         if (textOf(ids).length > 0)
             out.push({ key: "copy", label: n > 1 ? qsTr("Copy text of %n messages", "", n) : qsTr("Copy text"), icon: Icons.copy })
-        out.push({ key: "unread", icon: Icons.mail, label: n > 1 ? qsTr("Mark %n messages as unread", "", n) : qsTr("Mark as unread") })
+        out.push({ key: "unread", icon: Icons.mail, label: qsTr("Mark conversation as unread") })
         out.push({
             key: "delete", icon: Icons.trash, danger: true,
             label: n > 1 ? qsTr("Delete %n messages", "", n) : qsTr("Delete message")
@@ -243,7 +264,7 @@ Item {
         } else if (menuKind === "message") {
             if (key === "select") msgSel.toggle(ids[0])
             else if (key === "copy") Messages.copy(textOf(ids))
-            else if (key === "unread") { msgSel.clear(); Messages.markMessagesUnread(JSON.stringify(ids)) }
+            else if (key === "unread") markOpenUnread()
             else if (key === "delete") askDelete("messages", ids)
         } else if (menuKind === "conversation") {
             if (key === "select") msgSel.start()
@@ -275,10 +296,18 @@ Item {
         return date.toLocaleDateString(locale, pattern)
     }
 
-    // Text as HTML with its web links clickable.
+    // Text as HTML with its web links clickable. Quotes are escaped and end a
+    // link, so a text can't add attributes to the link it makes.
     function linkified(text) {
-        const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")
-        return escaped.replace(/\b(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g, '<a href="$1">$1</a>')
+        const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/\n/g, "<br>")
+        return escaped.replace(/\b(https?:\/\/(?:(?!&quot;|&#39;)[^\s<])+?)(?=[.,;:!?)\]]*(?:\s|<|&quot;|&#39;|$))/g, '<a href="$1">$1</a>')
+    }
+
+    // Only web links open: a text is from anyone.
+    function openWebLink(link) {
+        if (/^https?:\/\//i.test(link))
+            Qt.openUrlExternally(link)
     }
 
     // How many texts a message takes (GSM letters: 160 in one, 153 each
@@ -323,6 +352,7 @@ Item {
         function onComposeToChanged() { page.applyComposeTarget() }
         function onThreadChanged() {
             page.switchDraft()
+            page.dropPending(false)
             msgSel.clear()
             page.resetMessages()
             if (Messages.thread.length > 0) {
@@ -376,7 +406,7 @@ Item {
 
     // Escape lets go of what a menu, a sheet or a selection has, then leaves the conversation.
     readonly property bool escapeFree: !menu.opened && !deleteSheet.opened && !msgImagePreviewSheet.opened
-        && !page.attachMenuOpen && !threadSel.active && !msgSel.active
+        && !phonePicker.opened && !page.attachMenuOpen && !threadSel.active && !msgSel.active
     Shortcut {
         sequence: "Esc"
         enabled: page.active && page.escapeFree && (!!page.openThread || page.composing)
@@ -385,7 +415,7 @@ Item {
     Shortcut {
         sequence: "Esc"
         enabled: page.active && !menu.opened && !deleteSheet.opened && !msgImagePreviewSheet.opened
-            && !page.attachMenuOpen && (threadSel.active || msgSel.active)
+            && !phonePicker.opened && !page.attachMenuOpen && (threadSel.active || msgSel.active)
         onActivated: {
             if (msgSel.active)
                 msgSel.clear()
@@ -429,7 +459,7 @@ Item {
         toField.text = ""
         toField.forceActiveFocus()
     }
-    onDeviceIdChanged: { composing = false; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
+    onDeviceIdChanged: { dropPending(true); composing = false; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
 
     // What was typed in each conversation, so text written for one is never
     // sent to another and comes back when you return to it. Kept by the app,
@@ -626,6 +656,7 @@ Item {
             }
             TextInput {
                 id: search
+                objectName: "threadSearch"
                 anchors.left: searchIcon.right
                 anchors.leftMargin: 8
                 anchors.right: clearSearch.left
@@ -643,7 +674,7 @@ Item {
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: search.text.length === 0
+                    visible: Theme.hintShown(search)
                     role: "body"
                     muted: true
                     text: qsTr("Search")
@@ -929,12 +960,8 @@ Item {
                     objectName: "unreadSelectedMessages"
                     enabled: msgSel.count > 0
                     iconPath: Icons.mail
-                    label: msgSel.count > 1 ? qsTr("Mark %n messages as unread", "", msgSel.count) : qsTr("Mark as unread")
-                    onClicked: {
-                        const ids = msgSel.inOrder(page.messageOrder)
-                        msgSel.clear()
-                        Messages.markMessagesUnread(JSON.stringify(ids))
-                    }
+                    label: qsTr("Mark conversation as unread")
+                    onClicked: page.markOpenUnread()
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
@@ -974,7 +1001,7 @@ Item {
                     }
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: toField.text.length === 0
+                        visible: Theme.hintShown(toField)
                         role: "body"
                         muted: true
                         text: qsTr("Name or phone number")
@@ -1354,7 +1381,7 @@ Item {
                             inputScroll.contentY = cursorRectangle.y + cursorRectangle.height - inputScroll.height
                     }
                     Txt {
-                        visible: input.text.length === 0
+                        visible: Theme.hintShown(input)
                         role: "body"
                         muted: true
                         elide: Text.ElideRight
@@ -1812,7 +1839,7 @@ Item {
                 selectByMouse: !msgSel.active
                 wrapMode: TextEdit.Wrap
                 textFormat: bubble.hasUrl ? TextEdit.RichText : TextEdit.PlainText
-                onLinkActivated: (link) => Qt.openUrlExternally(link)
+                onLinkActivated: (link) => page.openWebLink(link)
                 HoverHandler { cursorShape: text.hoveredLink.length > 0 ? Qt.PointingHandCursor : Qt.IBeamCursor }
                 font.family: Theme.fontUi
                 font.pixelSize: 14
@@ -2136,17 +2163,13 @@ Item {
         }
     }
 
-    // Deleting asks first, and says what it does: on this PC only, or (asked each time, when the
-    // phone can) on the phone too, which can't be undone.
+    // Deleting asks first, and says what it does: it is only on this PC.
     Sheet {
         id: deleteSheet
         objectName: "deleteSheet"
         cardWidth: 420
         readonly property int count: page.pendingDelete.ids.length
         readonly property bool threads: page.pendingDelete.kind === "threads"
-        // Chats read from notifications aren't on the phone's messages.
-        readonly property bool phoneToo: Messages.phoneCanDelete
-            && (threads ? page.pendingDelete.ids.some(id => id.indexOf("chat:") !== 0) : !Messages.currentIsChat)
         Column {
             width: parent.width
             spacing: 14
@@ -2162,61 +2185,22 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "body"
                 muted: true
-                text: deleteSheet.phoneToo ? qsTr("Choose where to delete. Deleting on the phone can't be undone.")
-                    : deleteSheet.count > 1 ? qsTr("Removes them from this PC. They stay on your phone.")
+                text: deleteSheet.count > 1 ? qsTr("Removes them from this PC. They stay on your phone.")
                     : qsTr("Removes it from this PC. It stays on your phone.")
-            }
-            // The phone can delete too: two clear choices.
-            Column {
-                visible: deleteSheet.phoneToo
-                width: parent.width
-                spacing: 6
-                Button {
-                    objectName: "confirmDeleteOnPhone"
-                    width: parent.width
-                    variant: "danger"
-                    text: qsTr("Delete here and on the phone")
-                    iconPath: Icons.trash
-                    onClicked: page.confirmDelete(true)
-                }
-                Txt {
-                    width: parent.width
-                    wrapMode: Text.WordWrap
-                    role: "bodySmall"
-                    muted: true
-                    text: qsTr("Also deletes it from your phone's messages. This can't be undone.")
-                }
-                Item { width: 1; height: 6 }
-                Button {
-                    objectName: "confirmDeleteHere"
-                    width: parent.width
-                    variant: "tonal"
-                    text: qsTr("Remove from this PC only")
-                    onClicked: page.confirmDelete(false)
-                }
-                Txt {
-                    width: parent.width
-                    wrapMode: Text.WordWrap
-                    role: "bodySmall"
-                    muted: true
-                    text: qsTr("It stays on your phone.")
-                }
             }
             Row {
                 anchors.right: parent.right
                 spacing: 8
                 Button {
-                    objectName: "cancelDelete"
                     variant: "text"
                     text: qsTr("Cancel")
                     onClicked: deleteSheet.close()
                 }
                 Button {
                     objectName: "confirmDelete"
-                    visible: !deleteSheet.phoneToo
                     text: qsTr("Delete")
                     iconPath: Icons.trash
-                    onClicked: page.confirmDelete(false)
+                    onClicked: page.confirmDelete()
                 }
             }
         }

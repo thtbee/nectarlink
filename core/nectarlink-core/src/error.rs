@@ -20,6 +20,10 @@ pub enum Error {
     Denied,
     #[error("declined on this device")]
     Declined,
+    /// The phone refused because it's away from this PC ("Mirroring and
+    /// control only while I'm near", #862).
+    #[error("the phone is away from this PC")]
+    PhoneAway,
     #[error("the operation timed out")]
     Timeout,
     #[error("the {side:?} app is too old for this connection")]
@@ -59,6 +63,7 @@ impl From<ProtocolError> for Error {
                 ErrorCode::Unsupported => Error::Unsupported,
                 ErrorCode::NotFound => Error::NotFound,
                 ErrorCode::VersionTooOld => Error::VersionTooOld { side: Side::Local },
+                ErrorCode::Other(code) if code == crate::proximity::PHONE_AWAY => Error::PhoneAway,
                 other => Error::Protocol(format!("{other}: {msg}")),
             },
             ProtocolError::Io(e) => Error::Network(e.to_string()),

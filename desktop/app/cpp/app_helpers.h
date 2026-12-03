@@ -37,6 +37,17 @@ int32_t load_bundled_fonts();
 
 class QQmlEngine;
 class QQmlApplicationEngine;
+class QWindow;
+
+// Returns the real Windows OS build number (0 outside Windows).
+uint32_t windows_build_number();
+
+// Whether this OS build supports excluding NectarLink windows from screen capture.
+bool hide_from_screen_capture_supported();
+// Excludes (or restores) all top-level NectarLink windows from screen sharing and screenshots.
+void set_hide_from_screen_capture(bool hide);
+// Applies the current screen-capture exclusion policy to a single top-level window.
+void apply_capture_exclusion(QWindow *window);
 
 // Clears Qt pixmap/QML caches, compacts heaps, and asks Windows to trim unused
 // pages from the process working set after windows are destroyed (tray mode).
@@ -73,6 +84,10 @@ rust::Vec<uint8_t> decode_image(rust::Slice<const uint8_t> bytes);
 // when it can't be read or written.
 rust::Vec<uint8_t> shrink_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t max_side, int32_t quality);
 
+// The image formats Qt can read here, as lowercase file extensions (`jpg`,
+// `png`). Run after the QGuiApplication exists, so the plugins are found.
+rust::Vec<rust::String> readable_image_formats();
+
 // Native macOS clipboard support: changeCount, privacy detection, and direct reading/writing.
 int64_t mac_clipboard_change_count();
 rust::String mac_clipboard_read_text(bool &is_private);
@@ -87,6 +102,7 @@ void linux_tray_setup(
     rust::Str icon_path,
     rust::Str tooltip,
     rust::Str open_label,
+    rust::Str now_playing_label,
     rust::Str command_palette_label,
     rust::Str shelf_label,
     rust::Str take_photo_label,
@@ -102,6 +118,7 @@ void linux_tray_set_find_phone_enabled(bool enabled);
 void linux_tray_teardown();
 rust::String linux_tray_wait_action(uint32_t timeout_ms);
 bool linux_tray_is_available();
+rust::Vec<int32_t> linux_tray_anchor();
 
 bool linux_work_area(int32_t &x, int32_t &y, int32_t &w, int32_t &h);
 bool linux_screen_geometry(int32_t &x, int32_t &y, int32_t &w, int32_t &h);
@@ -122,3 +139,18 @@ rust::Vec<rust::String> linux_clipboard_read_files();
 bool linux_clipboard_write_text(rust::Str text, rust::Str html, rust::Str rtf, bool is_private);
 bool linux_clipboard_write_image_png(rust::Slice<const uint8_t> png);
 bool linux_clipboard_write_files(rust::Slice<const rust::String> paths);
+
+// Quitting (#814). Watches for Qt starting to end the app, and for the
+// session ending, so no window holds its close back then.
+void watch_app_quit();
+// Qt has started to end the app (QEvent::Quit or aboutToQuit).
+bool app_quit_in_progress();
+// The app is ending or the session is: NativeWindow ignores closeGuard.
+bool close_guard_suspended();
+// A native menu (an empty item is a separator) at (x, y) in the visible
+// top-level window named `owner`, or at the pointer without one. Returns the
+// index of the item picked, or -1. Blocks until it closes (Linux, macOS).
+int32_t popup_menu_at(rust::Str owner, int32_t x, int32_t y, rust::Slice<const rust::String> items);
+// macOS: the app menu's Quit (and Cmd+Q) goes through the app's own quit,
+// which asks first when something live would stop.
+void mac_install_app_menu(rust::Str quit_label);

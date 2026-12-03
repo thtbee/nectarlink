@@ -154,7 +154,7 @@ pub(crate) async fn delete(
 }
 
 fn peer_offers(shared: &Shared, session: &Session, cap: &str) -> bool {
-    shared.store.get_peer(&session.peer).ok().flatten().is_some_and(|record| record.caps.contains(cap))
+    shared.store.peer_has_cap(&session.peer, cap).unwrap_or(false)
 }
 
 /// Sends a text through `session`'s phone, on `sim` (an id from [`sims`]) or

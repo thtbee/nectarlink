@@ -28,6 +28,9 @@ use crate::{core_host, i18n::tr};
 
 /// How much a local test records.
 const LOCAL_RECORD: Duration = Duration::from_secs(5);
+/// How long a local test waits for that much: a microphone that gives less
+/// plays what it gave, and one that gives nothing fails the test.
+const LOCAL_WAIT: Duration = Duration::from_secs(8);
 /// A loopback test ends by itself after this long.
 const LOOPBACK_MAX: Duration = Duration::from_secs(60);
 /// Sound that comes back this long after the one before is late.
@@ -430,6 +433,10 @@ impl Run {
 
 static RUN: Mutex<Option<Run>> = Mutex::new(None);
 static NEXT_RUN: AtomicU64 = AtomicU64::new(1);
+/// Held by the run that uses the microphone and the phone: a test started
+/// again right after a stop waits for the one before to let them go, so its
+/// cleanup can't end the new one.
+static TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn with_run<T>(id: u64, f: impl FnOnce(&mut Run) -> T) -> Option<T> {
     let mut guard = RUN.lock().unwrap_or_else(|e| e.into_inner());
@@ -509,6 +516,10 @@ fn phones() -> Phones {
 }
 
 async fn run_test(id: u64) {
+    let _turn = TURN.lock().await;
+    if !active(id) {
+        return;
+    }
     let chosen = crate::call_audio::chosen_mic();
     let (source, output) =
         tokio::task::spawn_blocking(move || (source_info(chosen), output_name())).await.unwrap_or_default();
@@ -622,21 +633,30 @@ fn run_local(id: u64) {
         r.recording_since = Some(Instant::now());
         r.on(Event::Live(false));
     });
-    let need = LOCAL_RECORD.as_secs() as usize * BYTES_PER_SECOND;
-    while active(id) && with_run(id, |r| r.local_pcm.len() < need).unwrap_or(false) {
+    let since = Instant::now();
+    while active(id) && with_run(id, |r| still_recording(r.local_pcm.len(), since.elapsed())).unwrap_or(false)
+    {
         std::thread::sleep(Duration::from_millis(50));
     }
     drop(recorder);
-    let Some(pcm) = with_run(id, |r| {
-        r.on(Event::Recorded);
-        std::mem::take(&mut r.local_pcm)
-    }) else {
+    let Some(pcm) = with_run(id, |r| std::mem::take(&mut r.local_pcm)) else {
         return;
     };
     if !active(id) {
         return;
     }
+    if pcm.is_empty() {
+        tracing::warn!("the microphone gave no sound for the call audio test");
+        let e = crate::call_audio::MicError::Other("no sound from the microphone".into());
+        return fail(id, crate::call_audio::mic_message(&e));
+    }
+    with_run(id, |r| r.on(Event::Recorded));
     play_back(id, &pcm);
+}
+
+/// Whether a local test that has recorded `bytes` in `waited` records on.
+fn still_recording(bytes: usize, waited: Duration) -> bool {
+    bytes < LOCAL_RECORD.as_secs() as usize * BYTES_PER_SECOND && waited < LOCAL_WAIT
 }
 
 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
@@ -861,6 +881,17 @@ mod tests {
         }
         assert_eq!(Stage::Failed.on(Event::Begin), Stage::Starting);
         assert_eq!(Stage::Done.on(Event::Begin), Stage::Starting);
+    }
+
+    #[test]
+    fn a_local_test_stops_waiting_for_a_microphone_that_gives_too_little() {
+        let full = LOCAL_RECORD.as_secs() as usize * BYTES_PER_SECOND;
+        assert!(still_recording(0, Duration::from_secs(1)));
+        assert!(still_recording(full - 2, LOCAL_RECORD));
+        assert!(!still_recording(full, Duration::from_secs(1)), "it has it all");
+        // A microphone that gives nothing, or only some, doesn't keep it at 0 s for ever.
+        assert!(!still_recording(0, LOCAL_WAIT));
+        assert!(!still_recording(full / 2, LOCAL_WAIT + Duration::from_secs(60)));
     }
 
     #[test]

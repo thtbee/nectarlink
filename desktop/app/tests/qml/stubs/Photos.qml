@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+pragma Singleton
+import QtQuick
+
+// Stands in for the Rust Photos model in QML tests: `fill(n)` loads n photos,
+// one row each, and what the page deletes is kept in `deleted`.
+ListModel {
+    id: photos
+    property int revision: 0
+    property bool saving: false
+    property string status: "ready"
+    readonly property int photoCount: count
+    property bool more: false
+    property bool loadingOlder: false
+    property string album: ""
+    property string albums: "[]"
+    property string saveFolder: ""
+    property string busyItem: ""
+    property var deleted: []
+
+    function fill(n) {
+        clear()
+        deleted = []
+        for (let i = 0; i < n; i++) {
+            append({
+                kind: "photo", itemId: "p" + i, name: "IMG_" + i + ".jpg",
+                date: 1700000000000 - i * 1000, prevDate: i === 0 ? 0 : 1700000000000 - (i - 1) * 1000,
+                size: 1000, itemWidth: 100, itemHeight: 100, duration: 0, isVideo: false,
+                album: "", thumb: "", fullUrl: ""
+            })
+        }
+        revision++
+    }
+    // As the phone confirms a delete: the photo leaves the grid.
+    function removeId(id) {
+        const row = rowOf(id)
+        if (row >= 0) {
+            remove(row)
+            revision++
+        }
+    }
+
+    function itemAt(row) {
+        if (row < 0 || row >= count)
+            return "null"
+        const e = get(row)
+        return JSON.stringify({
+            id: e.itemId, name: e.name, date: e.date, prevDate: e.prevDate, size: e.size,
+            width: e.itemWidth, height: e.itemHeight, duration: e.duration, isVideo: e.isVideo,
+            album: e.album, thumb: e.thumb, fullUrl: e.fullUrl
+        })
+    }
+    function idAt(row) { return row >= 0 && row < count ? get(row).itemId : "" }
+    function dateAt(row) { return row >= 0 && row < count ? get(row).date : 0 }
+    function step(row, delta) {
+        const r = row + delta
+        return r >= 0 && r < count ? r : -1
+    }
+    function ordinal(row) { return row + 1 }
+    function rowOf(id) {
+        for (let i = 0; i < count; i++) {
+            if (get(i).itemId === id)
+                return i
+        }
+        return -1
+    }
+    function deleteItems(ids) { deleted = deleted.concat(ids) }
+
+    function open(device) {}
+    function refresh() {}
+    function loadOlder() {}
+    function ensureFull(id) {}
+    function setColumns(columns) {}
+    function selectAlbum(id) {}
+    function saveItems(ids, folder) {}
+    function shareItems(ids) {}
+    function copyItem(id) {}
+    function openItem(id) {}
+    function chooseSaveFolder(folder) {}
+    function needThumb(id) {}
+    function dropThumb(id) {}
+    function startDrag(id) { return false }
+}

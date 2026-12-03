@@ -119,6 +119,20 @@ pub struct DeviceView {
     pub power: PowerLevel,
     /// Whether this PC reconnects to it by itself (`Node::set_reconnect`).
     pub reconnect: bool,
+    /// What the phone last said about being near this PC (#862), while
+    /// connected.
+    pub proximity: Option<nectarlink_core::ProximityView>,
+}
+
+impl DeviceView {
+    /// Whether copies here stop going to this phone by themselves: it limits
+    /// clipboard sync to while it's near, and it isn't (#862). Sending a
+    /// copy yourself still works.
+    pub fn clipboard_paused_away(&self) -> bool {
+        self.proximity
+            .as_ref()
+            .is_some_and(|p| p.gates.clipboard && p.state != nectarlink_core::ProximityState::Near)
+    }
 }
 
 impl From<PairedDevice> for DeviceView {
@@ -131,6 +145,7 @@ impl From<PairedDevice> for DeviceView {
             battery: None,
             power: PowerLevel::Basic,
             reconnect: d.reconnect,
+            proximity: None,
         }
     }
 }
@@ -280,6 +295,8 @@ pub const MAX_NOTIFICATIONS: usize = 200;
 #[derive(Debug, Default)]
 pub struct AppState {
     pub status: Option<CoreStatus>,
+    /// What this PC's Bluetooth can do for its beacon, once known (#862).
+    pub own_beacon: Option<nectarlink_core::PcBeacon>,
     /// Paired devices, in pairing order.
     pub devices: Vec<DeviceView>,
     pub discovered: Vec<DiscoveredDevice>,
@@ -327,6 +344,8 @@ pub struct AppState {
     pub remote_prompt: Option<DeviceId>,
     /// Phone asking to view this PC's screen while `pc_mirror` is off.
     pub pc_mirror_prompt: Option<(DeviceId, nectarlink_core::MirrorStart)>,
+    /// Phone asking to play this PC's sound on itself, not allowed here yet.
+    pub pc_audio_prompt: Option<DeviceId>,
     /// Active laser pointer overlay (`(device, x, y)` in `0.0..=1.0`).
     pub laser: Option<(DeviceId, f32, f32)>,
     /// This PC's physical adapters and Wake-on-LAN readiness.
@@ -444,6 +463,10 @@ impl AppState {
                     self.pc_mirror_prompt = None;
                     changes |= Changes::REMOTE;
                 }
+                if self.pc_audio_prompt == Some(*id) {
+                    self.pc_audio_prompt = None;
+                    changes |= Changes::REMOTE;
+                }
                 if self.laser.is_some_and(|(d, _, _)| d == *id) {
                     self.laser = None;
                     changes |= Changes::REMOTE;
@@ -501,6 +524,7 @@ impl AppState {
                 if matches!(link, LinkState::Offline { .. }) {
                     changes |= self.set_toggles(*device, None);
                     changes |= self.set_media(*device, Vec::new());
+                    changes |= self.update_device_metrics(device, |d| d.proximity = None);
                 }
                 changes
             }
@@ -512,6 +536,9 @@ impl AppState {
             }
             NodeEvent::Battery { device, battery } => {
                 self.update_device_metrics(device, |d| d.battery = Some(battery.clone()))
+            }
+            NodeEvent::Proximity { device, view } => {
+                self.update_device_metrics(device, |d| d.proximity = view.clone())
             }
             NodeEvent::PhoneToggles { device, toggles } => self.set_toggles(*device, Some(toggles.clone())),
             NodeEvent::Capabilities(matrix) => {
@@ -619,6 +646,7 @@ impl AppState {
             | NodeEvent::SmsChanged { .. }
             | NodeEvent::Mirroring { .. }
             | NodeEvent::MirrorNotice { .. }
+            | NodeEvent::MirrorEnded { .. }
             | NodeEvent::WakeInfoChanged { .. }
             | NodeEvent::DeckLayout { .. }
             | NodeEvent::DeckState { .. }
@@ -633,10 +661,16 @@ impl AppState {
             | NodeEvent::CameraCaptureRequested { .. }
             | NodeEvent::CameraCaptureCancelled { .. }
             // The updater acts on it (update_relay); nothing shows.
-            | NodeEvent::UpdateHint { .. } => Changes::NONE,
+            | NodeEvent::UpdateHint { .. }
+            // Automations act on it; a phone's own word shows by `Proximity`.
+            | NodeEvent::PhoneWalked { .. }
+            // Only a phone gets it.
+            | NodeEvent::ProximityAsked { .. } => Changes::NONE,
             NodeEvent::CameraCaptureReceived { .. } => Changes::TIMELINE,
             NodeEvent::ClipboardHistoryChanged => Changes::CLIPBOARD | Changes::TIMELINE,
             NodeEvent::TimelineChanged => Changes::TIMELINE,
+            // The note is on the timeline already (TimelineChanged).
+            NodeEvent::ChatReceived { .. } => Changes::NONE,
             NodeEvent::LocalSendChanged => Changes::LOCALSEND,
             NodeEvent::QueueChanged | NodeEvent::QueueDroppedOnUnpair { .. } => {
                 Changes::QUEUE | Changes::TRANSFERS
@@ -1214,6 +1248,44 @@ mod tests {
     }
 
     #[test]
+    fn a_phones_word_on_being_near_is_kept_until_it_goes() {
+        use nectarlink_core::{ProximityGates, ProximityLevel, ProximityState, ProximityView};
+        let mut s = AppState::default();
+        s.apply(&NodeEvent::DeviceAdded(paired(1, 10)));
+        let id = DeviceId([1; 32]);
+        let view = |state, clipboard| ProximityView {
+            state,
+            reason: None,
+            level: ProximityLevel::Room,
+            gates: ProximityGates { notify: true, control: false, clipboard },
+            override_until_ms: None,
+            rssi_dbm: None,
+            pc_beacon: None,
+            scanning: false,
+        };
+        let away = view(ProximityState::Away, true);
+        assert_eq!(
+            s.apply(&NodeEvent::Proximity { device: id, view: Some(away.clone()) }),
+            Changes::DEVICE_METRICS
+        );
+        assert_eq!(s.device(&id).unwrap().proximity, Some(away.clone()));
+        assert!(s.device(&id).unwrap().clipboard_paused_away());
+        s.apply(&NodeEvent::Proximity { device: id, view: Some(view(ProximityState::Near, true)) });
+        assert!(!s.device(&id).unwrap().clipboard_paused_away());
+        s.apply(&NodeEvent::Proximity { device: id, view: Some(view(ProximityState::Unknown, false)) });
+        assert!(!s.device(&id).unwrap().clipboard_paused_away(), "clipboard sync isn't limited");
+
+        // Going offline forgets it, as does the session ending.
+        s.apply(&NodeEvent::LinkChanged {
+            device: id,
+            link: LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 },
+        });
+        s.apply(&NodeEvent::Proximity { device: id, view: Some(away) });
+        s.apply(&NodeEvent::LinkChanged { device: id, link: LinkState::Offline { last_seen: None } });
+        assert_eq!(s.device(&id).unwrap().proximity, None);
+    }
+
+    #[test]
     fn devices_follow_core_events() {
         let mut s = AppState::default();
         assert_eq!(s.apply(&NodeEvent::DeviceAdded(paired(2, 20))), Changes::DEVICES);
@@ -1650,6 +1722,7 @@ mod tests {
             brightness: 70,
             wifi: true,
             bluetooth: true,
+            location: Some(false),
         };
         assert_eq!(
             s.apply(&NodeEvent::PhoneToggles { device: phone, toggles: toggles.clone() }),

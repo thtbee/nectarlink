@@ -33,15 +33,16 @@ import kotlin.concurrent.thread
  * Any of these after `@display ` goes to that display (an app window's).
  *
  * A connection whose first line (after the token) is
- *   V width height dpi bitrate fps package
+ *   V width height dpi bitrate fps package [codec [userId]]
  * is an app window instead: the helper makes it a display of its own, runs
  * the app there and streams the display's video back on that connection
  * (see [AppDisplay]); a `K` line asks for a keyframe; closing the
  * connection closes the window.
  *
  * A first line of `A` streams the phone's sound instead, `CALL` carries the
- * call in progress both ways, and `CALLCHECK` says whether this phone lets it
- * (see [CallAudio]).
+ * call in progress both ways, `CALLCHECK` says whether this phone lets it
+ * (see [CallAudio]), and `APPS` lists launchable apps in secondary user profiles
+ * (cloned/twin/work users).
  */
 /**
  * Compiles NectarLink ahead of time from its startup profile, as Android does
@@ -63,6 +64,7 @@ object InputServer {
     private const val AUTH_TIMEOUT_MS = 2_000
     internal const val MAX_TOKEN_CHARS = 128
     internal const val MAX_LINE_CHARS = 256 * 1024
+    internal const val MAX_APP_USER = 100_000
     private const val MAX_CLIENTS = 16
     // The installed package, so a build with an applicationIdSuffix (".dev")
     // grants itself and gets the attach broadcast, not the release app.
@@ -80,10 +82,19 @@ object InputServer {
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var controlOut: java.io.Writer? = null
     @Volatile private var displayTurnedOff = false
+    /** The screen went off through requestDisplayPower, so it comes back on through it too. */
+    @Volatile private var offThroughDisplay = false
     /** The phone was asleep and was woken, dark, for app windows (#483): it sleeps again after them. */
     @Volatile private var wokenForWindows = false
     private var lastWokenForWindows = 0L
     private const val WAKE_SETTLE_MS = 2_000L
+    /** How long input to a window waits for the phone to wake for it. */
+    private const val INPUT_WAKE_WAIT_MS = 500L
+    private const val INPUT_WAKE_POLL_MS = 20L
+    /** When input last waited for a wake that didn't take. */
+    @Volatile private var lastInputWakeMissed = 0L
+    /** Use of the phone's own screen, while it's woken for windows (#528). */
+    private val phoneScreenActivity by lazy { UserActivity.forDisplay(android.view.Display.DEFAULT_DISPLAY) }
     @Volatile private var savedBrightness: Int? = null
 
     /** The only fixed shell commands the app may run through the helper. */
@@ -93,6 +104,9 @@ object InputServer {
         "svc wifi disable",
         "svc bluetooth enable",
         "svc bluetooth disable",
+        // Location from the PC (#746): Android 11+, and the setting before that.
+        *locationCommands(true).toTypedArray(),
+        *locationCommands(false).toTypedArray(),
         "hotspot on",
         "hotspot off",
         "cmd wifi start-softap",
@@ -105,6 +119,16 @@ object InputServer {
         app.nectarlink.android.service.PcAutoStart.OPEN_COMMAND,
     )
 
+
+    /**
+     * The commands that turn location on or off, newest Android's first: the
+     * location service's own (Android 11+), then the setting it keeps.
+     */
+    internal fun locationCommands(on: Boolean): List<String> = listOf(
+        "cmd location set-location-enabled $on",
+        // Settings.Secure.LOCATION_MODE: 3 is on (high accuracy), 0 off.
+        "settings put secure location_mode ${if (on) 3 else 0}",
+    )
 
     private const val BRIGHTNESS_PREFIX = "settings put system screen_brightness "
     // Rotate from the PC (#473): held while mirrored, then put back.
@@ -396,7 +420,13 @@ object InputServer {
         }.onFailure { System.err.println("can't clear the clipboard: $it") }
     }
 
-    private fun setClipboard(rest: String) {
+    /**
+     * [deviceId]: the clipboard to set. 0 is the phone's own; an app window's
+     * display is on a virtual device with a clipboard of its own, which the
+     * app there pastes from (#713). The helper owns that device, so Android
+     * lets it set that clipboard.
+     */
+    private fun setClipboard(rest: String, deviceId: Int = 0) {
         val (service, set) = clipService ?: return System.err.println("no clipboard to set")
         runCatching {
             val parts = rest.split(' ')
@@ -413,7 +443,7 @@ object InputServer {
                 putBoolean("android.content.extra.IS_REMOTE_DEVICE", true)
                 if (parts.getOrNull(2) == "1") putBoolean("android.content.extra.IS_SENSITIVE", true)
             }
-            set.invoke(service, *buildClipboardArgs(set.parameterTypes, null, clip))
+            set.invoke(service, *buildClipboardArgs(set.parameterTypes, null, clip, deviceId))
         }.onFailure { System.err.println("can't set the clipboard: $it") }
     }
 
@@ -428,35 +458,7 @@ object InputServer {
             clipGet = getMethod
             clipboard.javaClass.methods.firstOrNull { it.name == "setPrimaryClip" }?.let { clipService = clipboard to it }
             val addMethod = clipboard.javaClass.methods.firstOrNull { it.name == "addPrimaryClipChangedListener" } ?: return
-            val listenerClass = Class.forName("android.content.IOnPrimaryClipChangedListener")
-            val listenerBinder = object : android.os.Binder() {
-                override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
-                    if (code == FIRST_CALL_TRANSACTION) {
-                        runCatching { data.enforceInterface("android.content.IOnPrimaryClipChangedListener") }
-                        readAndSendPrimaryClip(clipboard, getMethod)
-                        return true
-                    }
-                    return super.onTransact(code, data, reply, flags)
-                }
-            }
-            var proxyRef: Any? = null
-            val proxy = java.lang.reflect.Proxy.newProxyInstance(
-                listenerClass.classLoader,
-                arrayOf(listenerClass),
-            ) { _, method, args ->
-                when (method.name) {
-                    "asBinder" -> listenerBinder
-                    "dispatchPrimaryClipChanged" -> {
-                        readAndSendPrimaryClip(clipboard, getMethod)
-                        null
-                    }
-                    "hashCode" -> System.identityHashCode(listenerBinder)
-                    "equals" -> args?.getOrNull(0) === proxyRef
-                    "toString" -> "NectarlinkClipListener"
-                    else -> null
-                }
-            }
-            proxyRef = proxy
+            val proxy = clipListener { readAndSendPrimaryClip(clipboard, getMethod) }
             clipListenerProxy = proxy
             val removeMethod = clipboard.javaClass.methods.firstOrNull { it.name == "removePrimaryClipChangedListener" }
             synchronized(clipWatchLock) {
@@ -469,12 +471,120 @@ object InputServer {
         }
     }
 
+    /** A clipboard listener (an IOnPrimaryClipChangedListener) that runs [changed] on each change. */
+    private fun clipListener(changed: () -> Unit): Any {
+        val listenerClass = Class.forName("android.content.IOnPrimaryClipChangedListener")
+        val listenerBinder = object : android.os.Binder() {
+            override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+                if (code == FIRST_CALL_TRANSACTION) {
+                    runCatching { data.enforceInterface("android.content.IOnPrimaryClipChangedListener") }
+                    changed()
+                    return true
+                }
+                return super.onTransact(code, data, reply, flags)
+            }
+        }
+        var proxyRef: Any? = null
+        val proxy = java.lang.reflect.Proxy.newProxyInstance(
+            listenerClass.classLoader,
+            arrayOf(listenerClass),
+        ) { _, method, args ->
+            when (method.name) {
+                "asBinder" -> listenerBinder
+                "dispatchPrimaryClipChanged" -> {
+                    changed()
+                    null
+                }
+                "hashCode" -> System.identityHashCode(listenerBinder)
+                "equals" -> args?.getOrNull(0) === proxyRef
+                "toString" -> "NectarlinkClipListener"
+                else -> null
+            }
+        }
+        proxyRef = proxy
+        return proxy
+    }
+
+    /** Listeners on app windows' own clipboards, by virtual device ID (#789). */
+    private val deviceClipListeners = java.util.concurrent.ConcurrentHashMap<Int, Any>()
+
+    /**
+     * Watches the clipboard of virtual device [deviceId], an app window's. An
+     * app there copies to that clipboard, not the phone's, so each copy is
+     * put on the phone's own clipboard too, and from there it reaches the
+     * PC like any copy on the phone (#789).
+     */
+    internal fun watchDeviceClipboard(deviceId: Int) {
+        val (clipboard, add, _) = clipWatch ?: return
+        val get = clipGet ?: return
+        if (deviceClipListeners.containsKey(deviceId)) return
+        runCatching {
+            val listener = clipListener { copyFromDevice(clipboard, get, deviceId) }
+            add.invoke(clipboard, *buildClipboardArgs(add.parameterTypes, listener, null, deviceId))
+            deviceClipListeners[deviceId] = listener
+        }.onFailure { System.err.println("can't watch an app window's clipboard: $it") }
+    }
+
+    /** Stops watching virtual device [deviceId]'s clipboard, as its last window closes. */
+    internal fun unwatchDeviceClipboard(deviceId: Int) {
+        val listener = deviceClipListeners.remove(deviceId) ?: return
+        val (clipboard, _, remove) = clipWatch ?: return
+        remove ?: return
+        runCatching { remove.invoke(clipboard, *buildClipboardArgs(remove.parameterTypes, listener, null, deviceId)) }
+            .onFailure { System.err.println("can't stop watching an app window's clipboard: $it") }
+    }
+
+    /** Puts what was copied on virtual device [deviceId] on the phone's own clipboard. */
+    private fun copyFromDevice(clipboard: Any, get: Method, deviceId: Int) {
+        clipExecutor.execute {
+            runCatching {
+                val clip = get.invoke(clipboard, *buildClipboardArgs(get.parameterTypes, null, null, deviceId))
+                    as? android.content.ClipData ?: return@runCatching
+                val copy = phoneCopyOf(clip) ?: return@runCatching
+                val (service, set) = clipService ?: return@runCatching
+                set.invoke(service, *buildClipboardArgs(set.parameterTypes, null, copy))
+            }.onFailure { System.err.println("can't pass on an app window's copy: $it") }
+        }
+    }
+
+    /**
+     * The phone clipboard's copy of [clip], from an app window: its text and
+     * HTML only, since the shell may not pass on another app's content links.
+     * Null for NectarLink's own paste into the window (#713) or no text.
+     */
+    private fun phoneCopyOf(clip: android.content.ClipData): android.content.ClipData? {
+        val desc = clip.description
+        if (desc?.label?.toString() == "Nectarlink" || desc?.extras?.getBoolean("android.content.extra.IS_REMOTE_DEVICE") == true) {
+            return null
+        }
+        val item = (0 until clip.itemCount).map(clip::getItemAt).firstOrNull { !it.text.isNullOrBlank() } ?: return null
+        val label = desc?.label ?: ""
+        val html = item.htmlText?.takeIf(String::isNotBlank)
+        val copy = if (html != null) {
+            android.content.ClipData.newHtmlText(label, item.text, html)
+        } else {
+            android.content.ClipData.newPlainText(label, item.text)
+        }
+        if (desc?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) {
+            copy.description.extras = android.os.PersistableBundle().apply {
+                putBoolean("android.content.extra.IS_SENSITIVE", true)
+            }
+        }
+        return copy
+    }
+
+    /**
+     * Arguments for an IClipboard method, by parameter type. Its int
+     * parameters are the user (0) and, from Android 14, the device: [deviceId].
+     */
     private fun buildClipboardArgs(
         paramTypes: Array<Class<*>>,
         listener: Any?,
         clipData: android.content.ClipData?,
+        deviceId: Int = 0,
     ): Array<Any?> {
         var seenPkg = false
+        var ints = 0
         return Array(paramTypes.size) { i ->
             val t = paramTypes[i]
             when {
@@ -486,7 +596,7 @@ object InputServer {
                 } else {
                     null
                 }
-                t == Int::class.javaPrimitiveType || t == Int::class.javaObjectType -> 0
+                t == Int::class.javaPrimitiveType || t == Int::class.javaObjectType -> if (ints++ == 1) deviceId else 0
                 t == Boolean::class.javaPrimitiveType || t == Boolean::class.javaObjectType -> false
                 else -> null
             }
@@ -598,6 +708,10 @@ object InputServer {
             if (first == "A") return streamDeviceAudio(client.getOutputStream(), injector)
             if (first == "CALL") return CallAudio.serve(client)
             if (first == "CALLCHECK") return CallAudio.check(client)
+            if (first == "APPS" || (first != null && first.startsWith("APPS "))) {
+                val ownerId = first.removePrefix("APPS").trim().toIntOrNull()?.takeIf { it in 0..MAX_APP_USER } ?: 0
+                return listSecondaryApps(client.getOutputStream(), ownerId)
+            }
             val writer = java.io.OutputStreamWriter(client.getOutputStream(), Charsets.UTF_8)
             controlOut = writer
             blockedReported = false
@@ -806,12 +920,27 @@ object InputServer {
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
     private fun setDisplayPower(on: Boolean) {
         displayTurnedOff = !on
-        // Android 15 has a call for this; before it, SurfaceControl. Either
+        // The panel alone first: the display keeps running, so the mirror of the
+        // built-in screen keeps showing it. Android 15's requestDisplayPower turns
+        // the whole display off, which froze the mirror on its last picture
+        // (#683), so it's only the way when the panel can't be reached. Either
         // failing used to leave only the brightness at 0, a dim but lit panel (#122).
-        val how = when {
-            requestDisplayPower(on) -> "requestDisplayPower"
-            setPanelPowerMode(on) -> "setDisplayPowerMode"
-            else -> null
+        val how = if (on) {
+            // Back on the way it went off, and the panel too either way.
+            val panel = setPanelPowerMode(true)
+            val display = offThroughDisplay && requestDisplayPower(true)
+            offThroughDisplay = false
+            when {
+                display -> "requestDisplayPower"
+                panel -> "setDisplayPowerMode"
+                else -> null
+            }
+        } else {
+            when {
+                setPanelPowerMode(false) -> "setDisplayPowerMode"
+                requestDisplayPower(false) -> "requestDisplayPower".also { offThroughDisplay = true }
+                else -> null
+            }
         }
         System.err.println(
             if (how != null) "screen ${if (on) "on" else "off"} through $how"
@@ -834,8 +963,9 @@ object InputServer {
 
     /**
      * Android 15+: `IDisplayManager.requestDisplayPower` for the built-in
-     * display, which turns the panel off while other displays (app windows)
-     * keep running. False when it isn't there or didn't work.
+     * display. It turns that whole display off, so a mirror of it stops, while
+     * other displays (app windows) keep running. False when it isn't there or
+     * didn't work.
      */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
     private fun requestDisplayPower(on: Boolean): Boolean {
@@ -913,6 +1043,235 @@ object InputServer {
         }
     }
 
+    internal data class OwnedProfile(val userId: Int, val kind: String)
+
+    @Volatile private var allowedSecondaryApps: Set<Pair<Int, String>> = emptySet()
+
+    private const val FLAG_GUEST = 0x00000004
+    private const val FLAG_MANAGED_PROFILE = 0x00000020
+    private const val FLAG_DISABLED = 0x00000040
+    private const val FLAG_QUIET_MODE = 0x00000080
+    private const val FLAG_PROFILE = 0x00001000
+
+    internal fun parseAppWindowUser(arg: String?): Int? =
+        arg?.toIntOrNull()?.takeIf { it in 0..MAX_APP_USER }
+
+    internal fun isExcludedProfileType(userType: String): Boolean {
+        if (userType.isEmpty()) return false
+        if (userType.startsWith("android.os.usertype.full.")) return true
+        val upper = userType.uppercase(java.util.Locale.ROOT)
+        return upper == "PRIVATE" ||
+            upper.endsWith(".PRIVATE") ||
+            "SECURE_FOLDER" in upper ||
+            "SECUREFOLDER" in upper ||
+            "KNOX" in upper
+    }
+
+    /**
+     * Samsung Knox / Secure Folder containers historically allocate user IDs starting at 150
+     * (keeping AOSP work/clone `10..`, Samsung Dual Messenger `95`, Huawei App Twin `128`,
+     * and Xiaomi/OnePlus `999` untouched). Fail closed even if a build uses generic `MANAGED`
+     * flags/types without a real Samsung capture.
+     */
+    internal fun isExcludedProfileId(userId: Int): Boolean = userId in 150..160
+
+    private val EXCLUDED_PROFILE_NAMES = setOf(
+        "secure folder",
+        "securefolder",
+        "knox",
+        "private space",
+        "安全文件夹",
+        "安全資料夾",
+        "보안 폴더",
+        "sicherer ordner",
+        "dossier sécurisé",
+        "carpeta segura",
+        "pasta segura",
+        "folder aman",
+        "セキュリティフォルダ",
+        "защищённая папка",
+        "защищенная папка",
+    )
+
+    internal fun isExcludedProfileName(name: String): Boolean {
+        val normalized = name.trim().lowercase(java.util.Locale.ROOT)
+        if (normalized.isEmpty()) return false
+        return EXCLUDED_PROFILE_NAMES.any { it in normalized }
+    }
+
+    /**
+     * Evaluates Samsung Secure Folder exclusion fail-closed:
+     * - Always excludes known Secure Folder user IDs ([isExcludedProfileId]).
+     * - On Samsung devices, trusts `SemPersonaManager.isSecureFolderId` when available,
+     *   and fails closed (excludes) for managed/work profiles if reflection fails or returns null
+     *   so an unrecognized One UI build never exposes an open Secure Folder as a work profile.
+     */
+    internal fun shouldExcludeSamsungProfile(
+        userId: Int,
+        kind: String,
+        isSamsungDevice: Boolean,
+        reflectionResult: Boolean?,
+    ): Boolean {
+        if (isExcludedProfileId(userId)) return true
+        if (reflectionResult == true) return true
+        if (isSamsungDevice && reflectionResult == null && kind == "work") return true
+        return false
+    }
+
+    @android.annotation.SuppressLint("PrivateApi")
+    private fun isSamsungSecureFolder(userId: Int, kind: String): Boolean {
+        val isSamsung = android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+        val reflected: Boolean? = if (isSamsung) {
+            runCatching {
+                Class.forName("com.samsung.android.knox.SemPersonaManager")
+                    .getMethod("isSecureFolderId", Int::class.javaPrimitiveType)
+                    .invoke(null, userId) as? Boolean
+            }.getOrNull()
+        } else {
+            false
+        }
+        return shouldExcludeSamsungProfile(userId, kind, isSamsung, reflected)
+    }
+
+    internal fun parseOwnedSecondaryProfiles(dumpsysUserOutput: String, ownerUserId: Int = 0): List<OwnedProfile> {
+        val header = Regex("""UserInfo\{(\d+):([^:]*):([0-9a-fA-F]+)\}""")
+        val parentRegex = Regex("""\bparentId=(-?\d+)\b""")
+        val typeRegex = Regex("""(?:^|\s)Type:\s*([^\s,]+)""")
+        val flagsLineRegex = Regex("""(?:^|\s)Flags:\s*-?\d+\s*\(([^)]*)\)""")
+        val stateRegex = Regex("""(?:^|\s)State:\s*([A-Z0-9_]+)""")
+        val lines = dumpsysUserOutput.lines()
+        val profiles = ArrayList<OwnedProfile>()
+        val seen = HashSet<Int>()
+
+        var i = 0
+        while (i < lines.size) {
+            val line = lines[i]
+            val match = header.find(line)
+            if (match == null) {
+                i++
+                continue
+            }
+            val userId = match.groupValues[1].toIntOrNull()
+            val profileName = match.groupValues[2]
+            val headerFlags = match.groupValues[3].toIntOrNull(16) ?: 0
+            val parentId = parentRegex.find(line)?.groupValues?.get(1)?.toIntOrNull()
+            val headerUnusable = line.contains("<removing>") ||
+                line.contains("<partial>") ||
+                line.contains("<pre-created>")
+            val block = ArrayList<String>()
+            i++
+            while (i < lines.size && header.find(lines[i]) == null) {
+                val sub = lines[i]
+                if (sub.isNotBlank() && !sub.startsWith("    ")) break
+                block += sub
+                i++
+            }
+            if (userId == null || userId == ownerUserId || userId !in 1..MAX_APP_USER || userId in seen) continue
+            if (isExcludedProfileId(userId) || isExcludedProfileName(profileName)) continue
+            if (headerUnusable || parentId != ownerUserId) continue
+            if ((headerFlags and FLAG_PROFILE) == 0) continue
+            if ((headerFlags and (FLAG_GUEST or FLAG_DISABLED or FLAG_QUIET_MODE)) != 0) continue
+
+            val text = block.joinToString("\n")
+            val userType = typeRegex.find(text)?.groupValues?.get(1).orEmpty()
+            if (isExcludedProfileType(userType)) continue
+
+            val flagsNames = flagsLineRegex.find(text)?.groupValues?.get(1).orEmpty()
+            if (Regex("""\b(GUEST|DISABLED|QUIET_MODE|PRIVATE_PROFILE|SECURE_FOLDER|KNOX|KNOX_WORKSPACE)\b""").containsMatchIn(flagsNames)) continue
+
+            val state = stateRegex.find(text)?.groupValues?.get(1)
+            if (state != "RUNNING_UNLOCKED") continue
+
+            val kind = if (userType == "android.os.usertype.profile.MANAGED" ||
+                (headerFlags and FLAG_MANAGED_PROFILE) != 0 ||
+                Regex("""\bMANAGED_PROFILE\b""").containsMatchIn(flagsNames)
+            ) {
+                "work"
+            } else {
+                "clone"
+            }
+            seen += userId
+            profiles += OwnedProfile(userId, kind)
+        }
+        return profiles
+    }
+
+    internal fun parseQueryActivitiesPackages(output: String): List<String> =
+        Regex("""([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+)/[^\s}]+""")
+            .findAll(output)
+            .map { it.groupValues[1] }
+            .distinct()
+            .toList()
+
+    /** Lists `<userId>\t<kind>\t<pkg>\t<label>` lines for launchable apps in owned unlocked secondary profiles. */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun listSecondaryApps(out: java.io.OutputStream, ownerUserId: Int) {
+        val usersText = runCatching {
+            val proc = Runtime.getRuntime().exec(arrayOf("dumpsys", "user"))
+            val text = proc.inputStream.bufferedReader().readText()
+            proc.waitFor()
+            text
+        }.getOrDefault("")
+        val allow = HashSet<Pair<Int, String>>()
+        val writer = java.io.OutputStreamWriter(out, Charsets.UTF_8)
+        for (profile in parseOwnedSecondaryProfiles(usersText, ownerUserId)) {
+            if (isSamsungSecureFolder(profile.userId, profile.kind)) continue
+            val apps = querySecondaryUserAppsViaBinder(profile.userId) ?: querySecondaryUserAppsViaCmd(profile.userId)
+            val seen = HashSet<String>()
+            for ((pkg, label) in apps) {
+                if (pkg == PKG || !PACKAGE.matches(pkg) || !seen.add(pkg)) continue
+                allow += profile.userId to pkg
+                writer.write("${profile.userId}\t${profile.kind}\t$pkg\t$label\n")
+            }
+        }
+        allowedSecondaryApps = allow
+        writer.flush()
+    }
+
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun querySecondaryUserAppsViaBinder(userId: Int): List<Pair<String, String>>? = runCatching {
+        val binder = Class.forName("android.os.ServiceManager")
+            .getMethod("getService", String::class.java)
+            .invoke(null, "package") as? android.os.IBinder ?: return@runCatching null
+        val ipm = Class.forName("android.content.pm.IPackageManager\$Stub")
+            .getMethod("asInterface", android.os.IBinder::class.java)
+            .invoke(null, binder) ?: return@runCatching null
+        val method = ipm.javaClass.methods.firstOrNull {
+            it.name == "queryIntentActivities" && it.parameterTypes.size == 4
+        } ?: return@runCatching null
+        val flags: Any = if (method.parameterTypes[2] == Long::class.javaPrimitiveType) 0L else 0
+        val launcher = android.content.Intent(android.content.Intent.ACTION_MAIN)
+            .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+        val slice = method.invoke(ipm, launcher, null, flags, userId) ?: return@runCatching null
+        val items = slice.javaClass.getMethod("getList").invoke(slice) as? List<*> ?: return@runCatching null
+        val pm = runCatching { ShellContext.get().packageManager }.getOrNull()
+        items.mapNotNull { item ->
+            val info = item as? android.content.pm.ResolveInfo ?: return@mapNotNull null
+            val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+            val label = if (pm != null) {
+                runCatching { info.loadLabel(pm).toString() }.getOrDefault("")
+            } else {
+                ""
+            }
+            val cleanLabel = label.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ').trim().take(100)
+            pkg to cleanLabel
+        }
+    }.getOrNull()?.takeIf { it.isNotEmpty() }
+
+    private fun querySecondaryUserAppsViaCmd(userId: Int): List<Pair<String, String>> = runCatching {
+        val proc = Runtime.getRuntime().exec(
+            arrayOf(
+                "cmd", "package", "query-activities", "--brief",
+                "-a", android.content.Intent.ACTION_MAIN,
+                "-c", android.content.Intent.CATEGORY_LAUNCHER,
+                "--user", userId.toString(),
+            ),
+        )
+        val text = proc.inputStream.bufferedReader().readText()
+        proc.waitFor()
+        parseQueryActivitiesPackages(text).map { it to "" }
+    }.getOrDefault(emptyList())
+
     /** An app window (or full-screen mirror when `pkg == "-"`) on this connection, until it closes. */
     private fun appWindow(client: Socket, request: String, reader: java.io.BufferedReader) {
         val parts = request.split(' ')
@@ -921,8 +1280,23 @@ object InputServer {
         val (width, height, dpi, bitrate, fps) = numbers
         val pkg = parts.getOrNull(6)?.takeIf { it == "-" || PACKAGE.matches(it) } ?: return
         val codec = parts.getOrNull(7)?.takeIf { it in setOf("h264", "h265", "av1") } ?: "h264"
+        val userArg = parts.getOrNull(8)?.takeIf { it.isNotEmpty() }
+        val userId = if (userArg != null) parseAppWindowUser(userArg) ?: return else 0
+        if (pkg == "-" && userId != 0) return
+        if (userId > 0 && (userId to pkg) !in allowedSecondaryApps) return
         if (width !in 16..4096 || height !in 16..4096 || dpi !in 72..1000) return
-        val window = AppDisplay(width, height, dpi, bitrate.coerceIn(500_000, 40_000_000), fps.coerceIn(1, 120), codec, ::wakeForWindow)
+        val window = AppDisplay(
+            width,
+            height,
+            dpi,
+            bitrate.coerceIn(500_000, 40_000_000),
+            fps.coerceIn(1, 120),
+            codec,
+            wakePhone = ::wakeForWindow,
+            sleepsWithPhone = WindowWake.sleepsWithPhone,
+            wokenForWindows = { wokenForWindows },
+            keepPhoneActive = ::keepPhoneActiveForWindows,
+        )
         windows.add(window)
         // Further lines: keyframe or resize requests; the end of them closes the window.
         Thread {
@@ -949,7 +1323,7 @@ object InputServer {
             window.stop()
         }.start()
         try {
-            runCatching { window.run(pkg, client.getOutputStream()) }.onFailure { e ->
+            runCatching { window.run(pkg, client.getOutputStream(), userId) }.onFailure { e ->
                 // Reflection wraps the real failure; report the innermost one, with where it happened.
                 var cause: Throwable = e
                 while (cause.cause != null && cause.cause !== cause) cause = cause.cause!!
@@ -990,6 +1364,41 @@ object InputServer {
                 wokenForWindows = true
                 runCatching { setDisplayPower(false) }
             }
+        }
+    }
+
+    /**
+     * A phone woken, dark, for windows counts its own screen as used, so it
+     * doesn't time out and sleep between taps: its windows would drop the next
+     * touch, and waking it again would take that for its power button.
+     */
+    private fun keepPhoneActiveForWindows() {
+        if (WindowWake.keepPhoneActive(wokenForWindows, displayTurnedOff)) phoneScreenActivity?.invoke()
+    }
+
+    /**
+     * Input for the window on [display], while that window's display is
+     * asleep, wakes the phone first and waits (briefly) for it, so the touch
+     * isn't dropped. This is how a phone whose windows sleep with it is woken
+     * at all ([WindowWake]).
+     */
+    private fun wakeBeforeInput(display: Int) {
+        val window = synchronized(windows) { windows.firstOrNull { it.displayId == display } } ?: return
+        if (!window.asleepForInput()) return
+        wakeForWindow()
+        // A wake that didn't take a moment ago won't now: the input goes on
+        // as it is rather than a wheel's every step waiting in turn.
+        val now = SystemClock.uptimeMillis()
+        if (now - lastInputWakeMissed < WAKE_SETTLE_MS) return
+        System.err.println("input for display $display while it's asleep: woke the phone")
+        val until = now + INPUT_WAKE_WAIT_MS
+        while (window.asleepForInput()) {
+            if (SystemClock.uptimeMillis() >= until) {
+                lastInputWakeMissed = SystemClock.uptimeMillis()
+                System.err.println("display $display still asleep after waking the phone")
+                return
+            }
+            Thread.sleep(INPUT_WAKE_POLL_MS)
         }
     }
 
@@ -1076,7 +1485,12 @@ object InputServer {
                 // `SD <seq> <thread> [<sms:1,mms:2...>]`: delete a conversation, or some of its messages.
                 "SD" -> if (display < 0) parseSmsDeleteRequest(rest)?.let { deleteSms(it.seq, it.thread, it.ids) }
                 "P" -> if (display < 0) setDisplayPower(rest.trim() != "0")
-                "B" -> if (display < 0) setClipboard(rest)
+                "B" -> if (display < 0) {
+                    setClipboard(rest)
+                } else {
+                    // For an app window's paste: the clipboard of the device its display is on.
+                    VirtualDevice.deviceIdOf(display)?.let { setClipboard(rest, it) } ?: setClipboard(rest)
+                }
                 "X" -> if (display < 0) clearClipboard(rest)
                 "W" -> if (display < 0) watchClipboard(rest.trim() != "0")
             }
@@ -1092,6 +1506,11 @@ object InputServer {
         }
 
         private fun send(event: InputEvent) {
+            if (display > 0 && event is MotionEvent &&
+                WindowWake.startsInput(event.actionMasked, event.isFromSource(InputDevice.SOURCE_JOYSTICK))
+            ) {
+                wakeBeforeInput(display)
+            }
             if (display >= 0) setDisplayId?.invoke(event, display)
             // 0: asynchronous; the app doesn't wait for the target app.
             try {

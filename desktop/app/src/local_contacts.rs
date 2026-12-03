@@ -11,12 +11,15 @@
 
 use std::{
     collections::{HashMap, HashSet},
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::Mutex,
     time::{Duration, Instant},
 };
 
-use nectarlink_core::{Contact, ContactNumber};
+use nectarlink_core::Contact;
+// Only the Mac reader and the tests build one.
+#[cfg(any(test, target_os = "macos"))]
+use nectarlink_core::ContactNumber;
 
 use crate::{messages::digits, state::Changes};
 
@@ -92,6 +95,14 @@ pub fn reload() {
         (s.system, s.generation)
     });
     if !system {
+        // Off: the pictures saved from the Mac's contacts go too.
+        if let Some(dir) = crate::notifications::try_images_dir() {
+            let spawned =
+                std::thread::Builder::new().name("local-contacts".into()).spawn(move || forget_photos(&dir));
+            if let Err(e) = spawned {
+                tracing::warn!(error = %e, "can't remove the pictures of this computer's contacts");
+            }
+        }
         apply(generation, Vec::new());
         return;
     }
@@ -218,6 +229,19 @@ fn save_photos(read: Vec<(Contact, Option<Vec<u8>>)>) -> Vec<Entry> {
         .collect()
 }
 
+/// Removes the pictures [`save_photos`] left in `dir`, and the reader's scratch folder.
+fn forget_photos(dir: &Path) {
+    let _ = std::fs::remove_dir_all(dir.join("pccontact-tmp"));
+    let Ok(read) = std::fs::read_dir(dir) else { return };
+    for entry in read.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with("pccontact-") && name.ends_with(".jpg") {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
 // ---- The system address book ----
 
 #[cfg(target_os = "macos")]
@@ -318,6 +342,26 @@ mod tests {
             starred: false,
             photo: None,
         }
+    }
+
+    #[test]
+    fn turning_off_removes_only_the_computers_contact_pictures() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["pccontact-00000000000000ab.jpg", "contact-1.jpg", "notif-2.png", "pccontact-notes.txt"]
+        {
+            std::fs::write(dir.path().join(name), b"x").unwrap();
+        }
+        std::fs::create_dir_all(dir.path().join("pccontact-tmp")).unwrap();
+        std::fs::write(dir.path().join("pccontact-tmp").join("a.jpg"), b"x").unwrap();
+
+        forget_photos(dir.path());
+
+        let mut left: Vec<String> = std::fs::read_dir(dir.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        left.sort();
+        assert_eq!(left, ["contact-1.jpg", "notif-2.png", "pccontact-notes.txt"]);
     }
 
     fn entry(id: &str, name: &str, numbers: &[&str], photo: Option<&str>) -> Entry {

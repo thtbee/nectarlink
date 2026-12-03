@@ -55,24 +55,27 @@ mod imp {
                     CF_CALLBACK_TYPE_NOTIFY_DELETE, CF_CALLBACK_TYPE_NOTIFY_DELETE_COMPLETION,
                     CF_CALLBACK_TYPE_NOTIFY_RENAME, CF_CONNECT_FLAG_REQUIRE_FULL_FILE_PATH,
                     CF_CONNECT_FLAG_REQUIRE_PROCESS_INFO, CF_CONNECTION_KEY, CF_CONVERT_FLAG_MARK_IN_SYNC,
-                    CF_FS_METADATA, CF_IN_SYNC_STATE_IN_SYNC, CF_OPERATION_INFO, CF_OPERATION_PARAMETERS,
-                    CF_OPERATION_PARAMETERS_0,
+                    CF_FS_METADATA, CF_IN_SYNC_STATE_IN_SYNC, CF_IN_SYNC_STATE_NOT_IN_SYNC,
+                    CF_OPERATION_INFO, CF_OPERATION_PARAMETERS, CF_OPERATION_PARAMETERS_0,
                     CF_OPERATION_TRANSFER_PLACEHOLDERS_FLAG_DISABLE_ON_DEMAND_POPULATION, CF_OPERATION_TYPE,
                     CF_OPERATION_TYPE_ACK_DELETE, CF_OPERATION_TYPE_ACK_RENAME,
                     CF_OPERATION_TYPE_TRANSFER_DATA, CF_OPERATION_TYPE_TRANSFER_PLACEHOLDERS,
                     CF_PLACEHOLDER_CREATE_FLAG_MARK_IN_SYNC, CF_PLACEHOLDER_CREATE_INFO,
-                    CF_PLACEHOLDER_STATE, CF_PLACEHOLDER_STATE_IN_SYNC, CF_PLACEHOLDER_STATE_PARTIAL,
-                    CF_PLACEHOLDER_STATE_PLACEHOLDER, CF_SET_IN_SYNC_FLAG_NONE, CfConnectSyncRoot,
-                    CfConvertToPlaceholder, CfCreatePlaceholders, CfDisconnectSyncRoot, CfExecute,
-                    CfGetPlaceholderStateFromAttributeTag, CfReportProviderProgress, CfSetInSyncState,
+                    CF_PLACEHOLDER_STATE, CF_PLACEHOLDER_STATE_IN_SYNC, CF_PLACEHOLDER_STATE_INVALID,
+                    CF_PLACEHOLDER_STATE_PARTIAL, CF_PLACEHOLDER_STATE_PARTIALLY_ON_DISK,
+                    CF_PLACEHOLDER_STATE_PLACEHOLDER, CF_REVERT_FLAG_NONE, CF_SET_IN_SYNC_FLAG_NONE,
+                    CfConnectSyncRoot, CfConvertToPlaceholder, CfCreatePlaceholders, CfDisconnectSyncRoot,
+                    CfExecute, CfGetPlaceholderStateFromAttributeTag, CfReportProviderProgress,
+                    CfRevertPlaceholder, CfSetInSyncState,
                 },
                 FileSystem::{
                     CreateFileW, FILE_ACTION_ADDED, FILE_ACTION_MODIFIED, FILE_ACTION_RENAMED_NEW_NAME,
                     FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL, FILE_BASIC_INFO,
-                    FILE_FLAG_BACKUP_SEMANTICS, FILE_LIST_DIRECTORY, FILE_NOTIFY_CHANGE_DIR_NAME,
-                    FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE, FILE_NOTIFY_CHANGE_SIZE,
-                    FILE_NOTIFY_INFORMATION, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FindClose,
-                    FindFirstFileW, OPEN_EXISTING, ReadDirectoryChangesW, WIN32_FIND_DATAW,
+                    FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAGS_AND_ATTRIBUTES, FILE_LIST_DIRECTORY,
+                    FILE_NOTIFY_CHANGE_DIR_NAME, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE,
+                    FILE_NOTIFY_CHANGE_SIZE, FILE_NOTIFY_INFORMATION, FILE_SHARE_DELETE, FILE_SHARE_READ,
+                    FILE_SHARE_WRITE, FILE_WRITE_ATTRIBUTES, FILE_WRITE_DATA, FindClose, FindFirstFileW,
+                    OPEN_EXISTING, ReadDirectoryChangesW, WIN32_FIND_DATAW,
                 },
             },
         },
@@ -143,9 +146,12 @@ mod imp {
         stop_watcher: Arc<AtomicBool>,
         populated_dirs: Mutex<HashSet<String>>,
         uploading: Mutex<HashSet<String>>,
-        /// Placeholders being removed because the phone no longer has them: the
-        /// delete Windows reports for them mustn't reach the phone.
-        removing: Mutex<HashSet<String>>,
+        /// What's being removed here, with whether the phone no longer has it:
+        /// placeholders the phone deleted, and items leaving the phone's
+        /// folder (the phone deletes them partway through). Nothing at or in
+        /// them reaches the phone or is changed for the phone's sake while
+        /// they're here ([`is_removing`]).
+        removing: Mutex<HashMap<String, bool>>,
         /// The phone was connected at the last sync: its folder is re-read
         /// only when it comes back, not on every sync.
         online: AtomicBool,
@@ -436,8 +442,8 @@ mod imp {
 
     /// Opens a paired phone's sync root folder in File Explorer.
     pub fn open_in_explorer(device: DeviceId) -> Result<(), String> {
-        let path =
-            sync_root_path_for(device).ok_or_else(|| "Phone storage folder is not available".to_owned())?;
+        let path = sync_root_path_for(device)
+            .ok_or_else(|| crate::i18n::tr!("Storage", "Phone storage folder is not available"))?;
         if !path.exists() {
             std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
         }
@@ -480,6 +486,14 @@ mod imp {
         } else {
             name
         }
+    }
+
+    /// Whether Windows can store a name from the phone as is. It can't show
+    /// one with `:`, `CON` or a trailing dot, and `C:x` would even join to a
+    /// path outside the folder.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    fn windows_can_store(name: &str) -> bool {
+        nectarlink_core::storable_name(name) == name
     }
 
     /// Converts a Unix timestamp in milliseconds to Windows FILETIME 100ns ticks
@@ -798,7 +812,7 @@ mod imp {
             stop_watcher: stop_watcher.clone(),
             populated_dirs: Mutex::new(HashSet::new()),
             uploading: Mutex::new(HashSet::new()),
-            removing: Mutex::new(HashSet::new()),
+            removing: Mutex::new(HashMap::new()),
             online: AtomicBool::new(online),
         });
 
@@ -886,6 +900,12 @@ mod imp {
         else {
             return;
         };
+        // Already gone from the phone (a folder on its way to the Recycle
+        // Bin): what's on the PC is all there is to list.
+        if is_gone(&root, &rel_path) {
+            transfer_placeholders(connection_key, transfer_key, request_key, &rel_path, &[]);
+            return;
+        }
 
         core_host::spawn(async move {
             let Some(node) = core_host::node() else {
@@ -923,9 +943,12 @@ mod imp {
         parent_rel: &str,
         entries: &[StorageEntry],
     ) {
+        // One name Windows can't store fails the whole listing, and the
+        // folder would stay empty.
+        let entries: Vec<&StorageEntry> = entries.iter().filter(|e| windows_can_store(&e.name)).collect();
         let mut wide_names: Vec<Vec<u16>> = Vec::with_capacity(entries.len());
         let mut identities: Vec<Vec<u8>> = Vec::with_capacity(entries.len());
-        for entry in entries {
+        for entry in &entries {
             wide_names.push(to_wide_null(&entry.name));
             let rel = if parent_rel.is_empty() {
                 entry.name.clone()
@@ -961,7 +984,12 @@ mod imp {
             },
         };
         // SAFETY: op_info and op_params point to valid stack structures and buffers.
-        let _ = unsafe { CfExecute(&op_info, &mut op_params) };
+        if let Err(error) = unsafe { CfExecute(&op_info, &mut op_params) } {
+            // The request stays open until it's answered, and Explorer waits
+            // on it for a minute: answer it as failed instead.
+            tracing::warn!(%error, count = entries.len(), "listing a phone folder failed");
+            ack_placeholders_failed(connection_key, transfer_key, request_key, STATUS_CLOUD_UNSUCCESSFUL);
+        }
     }
 
     /// What Explorer is told when the phone couldn't list or read something.
@@ -992,7 +1020,8 @@ mod imp {
             }
             shown.insert(device, std::time::Instant::now());
         }
-        let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| "your phone".into());
+        let name =
+            core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
         let body = if no_all_files_access {
             tr!("Storage", "On the phone, allow All files access for NectarLink.")
         } else {
@@ -1262,22 +1291,22 @@ mod imp {
         let target_full = PathBuf::from(format!("{vol}{target_norm}"));
         let new_rel = relative_path_under_root(&root.root_path, &target_full);
         let flags = rename.Flags;
-        // Out of the phone's folder, like into the Recycle Bin: the PC keeps the
-        // file, so it leaves the phone. Only a file that's all here, though: a
-        // folder, or a file still in the cloud, would arrive empty.
+        let is_dir = (flags.0 & CF_CALLBACK_RENAME_FLAG_IS_DIRECTORY.0) != 0;
+        // Out of the phone's folder, like into the Recycle Bin: the PC keeps
+        // it, so it leaves the phone.
         let moving_out = new_rel.is_none()
-            && (flags.0 & CF_CALLBACK_RENAME_FLAG_SOURCE_IN_SCOPE.0) != 0
-            && (flags.0 & CF_CALLBACK_RENAME_FLAG_IS_DIRECTORY.0) == 0
-            && fully_here(&root.root_path.join(old_rel.replace('/', "\\")));
+            && !old_rel.is_empty()
+            && (flags.0 & CF_CALLBACK_RENAME_FLAG_SOURCE_IN_SCOPE.0) != 0;
+        let to_recycle_bin = in_recycle_bin(&target_full);
 
         core_host::spawn(async move {
             let Some(node) = core_host::node() else {
                 ack_rename(connection_key, transfer_key, request_key, STATUS_CLOUD_NETWORK_UNAVAILABLE);
                 return;
             };
-            let status = match new_rel {
+            let (status, leaving) = match new_rel {
                 Some(new_rel) if !old_rel.is_empty() && !new_rel.is_empty() => {
-                    match node.storage_rename(root.device, &old_rel, &new_rel).await {
+                    let status = match node.storage_rename(root.device, &old_rel, &new_rel).await {
                         Ok(()) => STATUS_SUCCESS,
                         Err(nectarlink_core::Error::Offline) => STATUS_CLOUD_NETWORK_UNAVAILABLE,
                         Err(nectarlink_core::Error::Denied) => STATUS_ACCESS_DENIED,
@@ -1285,20 +1314,458 @@ mod imp {
                             tracing::warn!(error = %e, "the phone couldn't move or rename a file");
                             STATUS_CLOUD_UNSUCCESSFUL
                         }
-                    }
+                    };
+                    (status, None)
                 }
-                None if moving_out && !old_rel.is_empty() => {
-                    delete_status(node.storage_delete(root.device, &old_rel, true).await)
+                None if moving_out => {
+                    leave_phone_folder(&root, &node, &old_rel, is_dir, to_recycle_bin).await
                 }
-                _ => {
-                    tracing::warn!(
-                        "a folder, or a file not downloaded yet, can't be moved out of the phone's folder"
-                    );
-                    STATUS_ACCESS_DENIED
-                }
+                _ => (STATUS_ACCESS_DENIED, None),
             };
             ack_rename(connection_key, transfer_key, request_key, status);
+            if let Some(leaving) = leaving {
+                leaving.end_once_moved().await;
+            }
         });
+    }
+
+    /// Lets a file or folder move out of the phone's folder: it's deleted on
+    /// the phone, and what leaves is made of plain files, so it opens and can
+    /// be restored without NectarLink. On success the item stays marked as
+    /// being removed until Windows has moved it ([`Leaving::end_once_moved`]).
+    ///
+    /// Explorer deletes for good what's only on the phone and sends the rest
+    /// to the Recycle Bin, a folder after the files in it. Anything in a
+    /// folder that's still only on the phone is dropped before it goes, or it
+    /// would land in the Bin empty. Moved anywhere else, a file or folder
+    /// must be all here, or the rest would be lost.
+    ///
+    /// The order keeps everything that would be on the PC alone. The files
+    /// downloaded here become plain files first, while the phone still has
+    /// them: if one can't, the others are made placeholders again and the
+    /// move is refused with nothing changed. Only then does the phone delete
+    /// it, and after that what's only on the phone is dropped and the
+    /// folders become plain too. If that last part fails, the move is
+    /// refused, and every file here is one the app sends to the phone again.
+    #[cfg(windows)]
+    async fn leave_phone_folder(
+        root: &Arc<ActiveRoot>,
+        node: &nectarlink_core::Node,
+        rel: &str,
+        is_dir: bool,
+        to_recycle_bin: bool,
+    ) -> (NTSTATUS, Option<Leaving>) {
+        // Marked before the phone is asked: the change it reports for the
+        // parent folder then leaves this one be.
+        let Some(leaving) = Leaving::start(root, rel) else {
+            tracing::debug!("already being removed from the phone's folder");
+            return (STATUS_CLOUD_UNSUCCESSFUL, None);
+        };
+        let path = leaving.path();
+        let (walk, walk_rel) = (path.clone(), rel.to_owned());
+        let made_plain = tokio::task::spawn_blocking(move || {
+            if !may_leave(is_dir, to_recycle_bin, || all_here(&walk, is_dir)) {
+                tracing::warn!("only what's downloaded can be moved out of the phone's folder");
+                return Err(STATUS_ACCESS_DENIED);
+            }
+            make_files_plain(&walk, &walk_rel, is_dir).map_err(|e| {
+                tracing::warn!(error = %e, "couldn't turn files leaving the phone's folder into plain files");
+                STATUS_CLOUD_UNSUCCESSFUL
+            })
+        })
+        .await
+        .unwrap_or(Err(STATUS_CLOUD_UNSUCCESSFUL));
+        let made_plain = match made_plain {
+            Ok(made_plain) => made_plain,
+            Err(status) => return (status, None),
+        };
+
+        let deleted = delete_status(node.storage_delete(root.device, rel, true).await);
+        if deleted != STATUS_SUCCESS {
+            // A refusal comes before the phone deletes anything, so the files
+            // are copies of the phone's again. After any other failure part
+            // of it may be gone from the phone: they stay plain files, which
+            // the app never takes for the phone's.
+            if deleted == STATUS_ACCESS_DENIED {
+                let _ = tokio::task::spawn_blocking(move || restore_placeholders(&made_plain)).await;
+            }
+            return (deleted, None);
+        }
+        leaving.gone_from_phone();
+
+        let finished = tokio::task::spawn_blocking(move || {
+            if is_dir {
+                drop_cloud_only(&path)?;
+            }
+            revert_tree(&path, is_dir)
+        })
+        .await;
+        match finished {
+            Ok(Ok(())) => {
+                lock(&root.populated_dirs).retain(|dir| !is_within(dir, rel));
+                (STATUS_SUCCESS, Some(leaving))
+            }
+            // Gone from the phone but still here: trying again finishes it.
+            Ok(Err(e)) => {
+                tracing::warn!(error = %e, "couldn't ready an item to leave the phone's folder");
+                (STATUS_CLOUD_UNSUCCESSFUL, None)
+            }
+            Err(_) => (STATUS_CLOUD_UNSUCCESSFUL, None),
+        }
+    }
+
+    /// An item marked as leaving the phone's folder for as long as this
+    /// lives, so the mark is cleared on every way out.
+    #[cfg(windows)]
+    struct Leaving {
+        root: Arc<ActiveRoot>,
+        rel: String,
+    }
+
+    #[cfg(windows)]
+    impl Leaving {
+        /// Marks `rel`, unless it, a folder it's in, or something in it is
+        /// already being removed.
+        fn start(root: &Arc<ActiveRoot>, rel: &str) -> Option<Self> {
+            start_removing(root, rel, false).then(|| Leaving { root: root.clone(), rel: rel.to_owned() })
+        }
+
+        fn path(&self) -> PathBuf {
+            self.root.root_path.join(self.rel.replace('/', "\\"))
+        }
+
+        /// The phone deleted it: what's on the PC is all there is to list.
+        fn gone_from_phone(&self) {
+            if let Some(gone) = lock(&self.root.removing).get_mut(&self.rel) {
+                *gone = true;
+            }
+        }
+
+        /// Keeps the mark until Windows has made the move it was told it may
+        /// make, for ten seconds at most, then clears it.
+        async fn end_once_moved(self) {
+            let path = self.path();
+            for _ in 0..50 {
+                if std::fs::symlink_metadata(&path).is_err() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+        }
+    }
+
+    #[cfg(windows)]
+    impl Drop for Leaving {
+        fn drop(&mut self) {
+            stop_removing(&self.root, &self.rel);
+        }
+    }
+
+    /// Whether an item may move out of the phone's folder. A folder going to
+    /// the Recycle Bin always may (what's only on the phone is dropped from
+    /// it first); anything else only when `all_here`.
+    #[cfg(windows)]
+    fn may_leave(is_dir: bool, to_recycle_bin: bool, all_here: impl FnOnce() -> bool) -> bool {
+        (is_dir && to_recycle_bin) || all_here()
+    }
+
+    /// Whether `path` is inside a drive's Recycle Bin (`C:\$Recycle.Bin\<SID>\...`),
+    /// where Explorer moves what it deletes.
+    #[cfg(windows)]
+    fn in_recycle_bin(path: &Path) -> bool {
+        let norm = normalize_win_path(path);
+        let mut parts = norm.split('\\').filter(|part| !part.is_empty());
+        let _volume = parts.next();
+        parts.next().is_some_and(|part| part.eq_ignore_ascii_case("$Recycle.Bin")) && parts.next().is_some()
+    }
+
+    /// Whether `rel` is `dir` or inside it (slash-separated paths in the phone's folder).
+    #[cfg(windows)]
+    fn is_within(rel: &str, dir: &str) -> bool {
+        rel.strip_prefix(dir).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    }
+
+    /// Whether `rel` is covered by something being removed, by itself or
+    /// with a folder it's in. With `only_gone`, only what the phone no
+    /// longer has counts.
+    #[cfg(windows)]
+    fn covered(removing: &HashMap<String, bool>, rel: &str, only_gone: bool) -> bool {
+        removing.iter().any(|(dir, gone)| (*gone || !only_gone) && is_within(rel, dir))
+    }
+
+    /// Whether removing `rel` may start: nothing at it, in a folder it's in,
+    /// or inside it is being removed already.
+    #[cfg(windows)]
+    fn may_start_removing(removing: &HashMap<String, bool>, rel: &str) -> bool {
+        !removing.keys().any(|dir| is_within(rel, dir) || is_within(dir, rel))
+    }
+
+    /// Marks `rel` as being removed, if [`may_start_removing`] says so;
+    /// `gone` when the phone no longer has it.
+    #[cfg(windows)]
+    fn start_removing(root: &ActiveRoot, rel: &str, gone: bool) -> bool {
+        let mut removing = lock(&root.removing);
+        if !may_start_removing(&removing, rel) {
+            return false;
+        }
+        removing.insert(rel.to_owned(), gone);
+        true
+    }
+
+    #[cfg(windows)]
+    fn stop_removing(root: &ActiveRoot, rel: &str) {
+        lock(&root.removing).remove(rel);
+    }
+
+    /// Whether `rel` is being removed here, by itself or with a folder it's in.
+    #[cfg(windows)]
+    fn is_removing(root: &ActiveRoot, rel: &str) -> bool {
+        covered(&lock(&root.removing), rel, false)
+    }
+
+    /// Whether `rel` is being removed here and the phone no longer has it.
+    #[cfg(windows)]
+    fn is_gone(root: &ActiveRoot, rel: &str) -> bool {
+        covered(&lock(&root.removing), rel, true)
+    }
+
+    /// Where a file's data is.
+    #[cfg(windows)]
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum FileData {
+        /// All on the PC: a plain file, whatever its attributes (sparse, or
+        /// not sent to the phone yet), or a placeholder that was downloaded.
+        Here,
+        /// A placeholder with data still only on the phone, all or in part.
+        OnPhone,
+        /// Windows can't say.
+        Unknown,
+    }
+
+    /// Where a file's data is, from its placeholder state and attributes.
+    /// Only a placeholder can have its data elsewhere. Anything else is
+    /// here, even when sparse, offline or recall on access, which other
+    /// software sets on its own files.
+    #[cfg(windows)]
+    fn file_data(state: CF_PLACEHOLDER_STATE, attributes: u32) -> FileData {
+        const NOT_HERE: u32 = 0x0040_0000 | 0x0004_0000 | 0x0000_1000; // recall on data access, on open, offline
+        if state == CF_PLACEHOLDER_STATE_INVALID {
+            return FileData::Unknown;
+        }
+        if (state.0 & CF_PLACEHOLDER_STATE_PLACEHOLDER.0) == 0 {
+            return FileData::Here;
+        }
+        let partial =
+            (state.0 & (CF_PLACEHOLDER_STATE_PARTIAL.0 | CF_PLACEHOLDER_STATE_PARTIALLY_ON_DISK.0)) != 0;
+        if partial || (attributes & NOT_HERE) != 0 { FileData::OnPhone } else { FileData::Here }
+    }
+
+    /// Where the data of the file at `path` is.
+    #[cfg(windows)]
+    fn file_data_at(path: &Path) -> FileData {
+        find_attributes(path).map_or(FileData::Unknown, |(attributes, tag)| {
+            // SAFETY: plain values read by FindFirstFileW.
+            file_data(unsafe { CfGetPlaceholderStateFromAttributeTag(attributes, tag) }, attributes)
+        })
+    }
+
+    /// Whether `state` is a placeholder's that Windows could read.
+    #[cfg(windows)]
+    fn is_placeholder(state: CF_PLACEHOLDER_STATE) -> bool {
+        state != CF_PLACEHOLDER_STATE_INVALID && (state.0 & CF_PLACEHOLDER_STATE_PLACEHOLDER.0) != 0
+    }
+
+    /// Whether a file's data, or everything in a folder, is on the PC. A
+    /// folder never opened isn't listed: its files are only on the phone.
+    #[cfg(windows)]
+    fn all_here(path: &Path, is_dir: bool) -> bool {
+        if !is_dir {
+            return file_data_at(path) == FileData::Here;
+        }
+        listed_here(path)
+            && std::fs::read_dir(path).is_ok_and(|children| {
+                children.flatten().all(|child| {
+                    let child_is_dir = child.file_type().is_ok_and(|kind| kind.is_dir());
+                    all_here(&child.path(), child_is_dir)
+                })
+            })
+    }
+
+    /// Whether a folder's contents are on the PC: it was listed from the
+    /// phone, or isn't a placeholder at all.
+    #[cfg(windows)]
+    fn listed_here(path: &Path) -> bool {
+        placeholder_state(path).is_some_and(|state| {
+            state != CF_PLACEHOLDER_STATE_INVALID && (state.0 & CF_PLACEHOLDER_STATE_PARTIAL.0) == 0
+        })
+    }
+
+    /// Turns the downloaded placeholders at or in `path` (`rel` on the phone)
+    /// into plain files, while the phone still has them. Returns each with
+    /// its place on the phone. If one can't be turned, or Windows can't say
+    /// where a file's data is, those already turned become placeholders
+    /// again and this fails. A folder never opened holds only what's on the
+    /// phone and isn't looked into: listing it would fetch it from the phone.
+    #[cfg(windows)]
+    fn make_files_plain(path: &Path, rel: &str, is_dir: bool) -> std::io::Result<Vec<(PathBuf, String)>> {
+        fn walk(
+            path: &Path,
+            rel: &str,
+            is_dir: bool,
+            made_plain: &mut Vec<(PathBuf, String)>,
+        ) -> std::io::Result<()> {
+            let state = placeholder_state(path).unwrap_or(CF_PLACEHOLDER_STATE_INVALID);
+            if state == CF_PLACEHOLDER_STATE_INVALID {
+                return Err(std::io::Error::other("Windows can't say what's in a file or folder"));
+            }
+            if is_dir {
+                if (state.0 & CF_PLACEHOLDER_STATE_PARTIAL.0) != 0 {
+                    return Ok(());
+                }
+                for child in std::fs::read_dir(path)? {
+                    let child = child?;
+                    let name = child.file_name().to_string_lossy().into_owned();
+                    walk(&child.path(), &format!("{rel}/{name}"), child.file_type()?.is_dir(), made_plain)?;
+                }
+                return Ok(());
+            }
+            match file_data_at(path) {
+                FileData::Here if is_placeholder(state) => {
+                    revert_placeholder(path, false)?;
+                    made_plain.push((path.to_owned(), rel.to_owned()));
+                    Ok(())
+                }
+                FileData::Here | FileData::OnPhone => Ok(()),
+                FileData::Unknown => Err(std::io::Error::other("Windows can't say where a file's data is")),
+            }
+        }
+        let mut made_plain = Vec::new();
+        match walk(path, rel, is_dir, &mut made_plain) {
+            Ok(()) => Ok(made_plain),
+            Err(e) => {
+                restore_placeholders(&made_plain);
+                Err(e)
+            }
+        }
+    }
+
+    /// Makes files turned plain by [`make_files_plain`] placeholders in sync
+    /// with the phone again, as they were. One that can't be stays a plain
+    /// file, which the app sends to the phone on its next change.
+    #[cfg(windows)]
+    fn restore_placeholders(made_plain: &[(PathBuf, String)]) {
+        for (path, rel) in made_plain {
+            mark_path_in_sync(path, rel, false);
+        }
+    }
+
+    /// Removes from a folder what's only on the phone, which would land in
+    /// the Recycle Bin empty. Only placeholders without their data go:
+    /// anything else, like a file not sent to the phone yet, stays. Returns
+    /// whether `dir` still holds anything: a folder this leaves empty goes
+    /// too, one that was empty on the phone stays.
+    #[cfg(windows)]
+    fn drop_cloud_only(dir: &Path) -> std::io::Result<bool> {
+        let listed = listed_here(dir);
+        let (mut kept, mut dropped) = (false, false);
+        for child in std::fs::read_dir(dir)? {
+            let child = child?;
+            let path = child.path();
+            if child.file_type()?.is_dir() {
+                if drop_cloud_only(&path)? {
+                    kept = true;
+                } else {
+                    std::fs::remove_dir(&path)?;
+                    dropped = true;
+                }
+            } else if file_data_at(&path) == FileData::OnPhone {
+                std::fs::remove_file(&path)?;
+                dropped = true;
+            } else {
+                kept = true;
+            }
+        }
+        Ok(kept || (listed && !dropped))
+    }
+
+    /// Turns placeholders back into plain files and folders, contents first.
+    /// Out of the phone's folder a placeholder still needs NectarLink, and
+    /// one put back would pass for a copy of the phone's and never be sent.
+    /// Fails if any can't be turned. A file among those is marked as changed
+    /// here, so the app sends it to the phone again rather than taking it
+    /// for the phone's copy.
+    #[cfg(windows)]
+    fn revert_tree(path: &Path, is_dir: bool) -> std::io::Result<()> {
+        let mut result = Ok(());
+        if is_dir {
+            for child in std::fs::read_dir(path)? {
+                let child = child?;
+                let reverted = child.file_type().and_then(|kind| revert_tree(&child.path(), kind.is_dir()));
+                if result.is_ok() {
+                    result = reverted;
+                }
+            }
+        }
+        if placeholder_state(path).is_some_and(is_placeholder)
+            && let Err(e) = revert_placeholder(path, is_dir)
+        {
+            if !is_dir {
+                mark_changed(path);
+            }
+            if result.is_ok() {
+                result = Err(e.into());
+            }
+        }
+        result
+    }
+
+    /// Opens a file or folder for the Cloud Files calls that change a
+    /// placeholder: with write data (add file, for a folder) and write
+    /// attributes, the access they ask for. A read-only file can't be opened
+    /// for writing data, and write attributes alone does for those calls.
+    #[cfg(windows)]
+    fn open_placeholder(path: &Path, is_dir: bool) -> windows::core::Result<HANDLE> {
+        let wide = to_wide_null(path);
+        let flags = if is_dir { FILE_FLAG_BACKUP_SEMANTICS } else { FILE_FLAGS_AND_ATTRIBUTES(0) };
+        let open = |access: u32| {
+            // SAFETY: wide is null-terminated; the caller closes the handle.
+            unsafe {
+                CreateFileW(
+                    PCWSTR(wide.as_ptr()),
+                    access,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                    None,
+                    OPEN_EXISTING,
+                    flags,
+                    None,
+                )
+            }
+        };
+        open(FILE_WRITE_DATA.0 | FILE_WRITE_ATTRIBUTES.0).or_else(|_| open(FILE_WRITE_ATTRIBUTES.0))
+    }
+
+    #[cfg(windows)]
+    fn revert_placeholder(path: &Path, is_dir: bool) -> windows::core::Result<()> {
+        let handle = open_placeholder(path, is_dir)?;
+        // SAFETY: handle is an open file or folder handle with write access.
+        let result = unsafe { CfRevertPlaceholder(handle, CF_REVERT_FLAG_NONE, None) };
+        // SAFETY: handle came from CreateFileW.
+        let _ = unsafe { CloseHandle(handle) };
+        result
+    }
+
+    /// Marks a placeholder file as changed here, not in sync with the phone.
+    #[cfg(windows)]
+    fn mark_changed(path: &Path) {
+        let Ok(handle) = open_placeholder(path, false) else {
+            tracing::warn!("a file that left the phone is still marked as the phone's copy");
+            return;
+        };
+        // SAFETY: handle is an open file handle with write access.
+        let _ =
+            unsafe { CfSetInSyncState(handle, CF_IN_SYNC_STATE_NOT_IN_SYNC, CF_SET_IN_SYNC_FLAG_NONE, None) };
+        // SAFETY: handle came from CreateFileW.
+        let _ = unsafe { CloseHandle(handle) };
     }
 
     #[cfg(windows)]
@@ -1337,7 +1804,7 @@ mod imp {
         let undelete = unsafe { callback_parameters.as_ref() }.is_some_and(|p| {
             (unsafe { p.Anonymous.Delete }.Flags.0 & CF_CALLBACK_DELETE_FLAG_IS_UNDELETE.0) != 0
         });
-        let status = if undelete || lock(&root.removing).contains(&rel_path) {
+        let status = if undelete || is_removing(&root, &rel_path) {
             STATUS_SUCCESS
         } else if rel_path.is_empty() {
             STATUS_ACCESS_DENIED
@@ -1351,6 +1818,11 @@ mod imp {
 
     /// A placeholder was deleted on the PC: delete it on the phone. If the
     /// phone can't, the folder is read again so the file comes back.
+    ///
+    /// Before Explorer moves something to the Recycle Bin it deletes each
+    /// file and takes the delete back, and Windows reports those deletes done
+    /// too, while the file is still there: those are skipped. The move itself
+    /// is handled in [`on_notify_rename`].
     #[cfg(windows)]
     unsafe extern "system" fn on_notify_delete_completion(
         callback_info: *const CF_CALLBACK_INFO,
@@ -1360,7 +1832,10 @@ mod imp {
         let Some((root, rel_path, ..)) = (unsafe { callback_root_and_path(callback_info) }) else {
             return;
         };
-        if rel_path.is_empty() || lock(&root.removing).contains(&rel_path) {
+        if rel_path.is_empty() || is_removing(&root, &rel_path) {
+            return;
+        }
+        if std::fs::symlink_metadata(root.root_path.join(rel_path.replace('/', "\\"))).is_ok() {
             return;
         }
         core_host::spawn(async move {
@@ -1389,14 +1864,6 @@ mod imp {
                 STATUS_CLOUD_UNSUCCESSFUL
             }
         }
-    }
-
-    /// Whether a placeholder's data is all on the PC.
-    #[cfg(windows)]
-    fn fully_here(path: &Path) -> bool {
-        use std::os::windows::fs::MetadataExt;
-        const NOT_HERE: u32 = 0x0040_0000 | 0x0000_1000 | 0x0000_0200; // recall on access, offline, sparse
-        std::fs::symlink_metadata(path).is_ok_and(|m| m.file_attributes() & NOT_HERE == 0)
     }
 
     #[cfg(windows)]
@@ -1450,8 +1917,16 @@ mod imp {
     /// Refreshes a folder's placeholders from the phone (`storage.changed` or initial connect).
     #[cfg(windows)]
     async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
+        // Being removed here (on its way to the Recycle Bin, say): the phone
+        // has nothing more to say about it.
+        if is_removing(&root, rel_folder) {
+            return;
+        }
         let Some(node) = core_host::node() else { return };
         let Ok(entries) = node.storage_list(root.device, rel_folder).await else { return };
+        if is_removing(&root, rel_folder) {
+            return;
+        }
 
         let local_dir = if rel_folder.is_empty() {
             root.root_path.clone()
@@ -1472,13 +1947,17 @@ mod imp {
 
         let mut missing: Vec<StorageEntry> = Vec::new();
         for entry in entries {
-            // Windows can't show a name it can't store (`:`, `CON`, a trailing
-            // dot), and `C:x` would even join to a path outside the folder.
-            if nectarlink_core::storable_name(&entry.name) != entry.name {
+            if !windows_can_store(&entry.name) {
                 continue;
             }
             let child_path = local_dir.join(&entry.name);
-            if !child_path.exists() {
+            let rel = if rel_folder.is_empty() {
+                entry.name.clone()
+            } else {
+                format!("{rel_folder}/{}", entry.name)
+            };
+            // Listed just before the phone deleted it, and gone from here since.
+            if !child_path.exists() && !is_removing(&root, &rel) {
                 missing.push(entry);
             }
         }
@@ -1519,7 +1998,8 @@ mod imp {
     /// Removes the placeholders in `local_dir` (the phone's `rel_folder`) for
     /// what the phone no longer has. Only what's in sync goes: anything changed
     /// or added on the PC that hasn't reached the phone yet stays, and so does
-    /// a folder holding some.
+    /// a folder holding some. So does anything already being removed, like a
+    /// folder the phone just deleted on its way to the Recycle Bin.
     #[cfg(windows)]
     fn remove_gone(root: &ActiveRoot, rel_folder: &str, local_dir: &Path, on_phone: &HashSet<&str>) {
         let Ok(children) = std::fs::read_dir(local_dir) else { return };
@@ -1533,13 +2013,15 @@ mod imp {
                 continue;
             }
             let rel = if rel_folder.is_empty() { name } else { format!("{rel_folder}/{name}") };
-            lock(&root.removing).insert(rel.clone());
+            if !start_removing(root, &rel, true) {
+                continue;
+            }
             let removed =
                 if path.is_dir() { std::fs::remove_dir_all(&path) } else { std::fs::remove_file(&path) };
             if let Err(e) = removed {
                 tracing::debug!(error = %e, "can't remove a file the phone no longer has");
             }
-            lock(&root.removing).remove(&rel);
+            stop_removing(root, &rel);
             lock(&root.populated_dirs).remove(&rel);
         }
     }
@@ -1618,7 +2100,7 @@ mod imp {
                         continue;
                     }
                     let full_path = root.root_path.join(&rel_win);
-                    if !needs_upload(&full_path) {
+                    if !needs_upload(&full_path) || is_removing(&root, &rel_slash) {
                         continue;
                     }
                     {
@@ -1686,8 +2168,10 @@ mod imp {
         })
     }
 
+    /// A file or folder's attributes and reparse tag, as a directory listing
+    /// gives them, or `None` if it isn't there.
     #[cfg(windows)]
-    fn placeholder_state(full_path: &Path) -> Option<CF_PLACEHOLDER_STATE> {
+    fn find_attributes(full_path: &Path) -> Option<(u32, u32)> {
         let wide = to_wide_null(full_path);
         let mut find_data = WIN32_FIND_DATAW::default();
         // SAFETY: wide is null-terminated and find_data is a valid struct.
@@ -1697,28 +2181,20 @@ mod imp {
         }
         // SAFETY: handle came from FindFirstFileW.
         let _ = unsafe { FindClose(handle) };
-        // SAFETY: dwFileAttributes and dwReserved0 (reparse tag) were populated by FindFirstFileW.
-        Some(unsafe {
-            CfGetPlaceholderStateFromAttributeTag(find_data.dwFileAttributes, find_data.dwReserved0)
-        })
+        // dwReserved0 holds the reparse tag.
+        Some((find_data.dwFileAttributes, find_data.dwReserved0))
+    }
+
+    #[cfg(windows)]
+    fn placeholder_state(full_path: &Path) -> Option<CF_PLACEHOLDER_STATE> {
+        let (attributes, tag) = find_attributes(full_path)?;
+        // SAFETY: plain values read by FindFirstFileW.
+        Some(unsafe { CfGetPlaceholderStateFromAttributeTag(attributes, tag) })
     }
 
     #[cfg(windows)]
     fn needs_upload(full_path: &Path) -> bool {
-        let wide = to_wide_null(full_path);
-        let mut find_data = WIN32_FIND_DATAW::default();
-        // SAFETY: wide is null-terminated and find_data is a valid struct.
-        let handle = unsafe { FindFirstFileW(PCWSTR(wide.as_ptr()), &mut find_data) };
-        let Ok(handle) = handle else { return false };
-        if handle == INVALID_HANDLE_VALUE {
-            return false;
-        }
-        // SAFETY: handle came from FindFirstFileW.
-        let _ = unsafe { FindClose(handle) };
-        // SAFETY: dwFileAttributes and dwReserved0 (reparse tag) were populated by FindFirstFileW.
-        let state = unsafe {
-            CfGetPlaceholderStateFromAttributeTag(find_data.dwFileAttributes, find_data.dwReserved0)
-        };
+        let Some(state) = placeholder_state(full_path) else { return false };
         if (state.0 & CF_PLACEHOLDER_STATE_PLACEHOLDER.0) == 0 {
             return true;
         }
@@ -1727,17 +2203,48 @@ mod imp {
 
     #[cfg(windows)]
     async fn upload_local_item(root: &Arc<ActiveRoot>, rel_slash: &str, full_path: &Path) {
-        if !full_path.exists() || !needs_upload(full_path) {
+        // Leaving the phone's folder, or deleted on the phone: sending it
+        // would bring it back.
+        if is_removing(root, rel_slash) || !full_path.exists() || !needs_upload(full_path) {
             return;
         }
         let Some(node) = core_host::node() else { return };
         if full_path.is_dir() {
-            if node.storage_mkdir(root.device, rel_slash).await.is_ok() {
-                mark_path_in_sync(full_path, rel_slash, true);
+            if node.storage_mkdir(root.device, rel_slash).await.is_err() {
+                return;
             }
+            // A folder moved in, like one put back from the Recycle Bin,
+            // brings its files along, and Windows reports only the folder.
+            if let Ok(children) = std::fs::read_dir(full_path) {
+                for child in children.flatten() {
+                    let name = child.file_name().to_string_lossy().into_owned();
+                    if name.starts_with('.') || name.starts_with("~$") {
+                        continue;
+                    }
+                    let child_path = child.path();
+                    // Still being copied in: it's sent once Windows reports it.
+                    if child_path.is_file() && needs_upload(&child_path) && being_written(&child_path) {
+                        continue;
+                    }
+                    let child_rel = format!("{rel_slash}/{name}");
+                    if !lock(&root.uploading).insert(child_rel.clone()) {
+                        continue;
+                    }
+                    Box::pin(upload_local_item(root, &child_rel, &child_path)).await;
+                    lock(&root.uploading).remove(&child_rel);
+                }
+            }
+            mark_path_in_sync(full_path, rel_slash, true);
         } else if full_path.is_file() && node.storage_write(root.device, rel_slash, full_path).await.is_ok() {
             mark_path_in_sync(full_path, rel_slash, false);
         }
+    }
+
+    /// Whether something has `path` open for writing, like a copy that isn't done.
+    #[cfg(windows)]
+    fn being_written(path: &Path) -> bool {
+        use std::os::windows::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new().read(true).share_mode(FILE_SHARE_READ.0).open(path).is_err()
     }
 
     #[cfg(windows)]
@@ -1785,6 +2292,17 @@ mod imp {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        #[test]
+        fn names_windows_cant_store_are_left_out() {
+            for name in ["photo.jpg", "Notes", ".nomedia", "a b.txt", "café.png"] {
+                assert!(windows_can_store(name), "{name}");
+            }
+            // #463: Android allows these, and one of them failed the whole listing.
+            for name in ["aux.c", "AUX", "a:b.txt", "trailing.", "space ", "C:x", "what?", "com1.log"] {
+                assert!(!windows_can_store(name), "{name}");
+            }
+        }
 
         #[test]
         fn a_failed_folder_waits_longer_each_time_up_to_half_an_hour() {
@@ -1948,6 +2466,191 @@ mod imp {
                 assert_eq!(*(ptr_a1 as *const DeviceId), a);
                 assert_eq!(*(ptr_b as *const DeviceId), b);
             }
+        }
+
+        #[cfg(windows)]
+        #[test]
+        fn tells_the_recycle_bin_from_other_places() {
+            let sid = r"S-1-5-21-2865464217-720333437-3579293112-1001";
+            assert!(in_recycle_bin(&PathBuf::from(format!(r"C:\$Recycle.Bin\{sid}\$RLCDX5R"))));
+            assert!(in_recycle_bin(&PathBuf::from(format!(r"D:\$RECYCLE.BIN\{sid}\$R9SKX8B.txt"))));
+            assert!(in_recycle_bin(&PathBuf::from(format!(r"\\?\C:\$Recycle.Bin\{sid}\$R1"))));
+            assert!(in_recycle_bin(&PathBuf::from(format!(
+                r"\\?\Volume{{5b1a3a40-8c2f-4c3e-9e7e-2f0a6b4d9c11}}\$Recycle.Bin\{sid}\$R2"
+            ))));
+            assert!(!in_recycle_bin(Path::new(r"C:\$Recycle.Bin")));
+            assert!(!in_recycle_bin(Path::new(r"C:\Users\alice\$Recycle.Bin\x")));
+            assert!(!in_recycle_bin(Path::new(r"C:\Users\alice\Desktop\Camera")));
+            assert!(!in_recycle_bin(Path::new(r"C:\$Recycle.Binder\x")));
+        }
+
+        #[cfg(windows)]
+        #[test]
+        fn only_what_is_here_leaves_unless_a_folder_goes_to_the_recycle_bin() {
+            // A folder going to the Recycle Bin leaves without a look inside:
+            // what's only on the phone is dropped from it first.
+            assert!(may_leave(true, true, || panic!("not needed")));
+            assert!(may_leave(true, false, || true));
+            assert!(!may_leave(true, false, || false));
+            // A file needs its data here, wherever it goes.
+            assert!(may_leave(false, true, || true));
+            assert!(!may_leave(false, true, || false));
+            assert!(!may_leave(false, false, || false));
+        }
+
+        #[cfg(windows)]
+        #[test]
+        fn a_removed_folder_covers_what_is_inside_it() {
+            assert!(is_within("DCIM", "DCIM"));
+            assert!(is_within("DCIM/Camera/a.jpg", "DCIM"));
+            assert!(!is_within("DCIM2/a.jpg", "DCIM"));
+            assert!(!is_within("DC", "DCIM"));
+        }
+
+        #[cfg(windows)]
+        #[test]
+        fn maps_the_phone_s_answer_to_a_delete() {
+            use nectarlink_core::Error;
+            assert_eq!(delete_status(Ok(())), STATUS_SUCCESS);
+            assert_eq!(delete_status(Err(Error::NotFound)), STATUS_SUCCESS);
+            assert_eq!(delete_status(Err(Error::Offline)), STATUS_CLOUD_NETWORK_UNAVAILABLE);
+            assert_eq!(delete_status(Err(Error::Denied)), STATUS_ACCESS_DENIED);
+            assert_eq!(delete_status(Err(Error::Unsupported)), STATUS_ACCESS_DENIED);
+            assert_eq!(delete_status(Err(Error::TooLarge)), STATUS_CLOUD_UNSUCCESSFUL);
+        }
+
+        /// Plain files and folders (no placeholders) are all here: a folder
+        /// made on the PC that hasn't reached the phone yet can leave.
+        #[cfg(windows)]
+        #[test]
+        fn plain_files_and_folders_are_all_here() {
+            let dir = tempfile::tempdir().unwrap();
+            let folder = dir.path().join("Trip");
+            std::fs::create_dir_all(folder.join("Day 1")).unwrap();
+            std::fs::write(folder.join("Day 1").join("a.jpg"), b"jpg").unwrap();
+            assert!(all_here(&folder, true));
+            assert!(all_here(&folder.join("Day 1").join("a.jpg"), false));
+            assert!(!all_here(&folder.join("missing.jpg"), false));
+            // Nothing to drop, and turning plain files "back" leaves them be.
+            assert!(make_files_plain(&folder, "Trip", true).unwrap().is_empty());
+            assert!(drop_cloud_only(&folder).unwrap());
+            revert_tree(&folder, true).unwrap();
+            assert_eq!(std::fs::read(folder.join("Day 1").join("a.jpg")).unwrap(), b"jpg");
+        }
+
+        #[cfg(windows)]
+        #[test]
+        fn only_a_placeholder_can_have_its_data_on_the_phone() {
+            const SPARSE: u32 = 0x0000_0200;
+            const OFFLINE: u32 = 0x0000_1000;
+            const RECALL_ON_DATA_ACCESS: u32 = 0x0040_0000;
+            const NORMAL: u32 = 0x0000_0080;
+            let state =
+                |flags: &[CF_PLACEHOLDER_STATE]| CF_PLACEHOLDER_STATE(flags.iter().map(|f| f.0).sum());
+            let plain = state(&[]);
+            // A plain file is here whatever its attributes: sparse, just
+            // added, or marked by other software.
+            assert_eq!(file_data(plain, NORMAL), FileData::Here);
+            assert_eq!(file_data(plain, SPARSE), FileData::Here);
+            assert_eq!(file_data(plain, OFFLINE | RECALL_ON_DATA_ACCESS), FileData::Here);
+            // A downloaded placeholder is here, in sync or changed here.
+            let downloaded = state(&[CF_PLACEHOLDER_STATE_PLACEHOLDER, CF_PLACEHOLDER_STATE_IN_SYNC]);
+            assert_eq!(file_data(downloaded, NORMAL), FileData::Here);
+            assert_eq!(file_data(downloaded, SPARSE), FileData::Here);
+            assert_eq!(file_data(state(&[CF_PLACEHOLDER_STATE_PLACEHOLDER]), NORMAL), FileData::Here);
+            // One not downloaded, or only partly, is on the phone.
+            let cloud = state(&[
+                CF_PLACEHOLDER_STATE_PLACEHOLDER,
+                CF_PLACEHOLDER_STATE_IN_SYNC,
+                CF_PLACEHOLDER_STATE_PARTIAL,
+            ]);
+            assert_eq!(file_data(cloud, NORMAL), FileData::OnPhone);
+            let started = state(&[
+                CF_PLACEHOLDER_STATE_PLACEHOLDER,
+                CF_PLACEHOLDER_STATE_PARTIAL,
+                CF_PLACEHOLDER_STATE_PARTIALLY_ON_DISK,
+            ]);
+            assert_eq!(file_data(started, NORMAL), FileData::OnPhone);
+            assert_eq!(file_data(downloaded, RECALL_ON_DATA_ACCESS), FileData::OnPhone);
+            assert_eq!(file_data(downloaded, OFFLINE), FileData::OnPhone);
+            // Unreadable: neither here nor dropped.
+            assert_eq!(file_data(CF_PLACEHOLDER_STATE_INVALID, NORMAL), FileData::Unknown);
+            assert!(!is_placeholder(CF_PLACEHOLDER_STATE_INVALID));
+            assert!(!is_placeholder(plain));
+            assert!(is_placeholder(cloud));
+        }
+
+        /// A sparse file made on the PC is all here: it can leave, and nothing
+        /// drops it or tries to turn it into a plain file.
+        #[cfg(windows)]
+        #[test]
+        fn a_sparse_file_made_here_is_kept() {
+            use std::os::windows::{fs::MetadataExt, io::AsRawHandle};
+            use windows::Win32::System::IO::DeviceIoControl;
+            const FSCTL_SET_SPARSE: u32 = 0x0009_00c4;
+            const SPARSE: u32 = 0x0000_0200;
+            let dir = tempfile::tempdir().unwrap();
+            let folder = dir.path().join("Trip");
+            std::fs::create_dir(&folder).unwrap();
+            let path = folder.join("disk.img");
+            let file = std::fs::OpenOptions::new().create_new(true).write(true).open(&path).unwrap();
+            let mut returned = 0u32;
+            // SAFETY: the handle is open for writing; FSCTL_SET_SPARSE takes no buffers.
+            unsafe {
+                DeviceIoControl(
+                    HANDLE(file.as_raw_handle()),
+                    FSCTL_SET_SPARSE,
+                    None,
+                    0,
+                    None,
+                    0,
+                    Some(&mut returned),
+                    None,
+                )
+            }
+            .unwrap();
+            file.set_len(1 << 20).unwrap();
+            drop(file);
+            assert_ne!(std::fs::metadata(&path).unwrap().file_attributes() & SPARSE, 0);
+            assert_eq!(file_data_at(&path), FileData::Here);
+            assert!(all_here(&path, false));
+            assert!(all_here(&folder, true));
+            assert!(make_files_plain(&folder, "Trip", true).unwrap().is_empty());
+            assert!(drop_cloud_only(&folder).unwrap());
+            revert_tree(&folder, true).unwrap();
+            assert_eq!(std::fs::metadata(&path).unwrap().len(), 1 << 20);
+            assert_eq!(file_data_at(&folder.join("missing")), FileData::Unknown);
+        }
+
+        #[cfg(windows)]
+        #[test]
+        fn what_is_being_removed_covers_what_is_inside_it() {
+            let removing = HashMap::from([("DCIM/Trip".to_owned(), false), ("Music".to_owned(), true)]);
+            // Leaving, still on the phone: covered, but not yet gone.
+            assert!(covered(&removing, "DCIM/Trip", false));
+            assert!(covered(&removing, "DCIM/Trip/Day 1/a.jpg", false));
+            assert!(!covered(&removing, "DCIM/Trip", true));
+            // Gone from the phone.
+            assert!(covered(&removing, "Music/a.mp3", true));
+            // Neighbours, and the folders around it, aren't covered.
+            assert!(!covered(&removing, "DCIM", false));
+            assert!(!covered(&removing, "DCIM/Trip2", false));
+            assert!(!covered(&removing, "", false));
+            assert!(!covered(&HashMap::new(), "DCIM", false));
+        }
+
+        #[cfg(windows)]
+        #[test]
+        fn removing_never_overlaps_what_is_already_being_removed() {
+            let removing = HashMap::from([("DCIM/Trip".to_owned(), false)]);
+            // The same item, something in it, or a folder around it waits:
+            // a refresh of DCIM can't wipe Trip while it's leaving.
+            assert!(!may_start_removing(&removing, "DCIM/Trip"));
+            assert!(!may_start_removing(&removing, "DCIM/Trip/Day 1"));
+            assert!(!may_start_removing(&removing, "DCIM"));
+            assert!(may_start_removing(&removing, "DCIM/Trip2"));
+            assert!(may_start_removing(&removing, "Music"));
+            assert!(may_start_removing(&HashMap::new(), "DCIM"));
         }
     }
 }

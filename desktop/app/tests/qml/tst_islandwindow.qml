@@ -14,6 +14,24 @@ Item {
         id: island
     }
 
+    SignalSpy { id: activateSpy; target: AppController; signalName: "activateRequested" }
+
+    // Walk visual children from `contentItem`: QML children of `Window` are
+    // QObject-parented to the Window rather than `contentItem` (#876).
+    function findByObjectName(item, name) {
+        if (!item)
+            return null
+        if (item.objectName === name)
+            return item
+        const kids = item.children || []
+        for (let i = 0; i < kids.length; i++) {
+            const found = findByObjectName(kids[i], name)
+            if (found)
+                return found
+        }
+        return null
+    }
+
     TestCase {
         name: "IslandWindow"
         when: windowShown
@@ -49,6 +67,18 @@ Item {
             island.transferFailed = false
             island.finishedTransferTitle = ""
             TransferList.active = 0
+            MediaList.clear()
+            MediaList.lastCommands = []
+            island.mediaPick = ""
+            island.pausedKeepMs = 5 * 60 * 1000
+            island.dismissedMedia = ({})
+            island.recomputeMedia()
+            Preferences.nectarIslandPcMedia = false
+            NotificationList.count = 0
+            NotificationList.latestApp = ""
+            NotificationList.latestTitle = ""
+            ring(false)
+            activateSpy.clear()
         }
 
         function test_a_finished_transfer_says_complete() {
@@ -162,10 +192,232 @@ Item {
             compare(island.mode, "idle")
         }
 
+        function contains(r, x, y) {
+            return x >= r.x && y >= r.y && x <= r.x + r.width && y <= r.y + r.height
+        }
+
+        function containsRect(outer, x, y, w, h) {
+            return contains(outer, x, y) && contains(outer, x + w, y + h)
+        }
+
+        // Only the pill takes clicks (#840): the clear room around it, kept
+        // for the open pill, lets them through.
+        function test_only_the_closed_pill_takes_clicks() {
+            for (const where of ["left", "center", "right"]) {
+                const r = island.pillInputRect(where, 400, 104, false)
+                const left = where === "left" ? 10 : (where === "right" ? 50 : 30)
+                verify(containsRect(r, left - 3, 0, 346, 45), where + ": the pill and its halo")
+                verify(r.height <= 48, where + ": not the open pill's height")
+                verify(r.width <= 352, where + ": not the open pill's width")
+                verify(!contains(r, 200, 60), where + ": under the pill")
+                verify(!contains(r, where === "left" ? 395 : 5, 20), where + ": beside the pill")
+            }
+        }
+
+        function test_the_open_pill_takes_clicks_with_room_for_its_bounce() {
+            for (const where of ["left", "center", "right"]) {
+                const r = island.pillInputRect(where, 400, 104, true)
+                verify(containsRect(r, 4, 0, 392, 96), where + ": the open pill, halo and bounce")
+                verify(r.x >= 0 && r.y >= 0 && r.x + r.width <= 400 && r.y + r.height <= 104,
+                       where + ": inside the window")
+            }
+        }
+
+        function ring(on) {
+            PhoneCall.active = on
+            PhoneCall.ringing = on
+        }
+
+        function test_clicks_follow_the_pill_open_and_closed() {
+            AppController.reduceMotion = false
+            try {
+                compare(island.inputOpen, false)
+                compare(island.inputRect, island.pillInputRect("center", 400, 104, false))
+                ring(true)
+                compare(island.expanded, true)
+                compare(island.inputOpen, true, "takes the open pill's room as it starts to grow")
+                compare(island.inputRect, island.pillInputRect("center", 400, 104, true))
+                ring(false)
+                compare(island.expanded, false)
+                compare(island.inputOpen, true, "keeps it while the pill shrinks")
+                tryCompare(island, "inputOpen", false, 2000)
+                compare(island.inputRect, island.pillInputRect("center", 400, 104, false))
+            } finally {
+                ring(false)
+                AppController.reduceMotion = true
+            }
+        }
+
+        function test_with_less_motion_clicks_follow_the_pill_at_once() {
+            try {
+                ring(true)
+                compare(island.inputOpen, true)
+                ring(false)
+                compare(island.inputOpen, false, "the pill doesn't animate, so nothing to wait for")
+            } finally {
+                ring(false)
+            }
+        }
+
         function test_the_banner_goes_away() {
             setStatus(start("a", "holiday.mp4"), "failed")
             tryCompare(island, "mode", "idle", 5000)
             compare(island.transferFailed, false)
+        }
+
+        function test_dismiss_button_hides_media_without_pausing_and_keeps_hidden_across_short_pause() {
+            player("phone1", "spotify", "First Song")
+            try {
+                compare(island.mode, "media")
+                tryVerify(() => island.visible)
+                waitForRendering(island.contentItem)
+                const pill = root.findByObjectName(island.contentItem, "islandPill")
+                verify(pill !== null)
+                mouseMove(pill, 2, 2)
+                mouseMove(pill, pill.width / 2, pill.height / 2)
+                tryCompare(island, "expanded", true, 1500)
+
+                const dismissBtn = root.findByObjectName(island.contentItem, "mediaDismissButton")
+                tryVerify(() => dismissBtn !== null && dismissBtn.visible && dismissBtn.width > 0)
+                waitForRendering(dismissBtn)
+                mouseClick(dismissBtn)
+
+                compare(island.mode, "idle")
+                compare(MediaList.lastCommands.length, 0, "dismissing does not pause playback")
+                compare(activateSpy.count, 0, "clicking dismiss does not open NectarLink")
+
+                // Another track from the same session stays hidden while playback continues.
+                MediaList.setProperty(0, "title", "Next Song")
+                compare(island.mode, "idle")
+
+                // A brief pause and resume keeps that session hidden.
+                MediaList.setProperty(0, "playing", false)
+                wait(50)
+                compare(island.mode, "idle")
+                MediaList.setProperty(0, "playing", true)
+                compare(island.mode, "idle")
+            } finally {
+                mouseMove(island.contentItem, 0, 0)
+            }
+        }
+
+        function test_dismissed_media_returns_after_paused_window_expires_or_session_leaves() {
+            island.pausedKeepMs = 80
+            player("phone1", "spotify", "First Song")
+            island.dismissMedia()
+            compare(island.mode, "idle")
+
+            // After pausing past the Island's paused window, playing again brings it back.
+            MediaList.setProperty(0, "playing", false)
+            wait(140)
+            compare(island.mode, "idle", "stays hidden while still paused")
+            MediaList.setProperty(0, "playing", true)
+            compare(island.mode, "media")
+            compare(island.primaryLabel, "First Song")
+
+            // Leaving MediaList clears the dismiss too.
+            island.dismissMedia()
+            compare(island.mode, "idle")
+            MediaList.remove(0)
+            player("phone1", "spotify", "Back Again")
+            compare(island.mode, "media")
+            compare(island.primaryLabel, "Back Again")
+        }
+
+        function test_middle_click_dismisses_media_and_a_different_player_brings_island_back() {
+            player("phone1", "spotify", "Phone Song")
+            try {
+                compare(island.mode, "media")
+                tryVerify(() => island.visible)
+                waitForRendering(island.contentItem)
+                const pill = root.findByObjectName(island.contentItem, "islandPill")
+                verify(pill !== null)
+                mouseClick(pill, pill.width / 2, pill.height / 2, Qt.MiddleButton)
+
+                compare(island.mode, "idle")
+                compare(MediaList.lastCommands.length, 0)
+                compare(activateSpy.count, 0)
+
+                // A different player starting shows right away.
+                Preferences.nectarIslandPcMedia = true
+                player("local", "chrome", "Browser Video")
+                compare(island.mode, "media")
+                compare(island.primaryLabel, "Browser Video")
+                compare(island.mediaSources, 1)
+            } finally {
+                mouseMove(island.contentItem, 0, 0)
+            }
+        }
+
+        function test_right_click_opens_the_menu_where_it_was_clicked() {
+            player("phone1", "spotify", "Phone Song")
+            try {
+                tryVerify(() => island.visible)
+                waitForRendering(island.contentItem)
+                const pill = root.findByObjectName(island.contentItem, "islandPill")
+                verify(pill !== null)
+                AppController.islandMenuAt = null
+                mouseClick(pill, pill.width / 2, pill.height / 2, Qt.RightButton)
+                verify(AppController.islandMenuAt !== null, "the menu opens")
+                const at = pill.mapToItem(island.contentItem, pill.width / 2, pill.height / 2)
+                compare(AppController.islandMenuAt.x, Math.round(at.x))
+                compare(AppController.islandMenuAt.y, Math.round(at.y))
+                compare(island.mode, "media", "it doesn't dismiss the media")
+                compare(activateSpy.count, 0, "nor open the app")
+            } finally {
+                mouseMove(island.contentItem, 0, 0)
+            }
+        }
+
+        function test_dismissing_paused_media_hides_it_through_short_pause_until_window_runs_out() {
+            island.pausedKeepMs = 80
+            player("phone1", "spotify", "Paused Song")
+            compare(island.mode, "media")
+            MediaList.setProperty(0, "playing", false)
+            compare(island.mode, "media", "paused track stays on the Island briefly")
+
+            island.dismissMedia()
+            compare(island.mode, "idle")
+            MediaList.setProperty(0, "title", "Updated Title")
+            MediaList.setProperty(0, "playing", true)
+            compare(island.mode, "idle", "resuming right away keeps it hidden")
+
+            MediaList.setProperty(0, "playing", false)
+            wait(140)
+            MediaList.setProperty(0, "playing", true)
+            compare(island.mode, "media")
+            compare(island.primaryLabel, "Updated Title")
+        }
+
+        function test_calls_transfers_and_notifications_still_show_while_media_is_dismissed() {
+            player("phone1", "spotify", "Playing Song")
+            island.dismissMedia()
+            compare(island.mode, "idle")
+
+            const t = start("t1", "photo.jpg")
+            compare(island.mode, "transfer")
+            tryVerify(() => island.visible)
+            waitForRendering(island.contentItem)
+            const pill = root.findByObjectName(island.contentItem, "islandPill")
+            verify(pill !== null)
+            mouseClick(pill, pill.width / 2, pill.height / 2, Qt.MiddleButton)
+            compare(island.mode, "transfer", "middle-click only dismisses media")
+            setStatus(t, "cancelled")
+            compare(island.mode, "idle")
+
+            ring(true)
+            compare(island.mode, "call")
+            mouseClick(pill, pill.width / 2, pill.height / 2, Qt.MiddleButton)
+            compare(island.mode, "call")
+            ring(false)
+            compare(island.mode, "idle")
+
+            NotificationList.latestApp = "Signal"
+            NotificationList.latestTitle = "Sam"
+            NotificationList.count = 1
+            compare(island.mode, "notification")
+            NotificationList.count = 0
+            compare(island.mode, "idle")
         }
     }
 }

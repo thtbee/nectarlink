@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Explorer's "Send to" menu: a shortcut per paired phone, which starts
-//! NectarLink with `--send-to <device> <files…>`. The running app sends the
+//! NectarLink with `--send-to <device> <files…>`. On Windows the phones are
+//! also in the menu's first level ([`crate::win::send_menu`]), which starts it
+//! the same way. The running app sends the
 //! files and follows the transfer in a Windows notification with a progress
 //! bar, so nothing else needs to open.
 
@@ -102,6 +104,10 @@ fn sync() {
             if lock(&APPLIED).as_ref() == Some(&desired) {
                 return;
             }
+            #[cfg(windows)]
+            if let Err(e) = crate::win::send_menu::write(&desired) {
+                tracing::warn!(error = %e, "can't update Explorer's Send with NectarLink entry");
+            }
             match reconcile(&dir, &desired, &exe) {
                 Ok(()) => *lock(&APPLIED) = Some(desired),
                 Err(e) => {
@@ -119,6 +125,10 @@ fn sync() {
 
 /// Removes this app's shortcuts (when uninstalling).
 pub fn remove_all() -> io::Result<()> {
+    #[cfg(windows)]
+    if let Err(e) = crate::win::send_menu::clear() {
+        tracing::warn!(error = %e, "can't remove Explorer's Send with NectarLink entry");
+    }
     let res = match (shortcut::send_to_dir(), std::env::current_exe()) {
         (Some(dir), Ok(exe)) => reconcile(&dir, &[], &exe),
         _ => Ok(()),
@@ -247,7 +257,10 @@ fn share(files: Vec<PathBuf>, url: Option<String>, text: Option<String>) {
             request_activation();
         }
         let Some((device_id, device_name)) = target else {
-            failed("No phone paired", "Pair your phone in NectarLink to share with it.");
+            failed(
+                &tr!("SendTo", "No phone paired"),
+                &tr!("SendTo", "Pair your phone in NectarLink to share with it."),
+            );
             return;
         };
         if !files.is_empty() {
@@ -359,7 +372,10 @@ fn send(device: String, paths: Vec<PathBuf>) {
             .ok()
             .and_then(|id| core_host::host().hub.read(|s| s.name_of(&id)).map(|name| (id, name)));
         let Some((id, name)) = name else {
-            return failed("Couldn't send", "That device isn't paired with this PC anymore.");
+            return failed(
+                &tr!("SendTo", "Couldn't send"),
+                &tr!("SendTo", "That device isn't paired with this PC anymore."),
+            );
         };
         let outgoing =
             match tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths)).await {
@@ -367,17 +383,20 @@ fn send(device: String, paths: Vec<PathBuf>) {
                 Ok(Ok(_)) => {
                     return failed(
                         &tr!("SendTo", "Couldn't send to %1", name),
-                        "There's nothing to send in there.",
+                        &tr!("SendTo", "There's nothing to send in there."),
                     );
                 }
                 Ok(Err(Error::TooLarge)) => {
                     return failed(
                         &tr!("SendTo", "Couldn't send to %1", name),
-                        "That's too many files to send at once.",
+                        &tr!("SendTo", "That's too many files to send at once."),
                     );
                 }
                 Ok(Err(_)) | Err(_) => {
-                    return failed(&tr!("SendTo", "Couldn't send to %1", name), "Those files can't be read.");
+                    return failed(
+                        &tr!("SendTo", "Couldn't send to %1", name),
+                        &tr!("SendTo", "Those files can't be read."),
+                    );
                 }
             };
         match node.send_files(id, outgoing).await {
@@ -387,7 +406,7 @@ fn send(device: String, paths: Vec<PathBuf>) {
             }
             Err(Error::Denied) => failed(
                 &tr!("SendTo", "Couldn't send to %1", name),
-                "Files are turned off for this device. Turn them on in NectarLink.",
+                &tr!("SendTo", "Files are turned off for this device. Turn them on in NectarLink."),
             ),
             Err(e) => failed(&tr!("SendTo", "Couldn't send to %1", name), &describe(&e)),
         }
@@ -428,11 +447,11 @@ fn track(id: String, device_name: String) {
             device: TOAST_GROUP.into(),
             key: id,
             title,
-            body: format!("{device_name} is offline. Will send when it's back."),
+            body: tr!("SendTo", "%1 is offline. Will send when it's back.", device_name),
             attribution: "NectarLink".into(),
             icon: None,
             image: None,
-            actions: vec![(ACTION_CANCEL.into(), "Cancel".into())],
+            actions: vec![(ACTION_CANCEL.into(), tr!("SendTo", "Cancel"))],
             reply: None,
             silent: true,
             progress: None,
@@ -475,17 +494,19 @@ fn update(map: &mut HashMap<String, Tracked>, transfer: &Transfer) {
         | TransferState::Paused => {
             let progress = Progress {
                 status: match transfer.state {
-                    TransferState::Paused => "Paused".into(),
-                    TransferState::Waiting => format!("{device} is offline. Will send when it's back."),
+                    TransferState::Paused => tr!("SendTo", "Paused"),
+                    TransferState::Waiting => {
+                        tr!("SendTo", "%1 is offline. Will send when it's back.", device)
+                    }
                     TransferState::Requested => tr!("SendTo", "Waiting for %1…", device),
                     _ => tr!("SendTo", "Sending to %1…", device),
                 },
                 value: (transfer.total > 0).then(|| transfer.done as f64 / transfer.total as f64),
-                label: format!("{} of {}", size(transfer.done), size(transfer.total)),
+                label: tr!("SendTo", "%1 of %2", size(transfer.done), size(transfer.total)),
             };
             match &tracked.shown {
                 None => toast::show(Toast {
-                    actions: vec![(ACTION_CANCEL.into(), "Cancel".into())],
+                    actions: vec![(ACTION_CANCEL.into(), tr!("SendTo", "Cancel"))],
                     progress: Some(progress.clone()),
                     ..finished(title, String::new())
                 }),
@@ -505,9 +526,9 @@ fn update(map: &mut HashMap<String, Tracked>, transfer: &Transfer) {
         }
         TransferState::Failed(failure) => {
             let body = match failure {
-                TransferFailure::Denied => format!("{device} doesn't accept files from this PC."),
+                TransferFailure::Denied => tr!("SendTo", "%1 doesn't accept files from this PC.", device),
                 TransferFailure::Unreachable => tr!("SendTo", "Couldn't reach %1.", device),
-                TransferFailure::NoSpace => format!("{device} is out of space."),
+                TransferFailure::NoSpace => tr!("SendTo", "%1 is out of space.", device),
                 TransferFailure::Integrity => {
                     tr!("SendTo", "File failed integrity check; partial file kept to resume.")
                 }

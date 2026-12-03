@@ -189,7 +189,12 @@ chmod 0755 "${APPDIR}/AppRun"
 
 OUT_DIR="${OUT_DIR:-${REPO_ROOT}/dist}"
 mkdir -p "${OUT_DIR}"
-OUT_APPIMAGE="${OUT_DIR}/Nectarlink-${VERSION}-${ARCH}.AppImage"
+# A canary is published as Nectarlink-canary-<arch>.AppImage: named so here
+# already, its .zsync points at the file the canary release has.
+case "${VERSION}" in
+    *+canary*) OUT_APPIMAGE="${OUT_DIR}/Nectarlink-canary-${ARCH}.AppImage" ;;
+    *) OUT_APPIMAGE="${OUT_DIR}/Nectarlink-${VERSION}-${ARCH}.AppImage" ;;
+esac
 
 if ! command -v appimagetool >/dev/null 2>&1; then
     echo "appimagetool not found in PATH; AppDir staged at ${APPDIR}" >&2

@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
+    <string name="app_menu">More options</string>
+    <string name="app_quit">Quit NectarLink</string>
+    <string name="app_quit_confirm_title">Quit NectarLink?</string>
+    <string name="app_quit_confirm_text">Your PCs won\'t get calls, messages or notifications from this phone until you open NectarLink again.</string>
+    <string name="app_quit_confirm_action">Quit</string>
     <string name="app_name">NectarLink</string>
 
     <!-- Pairing -->
@@ -99,7 +104,7 @@
     <string name="elevated_title">Elevated</string>
     <string name="elevated_not_set_up">Real-time touch, every key, and mute, hold and keypad on calls from your PC.</string>
     <string name="elevated_turn_on_wireless">Turn on Wireless debugging by itself</string>
-    <string name="elevated_turn_on_wireless_hint">Elevated needs it, so it turns it back on when it finds it off, on any Wi-Fi. Turn this off to switch it on yourself in Developer options.</string>
+    <string name="elevated_turn_on_wireless_hint">Elevated needs it, so it turns it back on when it finds it off, but only on networks where it has worked before. Turn this off to switch it on yourself in Developer options.</string>
     <string name="elevated_waiting">Waiting for Wireless debugging. Turn it on in Developer options.</string>
     <string name="elevated_starting">Starting…</string>
     <string name="elevated_running">On: your PC\'s mouse and keyboard work like a real touchscreen and keyboard.</string>
@@ -131,6 +136,12 @@
     <string name="elevated_pair_collapsed">Swipe this notification down (on Xiaomi phones, long-press it), then tap Enter code.</string>
     <string name="elevated_pair_dnd">Do Not Disturb is on, so the pairing code notification may not show. Turn it off until pairing is done.</string>
     <string name="elevated_pair_hint">6-digit pairing code</string>
+    <string name="elevated_pair_type">Type in app</string>
+    <string name="elevated_pair_type_code">Type the code</string>
+    <string name="elevated_pair_no_reply">No code came through. Tap Type in app to type it in NectarLink instead.</string>
+    <string name="elevated_pair_beside">Type the 6-digit code from Pair device with pairing code. Settings drops the code once it\'s covered, so keep it open beside this window: on a tablet, in split screen.</string>
+    <string name="elevated_pair_open_beside">Open Settings beside this</string>
+    <string name="elevated_pair_button">Pair</string>
     <string name="elevated_pairing">Pairing…</string>
     <string name="elevated_no_dialog">The pairing code isn\'t showing. In Wireless debugging, tap Pair device with pairing code, then type it here.</string>
     <string name="elevated_wrong_code">That code didn\'t work. Check it and type it again.</string>
@@ -142,6 +153,7 @@
     <string name="mirror_request_text_sound">Tap to share it. Android asks to share your screen; only the sound goes to the PC.</string>
     <string name="mirror_sharing">Sharing your screen with %1$s</string>
     <string name="mirror_sharing_sound">Sharing your phone\'s sound with %1$s</string>
+    <string name="mirror_start_failed">Couldn\'t start screen sharing. Try again.</string>
     <string name="action_stop">Stop</string>
     <plurals name="app_windows_title">
         <item quantity="one">%1$d app is open in a window on a PC</item>
@@ -327,6 +339,7 @@
     <string name="wake_timeout_title">%1$s hasn\'t woken up yet</string>
     <string name="wake_timeout_text">Check that:\n• Wake-on-LAN is enabled in BIOS/UEFI and in the network adapter\'s settings in Windows (Power Management and Wake on Magic Packet).\n• %1$s is on Ethernet if it was shut down (Wi-Fi wake rarely works from shutdown).\n• This phone is on the same network as %1$s.</string>
     <string name="wake_not_ready">Connect to %1$s once so this phone learns its network address.</string>
+    <string name="wake_send_failed">Couldn\'t send the wake packet to %1$s. Check that Wi-Fi is on and no VPN is blocking local traffic.</string>
     <string name="pc_locked">%1$s is locked.</string>
     <string name="pc_sleeping">%1$s is going to sleep.</string>
     <string name="pc_hibernating">%1$s is hibernating.</string>
@@ -399,6 +412,12 @@
     <string name="settings_buffer_high">High</string>
     <string name="settings_quiet_while_using_pc">Quiet while you use the PC</string>
     <string name="settings_quiet_while_using_pc_hint">Your phone skips its own sound and vibration for notifications while you\'re using a paired PC that shows them.</string>
+    <string name="settings_ring_sound">Ring sound</string>
+    <string name="settings_ring_sound_default">Your alarm sound plays when a PC rings this phone, even on silent.</string>
+    <string name="settings_ring_sound_custom">Plays %1$s when a PC rings this phone.</string>
+    <string name="settings_ring_sound_unnamed">the sound you picked</string>
+    <string name="settings_ring_sound_picker">Sound when a PC rings this phone</string>
+    <string name="action_change">Change</string>
     <string name="settings_hide_from_recents">Hide from recent apps</string>
     <string name="settings_hide_from_recents_hint">NectarLink stays off the recent apps screen, so clearing that screen can\'t close it by accident.</string>
     <string name="settings_assist_on_demand">Assist only while a PC uses the phone</string>
@@ -466,6 +485,8 @@
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
     <string name="pc_mirror_quality_desc">Stream quality: %1$s</string>
+    <string name="pc_mirror_sound_on_phone">Sound on phone</string>
+    <string name="pc_mirror_sound_on_phone_desc">The PC\'s sound plays here, as with Play on phone. The PC mutes itself if it\'s set to mute while a phone watches.</string>
     <string name="pc_mirror_viewport_desc">%1$s screen</string>
 
     <!-- Voice recorder to PC -->
@@ -499,6 +520,8 @@
     <string name="unlock_pc_toggle_hint">Turn it on here and on the PC. Every unlock asks for your fingerprint.</string>
     <string name="unlock_prompt_directly_hint">To get the fingerprint prompt straight away instead of a notification to tap, allow NectarLink to display over other apps.</string>
     <string name="unlock_prompt_directly_action">Allow</string>
+    <string name="unlock_key_refused_title">Can\'t set up unlocking %1$s</string>
+    <string name="unlock_key_refused_text">This phone\'s secure key storage refused the key, so it can\'t unlock your PC. Send a report from NectarLink so we can look into it.</string>
     <string name="mic_pc_toggle_hint_auto">On by default. This PC can ask for the microphone, and it turns on right away.</string>
     <string name="start_without_asking_toggle">Start the camera and microphone without asking</string>
     <string name="start_without_asking_hint">When this PC asks, they turn on right away, with no tap on the phone. Needs Elevated. Without it, the phone asks as usual.</string>
@@ -714,6 +737,7 @@
     <string name="settings_seed_sage">Sage</string>
     <string name="settings_seed_black">Black</string>
     <string name="settings_home_card_color">Home card color</string>
+    <string name="settings_show_now_playing">Show Now playing on Home</string>
     <string name="settings_home_card_color_default">Follow theme</string>
     <string name="settings_home_card_color_custom">Custom color</string>
     <string name="settings_home_card_color_hex">Hex color</string>
@@ -1400,7 +1424,7 @@
     <string name="guide_quick_need_1">Ring PC, Lock PC, Sleep, and phone flashlight work without extra permissions.</string>
     <string name="guide_quick_need_2">Do Not Disturb and silent mode require Do Not Disturb access.</string>
     <string name="guide_quick_need_3">Phone brightness control requires Screen brightness permission or Elevated.</string>
-    <string name="guide_quick_phone_1">Use Ring PC, Lock PC, and Sleep on your paired PC card on Home or add the PC quick actions widget.</string>
+    <string name="guide_quick_phone_1">Use Ring PC, Lock PC, and Sleep on your paired PC card on Home or add the PC at a glance or Quick actions widget.</string>
     <string name="guide_quick_pc_1">Toggle phone DND, ringer, flashlight, volume, and brightness from NectarLink on your PC.</string>
     <string name="guide_quick_opt_1">Do Not Disturb / Screen brightness: Grant in Settings › Permissions › Control from your PC.</string>
     <string name="guide_quick_privacy">Commands are authenticated per device over TLS 1.3.</string>
@@ -1463,6 +1487,7 @@
     <string name="home_section_screen">Screen, Camera &amp; Input</string>
     <string name="home_section_transfer">Quick Transfer &amp; Clipboard</string>
     <string name="home_section_system">System &amp; Power</string>
+    <string name="home_section_sound">Sound &amp; Media</string>
     <string name="settings_category_devices">Devices</string>
     <string name="settings_category_features">Features &amp; Data</string>
     <string name="settings_theme_artwork_color">Media artwork color</string>
@@ -1523,7 +1548,12 @@
     <string name="banking_pick_title">Banking apps</string>
     <string name="banking_search">Search apps</string>
     <string name="banking_shortcut">Add shortcut</string>
-    <string name="banking_shortcut_hint">If an app still refuses to open, open it from its shortcut: NectarLink pauses first, then opens it.</string>
+    <string name="banking_shortcut_hint">Many banking apps check as they start, before NectarLink can see them open. If one refuses, add its shortcut and open it from there: NectarLink pauses first, then opens it.</string>
+    <string name="banking_needs_background">Run in the background is off, so NectarLink can\'t see a banking app open, and its shortcut opens it without pausing. Turn it on in Background &amp; battery.</string>
+    <string name="banking_partly_paused">Paused now, but Android kept some of these settings on, so a banking app may still notice them.</string>
+    <string name="banking_not_paused">Android didn\'t let NectarLink turn these settings off, so banking apps still see them. Turn off Developer options and Assist by hand before you open one.</string>
+    <string name="banking_cant_change">Some banking apps also check things NectarLink can\'t switch off, such as root, Shizuku or apps installed from outside the Play Store.</string>
+    <string name="banking_paused_shortcut">If %1$s still won\'t open, add its shortcut in NectarLink under Pause for banking apps and open it from there.</string>
     <string name="banking_channel">Pause for banking apps</string>
     <string name="banking_paused_title">Paused for a banking app</string>
     <string name="banking_paused_text">Developer options, debugging and NectarLink\'s accessibility service are off until you leave it.</string>
@@ -1610,6 +1640,9 @@
     <string name="report_peer_offline">%1$s isn\'t connected, so only what it shared when you paired is included.</string>
     <string name="report_peer_old">%1$s needs an update to add its details.</string>
     <string name="channel_report_replies">Replies to your reports</string>
+    <string name="channel_pc_battery">PC battery</string>
+    <string name="pc_battery_low_title">%1$s\'s battery is low</string>
+    <string name="pc_battery_low_text">%1$d%% left. Charge it soon.</string>
     <string name="report_reply_title">There\'s a reply to your report</string>
     <string name="report_closed_title">Your report was closed</string>
     <string name="crash_card_sent">Thanks, the crash report is sent</string>
@@ -1636,6 +1669,9 @@
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Screen %1$d</string>
     <string name="pc_mirror_screen_desc">Showing screen %1$d of %2$d. Tap for the next one.</string>
+    <string name="pc_mirror_screen_of">Screen %1$d of %2$d</string>
+    <string name="pc_mirror_swipe_screens_hint">Swipe with three fingers to switch screens</string>
+    <string name="pc_mirror_resolution" translatable="false">%1$d × %2$d</string>
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Community</string>
     <string name="community_discord_title">Discord</string>
@@ -1706,7 +1742,87 @@
     <string name="settings_own_name">This phone\'s name</string>
     <string name="settings_own_name_change">Change</string>
     <string name="settings_own_name_hint">How this phone shows on your PCs. Leave it empty to use %1$s.</string>
+    <string name="action_chat">Chat</string>
+    <string name="channel_chat">Chat</string>
+    <string name="chat_you">You</string>
+    <string name="chat_empty">Type a note and it shows on %1$s.</string>
+    <string name="chat_composer_hint">Note</string>
+    <string name="chat_composer_label">Note to %1$s</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_save">Save</string>
+    <string name="chat_editing">Editing note</string>
+    <string name="chat_offline">Connect to %1$s to send notes.</string>
+    <string name="chat_too_old">Update NectarLink on %1$s to send notes.</string>
+    <string name="chat_too_long">A note can be up to %1$d characters.</string>
+    <string name="chat_not_connected">%1$s isn\'t connected.</string>
+    <string name="chat_action_copy">Copy</string>
+    <string name="chat_action_edit">Edit</string>
+    <string name="chat_action_delete">Delete</string>
+    <string name="chat_delete_title">Delete this note?</string>
+    <string name="chat_delete_text">It\'s deleted on %1$s too.</string>
+    <string name="chat_delete_text_offline">%1$s isn\'t connected, so it stays there.</string>
+    <string name="chat_note_mine">You, %1$s: %2$s</string>
+    <string name="chat_note_from">%1$s, %2$s: %3$s</string>
+    <string name="chat_note_options">Note options</string>
+    <string name="chat_earlier">Earlier notes</string>
+    <string name="chat_attach">Attach</string>
+    <string name="chat_attach_media">Photos and videos</string>
+    <string name="chat_attach_files">Files</string>
+    <string name="chat_action_share">Share</string>
+    <string name="chat_action_remove">Remove from chat</string>
+    <string name="chat_file_missing">Not on this device</string>
+    <string name="chat_file_options">File options</string>
+    <string name="chat_view_picture">View picture</string>
+    <string name="chat_play_video">Play video</string>
+    <string name="chat_viewer_position">%1$d of %2$d</string>
+    <string name="chat_viewer_from">From %1$s</string>
+    <string name="chat_action_open_with">Open with</string>
+    <string name="chat_viewer_cant_show">This picture can\'t be shown here. Open with shows it in another app.</string>
+    <string name="chat_video_cant_play">This video can\'t be played here. Open with plays it in another app.</string>
+    <string name="timeline_filter_notes">Notes</string>
+    <string name="links_device_toggle">Open its links here</string>
+    <string name="links_device_toggle_hint">Links sent from %1$s open in this phone\'s browser.</string>
+    <string name="links_off_on_pc">Opening links is turned off for this phone on %1$s.</string>
+    <string name="share_confirm_link">Open this link on %1$s?</string>
+    <string name="share_confirm_text">Copy this text to %1$s?</string>
+    <string name="share_confirm_send">Send</string>
+    <string name="settings_open_shared_files">Open files shared from the PC</string>
+    <string name="settings_open_shared_files_hint">A photo or document the PC hands off opens as soon as it arrives. When off, tap its notification to open it.</string>
+    <string name="proximity_section_title">When you\'re away from %1$s</string>
+    <string name="proximity_notify_title">Hide notifications while I\'m away</string>
+    <string name="proximity_notify_hint">%1$s gets your notifications only while this phone is near it. What comes in meanwhile shows up in its feed when you\'re back, without pop-ups.</string>
+    <string name="proximity_control_title">Mirroring and control only while I\'m near</string>
+    <string name="proximity_control_hint">Mirroring, app windows, control from %1$s and file browsing need this phone nearby. If you walk away, they stop. Find my phone still works.</string>
+    <string name="proximity_clipboard_title">Clipboard sync only while I\'m near</string>
+    <string name="proximity_clipboard_hint">Your clipboard goes to %1$s automatically only while this phone is near it. Sending it yourself still works.</string>
+    <string name="proximity_level_title">How near</string>
+    <string name="proximity_level_room">In the same room</string>
+    <string name="proximity_level_network">On the same network</string>
+    <string name="proximity_level_desk">At the desk</string>
+    <string name="proximity_level_pc_no_bluetooth">%1$s has no Bluetooth, so only the same network can be checked.</string>
+    <string name="proximity_level_old_android">Checking by Bluetooth needs Android 12 or newer.</string>
+    <string name="proximity_level_no_permission">Allow Nearby devices to check by Bluetooth.</string>
+    <string name="proximity_measure">Measure where I sit</string>
+    <string name="proximity_measure_hint">For At the desk, sit where you usually do and measure once.</string>
+    <string name="proximity_measuring">Measuring…</string>
+    <string name="proximity_measure_failed">Couldn\'t hear %1$s. Move closer and try again.</string>
+    <string name="proximity_status_near">Near %1$s</string>
+    <string name="proximity_status_away">Away from %1$s</string>
+    <string name="proximity_status_bt_off">Can\'t tell: Bluetooth is off on this phone</string>
+    <string name="proximity_status_no_permission">Can\'t tell: Nearby devices isn\'t allowed</string>
+    <string name="proximity_status_pc_no_beacon">Can\'t tell: %1$s isn\'t sending its Bluetooth signal</string>
+    <string name="proximity_status_override">Counting as near until %1$s</string>
+    <string name="proximity_override_button">I\'m at %1$s</string>
+    <string name="proximity_override_set">Counting as near for an hour.</string>
+    <string name="proximity_override_stop">Stop counting as near</string>
+    <string name="proximity_allow_once">Allow once</string>
+    <string name="channel_proximity_requests">Allow once requests</string>
+    <string name="proximity_ask_mirror">%1$s wants to mirror your screen, but this phone can\'t tell if it\'s near. Allow once?</string>
+    <string name="proximity_ask_camera">%1$s wants to use your camera, but this phone can\'t tell if it\'s near. Allow once?</string>
+    <string name="proximity_ask_microphone">%1$s wants to use your microphone, but this phone can\'t tell if it\'s near. Allow once?</string>
+    <string name="proximity_ask_storage">%1$s wants to browse your files, but this phone can\'t tell if it\'s near. Allow once?</string>
+    <string name="proximity_ask_photo_delete">%1$s wants to delete photos, but this phone can\'t tell if it\'s near. Allow once?</string>
+    <string name="proximity_ask_phone_toggle">%1$s wants to change this phone\'s settings, but this phone can\'t tell if it\'s near. Allow once?</string>
+    <string name="channel_proximity_asks">Requests to change away limits</string>
+    <string name="proximity_settings_asked">%1$s asks to change what this phone limits while you\'re away</string>
 </resources>
-
-
-

@@ -821,7 +821,9 @@ fn decode(device: DeviceId, items: &Receiver<Item>, waiting: &AtomicUsize) {
         Err(e) => {
             tracing::error!(error = %e, "no H.264 decoder for webcam");
             state(|s| {
-                s.phase = Phase::Ended { reason: "This PC can't decode the phone's camera video.".into() };
+                s.phase = Phase::Ended {
+                    reason: crate::i18n::tr!("Webcam", "This PC can't decode the phone's camera video."),
+                };
             });
             refresh_idle_frame();
             core_host::host().hub.changed(Changes::WEBCAM);

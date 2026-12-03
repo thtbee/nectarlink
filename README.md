@@ -42,11 +42,11 @@ of new features I wanted that I think you'll enjoy having too.
 
 | | Download | Needs |
 |---|---|---|
-| **Windows (x64)** | [Installer (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.5/Nectarlink-0.1.5-x64-setup.exe) | Windows 10 (2004+) or 11, 64-bit Intel or AMD (Phone as webcam needs Windows 11) |
-| **Windows (ARM64)** | [Installer (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.5/Nectarlink-0.1.5-arm64-setup.exe) | Windows 11 on ARM (Snapdragon) |
-| **Linux (x86_64)** | [One command](#on-linux), or a [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.5/nectarlink_0.1.5_amd64.deb), [.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.5/nectarlink-0.1.5-1.x86_64.rpm), [AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.5/Nectarlink-0.1.5-x86_64.AppImage) or [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.5/Nectarlink-0.1.5-linux-x86_64.tar.gz) | Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer, 64-bit Intel or AMD |
-| **macOS (preview)** | [Disk image (.dmg)](https://github.com/thtbee/nectarlink/releases/latest), `Nectarlink-<version>-macos-universal.dmg` | macOS 14.4 or newer, Apple silicon or Intel |
-| **Android** | [App (.apk)](https://github.com/thtbee/nectarlink/releases/download/v0.1.5/Nectarlink-0.1.5-android.apk) | Android 8.0 or newer |
+| **Windows (x64)** | [Installer (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x64-setup.exe) | Windows 10 (2004+) or 11, 64-bit Intel or AMD (Phone as webcam needs Windows 11) |
+| **Windows (ARM64)** | [Installer (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-arm64-setup.exe) | Windows 11 on ARM (Snapdragon) |
+| **Mac (preview)** | [Disk image (.dmg)](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-macos-arm64.dmg) | macOS 14 or newer, Apple silicon. Not signed by Apple yet: see [Getting started](docs/guide/getting-started.md) to open it the first time |
+| **Linux (x86_64)** | [One command](#on-linux), or a [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/nectarlink_0.1.6_amd64.deb), [.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/nectarlink-0.1.6-1.x86_64.rpm), [AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x86_64.AppImage) or [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-linux-x86_64.tar.gz) | Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer, 64-bit Intel or AMD |
+| **Android** | [App (.apk)](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-android.apk) | Android 8.0 or newer |
 
 The apps update themselves from GitHub Releases and check every download
 against its SHA-256 sums.
@@ -94,6 +94,10 @@ for the details.
 
 The [user guide](docs/guide/README.md) walks through every step and feature.
 
+The whole setup in 74 seconds: installing the phone app, pairing by QR code, Assist and Elevated, and the connected Home on both:
+
+https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
+
 ## What it does
 
 **Stay on top of your phone**
@@ -108,8 +112,8 @@ The [user guide](docs/guide/README.md) walks through every step and feature.
 
 **Move things between devices**
 - **Clipboard**: copy on one device, paste on the other, with optional
-  encrypted history. Passwords from password managers are never sent, and
-  one-time codes are never kept in the history.
+  encrypted history. Passwords from password managers aren't sent unless you
+  turn on **Sync copied passwords**, and one-time codes are never kept in the history.
 - **Files and folders** both ways at Wi-Fi speed, with resume after a dropped
   connection, **Send to** in File Explorer, and the phone's storage in File
   Explorer. It also works with LocalSend devices, without pairing.
@@ -122,7 +126,7 @@ The [user guide](docs/guide/README.md) walks through every step and feature.
   other device.
 
 **Use your phone from the PC**
-- **Screen mirroring** at up to 60 frames a second with the phone's sound,
+- **Screen mirroring** at up to 120 frames a second with the phone's sound,
   screenshots and recording.
 - **Apps**: open any phone app in a window of its own on the PC, with its own
   taskbar icon, running beside whatever the phone shows.
@@ -154,7 +158,7 @@ searchable **Timeline** of everything that moved, a **Command Palette**
 **Connection Doctor** that finds and fixes what keeps devices from connecting.
 An optional **Nectar Island** at the top of the screen shows calls, music and
 transfers. Five themes, **Hive**, **Bloom**, **Glass**, **Graphite** and **Fluent**, each
-in light and dark. In English, German, Turkish, Simplified Chinese, Brazilian Portuguese, Vietnamese, Spanish and Russian.
+in light and dark. In English, German, Turkish, Simplified Chinese, Brazilian Portuguese, Vietnamese, Spanish, Russian, Japanese, Polish, Ukrainian and Indonesian.
 
 ### Platform support
 
@@ -262,12 +266,17 @@ core/
   nectarlink-core/       Identity, trust store, pairing, sessions, features (MPL-2.0)
   nectarlink-ffi/        UniFFI bindings used by the Android app          (MPL-2.0)
   nectarlink-adb/        Client for the PC's adb, for USB connections      (MPL-2.0)
+  nectarlink-actions/    Agent action registry and gateway                 (MPL-2.0)
+  nectarlink-mcp/        MCP server and CLI for AI agents (`nectarlink-agent`) (GPL)
   nectarlink-cli/        Command-line client (`nectarlink`)                (GPL)
 desktop/
   app/                   Desktop app: Rust host, cxx-qt bridge, QML UI     (GPL)
   vcam/                  Windows 11 virtual camera Media Foundation DLL    (GPL)
+  credprov/              Windows credential provider for phone unlock      (GPL)
+  pam-unlock/            Linux-PAM verifier and enrollment for phone unlock (GPL)
+  shellmenu/             Windows Explorer context-menu send handler        (GPL)
   installer/             NSIS installer script and Sparse Package manifest (GPL)
-  packaging/             Linux packages and the install script             (GPL)
+  packaging/             Linux packages, macOS DMG script, install script  (GPL)
 android/                 Android app: Kotlin and Jetpack Compose (API 26+) (GPL)
 assets/fonts/            Fonts both apps ship with                         (OFL-1.1)
 assets/brand/            The app icon (see the trademark policy)

@@ -13,7 +13,7 @@ For end-user setup and feature guides, see [docs/guide/README.md](../guide/READM
 | [Protocol Overview](protocol-overview.md) | `nectarlink/0` wire framing (LEB128 + CBOR), QUIC stream taxonomy, control handshake, resumable BLAKE3 file transfers, real-time media framing, and index of the 18 specification files in [`docs/protocol/`](../protocol/v0.md) |
 | [Storage and Retention](storage-and-retention.md) | SQLite schema v8 (`core/nectarlink-core/src/store.rs`), timeline and `MessagingStyle` conversation caches, persistent FIFO send queue (`send_queue`), and `KeyProtector`-encrypted clipboard history |
 | [Performance Budgets](performance-budgets.md) | Startup, memory, CPU, transport, and latency targets from [`docs/PERFORMANCE.md`](../PERFORMANCE.md), measured benchmarks, and key root-cause engineering optimizations |
-| [Building and Testing](building-and-testing.md) | Pinned toolchains (`Rust 1.97+`, `Qt 6.12`, `Android compileSdk 37 / minSdk 26`, `JDK 17+`), `cargo xtask` automation, PowerShell verification scripts, and test suites |
+| [Building and Testing](building-and-testing.md) | Pinned toolchains (`Rust 1.97+`, `Qt 6.12`, `Android compileSdk 37.1 / minSdk 26`, `JDK 17+`), `cargo xtask` automation, PowerShell verification scripts, and test suites |
 | [Releasing](releasing.md) | Versioning, the tag-driven release workflow, Android and Windows signing, and how both apps update themselves |
 | [Contributing](contributing.md) | Coding conventions, licensing (`MPL-2.0`, `GPL-3.0-or-later`, `CC BY 4.0`), module header policy, protocol evolution rules, and pre-submission checks |
 
@@ -26,12 +26,19 @@ nectarlink/
 ├── core/
 │   ├── nectarlink-protocol/    Wire framing, CBOR envelopes, capability constants, SAS derivation
 │   ├── nectarlink-core/        QUIC node, ADB/USB tunnel, session engine, SQLite store, send queue, OKLab palette
-│   └── nectarlink-ffi/         UniFFI 0.32 bindings exposing nectarlink-core to Kotlin
-├── cli/                        Headless CLI (nectarlink-cli) for pairing, file transfer, notify-when, and testing
+│   ├── nectarlink-ffi/         UniFFI 0.32 bindings exposing nectarlink-core to Kotlin
+│   ├── nectarlink-adb/         ADB host protocol client for USB device tracking and port forwarding
+│   ├── nectarlink-actions/     Agent action registry and request gateway
+│   ├── nectarlink-mcp/         MCP server and CLI (`nectarlink-agent`) forwarding to the app's agent gateway
+│   └── nectarlink-cli/         Headless CLI (`nectarlink`) for pairing, file transfer, notify-when, and testing
 ├── desktop/
-│   ├── app/                    Windows desktop app (Rust + cxx-qt 0.10 bridges + Qt 6.12 QML)
+│   ├── app/                    Desktop app (Rust + cxx-qt 0.10 bridges + Qt 6.12 QML)
 │   ├── vcam/                   Windows Media Foundation virtual camera COM DLL (nectarlink_vcam.dll)
-│   └── installer/              NSIS installer script (nectarlink.nsi) and Windows Sparse Package manifest (AppxManifest.xml)
+│   ├── credprov/               Windows credential provider DLL for unlocking with a phone
+│   ├── pam-unlock/             Linux-PAM verifier and enrollment tool for phone unlock
+│   ├── shellmenu/              Windows Explorer right-click menu handler for sending files
+│   ├── installer/              NSIS installer script (nectarlink.nsi) and Windows Sparse Package manifest (AppxManifest.xml)
+│   └── packaging/              Linux packages, macOS DMG script, and the Linux install script
 ├── android/
 │   └── app/                    Android client (Kotlin, Jetpack Compose, foreground service, elevated helper)
 ├── tools/

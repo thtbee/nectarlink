@@ -22,7 +22,7 @@ pub fn parse_task(action: &str) -> Option<(DeviceId, String)> {
     let rest = action.strip_prefix(TASK_PREFIX)?;
     let (device, pkg) = rest.split_once(':')?;
     let device: DeviceId = device.parse().ok()?;
-    nectarlink_core::is_package_name(pkg).then(|| (device, pkg.to_owned()))
+    nectarlink_core::is_app_key(pkg).then(|| (device, pkg.to_owned()))
 }
 
 /// Whether this system gets such shortcuts.
@@ -53,7 +53,7 @@ fn file_stem(label: &str, pkg: &str) -> String {
 /// Without these, pinning an app window pinned NectarLink itself.
 #[cfg(windows)]
 pub fn relaunch(data_dir: &Path, device: DeviceId, pkg: &str) -> Option<(String, String)> {
-    if !nectarlink_core::is_package_name(pkg) {
+    if !nectarlink_core::is_app_key(pkg) {
         return None;
     }
     let exe = std::env::current_exe().ok()?;
@@ -67,7 +67,7 @@ pub fn relaunch(data_dir: &Path, device: DeviceId, pkg: &str) -> Option<(String,
 
 /// The shortcuts NectarLink made for `pkg` on `device` that are still there.
 pub fn existing(device: DeviceId, pkg: &str) -> Vec<PathBuf> {
-    if !nectarlink_core::is_package_name(pkg) {
+    if !nectarlink_core::is_app_key(pkg) {
         return Vec::new();
     }
     imp::existing(&task(&device, pkg), pkg)
@@ -92,7 +92,7 @@ fn runs_task(text: &str, task: &str) -> bool {
 
 /// Adds the shortcut for `pkg` (shown as `label`) on `device`; where it went.
 pub fn add(data_dir: &Path, device: DeviceId, pkg: &str, label: &str) -> Result<PathBuf, String> {
-    if !nectarlink_core::is_package_name(pkg) {
+    if !nectarlink_core::is_app_key(pkg) {
         return Err("not an app".into());
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
@@ -251,8 +251,14 @@ mod tests {
         let device = DeviceId([7; 32]);
         let t = task(&device, "com.example.app");
         assert_eq!(parse_task(&t), Some((device, "com.example.app".to_owned())));
+        let cloned = task(&device, "com.example.app.999");
+        assert_eq!(parse_task(&cloned), Some((device, "com.example.app.999".to_owned())));
+        assert!(runs_task(&format!("--task {cloned}"), &cloned));
+        assert!(!runs_task(&format!("--task {t}"), &cloned));
+        assert!(!runs_task(&format!("--task {cloned}"), &t));
         assert_eq!(parse_task("open-app:nonsense"), None);
         assert_eq!(parse_task(&format!("{TASK_PREFIX}{device}:not a package")), None);
+        assert_eq!(parse_task(&format!("{TASK_PREFIX}{device}:com.example.app.0")), None);
         assert_eq!(parse_task("send-files"), None);
     }
 

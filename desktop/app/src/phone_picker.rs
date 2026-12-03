@@ -37,6 +37,17 @@ const THUMB_BATCH: usize = 24;
 const SKIPPED_PAGES: usize = 5;
 /// The most a file from the phone may be: [`messages::attach_file`] reads no more.
 const LARGEST_FILE: u64 = 50 * 1024 * 1024;
+
+/// The most a file called `name` may be to be worth bringing over: a picture
+/// is shrunk to fit a message once it's here, anything else has to fit as it is.
+fn largest_to_fetch(name: &str) -> u64 {
+    let ext = name.rsplit_once('.').map(|(_, ext)| ext.to_ascii_lowercase()).unwrap_or_default();
+    if matches!(ext.as_str(), "jpg" | "jpeg" | "png" | "webp") {
+        LARGEST_FILE
+    } else {
+        u64::try_from(messages::MAX_ATTACHMENT_BYTES).unwrap_or(u64::MAX)
+    }
+}
 const STREAM_CHUNK: usize = 64 * 1024;
 
 #[derive(Debug, Default)]
@@ -402,7 +413,9 @@ pub fn pick_photo(id: String) {
         return;
     };
     core_host::spawn(async move {
-        match node.fetch_photo(device, id).await {
+        // A photo a message can't carry as it is (HEIC, say) comes as a JPEG.
+        let carried = ["jpg", "jpeg", "png", "gif", "webp"].map(String::from).to_vec();
+        match node.fetch_photo_to_show(device, id, carried).await {
             // The transfer's end brings it to `downloaded`.
             Ok(transfer) => photos::attach_requested(transfer, token),
             Err(e) => {
@@ -474,8 +487,9 @@ pub fn pick_file(path: String) {
     if !messages::is_attachable_name(&name) {
         return;
     }
-    // Staged as the picture or voice note it is, with the usual reason it can't go.
-    if size > LARGEST_FILE {
+    // Staged as the picture or voice note it is, with the usual reason it can't
+    // go, before anything is brought over.
+    if size > largest_to_fetch(&name) {
         messages::stage_error(
             name,
             tr!(
@@ -571,9 +585,10 @@ pub(crate) fn downloaded(token: u64, path: PathBuf) {
         let staged = current && {
             let path = path.clone();
             tokio::task::spawn_blocking(move || {
+                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("attachment").to_owned();
                 let kept = messages::attach_file(path.to_string_lossy().into_owned());
                 // A picture too big for a message is staged too, to say so.
-                kept || messages::has_attachment()
+                kept || messages::attachment_refused(&name)
             })
             .await
             .unwrap_or(false)
@@ -607,6 +622,18 @@ mod tests {
 
     fn entry(name: &str, is_dir: bool) -> StorageEntry {
         StorageEntry { name: name.into(), size: 2048, modified: 7, is_dir }
+    }
+
+    #[test]
+    fn only_a_picture_too_big_for_a_message_is_brought_over() {
+        let fits = u64::try_from(messages::MAX_ATTACHMENT_BYTES).unwrap();
+        assert_eq!(largest_to_fetch("IMG_1.JPG"), LARGEST_FILE);
+        assert_eq!(largest_to_fetch("a.jpeg"), LARGEST_FILE);
+        assert_eq!(largest_to_fetch("a.png"), LARGEST_FILE);
+        assert_eq!(largest_to_fetch("a.webp"), LARGEST_FILE);
+        assert_eq!(largest_to_fetch("anim.gif"), fits);
+        assert_eq!(largest_to_fetch("note.m4a"), fits);
+        assert_eq!(largest_to_fetch("no-extension"), fits);
     }
 
     #[test]

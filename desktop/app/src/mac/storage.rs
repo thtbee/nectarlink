@@ -1278,7 +1278,7 @@ fn core_err_to_http(error: &nectarlink_core::Error) -> &'static str {
     use nectarlink_core::Error;
     match error {
         Error::Offline | Error::NotPaired => "503 Service Unavailable",
-        Error::Denied | Error::Declined => "403 Forbidden",
+        Error::Denied | Error::Declined | Error::PhoneAway => "403 Forbidden",
         Error::NotFound => "404 Not Found",
         Error::Timeout => "504 Gateway Timeout",
         Error::Unsupported => "501 Not Implemented",

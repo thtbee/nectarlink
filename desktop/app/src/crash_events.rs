@@ -70,6 +70,9 @@ fn newest_crash(xml: &str, exe: &str, started: u64, version: &str) -> Option<Cra
             thread: None,
             version: version.to_owned(),
             at,
+            frames: None,
+            cause: None,
+            build: None,
         });
     }
     None

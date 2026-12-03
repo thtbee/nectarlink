@@ -57,23 +57,6 @@ bool hideQtTitleBar(HWND hwnd)
     return bar != nullptr;
 }
 
-// The real Windows build: GetVersionEx lies without a manifest entry, and
-// RtlGetVersion doesn't.
-DWORD windowsBuild()
-{
-    using RtlGetVersionFn = LONG(WINAPI *)(OSVERSIONINFOW *);
-    static const DWORD build = [] {
-        OSVERSIONINFOW info { sizeof(info) };
-        if (const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll")) {
-            const auto fn = reinterpret_cast<RtlGetVersionFn>(GetProcAddress(ntdll, "RtlGetVersion"));
-            if (fn && fn(&info) == 0)
-                return info.dwBuildNumber;
-        }
-        return DWORD(0);
-    }();
-    return build;
-}
-
 HWND hwndOf(const QWindow *window)
 {
     return reinterpret_cast<HWND>(window->winId());
@@ -393,10 +376,28 @@ private:
                 return true;
         }
         if (item != window_->contentItem()
-            && item->acceptedMouseButtons() != Qt::NoButton) {
+            && item->acceptedMouseButtons() != Qt::NoButton
+            && !isStillFlickable(item)) {
             return true;
         }
         return false;
+    }
+
+    // A Flickable that doesn't flick (the room around the rail and pages,
+    // #607) still takes the left button, and its content item takes every
+    // button once a pointer handler is declared in it (the room's
+    // WheelHandler lands there). Neither is a control: counting them left
+    // nothing in the title bar to drag or resize by (#757). What's inside
+    // still counts.
+    static bool isStillFlickable(const QQuickItem *item)
+    {
+        const auto still = [](const QQuickItem *flick) {
+            return flick && flick->inherits("QQuickFlickable") && !flick->property("interactive").toBool();
+        };
+        if (still(item))
+            return true;
+        const QQuickItem *parent = item->parentItem();
+        return still(parent) && parent->property("contentItem").value<QQuickItem *>() == item;
     }
 
     NativeWindow *window_ = nullptr;
@@ -449,10 +450,15 @@ NativeWindow::NativeWindow(QWindow *parent)
 bool NativeWindow::systemBackdropSupported()
 {
 #ifdef _WIN32
-    return windowsBuild() >= kFirstWindows11Build;
+    return windows_build_number() >= kFirstWindows11Build;
 #else
     return false;
 #endif
+}
+
+bool NativeWindow::hideFromScreenCaptureSupported()
+{
+    return hide_from_screen_capture_supported();
 }
 
 void NativeWindow::setBackdrop(bool on)
@@ -602,11 +608,24 @@ bool NativeWindow::grabToFile(const QString &path)
     return image.save(path);
 }
 
+void NativeWindow::setCloseGuard(bool on)
+{
+    if (m_closeGuard == on)
+        return;
+    m_closeGuard = on;
+    emit closeGuardChanged();
+}
+
 bool NativeWindow::event(QEvent *event)
 {
     if (QQmlEngine *engine = qmlEngine(this))
         register_qml_engine(engine);
     if (event->type() == QEvent::Close) {
+        if (m_closeGuard && !close_guard_suspended()) {
+            event->ignore();
+            emit closeBlocked();
+            return true;
+        }
         trimD3DResources(this);
         event->accept();
         emit closeRequested();
@@ -620,6 +639,7 @@ bool NativeWindow::event(QEvent *event)
             == QPlatformSurfaceEvent::SurfaceCreated) {
         const bool handled = QQuickWindow::event(event);
         applyFrame();
+        apply_capture_exclusion(this);
         return handled;
     }
     return QQuickWindow::event(event);

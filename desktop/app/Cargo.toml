@@ -28,8 +28,13 @@ miniz_oxide = "0.9"
 nectarlink-adb.workspace = true
 nectarlink-core.workspace = true
 nectarlink-actions.workspace = true
+# Protocol names the core doesn't re-export (the chat's capability, Linux messages).
+nectarlink-protocol.workspace = true
 nectarlink-vcam.workspace = true
 percent-encoding = "2.3"
+# Pinyin for Chinese names, to search and sort them (search.rs): toneless
+# readings only, with every reading of a character.
+pinyin = { version = "0.11", default-features = false, features = ["plain", "heteronym"] }
 qrcode.workspace = true
 rand.workspace = true
 serde.workspace = true
@@ -39,6 +44,7 @@ sha2.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+unicode-normalization.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 # A phone's Gamepad as an Xbox 360 controller, through the ViGEmBus driver.
@@ -52,6 +58,8 @@ windows = { workspace = true, features = [
     "Foundation_Collections",
     "Media",
     "Media_Control",
+    "Media_Core",
+    "Media_Playback",
     "Security_Authorization_AppCapabilityAccess",
     "Security_Cryptography",
     "Storage",
@@ -119,6 +127,7 @@ windows = { workspace = true, features = [
     "Win32_UI_Shell_PropertiesSystem",
     "Win32_UI_WindowsAndMessaging",
     "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
     "Win32_NetworkManagement_WindowsFirewall",
     "Win32_Networking_NetworkListManager",
     "Win32_Networking_WinHttp",
@@ -135,7 +144,6 @@ windows = { workspace = true, features = [
 libc = "0.2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-nectarlink-protocol.workspace = true
 tokio = { workspace = true, features = ["net"] }
 # The Wayland portal code's errors (linux/screen_portal.rs).
 anyhow.workspace = true

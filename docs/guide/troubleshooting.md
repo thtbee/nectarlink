@@ -14,6 +14,8 @@ NectarLink includes a built-in diagnostic tool on Windows that automatically det
    - **Active VPN Interfaces**: Full-tunnel corporate or privacy VPNs often route local subnet traffic (`192.168.x.x` / `10.x.x.x`) into the VPN tunnel so your PC and phone cannot reach each other directly. Enable **Split tunneling** (or "Allow LAN traffic") in your VPN client's settings, or connect your phone over a USB cable (`On USB`), or turn on **Connect over mobile data** on both devices.
    - **Suspected Wi-Fi AP Isolation (Guest / Campus Wi-Fi)**: If your PC can hear your phone's multicast mDNS broadcasts (seen within the last 2 minutes) but every direct QUIC connection attempt times out, your Wi-Fi router has **AP Isolation** (Client Isolation) turned on. AP Isolation is common on hotel, campus, cafe, and "Guest" Wi-Fi networks. To connect on an isolated Wi-Fi network, either switch both devices to your main home Wi-Fi SSID, plug in a USB cable, or turn on **Connect over mobile data** on both devices.
 
+No shared Wi-Fi at all? Connect the PC to the phone's hotspot or USB tethering. The phone looks for paired PCs there even with only mobile data, and the connection stays between the two devices.
+
 ## 2. Phone Disconnects When Its Screen Is Off (Per-OEM Battery Guides)
 
 If NectarLink stays connected while the Android app is open on screen, but drops its connection a few minutes after you lock your phone (causing inline replies, notifications, or file transfers from your PC to wait or time out), Android or your phone manufacturer's battery manager is putting NectarLink to sleep.
@@ -63,12 +65,13 @@ On Android 13 and newer, if you install an APK downloaded from a browser or GitH
 ### The 6-Digit Pairing Code Notification Does Not Appear or Fails
 
 - **Keep the code dialog open on screen**: Android invalidates the 6-digit Wireless Debugging pairing code the moment you navigate away from the **Pair device with pairing code** dialog. Keep that dialog visible on screen, pull down your notification shade over it, tap **Enter code** on NectarLink's notification, and type the 6 digits there.
+- **No field appears when you tap Enter code**: Some phones and tablets (Xiaomi Pad 5 on MIUI 13, for one) don't show the notification's reply field. Tap **Type in app** on the notification, or **Type the code** in NectarLink's **Settings › Permissions › Control from your PC**. On a tablet, keep Settings beside NectarLink in split screen (**Open Settings beside this** does that where Android can), since the code goes away when Settings is covered.
 - **Make sure Wi-Fi is connected**: Android's built-in Wireless Debugging only runs while connected to a Wi-Fi network.
 - **If the phone says "The phone forgot NectarLink's pairing"**: If you tapped **Forget all** under Paired devices in Android's Wireless Debugging settings, open NectarLink's **Settings › Permissions › Control from your PC** and tap **Set up** to pair Wireless Debugging again.
 
 ### `Elevated` Stops After Turning Developer Options Off
 
-- If you turn the master **Developer options** switch off in Android Settings, Android stops Wireless Debugging and terminates the `Elevated` shell helper. Keep **Developer options** turned on if you use `Elevated` features. (When you reboot your phone or reconnect to Wi-Fi with Developer options on, NectarLink automatically re-enables Wireless Debugging and restarts `Elevated` by itself.)
+- If you turn the master **Developer options** switch off in Android Settings, Android stops Wireless Debugging and terminates the `Elevated` shell helper. Keep **Developer options** turned on if you use `Elevated` features. When you reboot your phone or reconnect to Wi-Fi with Developer options on, NectarLink turns Wireless debugging back on and restarts `Elevated` by itself, as long as **Turn on Wireless debugging by itself** is on (the default) in **Settings › Permissions › Control from your PC**. With it off, turn Wireless debugging on yourself in Developer options.
 
 ### A Banking App Won't Open
 
@@ -78,11 +81,19 @@ Many banking apps refuse to run while **Developer options**, USB or Wireless Deb
 2. Pick your banking and payment apps. NectarLink needs `Elevated` set up once, and usage access (tap **Allow** if it asks), to see which app is open.
 3. Open a banking app as usual. NectarLink turns off Developer options, debugging and its accessibility service while it's open, and turns back on exactly what was on when you leave. A notification shows while it's paused, with **Turn back on**.
 
-If an app checks before NectarLink notices it, tap **Add shortcut** next to it and open it from that home screen shortcut: NectarLink pauses first, then opens the app.
+If it still refuses, open it from a shortcut first. NectarLink only notices a banking app once it's on screen, and many check as they start, before that. Tap **Add shortcut** next to the app and open it from that home screen shortcut: NectarLink pauses first, then opens the app. If NectarLink paused for an app you opened another way, its notification says so too.
+
+The pause runs in NectarLink's background service. With **Run in the background** off, NectarLink can't see a banking app open, and the shortcut opens it without pausing; the card says so. Turn it on in **Settings › Background & battery**.
+
+If the card says Android kept some settings on, or didn't let NectarLink turn them off, a banking app may still see them. Turn off **Developer options** and Assist by hand before you open it.
 
 Some apps only mind the accessibility service, and crash or close even when opened from the app drawer. With `Elevated` set up, turn on **Assist only while a PC uses the phone** in the same section: Assist is then on only while a PC shows the phone's screen, an app window, or types on it, and off again about 15 seconds after. That's all `Elevated` still needs Assist for (pressing Send in chat apps, and typing letters outside the basic Latin set).
 
-Some banking apps also refuse to run on a phone that was ever rooted (on Samsung phones, a tripped Knox flag). NectarLink can't change that.
+Some banking apps also check things the pause can't switch off, and NectarLink can't change those:
+
+- A phone that is or was ever rooted (on Samsung phones, a tripped Knox flag), or Shizuku.
+- Apps installed from outside the Play Store that could control the screen, record it or draw over other apps, which can include NectarLink itself while it runs.
+- Known remote-control or screen-sharing apps being installed at all, even when switched off.
 
 ## 5. Troubleshooting USB Auto-Pair and `On USB` Transport
 
@@ -92,6 +103,7 @@ If plugging your phone into your PC with a USB cable does not trigger USB auto-p
 2. **Enable USB debugging on the phone**: Open **Android Settings › Developer options** and turn on **USB debugging**.
 3. **Approve the RSA key prompt on the phone**: Wake your phone screen when plugging it into the PC, check **Always allow from this computer**, and tap **Allow** on Android's **Allow USB debugging?** dialog.
 4. **Check adb in the Connection Doctor**: The PC reaches a phone on a cable through Android's `adb`. The Doctor says whether it's running, with a **Start adb** button when it isn't, and whether it's missing. NectarLink finds `adb` from Android Studio's SDK folder, `ANDROID_HOME`, `ANDROID_SDK_ROOT` or your `PATH`; if there's none, install Google's platform-tools.
+5. **Declined or failed a moment ago**: after a pairing over USB is declined or fails, the phone pairs over USB only with its pairing screen open for a few minutes. Open **Pair with your PC** on the phone and plug the cable in again. A PC on NectarLink 0.1.5 or older needs that pairing screen open every time, so update it or pair by QR code.
 
 ## 6. Troubleshooting Screen Mirroring and Audio
 
@@ -103,6 +115,10 @@ If plugging your phone into your PC with a USB cable does not trigger USB auto-p
 ### Mirror Window Shows a Black Screen
 
 - If the whole mirror window stays black only while a specific app (such as a banking app, password manager, or DRM video player) is open on your phone, that app sets Android's `FLAG_SECURE` window flag to block screen capture. Switching back to your phone's home screen restores the image immediately.
+
+### "Needs Windows' Media Feature Pack" on Windows N Editions
+
+Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) come without Windows' media components. NectarLink starts and connects without them, but showing the phone's video (mirroring and app windows), sharing the PC's screen, recordings and the phone webcam need them. Add them in **Settings › System › Optional features › View features**: search for **Media Feature Pack**, install it, and restart the PC.
 
 ### No Sound on PC During Screen Mirroring
 

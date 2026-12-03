@@ -31,7 +31,11 @@ function Check($what, [bool]$ok) {
     if (-not $ok) { throw "FAILED: $what" }
     Write-Host "ok: $what"
 }
-function FirewallRule { (netsh advfirewall firewall show rule name=Nectarlink) -match 'Nectarlink' }
+# Rules by their exact name: netsh may match names regardless of case.
+function FirewallRules([string]$name) {
+    @(Get-NetFirewallRule -Direction Inbound -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -ceq $name })
+}
+function FirewallRule { (FirewallRules 'NectarLink phone connections').Count -eq 1 }
 # Whether an allow entry for `$sid` grants every bit of `$rights`.
 function Test-TaskRights($sd, [string]$sid, [int]$rights) {
     [bool]($sd.DiscretionaryAcl | Where-Object {
@@ -47,6 +51,20 @@ function Test-OthersMayWrite($sd) {
         $_.AceQualifier -eq 'AccessAllowed' -and
         $_.SecurityIdentifier.Value -notin @('S-1-5-18', 'S-1-5-32-544') -and
         ($_.AccessMask -band $write) -ne 0 })
+}
+# Whether anyone but SYSTEM and administrators may delete or re-permission the
+# folder itself, or delete what's in it whatever its own rights (users may still
+# add to it and change its files: what it hands on to children doesn't count).
+function Test-OthersMayReplace($path) {
+    $acl = Get-Acl $path
+    $sd = New-Object System.Security.AccessControl.RawSecurityDescriptor $acl.Sddl
+    # FILE_DELETE_CHILD, DELETE, WRITE_DAC, WRITE_OWNER, GENERIC_ALL.
+    $replace = 0x40 -bor 0x10000 -bor 0x40000 -bor 0x80000 -bor 0x10000000
+    $acl.Owner -ne 'BUILTIN\Administrators' -or [bool]($sd.DiscretionaryAcl | Where-Object {
+        $_.AceQualifier -eq 'AccessAllowed' -and
+        ([int]$_.AceFlags -band 0x08) -eq 0 -and
+        $_.SecurityIdentifier.Value -notin @('S-1-5-18', 'S-1-5-32-544') -and
+        ($_.AccessMask -band $replace) -ne 0 })
 }
 function UpdateTask {
     $scheduler = New-Object -ComObject Schedule.Service
@@ -86,6 +104,16 @@ Check "SYSTEM and administrators may change the update task" (
 Check "signed-in users may start the update task" (
     (Test-TaskRights $sd 'S-1-5-11' 0x20) -or (Test-TaskRights $sd 'S-1-5-11' 0x20000000))
 Check "nobody else may change or delete the update task" (-not (Test-OthersMayWrite $sd))
+$shared = Join-Path $env:ProgramData 'Nectarlink'
+Check "users can't replace the shared update folder" (-not (Test-OthersMayReplace $shared))
+Check "users can't replace the downloads folder in it" (-not (Test-OthersMayReplace (Join-Path $shared 'updates')))
+
+# What Windows makes from its "allow access" prompt, named after the app (#782):
+# an update leaves it, and uninstalling removes it with the app.
+netsh advfirewall firewall add rule name=NectarLink dir=in action=allow program="$exe" enable=yes profile=private protocol=UDP | Out-Null
+Start-Process $Setup -ArgumentList '/S' -Wait
+Check "an update keeps the rules Windows made from its prompt" ((FirewallRules 'NectarLink').Count -eq 1)
+Check "an update keeps a single firewall rule of its own" ([bool](FirewallRule))
 
 # The desktop shortcut: an update (no /DESKTOP, as the updater runs it) leaves
 # a deleted one deleted; the setup window's choice adds or removes it.
@@ -117,7 +145,8 @@ Check "the app folder is gone" (-not (Test-Path $dir))
 Check "the uninstall entry is gone" (-not (Test-Path $uninstallKey))
 Check "the Start menu shortcut is gone" (-not (Test-Path $shortcut))
 Check "the desktop shortcut is gone" (-not (Test-Path $desktopShortcut))
-Check "the firewall rule is gone" (-not (FirewallRule))
+Check "the firewall rule is gone" ((FirewallRules 'NectarLink phone connections').Count -eq 0)
+Check "the prompt's firewall rules are gone" ((FirewallRules 'NectarLink').Count -eq 0)
 Check "the update task is gone" ($null -eq (UpdateTask))
 
 # A folder the user picked (#102), with a space in it, as the setup window

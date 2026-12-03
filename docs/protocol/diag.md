@@ -35,7 +35,7 @@ than the newest lines. `nonce` is a random number echoed in `diag.log`.
 | `facts` | `app_version`, `channel`, `install`, `os`, `arch`, `hardware` (a phone's maker and model, a PC's graphics), `extra` (`[name, value]` from fixed lists: battery saver, standby bucket) |
 | `checks` | `[check, outcome]`: notification access, battery restrictions, permissions, how often Android ended the app in the background |
 | `health` | Up to 14 days of feature outcome counts |
-| `crashes` | Up to 5 crash records: signature, kind, where in NectarLink's code, the fixed part of the message, version, time |
+| `crashes` | Up to 5 crash records: signature, kind, where in NectarLink's code, the fixed part of the message, version, time. From a phone since 0.1.7, optionally also `frames` (where, with line numbers), `cause` (the root cause's top frames in any code, with line numbers) and `build` (the version code); older devices leave them out and ignore them |
 | `log` | `not_asked`, `asking` (its user is being asked) or `busy` (asked less than a minute ago, so not asked again) |
 
 None of it holds names, messages, files, numbers or addresses.

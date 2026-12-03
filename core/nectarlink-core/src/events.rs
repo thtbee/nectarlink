@@ -208,6 +208,14 @@ pub enum NodeEvent {
         session: u32,
         code: String,
     },
+    /// A phone ended a mirroring shown here and said why (`mirror.stop`'s
+    /// `reason`): an app window's app couldn't start. `Mirroring` with `on:
+    /// false` follows.
+    MirrorEnded {
+        device: DeviceId,
+        session: u32,
+        reason: String,
+    },
     /// A phone's messages changed: in `thread`, or anywhere when `None`.
     SmsChanged {
         device: DeviceId,
@@ -229,6 +237,25 @@ pub enum NodeEvent {
     PhoneToggles {
         device: DeviceId,
         toggles: crate::PhoneToggles,
+    },
+    /// Proximity awareness (#862). On a phone: its verdict for PC `device`
+    /// changed (or what it listens for). On a PC: what phone `device` said,
+    /// `None` once it disconnects.
+    Proximity {
+        device: DeviceId,
+        view: Option<crate::proximity::View>,
+    },
+    /// On a PC: phone `device` confirmed it moved away from this PC (`away`)
+    /// or came back, for the "When phone moves away" and "When phone comes
+    /// back" rules. Never from "can't tell" or the override.
+    PhoneWalked {
+        device: DeviceId,
+        away: bool,
+    },
+    /// On a phone: PC `pc` asked to change this phone's limits for it
+    /// ("Ask on phone"), so the app offers those settings.
+    ProximityAsked {
+        pc: DeviceId,
     },
     /// A paired PC's stored Wake-on-LAN info arrived, changed, or was cleared.
     WakeInfoChanged {
@@ -313,6 +340,13 @@ pub enum NodeEvent {
     },
     /// The local timeline of items shared with paired devices changed.
     TimelineChanged,
+    /// A paired device sent a note in the chat between them (#698), also on
+    /// the timeline; for a notification while the chat isn't open.
+    ChatReceived {
+        device: DeviceId,
+        id: String,
+        text: String,
+    },
     /// LocalSend interop state or discovered LocalSend peers changed.
     LocalSendChanged,
     /// A PCM audio frame arrived from a paired PC (`audio.pcm`).

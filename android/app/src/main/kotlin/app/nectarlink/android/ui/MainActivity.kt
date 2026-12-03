@@ -25,6 +25,8 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -165,6 +167,8 @@ class MainActivity : ComponentActivity() {
             handleRecordIntent(intent)
             handleWebcamIntent(intent)
             handleReportsIntent(intent)
+            handleChatIntent(intent)
+            handleProximityIntent(intent)
         }
 
         setContent {
@@ -199,6 +203,13 @@ class MainActivity : ComponentActivity() {
                         state = state,
                         appearance = appearance,
                         preferences = preferences,
+                        onQuitApp = {
+                            val stopped = (application as NectarlinkApplication).quitApp()
+                            lifecycleScope.launch {
+                                stopped.join()
+                                finishAndRemoveTask()
+                            }
+                        },
                         starAskedNow = starAskedNow,
                         requestedRemotePc = requestedRemotePc,
                         requestedRemoteMode = requestedRemoteMode,
@@ -284,6 +295,22 @@ class MainActivity : ComponentActivity() {
         handleRecordIntent(intent)
         handleWebcamIntent(intent)
         handleReportsIntent(intent)
+        handleChatIntent(intent)
+        handleProximityIntent(intent)
+    }
+
+    /** A PC's "Ask on phone" (#862): Settings opens at that PC's away limits. */
+    private fun handleProximityIntent(intent: Intent?) {
+        val pc = intent?.getStringExtra(app.nectarlink.android.proximity.ProximitySettingsAsks.EXTRA_OPEN_PC) ?: return
+        intent.removeExtra(app.nectarlink.android.proximity.ProximitySettingsAsks.EXTRA_OPEN_PC)
+        app.nectarlink.android.proximity.ProximitySettingsAsks.requestOpen(pc)
+    }
+
+    /** A note's notification: the chat with that device opens. */
+    private fun handleChatIntent(intent: Intent?) {
+        val id = intent?.getStringExtra(app.nectarlink.android.chat.ChatNotifications.EXTRA_OPEN_CHAT) ?: return
+        intent.removeExtra(app.nectarlink.android.chat.ChatNotifications.EXTRA_OPEN_CHAT)
+        app.nectarlink.android.chat.ChatNotifications.requestOpen(id)
     }
 
     /** A notification about a sent report: Your reports opens at it. */
@@ -390,6 +417,7 @@ private sealed interface ScreenRoute {
     data class Deck(val pcId: String) : ScreenRoute
     data class Desk(val pcId: String) : ScreenRoute
     data class Remote(val pcId: String) : ScreenRoute
+    data class Chat(val deviceId: String) : ScreenRoute
     data object Main : ScreenRoute
 }
 
@@ -399,6 +427,7 @@ private fun App(
     state: CoreState,
     appearance: Appearance,
     preferences: Preferences,
+    onQuitApp: () -> Unit,
     starAskedNow: Boolean,
     requestedRemotePc: String?,
     requestedRemoteMode: RemoteMode,
@@ -454,6 +483,25 @@ private fun App(
     var deskPcId by rememberSaveable { mutableStateOf<String?>(null) }
     var recordPcId by rememberSaveable { mutableStateOf<String?>(null) }
     var webcamPcId by rememberSaveable { mutableStateOf<String?>(null) }
+    var chatDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
+    val chatAsked by app.nectarlink.android.chat.ChatNotifications.open.collectAsStateWithLifecycle()
+    LaunchedEffect(chatAsked) {
+        chatAsked?.let {
+            chatDeviceId = it
+            app.nectarlink.android.chat.ChatNotifications.opened()
+        }
+    }
+    var proximityFocusPc by remember { mutableStateOf<String?>(null) }
+    val proximityAsked by app.nectarlink.android.proximity.ProximitySettingsAsks.open.collectAsStateWithLifecycle()
+    val appContext = LocalContext.current.applicationContext
+    LaunchedEffect(proximityAsked) {
+        proximityAsked?.let {
+            tab = Tab.Settings
+            proximityFocusPc = it
+            app.nectarlink.android.proximity.ProximitySettingsAsks.opened()
+            app.nectarlink.android.proximity.ProximitySettingsAsks.dismiss(appContext, it)
+        }
+    }
     var webcamAutoStart by rememberSaveable { mutableStateOf(false) }
     var webcamInitialHeight by rememberSaveable { mutableStateOf<Int?>(null) }
     var webcamInitialCamera by rememberSaveable { mutableStateOf<String?>(null) }
@@ -570,6 +618,7 @@ private fun App(
     val deskDevice = deskPcId?.let { state.device(it) }
     val recordDevice = recordPcId?.let { state.device(it) }
     val webcamDevice = webcamPcId?.let { state.device(it) }
+    val chatDevice = chatDeviceId?.let { state.device(it) }
     LaunchedEffect(remoteDevice?.id) {
         onActiveRemoteChanged(remoteDevice?.id)
     }
@@ -596,6 +645,7 @@ private fun App(
         yourReports != null -> ScreenRoute.YourReports(yourReports.orEmpty())
         reportOpen -> ScreenRoute.Report
         pairing || state.pairing != PairingState.Idle -> ScreenRoute.Pairing
+        chatDevice != null -> ScreenRoute.Chat(chatDevice.id)
         webcamDevice != null -> ScreenRoute.Webcam(webcamDevice.id)
         recordDevice != null -> ScreenRoute.Recorder(recordDevice.id)
         deckDevice != null -> ScreenRoute.Deck(deckDevice.id)
@@ -779,6 +829,24 @@ private fun App(
                 BackHandler(enabled = pairing || state.devices.isNotEmpty()) { core.resetPairing(); pairing = false }
                 PairingScreen(state, actions, cancellable = pairing || state.devices.isNotEmpty()) { pairing = false }
             }
+            is ScreenRoute.Chat -> {
+                val dev = state.device(route.deviceId) ?: return@AnimatedContent
+                BackHandler { chatDeviceId = null }
+                Scaffold(
+                    snackbarHost = { SnackbarHost(snackbar) },
+                ) { padding ->
+                    app.nectarlink.android.ui.chat.ChatScreen(
+                        device = dev,
+                        core = core,
+                        onBack = { chatDeviceId = null },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(padding)
+                            .consumeWindowInsets(padding)
+                            .imePadding(),
+                    )
+                }
+            }
             is ScreenRoute.Webcam -> {
                 val dev = state.device(route.pcId) ?: return@AnimatedContent
                 BackHandler { webcamPcId = null }
@@ -907,6 +975,7 @@ private fun App(
                     val recorderSession by recorderFlow.collectAsStateWithLifecycle(recorderInitial)
                     val touchpadSensitivity by preferences.touchpadSensitivity.collectAsStateWithLifecycle()
                     val suggestClipboardActions by preferences.suggestClipboardActions.collectAsStateWithLifecycle()
+                    val showNowPlaying by preferences.showNowPlaying.collectAsStateWithLifecycle()
                     val volumeKeysControlPc by preferences.volumeKeysControlPc.collectAsStateWithLifecycle()
                     val pcSoundBufferMs by preferences.pcSoundBufferMs.collectAsStateWithLifecycle()
                     val quietWhileUsingPc by preferences.quietWhileUsingPc.collectAsStateWithLifecycle()
@@ -950,6 +1019,7 @@ private fun App(
                             Tab.Home -> saveableStateHolder.SaveableStateProvider("tab_home") {
                                 HomeScreen(
                                     state = state,
+                                    showNowPlaying = showNowPlaying,
                                     crashCard = crashCard?.let { card ->
                                         {
                                             val context = LocalContext.current
@@ -1021,6 +1091,9 @@ private fun App(
                                     },
                                     onRecord = { id ->
                                         recordPcId = id
+                                    },
+                                    onChat = { id ->
+                                        chatDeviceId = id
                                     },
                                     onWebcam = { id ->
                                         webcamAutoStart = false
@@ -1152,6 +1225,8 @@ private fun App(
                                     onClearClipboardHistory = core::clearClipboardHistory,
                                     suggestClipboardActions = suggestClipboardActions,
                                     onSetSuggestClipboardActions = preferences::updateSuggestClipboardActions,
+                                    showNowPlaying = showNowPlaying,
+                                    onShowNowPlaying = preferences::updateShowNowPlaying,
                                     volumeKeysControlPc = volumeKeysControlPc,
                                     onSetVolumeKeysControlPc = preferences::updateVolumeKeysControlPc,
                                     pcSoundBufferMs = pcSoundBufferMs,
@@ -1189,8 +1264,11 @@ private fun App(
                                         featuresGuideOpen = true
                                     },
                                     onReportProblem = { reportOpen = true },
+                                    onQuitApp = onQuitApp,
                                     highlightTarget = pendingHighlightTarget,
                                     onHighlightConsumed = { pendingHighlightTarget = null },
+                                    proximityFocusPc = proximityFocusPc,
+                                    onProximityFocused = { proximityFocusPc = null },
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }

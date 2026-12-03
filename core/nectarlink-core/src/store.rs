@@ -27,7 +27,10 @@ const FILE_NAME: &str = "nectarlink.db";
 
 /// Maximum active (`Waiting` + `Sending`) items in `send_queue` across all peers.
 pub const MAX_QUEUE_ACTIVE_ITEMS: usize = 200;
-/// Maximum pending bytes across all active (`Waiting` + `Sending`) file-based and clipboard-image queue items (10 GiB).
+/// Maximum bytes NectarLink holds copies of for active (`Waiting` + `Sending`) queue items (10 GiB):
+/// files copied into `queue_staging` (shared from a content URI or file descriptor) and clipboard
+/// images. A file sent from its path is read from where it is, takes no space, and isn't counted,
+/// so one file can be any size.
 pub const MAX_QUEUE_ACTIVE_BYTES: u64 = 10 * 1024 * 1024 * 1024;
 /// Maximum size in bytes of a single queued clipboard image (`payload_blob`) (50 MiB).
 pub const MAX_QUEUE_CLIPBOARD_IMAGE_BYTES: usize = 50 * 1024 * 1024;
@@ -139,6 +142,33 @@ impl QueueKind {
             QueueKind::Files | QueueKind::Folder | QueueKind::HandoffDocument | QueueKind::Recording
         )
     }
+
+    /// Which of a device's two lanes this kind waits in.
+    #[must_use]
+    pub(crate) const fn lane(self) -> QueueLane {
+        if self.is_file_based() { QueueLane::Files } else { QueueLane::Messages }
+    }
+}
+
+/// A device's queue drains in two lanes, each in the order it was queued:
+/// files one after another, and the small things (clipboard, links, alerts,
+/// camera requests) alongside them, so a copied text never waits behind a
+/// large file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum QueueLane {
+    Files,
+    Messages,
+}
+
+impl QueueLane {
+    /// An SQL condition on `kind` that holds for this lane's items (a test
+    /// keeps it in step with [`QueueKind::is_file_based`]).
+    const fn kind_sql(self) -> &'static str {
+        match self {
+            QueueLane::Files => "kind IN ('files', 'folder', 'handoff_document', 'recording')",
+            QueueLane::Messages => "kind NOT IN ('files', 'folder', 'handoff_document', 'recording')",
+        }
+    }
 }
 
 /// On-disk file reference and integrity snapshot for a queued file transfer.
@@ -158,6 +188,9 @@ pub struct QueuedFileSpec {
     /// `true` if the file was copied into `<data_dir>/queue_staging/<id>/` from an ephemeral FD/URI.
     #[serde(default)]
     pub staged: bool,
+    /// BLAKE3 digest (hex) of a staged copy, taken while it was made.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blake3: Option<String>,
 }
 
 impl QueuedFileSpec {
@@ -220,6 +253,24 @@ pub enum QueuePayload {
 }
 
 impl QueuePayload {
+    /// The bytes NectarLink holds a copy of for this item, the only ones the
+    /// queue's 10 GiB cap counts: files copied into `queue_staging` and a
+    /// clipboard image's data. Files sent from their own path take no space.
+    #[must_use]
+    pub fn staged_bytes(&self, payload_blob: Option<&[u8]>) -> u64 {
+        let staged = |files: &[QueuedFileSpec]| -> u64 {
+            files.iter().filter(|f| f.staged).map(|f| f.size).fold(0, u64::saturating_add)
+        };
+        match self {
+            QueuePayload::Files { files } | QueuePayload::Folder { files, .. } => staged(files),
+            QueuePayload::HandoffDocument { file, .. } | QueuePayload::Recording { file, .. } => {
+                staged(std::slice::from_ref(file))
+            }
+            QueuePayload::ClipboardImage { .. } => payload_blob.map_or(0, |b| bytes_from_len(b.len())),
+            _ => 0,
+        }
+    }
+
     #[must_use]
     pub const fn kind(&self) -> QueueKind {
         match self {
@@ -483,6 +534,19 @@ impl std::fmt::Debug for ChatMessageRecord {
     }
 }
 
+/// Where [`Store::notify_hidden`] keeps a PC's hidden apps.
+fn notify_hidden_key(peer: &DeviceId) -> String {
+    format!("notify_hidden:{peer}")
+}
+
+/// Phone side: the beacon secret a PC gave (`crate::beacon`).
+fn beacon_key_key(peer: &DeviceId) -> String {
+    format!("beacon_key:{peer}")
+}
+
+/// PC side: this PC's own beacon secret.
+const OWN_BEACON_KEY: &str = "beacon_key";
+
 /// Schema migrations, applied in order. Index + 1 is the schema version.
 const MIGRATIONS: &[&str] = &[
     // v1: trust store
@@ -609,7 +673,43 @@ const MIGRATIONS: &[&str] = &[
         enrolled_at INTEGER NOT NULL,
         PRIMARY KEY (peer, user)
     ) STRICT;",
+    // v10: chat messages deleted on the PC stay as hidden rows, so the
+    // notification that repeats them doesn't bring them back.
+    "ALTER TABLE chat_messages ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0;",
+    // v11: the bytes NectarLink holds copies of for each queued item, the only bytes
+    // the 10 GiB cap counts. Items queued before this count in full until they finish.
+    "ALTER TABLE send_queue ADD COLUMN staged_bytes INTEGER NOT NULL DEFAULT 0;
+     UPDATE send_queue SET staged_bytes = bytes_total
+      WHERE status IN ('waiting', 'sending', 'failed', 'expired')
+        AND kind IN ('files', 'folder', 'handoff_document', 'recording', 'clipboard_image');",
+    // v12: unlock forgets a device couldn't be told when they happened (it was
+    // away), sent at its next connection. `kind` is FORGET_UNLOCK or
+    // FORGET_LINUX; `user` is a Windows SID or a Linux uid, '' for everyone.
+    // `id` is never reused, so a delivery finishing late can only remove the
+    // forget it sent, never one noted again since.
+    "CREATE TABLE unlock_forget_pending (
+        id   INTEGER PRIMARY KEY AUTOINCREMENT,
+        peer BLOB NOT NULL REFERENCES peers(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        user TEXT NOT NULL,
+        UNIQUE (peer, kind, user)
+    ) STRICT;",
 ];
+
+/// A pending forget of Windows unlock keys (`unlock.forget`).
+pub(crate) const FORGET_UNLOCK: &str = "unlock";
+/// A pending forget of Linux unlock keys (`unlock.linux.v1.forget`).
+pub(crate) const FORGET_LINUX: &str = "linux";
+
+/// An unlock forget a device still has to be told.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwedForget {
+    pub id: i64,
+    /// [`FORGET_UNLOCK`] or [`FORGET_LINUX`].
+    pub kind: String,
+    /// The user (a Windows SID or a Linux uid), `None` for everyone.
+    pub user: Option<String>,
+}
 
 /// One Windows user enrolled to unlock with a phone (ADR 0009).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -693,6 +793,11 @@ pub(crate) struct Store {
     /// flips one. Filled and cleared while `conn` is held, so a write never
     /// leaves an old copy behind.
     toggles: Mutex<HashMap<DeviceId, Arc<HashMap<String, bool>>>>,
+    /// Every paired device, read once: checked on every input packet and API
+    /// call. Loaded on first use; changed or dropped only while `conn` is held,
+    /// after the write succeeded, so a reader never sees a device the database
+    /// no longer has. Lock order: `conn`, then this.
+    peers: Mutex<Option<HashMap<DeviceId, Arc<PeerRecord>>>>,
 }
 
 /// On Unix, takes the group's and others' access off NectarLink's data folder
@@ -784,6 +889,7 @@ impl Store {
             data_dir,
             queue_seal: QueueSeal::default(),
             toggles: Mutex::default(),
+            peers: Mutex::default(),
         })
     }
 
@@ -859,6 +965,45 @@ impl Store {
         self.toggles.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    fn peer_cache(&self) -> MutexGuard<'_, Option<HashMap<DeviceId, Arc<PeerRecord>>>> {
+        self.peers.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Reads `id` again into the cached peers after a write to its row. Call
+    /// with `conn` held (`c`), once the write is committed. Nothing to do
+    /// before the first read; if the row can't be read the copy goes, and the
+    /// next read loads every device afresh.
+    fn refresh_cached_peer(&self, c: &Connection, id: &DeviceId) {
+        // Only a reader holding `conn` loads the cache, so it can't appear
+        // between this check and the one below; readers aren't kept waiting
+        // while the row is read.
+        if self.peer_cache().is_none() {
+            return;
+        }
+        let row = c
+            .prepare_cached(&format!("{SELECT} WHERE id = ?1"))
+            .and_then(|mut stmt| stmt.query_row([id.as_bytes().as_slice()], row_to_peer).optional());
+        let mut cache = self.peer_cache();
+        let Some(peers) = cache.as_mut() else { return };
+        match row {
+            Ok(Some(peer)) => {
+                peers.insert(*id, Arc::new(peer));
+            }
+            Ok(None) => {
+                peers.remove(id);
+            }
+            Err(_) => *cache = None,
+        }
+    }
+
+    /// Takes `id` out of the cached peers once its row is deleted. Call with
+    /// `conn` held, after the commit.
+    fn forget_cached_peer(&self, id: &DeviceId) {
+        if let Some(peers) = self.peer_cache().as_mut() {
+            peers.remove(id);
+        }
+    }
+
     /// Adds or replaces a paired device.
     pub fn upsert_peer(&self, id: &DeviceId, info: &DeviceInfo, paired_at: i64) -> Result<()> {
         self.upsert_peer_skipping(id, info, paired_at, &[])
@@ -899,8 +1044,11 @@ impl Store {
                 ],
             )?;
             cleanup_peers(c, Some(id), skip_ids)?;
-            // A stale copy of this device may be gone, toggles and all.
+            // A stale copy of this device may be gone, toggles and all, and
+            // with it any other identity of the same install: the next read
+            // loads every device again.
             self.toggle_cache().clear();
+            *self.peer_cache() = None;
             Ok(())
         })
     }
@@ -946,7 +1094,9 @@ impl Store {
                 "UPDATE timeline SET device_name = ?2 WHERE device_id = ?1",
                 params![id.as_bytes().as_slice(), info.name],
             )?;
-            tx.commit()
+            tx.commit()?;
+            self.refresh_cached_peer(c, id);
+            Ok(())
         })
     }
 
@@ -957,8 +1107,9 @@ impl Store {
             c.execute(
                 "UPDATE peers SET last_seen = ?2, last_addrs = ?3 WHERE id = ?1",
                 params![id.as_bytes().as_slice(), at, addrs.join(",")],
-            )
-            .map(drop)
+            )?;
+            self.refresh_cached_peer(c, id);
+            Ok(())
         })
     }
 
@@ -975,8 +1126,9 @@ impl Store {
             c.execute(
                 "UPDATE peers SET caps = coalesce(?2, caps), power = coalesce(?3, power) WHERE id = ?1",
                 params![id.as_bytes().as_slice(), caps, power.map(power_to_str)],
-            )
-            .map(drop)
+            )?;
+            self.refresh_cached_peer(c, id);
+            Ok(())
         })
     }
 
@@ -987,8 +1139,9 @@ impl Store {
             c.execute(
                 "UPDATE peers SET wake_info = ?2 WHERE id = ?1",
                 params![id.as_bytes().as_slice(), encoded],
-            )
-            .map(drop)
+            )?;
+            self.refresh_cached_peer(c, id);
+            Ok(())
         })
     }
 
@@ -1028,6 +1181,111 @@ impl Store {
                 params![id.as_bytes().as_slice(), toggle, i64::from(enabled)],
             )?;
             self.toggle_cache().remove(id);
+            Ok(())
+        })
+    }
+
+    /// PC side: this PC's beacon secret, if it made one.
+    pub fn own_beacon_key(&self) -> Result<Option<[u8; 32]>> {
+        self.meta_secret(OWN_BEACON_KEY)
+    }
+
+    /// PC side: keeps a new beacon secret.
+    pub fn set_own_beacon_key(&self, key: &[u8; 32]) -> Result<()> {
+        self.set_meta_secret(OWN_BEACON_KEY, key)
+    }
+
+    /// Phone side: the beacon secret `peer` (a PC) gave, if any.
+    pub fn peer_beacon_key(&self, peer: &DeviceId) -> Result<Option<[u8; 32]>> {
+        self.meta_secret(&beacon_key_key(peer))
+    }
+
+    /// Phone side: keeps the beacon secret `peer` gave. Only for a paired
+    /// device, so nothing outlives its pairing.
+    pub fn set_peer_beacon_key(&self, peer: &DeviceId, key: &[u8; 32]) -> Result<()> {
+        if !self.is_paired(peer)? {
+            return Ok(());
+        }
+        self.set_meta_secret(&beacon_key_key(peer), key)
+    }
+
+    /// A 32-byte secret kept in `meta`, sealed like queued content.
+    fn meta_secret(&self, key: &str) -> Result<Option<[u8; 32]>> {
+        let stored: Option<String> = self
+            .with(|c| c.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0)).optional())?;
+        Ok(stored.and_then(|value| {
+            let encoded = value.strip_prefix(SEALED_PREFIX)?;
+            let sealed = data_encoding::BASE64.decode(encoded.as_bytes()).ok()?;
+            self.queue_seal.open(&sealed)?.try_into().ok()
+        }))
+    }
+
+    fn set_meta_secret(&self, key: &str, secret: &[u8; 32]) -> Result<()> {
+        let sealed = self.queue_seal.seal(secret)?;
+        let value = format!("{SEALED_PREFIX}{}", data_encoding::BASE64.encode(&sealed));
+        self.with(|c| {
+            c.execute(
+                "INSERT INTO meta (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                params![key, value],
+            )?;
+            Ok(())
+        })
+    }
+
+    /// The apps `peer` (a PC) hides, whose notifications stay on this phone (#701).
+    pub fn notify_hidden(&self, peer: &DeviceId) -> Result<BTreeSet<String>> {
+        self.with(|c| {
+            let json: Option<String> = c
+                .query_row("SELECT value FROM meta WHERE key = ?1", [notify_hidden_key(peer)], |r| r.get(0))
+                .optional()?;
+            Ok(json.and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default())
+        })
+    }
+
+    /// Keeps the apps `peer` hides; an empty list forgets them.
+    pub fn set_notify_hidden(&self, peer: &DeviceId, apps: &BTreeSet<String>) -> Result<()> {
+        self.with(|c| {
+            if apps.is_empty() {
+                c.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(peer)])?;
+            } else {
+                c.execute(
+                    "INSERT INTO meta (key, value) VALUES (?1, ?2)
+                     ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    params![notify_hidden_key(peer), serde_json::to_string(apps).unwrap_or_default()],
+                )?;
+            }
+            Ok(())
+        })
+    }
+
+    /// Phone side: this phone's proximity settings for `pc` (#862), all off
+    /// until set.
+    pub fn proximity_settings(&self, pc: &DeviceId) -> Result<crate::proximity::Settings> {
+        self.with(|c| {
+            let json: Option<String> = c
+                .query_row(
+                    "SELECT value FROM meta WHERE key = ?1",
+                    [crate::proximity::settings_key(pc)],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            Ok(json.map(|j| crate::proximity::Settings::from_json(&j)).unwrap_or_default())
+        })
+    }
+
+    /// Keeps this phone's proximity settings for `pc`; all off forgets them.
+    pub fn set_proximity_settings(&self, pc: &DeviceId, settings: &crate::proximity::Settings) -> Result<()> {
+        self.with(|c| {
+            if *settings == crate::proximity::Settings::default() {
+                c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(pc)])?;
+            } else {
+                c.execute(
+                    "INSERT INTO meta (key, value) VALUES (?1, ?2)
+                     ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    params![crate::proximity::settings_key(pc), settings.to_json()],
+                )?;
+            }
             Ok(())
         })
     }
@@ -1110,6 +1368,91 @@ impl Store {
         })
     }
 
+    /// Notes that `peer` must be told to forget `user`'s unlock keys (`None`:
+    /// everyone's) of `kind` at its next connection. Everyone covers, and
+    /// replaces, single users. Noting one again gives it a new id, so it's
+    /// sent again even if an earlier copy is on its way. An empty user is
+    /// ignored: it must never read as everyone.
+    pub fn add_unlock_forget_pending(&self, peer: &DeviceId, kind: &str, user: Option<&str>) -> Result<()> {
+        if user.is_some_and(str::is_empty) {
+            return Ok(());
+        }
+        self.with(|c| {
+            let tx = c.unchecked_transaction()?;
+            let peer = peer.as_bytes().as_slice();
+            let covered: bool = tx.query_row(
+                "SELECT EXISTS (SELECT 1 FROM unlock_forget_pending WHERE peer = ?1 AND kind = ?2 AND user = '')",
+                params![peer, kind],
+                |r| r.get(0),
+            )?;
+            if user.is_none() || !covered {
+                tx.execute(
+                    "DELETE FROM unlock_forget_pending WHERE peer = ?1 AND kind = ?2 AND (?3 IS NULL OR user = ?3)",
+                    params![peer, kind, user],
+                )?;
+                tx.execute(
+                    "INSERT INTO unlock_forget_pending (peer, kind, user) VALUES (?1, ?2, ?3)",
+                    params![peer, kind, user.unwrap_or_default()],
+                )?;
+            }
+            tx.commit()?;
+            Ok(())
+        })
+    }
+
+    /// The forgets owed to `peer`, oldest first.
+    pub fn unlock_forget_pending(&self, peer: &DeviceId) -> Result<Vec<OwedForget>> {
+        self.with(|c| {
+            let mut stmt =
+                c.prepare("SELECT id, kind, user FROM unlock_forget_pending WHERE peer = ?1 ORDER BY id")?;
+            stmt.query_map([peer.as_bytes().as_slice()], |r| {
+                let user: String = r.get(2)?;
+                Ok(OwedForget { id: r.get(0)?, kind: r.get(1)?, user: Some(user).filter(|u| !u.is_empty()) })
+            })?
+            .collect()
+        })
+    }
+
+    /// Whether the owed forget `id` is still owed.
+    pub fn unlock_forget_pending_has(&self, id: i64) -> Result<bool> {
+        self.with(|c| {
+            c.query_row("SELECT EXISTS (SELECT 1 FROM unlock_forget_pending WHERE id = ?1)", [id], |r| {
+                r.get(0)
+            })
+        })
+    }
+
+    /// The owed forget `id` was delivered (or refused for good).
+    pub fn remove_unlock_forget_pending(&self, id: i64) -> Result<()> {
+        self.with(|c| {
+            c.execute("DELETE FROM unlock_forget_pending WHERE id = ?1", [id])?;
+            Ok(())
+        })
+    }
+
+    /// `user` enrolled again with `peer`: drops owed forgets of `kind` for that
+    /// user and for everyone, which would drop the new key.
+    pub fn clear_unlock_forget_pending_for(&self, peer: &DeviceId, kind: &str, user: &str) -> Result<()> {
+        if user.is_empty() {
+            return Ok(());
+        }
+        self.with(|c| {
+            c.execute(
+                "DELETE FROM unlock_forget_pending WHERE peer = ?1 AND kind = ?2 AND user IN (?3, '')",
+                params![peer.as_bytes().as_slice(), kind, user],
+            )?;
+            Ok(())
+        })
+    }
+
+    /// Drops every forget owed to `peer` (unlocking was turned back on).
+    pub fn clear_unlock_forget_pending(&self, peer: &DeviceId) -> Result<()> {
+        self.with(|c| {
+            c.execute("DELETE FROM unlock_forget_pending WHERE peer = ?1", [peer.as_bytes().as_slice()])?;
+            Ok(())
+        })
+    }
+
     /// Removes a device. Returns whether it existed.
     /// The device alone; the app unpairs with [`Store::remove_peer_with_queue`].
     #[cfg(test)]
@@ -1118,9 +1461,13 @@ impl Store {
         self.with(|c| {
             let _ = c.execute("DELETE FROM chat_messages WHERE peer = ?1", [&peer_str]);
             let _ = c.execute("DELETE FROM chat_threads WHERE peer = ?1", [&peer_str]);
+            let _ = c.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)]);
+            let _ = c.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)]);
+            let _ = c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)]);
             let removed = c.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
             // Its toggles went with it.
             self.toggle_cache().remove(id);
+            self.forget_cached_peer(id);
             Ok(removed)
         })
     }
@@ -1141,8 +1488,14 @@ impl Store {
             tx.execute("DELETE FROM send_queue WHERE peer_id = ?1", [&peer_str])?;
             tx.execute("DELETE FROM chat_messages WHERE peer = ?1", [&peer_str])?;
             tx.execute("DELETE FROM chat_threads WHERE peer = ?1", [&peer_str])?;
+            tx.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)])?;
+            tx.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)])?;
+            tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)])?;
             let existed = tx.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
             tx.commit()?;
+            // Before `conn` is let go: an unpaired device is never paired again
+            // from an old copy.
+            self.forget_cached_peer(id);
             Ok((existed, rows))
         })?;
         // Its toggles went with it.
@@ -1159,14 +1512,37 @@ impl Store {
     }
 
     pub fn get_peer(&self, id: &DeviceId) -> Result<Option<PeerRecord>> {
+        Ok(self.peer(id)?.map(|peer| (*peer).clone()))
+    }
+
+    /// A paired device as stored, without copying it: for checks made on every
+    /// packet. Read from memory once the devices are loaded.
+    pub fn peer(&self, id: &DeviceId) -> Result<Option<Arc<PeerRecord>>> {
+        let cached = self.peer_cache().as_ref().map(|peers| peers.get(id).cloned());
+        if let Some(peer) = cached {
+            return Ok(peer);
+        }
         self.with(|c| {
-            c.query_row(&format!("{SELECT} WHERE id = ?1"), [id.as_bytes().as_slice()], row_to_peer)
-                .optional()
+            let mut cache = self.peer_cache();
+            if cache.is_none() {
+                let mut stmt = c.prepare_cached(SELECT)?;
+                let peers = stmt
+                    .query_map([], row_to_peer)?
+                    .map(|peer| peer.map(|peer| (peer.id, Arc::new(peer))))
+                    .collect::<rusqlite::Result<HashMap<_, _>>>()?;
+                *cache = Some(peers);
+            }
+            Ok(cache.as_ref().and_then(|peers| peers.get(id).cloned()))
         })
     }
 
+    /// Whether `id` is paired and announced `cap`.
+    pub fn peer_has_cap(&self, id: &DeviceId, cap: &str) -> Result<bool> {
+        Ok(self.peer(id)?.is_some_and(|peer| peer.caps.contains(cap)))
+    }
+
     pub fn is_paired(&self, id: &DeviceId) -> Result<bool> {
-        Ok(self.get_peer(id)?.is_some())
+        Ok(self.peer(id)?.is_some())
     }
 
     pub fn list_peers(&self) -> Result<Vec<PeerRecord>> {
@@ -1292,6 +1668,49 @@ impl Store {
         self.with(|c| c.execute("DELETE FROM timeline WHERE id = ?1", [id]).map(|n| n > 0))
     }
 
+    /// Whether `device` already has a chat note with `ref_id` here.
+    pub fn chat_note_exists(&self, device: &DeviceId, ref_id: &str) -> Result<bool> {
+        self.with(|c| {
+            c.query_row(
+                "SELECT 1 FROM timeline WHERE kind = 'message' AND device_id = ?1 AND ref_id = ?2",
+                params![device.as_bytes().as_slice(), ref_id],
+                |_| Ok(()),
+            )
+            .optional()
+            .map(|row| row.is_some())
+        })
+    }
+
+    /// Changes the text of a chat note with `device`. Only a note in that
+    /// chat, written by `incoming` (true: the device; false: this one).
+    pub fn edit_chat_note(
+        &self,
+        device: &DeviceId,
+        ref_id: &str,
+        incoming: bool,
+        text: &str,
+    ) -> Result<bool> {
+        self.with(|c| {
+            c.execute(
+                "UPDATE timeline SET detail = ?4
+                 WHERE kind = 'message' AND device_id = ?1 AND ref_id = ?2 AND incoming = ?3",
+                params![device.as_bytes().as_slice(), ref_id, i64::from(incoming), text],
+            )
+            .map(|n| n > 0)
+        })
+    }
+
+    /// Deletes a chat note with `device`, and nothing else.
+    pub fn delete_chat_note(&self, device: &DeviceId, ref_id: &str) -> Result<bool> {
+        self.with(|c| {
+            c.execute(
+                "DELETE FROM timeline WHERE kind = 'message' AND device_id = ?1 AND ref_id = ?2",
+                params![device.as_bytes().as_slice(), ref_id],
+            )
+            .map(|n| n > 0)
+        })
+    }
+
     pub fn delete_timeline_by_ref(&self, ref_id: &str) -> Result<bool> {
         self.with(|c| c.execute("DELETE FROM timeline WHERE ref_id = ?1", [ref_id]).map(|n| n > 0))
     }
@@ -1304,6 +1723,7 @@ impl Store {
         self.with(|c| c.execute("DELETE FROM timeline", []))
     }
 
+    #[cfg(test)]
     pub fn get_timeline(&self, id: i64) -> Result<Option<TimelineEntry>> {
         self.with(|c| {
             c.query_row(&format!("{SELECT_TIMELINE} WHERE id = ?1"), [id], row_to_timeline).optional()
@@ -1699,7 +2119,7 @@ impl Store {
             let mut stmt = c.prepare_cached(
                 "SELECT id, thread_id, sender, text, time_ms, self_sent, avatar
                  FROM chat_messages
-                 WHERE peer = ?1 AND thread_id = ?2
+                 WHERE peer = ?1 AND thread_id = ?2 AND deleted = 0
                  ORDER BY time_ms DESC, id DESC
                  LIMIT ?3",
             )?;
@@ -1719,12 +2139,15 @@ impl Store {
         })
     }
 
-    /// Deletes one message of a chat conversation, by its row ID.
+    /// Deletes one message of a chat conversation, by its row ID. The row stays,
+    /// hidden and without its picture: the next notification repeats the recent
+    /// messages, and finding it there keeps it from coming back as a new one.
     pub fn delete_chat_message(&self, peer: &DeviceId, thread_id: &str, id: i64) -> Result<bool> {
         let peer_str = peer.to_string();
         self.with(|c| {
             c.execute(
-                "DELETE FROM chat_messages WHERE peer = ?1 AND thread_id = ?2 AND id = ?3",
+                "UPDATE chat_messages SET deleted = 1, avatar = NULL
+                 WHERE peer = ?1 AND thread_id = ?2 AND id = ?3 AND deleted = 0",
                 params![peer_str, thread_id, id],
             )
             .map(|n| n > 0)
@@ -1839,7 +2262,8 @@ impl Store {
 
     /// Enqueues a new outgoing item for `peer` in `send_queue`.
     ///
-    /// - Enforces `MAX_QUEUE_ACTIVE_ITEMS` (200), `MAX_QUEUE_ACTIVE_BYTES` (10 GiB), and
+    /// - Enforces `MAX_QUEUE_ACTIVE_ITEMS` (200), `MAX_QUEUE_ACTIVE_BYTES` (10 GiB of copies; see
+    ///   [`QueuePayload::staged_bytes`]), and
     ///   `MAX_QUEUE_CLIPBOARD_IMAGE_BYTES` (50 MiB) across active (`waiting` + `sending`) items,
     ///   returning `Error::QueueFull` if exceeded.
     /// - If `payload` is `Clipboard` or `ClipboardImage` and there is already a `waiting`
@@ -1868,6 +2292,7 @@ impl Store {
         let expires_at = now_ms.saturating_add(ttl_ms);
         let (title, detail) = payload.title_and_detail();
         let (bytes_total, files_total) = payload.totals(payload_blob);
+        let staged_bytes = payload.staged_bytes(payload_blob);
         let payload_json = serde_json::to_string(payload).map_err(|e| Error::Internal(e.to_string()))?;
         // Sealed content goes to disk under a plain label: the real title is
         // worked out from the payload when it's read back.
@@ -1907,7 +2332,7 @@ impl Store {
                 )?;
                 if kind == QueueKind::ClipboardImage {
                     let active_file_bytes: i64 = tx.query_row(
-                        "SELECT COALESCE(SUM(bytes_total), 0) FROM send_queue
+                        "SELECT COALESCE(SUM(staged_bytes), 0) FROM send_queue
                          WHERE status IN ('waiting', 'sending')
                            AND kind IN ('files', 'folder', 'handoff_document', 'recording', 'clipboard_image')
                            AND id != ?1",
@@ -1915,7 +2340,7 @@ impl Store {
                         |r| r.get(0),
                     )?;
                     let current_bytes = u64::try_from(active_file_bytes.max(0)).unwrap_or(u64::MAX);
-                    if current_bytes.saturating_add(bytes_total) > MAX_QUEUE_ACTIVE_BYTES {
+                    if current_bytes.saturating_add(staged_bytes) > MAX_QUEUE_ACTIVE_BYTES {
                         return Err(Error::QueueFull("Queue is full (10 GB of files waiting).".into()));
                     }
                 }
@@ -1927,7 +2352,7 @@ impl Store {
                          next_retry_ms = 0, attempts = 0, title = ?6, detail = ?7,
                          payload_json = ?8, payload_blob = ?9,
                          bytes_total = ?10, bytes_done = 0, files_total = 0, files_done = 0,
-                         error_msg = NULL
+                         error_msg = NULL, staged_bytes = ?12
                      WHERE id = ?11",
                     params![
                         id,
@@ -1940,7 +2365,8 @@ impl Store {
                         stored_json,
                         stored_blob,
                         bytes_total as i64,
-                        old_id
+                        old_id,
+                        staged_bytes as i64
                     ],
                 )?;
                 tx.commit()?;
@@ -1976,16 +2402,16 @@ impl Store {
             )));
         }
 
-        if kind.is_file_based() || kind == QueueKind::ClipboardImage {
+        if staged_bytes > 0 {
             let active_file_bytes: i64 = tx.query_row(
-                "SELECT COALESCE(SUM(bytes_total), 0) FROM send_queue
+                "SELECT COALESCE(SUM(staged_bytes), 0) FROM send_queue
                  WHERE status IN ('waiting', 'sending')
                    AND kind IN ('files', 'folder', 'handoff_document', 'recording', 'clipboard_image')",
                 [],
                 |r| r.get(0),
             )?;
             let current_bytes = u64::try_from(active_file_bytes.max(0)).unwrap_or(u64::MAX);
-            if current_bytes.saturating_add(bytes_total) > MAX_QUEUE_ACTIVE_BYTES {
+            if current_bytes.saturating_add(staged_bytes) > MAX_QUEUE_ACTIVE_BYTES {
                 return Err(Error::QueueFull("Queue is full (10 GB of files waiting).".into()));
             }
         }
@@ -1994,8 +2420,9 @@ impl Store {
         tx.execute(
             "INSERT INTO send_queue (
                 id, seq, peer_id, kind, status, created_at, expires_at, next_retry_ms, attempts,
-                title, detail, payload_json, payload_blob, bytes_total, bytes_done, files_total, files_done, error_msg
-            ) VALUES (?1, ?2, ?3, ?4, 'waiting', ?5, ?6, 0, 0, ?7, ?8, ?9, ?10, ?11, 0, ?12, 0, NULL)",
+                title, detail, payload_json, payload_blob, bytes_total, bytes_done, files_total, files_done, error_msg,
+                staged_bytes
+            ) VALUES (?1, ?2, ?3, ?4, 'waiting', ?5, ?6, 0, 0, ?7, ?8, ?9, ?10, ?11, 0, ?12, 0, NULL, ?13)",
             params![
                 id,
                 seq,
@@ -2009,6 +2436,7 @@ impl Store {
                 stored_blob,
                 bytes_total as i64,
                 i64::from(files_total),
+                staged_bytes as i64,
             ],
         )?;
         tx.commit()?;
@@ -2115,17 +2543,42 @@ impl Store {
         })
     }
 
-    /// Returns the head-of-line (`seq ASC LIMIT 1`) `'waiting'` item for `peer` along with its
-    /// decoded `QueuePayload`, optional `payload_blob`, and `next_retry_ms`.
-    pub fn head_waiting_item_for_peer(&self, peer: &DeviceId) -> Result<Option<DecodedQueueRow>> {
+    /// Whether `peer` has clipboard items, links, alerts or camera requests
+    /// waiting or on their way: a new one queues behind them to keep their
+    /// order. Files don't count; they have a lane of their own ([`QueueLane`]).
+    pub fn has_active_messages_for_peer(&self, peer: &DeviceId) -> Result<bool> {
+        let peer_str = peer.to_string();
+        self.with(|c| {
+            let found: Option<i64> = c
+                .query_row(
+                    &format!(
+                        "SELECT 1 FROM send_queue WHERE peer_id = ?1 AND status IN ('waiting', 'sending') AND {} LIMIT 1",
+                        QueueLane::Messages.kind_sql()
+                    ),
+                    [&peer_str],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            Ok(found.is_some())
+        })
+    }
+
+    /// Returns the head-of-line (`seq ASC LIMIT 1`) `'waiting'` item in `lane` for `peer` along
+    /// with its decoded `QueuePayload`, optional `payload_blob`, and `next_retry_ms`.
+    pub(crate) fn head_waiting_item_for_peer(
+        &self,
+        peer: &DeviceId,
+        lane: QueueLane,
+    ) -> Result<Option<DecodedQueueRow>> {
         let peer_str = peer.to_string();
         self.with(|c| {
             let raw = c
                 .query_row(
                     &format!(
                         "{SELECT_SEND_QUEUE_WITH_BLOB}
-                         WHERE peer_id = ?1 AND status = 'waiting'
-                         ORDER BY seq ASC LIMIT 1"
+                         WHERE peer_id = ?1 AND status = 'waiting' AND {}
+                         ORDER BY seq ASC LIMIT 1",
+                        lane.kind_sql()
                     ),
                     [&peer_str],
                     raw_queue_row_with_blob,
@@ -2149,15 +2602,25 @@ impl Store {
         })
     }
 
-    /// Distinct peers that currently have at least one `'waiting'` item in `send_queue`.
-    pub fn peers_with_waiting_queue(&self) -> Result<Vec<DeviceId>> {
+    /// Each device and lane with an item waiting.
+    pub(crate) fn lanes_with_waiting_items(&self) -> Result<Vec<(DeviceId, QueueLane)>> {
         self.with(|c| {
-            let mut stmt = c.prepare_cached(
-                "SELECT DISTINCT peer_id FROM send_queue WHERE status = 'waiting' ORDER BY seq ASC",
-            )?;
-            let peer_strs: Vec<String> =
-                stmt.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
-            Ok(peer_strs.into_iter().filter_map(|s| s.parse::<DeviceId>().ok()).collect())
+            let mut stmt =
+                c.prepare_cached("SELECT DISTINCT peer_id, kind FROM send_queue WHERE status = 'waiting'")?;
+            let rows = stmt
+                .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            let mut lanes = Vec::new();
+            for (peer, kind) in rows {
+                let (Ok(peer), Some(kind)) = (peer.parse::<DeviceId>(), QueueKind::from_str_opt(&kind))
+                else {
+                    continue;
+                };
+                if !lanes.contains(&(peer, kind.lane())) {
+                    lanes.push((peer, kind.lane()));
+                }
+            }
+            Ok(lanes)
         })
     }
 
@@ -2276,9 +2739,11 @@ impl Store {
         let conn = self.conn.lock().map_err(|_| Error::Internal("store lock poisoned".into()))?;
         let tx = conn.unchecked_transaction()?;
         let row: Option<(String, String, String, i64)> = tx
-            .query_row("SELECT peer_id, kind, status, bytes_total FROM send_queue WHERE id = ?1", [id], |r| {
-                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
-            })
+            .query_row(
+                "SELECT peer_id, kind, status, staged_bytes FROM send_queue WHERE id = ?1",
+                [id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
             .optional()?;
         let Some((peer_str, kind_str, status_str, bytes_total_raw)) = row else {
             return Ok(false);
@@ -2287,7 +2752,7 @@ impl Store {
             return Ok(false);
         }
         let kind = QueueKind::from_str_opt(&kind_str).unwrap_or(QueueKind::Files);
-        let bytes_total = u64::try_from(bytes_total_raw.max(0)).unwrap_or(0);
+        let staged_bytes = u64::try_from(bytes_total_raw.max(0)).unwrap_or(0);
         if kind.is_clipboard() {
             tx.execute(
                 "DELETE FROM send_queue
@@ -2307,16 +2772,16 @@ impl Store {
                 "Queue is full ({MAX_QUEUE_ACTIVE_ITEMS} items waiting). Send or clear existing queued items first."
             )));
         }
-        if kind.is_file_based() || kind == QueueKind::ClipboardImage {
+        if staged_bytes > 0 {
             let active_file_bytes: i64 = tx.query_row(
-                "SELECT COALESCE(SUM(bytes_total), 0) FROM send_queue
+                "SELECT COALESCE(SUM(staged_bytes), 0) FROM send_queue
                  WHERE status IN ('waiting', 'sending')
                    AND kind IN ('files', 'folder', 'handoff_document', 'recording', 'clipboard_image')",
                 [],
                 |r| r.get(0),
             )?;
             let current_bytes = u64::try_from(active_file_bytes.max(0)).unwrap_or(u64::MAX);
-            if current_bytes.saturating_add(bytes_total) > MAX_QUEUE_ACTIVE_BYTES {
+            if current_bytes.saturating_add(staged_bytes) > MAX_QUEUE_ACTIVE_BYTES {
                 return Err(Error::QueueFull(
                     "Queue is full (10 GB of files waiting). Send or clear existing queued items first."
                         .into(),
@@ -2342,7 +2807,7 @@ impl Store {
         let rows: Vec<(String, String, String, i64)> = if let Some(p) = peer {
             let peer_str = p.to_string();
             let mut stmt = conn.prepare_cached(
-                "SELECT id, peer_id, kind, bytes_total FROM send_queue
+                "SELECT id, peer_id, kind, staged_bytes FROM send_queue
                  WHERE peer_id = ?1 AND status IN ('failed', 'expired')
                  ORDER BY seq ASC",
             )?;
@@ -2350,7 +2815,7 @@ impl Store {
             mapped.collect::<rusqlite::Result<Vec<_>>>()?
         } else {
             let mut stmt = conn.prepare_cached(
-                "SELECT id, peer_id, kind, bytes_total FROM send_queue
+                "SELECT id, peer_id, kind, staged_bytes FROM send_queue
                  WHERE status IN ('failed', 'expired')
                  ORDER BY seq ASC",
             )?;
@@ -2364,7 +2829,7 @@ impl Store {
         let mut count = 0u32;
         for (id, peer_str, kind_str, bytes_total_raw) in rows {
             let kind = QueueKind::from_str_opt(&kind_str).unwrap_or(QueueKind::Files);
-            let bytes_total = u64::try_from(bytes_total_raw.max(0)).unwrap_or(0);
+            let staged_bytes = u64::try_from(bytes_total_raw.max(0)).unwrap_or(0);
             if kind.is_clipboard() {
                 tx.execute(
                     "DELETE FROM send_queue
@@ -2382,16 +2847,16 @@ impl Store {
             if usize::try_from(active_count.max(0)).unwrap_or(usize::MAX) >= MAX_QUEUE_ACTIVE_ITEMS {
                 break;
             }
-            if kind.is_file_based() || kind == QueueKind::ClipboardImage {
+            if staged_bytes > 0 {
                 let active_file_bytes: i64 = tx.query_row(
-                    "SELECT COALESCE(SUM(bytes_total), 0) FROM send_queue
+                    "SELECT COALESCE(SUM(staged_bytes), 0) FROM send_queue
                      WHERE status IN ('waiting', 'sending')
                        AND kind IN ('files', 'folder', 'handoff_document', 'recording', 'clipboard_image')",
                     [],
                     |r| r.get(0),
                 )?;
                 let current_bytes = u64::try_from(active_file_bytes.max(0)).unwrap_or(u64::MAX);
-                if current_bytes.saturating_add(bytes_total) > MAX_QUEUE_ACTIVE_BYTES {
+                if current_bytes.saturating_add(staged_bytes) > MAX_QUEUE_ACTIVE_BYTES {
                     continue;
                 }
             }
@@ -2475,6 +2940,10 @@ const fn bytes_from_len(len: usize) -> u64 {
     len as u64
 }
 
+/// How often, and how many times, a staged copy that couldn't be removed is tried again.
+const STAGE_CLEANUP_EVERY: std::time::Duration = std::time::Duration::from_millis(100);
+const STAGE_CLEANUP_TRIES: u32 = 100;
+
 fn cleanup_staged_payload(data_dir: Option<&Path>, id: &str, payload: Option<&QueuePayload>) {
     // Staged copies live in `<data_dir>/queue_staging/<id>/` and nowhere else,
     // so nothing outside it is deleted, whatever a (damaged) row says.
@@ -2483,7 +2952,21 @@ fn cleanup_staged_payload(data_dir: Option<&Path>, id: &str, payload: Option<&Qu
         return;
     }
     let stage = dir.join("queue_staging").join(id);
-    let _ = std::fs::remove_dir_all(&stage);
+    if std::fs::remove_dir_all(&stage).is_err() && stage.exists() {
+        // On Windows a file still open (the send that just finished letting go
+        // of it) can't be deleted yet: try again for a while, off this thread,
+        // so the copy isn't left behind for good.
+        let stage = stage.clone();
+        let _ = std::thread::Builder::new().name("queue-cleanup".into()).spawn(move || {
+            for _ in 0..STAGE_CLEANUP_TRIES {
+                std::thread::sleep(STAGE_CLEANUP_EVERY);
+                if std::fs::remove_dir_all(&stage).is_ok() || !stage.exists() {
+                    return;
+                }
+            }
+            tracing::debug!("a staged copy couldn't be removed");
+        });
+    }
     if let Some(p) = payload {
         for spec in p.files_vec() {
             let inside = spec.path.starts_with(&stage)
@@ -3060,6 +3543,138 @@ mod tests {
         }
     }
 
+    /// The device as the database has it, bypassing the cache.
+    fn stored_peer(store: &Store, id: &DeviceId) -> Option<PeerRecord> {
+        store
+            .with(|c| {
+                c.query_row(&format!("{SELECT} WHERE id = ?1"), [id.as_bytes().as_slice()], row_to_peer)
+                    .optional()
+            })
+            .unwrap()
+    }
+
+    fn assert_cache_matches(store: &Store, ids: &[DeviceId]) {
+        for id in ids {
+            assert_eq!(store.get_peer(id).unwrap(), stored_peer(store, id), "cached copy of {id}");
+            assert_eq!(store.is_paired(id).unwrap(), stored_peer(store, id).is_some());
+        }
+    }
+
+    #[test]
+    fn cached_peers_follow_every_write() {
+        let store = Store::in_memory().unwrap();
+        let (phone, pc) = (DeviceId([0x31; 32]), DeviceId([0x32; 32]));
+        // Loaded before the first device exists: absence isn't cached for good.
+        assert!(!store.is_paired(&phone).unwrap());
+        store.upsert_peer(&phone, &info("Pixel"), 100).unwrap();
+        assert_cache_matches(&store, &[phone, pc]);
+        store.upsert_peer(&pc, &DeviceInfo { kind: DeviceKind::Desktop, ..info("Desk") }, 110).unwrap();
+        assert_cache_matches(&store, &[phone, pc]);
+
+        store.update_info(&phone, &DeviceInfo { model: Some("Pixel 9".into()), ..info("Renamed") }).unwrap();
+        assert_eq!(store.get_peer(&phone).unwrap().unwrap().info.name, "Renamed");
+        assert_cache_matches(&store, &[phone, pc]);
+
+        let caps: BTreeSet<String> = ["pointer".to_owned(), "input.inject".to_owned()].into();
+        store.update_capabilities(&phone, Some(&caps), Some(PowerLevel::Assist)).unwrap();
+        assert!(store.peer_has_cap(&phone, "pointer").unwrap());
+        assert!(!store.peer_has_cap(&phone, "input.gamepad").unwrap());
+        assert!(!store.peer_has_cap(&DeviceId([0x99; 32]), "pointer").unwrap());
+        assert_cache_matches(&store, &[phone, pc]);
+
+        store.record_seen(&phone, 500, &["192.168.1.20:42718".parse().unwrap()]).unwrap();
+        assert_eq!(store.get_peer(&phone).unwrap().unwrap().last_seen, Some(500));
+        assert_cache_matches(&store, &[phone, pc]);
+
+        let wake = PcWakeInfo { macs: vec!["aa:bb:cc:dd:ee:ff".into()], broadcasts: vec![] };
+        store.update_wake_info(&pc, Some(&wake)).unwrap();
+        assert_eq!(store.get_peer(&pc).unwrap().unwrap().wake_info, Some(wake));
+        assert_cache_matches(&store, &[phone, pc]);
+
+        // Pairing again replaces the record.
+        store.upsert_peer(&phone, &info("Paired again"), 900).unwrap();
+        assert_eq!(store.get_peer(&phone).unwrap().unwrap().paired_at, 900);
+        assert_cache_matches(&store, &[phone, pc]);
+    }
+
+    #[test]
+    fn a_re_paired_device_s_old_identity_is_not_paired_at_once() {
+        let store = Store::in_memory().unwrap();
+        let (old, new, other) = (DeviceId([0x41; 32]), DeviceId([0x42; 32]), DeviceId([0x43; 32]));
+        let install = |id: &str| DeviceInfo { install_id: Some(id.into()), ..info("Phone") };
+        let reinstalled = "0123456789abcdef0123456789abcdef";
+        store.upsert_peer(&old, &install(reinstalled), 100).unwrap();
+        store.upsert_peer(&other, &install("fedcba9876543210fedcba9876543210"), 110).unwrap();
+        assert!(store.is_paired(&old).unwrap(), "loads the cache with the old identity in it");
+
+        store.upsert_peer(&new, &install(reinstalled), 200).unwrap();
+        assert!(stored_peer(&store, &old).is_none(), "the upsert merged the old identity away");
+        assert!(!store.is_paired(&old).unwrap());
+        assert!(store.peer(&old).unwrap().is_none());
+        assert!(store.is_paired(&new).unwrap());
+        assert!(store.is_paired(&other).unwrap());
+        assert_cache_matches(&store, &[old, new, other]);
+    }
+
+    #[test]
+    fn an_unpaired_device_is_not_paired_at_once() {
+        let store = Store::in_memory().unwrap();
+        let (a, b) = (DeviceId([0x51; 32]), DeviceId([0x52; 32]));
+        store.upsert_peer(&a, &info("A"), 100).unwrap();
+        store.upsert_peer(&b, &info("B"), 110).unwrap();
+        assert!(store.is_paired(&a).unwrap() && store.is_paired(&b).unwrap());
+
+        assert!(store.remove_peer_with_queue(&a).unwrap().0);
+        assert!(!store.is_paired(&a).unwrap());
+        assert!(store.remove_peer(&b).unwrap());
+        assert!(!store.is_paired(&b).unwrap());
+        assert_cache_matches(&store, &[a, b]);
+
+        // And pairing it again brings it back.
+        store.upsert_peer(&a, &info("A"), 300).unwrap();
+        assert!(store.is_paired(&a).unwrap());
+    }
+
+    #[test]
+    fn a_failed_write_leaves_the_cached_peer_alone() {
+        let store = Store::in_memory().unwrap();
+        let id = DeviceId([0x61; 32]);
+        store.upsert_peer(&id, &info("Pixel"), 100).unwrap();
+        let before = store.get_peer(&id).unwrap().unwrap();
+        store
+            .with(|c| {
+                c.execute_batch(
+                    "CREATE TRIGGER no_update BEFORE UPDATE ON peers BEGIN SELECT RAISE(ABORT, 'no'); END;
+                     CREATE TRIGGER no_delete BEFORE DELETE ON peers BEGIN SELECT RAISE(ABORT, 'no'); END;",
+                )
+            })
+            .unwrap();
+
+        assert!(store.update_info(&id, &info("Renamed")).is_err());
+        assert!(store.update_capabilities(&id, Some(&["pointer".to_owned()].into()), None).is_err());
+        assert!(store.record_seen(&id, 500, &[]).is_err());
+        assert!(store.update_wake_info(&id, None).is_err());
+        assert!(store.remove_peer_with_queue(&id).is_err(), "the transaction rolls back");
+        assert_eq!(store.get_peer(&id).unwrap().unwrap(), before);
+        assert!(store.is_paired(&id).unwrap());
+        assert_cache_matches(&store, &[id]);
+    }
+
+    #[test]
+    fn another_store_on_the_same_file_reads_it_afresh() {
+        let dir = tempfile::tempdir().unwrap();
+        let id = DeviceId([0x71; 32]);
+        let first = Store::open(dir.path()).unwrap();
+        assert!(!first.is_paired(&id).unwrap());
+        first.upsert_peer(&id, &info("Pixel"), 100).unwrap();
+        first.update_info(&id, &info("Renamed")).unwrap();
+        assert_eq!(first.get_peer(&id).unwrap().unwrap().info.name, "Renamed");
+
+        let second = Store::open(dir.path()).unwrap();
+        assert_eq!(second.get_peer(&id).unwrap().unwrap().info.name, "Renamed");
+        assert_cache_matches(&second, &[id]);
+    }
+
     #[test]
     fn peer_lifecycle() {
         let store = Store::in_memory().unwrap();
@@ -3090,6 +3705,146 @@ mod tests {
         assert!(store.remove_peer(&id).unwrap());
         assert!(!store.remove_peer(&id).unwrap());
         assert!(store.list_peers().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_chat_note_is_changed_and_deleted_only_in_its_own_chat() {
+        let store = Store::in_memory().unwrap();
+        let (a, b) = (DeviceId([6; 32]), DeviceId([7; 32]));
+        let entry = |kind, device, incoming| NewTimelineEntry {
+            kind,
+            device_id: device,
+            device_name: "D".into(),
+            incoming,
+            timestamp: 100,
+            title: String::new(),
+            detail: "text".into(),
+            target: String::new(),
+            size_bytes: 0,
+            duration_secs: 0,
+            ref_id: Some("chat:x".into()),
+        };
+        // A link that happens to carry the same ref, and B's note under it.
+        store.insert_timeline(&entry(TimelineKind::Link, a, true), 100).unwrap();
+        store.insert_timeline(&entry(TimelineKind::Message, b, true), 100).unwrap();
+        assert!(!store.chat_note_exists(&a, "chat:x").unwrap());
+        assert!(!store.edit_chat_note(&a, "chat:x", true, "changed").unwrap(), "not A's note");
+        assert!(
+            !store.edit_chat_note(&b, "chat:x", false, "changed").unwrap(),
+            "B wrote it, not this device"
+        );
+        assert!(!store.delete_chat_note(&a, "chat:x").unwrap(), "the link stays");
+        assert!(store.edit_chat_note(&b, "chat:x", true, "changed").unwrap());
+        assert!(store.delete_chat_note(&b, "chat:x").unwrap());
+        assert_eq!(store.query_timeline(&TimelineQuery::default(), &[]).unwrap().entries.len(), 1);
+    }
+
+    #[test]
+    fn the_apps_a_pc_hides_are_kept_until_shown_or_unpaired() {
+        let store = Store::in_memory().unwrap();
+        let pc = DeviceId([4; 32]);
+        store.upsert_peer(&pc, &info("Desk"), 1).unwrap();
+        assert!(store.notify_hidden(&pc).unwrap().is_empty());
+        let hidden: BTreeSet<String> = ["com.secret".to_owned(), "com.bank".to_owned()].into();
+        store.set_notify_hidden(&pc, &hidden).unwrap();
+        assert_eq!(store.notify_hidden(&pc).unwrap(), hidden);
+        assert!(store.notify_hidden(&DeviceId([5; 32])).unwrap().is_empty(), "another PC hides nothing");
+        store.set_notify_hidden(&pc, &BTreeSet::new()).unwrap();
+        assert!(store.notify_hidden(&pc).unwrap().is_empty());
+        store.set_notify_hidden(&pc, &hidden).unwrap();
+        store.remove_peer_with_queue(&pc).unwrap();
+        assert!(store.notify_hidden(&pc).unwrap().is_empty(), "unpairing forgets them");
+    }
+
+    #[test]
+    fn proximity_settings_are_kept_per_pc_until_unpaired() {
+        use crate::proximity::{Level, Settings};
+        let store = Store::in_memory().unwrap();
+        let (pc, other) = (DeviceId([4; 32]), DeviceId([5; 32]));
+        store.upsert_peer(&pc, &info("Desk"), 1).unwrap();
+        store.upsert_peer(&other, &info("Laptop"), 1).unwrap();
+        assert_eq!(store.proximity_settings(&pc).unwrap(), Settings::default(), "all off at first");
+        let on = Settings { notify: true, control: true, level: Level::Network, ..Settings::default() };
+        store.set_proximity_settings(&pc, &on).unwrap();
+        assert_eq!(store.proximity_settings(&pc).unwrap(), on);
+        assert_eq!(store.proximity_settings(&other).unwrap(), Settings::default(), "per PC");
+        store.set_proximity_settings(&other, &on).unwrap();
+        store.remove_peer(&other).unwrap();
+        assert_eq!(store.proximity_settings(&other).unwrap(), Settings::default());
+        store.remove_peer_with_queue(&pc).unwrap();
+        assert_eq!(store.proximity_settings(&pc).unwrap(), Settings::default(), "unpairing forgets them");
+    }
+
+    #[test]
+    fn owed_unlock_forgets_cover_everyone_and_go_with_a_new_enrollment() {
+        // From the version before: the table comes with the upgrade.
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        for sql in &MIGRATIONS[..MIGRATIONS.len() - 1] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", (MIGRATIONS.len() - 1) as i64).unwrap();
+        let store = Store::init(conn).unwrap();
+        let (phone, other) = (DeviceId([4; 32]), DeviceId([5; 32]));
+        store.upsert_peer(&phone, &info("Pixel"), 1).unwrap();
+        store.upsert_peer(&other, &info("Galaxy"), 1).unwrap();
+        let owed = |peer: &DeviceId| {
+            store
+                .unlock_forget_pending(peer)
+                .unwrap()
+                .into_iter()
+                .map(|o| (o.kind, o.user))
+                .collect::<Vec<_>>()
+        };
+        let entry = |kind: &str, user: Option<&str>| (kind.to_owned(), user.map(str::to_owned));
+        const A: &str = "S-1-5-21-1-2-3-1001";
+        const B: &str = "S-1-5-21-1-2-3-1002";
+
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some(A)).unwrap();
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some(A)).unwrap();
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some(B)).unwrap();
+        store.add_unlock_forget_pending(&phone, FORGET_LINUX, Some("1000")).unwrap();
+        store.add_unlock_forget_pending(&other, FORGET_UNLOCK, Some(A)).unwrap();
+        assert_eq!(owed(&phone).len(), 3, "once each");
+        // An empty user never turns into everyone.
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some("")).unwrap();
+        assert_eq!(owed(&phone).len(), 3);
+        store.clear_unlock_forget_pending_for(&phone, FORGET_UNLOCK, "").unwrap();
+        assert_eq!(owed(&phone).len(), 3);
+
+        // Noted again: a new id, so a delivery of the older copy can't remove it.
+        let first = store.unlock_forget_pending(&phone).unwrap()[0].clone();
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some(A)).unwrap();
+        assert!(!store.unlock_forget_pending_has(first.id).unwrap());
+        store.remove_unlock_forget_pending(first.id).unwrap();
+        assert_eq!(owed(&phone).len(), 3, "the newer copy stays");
+
+        // Everyone replaces single users of that kind, and covers later ones.
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, None).unwrap();
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some("S-1-5-21-1-2-3-1003")).unwrap();
+        assert_eq!(owed(&phone), vec![entry(FORGET_LINUX, Some("1000")), entry(FORGET_UNLOCK, None)]);
+
+        // Enrolling a user again drops what would undo it: that user's and everyone's.
+        store.clear_unlock_forget_pending_for(&phone, FORGET_UNLOCK, A).unwrap();
+        assert_eq!(owed(&phone), vec![entry(FORGET_LINUX, Some("1000"))]);
+        store.add_unlock_forget_pending(&phone, FORGET_UNLOCK, Some(B)).unwrap();
+        store.clear_unlock_forget_pending_for(&phone, FORGET_UNLOCK, A).unwrap();
+        assert_eq!(owed(&phone).len(), 2, "another user's stays");
+
+        // Delivered: removed by id, the rest stays.
+        let linux = store.unlock_forget_pending(&phone).unwrap()[0].clone();
+        assert_eq!((linux.kind.as_str(), linux.user.as_deref()), (FORGET_LINUX, Some("1000")));
+        assert!(store.unlock_forget_pending_has(linux.id).unwrap());
+        store.remove_unlock_forget_pending(linux.id).unwrap();
+        assert_eq!(owed(&phone), vec![entry(FORGET_UNLOCK, Some(B))]);
+
+        // Turned back on: nothing owed. Other devices keep theirs.
+        store.clear_unlock_forget_pending(&phone).unwrap();
+        assert!(owed(&phone).is_empty());
+        assert_eq!(owed(&other).len(), 1);
+        // Unpaired: gone with the device.
+        store.remove_peer(&other).unwrap();
+        assert!(owed(&other).is_empty());
     }
 
     #[test]
@@ -3450,6 +4205,67 @@ mod tests {
 
         assert!(store.delete_chat_thread(&peer, &tid).unwrap());
         assert!(store.chat_threads(&peer).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_deleted_chat_message_stays_deleted_when_the_notification_repeats_it() {
+        use nectarlink_protocol::messages::{
+            Notification, NotificationChatMessage, NotificationConversation,
+        };
+        let store = Store::in_memory().unwrap();
+        let peer = DeviceId([8u8; 32]);
+        let now_ms = 1_760_000_000_000i64;
+        let message =
+            |sender: Option<&str>, text: &str, time: i64, self_sent: bool| NotificationChatMessage {
+                sender: sender.map(str::to_owned),
+                text: text.into(),
+                time,
+                self_sent,
+                avatar: None,
+            };
+        let note = |messages: Vec<NotificationChatMessage>| Notification {
+            key: "wa|maya".into(),
+            app: "com.whatsapp".into(),
+            app_name: "WhatsApp".into(),
+            title: Some("Maya".into()),
+            text: None,
+            sub: None,
+            when: messages.last().map_or(now_ms, |m| m.time),
+            actions: Vec::new(),
+            silent: false,
+            ongoing: false,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: Some(NotificationConversation {
+                v: 1,
+                title: "Maya".into(),
+                group: false,
+                avatar: None,
+                messages,
+            }),
+        };
+        let hi = message(Some("Maya"), "Hi", now_ms, false);
+        let reply = message(None, "Hello", now_ms + 1_000, true);
+        let tid = store.upsert_chat_notification(&peer, &note(vec![hi.clone(), reply.clone()]), None, false);
+        let tid = tid.unwrap().unwrap();
+        assert!(store.mark_chat_thread_read(&peer, &tid).unwrap());
+
+        // Delete the incoming one and the reply.
+        for m in store.chat_messages(&peer, &tid, 20).unwrap() {
+            assert!(store.delete_chat_message(&peer, &tid, m.id).unwrap());
+        }
+        assert!(store.chat_messages(&peer, &tid, 20).unwrap().is_empty());
+
+        // The next notification repeats both (the phone stamps the reply 3 s
+        // later than the PC did) and brings one new message.
+        let echo = message(None, "Hello", now_ms + 4_000, true);
+        let new = message(Some("Maya"), "Lunch?", now_ms + 10_000, false);
+        store.upsert_chat_notification(&peer, &note(vec![hi, echo, new]), None, false).unwrap();
+        let shown: Vec<String> =
+            store.chat_messages(&peer, &tid, 20).unwrap().into_iter().map(|m| m.text).collect();
+        assert_eq!(shown, ["Lunch?"], "only the new message shows");
+        assert_eq!(store.chat_thread(&peer, &tid).unwrap().unwrap().unread, 1, "and only it is unread");
     }
 
     #[test]
@@ -4100,6 +4916,7 @@ mod tests {
                         size: 1024,
                         mtime_ms: now_ms,
                         staged: false,
+                        blake3: None,
                     }],
                 },
                 None,
@@ -4145,24 +4962,28 @@ mod tests {
         store.clear_finished_queue_items(None).unwrap();
         assert!(store.list_send_queue(None).unwrap().is_empty());
 
-        // 5. Capacity limits: > 10 GiB file bytes and > 200 active items return Error::QueueFull.
-        let huge_res = store.enqueue_send_item(
-            "huge-file",
-            &peer_b,
-            &QueuePayload::Files {
-                files: vec![QueuedFileSpec {
-                    path: PathBuf::from("/tmp/huge.bin"),
-                    name: "huge.bin".into(),
-                    folder: None,
-                    size: MAX_QUEUE_ACTIVE_BYTES + 1,
-                    mtime_ms: now_ms,
-                    staged: false,
-                }],
-            },
-            None,
-            now_ms,
+        // 5. Capacity limits: > 10 GiB of copies and > 200 active items return Error::QueueFull.
+        let huge = |staged: bool| QueuePayload::Files {
+            files: vec![QueuedFileSpec {
+                path: PathBuf::from("/tmp/huge.bin"),
+                name: "huge.bin".into(),
+                folder: None,
+                size: MAX_QUEUE_ACTIVE_BYTES + 1,
+                mtime_ms: now_ms,
+                staged,
+                blake3: None,
+            }],
+        };
+        // A file sent from its own path is read from where it is: any size goes.
+        let from_path = store.enqueue_send_item("huge-file", &peer_b, &huge(false), None, now_ms);
+        assert!(from_path.is_ok(), "a path-referenced file over 10 GiB must queue: {from_path:?}");
+        assert!(store.remove_queue_item("huge-file").unwrap().is_some());
+        // A copy NectarLink would hold counts against the 10 GiB.
+        let copied = store.enqueue_send_item("huge-copy", &peer_b, &huge(true), None, now_ms);
+        assert!(
+            matches!(copied, Err(Error::QueueFull(_))),
+            "expected QueueFull for a >10 GiB copy: {copied:?}"
         );
-        assert!(matches!(huge_res, Err(Error::QueueFull(_))), "expected QueueFull for >10 GiB: {huge_res:?}");
 
         for i in 0..MAX_QUEUE_ACTIVE_ITEMS {
             store
@@ -4209,6 +5030,7 @@ mod tests {
                 size: meta.len(),
                 mtime_ms: file_mtime_ms(&meta),
                 staged: true,
+                blake3: None,
             }
         };
 
@@ -4310,6 +5132,7 @@ mod tests {
             size: 1,
             mtime_ms: 0,
             staged: true,
+            blake3: None,
         };
         // A damaged row: a staged file outside staging, and a path escaping it.
         let payload = QueuePayload::Files {
@@ -4342,6 +5165,59 @@ mod tests {
     }
 
     #[test]
+    fn files_and_messages_wait_in_lanes_of_their_own() {
+        for kind in [
+            QueueKind::Files,
+            QueueKind::Folder,
+            QueueKind::Clipboard,
+            QueueKind::ClipboardImage,
+            QueueKind::Link,
+            QueueKind::HandoffDocument,
+            QueueKind::Recording,
+            QueueKind::TaskNotify,
+            QueueKind::CameraRequest,
+        ] {
+            let quoted = format!("'{}'", kind.as_str());
+            assert_eq!(QueueLane::Files.kind_sql().contains(&quoted), kind.is_file_based(), "{kind:?}");
+            assert_eq!(kind.lane() == QueueLane::Files, kind.is_file_based(), "{kind:?}");
+        }
+
+        let store = Store::in_memory().unwrap();
+        let peer = DeviceId([0x57; 32]);
+        store.upsert_peer(&peer, &info("Pixel 9"), 100).unwrap();
+        let file = QueuedFileSpec {
+            path: PathBuf::from("big.mkv"),
+            name: "big.mkv".into(),
+            folder: None,
+            size: 1 << 30,
+            mtime_ms: 1,
+            staged: false,
+            blake3: None,
+        };
+        store
+            .enqueue_send_item("q-file", &peer, &QueuePayload::Files { files: vec![file] }, None, 1_000)
+            .unwrap();
+        assert!(!store.has_active_messages_for_peer(&peer).unwrap(), "a file holds up no clip");
+        let clip = QueuePayload::Clipboard { text: "copied".into(), html: None, rtf: None };
+        store.enqueue_send_item("q-clip", &peer, &clip, None, 1_001).unwrap();
+        let link = QueuePayload::Link { url: "https://example.com".into(), title: None };
+        store.enqueue_send_item("q-link", &peer, &link, None, 1_002).unwrap();
+        assert!(store.has_active_messages_for_peer(&peer).unwrap());
+
+        let mut lanes = store.lanes_with_waiting_items().unwrap();
+        lanes.sort_by_key(|(_, lane)| *lane == QueueLane::Messages);
+        assert_eq!(lanes, [(peer, QueueLane::Files), (peer, QueueLane::Messages)]);
+        let head = |lane| store.head_waiting_item_for_peer(&peer, lane).unwrap().map(|(item, ..)| item.id);
+        assert_eq!(head(QueueLane::Files).as_deref(), Some("q-file"));
+        assert_eq!(head(QueueLane::Messages).as_deref(), Some("q-clip"), "oldest first within a lane");
+
+        // The file on its way doesn't stop the next message.
+        assert!(store.mark_queue_sending("q-file").unwrap());
+        assert_eq!(head(QueueLane::Files), None);
+        assert_eq!(head(QueueLane::Messages).as_deref(), Some("q-clip"));
+    }
+
+    #[test]
     fn send_queue_clipboard_image_size_cap_and_active_bytes_accounting() {
         let store = Store::in_memory().unwrap();
         let peer = DeviceId([0x55; 32]);
@@ -4371,7 +5247,9 @@ mod tests {
                         folder: None,
                         size: MAX_QUEUE_ACTIVE_BYTES - 10,
                         mtime_ms: now_ms,
-                        staged: false,
+                        // A copy NectarLink holds: only copies count toward the cap.
+                        staged: true,
+                        blake3: None,
                     }],
                 },
                 None,

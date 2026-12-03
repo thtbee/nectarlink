@@ -2,7 +2,6 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Dialogs
-import QtQuick.Shapes
 import app.nectarlink
 
 // Home: the paired phone at a glance (status, battery, power level) and
@@ -148,107 +147,6 @@ Item {
         const h = Math.floor(minutes / 60)
         const m = minutes % 60
         return m > 0 ? qsTr("~%1h %2m to full").arg(h).arg(m) : qsTr("~%1h to full").arg(h)
-    }
-
-    function roundedRectSvg(x, y, w, h, tl, tr, br, bl) {
-        if (w <= 0 || h <= 0) return ""
-        const maxR = Math.min(w, h) * 0.48
-        const rTl = Math.max(0, Math.min(tl, maxR))
-        const rTr = Math.max(0, Math.min(tr, maxR))
-        const rBr = Math.max(0, Math.min(br, maxR))
-        const rBl = Math.max(0, Math.min(bl, maxR))
-        const f = (n) => Number(n).toFixed(2)
-        return "M " + f(x + rTl) + " " + f(y)
-            + " L " + f(x + w - rTr) + " " + f(y)
-            + (rTr > 0 ? " A " + f(rTr) + " " + f(rTr) + " 0 0 1 " + f(x + w) + " " + f(y + rTr) : "")
-            + " L " + f(x + w) + " " + f(y + h - rBr)
-            + (rBr > 0 ? " A " + f(rBr) + " " + f(rBr) + " 0 0 1 " + f(x + w - rBr) + " " + f(y + h) : "")
-            + " L " + f(x + rBl) + " " + f(y + h)
-            + (rBl > 0 ? " A " + f(rBl) + " " + f(rBl) + " 0 0 1 " + f(x) + " " + f(y + h - rBl) : "")
-            + " L " + f(x) + " " + f(y + rTl)
-            + (rTl > 0 ? " A " + f(rTl) + " " + f(rTl) + " 0 0 1 " + f(x + rTl) + " " + f(y) : "")
-            + " Z"
-    }
-
-    function scaleSvgPath(d, w, h, ox, oy) {
-        if (!d || d.length === 0 || w <= 0 || h <= 0) return ""
-        const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)/g)
-        if (!tokens) return ""
-        let out = []
-        let i = 0
-        let cmd = ""
-        const fx = (v) => (ox + parseFloat(v) * w).toFixed(2)
-        const fy = (v) => (oy + parseFloat(v) * h).toFixed(2)
-        const sw = (v) => (parseFloat(v) * w).toFixed(2)
-        const sh = (v) => (parseFloat(v) * h).toFixed(2)
-        while (i < tokens.length) {
-            const t = tokens[i]
-            if (/^[a-zA-Z]$/.test(t)) {
-                cmd = t.toUpperCase()
-                out.push(cmd)
-                i++
-                if (cmd === "Z") continue
-            }
-            if (cmd === "M" || cmd === "L" || cmd === "T") {
-                if (i + 1 >= tokens.length) break
-                out.push(fx(tokens[i]), fy(tokens[i + 1]))
-                i += 2
-            } else if (cmd === "H") {
-                out.push(fx(tokens[i]))
-                i += 1
-            } else if (cmd === "V") {
-                out.push(fy(tokens[i]))
-                i += 1
-            } else if (cmd === "Q" || cmd === "S") {
-                if (i + 3 >= tokens.length) break
-                out.push(fx(tokens[i]), fy(tokens[i + 1]), fx(tokens[i + 2]), fy(tokens[i + 3]))
-                i += 4
-            } else if (cmd === "C") {
-                if (i + 5 >= tokens.length) break
-                out.push(
-                    fx(tokens[i]), fy(tokens[i + 1]),
-                    fx(tokens[i + 2]), fy(tokens[i + 3]),
-                    fx(tokens[i + 4]), fy(tokens[i + 5])
-                )
-                i += 6
-            } else if (cmd === "A") {
-                if (i + 6 >= tokens.length) break
-                out.push(
-                    sw(tokens[i]), sh(tokens[i + 1]),
-                    tokens[i + 2], tokens[i + 3], tokens[i + 4],
-                    fx(tokens[i + 5]), fy(tokens[i + 6])
-                )
-                i += 7
-            } else {
-                i++
-            }
-        }
-        return out.join(" ")
-    }
-
-    function cutoutsToSvgPath(cutouts, w, h, ox, oy) {
-        if (!cutouts || !cutouts.length || w <= 0 || h <= 0) return ""
-        let parts = []
-        for (let i = 0; i < cutouts.length; i++) {
-            const c = cutouts[i]
-            const rx = ox + c.x * w
-            const ry = oy + c.y * h
-            const rw = c.w * w
-            const rh = c.h * h
-            if (rw <= 0.5 || rh <= 0.5) continue
-            const topFlush = c.y <= 0.006
-            if (topFlush && rw < rh * 1.6) {
-                // A camera hole the phone reports as the box from the top edge
-                // down (some Honor and Huawei phones): a round camera in its
-                // middle, not a square tab hanging from the edge (#618).
-                const d = Math.min(rw, rh) * 0.8
-                parts.push(roundedRectSvg(rx + (rw - d) / 2, ry + (rh - d) / 2, d, d, d / 2, d / 2, d / 2, d / 2))
-                continue
-            }
-            const r = topFlush ? Math.min(rw * 0.35, rh * 0.55) : Math.min(rw, rh) * 0.5
-            parts.push(roundedRectSvg(rx, ry, rw, rh, topFlush ? 0 : r, topFlush ? 0 : r, r, r))
-        }
-        return parts.join(" ")
     }
 
     ScrollRail { flick: homeFlick }
@@ -636,6 +534,10 @@ Item {
         required property string accent
         required property string screen
         required property bool reconnect
+        // What the phone says about being near this PC (#862).
+        required property string proximity
+        required property string proximityReason
+        required property bool notifyHeldAway
 
         // Dropped files go to the device on screen (and Messages shows it).
         // Kept while the page is hidden.
@@ -692,38 +594,9 @@ Item {
                 id: heroCard
                 width: parent.width
                 readonly property bool wide: width >= 540
-                readonly property int phoneMediaRow: MediaList.revision >= 0 ? MediaList.firstFor(home.deviceId) : -1
-                readonly property int localMediaRow: MediaList.revision >= 0 ? MediaList.firstFor("local") : -1
-                readonly property bool hasBothMedia: phoneMediaRow >= 0 && localMediaRow >= 0
-                readonly property bool phoneMediaPlaying: phoneMediaRow >= 0 && MediaList.revision >= 0 && MediaList.isPlaying(phoneMediaRow)
-                readonly property bool localMediaPlaying: localMediaRow >= 0 && MediaList.revision >= 0 && MediaList.isPlaying(localMediaRow)
-                property string preferredMediaSource: ""
-                onPhoneMediaPlayingChanged: {
-                    if (phoneMediaPlaying && !localMediaPlaying && preferredMediaSource !== "phone")
-                        Qt.callLater(() => {
-                            if (phoneMediaPlaying && !localMediaPlaying)
-                                preferredMediaSource = "phone"
-                        })
-                }
-                onLocalMediaPlayingChanged: {
-                    if (localMediaPlaying && !phoneMediaPlaying && preferredMediaSource !== "local")
-                        Qt.callLater(() => {
-                            if (localMediaPlaying && !phoneMediaPlaying)
-                                preferredMediaSource = "local"
-                        })
-                }
-                readonly property int activeMediaRow: {
-                    if (preferredMediaSource === "local" && localMediaRow >= 0)
-                        return localMediaRow
-                    if (preferredMediaSource === "phone" && phoneMediaRow >= 0)
-                        return phoneMediaRow
-                    if (localMediaPlaying && !phoneMediaPlaying && localMediaRow >= 0)
-                        return localMediaRow
-                    if (phoneMediaPlaying && !localMediaPlaying && phoneMediaRow >= 0)
-                        return phoneMediaRow
-                    if (phoneMediaRow >= 0)
-                        return phoneMediaRow
-                    return localMediaRow
+                // Which player the Now playing card shows (shared with the tray flyout).
+                readonly property NowPlayingSelection media: NowPlayingSelection {
+                    phoneDevice: home.deviceId
                 }
                 readonly property bool hasGlanceSummary: true
                 height: wide
@@ -750,372 +623,32 @@ Item {
                         : heroCard.width - 36
                     height: Math.max(phoneArt.height, identityCol.height)
 
-                    // Vector front-only phone preview measured on the phone, with live status bar & circular battery arc inside.
-                    Item {
+                    // The phone's front, measured on the phone, in a fixed slot so the name
+                    // starts at the same place for every phone and tablet (#917).
+                    PhoneFront {
                         id: phoneArt
                         anchors.verticalCenter: parent.verticalCenter
-                        readonly property real aspect: {
-                            const s = home.screenData
-                            if (s && s.aspect >= 0.25 && s.aspect <= 2.5)
-                                return s.aspect
-                            return home.kind === "tablet" ? 0.70 : 0.47
-                        }
-                        height: heroCard.wide ? 156 : 142
-                        width: Math.round(height * aspect)
-                        readonly property real bezel: 3.5
-                        readonly property real innerW: Math.max(10, width - bezel * 2)
-                        readonly property real innerH: Math.max(20, height - bezel * 2)
-                        // Where the camera's middle is, for lining the status icons up
-                        // with it (#618): the first cutout at the top, else the dot.
-                        readonly property real cameraCenterY: {
-                            const s = home.screenData
-                            const c = s && s.cutouts && s.cutouts.length > 0 ? s.cutouts[0] : null
-                            if (c && c.y < 0.08 && c.h > 0)
-                                return bezel + (c.y + c.h / 2) * innerH
-                            return bezel + 6.5
-                        }
-                        readonly property real defaultCorner: width * 0.14
-                        readonly property real rTl: home.screenData && home.screenData.corners
-                            ? Math.max(3, home.screenData.corners.tl * width) : defaultCorner
-                        readonly property real rTr: home.screenData && home.screenData.corners
-                            ? Math.max(3, home.screenData.corners.tr * width) : defaultCorner
-                        readonly property real rBr: home.screenData && home.screenData.corners
-                            ? Math.max(3, home.screenData.corners.br * width) : defaultCorner
-                        readonly property real rBl: home.screenData && home.screenData.corners
-                            ? Math.max(3, home.screenData.corners.bl * width) : defaultCorner
-                        readonly property var phonePalette: Theme.phonePalette(home.deviceId)
-                        // Hive keeps its own honey here too, whatever the phone's colors.
-                        readonly property color seedColor: Theme.hive
-                            ? Theme.primary
-                            : phonePalette
-                            ? Qt.color(phonePalette.primary)
-                            : (home.accent && home.accent.length > 0 ? Qt.color(home.accent) : Theme.primary)
-                        readonly property color frameFill: Theme.hive
-                            ? (Theme.dark ? "#0E0E10" : "#2A2420")
-                            : Theme.graphite
-                            ? (Theme.dark ? "#1B1D21" : "#282B30")
-                            : Qt.darker(seedColor, Theme.dark ? 2.8 : 2.3)
-                        readonly property color frameStroke: Theme.graphite
-                            ? Theme.outline
-                            : Qt.rgba(Theme.heroContent.r, Theme.heroContent.g, Theme.heroContent.b, 0.42)
-                        readonly property color screenTop: Theme.hive
-                            ? (Theme.dark ? "#3A2709" : "#FFE2BC")
-                            : Theme.graphite
-                            ? (Theme.dark ? "#262930" : "#E4E7EC")
-                            : (Theme.dark ? Qt.darker(seedColor, 1.85) : Qt.lighter(seedColor, 1.35))
-                        readonly property color screenBottom: Theme.hive
-                            ? (Theme.dark ? "#141210" : "#F1C27F")
-                            : Theme.graphite
-                            ? (Theme.dark ? "#17191D" : "#CFD4DC")
-                            : (Theme.dark ? Qt.darker(seedColor, 2.55) : Qt.darker(seedColor, 1.25))
-                        readonly property color screenInk: Theme.hive
-                            ? (Theme.dark ? "#FFDDB3" : "#2C1600")
-                            : (Theme.graphite && !Theme.dark ? "#1E2025" : "#FFFFFF")
-                        readonly property string cutoutSvg: {
-                            const s = home.screenData
-                            if (!s) return ""
-                            if (s.cutout_path && s.cutout_path.length > 0)
-                                return page.scaleSvgPath(s.cutout_path, innerW, innerH, bezel, bezel)
-                            if (s.cutouts && s.cutouts.length > 0)
-                                return page.cutoutsToSvgPath(s.cutouts, innerW, innerH, bezel, bezel)
+                        slotHeight: heroCard.wide ? 156 : 142
+                        screenData: home.screenData
+                        kind: home.kind
+                        online: home.online
+                        animate: home.canAnimateHero
+                        deviceId: home.deviceId
+                        accent: home.accent
+                        cellBars: home.cellBars
+                        cellType: home.cellType
+                        wifiBars: home.wifiBars
+                        battery: home.battery
+                        charging: home.charging
+                        // Only when charging or low: never the battery text again.
+                        statusText: {
+                            if (home.charging) {
+                                const eta = page.formatChargeEta(home.batteryFullIn)
+                                return eta.length > 0 ? eta : qsTr("Charging")
+                            }
+                            if (home.battery <= 20)
+                                return qsTr("Low")
                             return ""
-                        }
-
-                        opacity: home.online ? 1.0 : 0.56
-                        Behavior on opacity {
-                            enabled: home.canAnimateHero
-                            NumberAnimation { duration: Theme.fadeNormal; easing.type: Easing.OutCubic }
-                        }
-
-                        // Soft accent glow behind the phone front while connected.
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: parent.width + 18
-                            height: parent.height + 18
-                            radius: Math.max(phoneArt.rTl, phoneArt.rTr) + 9
-                            color: Theme.graphite ? Theme.primary : phoneArt.seedColor
-                            opacity: home.online ? (Theme.dark ? 0.24 : 0.18) : 0.0
-                            visible: opacity > 0
-                            Behavior on opacity {
-                                enabled: home.canAnimateHero
-                                NumberAnimation { duration: Theme.fadeNormal; easing.type: Easing.OutCubic }
-                            }
-                        }
-
-                        Shape {
-                            id: phoneShape
-                            anchors.fill: parent
-                            preferredRendererType: Shape.CurveRenderer
-
-                            // 1. Outer front chassis outline with measured per-corner radii.
-                            ShapePath {
-                                strokeWidth: 1.5
-                                strokeColor: phoneArt.frameStroke
-                                fillColor: phoneArt.frameFill
-                                PathSvg {
-                                    path: page.roundedRectSvg(
-                                        0.75, 0.75,
-                                        phoneArt.width - 1.5, phoneArt.height - 1.5,
-                                        phoneArt.rTl, phoneArt.rTr, phoneArt.rBr, phoneArt.rBl
-                                    )
-                                }
-                            }
-
-                            // 2. Active front display surface.
-                            ShapePath {
-                                strokeWidth: -1
-                                fillGradient: LinearGradient {
-                                    x1: phoneArt.bezel; y1: phoneArt.bezel
-                                    x2: phoneArt.width - phoneArt.bezel; y2: phoneArt.height - phoneArt.bezel
-                                    GradientStop { position: 0.0; color: phoneArt.screenTop }
-                                    GradientStop { position: 1.0; color: phoneArt.screenBottom }
-                                }
-                                PathSvg {
-                                    path: page.roundedRectSvg(
-                                        phoneArt.bezel, phoneArt.bezel,
-                                        phoneArt.innerW, phoneArt.innerH,
-                                        Math.max(2, phoneArt.rTl - phoneArt.bezel),
-                                        Math.max(2, phoneArt.rTr - phoneArt.bezel),
-                                        Math.max(2, phoneArt.rBr - phoneArt.bezel),
-                                        Math.max(2, phoneArt.rBl - phoneArt.bezel)
-                                    )
-                                }
-                            }
-
-                        }
-
-                        // Hive: the comb on the phone's screen, in step with the app's.
-                        HiveBackdrop {
-                            visible: Theme.hive
-                            x: phoneArt.bezel
-                            y: phoneArt.bezel
-                            width: phoneArt.innerW
-                            height: phoneArt.innerH
-                            corner: Math.max(2, Math.min(phoneArt.rTl, phoneArt.rTr) - phoneArt.bezel)
-                            ownClock: false
-                            growIn: false
-                            time: Theme.combTime
-                            animate: Theme.combMotion
-                            cell: 7
-                            strength: home.online ? 1 : 0.6
-                            frameMs: Theme.comb.frameMs
-                            breathSeconds: Theme.comb.breathSeconds
-                            pulseSeconds: Theme.comb.pulseSeconds
-                            lineColor: Theme.dark ? Qt.rgba(1.0, 0.73, 0.37, 0.26) : Qt.rgba(0.54, 0.32, 0.0, 0.16)
-                            glowColor: Theme.combGlow
-                            origin: Qt.point(width / 2, height * 0.42)
-                        }
-
-                        // 3. Measured front camera cutout (SVG path or bounding rects; empty when plain/unknown).
-                        Shape {
-                            anchors.fill: parent
-                            visible: phoneArt.cutoutSvg.length > 0
-                            preferredRendererType: Shape.CurveRenderer
-                            ShapePath {
-                                strokeWidth: 0.8
-                                strokeColor: Qt.rgba(1, 1, 1, Theme.dark ? 0.16 : 0.22)
-                                fillColor: phoneArt.frameFill
-                                PathSvg { path: phoneArt.cutoutSvg }
-                            }
-                        }
-
-                        // Fallback punch-hole camera dot when no measured cutout path is reported
-                        Rectangle {
-                            visible: phoneArt.cutoutSvg.length === 0
-                            width: 5
-                            height: 5
-                            radius: 2.5
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            y: phoneArt.bezel + 4
-                            color: Qt.rgba(0, 0, 0, 0.72)
-                            border.width: 0.5
-                            border.color: Qt.rgba(1, 1, 1, 0.16)
-                        }
-
-                        // ---- Refined miniature status bar inside the phone screen ----
-                        Item {
-                            id: miniStatusBar
-                            x: phoneArt.bezel + 5
-                            y: Math.max(phoneArt.bezel + 1.5, phoneArt.cameraCenterY - height / 2)
-                            width: phoneArt.innerW - 10
-                            height: 9
-                            visible: home.online
-
-                            // Left of punch-hole: 4 crisp cellular signal bars + compact 5G/LTE tag
-                            Row {
-                                anchors.left: parent.left
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 1.5
-                                visible: home.cellBars >= 0
-
-                                Row {
-                                    height: 6.5
-                                    spacing: 1.1
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    Repeater {
-                                        model: 4
-                                        Rectangle {
-                                            required property int index
-                                            width: 1.5
-                                            height: 2.3 + index * 1.4
-                                            anchors.bottom: parent.bottom
-                                            radius: 0.75
-                                            color: index < Math.min(4, Math.max(0, home.cellBars))
-                                                ? phoneArt.screenInk
-                                                : Qt.rgba(phoneArt.screenInk.r, phoneArt.screenInk.g, phoneArt.screenInk.b, 0.28)
-                                        }
-                                    }
-                                }
-                                Txt {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    size: 6
-                                    weight: Font.Bold
-                                    color: phoneArt.screenInk
-                                    opacity: 0.90
-                                    text: home.cellType.length > 0 && home.cellType.length <= 3 ? home.cellType : ""
-                                    visible: text.length > 0
-                                }
-                            }
-
-                            // Right of punch-hole: crisp Wi-Fi icon
-                            Icon {
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 8.5; height: 8.5
-                                stroke: 1.45
-                                visible: home.wifiBars >= 0
-                                path: Icons.wifi
-                                color: phoneArt.screenInk
-                                opacity: 0.92
-                            }
-                        }
-
-                        // ---- Center of phone screen: Sleek Lockscreen Circular Battery Ring ----
-                        Column {
-                            id: inPhoneBatteryWidget
-                            anchors.centerIn: parent
-                            anchors.verticalCenterOffset: 2
-                            spacing: 4
-                            visible: home.battery >= 0
-
-                            readonly property color ringAccentColor: (home.battery <= 20 && !home.charging)
-                                ? Theme.error
-                                : (home.charging ? "#4ADE80" : phoneArt.screenInk)
-
-                            Item {
-                                width: 46
-                                height: 46
-                                anchors.horizontalCenter: parent.horizontalCenter
-
-                                // Frosted circular glass dial well
-                                Rectangle {
-                                    anchors.fill: parent
-                                    anchors.margins: 2
-                                    radius: width / 2
-                                    color: Qt.rgba(0, 0, 0, Theme.graphite && !Theme.dark ? 0.10 : 0.28)
-                                    border.width: 0.75
-                                    border.color: Qt.rgba(1, 1, 1, 0.16)
-                                }
-
-                                Shape {
-                                    anchors.fill: parent
-                                    preferredRendererType: Shape.CurveRenderer
-
-                                    // Background circular ring track
-                                    ShapePath {
-                                        strokeColor: Qt.rgba(phoneArt.screenInk.r, phoneArt.screenInk.g, phoneArt.screenInk.b, 0.20)
-                                        fillColor: "transparent"
-                                        strokeWidth: 3.2
-                                        capStyle: ShapePath.RoundCap
-                                        PathAngleArc {
-                                            centerX: 23; centerY: 23
-                                            radiusX: 19.5; radiusY: 19.5
-                                            startAngle: 0
-                                            sweepAngle: 360
-                                        }
-                                    }
-
-                                    // Active battery level arc
-                                    ShapePath {
-                                        strokeColor: inPhoneBatteryWidget.ringAccentColor
-                                        fillColor: "transparent"
-                                        strokeWidth: 3.2
-                                        capStyle: ShapePath.RoundCap
-                                        PathAngleArc {
-                                            centerX: 23; centerY: 23
-                                            radiusX: 19.5; radiusY: 19.5
-                                            startAngle: -90
-                                            sweepAngle: 360 * (Math.max(0, Math.min(100, home.battery)) / 100.0)
-                                        }
-                                    }
-                                }
-
-                                Column {
-                                    anchors.centerIn: parent
-                                    spacing: 0
-
-                                    Icon {
-                                        visible: home.charging
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        width: 8.5; height: 8.5
-                                        stroke: 1.9
-                                        path: Icons.bolt
-                                        color: "#4ADE80"
-                                    }
-
-                                    Txt {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        size: 11
-                                        weight: Font.Bold
-                                        color: phoneArt.screenInk
-                                        text: home.battery + "%"
-                                    }
-                                }
-                            }
-
-                            // Only show a pill below the battery ring when actively charging or low battery (never redundant LTE/Battery text)
-                            Rectangle {
-                                visible: statusMiniLabel.text.length > 0
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                height: 13
-                                width: Math.min(phoneArt.innerW - 6, Math.max(34, statusMiniLabel.implicitWidth + 10))
-                                radius: 6.5
-                                color: Qt.rgba(0, 0, 0, Theme.graphite && !Theme.dark ? 0.10 : 0.26)
-                                border.width: 0.6
-                                border.color: Qt.rgba(1, 1, 1, 0.14)
-
-                                Txt {
-                                    id: statusMiniLabel
-                                    anchors.centerIn: parent
-                                    width: parent.width - 6
-                                    horizontalAlignment: Text.AlignHCenter
-                                    elide: Text.ElideRight
-                                    size: 6.5
-                                    weight: Font.DemiBold
-                                    color: phoneArt.screenInk
-                                    opacity: 0.90
-                                    text: {
-                                        if (home.charging) {
-                                            const eta = page.formatChargeEta(home.batteryFullIn)
-                                            return eta.length > 0 ? eta : qsTr("Charging")
-                                        }
-                                        if (home.battery <= 20)
-                                            return qsTr("Low")
-                                        return ""
-                                    }
-                                }
-                            }
-                        }
-
-                        // Subtle gesture pill at the bottom of the screen.
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: phoneArt.bezel + 4
-                            width: Math.round(phoneArt.innerW * 0.36)
-                            height: 2.5
-                            radius: 1.25
-                            color: Qt.rgba(phoneArt.screenInk.r, phoneArt.screenInk.g, phoneArt.screenInk.b, 0.38)
                         }
                     }
 
@@ -1241,12 +774,17 @@ Item {
                         model: MediaList
                         delegate: NowPlaying {
                             required property int index
-                            visible: MediaList.revision >= 0 && index === heroCard.activeMediaRow
+                            visible: MediaList.revision >= 0 && index === heroCard.media.activeMediaRow
                             width: visible ? summaryPanel.width : 0
                             embeddedInHero: true
-                            hasMultipleSources: heroCard.hasBothMedia
+                            hasMultipleSources: heroCard.media.hasBothMedia
                             phoneVolume: phoneControls.state ? phoneControls.state.volume : 65
-                            onSourceSelected: (src) => heroCard.preferredMediaSource = src
+                            onSourceSelected: (src) => heroCard.media.preferredMediaSource = src
+                            pcPlayers: heroCard.media.pcPlayers
+                            onPlayerSelected: (id) => heroCard.media.pickedLocalPlayer = id
+                            allPlayers: heroCard.media.allPlayers
+                            onListPlayerPicked: (device, id) => heroCard.media.pick(device, id)
+                            onPlayerMoved: (id, to) => heroCard.media.moveLocalPlayer(id, to)
                         }
                     }
 
@@ -1254,7 +792,7 @@ Item {
                     Rectangle {
                         width: parent.width
                         height: idleMediaCol.implicitHeight + 24
-                        visible: heroCard.activeMediaRow < 0
+                        visible: heroCard.media.activeMediaRow < 0
                         radius: Theme.radiusLg
                         color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, Theme.glass ? (Theme.dark ? 0.42 : 0.52) : (Theme.dark ? 0.44 : 0.58))
                         border.width: 1
@@ -1617,102 +1155,98 @@ Item {
                     spacing: 8
                     Item {
                         width: parent.width
-                        height: Math.max(header.height, clearAll.height)
+                        height: Math.max(header.height, feedActions.implicitHeight)
                         Txt {
                             id: header
+                            anchors.left: parent.left
+                            anchors.right: feedActions.left
+                            anchors.rightMargin: 8
                             anchors.verticalCenter: parent.verticalCenter
                             role: "label"
                             muted: true
+                            elide: Text.ElideRight
                             text: feed.count > 0 ? qsTr("Notifications · %1").arg(feed.count) : qsTr("Notifications")
                         }
-                        Button {
-                            anchors.right: historyButton.visible
-                                ? historyButton.left
-                                : (clearAll.visible ? clearAll.left : parent.right)
-                            anchors.rightMargin: historyButton.visible || clearAll.visible ? 8 : 0
+                        Row {
+                            id: feedActions
+                            anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            variant: AppController.notificationsPaused ? "tonal" : "text"
-                            size: "sm"
-                            iconPath: Icons.bell
-                            text: AppController.notificationsPaused ? qsTr("Resume pop-ups") : qsTr("Pause pop-ups")
-                            onClicked: AppController.toggleNotificationsPaused()
-                        }
-                        IconButton {
-                            id: historyButton
-                            anchors.right: clearAll.visible ? clearAll.left : parent.right
-                            anchors.rightMargin: clearAll.visible ? 8 : 0
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: NotificationList.historyEnabled && NotificationHistory.count > 0
-                            iconPath: Icons.history
-                            text: qsTr("History")
-                            label: qsTr("Notification history (last 24 hours)")
-                            onClicked: {
-                                historySearch.text = ""
-                                historySheet.open()
+                            spacing: 8
+                            Button {
+                                anchors.verticalCenter: parent.verticalCenter
+                                variant: AppController.notificationsPaused ? "tonal" : "text"
+                                size: "sm"
+                                iconPath: Icons.bell
+                                text: AppController.notificationsPaused ? qsTr("Resume pop-ups") : qsTr("Pause pop-ups")
+                                onClicked: AppController.toggleNotificationsPaused()
+                            }
+                            IconButton {
+                                id: historyButton
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: NotificationList.historyEnabled && NotificationHistory.count > 0
+                                iconPath: Icons.history
+                                text: qsTr("History")
+                                label: qsTr("Notification history (last 24 hours)")
+                                onClicked: {
+                                    historySearch.text = ""
+                                    historySheet.open()
+                                }
+                            }
+                            Button {
+                                id: clearAll
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: feed.count > 0
+                                variant: "tonal"
+                                size: "sm"
+                                iconPath: Icons.close
+                                text: qsTr("Clear all")
+                                onClicked: NotificationList.dismissAll(home.deviceId)
                             }
                         }
-                        Button {
-                            id: clearAll
-                            anchors.right: parent.right
-                            visible: feed.count > 0
-                            variant: "tonal"
-                            size: "sm"
-                            iconPath: Icons.close
-                            text: qsTr("Clear all")
-                            onClicked: NotificationList.dismissAll(home.deviceId)
-                        }
                     }
-                    // Calm inline Undo bar after dismissing a notification or app group.
-                    Rectangle {
-                        id: undoBanner
+                    // Inline undo bar after dismissing a notification or app group.
+                    NotificationUndoBar {
                         width: parent.width
-                        height: undoRow.height + 16
-                        visible: NotificationList.undoLabel.length > 0
+                    }
+                    // The phone holds them while it's away (#862): say so, so
+                    // a quiet feed doesn't look broken.
+                    Rectangle {
+                        width: parent.width
+                        height: heldAway.height + 20
+                        visible: home.online && home.notifyHeldAway
                         radius: Theme.radiusMd
                         color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
                         border.width: Theme.graphite ? 1 : 0
                         border.color: Theme.outlineVariant
-
-                        Timer {
-                            id: undoTimer
-                            interval: 6000
-                            running: NotificationList.undoLabel.length > 0
-                            onTriggered: NotificationList.clearUndo()
-                        }
-                        Connections {
-                            target: NotificationList
-                            function onUndoLabelChanged() {
-                                if (NotificationList.undoLabel.length > 0)
-                                    undoTimer.restart()
-                            }
-                        }
                         Row {
-                            id: undoRow
+                            id: heldAway
                             x: 12
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 24
-                            spacing: 8
-                            Txt {
+                            spacing: 12
+                            Icon { anchors.verticalCenter: parent.verticalCenter; path: Icons.location; color: Theme.surfaceContentVariant }
+                            Column {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: Math.max(60, parent.width - undoBtn.width - closeUndoBtn.width - 16)
-                                role: "bodySmall"
-                                elide: Text.ElideRight
-                                text: NotificationList.undoLabel
-                            }
-                            Button {
-                                id: undoBtn
-                                anchors.verticalCenter: parent.verticalCenter
-                                variant: "tonal"
-                                size: "sm"
-                                text: qsTr("Undo")
-                                onClicked: NotificationList.undoDismiss()
-                            }
-                            IconButton {
-                                id: closeUndoBtn
-                                anchors.verticalCenter: parent.verticalCenter
-                                iconPath: Icons.close
-                                label: qsTr("Dismiss")
-                                onClicked: NotificationList.clearUndo()
+                                width: parent.width - 32
+                                spacing: 2
+                                Txt {
+                                    width: parent.width
+                                    role: "bodySmall"
+                                    wrapMode: Text.WordWrap
+                                    text: qsTr("Notifications held while %1 is away").arg(home.name)
+                                }
+                                Txt {
+                                    width: parent.width
+                                    visible: text.length > 0
+                                    role: "bodySmall"
+                                    muted: true
+                                    wrapMode: Text.WordWrap
+                                    text: home.proximity !== "unknown" ? ""
+                                        : home.proximityReason === "bt_off" ? qsTr("Can't tell: Bluetooth is off on %1").arg(home.name)
+                                        : home.proximityReason === "no_permission" ? qsTr("Can't tell: %1 isn't allowed to find nearby devices").arg(home.name)
+                                        : home.proximityReason === "pc_no_beacon" ? qsTr("Can't tell: this PC isn't sending its Bluetooth signal")
+                                        : qsTr("Can't tell if %1 is near").arg(home.name)
+                                }
                             }
                         }
                     }
@@ -1752,6 +1286,15 @@ Item {
                                 onImageClicked: (url) => imagePreviewSheet.openFor(url, title.length > 0 ? title : appName)
                             }
                         }
+                    }
+                    // The full list, with search and a phone filter, lives on its own page.
+                    Button {
+                        visible: feed.count > 0
+                        variant: "text"
+                        size: "sm"
+                        text: qsTr("See all")
+                        Accessible.name: qsTr("See all notifications")
+                        onClicked: AppController.currentPage = "notifications"
                     }
                     // Empty: say why, and what turns it on.
                     Txt {
@@ -1966,6 +1509,11 @@ Item {
                 readonly property var brightnessFeature: home.feature("toggles.brightness")
                 readonly property var wifiFeature: home.feature("toggles.wifi")
                 readonly property var bluetoothFeature: home.feature("toggles.bluetooth")
+                readonly property var locationFeature: home.feature("toggles.location")
+                // Only phones that can switch it, with Elevated on, show it (#746).
+                readonly property bool hasLocation: state !== null
+                    && state.location !== undefined && state.location !== null
+                    && locationFeature.state === "available"
                 readonly property var webcamFeature: home.feature("camera.webcam")
                 readonly property var activeLockFeature: {
                     if (hoveredLockedFeature && hoveredLockedFeature.state === "locked")
@@ -2008,7 +1556,8 @@ Item {
                         id: toggleRow
                         width: parent.width
                         spacing: 6
-                        readonly property int buttonCount: phoneControls.hasFlashlight ? 5 : 4
+                        readonly property int buttonCount: 4 + (phoneControls.hasFlashlight ? 1 : 0)
+                            + (phoneControls.hasLocation ? 1 : 0)
                         readonly property real buttonWidth: (width - spacing * (buttonCount - 1)) / buttonCount
 
                         QuickToggleButton {
@@ -2056,6 +1605,17 @@ Item {
                             feature: phoneControls.bluetoothFeature
                             onLockedClicked: phoneControls.hoveredLockedFeature = (phoneControls.hoveredLockedFeature === feature ? ({}) : feature)
                             onClicked: AppController.setPhoneToggle(home.deviceId, "bluetooth", String(!active))
+                        }
+                        QuickToggleButton {
+                            visible: phoneControls.hasLocation
+                            width: toggleRow.buttonWidth
+                            iconPath: Icons.location
+                            shortTitle: qsTr("Location")
+                            label: qsTr("Location")
+                            active: phoneControls.state !== null && phoneControls.state.location === true
+                            feature: phoneControls.locationFeature
+                            onLockedClicked: phoneControls.hoveredLockedFeature = (phoneControls.hoveredLockedFeature === feature ? ({}) : feature)
+                            onClicked: AppController.setPhoneToggle(home.deviceId, "location", String(!active))
                         }
                         QuickToggleButton {
                             width: toggleRow.buttonWidth
@@ -2571,6 +2131,109 @@ Item {
                 }
             }
 
+            // The chat with this device (#698): its latest note or file, and the way in.
+            Card {
+                id: chatHomeCard
+                width: parent.width
+                readonly property var latest: {
+                    const raw = ChatModel.revision >= 0 ? ChatModel.latest(home.deviceId) : ""
+                    try {
+                        return raw.length > 0 ? JSON.parse(raw) : null
+                    } catch (e) {
+                        return null
+                    }
+                }
+                Column {
+                    width: parent.width
+                    spacing: 8
+                    Item {
+                        width: parent.width
+                        height: 24
+                        Txt {
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Chat")
+                            role: "label"
+                            muted: true
+                        }
+                        Button {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            variant: "text"
+                            size: "sm"
+                            text: qsTr("Open")
+                            Accessible.name: qsTr("Chat with %1").arg(home.name)
+                            onClicked: AppController.currentPage = "chat"
+                        }
+                    }
+                    Item {
+                        id: chatPreview
+                        width: parent.width
+                        height: 36
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.Button
+                        Accessible.name: chatPreviewTitle.text
+                        Accessible.description: chatPreviewCaption.text
+                        Accessible.onPressAction: AppController.currentPage = "chat"
+                        Keys.onPressed: (event) => {
+                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                                AppController.currentPage = "chat"
+                                event.accepted = true
+                            }
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            radius: Theme.radiusSm
+                            color: chatPreviewHover.hovered ? Theme.surfaceContainerHigh : "transparent"
+                            border.width: Theme.focusVisible(chatPreview) ? 2 : 0
+                            border.color: Theme.primary
+                        }
+                        Icon {
+                            id: chatPreviewIcon
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 16; height: 16
+                            // A file, photo or recording: what was sent.
+                            path: chatHomeCard.latest && chatHomeCard.latest.kind !== "note" ? Icons.attach : Icons.messages
+                            color: Theme.primary
+                        }
+                        Column {
+                            anchors.left: chatPreviewIcon.right
+                            anchors.leftMargin: 10
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+                            Txt {
+                                id: chatPreviewTitle
+                                width: parent.width
+                                role: "bodySmall"
+                                weight: 600
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                                text: chatHomeCard.latest
+                                    ? chatHomeCard.latest.text.trim().split("\n")[0]
+                                    : qsTr("Write a note to %1").arg(home.name)
+                            }
+                            Txt {
+                                id: chatPreviewCaption
+                                width: parent.width
+                                visible: !!chatHomeCard.latest
+                                role: "caption"
+                                muted: true
+                                elide: Text.ElideRight
+                                text: !chatHomeCard.latest ? ""
+                                    : chatHomeCard.latest.incoming
+                                        ? qsTr("From %1 · %2").arg(home.name).arg(page.relativeTime(chatHomeCard.latest.timestamp))
+                                        : qsTr("You · %1").arg(page.relativeTime(chatHomeCard.latest.timestamp))
+                            }
+                        }
+                        HoverHandler { id: chatPreviewHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: AppController.currentPage = "chat" }
+                    }
+                }
+            }
+
             // Recent timeline items across devices (placed below Continuity Camera, Phone as webcam, and Type on phone).
             Card {
                 id: timelineHomeCard
@@ -2651,6 +2314,7 @@ Item {
                                     : modelData.kind === "link" ? Icons.globe
                                     : modelData.kind === "photo" ? Icons.photo
                                     : modelData.kind === "recording" ? Icons.mic
+                                    : modelData.kind === "message" ? Icons.messages
                                     : Icons.mirror
                                 color: Theme.primary
                             }
@@ -2685,110 +2349,8 @@ Item {
     }
 
     // What one app's notifications do on this PC.
-    Sheet {
+    NotificationAppSheet {
         id: appSheet
-        property string app
-        property string appName
-        property string rule: "show"
-        // The notification whose menu was opened, to copy from (#526).
-        property string noteTitle
-        property string noteText
-        cardWidth: 420
-        function openFor(app, name, title, text) {
-            appSheet.app = app
-            appSheet.appName = name
-            appSheet.noteTitle = title || ""
-            appSheet.noteText = text || ""
-            appSheet.rule = NotificationList.appRule(app)
-            open()
-        }
-        Column {
-            width: parent.width
-            spacing: 16
-            Txt { width: parent.width; text: qsTr("%1 notifications").arg(appSheet.appName); role: "headline"; wrapMode: Text.WordWrap }
-            // The notification in full and selectable, to copy just part of it (#526).
-            Rectangle {
-                width: parent.width
-                height: Math.min(noteTextView.contentHeight + 20, 220)
-                visible: appSheet.noteText.length > 0
-                radius: Theme.radiusSm
-                color: Theme.surfaceContainerHigh
-                Flickable {
-                    anchors.fill: parent
-                    anchors.margins: 10
-                    contentHeight: noteTextView.contentHeight
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-                    TextEdit {
-                        id: noteTextView
-                        width: parent.width
-                        text: appSheet.noteText
-                        readOnly: true
-                        selectByMouse: true
-                        wrapMode: TextEdit.Wrap
-                        textFormat: TextEdit.PlainText
-                        font.family: Theme.fontUi
-                        font.pixelSize: 13
-                        color: Theme.surfaceContent
-                        selectionColor: Theme.primary
-                        selectedTextColor: Theme.primaryContent
-                        Accessible.role: Accessible.StaticText
-                        Accessible.name: text
-                        HoverHandler { cursorShape: Qt.IBeamCursor }
-                    }
-                }
-            }
-            Flow {
-                width: parent.width
-                spacing: 8
-                visible: appSheet.noteText.length > 0 || appSheet.noteTitle.length > 0
-                Button {
-                    visible: appSheet.noteText.length > 0
-                    variant: "tonal"
-                    size: "sm"
-                    iconPath: Icons.copy
-                    text: qsTr("Copy text")
-                    onClicked: { NotificationList.copyText("", appSheet.noteText); appSheet.close() }
-                }
-                Button {
-                    visible: appSheet.noteTitle.length > 0 && appSheet.noteText.length > 0
-                    variant: "tonal"
-                    size: "sm"
-                    iconPath: Icons.copy
-                    text: qsTr("Copy title and text")
-                    onClicked: { NotificationList.copyText(appSheet.noteTitle, appSheet.noteText); appSheet.close() }
-                }
-            }
-            Segmented {
-                options: [
-                    { value: "show", label: qsTr("Show") },
-                    { value: "quiet", label: qsTr("No pop-ups") },
-                    { value: "hidden", label: qsTr("Hide") }
-                ]
-                value: appSheet.rule
-                onPicked: (value) => {
-                    appSheet.rule = value
-                    NotificationList.setAppRule(appSheet.app, value)
-                }
-            }
-            Txt {
-                width: parent.width
-                wrapMode: Text.WordWrap
-                role: "body"
-                muted: true
-                text: appSheet.rule === "hidden"
-                      ? qsTr("Hidden on this PC.")
-                      : appSheet.rule === "quiet"
-                        ? qsTr("Shown in feed without pop-ups.")
-                        : Qt.platform.os === "windows"
-                          ? qsTr("Shown in feed and as Windows pop-ups.")
-                          : qsTr("Shown in feed and as desktop pop-ups.")
-            }
-            Row {
-                anchors.right: parent.right
-                Button { text: qsTr("Done"); onClicked: appSheet.close() }
-            }
-        }
     }
 
     // Set a custom PC-side nickname for a phone.
@@ -2938,7 +2500,7 @@ Item {
                     Accessible.name: qsTr("Search notification history")
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: historySearch.text.length === 0
+                        visible: Theme.hintShown(historySearch)
                         role: "body"
                         muted: true
                         text: qsTr("Search notification history")
@@ -3067,7 +2629,7 @@ Item {
                     Accessible.name: qsTr("Search clipboard history")
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: clipboardSearch.text.length === 0
+                        visible: Theme.hintShown(clipboardSearch)
                         role: "body"
                         muted: true
                         text: qsTr("Search clipboard history")
@@ -3559,7 +3121,7 @@ Item {
         }
     }
 
-    // Compact icon button for a phone quick toggle (DND, Flashlight, Wi-Fi, Bluetooth).
+    // Compact icon button for a phone quick toggle (DND, Flashlight, Wi-Fi, Bluetooth, Location).
     component QuickToggleButton: FocusScope {
         id: qbtn
         property string iconPath
@@ -3955,75 +3517,8 @@ Item {
     }
 
     // Inline lightbox preview for notification images.
-    Sheet {
+    NotificationImageSheet {
         id: imagePreviewSheet
-        property string imageUrl: ""
-        property string caption: ""
-        cardWidth: 680
-        function openFor(url, title) {
-            imageUrl = url || ""
-            caption = title || ""
-            if (imageUrl.length > 0)
-                open()
-        }
-        Column {
-            width: parent.width
-            spacing: 14
-            Item {
-                width: parent.width
-                height: Math.max(previewHeaderTxt.height, closePreviewBtn.height)
-                Txt {
-                    id: previewHeaderTxt
-                    anchors.left: parent.left
-                    anchors.right: closePreviewBtn.left
-                    anchors.rightMargin: 12
-                    anchors.verticalCenter: parent.verticalCenter
-                    role: "headline"
-                    elide: Text.ElideRight
-                    text: imagePreviewSheet.caption.length > 0 ? imagePreviewSheet.caption : qsTr("Image preview")
-                }
-                IconButton {
-                    id: closePreviewBtn
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    iconPath: Icons.close
-                    label: qsTr("Close")
-                    onClicked: imagePreviewSheet.close()
-                }
-            }
-            Rectangle {
-                width: parent.width
-                height: Math.min(480, Math.max(200, previewImg.status === Image.Ready
-                    ? width * previewImg.implicitHeight / Math.max(1, previewImg.implicitWidth)
-                    : 320))
-                radius: Theme.radiusMd
-                color: Theme.surfaceContainerHighest
-                clip: true
-                Image {
-                    id: previewImg
-                    anchors.fill: parent
-                    anchors.margins: 8
-                    source: imagePreviewSheet.imageUrl
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                    mipmap: true
-                }
-            }
-            Row {
-                anchors.right: parent.right
-                spacing: 8
-                Button {
-                    variant: "tonal"
-                    iconPath: Icons.photo
-                    text: qsTr("Open externally")
-                    onClicked: Qt.openUrlExternally(imagePreviewSheet.imageUrl)
-                }
-                Button {
-                    text: qsTr("Done")
-                    onClicked: imagePreviewSheet.close()
-                }
-            }
-        }
     }
 
     Rectangle {

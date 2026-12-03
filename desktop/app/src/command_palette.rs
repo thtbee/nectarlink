@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use crate::{
     bridge::app::{describe, show_message},
     core_host,
+    search::{PinyinMatch, pinyin_finds},
     settings::Settings,
     state::Changes,
 };
@@ -196,6 +197,10 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
         crate::continuity_camera::start("scan");
         return None;
     }
+    if id == "action:quit" {
+        crate::bridge::app::ask_to_quit();
+        return None;
+    }
     if id == "action:pause_notifications" {
         crate::bridge::app::toggle_notifications_pause();
         return None;
@@ -235,12 +240,14 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
             Some(adapter) if s.wake.state_str() == "enabled" => {
                 tr!("CommandPalette", "Wake-on-LAN is ready on %1 (phones can wake this PC).", adapter.label)
             }
+            Some(adapter) if s.wake.state_str() == "disabled" => {
+                tr!("CommandPalette", "Wake-on-LAN is off on %1. Check Settings.", adapter.label)
+            }
             Some(adapter) => {
                 tr!(
                     "CommandPalette",
-                    "Wake-on-LAN on %1 is %2. Check Settings.",
-                    adapter.label,
-                    s.wake.state_str()
+                    "Can't tell whether Wake-on-LAN is on for %1. Check Settings.",
+                    adapter.label
                 )
             }
             None => tr!("CommandPalette", "No physical network adapter found for Wake-on-LAN."),
@@ -388,7 +395,7 @@ fn device_index_of(device: DeviceId) -> Option<usize> {
 
 fn ring_device_from_palette(device: DeviceId) {
     let Some(node) = core_host::node() else { return };
-    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| "your phone".into());
+    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
     show_message(tr!("CommandPalette", "Ringing %1…", name));
     core_host::spawn(async move {
         if let Err(e) = node.ring(device, true).await {
@@ -404,7 +411,7 @@ fn open_voice_recordings(device: DeviceId) {
     let _ = std::fs::create_dir_all(&folder);
     crate::transfers::open(&folder);
     let phone_name =
-        core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| "your phone".into());
+        core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
     show_message(tr!(
         "CommandPalette",
         "Opened Recordings folder. Start a voice note in NectarLink on %1 to send it here.",
@@ -426,7 +433,11 @@ fn execute_phone_toggle(rest: &str) {
             (
                 "dnd".to_owned(),
                 PhoneToggleValue::Bool(next),
-                if next { "Do Not Disturb turned on" } else { "Do Not Disturb turned off" },
+                if next {
+                    tr!("CommandPalette", "Do Not Disturb turned on")
+                } else {
+                    tr!("CommandPalette", "Do Not Disturb turned off")
+                },
             )
         }
         "flashlight" => {
@@ -434,7 +445,11 @@ fn execute_phone_toggle(rest: &str) {
             (
                 "flashlight".to_owned(),
                 PhoneToggleValue::Bool(next),
-                if next { "Flashlight turned on" } else { "Flashlight turned off" },
+                if next {
+                    tr!("CommandPalette", "Flashlight turned on")
+                } else {
+                    tr!("CommandPalette", "Flashlight turned off")
+                },
             )
         }
         "wifi" => {
@@ -442,7 +457,11 @@ fn execute_phone_toggle(rest: &str) {
             (
                 "wifi".to_owned(),
                 PhoneToggleValue::Bool(next),
-                if next { "Wi-Fi turned on" } else { "Wi-Fi turned off" },
+                if next {
+                    tr!("CommandPalette", "Wi-Fi turned on")
+                } else {
+                    tr!("CommandPalette", "Wi-Fi turned off")
+                },
             )
         }
         "bluetooth" => {
@@ -450,15 +469,19 @@ fn execute_phone_toggle(rest: &str) {
             (
                 "bluetooth".to_owned(),
                 PhoneToggleValue::Bool(next),
-                if next { "Bluetooth turned on" } else { "Bluetooth turned off" },
+                if next {
+                    tr!("CommandPalette", "Bluetooth turned on")
+                } else {
+                    tr!("CommandPalette", "Bluetooth turned off")
+                },
             )
         }
         "ringer" => {
             let mode = parts.get(2).copied().unwrap_or("normal");
             let desc = match mode {
-                "silent" => "Ringer set to silent",
-                "vibrate" => "Ringer set to vibrate",
-                _ => "Ringer set to sound",
+                "silent" => tr!("CommandPalette", "Ringer set to silent"),
+                "vibrate" => tr!("CommandPalette", "Ringer set to vibrate"),
+                _ => tr!("CommandPalette", "Ringer set to sound"),
             };
             ("ringer".to_owned(), PhoneToggleValue::Mode(mode.to_owned()), desc)
         }
@@ -500,7 +523,10 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             .collect();
         let wake_sub = match s.wake.primary() {
             Some(a) if s.wake.state_str() == "enabled" => tr!("CommandPalette", "Ready on %1", a.label),
-            Some(a) => format!("{} ({})", a.label, s.wake.state_str()),
+            Some(a) if s.wake.state_str() == "disabled" => {
+                tr!("CommandPalette", "Wake-on-LAN is off on %1", a.label)
+            }
+            Some(a) => tr!("CommandPalette", "Can't tell whether Wake-on-LAN is on for %1", a.label),
             None => tr!("CommandPalette", "Check Wake-on-LAN status in Settings"),
         };
         (devs, s.toggles.clone(), wake_sub)
@@ -519,12 +545,13 @@ fn build_candidates() -> Vec<PaletteCandidate> {
 
     // 1. Primary phone quick commands ("Send clipboard", "Find my phone", "Open last photo", "Record voice", etc.)
     if let Some((_, dev_id, ref dev_name, online)) = primary {
-        let status_badge = if online { dev_name.clone() } else { format!("{dev_name} (offline)") };
+        let status_badge =
+            if online { dev_name.clone() } else { tr!("CommandPalette", "%1 (offline)", dev_name) };
         out.push(PaletteCandidate {
             id: format!("action:send_clipboard:{dev_id}"),
             title: tr!("CommandPalette", "Send clipboard"),
             subtitle: tr!("CommandPalette", "Send copied text or image to %1", dev_name),
-            category: "Actions".into(),
+            category: tr!("CommandPalette", "Actions"),
             icon: "clipboard".into(),
             badge: status_badge.clone(),
             shortcut: String::new(),
@@ -535,7 +562,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             id: format!("action:ring:{dev_id}"),
             title: tr!("CommandPalette", "Find my phone"),
             subtitle: tr!("CommandPalette", "Make %1 ring at full volume", dev_name),
-            category: "Actions".into(),
+            category: tr!("CommandPalette", "Actions"),
             icon: "ring".into(),
             badge: status_badge.clone(),
             shortcut: String::new(),
@@ -546,7 +573,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             id: format!("action:open_last_photo:{dev_id}"),
             title: tr!("CommandPalette", "Open last photo"),
             subtitle: tr!("CommandPalette", "Open the newest photo or screenshot from %1", dev_name),
-            category: "Actions".into(),
+            category: tr!("CommandPalette", "Actions"),
             icon: "photo".into(),
             badge: status_badge.clone(),
             shortcut: String::new(),
@@ -557,7 +584,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             id: format!("action:record_voice:{dev_id}"),
             title: tr!("CommandPalette", "Record voice"),
             subtitle: tr!("CommandPalette", "Open voice recordings folder for %1", dev_name),
-            category: "Actions".into(),
+            category: tr!("CommandPalette", "Actions"),
             icon: "mic".into(),
             badge: status_badge.clone(),
             shortcut: String::new(),
@@ -578,9 +605,9 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             "CommandPalette",
             "Slide-out edge panel with latest photo, screenshot, clipboard, and recent files"
         ),
-        category: "Actions".into(),
+        category: tr!("CommandPalette", "Actions"),
         icon: "folder".into(),
-        badge: "Shelf".into(),
+        badge: tr!("CommandPalette", "Shelf"),
         shortcut: settings.shelf_hotkey.clone(),
         keywords: "shelf panel edge drop zone latest photo screenshot clipboard recent files drag".into(),
         base_boost: 91,
@@ -589,9 +616,9 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         id: "action:continuity_photo".into(),
         title: tr!("CommandPalette", "Take photo with phone"),
         subtitle: tr!("CommandPalette", "Capture a photo on your phone and paste it into the active window"),
-        category: "Actions".into(),
+        category: tr!("CommandPalette", "Actions"),
         icon: "camera".into(),
-        badge: "Continuity".into(),
+        badge: tr!("CommandPalette", "Continuity"),
         shortcut: settings.continuity_photo_hotkey.clone(),
         keywords: "take photo with phone continuity camera capture picture paste".into(),
         base_boost: 88,
@@ -600,9 +627,9 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         id: "action:continuity_scan".into(),
         title: tr!("CommandPalette", "Scan document with phone"),
         subtitle: tr!("CommandPalette", "Scan a document on your phone and paste it into the active window"),
-        category: "Actions".into(),
+        category: tr!("CommandPalette", "Actions"),
         icon: "clipboardList".into(),
-        badge: "Continuity".into(),
+        badge: tr!("CommandPalette", "Continuity"),
         shortcut: settings.continuity_scan_hotkey.clone(),
         keywords: "scan document with phone continuity camera receipt paper pdf paste".into(),
         base_boost: 86,
@@ -624,15 +651,17 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             nectarlink_core::HandoffKind::WebLink => (
                 tr!("CommandPalette", "Open copied link on phone"),
                 h.label,
-                "Handoff".to_owned(),
+                tr!("CommandPalette", "Handoff"),
                 "open copied link url browser web share handoff phone".to_owned(),
             ),
         },
         None => (
             tr!("CommandPalette", "Open copied link on phone"),
-            "Send a web URL, video with timestamp, or map location on your clipboard to your phone"
-                .to_owned(),
-            "Handoff".to_owned(),
+            tr!(
+                "CommandPalette",
+                "Send a web URL, video with timestamp, or map location on your clipboard to your phone"
+            ),
+            tr!("CommandPalette", "Handoff"),
             "open copied link url browser web video youtube map address handoff phone".to_owned(),
         ),
     };
@@ -644,7 +673,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             tr!("CommandPalette", "Pause phone notifications")
         },
         subtitle: tr!("CommandPalette", "Stop pop-ups for a while. They still collect on Home."),
-        category: "Actions".into(),
+        category: tr!("CommandPalette", "Actions"),
         icon: "bell".into(),
         badge: String::new(),
         shortcut: String::new(),
@@ -655,7 +684,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         id: "action:open_link".into(),
         title: link_title,
         subtitle: link_sub,
-        category: "Actions".into(),
+        category: tr!("CommandPalette", "Actions"),
         icon: "globe".into(),
         badge: link_badge,
         shortcut: String::new(),
@@ -668,7 +697,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             id: format!("action:mirror_screen:{dev_id}"),
             title: tr!("CommandPalette", "Mirror phone screen"),
             subtitle: tr!("CommandPalette", "Stream %1's screen in a desktop window", dev_name),
-            category: "Actions".into(),
+            category: tr!("CommandPalette", "Actions"),
             icon: "mirror".into(),
             badge: dev_name.clone(),
             shortcut: String::new(),
@@ -688,7 +717,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
                 "Send live keystrokes and text to %1 without screen mirroring",
                 dev_name
             ),
-            category: "Actions".into(),
+            category: tr!("CommandPalette", "Actions"),
             icon: "keyboard".into(),
             badge: dev_name.clone(),
             shortcut: String::new(),
@@ -711,7 +740,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
                 "Stream %1's camera into the NectarLink virtual webcam",
                 dev_name
             ),
-            category: "Actions".into(),
+            category: tr!("CommandPalette", "Actions"),
             icon: "video".into(),
             badge: dev_name.clone(),
             shortcut: String::new(),
@@ -726,7 +755,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
                 "Send a document to %1 and open it automatically upon arrival",
                 dev_name
             ),
-            category: "Actions".into(),
+            category: tr!("CommandPalette", "Actions"),
             icon: "send".into(),
             badge: tr!("CommandPalette", "Handoff · Doc"),
             shortcut: String::new(),
@@ -737,7 +766,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             id: format!("action:phone_storage:{dev_id}"),
             title: tr!("CommandPalette", "Browse phone storage in File Explorer"),
             subtitle: tr!("CommandPalette", "Open %1's Cloud Files folder in Explorer", dev_name),
-            category: "Actions".into(),
+            category: tr!("CommandPalette", "Actions"),
             icon: "folder".into(),
             badge: dev_name.clone(),
             shortcut: String::new(),
@@ -753,12 +782,13 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             if Some(*dev_id) == primary_id {
                 continue;
             }
-            let badge = if *online { dev_name.clone() } else { format!("{dev_name} (offline)") };
+            let badge =
+                if *online { dev_name.clone() } else { tr!("CommandPalette", "%1 (offline)", dev_name) };
             out.push(PaletteCandidate {
                 id: format!("action:send_clipboard:{dev_id}"),
                 title: tr!("CommandPalette", "Send clipboard to %1", dev_name),
                 subtitle: tr!("CommandPalette", "Send copied text or image"),
-                category: "Actions".into(),
+                category: tr!("CommandPalette", "Actions"),
                 icon: "clipboard".into(),
                 badge: badge.clone(),
                 shortcut: String::new(),
@@ -769,7 +799,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
                 id: format!("action:ring:{dev_id}"),
                 title: tr!("CommandPalette", "Find %1", dev_name),
                 subtitle: tr!("CommandPalette", "Make phone ring at full volume"),
-                category: "Actions".into(),
+                category: tr!("CommandPalette", "Actions"),
                 icon: "ring".into(),
                 badge: badge.clone(),
                 shortcut: String::new(),
@@ -780,7 +810,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
                 id: format!("action:open_last_photo:{dev_id}"),
                 title: tr!("CommandPalette", "Open last photo from %1", dev_name),
                 subtitle: tr!("CommandPalette", "Open newest photo or screenshot"),
-                category: "Actions".into(),
+                category: tr!("CommandPalette", "Actions"),
                 icon: "photo".into(),
                 badge,
                 shortcut: String::new(),
@@ -793,11 +823,11 @@ fn build_candidates() -> Vec<PaletteCandidate> {
     // Wake PC, Sync now, Connection Doctor, Pair new phone
     out.push(PaletteCandidate {
         id: "action:wake_pc".into(),
-        title: "Wake PC".into(),
+        title: tr!("CommandPalette", "Wake PC"),
         subtitle: wake_subtitle,
-        category: "Actions".into(),
+        category: tr!("CommandPalette", "Actions"),
         icon: "power".into(),
-        badge: "Wake-on-LAN".into(),
+        badge: tr!("CommandPalette", "Wake-on-LAN"),
         shortcut: String::new(),
         keywords: "wake pc wake on lan wol power magic packet sleep".into(),
         base_boost: 72,
@@ -806,7 +836,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         id: "action:sync_now".into(),
         title: tr!("CommandPalette", "Sync now"),
         subtitle: tr!("CommandPalette", "Reconnect paired phones and refresh notifications and media"),
-        category: "Actions".into(),
+        category: tr!("CommandPalette", "Actions"),
         icon: "refresh".into(),
         badge: String::new(),
         shortcut: String::new(),
@@ -817,7 +847,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         id: "action:doctor".into(),
         title: tr!("CommandPalette", "Connection Doctor"),
         subtitle: tr!("CommandPalette", "Diagnose and fix firewall, discovery, or network issues"),
-        category: "Actions".into(),
+        category: tr!("CommandPalette", "Actions"),
         icon: "bolt".into(),
         badge: String::new(),
         shortcut: String::new(),
@@ -828,7 +858,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         id: "action:pair".into(),
         title: tr!("CommandPalette", "Pair a new phone"),
         subtitle: tr!("CommandPalette", "Show QR code and pairing code to link another phone"),
-        category: "Actions".into(),
+        category: tr!("CommandPalette", "Actions"),
         icon: "plus".into(),
         badge: String::new(),
         shortcut: String::new(),
@@ -842,9 +872,9 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             "CommandPalette",
             "Browse all 28 features, live capability status, and where to find them"
         ),
-        category: "Actions".into(),
+        category: tr!("CommandPalette", "Actions"),
         icon: "book".into(),
-        badge: "Guide".into(),
+        badge: tr!("CommandPalette", "Guide"),
         shortcut: String::new(),
         keywords: "features guide help documentation handbook how to capabilities show me".into(),
         base_boost: 67,
@@ -853,22 +883,23 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         id: "action:setup_walkthrough".into(),
         title: tr!("CommandPalette", "Setup walkthrough"),
         subtitle: tr!("CommandPalette", "Re-open the step-by-step setup walkthrough"),
-        category: "Actions".into(),
+        category: tr!("CommandPalette", "Actions"),
         icon: "compass".into(),
-        badge: "Setup".into(),
+        badge: tr!("CommandPalette", "Setup"),
         shortcut: String::new(),
         keywords: "setup walkthrough onboarding welcome guide tour start first run".into(),
         base_boost: 63,
     });
+    out.push(quit_candidate());
 
     // 2. Quick Toggles for the primary phone
     if let Some((_, dev_id, ref dev_name, _)) = primary {
         let cur = toggles_map.get(&dev_id);
-        let dnd_badge = cur.map(|t| if t.dnd { "On" } else { "Off" }).unwrap_or("");
-        let flash_badge =
-            cur.and_then(|t| t.flashlight).map(|on| if on { "On" } else { "Off" }).unwrap_or("");
-        let wifi_badge = cur.map(|t| if t.wifi { "On" } else { "Off" }).unwrap_or("");
-        let bt_badge = cur.map(|t| if t.bluetooth { "On" } else { "Off" }).unwrap_or("");
+        let on_off = |on: bool| if on { tr!("CommandPalette", "On") } else { tr!("CommandPalette", "Off") };
+        let dnd_badge = cur.map(|t| on_off(t.dnd)).unwrap_or_default();
+        let flash_badge = cur.and_then(|t| t.flashlight).map(on_off).unwrap_or_default();
+        let wifi_badge = cur.map(|t| on_off(t.wifi)).unwrap_or_default();
+        let bt_badge = cur.map(|t| on_off(t.bluetooth)).unwrap_or_default();
 
         out.push(PaletteCandidate {
             id: format!("toggle:{dev_id}:dnd"),
@@ -876,7 +907,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             subtitle: tr!("CommandPalette", "Switch Do Not Disturb on %1", dev_name),
             category: tr!("CommandPalette", "Quick Toggles"),
             icon: "moon".into(),
-            badge: dnd_badge.into(),
+            badge: dnd_badge,
             shortcut: String::new(),
             keywords: format!("toggle dnd do not disturb quiet silence {dev_name}"),
             base_boost: 62,
@@ -887,7 +918,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             subtitle: tr!("CommandPalette", "Switch torch / flashlight on %1", dev_name),
             category: tr!("CommandPalette", "Quick Toggles"),
             icon: "flashlight".into(),
-            badge: flash_badge.into(),
+            badge: flash_badge,
             shortcut: String::new(),
             keywords: format!("toggle flashlight torch light lamp {dev_name}"),
             base_boost: 61,
@@ -931,7 +962,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             subtitle: tr!("CommandPalette", "Switch Wi-Fi on %1", dev_name),
             category: tr!("CommandPalette", "Quick Toggles"),
             icon: "wifi".into(),
-            badge: wifi_badge.into(),
+            badge: wifi_badge,
             shortcut: String::new(),
             keywords: format!("toggle wifi wireless network {dev_name}"),
             base_boost: 54,
@@ -942,7 +973,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             subtitle: tr!("CommandPalette", "Switch Bluetooth on %1", dev_name),
             category: tr!("CommandPalette", "Quick Toggles"),
             icon: "bluetooth".into(),
-            badge: bt_badge.into(),
+            badge: bt_badge,
             shortcut: String::new(),
             keywords: format!("toggle bluetooth bt {dev_name}"),
             base_boost: 54,
@@ -970,7 +1001,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
                 id: format!("text_thread:{dev_id}:{thread_id}"),
                 title: tr!("CommandPalette", "Text %1", clean),
                 subtitle: sub_text,
-                category: "Messages".into(),
+                category: tr!("CommandPalette", "Messages"),
                 icon: "messages".into(),
                 badge: dev_name.clone(),
                 shortcut: String::new(),
@@ -992,7 +1023,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
                     id: format!("text_contact:{dev_id}:{clean_num}\t{clean_name}"),
                     title: tr!("CommandPalette", "Text %1", clean_name),
                     subtitle: format!("{clean_num} · {dev_name}"),
-                    category: "Messages".into(),
+                    category: tr!("CommandPalette", "Messages"),
                     icon: "messages".into(),
                     badge: dev_name.clone(),
                     shortcut: String::new(),
@@ -1011,7 +1042,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
                     id: format!("call_contact:{dev_id}:{clean_num}"),
                     title: tr!("CommandPalette", "Call %1", clean_name),
                     subtitle,
-                    category: "Calls".into(),
+                    category: tr!("CommandPalette", "Calls"),
                     icon: "call".into(),
                     badge: dev_name.clone(),
                     shortcut: String::new(),
@@ -1021,15 +1052,22 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             }
         }
 
-        for (idx, (pkg, label)) in crate::mirror::palette_apps(*dev_id).into_iter().enumerate() {
+        for (idx, (pkg, label, profile_kind)) in crate::mirror::palette_apps(*dev_id).into_iter().enumerate()
+        {
             let boost = if idx < 5 { 57 } else { 48 };
+            let (_, user_id) = nectarlink_core::parse_app_key(&pkg).unwrap_or((pkg.as_str(), None));
+            let badge = match (profile_kind.as_deref(), user_id) {
+                (Some("work"), Some(_)) => tr!("CommandPalette", "%1 · Work", dev_name),
+                (_, Some(_)) => tr!("CommandPalette", "%1 · Clone", dev_name),
+                _ => dev_name.clone(),
+            };
             out.push(PaletteCandidate {
                 id: format!("mirror_app:{dev_id}:{pkg}\t{label}"),
                 title: tr!("CommandPalette", "Mirror %1", label),
                 subtitle: tr!("CommandPalette", "Open %1 in a window from %2", label, dev_name),
                 category: tr!("CommandPalette", "Mirror Apps"),
                 icon: "mirror".into(),
-                badge: dev_name.clone(),
+                badge,
                 shortcut: String::new(),
                 keywords: format!("mirror app open launch window {label} {pkg} {dev_name}"),
                 base_boost: boost,
@@ -1038,37 +1076,90 @@ fn build_candidates() -> Vec<PaletteCandidate> {
     }
 
     // 4. Navigation pages
+    // The English title stays in the keywords, so English words find a page
+    // in any language.
     let nav_pages = [
-        ("home", "Go to Home", "Device status, quick toggles, transfers, and notifications", "home"),
-        ("messages", "Go to Messages", "SMS, MMS, RCS, and chat conversations", "messages"),
-        ("calls", "Go to Calls", "Call history, contacts, and dialpad", "call"),
-        ("photos", "Go to Photos", "Recent photos, screenshots, and videos from your phone", "photo"),
-        ("apps", "Go to Apps & Mirroring", "Mirror your phone screen or open individual apps", "apps"),
-        ("deck", "Go to Media & Deck", "Now Playing controls and audio output switcher", "deck"),
-        ("timeline", "Go to Timeline", "Unified history of files, photos, clips, and calls", "history"),
+        (
+            "home",
+            "Go to Home",
+            tr!("CommandPalette", "Go to Home"),
+            tr!("CommandPalette", "Device status, quick toggles, transfers, and notifications"),
+            "home",
+        ),
+        (
+            "notifications",
+            "Go to Notifications",
+            tr!("CommandPalette", "Go to Notifications"),
+            tr!("CommandPalette", "Current phone notifications, inline replies, and actions"),
+            "bell",
+        ),
+        (
+            "messages",
+            "Go to Messages",
+            tr!("CommandPalette", "Go to Messages"),
+            tr!("CommandPalette", "SMS, MMS, RCS, and chat conversations"),
+            "messages",
+        ),
+        (
+            "calls",
+            "Go to Calls",
+            tr!("CommandPalette", "Go to Calls"),
+            tr!("CommandPalette", "Call history, contacts, and dialpad"),
+            "call",
+        ),
+        (
+            "photos",
+            "Go to Photos",
+            tr!("CommandPalette", "Go to Photos"),
+            tr!("CommandPalette", "Recent photos, screenshots, and videos from your phone"),
+            "photo",
+        ),
+        (
+            "apps",
+            "Go to Apps & Mirroring",
+            tr!("CommandPalette", "Go to Apps & Mirroring"),
+            tr!("CommandPalette", "Mirror your phone screen or open individual apps"),
+            "apps",
+        ),
+        (
+            "deck",
+            "Go to Media & Deck",
+            tr!("CommandPalette", "Go to Media & Deck"),
+            tr!("CommandPalette", "Now Playing controls and audio output switcher"),
+            "deck",
+        ),
+        (
+            "timeline",
+            "Go to Timeline",
+            tr!("CommandPalette", "Go to Timeline"),
+            tr!("CommandPalette", "Unified history of files, photos, clips, and calls"),
+            "history",
+        ),
         (
             "guide",
             "Go to Features guide",
-            "Searchable guide to every feature, status badge, and shortcut",
+            tr!("CommandPalette", "Go to Features guide"),
+            tr!("CommandPalette", "Searchable guide to every feature, status badge, and shortcut"),
             "book",
         ),
         (
             "settings",
             "Go to Settings",
-            "Appearance, hotkeys, webcam, recordings, and permissions",
+            tr!("CommandPalette", "Go to Settings"),
+            tr!("CommandPalette", "Appearance, hotkeys, webcam, recordings, and permissions"),
             "settings",
         ),
     ];
-    for (page, title, subtitle, icon) in nav_pages {
+    for (page, english, title, subtitle, icon) in nav_pages {
         out.push(PaletteCandidate {
             id: format!("nav:{page}"),
-            title: title.into(),
-            subtitle: subtitle.into(),
-            category: "Navigation".into(),
+            title,
+            subtitle,
+            category: tr!("CommandPalette", "Navigation"),
             icon: icon.into(),
-            badge: "Page".into(),
+            badge: tr!("CommandPalette", "Page"),
             shortcut: String::new(),
-            keywords: format!("navigate go to open page {page} {title}"),
+            keywords: format!("navigate go to open page {page} {english}"),
             base_boost: 50,
         });
     }
@@ -1077,10 +1168,14 @@ fn build_candidates() -> Vec<PaletteCandidate> {
             out.push(PaletteCandidate {
                 id: format!("nav_device:{idx}"),
                 title: tr!("CommandPalette", "Switch to %1", dev_name),
-                subtitle: if *online { "Connected".into() } else { "Offline".into() },
-                category: "Navigation".into(),
+                subtitle: if *online {
+                    tr!("CommandPalette", "Connected")
+                } else {
+                    tr!("CommandPalette", "Offline")
+                },
+                category: tr!("CommandPalette", "Navigation"),
                 icon: "phone".into(),
-                badge: "Device".into(),
+                badge: tr!("CommandPalette", "Device"),
                 shortcut: String::new(),
                 keywords: format!("switch device phone {dev_name}"),
                 base_boost: 49,
@@ -1113,9 +1208,9 @@ fn build_candidates() -> Vec<PaletteCandidate> {
                 id: format!("clip_copy:{}", entry.id),
                 title: tr!("CommandPalette", "Copy: %1", preview),
                 subtitle: tr!("CommandPalette", "From %1", entry.device_name),
-                category: "Clipboard".into(),
+                category: tr!("CommandPalette", "Clipboard"),
                 icon: "copy".into(),
-                badge: if entry.pinned { "Pinned".into() } else { String::new() },
+                badge: if entry.pinned { tr!("CommandPalette", "Pinned") } else { String::new() },
                 shortcut: String::new(),
                 keywords: format!("clipboard history copy paste {preview} {}", entry.device_name),
                 base_boost: if entry.pinned { 46 } else { 40 },
@@ -1154,7 +1249,11 @@ fn build_candidates() -> Vec<PaletteCandidate> {
                 },
                 category: tr!("CommandPalette", "Recent Activity"),
                 icon: icon.into(),
-                badge: item.kind.as_str().into(),
+                badge: match item.kind {
+                    TimelineKind::Photo => tr!("CommandPalette", "Photo"),
+                    TimelineKind::Recording => tr!("CommandPalette", "Recording"),
+                    _ => tr!("CommandPalette", "File"),
+                },
                 shortcut: String::new(),
                 keywords: format!("open recent file timeline {} {}", item.title, item.device_name),
                 base_boost: 42,
@@ -1193,9 +1292,9 @@ fn clipboard_number_candidates(candidates: &[PaletteCandidate], clip: &str) -> V
             id: format!("call_contact:{dev_id}:{number}"),
             title: tr!("CommandPalette", "Call %1", number),
             subtitle: tr!("CommandPalette", "Copied number"),
-            category: "Calls".into(),
+            category: tr!("CommandPalette", "Calls"),
             icon: "call".into(),
-            badge: "Dial".into(),
+            badge: tr!("CommandPalette", "Dial"),
             shortcut: String::new(),
             keywords: "clipboard copied".into(),
             base_boost: CLIPBOARD_BOOST,
@@ -1204,14 +1303,30 @@ fn clipboard_number_candidates(candidates: &[PaletteCandidate], clip: &str) -> V
             id: format!("text_contact:{dev_id}:{number}\t{number}"),
             title: tr!("CommandPalette", "Text %1", number),
             subtitle: tr!("CommandPalette", "Copied number"),
-            category: "Messages".into(),
+            category: tr!("CommandPalette", "Messages"),
             icon: "messages".into(),
-            badge: "New".into(),
+            badge: tr!("CommandPalette", "New"),
             shortcut: String::new(),
             keywords: "clipboard copied".into(),
             base_boost: CLIPBOARD_BOOST - 1,
         },
     ]
+}
+
+/// Quit NectarLink (#814). Last on an empty search, so it never sits above
+/// the everyday actions; "quit", "exit" and the like find it first.
+fn quit_candidate() -> PaletteCandidate {
+    PaletteCandidate {
+        id: "action:quit".into(),
+        title: tr!("CommandPalette", "Quit NectarLink"),
+        subtitle: tr!("CommandPalette", "Stop running on this PC until you open it again"),
+        category: tr!("CommandPalette", "Actions"),
+        icon: "power".into(),
+        badge: String::new(),
+        shortcut: if cfg!(target_os = "macos") { "⌘Q" } else { "Ctrl+Q" }.into(),
+        keywords: "quit exit close stop shut down end".into(),
+        base_boost: 1,
+    }
 }
 
 /// Above every other item (the highest otherwise is 100).
@@ -1264,9 +1379,9 @@ fn synthesize_direct_command(candidates: &[PaletteCandidate], query: &str) -> Op
                     id: format!("text_contact:{dev_id}:{target}\t{target}"),
                     title: tr!("CommandPalette", "Text %1", target),
                     subtitle: tr!("CommandPalette", "Start a new message conversation"),
-                    category: "Messages".into(),
+                    category: tr!("CommandPalette", "Messages"),
                     icon: "messages".into(),
-                    badge: "New".into(),
+                    badge: tr!("CommandPalette", "New"),
                     shortcut: String::new(),
                     keywords: String::new(),
                     base_boost: 100,
@@ -1283,9 +1398,9 @@ fn synthesize_direct_command(candidates: &[PaletteCandidate], query: &str) -> Op
                     id: format!("call_contact:{dev_id}:{target}"),
                     title: tr!("CommandPalette", "Call %1", target),
                     subtitle: tr!("CommandPalette", "Place a phone call or open in dialer"),
-                    category: "Calls".into(),
+                    category: tr!("CommandPalette", "Calls"),
                     icon: "call".into(),
-                    badge: "Dial".into(),
+                    badge: tr!("CommandPalette", "Dial"),
                     shortcut: String::new(),
                     keywords: String::new(),
                     base_boost: 100,
@@ -1338,11 +1453,27 @@ fn score_candidate(c: &PaletteCandidate, query: &str) -> Option<i64> {
         if let Some(s) = token_score(&cat_lower, tok, 180) {
             best_tok = Some(best_tok.map_or(s, |b| b.max(s)));
         }
+        // Chinese names in a title (a contact, a conversation, an app, or any
+        // command in a Chinese UI) also match their pinyin: `wx` finds
+        // "Mirror 微信" (search.rs). Scored like a word in the title that
+        // starts with it, a little more when it spells through to the end.
+        if best_tok.is_none_or(|b| b < PINYIN_TOKEN_SCORE + 20) {
+            let pinyin = match pinyin_finds(tok, &c.title) {
+                Some(PinyinMatch::ToTheEnd) => Some(PINYIN_TOKEN_SCORE + 20),
+                Some(PinyinMatch::Part) => Some(PINYIN_TOKEN_SCORE),
+                None => None,
+            };
+            best_tok = best_tok.max(pinyin);
+        }
         total += best_tok?;
     }
 
     Some(total)
 }
+
+/// A query word that's the pinyin of a name in the title: about what a
+/// title word starting with it scores (`token_score` at weight 500).
+const PINYIN_TOKEN_SCORE: i64 = 600;
 
 fn token_score(haystack: &str, needle: &str, weight: i64) -> Option<i64> {
     if haystack == needle {
@@ -1570,6 +1701,53 @@ mod tests {
         assert_eq!(top("take photo"), "Take photo with phone");
         assert_eq!(top("scan doc"), "Scan document with phone");
         assert_eq!(top("wake pc"), "Wake PC");
+    }
+
+    #[test]
+    fn chinese_names_are_found_by_pinyin() {
+        let mut candidates = sample_candidates();
+        let chinese = [
+            ("mirror_app:dev:com.tencent.mm\t微信", "Mirror 微信", "Mirror Apps", 57),
+            ("mirror_app:dev:cmb.pb\t招商银行", "Mirror 招商银行", "Mirror Apps", 48),
+            ("call_contact:dev:+8613800000000", "Call 王小明", "Calls", 58),
+        ];
+        for (id, title, category, boost) in chinese {
+            candidates.push(PaletteCandidate {
+                id: id.into(),
+                title: title.into(),
+                subtitle: "Pixel 9".into(),
+                category: category.into(),
+                icon: "mirror".into(),
+                badge: "Pixel 9".into(),
+                shortcut: String::new(),
+                keywords: format!("mirror app open launch window {title}"),
+                base_boost: boost,
+            });
+        }
+
+        let top = |q: &str| filter_and_rank(&candidates, q).first().unwrap().title.clone();
+        assert_eq!(top("wx"), "Mirror 微信");
+        assert_eq!(top("weixin"), "Mirror 微信");
+        assert_eq!(top("mirror wx"), "Mirror 微信");
+        assert_eq!(top("zsyh"), "Mirror 招商银行");
+        assert_eq!(top("wxm"), "Call 王小明");
+        // English queries still find English commands first.
+        assert_eq!(top("wake pc"), "Wake PC");
+        assert_eq!(top("mirror whatsapp"), "Mirror WhatsApp");
+    }
+
+    #[test]
+    fn quit_is_found_by_name_and_never_leads_the_empty_list() {
+        let mut candidates = sample_candidates();
+        candidates.push(quit_candidate());
+        for query in ["quit", "exit", "Quit NectarLink", "shut down"] {
+            assert_eq!(filter_and_rank(&candidates, query)[0].id, "action:quit", "{query}");
+        }
+        let first = filter_and_rank(&candidates, "");
+        assert_ne!(first[0].id, "action:quit");
+        if let Some(pos) = first.iter().position(|c| c.id == "action:quit") {
+            assert_eq!(pos, first.len() - 1, "Quit sits below every other action");
+        }
     }
 
     #[test]

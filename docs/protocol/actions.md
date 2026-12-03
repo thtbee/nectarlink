@@ -18,6 +18,10 @@ either device opens a web link on the other.
 | `pc.wake` | PC | Shares its network adapter MAC and subnet broadcast addresses (`pc.wake_info`) so a paired phone can wake it |
 | `link.open` | both | Opens web links a paired device sends |
 | `task.notify` | both | Sends or shows watched PC task notifications (`task.notify`) |
+| `beacon.rotating` | phone | Takes the PC's beacon secret (`pc.beacon_key`) and recognises its rotating Bluetooth beacon |
+| `beacon.wake` | phone | Wants the PC's Bluetooth beacon ("Wake when PC is nearby" is set up, or for a few minutes while it's being set up) |
+| `beacon.proximity` | phone | Judges whether it's near the PC by the beacon ([proximity](proximity.md)) |
+| `beacon.uuid` | both | The beacon as a rotating service UUID (§2.3a) |
 
 Senders check the other device's capabilities first and don't send a
 request it doesn't offer.
@@ -25,8 +29,8 @@ request it doesn't offer.
 ## 2. Messages
 
 All on the control stream. `pc.power`, `link.open` and `task.notify` are
-requests answered with `ok` or `error`; `pc.wake_info` is a one-way event (no
-`id`, no reply).
+requests answered with `ok` or `error`; `pc.wake_info` and `pc.beacon_key`
+are one-way events (no `id`, no reply).
 
 ```
 t = "pc.power"           id = n   b = { action: "lock" | "sleep" | "hibernate" | "shutdown" | "restart" }
@@ -37,6 +41,7 @@ t = "elevated.usb"       id = n   b = { apk: text, token: text, grants?: [text] 
 t = "elevated.usb.ready" re = n   b = { port: uint }
 t = "ok"                 re = n
 t = "pc.wake_info"                b = { macs: [text, ...], broadcasts?: [text, ...] }
+t = "pc.beacon_key"               b = { key: text }
 ```
 
 ### 2.1 `pc.power`
@@ -83,6 +88,8 @@ opens the link or map intent immediately (`ACTION_VIEW`, falling back to an
 HTTPS map URL if no Maps app handles `geo:`); when in the background, it posts
 a high-priority notification (`Open`, `Open in Maps`, or `Continue watching`)
 the user taps to open it. `INTERNAL` means it couldn't be opened or shown.
+`DENIED` means the receiver's user turned links off for the sender (the
+`links` device toggle, on by default).
 
 ### 2.3 `pc.wake_info` (Wake-on-LAN)
 
@@ -107,11 +114,44 @@ The phone persists the latest `pc.wake_info` per PC in its store so it
 survives restarts. To wake an offline PC, the phone sends the standard
 102-byte Wake-on-LAN magic packet (`6 × 0xFF` followed by the 6-byte MAC
 repeated 16 times) over UDP to ports `9` and `7`, addressed to each stored
-subnet broadcast address and `255.255.255.255`, repeated a few times over
-~2 seconds. When the phone is away from the LAN, it can also ask another
+subnet broadcast address, to the PC's last IPv4 addresses on its LAN and to
+`255.255.255.255`, repeated a few times over ~2 seconds. The unicast copy
+reaches a sleeping PC where a router or mesh system drops broadcasts; only
+addresses the phone counts as the PC's LAN are used (private and tailnet
+ranges, or a network the phone is on), never a public or NAT address seen
+away from home. On Android each packet also goes out on the phone's Wi-Fi
+or Ethernet network, so a VPN or mobile data as the default network doesn't
+carry it away from the LAN. When not one packet could be sent, the phone
+reports an error instead of waiting for the PC. When the phone is away from the LAN, it can also ask another
 online device on the PC's network to broadcast the magic packet on its
 behalf via `wake.relay { mac, broadcast? }`; the relay only honours `mac`
 and `broadcast` values that match a paired PC's stored `pc.wake_info`.
+
+### 2.3a `pc.beacon_key` (Bluetooth beacon)
+
+A PC may broadcast a Bluetooth LE beacon so a paired phone set to "Wake when
+PC is nearby" wakes when it's in range. Its manufacturer data (company
+`0xFFFF`) is 13 bytes: `NCTR\x02`, then the first 8 bytes of
+`BLAKE3-keyed(key, "nectarlink-beacon-v2" || u64_le(window))`, where `window`
+is Unix time divided by 900 (15 minutes) and `key` is a random 32-byte secret
+the PC keeps.
+
+The PC sends `key` (64 lowercase hex characters) to each phone offering
+`beacon.rotating`, at session start and whenever it makes a new key, which it
+does when a paired device is removed. The phone keeps it with that PC and
+forgets it on unpairing. To recognise its PC, a phone looks for the frames of
+the window before, the current window and the next one.
+
+The PC broadcasts only while a paired phone offers `beacon.wake`, or a paired
+phone doesn't offer `beacon.rotating` (an older app, which may still rely on
+the beacon; this second case is for one release), or a connected phone judges
+whether it's near by it ([proximity](proximity.md) §4). Earlier PCs broadcast
+`NCTR\x01` and the first 8 bytes of their device ID; phones still look for
+that from a PC that never sent `pc.beacon_key`, also for one release.
+
+A PC that can't put manufacturer data in an advert (macOS) offers
+`beacon.uuid` and broadcasts the beacon as a 128-bit service UUID instead,
+for phones that offer `beacon.uuid` too ([proximity](proximity.md) §5).
 
 ### 2.4 `task.notify` ("Ping me when it's done")
 
@@ -150,5 +190,6 @@ tunnel disconnects.
 
 - Implementations **MUST NOT** log links, task titles, or hardware/IP
   addresses in `pc.wake_info` debug output (v0 §11).
+- Implementations **MUST NOT** log the beacon key.
 
 

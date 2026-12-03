@@ -67,7 +67,36 @@ QtObject {
                 app.shelfWindow.destroy()
                 app.shelfWindow = null
             }
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0)
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.mediaFlyoutOpen)
+                trayTrimTimer.restart()
+        }
+    }
+
+    property var mediaFlyoutWindow: null
+    readonly property Component mediaFlyoutWindowComponent: Component {
+        MediaFlyoutWindow {}
+    }
+
+    function syncMediaFlyoutWindow() {
+        if (AppController.mediaFlyoutOpen) {
+            trayTrimTimer.stop()
+            if (!app.mediaFlyoutWindow) {
+                const w = mediaFlyoutWindowComponent.createObject(app, {
+                    initialNoActivate: AppController.mediaFlyoutNoActivate
+                })
+                if (w) {
+                    w.openAppRequested.connect(app.showMain)
+                    app.mediaFlyoutWindow = w
+                } else {
+                    console.warn("MediaFlyoutWindow createObject failed:", mediaFlyoutWindowComponent.errorString())
+                }
+            }
+        } else {
+            if (app.mediaFlyoutWindow) {
+                app.mediaFlyoutWindow.destroy()
+                app.mediaFlyoutWindow = null
+            }
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen)
                 trayTrimTimer.restart()
         }
     }
@@ -102,7 +131,7 @@ QtObject {
                 }
             }
         }
-        if (!app.mainWindow && Object.keys(current).length === 0 && !AppController.shelfOpen)
+        if (!app.mainWindow && Object.keys(current).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen)
             trayTrimTimer.restart()
     }
     readonly property bool startMinimized: Qt.application.arguments.indexOf("--minimized") >= 0
@@ -111,7 +140,7 @@ QtObject {
     readonly property Timer trayTrimTimer: Timer {
         interval: 350
         onTriggered: {
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen) {
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen) {
                 gc()
                 AppController.trimWorkingSet()
             }
@@ -119,6 +148,8 @@ QtObject {
     }
 
     function showMain() {
+        if (AppController.mediaFlyoutOpen)
+            AppController.closeMediaFlyout(false)
         AppController.setDockVisible(true)
         trayTrimTimer.stop()
         if (!mainLoader.active || !mainLoader.item) {
@@ -129,11 +160,27 @@ QtObject {
         }
     }
 
+    // Every Quit (#814): at once when nothing live would stop, otherwise the
+    // main window opens to ask. Without a window to ask in, it quits.
+    readonly property QuitFlow quitFlow: QuitFlow {}
+    function askToQuit() {
+        app.quitFlow.ask((lines) => {
+            app.showMain()
+            return app.mainWindow ? app.mainWindow.showQuitSheet(lines) : false
+        })
+    }
+
+    // The main window closed for good: MainWindow.handleClose() already chose
+    // to keep running, or NectarLink is on its way out.
     function onMainClosed() {
         if (mainLoader.active && mainLoader.item)
             mainLoader.item.saveWindowState()
-        if (!Preferences.closeToTray) {
-            Qt.quit()
+        // Asked to quit, the Dock's Quit, logout: the app ends on its own.
+        if (AppController.isQuitting())
+            return
+        // Nowhere to keep running (no tray on this Linux desktop).
+        if (!Preferences.closeToTray || !AppController.hasTray()) {
+            AppController.quitNow()
             return
         }
         // On macOS the Dock icon goes too: the menu bar icon is all that's left.
@@ -153,6 +200,7 @@ QtObject {
         Preferences.nectarIslandChanged.connect(app.syncIslandWindow)
         app.syncMirrorWindows()
         app.syncShelfWindow()
+        app.syncMediaFlyoutWindow()
         app.syncIslandWindow()
         if (!startMinimized) {
             showMain()
@@ -173,6 +221,7 @@ QtObject {
     readonly property Connections controller: Connections {
         target: AppController
         function onActivateRequested() { app.showMain() }
+        function onQuitAsked() { app.askToQuit() }
         function onQuitRequested() {
             if (mainLoader.active && mainLoader.item)
                 mainLoader.item.saveWindowState()
@@ -194,6 +243,9 @@ QtObject {
         }
         function onShelfOpenChanged() {
             app.syncShelfWindow()
+        }
+        function onMediaFlyoutOpenChanged() {
+            app.syncMediaFlyoutWindow()
         }
     }
 }

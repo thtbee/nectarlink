@@ -12,6 +12,8 @@ import app.nectarlink
 //   3. Active media playback on Phone or PC (album art + scrolling song title + Play/Pause & Next)
 Window {
     id: islandWin
+    // The Island's right-click menu opens against this window (app_helpers.cpp).
+    objectName: "nectarIsland"
 
     // GNOME on Wayland lets no app keep its own window on top. The "PiP on top"
     // extension does it for windows titled like this, for those who have it.
@@ -125,7 +127,18 @@ Window {
         interval: 320
         repeat: false
     }
-    onExpandedChanged: if (!Theme.reduceMotion) transitionSettle.restart()
+    onExpandedChanged: {
+        if (!Theme.reduceMotion)
+            transitionSettle.restart()
+        // The part that takes clicks grows with the pill at once, and shrinks
+        // once the pill has (#840): its moving edge never lets a click through.
+        if (expanded || Theme.reduceMotion) {
+            inputShrink.stop()
+            inputOpen = expanded
+        } else {
+            inputShrink.restart()
+        }
+    }
 
     Timer {
         running: islandWin.visible && islandWin.animating
@@ -179,6 +192,11 @@ Window {
     property string mediaPick: ""
     // How many sources are playing, to offer the switch.
     property int mediaSources: 0
+    // Sessions dismissed from the Island ("device|player": { pausedSince }),
+    // kept hidden through brief pauses until they leave MediaList or play
+    // again after `pausedKeepMs` (#876).
+    property var dismissedMedia: ({})
+    property int pausedKeepMs: 5 * 60 * 1000
 
     // Playing players: phones', and this PC's own when that's on (#472).
     function playingMedia() {
@@ -194,11 +212,37 @@ Window {
 
     function mediaKey(item) { return item.deviceId + "|" + item.playerId }
 
+    function visiblePlayingMedia(allPlaying) {
+        const list = allPlaying !== undefined ? allPlaying : playingMedia()
+        return list.filter(item => !dismissedMedia[mediaKey(item)])
+    }
+
+    // Hides only the current media session from the Island without pausing it (#876).
+    function dismissMedia() {
+        if (mode !== "media") return
+        const key = mediaDeviceId + "|" + mediaPlayerId
+        if (mediaDeviceId.length > 0 || mediaPlayerId.length > 0) {
+            const next = Object.assign({}, dismissedMedia)
+            next[key] = { pausedSince: mediaPlaying ? 0 : Date.now() }
+            dismissedMedia = next
+        }
+        if (mediaPick === key)
+            mediaPick = ""
+        pausedKeep.stop()
+        mediaTitle = ""
+        mediaPlaying = false
+        recomputeMedia()
+    }
+
     // A song paused (here, on headphones or on the phone) stays on the Island
     // with Play for a while, rather than taking the button away (#516).
     Timer {
         id: pausedKeep
-        interval: 5 * 60 * 1000
+        interval: islandWin.pausedKeepMs
+        onTriggered: islandWin.recomputeMedia()
+    }
+    Timer {
+        id: dismissExpireTimer
         onTriggered: islandWin.recomputeMedia()
     }
     function pausedMedia(key) {
@@ -211,7 +255,7 @@ Window {
 
     // Shows the next playing source.
     function nextMediaSource() {
-        const playing = playingMedia()
+        const playing = visiblePlayingMedia()
         if (playing.length < 2) return
         const at = playing.findIndex(item => mediaKey(item) === mediaDeviceId + "|" + mediaPlayerId)
         mediaPick = mediaKey(playing[(at + 1) % playing.length])
@@ -219,7 +263,55 @@ Window {
     }
 
     function recomputeMedia() {
-        const playing = playingMedia()
+        const now = Date.now()
+        const byKey = {}
+        for (let i = 0; i < mediaRepeater.count; i++) {
+            const item = mediaRepeater.itemAt(i)
+            if (!item) continue
+            byKey[mediaKey(item)] = item
+        }
+        let changed = false
+        let nextExpiryMs = null
+        const kept = {}
+        for (const k in dismissedMedia) {
+            const item = byKey[k]
+            if (!item) {
+                changed = true
+                continue
+            }
+            const entry = dismissedMedia[k]
+            const pausedSince = entry && entry.pausedSince ? entry.pausedSince : 0
+            if (item.playing) {
+                if (pausedSince > 0 && now - pausedSince >= islandWin.pausedKeepMs) {
+                    changed = true
+                    continue
+                }
+                kept[k] = { pausedSince: 0 }
+                if (pausedSince > 0) changed = true
+            } else {
+                const since = pausedSince > 0 ? pausedSince : now
+                const remaining = islandWin.pausedKeepMs - (now - since)
+                if (remaining <= 0) {
+                    changed = true
+                    continue
+                }
+                kept[k] = { pausedSince: since }
+                if (pausedSince === 0) changed = true
+                if (nextExpiryMs === null || remaining < nextExpiryMs)
+                    nextExpiryMs = remaining
+            }
+        }
+        if (changed)
+            dismissedMedia = kept
+        if (nextExpiryMs !== null) {
+            dismissExpireTimer.interval = Math.max(1, nextExpiryMs)
+            dismissExpireTimer.restart()
+        } else {
+            dismissExpireTimer.stop()
+        }
+
+        const allPlaying = playingMedia()
+        const playing = visiblePlayingMedia(allPlaying)
         mediaSources = playing.length
         // The one picked while it plays, else a phone's, else this PC's.
         let best = playing.find(item => mediaKey(item) === mediaPick)
@@ -369,13 +461,48 @@ Window {
     }
 
     readonly property bool expanded: pillHover.hovered || (Preferences.nectarIslandCalls && PhoneCall.active && PhoneCall.ringing)
-    readonly property real pillWidth: expanded ? 380 : 340
-    readonly property real pillHeight: expanded ? 88 : 40
+    readonly property size closedPill: Qt.size(340, 40)
+    readonly property size openPill: Qt.size(380, 88)
+    readonly property real pillWidth: expanded ? openPill.width : closedPill.width
+    readonly property real pillHeight: expanded ? openPill.height : closedPill.height
     width: 400
     height: 104
     x: position === "left" ? areaX + 6
         : (position === "right" ? areaX + areaW - width - 6 : areaX + Math.round((areaW - width) / 2))
     y: areaY + 8
+
+    // The window has room for the open pill. Only the pill takes the pointer;
+    // the clear rest lets clicks through to the apps under it (#840).
+    property bool inputOpen: expanded
+    Timer {
+        id: inputShrink
+        // The size Behaviors (220 ms) and a little more.
+        interval: 260
+        onTriggered: islandWin.inputOpen = islandWin.expanded
+    }
+    readonly property rect inputRect: pillInputRect(position, width, height, inputOpen)
+
+    // Where the pill and its halo are, closed or open, in the window. Open, it
+    // also has room for the bounce as the pill grows past its size.
+    function pillInputRect(where, winW, winH, open) {
+        const w = open ? openPill.width : closedPill.width
+        const h = open ? openPill.height : closedPill.height
+        // The pill's margins in the window (pillBg's anchors).
+        const left = where === "left" ? 10 : (where === "right" ? winW - 10 - w : (winW - w) / 2)
+        const top = 2
+        // The halo is 3 px out; OutBack overshoots by up to a tenth of the change.
+        const pad = open ? 10 : 5
+        const x0 = Math.max(0, Math.floor(left - pad))
+        const y0 = Math.max(0, Math.floor(top - pad))
+        const x1 = Math.min(winW, Math.ceil(left + w + pad))
+        const y1 = Math.min(winH, Math.ceil(top + h + pad))
+        return Qt.rect(x0, y0, x1 - x0, y1 - y0)
+    }
+
+    InputRegion {
+        window: islandWin
+        rect: islandWin.inputRect
+    }
 
     readonly property string primaryLabel: {
         if (mode === "call")
@@ -566,6 +693,7 @@ Window {
 
         Rectangle {
             id: pillBg
+            objectName: "islandPill"
             anchors.top: parent.top
             anchors.topMargin: 2
             anchors.horizontalCenter: islandWin.position === "left" || islandWin.position === "right" ? undefined : parent.horizontalCenter
@@ -621,6 +749,22 @@ Window {
                     }
                     AppController.activateRequested()
                 }
+            }
+
+            TapHandler {
+                acceptedButtons: Qt.MiddleButton
+                gesturePolicy: TapHandler.ReleaseWithinBounds
+                enabled: islandWin.mode === "media"
+                onTapped: islandWin.dismissMedia()
+            }
+
+            // Right-click: a native menu (a QML one would be clipped by this
+            // small window), with Quit NectarLink last (#814).
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                gesturePolicy: TapHandler.ReleaseWithinBounds
+                onTapped: (eventPoint) => AppController.showIslandMenu(
+                    Math.round(eventPoint.scenePosition.x), Math.round(eventPoint.scenePosition.y))
             }
 
             // ================================================================
@@ -1244,6 +1388,28 @@ Window {
                         HoverHandler { id: expNextHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler {
                             onTapped: MediaList.command(islandWin.mediaDeviceId, islandWin.mediaPlayerId, "next", 0)
+                        }
+                    }
+
+                    Rectangle {
+                        objectName: "mediaDismissButton"
+                        visible: islandWin.mode === "media"
+                        width: 24; height: 24; radius: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: expDismissHover.hovered ? islandWin.wash(0.20) : "transparent"
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Hide media")
+                        Accessible.onPressAction: islandWin.dismissMedia()
+                        Icon {
+                            anchors.centerIn: parent
+                            width: 11; height: 11
+                            path: Icons.close
+                            color: expDismissHover.hovered ? islandWin.ink : islandWin.wash(0.68)
+                        }
+                        HoverHandler { id: expDismissHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler {
+                            gesturePolicy: TapHandler.ReleaseWithinBounds
+                            onTapped: islandWin.dismissMedia()
                         }
                     }
 

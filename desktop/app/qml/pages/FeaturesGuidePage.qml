@@ -26,9 +26,10 @@ Item {
         notifications: true,
         clipboard: true,
         files: true,
-        sms: true,
+        messages: true,
         calls: true,
         media: true,
+        mirroring: true,
         storage: false,
         remote_input: false,
         pc_mirror: false
@@ -69,9 +70,10 @@ Item {
                 notifications: true,
                 clipboard: true,
                 files: true,
-                sms: true,
+                messages: true,
                 calls: true,
                 media: true,
+                mirroring: true,
                 storage: false,
                 remote_input: false,
                 pc_mirror: false
@@ -113,9 +115,9 @@ Item {
             capKey: "notifications",
             toggleKey: "notifications",
             summary: qsTr("Mirror phone notifications to your PC with inline replies, action buttons, and dismissal sync."),
-            whereLabel: qsTr("Home › Notifications"),
+            whereLabel: qsTr("Left rail › Notifications"),
             needsLabel: qsTr("Notification Access on phone"),
-            targetId: "home:notifications",
+            targetId: "notifications:main",
             docKey: "notifications"
         },
         {
@@ -124,7 +126,7 @@ Item {
             icon: Icons.messages,
             area: "messages",
             capKey: "sms",
-            toggleKey: "sms",
+            toggleKey: "messages",
             summary: qsTr("Read and send SMS and MMS threads, or reply to notification-backed chat conversations."),
             whereLabel: qsTr("Left rail › Messages"),
             needsLabel: qsTr("SMS and Contacts permissions on phone"),
@@ -154,7 +156,7 @@ Item {
             summary: qsTr("See active track artwork and control playback between your phone and PC."),
             whereLabel: qsTr("Home › Media player"),
             needsLabel: qsTr("Notification Access on phone"),
-            targetId: "deck:main",
+            targetId: "home:media",
             docKey: "deck"
         },
         {
@@ -217,7 +219,7 @@ Item {
             icon: Icons.mirror,
             area: "mirroring_apps",
             capKey: "mirror_view",
-            toggleKey: "pc_mirror",
+            toggleKey: "mirroring",
             summary: qsTr("Stream your phone display in a low-latency desktop window with mouse and keyboard input."),
             whereLabel: qsTr("Home › Mirror screen"),
             needsLabel: qsTr("MediaProjection approval on phone; Assist or Elevated for touch input"),
@@ -723,7 +725,7 @@ Item {
                             text: qsTr("Search features by name, location, or permission...")
                             role: "body"
                             muted: true
-                            visible: searchInput.text.length === 0
+                            visible: Theme.hintShown(searchInput)
                         }
                     }
 
@@ -1027,6 +1029,10 @@ Item {
                 else
                     readerSheet.close()
             }
+        }
+        Component.onCompleted: {
+            if (AppController.guideDocOpen)
+                readerSheet.open()
         }
         onOpenedChanged: {
             if (!opened && AppController.guideDocOpen)

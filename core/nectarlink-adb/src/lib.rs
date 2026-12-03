@@ -93,8 +93,12 @@ pub fn locate_adb() -> Option<std::path::PathBuf> {
 /// The adb server adb clients use: `ANDROID_ADB_SERVER_PORT` on this
 /// machine when it's set (adb itself honours it), else [`DEFAULT_ADB_ADDR`].
 pub fn configured_server() -> SocketAddr {
-    std::env::var("ANDROID_ADB_SERVER_PORT")
-        .ok()
+    configured_server_from(|name| std::env::var(name).ok())
+}
+
+fn configured_server_from(var: impl Fn(&str) -> Option<String>) -> SocketAddr {
+    var("ANDROID_ADB_SERVER_PORT")
+        .as_deref()
         .and_then(|p| p.trim().parse::<u16>().ok())
         .filter(|p| *p != 0)
         .map_or(DEFAULT_ADB_ADDR, |port| SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port)))
@@ -946,5 +950,14 @@ emulator-5554          device product:sdk_gphone64_x86_64 model:Pixel_9 device:e
         let err = list_devices(addr).await.unwrap_err();
         assert!(matches!(err, AdbError::Io(ref e) if e.kind() == std::io::ErrorKind::TimedOut));
         srv.abort();
+    }
+
+    #[test]
+    fn configured_server_respects_android_adb_server_port() {
+        assert_eq!(configured_server_from(|_| Some("5038".into())), "127.0.0.1:5038".parse().unwrap());
+        assert_eq!(configured_server_from(|_| Some(" 5039 ".into())), "127.0.0.1:5039".parse().unwrap());
+        assert_eq!(configured_server_from(|_| Some("0".into())), DEFAULT_ADB_ADDR);
+        assert_eq!(configured_server_from(|_| Some("not-a-port".into())), DEFAULT_ADB_ADDR);
+        assert_eq!(configured_server_from(|_| None), DEFAULT_ADB_ADDR);
     }
 }

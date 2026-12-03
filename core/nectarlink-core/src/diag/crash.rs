@@ -50,6 +50,17 @@ pub struct CrashRecord {
     pub version: String,
     /// Seconds since 1970 (UTC).
     pub at: u64,
+    /// [`location`](Self::location) with line numbers, from the phone's
+    /// Java and Kotlin crashes: with the version's mapping file they say
+    /// which code ran where R8 merged classes. Not part of the signature.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frames: Option<String>,
+    /// The root cause's top frames in any code, with line numbers (the phone's).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cause: Option<String>,
+    /// The version code (the phone's): builds with one version name told apart.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build: Option<u64>,
 }
 
 /// How the previous run ended.
@@ -156,7 +167,7 @@ fn install_panic_hook_now() {
 /// The record of a panic at `location` whose message was `fixed` text or
 /// `formatted` from values. Formatted text keeps only what comes before its
 /// first `: `, the fixed part of messages like "called `Result::unwrap()`
-/// on an `Err` value: …", since the rest may be anything.
+/// on an `Err` value: …", since the rest may be anything; see [`fixed_head`].
 fn panic_record(
     location: Option<&str>,
     fixed: Option<&str>,
@@ -168,7 +179,7 @@ fn panic_record(
     let message = match (fixed, formatted) {
         (Some(text), _) => text.to_owned(),
         (None, Some(text)) => match text.split_once(": ") {
-            Some((head, _)) => format!("{head}: <details hidden>"),
+            Some((head, _)) => format!("{}: <details hidden>", fixed_head(head)),
             None => "<details hidden>".to_owned(),
         },
         (None, None) => "<no message>".to_owned(),
@@ -185,7 +196,46 @@ fn panic_record(
         thread: thread.map(|t| cut(&super::redact::text(&t))),
         version: version.to_owned(),
         at,
+        frames: None,
+        cause: None,
+        build: None,
     }
+}
+
+/// The fixed part of a formatted panic message before its first `: `. Some
+/// messages quote a value before any `: `, such as a string slicing panic
+/// ("byte index 5 is not a char boundary; it is inside 'é' (bytes 4..6) of
+/// `Code: 1234`"), so a quote left open is cut off there, and what's between
+/// quotes is hidden.
+fn fixed_head(head: &str) -> String {
+    let head = match head.matches('`').count() % 2 {
+        1 => &head[..head.rfind('`').unwrap_or(head.len())],
+        _ => head,
+    };
+    let mut out = String::with_capacity(head.len());
+    let mut quote = None;
+    for c in head.chars() {
+        match quote {
+            Some(q) if c == q => {
+                out.push('…');
+                out.push(c);
+                quote = None;
+            }
+            Some(_) => {}
+            None if c == '\'' || c == '"' => {
+                out.push(c);
+                quote = Some(c);
+            }
+            None => out.push(c),
+        }
+    }
+    // A quote left open: cut it off with what followed.
+    if let Some(q) = quote
+        && let Some(at) = out.rfind(q)
+    {
+        out.truncate(at);
+    }
+    out.trim_end().to_owned()
 }
 
 /// A source location as `crate/src/file.rs:line:col`: a library's from its
@@ -393,6 +443,26 @@ mod tests {
     }
 
     #[test]
+    fn a_value_quoted_before_the_first_colon_stays_out() {
+        // A string slicing panic quotes the text before any ": ".
+        let r = panic_record(
+            None,
+            None,
+            Some(
+                "byte index 5 is not a char boundary; it is inside 'é' (bytes 4..6) of `Code: 1234 from Mum`",
+            ),
+            None,
+            "0.1.6",
+            1,
+        );
+        assert_eq!(
+            r.message,
+            "byte index 5 is not a char boundary; it is inside '…' (bytes 4..6) of: <details hidden>"
+        );
+        assert!(!r.message.contains("Code") && !r.message.contains('é'));
+    }
+
+    #[test]
     fn the_same_bug_has_the_same_signature_across_versions_and_lines() {
         let a = panic_record(Some("core/src/node.rs:10:5"), Some("boom"), None, None, "0.1.6", 1);
         let b = panic_record(Some("core/src/node.rs:42:9"), Some("boom"), None, None, "0.1.7", 2);
@@ -450,6 +520,9 @@ mod tests {
             thread: None,
             version: version.into(),
             at,
+            frames: None,
+            cause: None,
+            build: None,
         };
         fs::create_dir_all(dir.path().join(CRASH_DIR)).unwrap();
         for c in [
@@ -479,6 +552,33 @@ mod tests {
     }
 
     #[test]
+    fn a_phone_record_keeps_its_frames_and_an_old_one_still_reads() {
+        let dir = tempfile::tempdir().unwrap();
+        let crashes = dir.path().join(CRASH_DIR);
+        fs::create_dir_all(&crashes).unwrap();
+        // As Crashes.kt writes them: 0.1.6, then 0.1.7 with the new fields.
+        fs::write(
+            crashes.join("00000000001-aaaaaaaaaaaa.json"),
+            r#"{"sig":"aaaaaaaaaaaa","kind":"exception","location":"app.nectarlink.android.X.y","message":"java.lang.IllegalStateException","version":"0.1.6","at":1,"thread":"main"}"#,
+        )
+        .unwrap();
+        fs::write(
+            crashes.join("00000000002-aaaaaaaaaaaa.json"),
+            r#"{"sig":"aaaaaaaaaaaa","kind":"exception","location":"app.nectarlink.android.X.y","message":"java.lang.IllegalStateException","version":"0.1.7","at":2,"thread":"main","frames":"app.nectarlink.android.X.y:12","cause":"android.widget.Toast.<init>:3","build":10700}"#,
+        )
+        .unwrap();
+        let kept = records(dir.path());
+        assert_eq!(kept.len(), 2);
+        assert_eq!(kept[0].frames.as_deref(), Some("app.nectarlink.android.X.y:12"));
+        assert_eq!(kept[0].cause.as_deref(), Some("android.widget.Toast.<init>:3"));
+        assert_eq!(kept[0].build, Some(10_700));
+        assert_eq!((&kept[1].frames, &kept[1].cause, kept[1].build), (&None, &None, None));
+        // A record without them is written as before.
+        let json = serde_json::to_string(&kept[1]).unwrap();
+        assert!(!json.contains("frames") && !json.contains("build"), "{json}");
+    }
+
+    #[test]
     fn a_caught_exception_never_gets_the_crash_card() {
         let dir = tempfile::tempdir().unwrap();
         let now = 2_000_000_000;
@@ -490,6 +590,9 @@ mod tests {
             thread: None,
             version: "0.1.6".into(),
             at: now - 60,
+            frames: None,
+            cause: None,
+            build: None,
         };
         fs::create_dir_all(dir.path().join(CRASH_DIR)).unwrap();
         fs::write(dir.path().join(CRASH_DIR).join("caught.json"), serde_json::to_vec(&caught).unwrap())

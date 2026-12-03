@@ -49,12 +49,23 @@ pub mod qobject {
         /// Hive's comb breathes and pulses.
         #[qproperty(bool, comb_motion)]
         #[qproperty(bool, close_to_tray)]
+        /// The user has said what closing the window does; the first close
+        /// asks until then (#814).
+        #[qproperty(bool, close_choice_made)]
         /// The tray icon in one colour, matching the taskbar.
         #[qproperty(bool, tray_one_colour, cxx_name = "trayOneColour")]
-        /// Use this computer's own contacts (the Mac's Contacts) as well as the phone's.
-        #[qproperty(bool, local_contacts_system, cxx_name = "localContactsSystem")]
+        /// What left-clicking the tray icon does: "open" or "flyout".
+        #[qproperty(QString, tray_left_click, cxx_name = "trayLeftClick")]
+        /// What middle-clicking the tray icon does: "none", "play_pause", or "flyout".
+        #[qproperty(QString, tray_middle_click, cxx_name = "trayMiddleClick")]
+        /// What scrolling over the tray icon does: "none" or "volume".
+        #[qproperty(QString, tray_wheel, cxx_name = "trayWheel")]
+        /// What hovering over the tray icon does: "off" or "flyout".
+        #[qproperty(QString, tray_hover, cxx_name = "trayHover")]
         /// Log more (the USB cable, the connection, the call's sound).
         #[qproperty(bool, detailed_log, cxx_name = "detailedLog")]
+        /// Use this computer's own contacts (the Mac's Contacts) as well as the phone's.
+        #[qproperty(bool, local_contacts_system, cxx_name = "localContactsSystem")]
         /// Send what's copied on this PC to connected phones.
         #[qproperty(bool, auto_clipboard)]
         /// Keep the last 50 synced clips in encrypted local history.
@@ -63,18 +74,35 @@ pub mod qobject {
         #[qproperty(bool, suggest_clipboard_actions)]
         /// Copy one-time codes from phone notifications and SMS automatically.
         #[qproperty(bool, auto_copy_otp)]
+        /// Take an automatically copied code off the clipboard after 45 seconds.
+        #[qproperty(bool, clear_copied_otp, cxx_name = "clearCopiedOtp")]
         /// Mark a text conversation read on the phone when it's read here.
         #[qproperty(bool, mark_read_on_phone)]
+        /// Show mirrored chat-app conversations (WhatsApp, Telegram, etc.) in Messages (#865).
+        #[qproperty(bool, show_chat_apps_in_messages)]
         /// Pause PC media playback while a phone call is ringing or active.
         #[qproperty(bool, pause_media_on_call)]
+        /// Play one at a time: Play in NectarLink pauses the other players (#867).
+        #[qproperty(bool, exclusive_playback, cxx_name = "exclusivePlayback")]
         /// Mute this PC while a phone watches its playback (Play on phone).
         #[qproperty(bool, mute_while_watched, cxx_name = "muteWhileWatched")]
         /// This PC's name on other devices, or "" for its hostname (#648).
         #[qproperty(QString, own_name, cxx_name = "ownName")]
         /// The app's language: "" for the system's, "en", "zh_CN".
         #[qproperty(QString, language)]
+        /// The language the app shows: `language`, or the system's when that's
+        /// "". Set by the app, for QML to follow a language switch.
+        #[qproperty(QString, ui_language, cxx_name = "uiLanguage")]
         /// What Now playing's right-hand time shows: "remaining", "total" or "both" (#658).
         #[qproperty(QString, media_time)]
+        /// Now playing's view: "player" or "list" (#869).
+        #[qproperty(QString, media_view, cxx_name = "mediaView")]
+        /// Plain Now playing: the app's colours, no artwork glow (#909).
+        #[qproperty(bool, media_solid_colour, cxx_name = "mediaSolidColour")]
+        /// The order of this PC's player buttons: "auto", "alphabetical" or "custom" (#910).
+        #[qproperty(QString, media_player_order, cxx_name = "mediaPlayerOrder")]
+        /// The custom order, as a JSON array of player IDs (#910).
+        #[qproperty(QString, media_player_custom_order, cxx_name = "mediaPlayerCustomOrder")]
         /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
         #[qproperty(bool, sync_dnd)]
         /// In mirroring and app windows, Enter sends and Ctrl+Enter makes a new line.
@@ -87,6 +115,8 @@ pub mod qobject {
         #[qproperty(bool, mirror_toolbar_bottom)]
         #[qproperty(bool, mirror_toolbar_left)]
         #[qproperty(bool, mirror_toolbar_outside)]
+        /// How that toolbar lays out its buttons: "top", "side" or "compact" (#729).
+        #[qproperty(QString, mirror_toolbar_layout, cxx_name = "mirrorToolbarLayout")]
         /// No pop-ups for phone notifications while this PC is locked.
         #[qproperty(bool, quiet_when_locked)]
         #[qproperty(bool, hold_when_locked)]
@@ -123,6 +153,17 @@ pub mod qobject {
         #[qproperty(bool, recordings_folder_is_default)]
         /// "m4a", "mp3", "wav" or "flac".
         #[qproperty(QString, recordings_format)]
+        /// The picked ring sound's file name ("" for the default sound).
+        #[qproperty(QString, ring_sound_name)]
+        /// Whether the picked ring sound is gone, so the default plays.
+        #[qproperty(bool, ring_sound_missing)]
+        /// Folder where files received from devices are saved now.
+        #[qproperty(QString, received_folder)]
+        /// Whether no folder was chosen for received files (`Downloads\Nectarlink`).
+        #[qproperty(bool, received_folder_is_default)]
+        /// The folder chosen for received files can't take files, so they
+        /// go to `Downloads\Nectarlink` for now.
+        #[qproperty(bool, received_folder_unavailable)]
         /// Timeline retention in days (`0` means keep up to 5,000 entries regardless of age).
         #[qproperty(i32, timeline_retention_days)]
         /// Global hotkey for "Take photo with phone" (e.g. `"Ctrl+Alt+C"`).
@@ -133,6 +174,10 @@ pub mod qobject {
         #[qproperty(QString, command_palette_hotkey)]
         /// Global hotkey for the Shelf panel (e.g. `"Ctrl+Alt+S"`).
         #[qproperty(QString, shelf_hotkey)]
+        /// The global hotkey that types the newest one-time code is on (Windows).
+        #[qproperty(bool, type_otp_hotkey_on, cxx_name = "typeOtpHotkeyOn")]
+        /// Its keys (e.g. `"Ctrl+Alt+O"`).
+        #[qproperty(QString, type_otp_hotkey, cxx_name = "typeOtpHotkey")]
         /// AI agents may use NectarLink (MCP, the CLI, the v2 API). Off by default.
         #[qproperty(bool, agent_access_enabled)]
         /// Every agent is read-only.
@@ -235,6 +280,12 @@ pub mod qobject {
         #[qproperty(i32, window_height)]
         /// Whether the main window was maximized when last open.
         #[qproperty(bool, window_maximized)]
+        /// Whether this OS build supports hiding NectarLink windows from screen capture.
+        #[qproperty(bool, hide_from_screen_capture_supported)]
+        /// Exclude NectarLink windows, mirrored screens, and popups from screen sharing and screenshots.
+        #[qproperty(bool, hide_from_screen_capture)]
+        /// Remove cached photo thumbnails and viewer previews as soon as a phone disconnects.
+        #[qproperty(bool, clear_photo_thumbnails_on_disconnect)]
         type Preferences = super::PreferencesRust;
 
         /// Resets the setup walkthrough to step 0 and opens it again.
@@ -288,6 +339,27 @@ pub mod qobject {
         /// Resets the recordings folder to `Documents\Nectarlink Recordings`.
         #[qinvokable]
         fn reset_recordings_folder(self: Pin<&mut Preferences>);
+        /// Rings this PC with a sound file (from a `file:` URL or path).
+        #[qinvokable]
+        fn choose_ring_sound(self: Pin<&mut Preferences>, url: &QString);
+        /// Rings this PC with the default sound again.
+        #[qinvokable]
+        fn reset_ring_sound(self: Pin<&mut Preferences>);
+        /// Plays the ring sound for a few seconds.
+        #[qinvokable]
+        fn preview_ring_sound(self: Pin<&mut Preferences>);
+        /// Stops the ring sound's preview.
+        #[qinvokable]
+        fn stop_ring_sound_preview(self: Pin<&mut Preferences>);
+        /// The sound file kinds this PC rings with, for the file picker ("*.wav *.mp3").
+        #[qinvokable]
+        fn ring_sound_patterns(self: &Preferences) -> QString;
+        /// Sets the folder where received files are saved (from a `file:` URL or path).
+        #[qinvokable]
+        fn choose_received_folder(self: Pin<&mut Preferences>, url: &QString);
+        /// Saves received files in `Downloads\Nectarlink` again.
+        #[qinvokable]
+        fn reset_received_folder(self: Pin<&mut Preferences>);
         /// Adds a folder sync rule between a phone folder and a PC folder.
         #[qinvokable]
         fn add_folder_sync_rule(
@@ -403,6 +475,7 @@ pub mod qobject {
             alt: bool,
             shift: bool,
             win_mod: bool,
+            image: &QString,
         ) -> QString;
         #[qinvokable]
         fn test_tile(self: Pin<&mut DeckController>, tile_id: &QString);
@@ -410,6 +483,15 @@ pub mod qobject {
         fn url_to_local_path(self: &DeckController, url: &QString) -> QString;
         #[qinvokable]
         fn set_page_active(self: &DeckController, active: bool);
+        /// Makes the picture file at `url` a tile picture, off the UI thread
+        /// (#490); `image_chosen` follows.
+        #[qinvokable]
+        fn choose_image(self: Pin<&mut DeckController>, url: &QString);
+        #[qinvokable]
+        fn image_url(self: &DeckController, id: &QString) -> QString;
+        /// A chosen picture is ready: its ID and `file:` URL, or `error`.
+        #[qsignal]
+        fn image_chosen(self: Pin<&mut DeckController>, id: QString, url: QString, error: QString);
     }
 
     impl cxx_qt::Threading for Preferences {}
@@ -427,19 +509,32 @@ pub struct PreferencesRust {
     backdrop: bool,
     comb_motion: bool,
     close_to_tray: bool,
+    close_choice_made: bool,
     tray_one_colour: bool,
-    local_contacts_system: bool,
+    tray_left_click: QString,
+    tray_middle_click: QString,
+    tray_wheel: QString,
+    tray_hover: QString,
     detailed_log: bool,
+    local_contacts_system: bool,
     auto_clipboard: bool,
     clipboard_history: bool,
     suggest_clipboard_actions: bool,
     auto_copy_otp: bool,
+    clear_copied_otp: bool,
     mark_read_on_phone: bool,
+    show_chat_apps_in_messages: bool,
     pause_media_on_call: bool,
+    exclusive_playback: bool,
     mute_while_watched: bool,
     own_name: QString,
     language: QString,
+    ui_language: QString,
     media_time: QString,
+    media_view: QString,
+    media_solid_colour: bool,
+    media_player_order: QString,
+    media_player_custom_order: QString,
     sync_dnd: bool,
     enter_sends: bool,
     right_click_long_press: bool,
@@ -447,6 +542,7 @@ pub struct PreferencesRust {
     mirror_toolbar_bottom: bool,
     mirror_toolbar_left: bool,
     mirror_toolbar_outside: bool,
+    mirror_toolbar_layout: QString,
     quiet_when_locked: bool,
     hold_when_locked: bool,
     send_to_menu: bool,
@@ -465,11 +561,18 @@ pub struct PreferencesRust {
     recordings_folder: QString,
     recordings_folder_is_default: bool,
     recordings_format: QString,
+    ring_sound_name: QString,
+    ring_sound_missing: bool,
+    received_folder: QString,
+    received_folder_is_default: bool,
+    received_folder_unavailable: bool,
     timeline_retention_days: i32,
     continuity_photo_hotkey: QString,
     continuity_scan_hotkey: QString,
     command_palette_hotkey: QString,
     shelf_hotkey: QString,
+    type_otp_hotkey_on: bool,
+    type_otp_hotkey: QString,
     agent_access_enabled: bool,
     agent_read_only: bool,
     local_api_enabled: bool,
@@ -525,10 +628,15 @@ pub struct PreferencesRust {
     window_width: i32,
     window_height: i32,
     window_maximized: bool,
+    hide_from_screen_capture_supported: bool,
+    hide_from_screen_capture: bool,
+    clear_photo_thumbnails_on_disconnect: bool,
     /// What the user chose (`start_with_windows` shows the default until then).
     start_choice: Option<bool>,
     /// Custom recordings folder if chosen (`None` means default).
     custom_recordings_folder: Option<PathBuf>,
+    /// The picked ring sound (`None` means the default sound).
+    ring_sound: Option<PathBuf>,
 }
 
 impl cxx_qt::Initialize for qobject::Preferences {
@@ -546,9 +654,14 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_backdrop(settings.backdrop);
         self.as_mut().set_comb_motion(settings.comb_motion);
         self.as_mut().set_close_to_tray(settings.close_to_tray);
+        self.as_mut().set_close_choice_made(settings.close_choice_made);
         self.as_mut().set_tray_one_colour(settings.tray_one_colour);
-        self.as_mut().set_local_contacts_system(settings.local_contacts_system);
+        self.as_mut().set_tray_left_click(QString::from(&settings.tray_left_click));
+        self.as_mut().set_tray_middle_click(QString::from(&settings.tray_middle_click));
+        self.as_mut().set_tray_wheel(QString::from(&settings.tray_wheel));
+        self.as_mut().set_tray_hover(QString::from(&settings.tray_hover));
         self.as_mut().set_detailed_log(settings.detailed_log);
+        self.as_mut().set_local_contacts_system(settings.local_contacts_system);
         self.as_mut().set_auto_clipboard(settings.auto_clipboard);
         crate::clipboard::set_auto_send(settings.auto_clipboard);
         self.as_mut().set_clipboard_history(settings.clipboard_history);
@@ -557,13 +670,26 @@ impl cxx_qt::Initialize for qobject::Preferences {
         crate::clipboard::set_suggest_actions(settings.suggest_clipboard_actions);
         self.as_mut().set_auto_copy_otp(settings.auto_copy_otp);
         crate::notifications::set_auto_copy_otp(settings.auto_copy_otp);
+        self.as_mut().set_clear_copied_otp(settings.clear_copied_otp);
+        crate::otp::set_clear_copied(settings.clear_copied_otp);
         self.as_mut().set_mark_read_on_phone(settings.mark_read_on_phone);
         crate::messages::set_mark_read_on_phone(settings.mark_read_on_phone);
+        self.as_mut().set_show_chat_apps_in_messages(settings.show_chat_apps_in_messages);
+        crate::messages::set_show_chat_apps(settings.show_chat_apps_in_messages);
         self.as_mut().set_pause_media_on_call(settings.pause_media_on_call);
+        self.as_mut().set_exclusive_playback(settings.exclusive_playback);
+        crate::media::set_exclusive_playback(settings.exclusive_playback);
         self.as_mut().set_mute_while_watched(settings.mute_while_watched);
         self.as_mut().set_own_name(QString::from(&settings.own_name));
         self.as_mut().set_language(QString::from(&settings.language));
+        self.as_mut().set_ui_language(QString::from(&crate::i18n::effective(&settings.language)));
         self.as_mut().set_media_time(QString::from(&settings.media_time));
+        self.as_mut().set_media_view(QString::from(&settings.media_view));
+        self.as_mut().set_media_solid_colour(settings.media_solid_colour);
+        self.as_mut().set_media_player_order(QString::from(&settings.media_player_order));
+        let custom_order =
+            serde_json::to_string(&settings.media_player_custom_order).unwrap_or_else(|_| "[]".into());
+        self.as_mut().set_media_player_custom_order(QString::from(&custom_order));
         crate::pc_mirror::set_mute_while_watched(settings.mute_while_watched);
         crate::calls::set_pause_media_on_call(settings.pause_media_on_call);
         self.as_mut().set_sync_dnd(settings.sync_dnd);
@@ -574,6 +700,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_mirror_toolbar_bottom(settings.mirror_toolbar_bottom);
         self.as_mut().set_mirror_toolbar_left(settings.mirror_toolbar_left);
         self.as_mut().set_mirror_toolbar_outside(settings.mirror_toolbar_outside);
+        self.as_mut().set_mirror_toolbar_layout(QString::from(settings.mirror_toolbar_layout.name()));
         self.as_mut().set_quiet_when_locked(settings.quiet_when_locked);
         crate::notifications::set_quiet_when_locked(settings.quiet_when_locked);
         self.as_mut().set_hold_when_locked(settings.hold_when_locked);
@@ -600,12 +727,18 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_recordings_folder_is_default(settings.recordings_folder.is_none());
         self.as_mut().rust_mut().custom_recordings_folder = settings.recordings_folder.clone();
         self.as_mut().set_recordings_format(QString::from(settings.recordings_format.as_str()));
+        self.as_mut().show_ring_sound(settings.ring_sound.clone());
+        core_host::refresh_downloads_dir();
+        self.as_mut().show_received_folder();
         self.as_mut()
             .set_timeline_retention_days(i32::try_from(settings.timeline_retention_days).unwrap_or(i32::MAX));
         self.as_mut().set_continuity_photo_hotkey(QString::from(&settings.continuity_photo_hotkey));
         self.as_mut().set_continuity_scan_hotkey(QString::from(&settings.continuity_scan_hotkey));
         self.as_mut().set_command_palette_hotkey(QString::from(&settings.command_palette_hotkey));
         self.as_mut().set_shelf_hotkey(QString::from(&settings.shelf_hotkey));
+        self.as_mut().set_type_otp_hotkey_on(settings.type_otp_hotkey_on);
+        self.as_mut().set_type_otp_hotkey(QString::from(&settings.type_otp_hotkey));
+        crate::otp::set_type_shortcut(settings.type_otp_hotkey_on, &settings.type_otp_hotkey);
         self.as_mut().set_agent_access_enabled(settings.agent_access_enabled);
         self.as_mut().set_agent_read_only(settings.agent_read_only);
         self.as_mut().set_local_api_enabled(settings.local_api_enabled);
@@ -667,6 +800,11 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_window_width(settings.window_width as i32);
         self.as_mut().set_window_height(settings.window_height as i32);
         self.as_mut().set_window_maximized(settings.window_maximized);
+        self.as_mut().set_hide_from_screen_capture_supported(
+            crate::bridge::native::ffi::hide_from_screen_capture_supported(),
+        );
+        self.as_mut().set_hide_from_screen_capture(settings.hide_from_screen_capture);
+        self.as_mut().set_clear_photo_thumbnails_on_disconnect(settings.clear_photo_thumbnails_on_disconnect);
         crate::win::tray::update_hotkeys(
             &settings.continuity_photo_hotkey,
             &settings.continuity_scan_hotkey,
@@ -684,7 +822,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_backdrop_changed(|p| p.save()).release();
         self.as_mut().on_comb_motion_changed(|p| p.save()).release();
         self.as_mut().on_media_time_changed(|p| p.save()).release();
+        self.as_mut().on_media_view_changed(|p| p.save()).release();
+        self.as_mut().on_media_solid_colour_changed(|p| p.save()).release();
+        self.as_mut().on_media_player_order_changed(|p| p.save()).release();
+        self.as_mut().on_media_player_custom_order_changed(|p| p.save()).release();
         self.as_mut().on_close_to_tray_changed(|p| p.save()).release();
+        self.as_mut().on_close_choice_made_changed(|p| p.save()).release();
         self.as_mut()
             .on_tray_one_colour_changed(|p| {
                 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
@@ -693,14 +836,38 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
         self.as_mut()
-            .on_local_contacts_system_changed(|p| {
-                crate::local_contacts::configure(p.local_contacts_system);
+            .on_tray_left_click_changed(|p| {
+                crate::settings::set_tray_left_click(&String::from(&p.tray_left_click));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_tray_middle_click_changed(|p| {
+                crate::settings::set_tray_middle_click(&String::from(&p.tray_middle_click));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_tray_wheel_changed(|p| {
+                crate::settings::set_tray_wheel(&String::from(&p.tray_wheel));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_tray_hover_changed(|p| {
+                crate::settings::set_tray_hover(&String::from(&p.tray_hover));
                 p.save();
             })
             .release();
         self.as_mut()
             .on_detailed_log_changed(|p| {
                 crate::logging::set_detailed(p.detailed_log);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_local_contacts_system_changed(|p| {
+                crate::local_contacts::configure(p.local_contacts_system);
                 p.save();
             })
             .release();
@@ -729,14 +896,39 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
         self.as_mut()
+            .on_clear_copied_otp_changed(|p| {
+                crate::otp::set_clear_copied(p.clear_copied_otp);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_type_otp_hotkey_on_changed(|p| {
+                crate::otp::set_type_shortcut(p.type_otp_hotkey_on, &String::from(&p.type_otp_hotkey));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_type_otp_hotkey_changed(|p| {
+                crate::otp::set_type_shortcut(p.type_otp_hotkey_on, &String::from(&p.type_otp_hotkey));
+                p.save();
+            })
+            .release();
+        self.as_mut()
             .on_mark_read_on_phone_changed(|p| {
                 crate::messages::set_mark_read_on_phone(p.mark_read_on_phone);
                 p.save();
             })
             .release();
         self.as_mut()
-            .on_language_changed(|p| {
-                crate::i18n::install(&String::from(&p.language));
+            .on_show_chat_apps_in_messages_changed(|p| {
+                crate::messages::set_show_chat_apps(p.show_chat_apps_in_messages);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_language_changed(|mut p| {
+                let shown = crate::i18n::install(&String::from(&p.language));
+                p.as_mut().set_ui_language(QString::from(&shown));
                 p.save();
             })
             .release();
@@ -750,6 +942,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_mute_while_watched_changed(|p| {
                 crate::pc_mirror::set_mute_while_watched(p.mute_while_watched);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_exclusive_playback_changed(|p| {
+                crate::media::set_exclusive_playback(p.exclusive_playback);
                 p.save();
             })
             .release();
@@ -777,6 +975,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_mirror_toolbar_bottom_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_left_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_outside_changed(|p| p.save()).release();
+        self.as_mut().on_mirror_toolbar_layout_changed(|p| p.save()).release();
         self.as_mut()
             .on_sync_dnd_changed(|p| {
                 crate::notifications::set_sync_dnd(p.sync_dnd);
@@ -792,6 +991,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_auto_update_changed(|p| {
                 crate::updater::set_auto(p.auto_update);
+                crate::updater::set_machine_auto(p.auto_update && p.install_updates, true);
                 p.save();
             })
             .release();
@@ -804,6 +1004,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_install_updates_changed(|p| {
                 crate::updater::set_auto_install(p.install_updates);
+                crate::updater::set_machine_auto(p.auto_update && p.install_updates, true);
                 p.save();
             })
             .release();
@@ -1104,6 +1305,23 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_community_prompt_done_changed(|p| p.save()).release();
         self.as_mut().on_community_prompt_due_changed(|p| p.save()).release();
         self.as_mut().on_community_prompt_count_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_hide_from_screen_capture_changed(|p| {
+                crate::bridge::native::ffi::set_hide_from_screen_capture(p.hide_from_screen_capture);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_clear_photo_thumbnails_on_disconnect_changed(|p| {
+                crate::settings::set_clear_photo_thumbnails_on_disconnect(
+                    p.clear_photo_thumbnails_on_disconnect,
+                );
+                if p.clear_photo_thumbnails_on_disconnect {
+                    crate::photos::clear_offline_devices_cache();
+                }
+                p.save();
+            })
+            .release();
 
         super::subscribe(self.qt_thread(), crate::state::Changes::PREFS, Self::refresh_runtime_flags);
         // Asking Windows takes a moment: not on this thread.
@@ -1117,6 +1335,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
 
 impl qobject::Preferences {
     fn refresh_runtime_flags(mut self: Pin<&mut Self>) {
+        // The folder for received files may have gone away or come back.
+        self.as_mut().show_received_folder();
         let on = crate::pc_audio_stream::is_enabled();
         if *self.stream_pc_audio_to_phone() != on {
             self.as_mut().set_stream_pc_audio_to_phone(on);
@@ -1292,6 +1512,38 @@ impl qobject::Preferences {
         self.save();
     }
 
+    pub fn choose_received_folder(mut self: Pin<&mut Self>, url: &QString) {
+        let Some(path) = folder_from_url(url) else {
+            return;
+        };
+        if !crate::settings::folder_is_writable(&path) {
+            crate::bridge::app::show_message(tr!(
+                "Prefs",
+                "Files can't be saved in that folder. Choose another one."
+            ));
+            return;
+        }
+        crate::settings::set_received_folder(Some(path));
+        core_host::refresh_downloads_dir();
+        self.as_mut().show_received_folder();
+        self.save();
+    }
+
+    pub fn reset_received_folder(mut self: Pin<&mut Self>) {
+        crate::settings::set_received_folder(None);
+        core_host::refresh_downloads_dir();
+        self.as_mut().show_received_folder();
+        self.save();
+    }
+
+    /// Shows where received files go now.
+    fn show_received_folder(mut self: Pin<&mut Self>) {
+        let dir = core_host::downloads_dir();
+        self.as_mut().set_received_folder(QString::from(&dir.to_string_lossy().into_owned()));
+        self.as_mut().set_received_folder_is_default(crate::settings::received_folder().is_none());
+        self.as_mut().set_received_folder_unavailable(core_host::downloads_dir_passed_over());
+    }
+
     pub fn reset_recordings_folder(mut self: Pin<&mut Self>) {
         let default = crate::recordings::default_folder();
         self.as_mut().rust_mut().custom_recordings_folder = None;
@@ -1299,6 +1551,47 @@ impl qobject::Preferences {
         self.as_mut().set_recordings_folder_is_default(true);
         crate::recordings::set_folder(None);
         self.save();
+    }
+
+    /// Shows `path` as the ring sound and keeps it for saving.
+    fn show_ring_sound(mut self: Pin<&mut Self>, path: Option<PathBuf>) {
+        let name = path.as_deref().map(crate::ring_sound::display_name).unwrap_or_default();
+        let missing = path.is_some() && crate::ring_sound::playable(path.as_deref()).is_none();
+        self.as_mut().set_ring_sound_name(QString::from(&name));
+        self.as_mut().set_ring_sound_missing(missing);
+        self.as_mut().rust_mut().ring_sound = path;
+    }
+
+    pub fn choose_ring_sound(mut self: Pin<&mut Self>, url: &QString) {
+        let Some(path) = folder_from_url(url) else {
+            return;
+        };
+        crate::settings::set_ring_sound(Some(path.clone()));
+        self.as_mut().show_ring_sound(Some(path));
+        self.save();
+    }
+
+    pub fn reset_ring_sound(mut self: Pin<&mut Self>) {
+        crate::settings::set_ring_sound(None);
+        self.as_mut().show_ring_sound(None);
+        self.save();
+    }
+
+    pub fn preview_ring_sound(mut self: Pin<&mut Self>) {
+        // The file may have come back, or gone, since Settings opened.
+        let path = self.rust().ring_sound.clone();
+        self.as_mut().show_ring_sound(path);
+        crate::ring_sound::preview();
+    }
+
+    pub fn stop_ring_sound_preview(self: Pin<&mut Self>) {
+        crate::ring_sound::stop_preview();
+    }
+
+    pub fn ring_sound_patterns(&self) -> QString {
+        let patterns: Vec<String> =
+            crate::ring_sound::EXTENSIONS.iter().map(|ext| format!("*.{ext}")).collect();
+        QString::from(&patterns.join(" "))
     }
 
     pub fn add_folder_sync_rule(
@@ -1503,19 +1796,39 @@ impl qobject::Preferences {
             backdrop: p.backdrop,
             comb_motion: p.comb_motion,
             close_to_tray: p.close_to_tray,
+            close_choice_made: p.close_choice_made,
             tray_one_colour: p.tray_one_colour,
-            local_contacts_system: p.local_contacts_system,
+            // Whatever is saved now is the choice, not the old default.
+            tray_icon_default_applied: true,
+            tray_left_click: crate::settings::normalize_tray_left_click(&String::from(&p.tray_left_click)),
+            tray_middle_click: crate::settings::normalize_tray_middle_click(&String::from(
+                &p.tray_middle_click,
+            )),
+            tray_wheel: crate::settings::normalize_tray_wheel(&String::from(&p.tray_wheel)),
+            tray_hover: crate::settings::normalize_tray_hover(&String::from(&p.tray_hover)),
             detailed_log: p.detailed_log,
+            local_contacts_system: p.local_contacts_system,
             auto_clipboard: p.auto_clipboard,
             clipboard_history: p.clipboard_history,
             suggest_clipboard_actions: p.suggest_clipboard_actions,
             auto_copy_otp: p.auto_copy_otp,
+            clear_copied_otp: p.clear_copied_otp,
             mark_read_on_phone: p.mark_read_on_phone,
+            show_chat_apps_in_messages: p.show_chat_apps_in_messages,
             pause_media_on_call: p.pause_media_on_call,
+            exclusive_playback: p.exclusive_playback,
             mute_while_watched: p.mute_while_watched,
             own_name: String::from(&p.own_name).trim().to_owned(),
             language: String::from(&p.language),
             media_time: String::from(&p.media_time),
+            media_view: crate::settings::normalize_media_view(&String::from(&p.media_view)),
+            media_solid_colour: p.media_solid_colour,
+            media_player_order: crate::settings::normalize_media_player_order(&String::from(
+                &p.media_player_order,
+            )),
+            media_player_custom_order: crate::settings::normalize_player_ids(
+                serde_json::from_str(&String::from(&p.media_player_custom_order)).unwrap_or_default(),
+            ),
             sync_dnd: p.sync_dnd,
             enter_sends: p.enter_sends,
             right_click_long_press: p.right_click_long_press,
@@ -1523,6 +1836,9 @@ impl qobject::Preferences {
             mirror_toolbar_bottom: p.mirror_toolbar_bottom,
             mirror_toolbar_left: p.mirror_toolbar_left,
             mirror_toolbar_outside: p.mirror_toolbar_outside,
+            mirror_toolbar_layout: crate::settings::MirrorToolbarLayout::parse(&String::from(
+                &p.mirror_toolbar_layout,
+            )),
             quiet_when_locked: p.quiet_when_locked,
             hold_when_locked: p.hold_when_locked,
             send_to_menu: p.send_to_menu,
@@ -1555,6 +1871,8 @@ impl qobject::Preferences {
             continuity_scan_hotkey: String::from(&p.continuity_scan_hotkey),
             command_palette_hotkey: String::from(&p.command_palette_hotkey),
             shelf_hotkey: String::from(&p.shelf_hotkey),
+            type_otp_hotkey_on: p.type_otp_hotkey_on,
+            type_otp_hotkey: String::from(&p.type_otp_hotkey).trim().to_owned(),
             agent_access_enabled: p.agent_access_enabled,
             agent_read_only: p.agent_read_only,
             local_api_enabled: p.local_api_enabled,
@@ -1565,6 +1883,7 @@ impl qobject::Preferences {
             local_api_private: p.local_api_private,
             clipboard_auto_copy_received_files: p.clipboard_auto_copy_received_files,
             open_shared_files: p.open_shared_files,
+            received_folder: crate::settings::received_folder(),
             sync_wifi_only: p.sync_wifi_only,
             sync_passwords: p.sync_passwords,
             keep_popups_paused: p.keep_popups_paused,
@@ -1590,6 +1909,7 @@ impl qobject::Preferences {
             nectar_island_pc_media: p.nectar_island_pc_media,
             automation_rules: crate::settings::automation_rules(),
             stream_pc_audio_to_phone: p.stream_pc_audio_to_phone,
+            pc_audio_phones: crate::settings::pc_audio_phones(),
             share_pc_storage: p.share_pc_storage,
             forward_pc_notifications_to_phone: p.forward_pc_notifications_to_phone,
             phone_beside: p.phone_beside.to_string(),
@@ -1616,6 +1936,9 @@ impl qobject::Preferences {
             window_width: win_w,
             window_height: win_h,
             window_maximized: win_max,
+            hide_from_screen_capture: p.hide_from_screen_capture,
+            ring_sound: p.ring_sound.clone(),
+            clear_photo_thumbnails_on_disconnect: p.clear_photo_thumbnails_on_disconnect,
         }
     }
 

@@ -227,10 +227,10 @@ when it holds.
 
 #### 2.6.1 `call.audio.test.start` and `call.audio.test.stop`
 
-A PC's **Test call audio** (Settings › Calls through this PC) checks the
-sound path of a call with no call: the PC's microphone goes to the phone,
-which plays it on its speaker and sends it straight back, and the PC plays
-what returns on its call output. It reuses the packets and format of §2.6
+A PC's **Test call audio** (Settings › Camera & Audio › Calls through
+this PC) checks the sound path of a call with no call: the PC's microphone
+goes to the phone, which plays it on its speaker and sends it straight
+back, and the PC plays what returns on its call output. It reuses the packets and format of §2.6
 and nothing else of it:
 
 ```
@@ -243,10 +243,11 @@ t = "ok"                     re = n          // when it had an id
 The PC asks only a phone that offers `call.audio.test`; to any other the
 test runs on the PC alone (it records, then plays back). The phone answers
 `DENIED` when calls or the `call_audio` toggle are off for the PC,
-`UNSUPPORTED` without the capability, and `BUSY` while a call's sound is on
-a PC (the test would cut into it). A call's sound always wins: a
-`call.audio.start` from the PC ends its test, and a phone that gets one
-ends the test too.
+`UNSUPPORTED` without the capability, and `BUSY` while a call rings or is
+under way on the phone, or a call's sound is on a PC (the test would cut
+into it). A call's sound always wins: a `call.audio.start` from the PC
+ends its test, and a phone that gets one ends the test too. The phone ends
+a test by itself after 90 seconds, in case the PC never stops it.
 
 After `ok` the PC opens the first stream, the phone the second:
 

@@ -19,12 +19,14 @@ mod bridge;
 mod call_audio;
 mod call_audio_test;
 mod calls;
+mod chat;
 mod clipboard;
 mod command_palette;
 mod continuity_camera;
 mod core_host;
 mod crash_events;
 mod deck;
+mod deck_images;
 mod doctor;
 mod feed;
 mod folder_sync;
@@ -34,6 +36,7 @@ mod i18n;
 mod icons;
 mod input_share;
 mod launch;
+mod link_change;
 mod links;
 mod local_api;
 mod local_contacts;
@@ -48,6 +51,7 @@ mod new_settings;
 mod notification_store;
 mod notifications;
 mod obs;
+mod otp;
 mod palette;
 mod pc_audio_stream;
 mod pc_battery;
@@ -65,10 +69,16 @@ mod pointer_in;
 // The arithmetic builds and is tested everywhere; only Windows takes the mouse so far.
 #[cfg_attr(not(windows), allow(dead_code))]
 mod pointer_flow;
+#[cfg(test)]
+mod qml_hints;
 mod qr;
+mod quit;
+mod quit_watchdog;
 mod recordings;
 mod remote;
 mod report_requests;
+mod ring_sound;
+mod search;
 mod send_to;
 mod settings;
 mod setup;
@@ -79,6 +89,8 @@ mod transfers;
 mod update_relay;
 mod updater;
 mod version;
+#[cfg(any(windows, test))]
+mod volume_keys;
 mod webcam;
 #[cfg(windows)]
 mod win;
@@ -114,12 +126,28 @@ use crate::{
 
 /// How many fonts `build.rs` compiles in.
 const BUNDLED_FONTS: i32 = 4;
+/// The window icon's sizes, in pixels.
+const APP_ICON_SIZES: [i32; 8] = [16, 20, 24, 32, 40, 48, 64, 256];
+
+/// The mark at every window icon size, as straight-alpha RGBA.
+fn app_icons() -> Vec<(i32, Vec<u8>)> {
+    APP_ICON_SIZES.iter().map(|&size| (size, mark::render(size as usize))).collect()
+}
 
 /// Rings the PC when a phone asks ("find my PC").
 #[derive(Debug)]
 struct DesktopPlatform;
 
 impl Platform for DesktopPlatform {
+    /// A phone cleared one of this PC's forwarded notifications (#705).
+    fn dismiss_notification(&self, key: &str) -> Result<(), nectarlink_core::NotificationError> {
+        if pc_notifications::dismiss(key) {
+            Ok(())
+        } else {
+            Err(nectarlink_core::NotificationError::NotFound)
+        }
+    }
+
     fn diag_facts(&self) -> Option<(nectarlink_core::diag::report::DeviceFacts, Vec<(String, String)>)> {
         Some(bridge::report::own_facts())
     }
@@ -275,6 +303,14 @@ impl Platform for DesktopPlatform {
         muted: Option<bool>,
     ) -> Result<(), String> {
         deck::handle_set_audio(peer, volume, muted)
+    }
+    fn set_pc_audio_by_keys(
+        &self,
+        peer: &nectarlink_core::DeviceId,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<(), String> {
+        deck::handle_set_audio_by_keys(peer, volume, muted)
     }
     fn set_pc_audio_output(&self, _peer: &nectarlink_core::DeviceId, id: &str) -> Result<(), String> {
         deck::handle_set_output(id)
@@ -545,6 +581,19 @@ fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(iter: I) -> Op
         let tel = launch::telephone_number(uri).ok_or(());
         return Options { tel: Some(tel), data_dir: options.data_dir, ..Options::default() };
     }
+    // Text links (sms:, mms:) from an older registration: never sent on to a
+    // phone as what's copied, which a web page could pick.
+    #[cfg(target_os = "linux")]
+    if options.send_to.is_none()
+        && share_targets.is_empty()
+        && let [uri] = paths.as_slice()
+        && let Some(uri) = uri.to_str()
+        && ["sms:", "smsto:", "mms:", "mmsto:"]
+            .iter()
+            .any(|scheme| uri.get(..scheme.len()).is_some_and(|start| start.eq_ignore_ascii_case(scheme)))
+    {
+        paths.clear();
+    }
     if let Some((_, files)) = &mut options.send_to {
         *files = paths;
         // Sending doesn't need the window.
@@ -670,8 +719,8 @@ fn run_setup_window(mode: setup::Mode) -> ExitCode {
     // Before any QML loads, so every string is right on the first pass.
     i18n::install("");
     bridge::native::ffi::load_bundled_fonts();
-    for size in [16, 20, 24, 32, 40, 48, 64, 256] {
-        bridge::native::ffi::add_app_icon_image(size, &mark::render(size as usize));
+    for (size, rgba) in app_icons() {
+        bridge::native::ffi::add_app_icon_image(size, &rgba);
     }
     bridge::native::ffi::apply_app_icon();
     let mut engine = QQmlApplicationEngine::new();
@@ -685,6 +734,10 @@ fn run_setup_window(mode: setup::Mode) -> ExitCode {
 }
 
 fn main() -> ExitCode {
+    #[cfg(linux_gst_nvenc)]
+    if let Some(code) = win::gst_nvenc::worker_main() {
+        return code;
+    }
     let options = parse_options();
     if matches!(options.tel, Some(Err(()))) {
         return ExitCode::FAILURE;
@@ -837,11 +890,19 @@ fn main() -> ExitCode {
     // phone storage is unmounted instead of left behind.
     #[cfg(target_os = "linux")]
     win::quit_on_signals(bridge::app::request_quit);
-    win::jumplist::register(options.data_dir.as_deref());
+    // Takes a moment and nothing waits for it: the window icon is only
+    // needed once Qt is up.
+    let icons = std::thread::spawn(app_icons);
     // Before the core looks for adb: one downloaded for phones on a cable is used too.
     phone_install::init(&data_dir);
-    // The core reads it once, as it starts: off, it never asks phones for USB debugging (#439).
-    settings::set_usb_debugging(settings::Settings::load(&data_dir).usb_debugging);
+    // Before the core starts: USB debugging is read once, and any leftover
+    // photo thumbnails from the last run go while Clear on disconnect is on (#802).
+    let startup_settings = settings::Settings::load(&data_dir);
+    settings::set_usb_debugging(startup_settings.usb_debugging);
+    settings::set_clear_photo_thumbnails_on_disconnect(startup_settings.clear_photo_thumbnails_on_disconnect);
+    if startup_settings.clear_photo_thumbnails_on_disconnect {
+        photos::clear_cache_at(&data_dir);
+    }
     if let Err(e) = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform)) {
         tracing::error!(error = %e, "can't start the core runtime");
         return ExitCode::FAILURE;
@@ -857,17 +918,24 @@ fn main() -> ExitCode {
             Err(error) => tracing::warn!(%error, "couldn't start phone unlock socket"),
         }
     }
-    // The node starts in the background, so wait for it: the beacon carries
-    // its device ID.
+    // The node starts in the background, so wait for it: it says whether a
+    // paired phone needs the beacon, and what it carries.
     core_host::spawn(async {
         if let Some(node) = core_host::wait_for_node().await {
-            win::ble_beacon::start(node.device_id());
+            win::ble_beacon::start(node.clone());
             win::bluetooth_link::start(node);
         }
     });
     core_host::host().hub.update(|s| {
         notification_store::load(&data_dir, s);
         state::Changes::APPS | state::Changes::HISTORY
+    });
+    // Once the rules are loaded: the apps hidden here stay on the phones (#701).
+    // Until then the core sends phones nothing, so they keep what they were told last.
+    core_host::spawn(async {
+        if core_host::wait_for_node().await.is_some() {
+            notifications::send_hidden_apps();
+        }
     });
     notification_store::start(data_dir.clone());
     std::thread::spawn(notifications::prune_images);
@@ -886,13 +954,16 @@ fn main() -> ExitCode {
     clipboard::set_history_enabled(settings.clipboard_history);
     clipboard::set_suggest_actions(settings.suggest_clipboard_actions);
     notifications::set_auto_copy_otp(settings.auto_copy_otp);
+    otp::set_clear_copied(settings.clear_copied_otp);
     messages::set_mark_read_on_phone(settings.mark_read_on_phone);
+    messages::set_show_chat_apps(settings.show_chat_apps_in_messages);
     // Paused pop-ups stay paused after a restart, if the user chose that (#442).
     notifications::set_paused(settings.keep_popups_paused && settings.popups_paused);
     notifications::set_sync_dnd(settings.sync_dnd);
     notifications::set_hold_when_locked(settings.hold_when_locked);
     notifications::start_lock_watch();
     calls::set_pause_media_on_call(settings.pause_media_on_call);
+    media::set_exclusive_playback(settings.exclusive_playback);
     pc_mirror::set_mute_while_watched(settings.mute_while_watched);
     recordings::init(&settings);
     send_to::set_enabled(settings.send_to_menu);
@@ -912,6 +983,7 @@ fn main() -> ExitCode {
         &settings.command_palette_hotkey,
         &settings.shelf_hotkey,
     );
+    otp::set_type_shortcut(settings.type_otp_hotkey_on, &settings.type_otp_hotkey);
     let updated_from = updater::note_running_version(&data_dir);
     nectarlink_core::whats_new::note_start(&data_dir, updated_from.is_some());
     // A new install has seen every new setting; an update shows them (#656).
@@ -942,6 +1014,7 @@ fn main() -> ExitCode {
         startup::start(settings.start_with_windows);
         updater::set_auto(settings.auto_update);
         updater::set_auto_install(settings.install_updates);
+        updater::set_machine_auto(settings.auto_update && settings.install_updates, false);
         // Kept from the first run: going by the version alone, a nightly install
         // would leave Nightly as soon as it took a release. Where the update
         // task installs for everyone on this PC, it follows one channel, the
@@ -966,12 +1039,15 @@ fn main() -> ExitCode {
         updater::start();
         match (updated_from, options.updated) {
             (Some(previous), _) => {
-                // A new version invites to try Hive again, once.
-                let mut saved = settings::Settings::load(&data_dir);
-                if std::mem::take(&mut saved.hive_invite_dismissed)
-                    && let Err(e) = saved.save(&data_dir)
-                {
-                    tracing::warn!(error = %e, "can't save settings");
+                // A new release line (0.1 to 0.2) invites to try Hive again,
+                // once; every nightly and patch would ask every few days.
+                if updater::new_release_line(&previous, env!("CARGO_PKG_VERSION")) {
+                    let mut saved = settings::Settings::load(&data_dir);
+                    if std::mem::take(&mut saved.hive_invite_dismissed)
+                        && let Err(e) = saved.save(&data_dir)
+                    {
+                        tracing::warn!(error = %e, "can't save settings");
+                    }
                 }
                 updater::announce_update(previous, !options.minimized);
             }
@@ -985,7 +1061,7 @@ fn main() -> ExitCode {
     } else {
         bridge::native::ffi::prepare_qt(&logging::logs_dir(&data_dir).to_string_lossy());
     }
-    bridge::native::ffi::set_ui_scale(i32::from(settings::Settings::load(&data_dir).ui_scale));
+    bridge::native::ffi::set_ui_scale(i32::from(settings.ui_scale));
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     let mut app = bridge::native::ffi::create_qt_app();
     #[cfg(not(any(target_os = "linux", target_os = "macos")))]
@@ -995,15 +1071,22 @@ fn main() -> ExitCode {
         app.as_mut().set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
     }
     // Before any QML loads, so every string is right on the first pass.
-    i18n::install(&settings::Settings::load(&data_dir).language);
+    i18n::install(&settings.language);
+    // In the app's language, so after it's installed. It takes a moment and
+    // nothing waits for it: the Jump List is the shell's.
+    let jump_list_data_dir = options.data_dir.clone();
+    std::thread::spawn(move || win::jumplist::register(jump_list_data_dir.as_deref()));
     bridge::native::ffi::keep_running_without_windows();
+    bridge::native::ffi::watch_app_quit();
+    // In the app's language: Quit in the macOS app menu asks like every Quit.
+    bridge::native::ffi::mac_install_app_menu(&i18n::tr!("App", "Quit NectarLink"));
     // Text falls back to system fonts if these are missing, so it's not fatal.
     let fonts = bridge::native::ffi::load_bundled_fonts();
     if fonts < BUNDLED_FONTS {
         tracing::warn!(loaded = fonts, expected = BUNDLED_FONTS, "some bundled fonts didn't load");
     }
-    for size in [16, 20, 24, 32, 40, 48, 64, 256] {
-        bridge::native::ffi::add_app_icon_image(size, &mark::render(size as usize));
+    for (size, rgba) in icons.join().unwrap_or_else(|_| app_icons()) {
+        bridge::native::ffi::add_app_icon_image(size, &rgba);
     }
     bridge::native::ffi::apply_app_icon();
     bridge::native::ffi::stay_out_of_session_restore();
@@ -1053,23 +1136,44 @@ fn main() -> ExitCode {
     let code = if bridge::app::is_quit_requested() { 0 } else { app.as_mut().map_or(1, |app| app.exec()) };
 
     tracing::info!(code, "shutting down");
+    let quit = quit_watchdog::Watchdog::start(quit_watchdog::DEADLINE, move |step| {
+        tracing::error!(step = step.name(), "shutdown stuck, ending the process");
+        nectarlink_core::diag::crash::end_run();
+        std::process::exit(code);
+    });
+    use quit_watchdog::Step;
     // QML first (it holds references into Qt), then the core.
+    quit.at(Step::Ui);
     drop(engine);
+    quit.at(Step::Decoders);
     mirror::stop_decoders();
+    quit.at(Step::PcSound);
     pc_audio_stream::set_enabled(false);
+    quit.at(Step::PcMirror);
     pc_mirror::stop_all();
+    quit.at(Step::Photos);
     photos::clear_shared_files();
     phone_picker::clean_up();
+    quit.at(Step::LocalApi);
     local_api::stop();
+    quit.at(Step::Agents);
     agents::stop();
+    quit.at(Step::Beacon);
     win::ble_beacon::stop();
+    quit.at(Step::Webcam);
     webcam::shutdown();
+    quit.at(Step::Storage);
     storage::shutdown();
+    quit.at(Step::Network);
     win::net::stop();
+    quit.at(Step::Core);
     core_host::shutdown();
+    quit.at(Step::Qt);
     drop(app);
+    quit.at(Step::Diagnostics);
     nectarlink_core::diag::health::flush();
     nectarlink_core::diag::crash::end_run();
+    quit.done();
     if options.ui_check {
         let problems = bridge::native::ffi::qml_problem_count();
         if problems > 0 {

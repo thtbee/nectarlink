@@ -19,6 +19,7 @@ import android.view.WindowManager
 import androidx.core.content.edit
 import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.calls.CallCompanion
+import app.nectarlink.android.core.ReconnectPolicy
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.TouchPhase
@@ -34,9 +35,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -99,6 +104,12 @@ object Elevated {
     private const val COMPILED_VERSION = "compiled_version"
     /** Whether NectarLink turns Wireless debugging back on by itself (on unless turned off). */
     private const val TURN_ON_WIRELESS = "turn_on_wireless_debugging"
+    /** Networks where Elevated started over Wireless debugging, oldest first ([WirelessDebuggingGuard]). */
+    private const val WIRELESS_NETWORKS = "wireless_debugging_networks"
+    /** Networks where the user said no to Wireless debugging, with when ([WirelessDebuggingGuard]). */
+    private const val WIRELESS_DECLINED = "wireless_debugging_declined"
+    /** Stopped on purpose ([held]), kept so a restart of the app doesn't undo it. */
+    private const val HELD = "held"
     /** How long after the helper starts the compile waits, so Android has recorded which code starting up uses. */
     private const val COMPILE_AFTER_MS = 2 * 60_000L
 
@@ -115,6 +126,7 @@ object Elevated {
     private var socket: java.net.Socket? = null
     /** Where the helper listens, and the token it wants, while it runs. */
     @Volatile private var helper: Pair<Int, String>? = null
+    private val _helperGeneration = java.util.concurrent.atomic.AtomicLong(0)
     @Volatile private var screenOffRequested = false
 
     /**
@@ -226,6 +238,7 @@ object Elevated {
      */
     suspend fun setUpWithRoot(): Boolean = withContext(Dispatchers.IO) {
         if (!isRootAvailable()) return@withContext false
+        setHeld(false)
         val started = lock.withLock {
             if (input != null) return@withLock true
             _state.value = State.Starting
@@ -258,7 +271,7 @@ object Elevated {
             putBoolean(SHIZUKU, true)
             putBoolean(ROOT, false)
         }
-        held = false
+        setHeld(false)
         val started = lock.withLock {
             if (input != null && !shizukuActive) stopLocked()
             if (input != null) return@withLock true
@@ -271,6 +284,11 @@ object Elevated {
 
     fun init(context: Context) {
         this.context = context.applicationContext
+        // Android starts the app for its notification listener and Assist too,
+        // also after a force stop (#922): Elevated starts with the connection
+        // service, not with the app, and stays stopped if it was stopped.
+        held = prefs().getBoolean(HELD, false) ||
+            !app.nectarlink.android.ui.Preferences.isBackgroundServiceEnabled(this.context)
         if (hasSystemService(this.context)) {
             initSystemService()
         }
@@ -285,7 +303,7 @@ object Elevated {
         scope.launch(Dispatchers.IO) {
             if (hasAnyBackendSetUp()) {
                 _state.value = State.Waiting
-                start()
+                if (!held) start()
             }
         }
     }
@@ -321,7 +339,7 @@ object Elevated {
                             State.NotSetUp
                         }
                         cancelRetry()
-                        onChange()
+                        notifyChange()
                         scope.launch(Dispatchers.IO) {
                             client.provisionAppPermissions(context.packageName)
                             if (screenOffRequested &&
@@ -329,7 +347,7 @@ object Elevated {
                             ) {
                                 client.setScreenOff(true)
                             }
-                            onChange()
+                            notifyChange()
                         }
                     }
                     is NectarlinkServiceClient.ConnectionState.Rejected -> {
@@ -338,7 +356,7 @@ object Elevated {
                         if (input == null) {
                             _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
                         }
-                        onChange()
+                        notifyChange()
                     }
                     NectarlinkServiceClient.ConnectionState.Disconnected,
                     NectarlinkServiceClient.ConnectionState.Unavailable -> {
@@ -348,7 +366,7 @@ object Elevated {
                         if (input == null && (wasRunning || !isSetUp())) {
                             _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
                         }
-                        onChange()
+                        notifyChange()
                         if (!held && hasSystemService() && !running) scheduleRetry()
                     }
                     NectarlinkServiceClient.ConnectionState.Connecting -> Unit
@@ -374,18 +392,71 @@ object Elevated {
      */
     @Volatile private var held = false
 
+    private fun setHeld(value: Boolean) {
+        held = value
+        if (prefs().getBoolean(HELD, false) != value) prefs().edit { putBoolean(HELD, value) }
+    }
+
+    private val wirelessGuard by lazy {
+        WirelessDebuggingGuard(
+            object : WirelessDebuggingGuard.Store {
+                override var approved: List<String>
+                    get() = prefs().getString(WIRELESS_NETWORKS, "").orEmpty().split(',').filter { it.isNotEmpty() }
+                    set(value) = prefs().edit { putString(WIRELESS_NETWORKS, value.joinToString(",")) }
+                override var declined: Map<String, Long>
+                    get() = WirelessDebuggingGuard.decodeDeclined(prefs().getString(WIRELESS_DECLINED, ""))
+                    set(value) = prefs().edit { putString(WIRELESS_DECLINED, WirelessDebuggingGuard.encodeDeclined(value)) }
+            },
+        )
+    }
+
     /** The network changed: try now, and keep trying from a short delay. */
     fun onNetworkChanged() {
+        // A network Elevated knows may be tried once more after each join.
+        if (::context.isInitialized) wirelessGuard.networkChanged()
         if (held) return
         retryAttempt = 0
         scope.launch { start() }
     }
 
+    /**
+     * Starts when someone turns Wireless debugging on, and takes it going off
+     * while Elevated wanted it (Cancel on Android's prompt, or switched off by
+     * hand) as a no for that network ([WirelessDebuggingGuard]).
+     */
     private fun watchWirelessDebugging() {
+        wirelessGuard.seen(global(ADB_WIFI))
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
-                val on = runCatching { Settings.Global.getInt(context.contentResolver, ADB_WIFI, 0) == 1 }.getOrDefault(false)
-                if (on && !running) onNetworkChanged()
+                val on = global(ADB_WIFI)
+                val wasRunning = helperRunning
+                val network = wifiNetwork()
+                when (wirelessGuard.onChanged(on, quiet = held || BankingPause.isPaused(context))) {
+                    WirelessDebuggingGuard.Change.None -> Unit
+                    WirelessDebuggingGuard.Change.TurnedOn -> {
+                        wirelessGuard.turnedOnBySomeoneElse(network)
+                        if (!running) onNetworkChanged()
+                    }
+                    WirelessDebuggingGuard.Change.MaybeDeclined -> scope.launch {
+                        // Android turns it off when the Wi-Fi drops or changes too: look
+                        // again once the network has settled.
+                        delay(DECLINE_SETTLE_MS)
+                        val declined = wirelessGuard.confirmDecline(
+                            networkThen = network,
+                            networkNow = wifiNetwork(),
+                            stillOff = !global(ADB_WIFI),
+                            wasRunning = wasRunning,
+                            developerOptions = global(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
+                        )
+                        if (declined) {
+                            Log.i(TAG, "wireless debugging was turned off: not turning it on again on this network")
+                            if (!running) cancelRetry()
+                        } else if (!running && !held) {
+                            // Not a no: retries held back while this was decided go on.
+                            scheduleRetry()
+                        }
+                    }
+                }
             }
         }
         runCatching {
@@ -398,6 +469,9 @@ object Elevated {
         if (held || !hasAnyBackendSetUp() || running || (!hasSystemService() && BankingPause.isPaused(context))) return
         val withoutWifi = hasSystemService() || usesRoot() || (usesShizuku() && ShizukuElevated.allowed())
         if (!withoutWifi && !onWifi()) return
+        // Off, and not Elevated's to turn on here: retrying can't work. It starts
+        // when the user turns it on, the network changes, or they tap Try again.
+        if (!withoutWifi && paired() && !wirelessDebuggingOn() && !mayTurnOnWirelessDebugging()) return
         val wait = RETRY_MS[retryAttempt.coerceAtMost(RETRY_MS.lastIndex)]
         retryAttempt++
         retryJob?.cancel()
@@ -414,6 +488,36 @@ object Elevated {
         retryJob = null
         retryAttempt = 0
     }
+
+    /** Whether a global setting is 1; false when it can't be read. */
+    private fun global(name: String): Boolean =
+        runCatching { Settings.Global.getInt(context.contentResolver, name, 0) == 1 }.getOrDefault(false)
+
+    /**
+     * The Wi-Fi network the phone is on, or null when it isn't on one: its
+     * [ReconnectPolicy.fingerprint], and its access point when Android gives
+     * the BSSID (only with location access since Android 9, which NectarLink
+     * doesn't ask for). A VPN on top doesn't hide it: Wireless debugging
+     * follows the Wi-Fi.
+     */
+    @Suppress("DEPRECATION")
+    private fun wifiNetwork(): WirelessDebuggingGuard.WifiId? = runCatching {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return null
+        (listOfNotNull(connectivity.activeNetwork) + connectivity.allNetworks).firstNotNullOfOrNull { network ->
+            val caps = connectivity.getNetworkCapabilities(network) ?: return@firstNotNullOfOrNull null
+            if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+                return@firstNotNullOfOrNull null
+            }
+            val fingerprint = connectivity.getLinkProperties(network)?.let(ReconnectPolicy::fingerprint)
+                ?: return@firstNotNullOfOrNull null
+            val bssid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                (caps.transportInfo as? android.net.wifi.WifiInfo)?.bssid
+            } else {
+                context.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)?.connectionInfo?.bssid
+            }
+            WirelessDebuggingGuard.WifiId(fingerprint, WirelessDebuggingGuard.accessPoint(bssid))
+        }
+    }.getOrNull()
 
     /** Whether wireless debugging is on; on when the setting can't be read. */
     private fun wirelessDebuggingOn(): Boolean =
@@ -562,7 +666,8 @@ object Elevated {
 
     /** Connects and starts the input helper (when set up; again after it stopped). */
     suspend fun start(): Boolean = withContext(Dispatchers.IO) {
-        held = false
+        if (app.nectarlink.android.ui.Preferences.isAppQuit(context)) return@withContext false
+        setHeld(false)
         if (hasSystemService()) {
             val client = serviceClient
             if (client != null) {
@@ -608,6 +713,7 @@ object Elevated {
             return@withContext false
         }
         val started = lock.withLock {
+            if (app.nectarlink.android.ui.Preferences.isAppQuit(context)) return@withLock false
             if (input != null) return@withLock true
             _state.value = State.Starting
             if (usesRoot() && tryStartWithRootLocked()) {
@@ -650,7 +756,10 @@ object Elevated {
                 stopLocked()
                 discardConnection()
                 _state.value = State.Failed(Reason.Other)
-            }.isSuccess
+            }.isSuccess.also { launched ->
+                // Android allows Wireless debugging here: Elevated may turn it on here again.
+                if (launched) wirelessGuard.worked(wifiNetwork())
+            }
         }
         when {
             started -> cancelRetry()
@@ -702,7 +811,7 @@ object Elevated {
                     rootActive = false
                     runCatching { socket?.close() }
                     if (_state.value == State.Running) _state.value = State.Waiting
-                    onChange()
+                    notifyChange()
                     scheduleRetry()
                 }
             }.start()
@@ -791,9 +900,9 @@ object Elevated {
     }.getOrNull()
 
     /**
-     * Whether Elevated turns Wireless debugging back on by itself when it finds it off
-     * (on any Wi-Fi). On unless the user turned it off; then they turn it on themselves
-     * in Developer options when they want Elevated.
+     * Whether Elevated turns Wireless debugging back on by itself when it finds it off,
+     * on networks where it has worked before ([WirelessDebuggingGuard]). On unless the
+     * user turned it off; then they turn it on themselves in Developer options.
      */
     fun turnsOnWirelessDebugging(): Boolean =
         !::context.isInitialized || prefs().getBoolean(TURN_ON_WIRELESS, true)
@@ -802,16 +911,34 @@ object Elevated {
         prefs().edit { putBoolean(TURN_ON_WIRELESS, on) }
     }
 
-    /** Wireless debugging back on, when NectarLink may (granted at the first start, and not turned off). */
+    /** Whether Elevated may turn Wireless debugging on now, on [network] ([WirelessDebuggingGuard]). */
+    private fun mayTurnOnWirelessDebugging(network: WirelessDebuggingGuard.WifiId? = wifiNetwork()): Boolean =
+        wirelessGuard.mayTurnOn(
+            turnsOn = turnsOnWirelessDebugging(),
+            canWrite = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED,
+            developerOptions = global(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
+            network = network,
+        )
+
+    /** Wireless debugging back on, when NectarLink may (granted at the first start, and allowed here). */
     private fun turnOnWirelessDebugging() {
-        if (!turnsOnWirelessDebugging()) return
-        if (context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) return
         runCatching {
-            if (Settings.Global.getInt(context.contentResolver, ADB_WIFI, 0) != 1) {
-                Settings.Global.putInt(context.contentResolver, ADB_WIFI, 1)
-                Thread.sleep(1500) // adbd announces itself.
-            }
+            if (Settings.Global.getInt(context.contentResolver, ADB_WIFI, 0) == 1) return
+            val network = wifiNetwork() ?: return
+            if (!mayTurnOnWirelessDebugging(network)) return
+            wirelessGuard.wroteOn(network)
+            Settings.Global.putInt(context.contentResolver, ADB_WIFI, 1)
+            Thread.sleep(1500) // adbd announces itself.
         }.onFailure { Log.i(TAG, "can't turn on wireless debugging", it) }
+    }
+
+    /**
+     * The user tapped Try again: Elevated may turn Wireless debugging on once
+     * more on this network, even where they said no or it never worked.
+     */
+    suspend fun tryAgain(): Boolean {
+        if (::context.isInitialized) wirelessGuard.userAsked(wifiNetwork())
+        return start()
     }
 
     /** What the shell grants NectarLink once, before the helper starts (however it starts). */
@@ -870,7 +997,7 @@ object Elevated {
                 input = null
                 runCatching { socket?.close() }
                 if (_state.value == State.Running) _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
-                onChange()
+                notifyChange()
                 scheduleRetry()
             }
         }.start()
@@ -879,6 +1006,7 @@ object Elevated {
     private fun connectSocketLocked(port: Int, token: String) {
         val local = HelperProof.open(port, token, "H", PROOF_MS)
         helper = port to token
+        _helperGeneration.incrementAndGet()
         socket = local
         val writer = OutputStreamWriter(local.outputStream, Charsets.UTF_8)
         input = writer
@@ -926,11 +1054,11 @@ object Elevated {
                 shizukuActive = false
                 runCatching { local.close() }
                 if (_state.value == State.Running) _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
-                onChange()
+                notifyChange()
                 scheduleRetry()
             }
         }.start()
-        onChange()
+        notifyChange()
     }
 
     private var compileJob: Job? = null
@@ -1003,7 +1131,7 @@ object Elevated {
 
     /** Stops the helper and disconnects, and keeps it stopped until [start]. */
     suspend fun stop() = withContext(Dispatchers.IO) {
-        held = true
+        setHeld(true)
         cancelRetry()
         lock.withLock { stopLocked() }
     }
@@ -1060,7 +1188,7 @@ object Elevated {
         shell = null
         rootProcess = null
         _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
-        onChange()
+        notifyChange()
     }
 
     /** Forgets the pairing (the user turned Elevated off). */
@@ -1076,11 +1204,23 @@ object Elevated {
         adb = null
         AdbKey.delete(context.noBackupFilesDir.resolve("adb"))
         _state.value = State.NotSetUp
-        onChange()
+        notifyChange()
     }
 
     /** Told when Elevated starts or stops (what the phone offers changes). */
     @Volatile var onChange: () -> Unit = {}
+
+    private val _changes = MutableSharedFlow<Unit>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    /** Emits whenever Elevated starts, stops, or provisions permissions. */
+    val changes: SharedFlow<Unit> = _changes.asSharedFlow()
+
+    private fun notifyChange() {
+        onChange()
+        _changes.tryEmit(Unit)
+    }
 
     /** Told when the shell helper observes a primary clipboard change in the background: `(text, html)`. */
     @Volatile var onClipboardChanged: (String, String?) -> Unit = { _, _ -> }
@@ -1157,8 +1297,10 @@ object Elevated {
                 event.text == "\n" || event.text == "\r" || event.text == "\r\n" ->
                     send(writer, "${to}K ${KeyEvent.KEYCODE_ENTER}")
                 event.text.length == 1 && event.text[0].code in 32..126 -> send(writer, "${to}T ${event.text}")
-                // The clipboard is the phone's own, whichever display the text is for.
-                else -> setClipboard(event.text, null) && send(writer, "${to}K ${KeyEvent.KEYCODE_PASTE}")
+                // Through the clipboard of the display the text is for: an app window's
+                // display is on a virtual device with a clipboard of its own (#713).
+                else -> setClipboard(event.text, null, display = display) &&
+                    send(writer, "${to}K ${KeyEvent.KEYCODE_PASTE}")
             }
             is MirrorInputEvent.Gamepad ->
                 "G ${event.buttons} ${event.lx} ${event.ly} ${event.rx} ${event.ry} ${event.lt} ${event.rt}"
@@ -1380,7 +1522,7 @@ object Elevated {
             if (supported != callAudioSupported && helper != null) {
                 callAudioSupported = supported
                 Log.i(TAG, "call sound on a PC: ${if (supported) "supported" else "not supported"}")
-                onChange()
+                notifyChange()
             }
         }.start()
     }
@@ -1499,14 +1641,19 @@ object Elevated {
         return send(writer, "X $b64")
     }
 
-    fun setClipboard(text: String, html: String?, sensitive: Boolean = false): Boolean {
+    /**
+     * Puts text on the phone's clipboard, or with [display] (an app window's),
+     * on the clipboard that display's apps paste from.
+     */
+    fun setClipboard(text: String, html: String?, sensitive: Boolean = false, display: Int? = null): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_CLIPBOARD_SYNC)
-        if (client != null) {
+        if (client != null && display == null) {
             return client.setClipboard(text, html, sensitive)
         }
         val writer = input ?: return false
         val b64 = { value: String -> android.util.Base64.encodeToString(value.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP) }
-        return send(writer, "B ${b64(text)} ${html?.let(b64).orEmpty()} ${if (sensitive) "1" else "0"}")
+        val to = display?.let { "@$it " }.orEmpty()
+        return send(writer, "${to}B ${b64(text)} ${html?.let(b64).orEmpty()} ${if (sensitive) "1" else "0"}")
     }
 
     /**
@@ -1552,6 +1699,43 @@ object Elevated {
         return send(writer, "P ${if (off) 0 else 1}")
     }
 
+    /** True when the shell helper is running and can list/open owned secondary app profiles. */
+    val supportsAppProfiles: Boolean get() = helper != null
+
+    /** Monotonic counter incremented each time a helper process connects. */
+    val helperGeneration: Long get() = _helperGeneration.get()
+
+    data class SecondaryUserApp(val userId: Int, val profileKind: String, val pkg: String, val label: String)
+
+    internal fun parseSecondaryAppLine(line: String): SecondaryUserApp? {
+        val parts = line.split('\t', limit = 4)
+        val userId = parts.getOrNull(0)?.toIntOrNull()?.takeIf { it in 1..MAX_APP_USER } ?: return null
+        val profileKind = parts.getOrNull(1)?.takeIf { it == "work" || it == "clone" } ?: return null
+        val pkg = parts.getOrNull(2)?.takeIf { PACKAGE.matches(it) } ?: return null
+        val label = parts.getOrNull(3)?.trim().orEmpty()
+        return SecondaryUserApp(userId, profileKind, pkg, label)
+    }
+
+    /** Launchable apps in owned unlocked secondary user profiles via the shell helper. */
+    fun listSecondaryUserApps(ownerUserId: Int = 0): List<SecondaryUserApp> {
+        val (port, token) = helper ?: return emptyList()
+        return runCatching {
+            HelperProof.open(port, token, "APPS $ownerUserId", PROOF_MS)
+                .apply { soTimeout = SECONDARY_APPS_TIMEOUT_MS }
+                .use { socket ->
+                    val out = ArrayList<SecondaryUserApp>()
+                    val reader = socket.getInputStream().bufferedReader(Charsets.UTF_8)
+                    var count = 0
+                    while (count < MAX_SECONDARY_APPS_LINES) {
+                        val line = reader.readLine() ?: break
+                        count++
+                        parseSecondaryAppLine(line)?.let(out::add)
+                    }
+                    out
+                }
+        }.onFailure { Log.w(TAG, "can't list cloned apps", it) }.getOrDefault(emptyList())
+    }
+
     /**
      * Opens an app window: the helper runs [pkg] on a display of its own of
      * [width] × [height] pixels at [dpi], and streams it on the returned
@@ -1566,21 +1750,29 @@ object Elevated {
         bitrate: Int,
         fps: Int,
         codec: String = "h264",
+        userId: Int = 0,
     ): ElevatedDisplayStream? {
-        if (!PACKAGE.matches(pkg)) return null
-        val client = activeService(NectarlinkServiceContract.CAP_APP_VIRTUAL_DISPLAY)
-        if (client != null) {
-            val session = client.openAppDisplay(pkg, width, height, dpi, bitrate, fps, codec) ?: return null
-            val pfd = runCatching { session.videoReadFd }.getOrNull()
-            if (pfd == null) {
-                runCatching { session.close() }
-                return null
+        if (!PACKAGE.matches(pkg) || userId !in 0..MAX_APP_USER) return null
+        if (userId == 0) {
+            val client = activeService(NectarlinkServiceContract.CAP_APP_VIRTUAL_DISPLAY)
+            if (client != null) {
+                val session = client.openAppDisplay(pkg, width, height, dpi, bitrate, fps, codec) ?: return null
+                val pfd = runCatching { session.videoReadFd }.getOrNull()
+                if (pfd == null) {
+                    runCatching { session.close() }
+                    return null
+                }
+                return BinderDisplayStream(session, pfd)
             }
-            return BinderDisplayStream(session, pfd)
         }
         val (port, token) = helper ?: return null
+        val command = if (userId > 0) {
+            "V $width $height $dpi $bitrate $fps $pkg $codec $userId"
+        } else {
+            "V $width $height $dpi $bitrate $fps $pkg $codec"
+        }
         return runCatching {
-            SocketDisplayStream(HelperProof.open(port, token, "V $width $height $dpi $bitrate $fps $pkg $codec", PROOF_MS))
+            SocketDisplayStream(HelperProof.open(port, token, command, PROOF_MS))
         }.onFailure { Log.w(TAG, "can't open an app window", it) }.getOrNull()
     }
 
@@ -1651,8 +1843,9 @@ object Elevated {
 
     private const val POINTER_START_MS = 5_000L
     private const val POINTER_WHERE_MS = 2_000L
-    /** Changing the phone's messages is a few shell commands, and a long conversation takes a while. */
-    private const val SMS_WRITE_MS = 30_000L
+    private const val SECONDARY_APPS_TIMEOUT_MS = 5_000
+    private const val MAX_APP_USER = 100_000
+    private const val MAX_SECONDARY_APPS_LINES = 4096
 
     private val keys = mapOf(
         "back" to KeyEvent.KEYCODE_BACK,
@@ -1686,6 +1879,8 @@ object Elevated {
     }
 
     private const val ADB_WIFI = "adb_wifi_enabled"
+    /** How long after Wireless debugging went off Elevated looks whether the network changed. */
+    private const val DECLINE_SETTLE_MS = 3_000L
     private const val DISCOVERY_MS = 10_000L
     private const val LOOPBACK_RETRY_MS = 700L
     private const val PAIR_MS = 6_000L

@@ -48,6 +48,18 @@ pub mod ffi {
         fn add_app_icon_image(size: i32, rgba: &[u8]);
         fn apply_app_icon();
         fn keep_running_without_windows();
+        /// Watches for Qt ending the app and for the session ending, so no
+        /// window holds its close back then (#814). After the app is made.
+        fn watch_app_quit();
+        /// Qt has started to end the app (a quit event, from us or the system).
+        fn app_quit_in_progress() -> bool;
+        /// A native menu at `(x, y)` in the visible window named `owner` (an
+        /// empty item is a separator): the index picked, or -1. Linux, macOS.
+        #[allow(dead_code)]
+        fn popup_menu_at(owner: &str, x: i32, y: i32, items: &[String]) -> i32;
+        /// macOS: the app menu's Quit and Cmd+Q ask to quit like every other
+        /// Quit. Elsewhere it does nothing.
+        fn mac_install_app_menu(quit_label: &str);
         /// Asks the desktop's session manager not to start the app again at
         /// the next login: Start at login does that (Linux).
         fn stay_out_of_session_restore();
@@ -61,6 +73,10 @@ pub mod ffi {
         fn register_qml_app_engine(engine: Pin<&mut QQmlApplicationEngine>);
         /// Starts a native OS drag-and-drop operation for a local file or text.
         fn start_external_drag(file_path: &str, text_fallback: &str) -> bool;
+        /// Whether this OS build supports excluding NectarLink windows from screen capture.
+        fn hide_from_screen_capture_supported() -> bool;
+        /// Excludes (or restores) all top-level NectarLink windows from screen sharing and screenshots.
+        fn set_hide_from_screen_capture(hide: bool);
 
         /// Installs the NectarLink and Qt translations for `language` (a
         /// locale name, or "" for the system's), looking in `dir` for the
@@ -82,6 +98,10 @@ pub mod ffi {
         /// Re-encodes an image as a JPEG of at most `max_side` pixels a side
         /// at `quality` (0 to 100); empty when Qt can't read or write it.
         fn shrink_image_jpeg(bytes: &[u8], max_side: i32, quality: i32) -> Vec<u8>;
+
+        /// The image formats Qt can read here, as lowercase file extensions.
+        /// Run after the `QGuiApplication` exists.
+        fn readable_image_formats() -> Vec<String>;
 
         #[allow(dead_code)]
         fn mac_clipboard_change_count() -> i64;
@@ -108,6 +128,7 @@ pub mod ffi {
             icon_path: &str,
             tooltip: &str,
             open_label: &str,
+            now_playing_label: &str,
             command_palette_label: &str,
             shelf_label: &str,
             take_photo_label: &str,
@@ -140,6 +161,9 @@ pub mod ffi {
 
         #[allow(dead_code)]
         fn linux_tray_is_available() -> bool;
+
+        #[allow(dead_code)]
+        fn linux_tray_anchor() -> Vec<i32>;
 
         #[allow(dead_code)]
         fn linux_work_area(x: &mut i32, y: &mut i32, w: &mut i32, h: &mut i32) -> bool;

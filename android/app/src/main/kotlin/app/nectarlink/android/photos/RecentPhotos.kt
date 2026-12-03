@@ -17,6 +17,7 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.util.Log
 import android.util.Size
+import android.webkit.MimeTypeMap
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import app.nectarlink.core.FileToSend
@@ -415,17 +416,29 @@ internal class RecentPhotos(
             }
         }
 
-        /** Opens a photo or video a PC asked for; `null` when it's gone or not one of ours. */
-        fun open(context: Context, id: String): FileToSend? {
+        /**
+         * Opens a photo or video a PC asked for; `null` when it's gone or not
+         * one of ours. [shows]: the PC asked only to show it, and shows these
+         * still image formats; a photo in another one goes as a JPEG of it.
+         */
+        fun open(context: Context, id: String, shows: List<String> = emptyList()): FileToSend? {
             if (!hasAccess(context)) return null
             val (collection, mediaId, isVideo) = parseId(id) ?: return null
             val uri = ContentUris.withAppendedId(collection, mediaId)
             val fallback = if (isVideo) "VID_$mediaId.mp4" else "IMG_$mediaId.jpg"
-            val name = runCatching {
-                context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use {
-                    if (it.moveToFirst()) it.getString(0) else null
+            val columns = arrayOf(MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.MIME_TYPE)
+            val (shownName, mime) = runCatching {
+                context.contentResolver.query(uri, columns, null, null, null)?.use {
+                    if (it.moveToFirst()) it.getString(0) to it.getString(1) else null
                 }
-            }.getOrNull()?.takeIf { it.isNotBlank() } ?: fallback
+            }.getOrNull() ?: (null to null)
+            val name = shownName?.takeIf { it.isNotBlank() } ?: fallback
+            if (!isVideo && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val mimeExtension = mime?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
+                if (needsJpegToShow(name, mimeExtension, shows)) {
+                    jpegToShow(context, uri, name)?.let { return it }
+                }
+            }
             val fd = runCatching { context.contentResolver.openFileDescriptor(uri, "r") }.getOrNull() ?: return null
             return FileToSend.Fd(name = name, fd = fd.detachFd(), folder = null)
         }

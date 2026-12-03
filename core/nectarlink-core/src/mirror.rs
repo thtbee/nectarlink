@@ -26,9 +26,9 @@ use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, PacketKind,
     messages::{
         MirrorAudioConfig, MirrorConfig, MirrorDisplay, MirrorDisplays, MirrorInput, MirrorNotice,
-        MirrorPower, MirrorResize, MirrorRotate, MirrorSession, MirrorSound, MirrorStart, MirrorVolume,
-        PhoneApp, PhoneApps, PointerAt, PointerEdge, PointerEnter, PointerMove, PointerScreen, StreamHeader,
-        mirror, types,
+        MirrorPower, MirrorResize, MirrorRotate, MirrorSession, MirrorSound, MirrorStart, MirrorStop,
+        MirrorVolume, PhoneApp, PhoneApps, PointerAt, PointerEdge, PointerEnter, PointerMove, PointerScreen,
+        StreamHeader, mirror, types,
     },
     read_video_packet, video_packet_header, write_frame,
 };
@@ -94,8 +94,33 @@ impl std::fmt::Debug for dyn MirrorSink {
 
 // ---- The PC ----
 
+/// Whether `options` asks for a PC's screen itself: not an app window, a
+/// player (Play on phone) or a phone's sound on its own.
+fn is_screen_view(options: &MirrorStart) -> bool {
+    options.session == mirror::SCREEN
+        && options.app.is_none()
+        && options.watch.is_none()
+        && !options.sound_only
+}
+
+/// A phone's view of a PC's screen asks for the PC's sound only from a PC
+/// that sends it ([`mirror::CAPTURE_SOUND`]): any other gets the screen alone.
+fn pc_sound_if_offered(mut options: MirrorStart, offered: bool) -> MirrorStart {
+    if options.audio && is_screen_view(&options) && !offered {
+        options.audio = false;
+    }
+    options
+}
+
 pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorStart) -> Result<()> {
-    let allowed = if is_local_desktop(shared) {
+    let desktop = is_local_desktop(shared);
+    // A phone asking a PC for its screen: with its sound only if the PC sends it.
+    let options = if desktop {
+        options
+    } else {
+        pc_sound_if_offered(options, peer_offers(shared, &session.peer, mirror::CAPTURE_SOUND))
+    };
+    let allowed = if desktop {
         shared.toggle_on(&session.peer, TOGGLE)
     } else {
         shared.store.toggle(&session.peer, PC_MIRROR_TOGGLE)?.unwrap_or(true)
@@ -116,6 +141,9 @@ pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorSta
         );
         return Err(Error::Protocol("invalid mirroring options".into()));
     }
+    if options.app_user.is_some() && !peer_offers(shared, &session.peer, mirror::APP_PROFILES) {
+        return Err(Error::Unsupported);
+    }
     let env = Envelope::new(types::MIRROR_START, &options)?;
     session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
     Ok(())
@@ -130,8 +158,23 @@ pub(crate) async fn notice(session: &Session, mirroring: u32, code: &str) -> Res
     session.send(Envelope::new(types::MIRROR_NOTICE, &body)?).await
 }
 
-pub(crate) async fn stop(session: &Session, mirroring: u32) -> Result<()> {
-    let env = Envelope::new(types::MIRROR_STOP, &MirrorSession { session: mirroring })?;
+/// `reason` trimmed and cut to what `mirror.stop` carries, whole characters only.
+pub(crate) fn cap_reason(reason: &str) -> String {
+    let reason = reason.trim();
+    let mut end = reason.len().min(MirrorStop::MAX_REASON);
+    while !reason.is_char_boundary(end) {
+        end -= 1;
+    }
+    reason[..end].trim_end().to_owned()
+}
+
+/// Ends a mirroring (`mirror.stop`); a phone may say why (`reason`).
+pub(crate) async fn stop(session: &Session, mirroring: u32, reason: Option<String>) -> Result<()> {
+    let body = MirrorStop { session: mirroring, reason };
+    if !body.is_valid() {
+        return Err(Error::Protocol("invalid mirror stop".into()));
+    }
+    let env = Envelope::new(types::MIRROR_STOP, &body)?;
     session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
     Ok(())
 }
@@ -244,13 +287,7 @@ fn pointer_allowed(shared: &Shared, session: &Session) -> Result<()> {
     if !shared.is_desktop(&session.peer) && !shared.toggle_on(&session.peer, TOGGLE) {
         return Err(Error::Denied);
     }
-    let offers = shared
-        .store
-        .get_peer(&session.peer)
-        .ok()
-        .flatten()
-        .is_some_and(|record| record.caps.contains(mirror::POINTER));
-    if !offers {
+    if !shared.store.peer_has_cap(&session.peer, mirror::POINTER).unwrap_or(false) {
         return Err(Error::Unsupported);
     }
     Ok(())
@@ -317,7 +354,10 @@ pub(crate) async fn apps(shared: &Shared, session: &Session) -> Result<Vec<Phone
     let env = Envelope::empty(types::MIRROR_APPS);
     let PhoneApps { mut apps } =
         session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::MIRROR_APPS)?;
-    apps.retain(|a| nectarlink_protocol::messages::is_package_name(&a.pkg));
+    sanitize_apps(&mut apps);
+    if !peer_offers(shared, &session.peer, mirror::APP_PROFILES) {
+        apps.retain(|a| a.user_id.is_none());
+    }
     apps.truncate(mirror::MAX_APPS);
     for app in &mut apps {
         app.label = app.label.chars().take(100).collect();
@@ -325,7 +365,7 @@ pub(crate) async fn apps(shared: &Shared, session: &Session) -> Result<Vec<Phone
             app.icon = None;
         }
     }
-    apps.sort_by_cached_key(|a| a.label.to_lowercase());
+    apps.sort_by_cached_key(|a| (a.label.to_lowercase(), a.user_id.unwrap_or(0)));
     Ok(apps)
 }
 
@@ -540,6 +580,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         types::MIRROR_START => {
             let options: MirrorStart = env.body()?;
             let desktop = is_local_desktop(shared);
+            // The PC's sound with its screen, while this PC sends it.
+            let options = if desktop {
+                pc_sound_if_offered(options, shared.we_offer(mirror::CAPTURE_SOUND))
+            } else {
+                options
+            };
             let needs = if options.sound_only {
                 mirror::SOUND
             } else if options.app.is_some() {
@@ -567,6 +613,21 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(ErrorCode::Denied, "mirroring is off for this device")
             } else if !shared.we_offer(needs) {
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't share that")
+            } else if options.app_user.is_some() && !shared.we_offer(mirror::APP_PROFILES) {
+                Envelope::error(ErrorCode::Unsupported, "this device doesn't support app profiles")
+            } else if let Some(Err(refusal)) = if desktop {
+                None
+            } else {
+                let what = if options.sound_only {
+                    crate::proximity::Trusted::Sound
+                } else if options.app.is_some() {
+                    crate::proximity::Trusted::AppWindow
+                } else {
+                    crate::proximity::Trusted::Mirror
+                };
+                Some(crate::proximity::check(shared, session, what).await)
+            } {
+                refusal
             } else {
                 let requested_session = options.session;
                 match tokio::task::spawn_blocking(move || platform.mirror_requested(&peer, &options))
@@ -590,7 +651,15 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             session.send(reply.reply_to(env.id)).await?;
         }
         types::MIRROR_STOP => {
-            let MirrorSession { session: mirroring } = env.body()?;
+            let MirrorStop { session: mirroring, reason } = env.body()?;
+            // Why it ended, for the viewer's user; an overlong one is dropped,
+            // the stop still counts.
+            let reason = reason
+                .filter(|r| r.len() <= MirrorStop::MAX_REASON && !r.trim().is_empty())
+                .filter(|_| shared.we_offer(mirror::VIEW));
+            if let Some(reason) = reason {
+                shared.emit(NodeEvent::MirrorEnded { device: peer, session: mirroring, reason });
+            }
             // The PC's side: stop showing; the phone's: stop sharing.
             shared.stop_showing(&peer, mirroring);
             shared.remove_outgoing_mirror_session(&peer, mirroring);
@@ -668,7 +737,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             let desktop = is_local_desktop(shared);
             let mirror_on =
                 if desktop { pc_mirror_allowed(shared, &peer) } else { shared.toggle_on(&peer, TOGGLE) };
-            let remote_input_on = !desktop || shared.toggle_on(&peer, crate::remote::TOGGLE);
+            // A phone takes the PC's taps and keys only while it's near (#862).
+            let remote_input_on = if desktop {
+                shared.toggle_on(&peer, crate::remote::TOGGLE)
+            } else {
+                shared.proximity_allows_now(&peer)
+            };
             let has_cap = shared.we_offer(needs);
             let allowed = mirror_on && remote_input_on && has_cap;
             if allowed && input.is_valid() {
@@ -761,11 +835,17 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else if !shared.we_offer(mirror::VIRTUAL_DISPLAY) {
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't open apps in windows")
             } else {
+                let peer_profiles = peer_offers(shared, &peer, mirror::APP_PROFILES);
                 match tokio::task::spawn_blocking(move || platform.phone_apps())
                     .await
                     .unwrap_or_else(|e| Err(e.to_string()))
                 {
-                    Ok(apps) => Envelope::new(types::MIRROR_APPS, &PhoneApps { apps: fit_apps(apps) })?,
+                    Ok(mut apps) => {
+                        if !peer_profiles {
+                            apps.retain(|a| a.user_id.is_none() || a.user_id == Some(0));
+                        }
+                        Envelope::new(types::MIRROR_APPS, &PhoneApps { apps: fit_apps(apps) })?
+                    }
                     Err(reason) => {
                         tracing::warn!(reason, "can't list the apps");
                         Envelope::error(ErrorCode::Internal, "the phone couldn't list its apps")
@@ -790,7 +870,10 @@ fn pointer_taken(
     if !shared.we_offer(mirror::POINTER) {
         return Err((ErrorCode::Unsupported, "this device doesn't take the PC's mouse"));
     }
-    if shared.is_desktop(peer) && shared.we_offer(crate::remote::INPUT_INJECT) {
+    // Only a PC taking another PC's mouse. A phone with Elevated offers
+    // `input.inject` too, for another phone's touchpad (#651), but a PC's mouse
+    // beside it goes by its mirroring switch, as before (#895).
+    if we_are_desktop(shared) && shared.is_desktop(peer) && shared.we_offer(crate::remote::INPUT_INJECT) {
         if ask {
             return crate::remote::check_allowed(shared, peer);
         }
@@ -800,16 +883,46 @@ fn pointer_taken(
             Err((ErrorCode::Denied, "remote input is turned off for this device"))
         };
     }
+    if !we_are_desktop(shared) && !shared.proximity_allows_now(peer) {
+        // The pointer crossing over is control from the PC (#862).
+        return Err((
+            ErrorCode::Other(crate::proximity::PHONE_AWAY.into()),
+            "this phone is away from the PC",
+        ));
+    }
     if !shared.toggle_on(peer, TOGGLE) {
         return Err((ErrorCode::Denied, "mirroring is off for this device"));
     }
     Ok(())
 }
 
+/// Whether this device is a PC (desktop or laptop), not a phone or tablet.
+fn we_are_desktop(shared: &Shared) -> bool {
+    let local = shared.local.read().unwrap_or_else(|e| e.into_inner());
+    crate::features::role_of(&local.device) == Some(crate::features::Role::Desktop)
+}
+
+/// Normalizes main user `0` -> `None`, drops invalid packages/users, clears
+/// unknown profile kinds, and keeps at most one entry per `(pkg, user_id)`.
+fn sanitize_apps(apps: &mut Vec<PhoneApp>) {
+    let mut seen = std::collections::HashSet::new();
+    apps.retain_mut(|a| {
+        if a.user_id == Some(0) {
+            a.user_id = None;
+        }
+        if a.user_id.is_none() || !a.profile_kind.as_deref().is_some_and(mirror::is_profile_kind) {
+            a.profile_kind = None;
+        }
+        nectarlink_protocol::messages::is_package_name(&a.pkg)
+            && a.user_id.is_none_or(|u| (1..=mirror::MAX_APP_USER).contains(&u))
+            && seen.insert((a.pkg.clone(), a.user_id))
+    });
+}
+
 /// Apps within the limits: at most [`mirror::MAX_APPS`], icons small and
 /// within [`ICONS_BUDGET`] all together.
 fn fit_apps(mut apps: Vec<PhoneApp>) -> Vec<PhoneApp> {
-    apps.retain(|a| nectarlink_protocol::messages::is_package_name(&a.pkg));
+    sanitize_apps(&mut apps);
     apps.truncate(mirror::MAX_APPS);
     let mut budget = ICONS_BUDGET;
     for app in &mut apps {
@@ -1041,10 +1154,15 @@ fn skip_to_keyframe(batch: &mut Vec<(PacketKind, u64, Vec<u8>)>) {
     });
 }
 
+/// Whether this device advertises capability `cap`.
+fn peer_offers(shared: &Shared, peer: &DeviceId, cap: &str) -> bool {
+    shared.store.peer_has_cap(peer, cap).unwrap_or(false)
+}
+
 /// Whether this device reports video packets as they arrive. Anything else
 /// mustn't be sent reports: it would take them for the end of the stream.
 fn peer_reports(shared: &Shared, peer: &DeviceId) -> bool {
-    shared.store.get_peer(peer).ok().flatten().is_some_and(|record| record.caps.contains(mirror::PACE))
+    peer_offers(shared, peer, mirror::PACE)
 }
 
 /// Send priorities: sound before video, as a gap in it is the more
@@ -1223,6 +1341,53 @@ mod tests {
 
     const fn ms(n: u64) -> Duration {
         Duration::from_millis(n)
+    }
+
+    fn screen_view(audio: bool) -> MirrorStart {
+        MirrorStart {
+            max_size: 1280,
+            fps: 30,
+            bitrate: 4_000_000,
+            audio,
+            session: mirror::SCREEN,
+            app: None,
+            stay_awake: false,
+            screen_off: false,
+            watch: None,
+            sound_only: false,
+            display: None,
+            app_user: None,
+        }
+    }
+
+    #[test]
+    fn a_pcs_sound_comes_with_its_screen_only_where_it_is_sent() {
+        assert!(pc_sound_if_offered(screen_view(true), true).audio);
+        assert!(!pc_sound_if_offered(screen_view(true), false).audio, "a PC from before it");
+        assert!(!pc_sound_if_offered(screen_view(false), true).audio, "not asked for");
+        // Play on phone always has its sound; a phone's own sound isn't the PC's.
+        let watch = MirrorStart { watch: Some("chrome".into()), ..screen_view(true) };
+        assert!(pc_sound_if_offered(watch, false).audio);
+        let sound_only = MirrorStart { sound_only: true, ..screen_view(true) };
+        assert!(pc_sound_if_offered(sound_only, false).audio);
+        let app = MirrorStart { app: Some("com.example".into()), session: 3, ..screen_view(true) };
+        assert!(pc_sound_if_offered(app, false).audio);
+    }
+
+    #[test]
+    fn stop_reasons_are_trimmed_and_cut_at_a_character() {
+        assert_eq!(
+            cap_reason(
+                "  Error: no such activity 
+"
+            ),
+            "Error: no such activity"
+        );
+        let long = "é".repeat(MirrorStop::MAX_REASON);
+        let cut = cap_reason(&long);
+        assert!(cut.len() <= MirrorStop::MAX_REASON && cut.len() >= MirrorStop::MAX_REASON - 1);
+        assert!(cut.chars().all(|c| c == 'é'));
+        assert_eq!(cap_reason("   "), "");
     }
 
     #[test]

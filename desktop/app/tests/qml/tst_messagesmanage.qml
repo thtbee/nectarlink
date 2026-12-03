@@ -78,7 +78,6 @@ Item {
             Messages.asked = []
             Messages.thread = ""
             Messages.messages = "[]"
-            Messages.phoneCanDelete = false
             Messages.currentIsChat = false
             Messages.threads = JSON.stringify(root.threadRows(10))
             wait(50)
@@ -137,88 +136,26 @@ Item {
             compare(Messages.lastAsk("deleteThreads"), undefined)
             click(root.find(page, "confirmDelete"))
             compare(Messages.lastAsk("deleteThreads"), '["t5","t6"]')
+            compare(Messages.askedDevice, "phone")
             verify(!sheet.opened)
             compare(page.selectedThreads.length, 0)
         }
 
-        // Marking unread names the messages chosen, and asks for those.
-        function test_selected_messages_are_marked_unread_by_count() {
+        // On this PC it is the conversation that is marked unread, however many
+        // messages are chosen, and the menu says so.
+        function test_selected_messages_mark_their_conversation_unread() {
             Messages.messages = JSON.stringify(root.messageRows(8))
             Messages.thread = "t1"
             wait(100)
             click(bubbleOf("m2"), Qt.LeftButton, Qt.ControlModifier)
             click(bubbleOf("m4"), Qt.LeftButton, Qt.ControlModifier)
             const labels = page.messageEntries(page.selectedMessages, true).map(e => e.label)
-            verify(labels.some(l => l.indexOf("unread") >= 0 && l.indexOf("conversation") < 0), labels.join("|"))
+            verify(labels.indexOf("Mark conversation as unread") >= 0, labels.join("|"))
+            compare(root.find(page, "unreadSelectedMessages").label, "Mark conversation as unread")
             click(root.find(page, "unreadSelectedMessages"))
-            compare(Messages.lastAsk("markMessagesUnread"), '["m2","m4"]')
+            compare(Messages.lastAsk("markOpenUnread"), "t1")
+            compare(Messages.askedDevice, "phone")
             compare(page.selectedMessages.length, 0)
-        }
-
-        // A phone that deletes when asked: the user picks, each time, between deleting there too
-        // and only on this PC; cancelling does neither.
-        function test_a_phone_that_deletes_is_asked_each_time() {
-            Messages.phoneCanDelete = true
-            click(row(1), Qt.LeftButton, Qt.ControlModifier)
-            click(root.find(page, "deleteSelected"))
-            const sheet = root.find(page, "deleteSheet")
-            verify(sheet.opened)
-            verify(root.find(page, "confirmDeleteOnPhone").visible)
-            verify(root.find(page, "confirmDeleteHere").visible)
-            verify(!root.find(page, "confirmDelete").visible, "no single button when there are two choices")
-            compare(root.find(page, "confirmDeleteOnPhone").text, "Delete here and on the phone")
-            compare(root.find(page, "confirmDeleteHere").text, "Remove from this PC only")
-            compare(Messages.lastAsk("deleteThreads"), undefined, "nothing is deleted until chosen")
-
-            click(root.find(page, "cancelDelete"))
-            tryVerify(() => !sheet.visible)
-            compare(Messages.lastAsk("deleteThreads"), undefined, "cancel deletes nothing")
-
-            page.askDelete("threads", ["t1", "t2"])
-            click(root.find(page, "confirmDeleteHere"))
-            compare(Messages.lastAsk("deleteThreads"), '["t1","t2"]')
-            compare(Messages.lastAsk("deleteThreadsOnPhone"), false, "the PC's own only")
-            tryVerify(() => !sheet.visible)
-
-            page.askDelete("threads", ["t3"])
-            click(root.find(page, "confirmDeleteOnPhone"))
-            compare(Messages.lastAsk("deleteThreads"), '["t3"]')
-            compare(Messages.lastAsk("deleteThreadsOnPhone"), true)
-            tryVerify(() => !sheet.visible)
-        }
-
-        function test_messages_can_be_deleted_on_the_phone_too_when_it_offers_it() {
-            Messages.phoneCanDelete = true
-            Messages.messages = JSON.stringify(root.messageRows(4))
-            Messages.thread = "t1"
-            wait(100)
-            page.askDelete("messages", ["m1"])
-            const sheet = root.find(page, "deleteSheet")
-            verify(root.find(page, "confirmDeleteOnPhone").visible)
-            click(root.find(page, "confirmDeleteOnPhone"))
-            compare(Messages.lastAsk("deleteMessages"), '["m1"]')
-            compare(Messages.lastAsk("deleteMessagesOnPhone"), true)
-            tryVerify(() => !sheet.visible)
-            // A chat read from notifications isn't in the phone's messages: only the PC's.
-            Messages.currentIsChat = true
-            page.askDelete("messages", ["m2"])
-            verify(!root.find(page, "confirmDeleteOnPhone").visible)
-            verify(root.find(page, "confirmDelete").visible)
-            wait(50)
-            click(root.find(page, "confirmDelete"))
-            compare(Messages.lastAsk("deleteMessages"), '["m2"]')
-            compare(Messages.lastAsk("deleteMessagesOnPhone"), false)
-            tryVerify(() => !sheet.visible)
-        }
-
-        function test_a_phone_that_cannot_delete_keeps_the_single_pc_only_choice() {
-            page.askDelete("threads", ["t1"])
-            const sheet = root.find(page, "deleteSheet")
-            verify(!root.find(page, "confirmDeleteOnPhone").visible)
-            verify(root.find(page, "confirmDelete").visible)
-            click(root.find(page, "confirmDelete"))
-            compare(Messages.lastAsk("deleteThreadsOnPhone"), false)
-            tryVerify(() => !sheet.visible)
         }
 
         function test_right_click_opens_a_menu_for_that_conversation() {
@@ -281,6 +218,62 @@ Item {
             verify(root.find(page, "deleteSheet").opened)
             click(root.find(page, "confirmDelete"))
             compare(Messages.lastAsk("deleteMessages"), '["m1","m7"]')
+            compare(Messages.askedDevice, "phone")
+            compare(Messages.askedThread, "t1")
+        }
+
+        // The attach menu has its own Esc: it closes the menu and nothing else.
+        function test_escape_closes_the_attach_menu_only() {
+            Messages.messages = JSON.stringify(root.messageRows(4))
+            Messages.thread = "t1"
+            wait(100)
+            page.attachMenuOpen = true
+            keyClick(Qt.Key_Escape)
+            verify(!page.attachMenuOpen, "the menu closed")
+            compare(Messages.thread, "t1", "the conversation stays open")
+
+            click(bubbleOf("m2"), Qt.LeftButton, Qt.ControlModifier)
+            page.attachMenuOpen = true
+            keyClick(Qt.Key_Escape)
+            verify(!page.attachMenuOpen)
+            compare(page.selectedMessages.join(), "m2", "the selection stays")
+            keyClick(Qt.Key_Escape)
+            compare(page.selectedMessages.length, 0)
+        }
+
+        // Conversation IDs repeat from phone to phone: what was asked about one
+        // phone is dropped when another is shown.
+        function test_another_phone_closes_the_menu_and_the_question() {
+            click(row(1), Qt.LeftButton, Qt.ControlModifier)
+            click(root.find(page, "deleteSelected"))
+            const sheet = root.find(page, "deleteSheet")
+            verify(sheet.opened)
+            page.deviceId = "tablet"
+            verify(!sheet.opened, "the question goes")
+            compare(page.pendingDelete.ids.length, 0)
+            page.confirmDelete()
+            compare(Messages.lastAsk("deleteThreads"), undefined, "nothing deleted on either phone")
+
+            click(row(2), Qt.RightButton)
+            const menu = root.find(page, "contextMenu")
+            verify(menu.opened)
+            page.deviceId = "phone"
+            verify(!menu.opened, "the menu goes")
+        }
+
+        // Asked about messages of one conversation, the question goes with it.
+        function test_another_conversation_closes_a_question_about_messages() {
+            Messages.messages = JSON.stringify(root.messageRows(4))
+            Messages.thread = "t1"
+            wait(100)
+            click(bubbleOf("m1"), Qt.RightButton)
+            page.menuChosen("delete")
+            const sheet = root.find(page, "deleteSheet")
+            verify(sheet.opened)
+            Messages.thread = "t2"
+            verify(!sheet.opened)
+            page.confirmDelete()
+            compare(Messages.lastAsk("deleteMessages"), undefined)
         }
 
         function test_right_click_on_a_message_opens_its_menu() {
@@ -302,7 +295,7 @@ Item {
             wait(100)
             click(bubbleOf("m1"), Qt.RightButton)
             page.menuChosen("unread")
-            compare(Messages.lastAsk("markMessagesUnread"), JSON.stringify(["m1"]))
+            compare(Messages.lastAsk("markOpenUnread"), "t1")
             root.find(page, "contextMenu").close()
         }
 
@@ -363,7 +356,7 @@ Item {
 
         function test_mark_unread_on_a_picture_message_only_marks_unread() {
             chooseOnPicture("unread")
-            compare(Messages.lastAsk("markMessagesUnread"), JSON.stringify(["m1"]))
+            verify(Messages.lastAsk("markOpenUnread") !== undefined)
         }
 
         function test_delete_on_a_picture_message_only_asks_to_delete() {

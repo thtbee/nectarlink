@@ -434,7 +434,8 @@ fn toast_xml(toast: &Toast) -> String {
                 escape(placeholder)
             ));
             xml.push_str(&format!(
-                r#"<action content="Send" arguments="a:{}" hint-inputId="{REPLY_INPUT}"/>"#,
+                r#"<action content="{}" arguments="a:{}" hint-inputId="{REPLY_INPUT}"/>"#,
+                escape(&crate::i18n::tr!("Notifications", "Send")),
                 escape(action)
             ));
         }

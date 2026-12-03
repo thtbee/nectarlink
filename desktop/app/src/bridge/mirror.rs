@@ -6,8 +6,8 @@
 use std::pin::Pin;
 
 use cxx_qt::Threading;
-use cxx_qt_lib::{QList, QString, QUrl, QVariant};
-use nectarlink_core::{FeatureState, MIRROR_SCREEN, MirrorInput};
+use cxx_qt_lib::{QString, QStringList};
+use nectarlink_core::{FeatureState, LinkState, MIRROR_SCREEN, MirrorInput};
 
 use crate::{
     i18n::tr,
@@ -20,8 +20,8 @@ pub mod qobject {
     unsafe extern "C++" {
         include!("cxx-qt-lib/qstring.h");
         type QString = cxx_qt_lib::QString;
-        include!("cxx-qt-lib/qlist.h");
-        type QList_QVariant = cxx_qt_lib::QList<cxx_qt_lib::QVariant>;
+        include!("cxx-qt-lib/qstringlist.h");
+        type QStringList = cxx_qt_lib::QStringList;
     }
 
     unsafe extern "RustQt" {
@@ -29,13 +29,13 @@ pub mod qobject {
         #[qml_element]
         #[qml_singleton]
         /// The windows, as JSON: `[{ key, device, session, name, title,
-        /// phase ("asking", "showing", "ended"), reason, canControl, sound,
+        /// phase ("asking", "showing", "ended"), reason, online, canControl, sound,
         /// app }]`.
         #[qproperty(QString, windows)]
         /// The user turned the phones' sound off on this PC.
         #[qproperty(bool, muted)]
         /// The phones whose screen stays off, as a JSON list of device IDs.
-        #[qproperty(QString, keep_screen_off_phones)]
+        #[qproperty(QString, keep_screen_off_phones, cxx_name = "keepScreenOffPhones")]
         /// The phone whose apps [`apps`] lists.
         #[qproperty(QString, apps_device, cxx_name = "appsDevice")]
         /// Its apps, as JSON: `[{ pkg, label, icon }]` (icon: a file URL or "").
@@ -194,7 +194,7 @@ pub mod qobject {
         /// Sends files dropped onto a mirror window to the mirrored phone.
         #[qinvokable]
         #[cxx_name = "dropFiles"]
-        fn drop_files(self: &Mirror, urls: &QList_QVariant);
+        fn drop_files(self: &Mirror, key: &QString, urls: &QStringList) -> bool;
         /// Synchronizes the clipboard between PC and phone when a mirror window gains focus.
         #[qinvokable]
         #[cxx_name = "syncClipboardOnFocus"]
@@ -249,7 +249,7 @@ impl qobject::Mirror {
         let windows: Vec<serde_json::Value> = mirror::windows()
             .into_iter()
             .map(|(window, shown)| {
-                let (control, can_screen_off, name) = hub.read(|s| {
+                let (control, can_screen_off, name, online) = hub.read(|s| {
                     // The screen needs control turned on; app windows are Elevated already.
                     let feature = if window.session == MIRROR_SCREEN {
                         "mirroring.control"
@@ -260,7 +260,9 @@ impl qobject::Mirror {
                     let control = matrix.and_then(|m| m.state(feature)) == Some(FeatureState::Available);
                     let can_screen_off = matrix.and_then(|m| m.state("mirroring.app_windows"))
                         == Some(FeatureState::Available);
-                    (control, can_screen_off, s.name_of(&window.device).unwrap_or_default())
+                    let online =
+                        s.device(&window.device).is_some_and(|d| matches!(d.link, LinkState::Online { .. }));
+                    (control, can_screen_off, s.name_of(&window.device).unwrap_or_default(), online)
                 });
                 let power_buttons = mirror::power_matters(&window);
                 let (phase, reason) = match shown.phase {
@@ -268,9 +270,15 @@ impl qobject::Mirror {
                     Phase::Showing => ("showing", String::new()),
                     Phase::Ended(reason) => ("ended", reason.unwrap_or_default()),
                 };
-                let pkg = shown.pkg.clone().unwrap_or_default();
-                let icon = (!pkg.is_empty())
-                    .then(|| crate::icons::existing(data_dir, &pkg))
+                let app_key = shown.pkg.clone().unwrap_or_default();
+                let (pkg, user_id) = nectarlink_core::parse_app_key(&app_key)
+                    .map_or_else(|| (app_key.clone(), None), |(p, u)| (p.to_owned(), u));
+                let profile_kind = (!app_key.is_empty())
+                    .then(|| mirror::app_profile_kind(&window.device, &app_key))
+                    .flatten()
+                    .or_else(|| user_id.map(|_| "clone".to_owned()));
+                let icon = (!app_key.is_empty())
+                    .then(|| crate::icons::existing(data_dir, &app_key))
                     .flatten()
                     .as_deref()
                     .map(crate::icons::file_url)
@@ -278,7 +286,7 @@ impl qobject::Mirror {
                 let geom = if window.session == MIRROR_SCREEN {
                     mirror::geometry(&window.device, mirror::SCREEN_GEOMETRY)
                 } else {
-                    (!pkg.is_empty()).then(|| mirror::geometry(&window.device, &pkg)).flatten()
+                    (!app_key.is_empty()).then(|| mirror::geometry(&window.device, &app_key)).flatten()
                 };
                 serde_json::json!({
                     "key": window.key(),
@@ -287,9 +295,14 @@ impl qobject::Mirror {
                     "name": name,
                     "title": shown.app.clone().unwrap_or_else(|| name.clone()),
                     "pkg": pkg,
+                    "appKey": app_key,
+                    "userId": user_id.unwrap_or(0),
+                    "profileKind": profile_kind.as_deref().unwrap_or(""),
+                    "cloned": user_id.is_some() && profile_kind.as_deref() != Some("work"),
                     "icon": icon,
                     "app": shown.app.is_some(),
                     "phase": phase,
+                    "online": online,
                     "reason": reason,
                     "canControl": control,
                     // An app window has the phone's sound while it plays here (#121).
@@ -341,11 +354,15 @@ impl qobject::Mirror {
         let recent_pkgs = mirror::recent_apps(&device);
         let recent: Vec<serde_json::Value> = recent_pkgs
             .iter()
-            .filter_map(|pkg| apps.iter().find(|a| &a.pkg == pkg))
+            .filter_map(|key| apps.iter().find(|a| &a.key() == key))
             .take(6)
             .map(|a| {
                 serde_json::json!({
+                    "key": a.key(),
                     "pkg": a.pkg,
+                    "userId": a.user_id.unwrap_or(0),
+                    "profileKind": a.profile_kind.as_deref().unwrap_or(""),
+                    "cloned": a.user_id.is_some() && a.profile_kind.as_deref() != Some("work"),
                     "label": a.label,
                     "icon": a.icon.as_deref().map(crate::icons::file_url).unwrap_or_default(),
                 })
@@ -355,7 +372,11 @@ impl qobject::Mirror {
             .into_iter()
             .map(|a| {
                 serde_json::json!({
+                    "key": a.key(),
                     "pkg": a.pkg,
+                    "userId": a.user_id.unwrap_or(0),
+                    "profileKind": a.profile_kind.as_deref().unwrap_or(""),
+                    "cloned": a.user_id.is_some() && a.profile_kind.as_deref() != Some("work"),
                     "label": a.label,
                     "icon": a.icon.as_deref().map(crate::icons::file_url).unwrap_or_default(),
                 })
@@ -464,7 +485,7 @@ impl qobject::Mirror {
 
     pub fn start_app(&self, device: &QString, pkg: &QString, label: &QString) {
         let pkg = String::from(pkg);
-        if let (Some(device), true) = (super::parse_device(device), nectarlink_core::is_package_name(&pkg)) {
+        if let (Some(device), true) = (super::parse_device(device), nectarlink_core::is_app_key(&pkg)) {
             mirror::start_app(device, pkg, String::from(label));
         }
     }
@@ -653,20 +674,8 @@ impl qobject::Mirror {
         }
     }
 
-    pub fn drop_files(&self, urls: &QList<QVariant>) {
-        let mut raw_urls: Vec<String> = Vec::with_capacity(urls.len().max(0) as usize);
-        for v in urls.iter() {
-            let raw = v
-                .value::<QString>()
-                .map(|qs| String::from(&qs))
-                .or_else(|| v.value::<QUrl>().map(|qu| String::from(&qu.to_qstring())))
-                .unwrap_or_default();
-            let trimmed = raw.trim();
-            if !trimmed.is_empty() {
-                raw_urls.push(trimmed.to_owned());
-            }
-        }
-        mirror::drop_files(&raw_urls);
+    pub fn drop_files(&self, key: &QString, urls: &QStringList) -> bool {
+        Window::parse(&String::from(key)).is_some_and(|window| mirror::drop_files(window, urls))
     }
 
     pub fn sync_clipboard_on_focus(&self, key: &QString) {

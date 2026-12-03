@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -34,6 +35,8 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -81,6 +84,7 @@ import app.nectarlink.android.companion.PcCompanion
 import app.nectarlink.android.contacts.PhoneContacts
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.elevated.PairingCodeActivity
 import app.nectarlink.android.elevated.PairingNotification
 import app.nectarlink.android.elevated.ElevatedMethod
 import app.nectarlink.android.elevated.ShizukuElevated
@@ -131,6 +135,8 @@ fun SettingsScreen(
     onClearClipboardHistory: () -> Unit = {},
     suggestClipboardActions: Boolean = true,
     onSetSuggestClipboardActions: (Boolean) -> Unit = {},
+    showNowPlaying: Boolean,
+    onShowNowPlaying: (Boolean) -> Unit,
     volumeKeysControlPc: Boolean = true,
     onSetVolumeKeysControlPc: (Boolean) -> Unit = {},
     pcSoundBufferMs: Int = 40,
@@ -155,12 +161,17 @@ fun SettingsScreen(
     onOpenWalkthrough: () -> Unit = {},
     onOpenFeaturesGuide: () -> Unit = {},
     onReportProblem: () -> Unit = {},
+    onQuitApp: () -> Unit = {},
     highlightTarget: GuideHighlightTarget? = null,
     onHighlightConsumed: () -> Unit = {},
+    /** A PC whose "When you're away" section to scroll to (its "Ask on phone", #862). */
+    proximityFocusPc: String? = null,
+    onProximityFocused: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var confirmUnpair by remember { mutableStateOf<Device?>(null) }
     var confirmClearEverything by remember { mutableStateOf(false) }
+    var confirmQuit by remember { mutableStateOf(false) }
     var pickLanguage by remember { mutableStateOf(false) }
     var activeCategory by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("all") }
     var pulsingSectionKey by remember { mutableStateOf<String?>(null) }
@@ -169,7 +180,7 @@ fun SettingsScreen(
     var settingsQuery by rememberSaveable { mutableStateOf("") }
     var searchJump by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val isGlass = LocalGlassTheme.current
-    val anyDialogOpen = confirmUnpair != null || confirmClearEverything
+    val anyDialogOpen = confirmUnpair != null || confirmClearEverything || confirmQuit
 
     val categories = remember {
         listOf(
@@ -211,6 +222,14 @@ fun SettingsScreen(
         runCatching { listState.animateScrollToItem(indexInCat) }
         delay(2200)
         if (pulsingSectionKey == section) pulsingSectionKey = null
+    }
+
+    androidx.compose.runtime.LaunchedEffect(proximityFocusPc) {
+        if (proximityFocusPc == null) return@LaunchedEffect
+        activeCategory = "devices"
+        delay(60)
+        // The PCs; that PC's section then brings itself into view.
+        runCatching { listState.animateScrollToItem(1) }
     }
 
     androidx.compose.runtime.LaunchedEffect(highlightTarget) {
@@ -260,8 +279,27 @@ fun SettingsScreen(
                         stringResource(R.string.settings_title),
                         style = MaterialTheme.typography.headlineMedium,
                     )
-                    FilledTonalButton(onClick = onOpenFeaturesGuide) {
-                        Text(stringResource(R.string.guide_title))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FilledTonalButton(onClick = onOpenFeaturesGuide) {
+                            Text(stringResource(R.string.guide_title))
+                        }
+                        run {
+                            var expanded by remember { mutableStateOf(false) }
+                            Box {
+                                IconButton(onClick = { expanded = true }) {
+                                    Icon(painterResource(R.drawable.ic_more_vertical), contentDescription = stringResource(R.string.app_menu))
+                                }
+                                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.app_quit)) },
+                                        onClick = {
+                                            expanded = false
+                                            confirmQuit = true
+                                        },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
                 val resources = androidx.compose.ui.platform.LocalResources.current
@@ -374,6 +412,21 @@ fun SettingsScreen(
                     SettingRowDivider()
                     HomeCardColorSetting(appearance.homeCardSeed) { seed ->
                         onAppearance { it.copy(homeCardSeed = seed) }
+                    }
+                    SettingRowDivider()
+                    val nowPlayingTitle = stringResource(R.string.settings_show_now_playing)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            nowPlayingTitle,
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f).padding(end = 12.dp),
+                        )
+                        Switch(
+                            checked = showNowPlaying,
+                            onCheckedChange = onShowNowPlaying,
+                            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                            modifier = Modifier.semantics { contentDescription = nowPlayingTitle },
+                        )
                     }
                     if (AppLanguage.supported) {
                         // System and English, plus the language picked from the list (or More).
@@ -754,6 +807,31 @@ fun SettingsScreen(
                                         modifier = Modifier.semantics { contentDescription = mirrorAskTitle },
                                     )
                                 }
+                                ProximitySection(
+                                    device = device,
+                                    settings = state.proximitySettings[device.id] ?: app.nectarlink.android.proximity.PROXIMITY_OFF,
+                                    view = state.proximity[device.id],
+                                    focused = proximityFocusPc == device.id,
+                                    onFocused = onProximityFocused,
+                                )
+                            }
+                            val linksTitle = stringResource(R.string.links_device_toggle)
+                            val linksCore = (context.applicationContext as app.nectarlink.android.NectarlinkApplication).core
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                    Text(linksTitle, style = MaterialTheme.typography.bodyMedium)
+                                    Text(
+                                        stringResource(R.string.links_device_toggle_hint, device.name),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = device.linksAllowed,
+                                    onCheckedChange = { linksCore.setLinksAllowed(device.id, it) },
+                                    colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                                    modifier = Modifier.semantics { contentDescription = linksTitle },
+                                )
                             }
                             val notShared by app.nectarlink.android.clipboard.ClipboardPeers.notShared(context).collectAsState()
                             val notAccepted by app.nectarlink.android.clipboard.ClipboardPeers.notAccepted(context).collectAsState()
@@ -896,6 +974,8 @@ fun SettingsScreen(
                             modifier = Modifier.semantics { contentDescription = quietTitle },
                         )
                     }
+                    SettingRowDivider()
+                    RingSoundSetting()
                 }
             }
 
@@ -1027,6 +1107,8 @@ fun SettingsScreen(
                         onAddSafFolder = onAddSafFolder,
                         onRemoveSafFolder = onRemoveSafFolder,
                     )
+                    SettingRowDivider()
+                    OpenSharedFilesSetting()
                 }
             }
         }
@@ -1411,6 +1493,23 @@ fun SettingsScreen(
         }
     }
 
+    if (confirmQuit) {
+        AlertDialog(
+            onDismissRequest = { confirmQuit = false },
+            containerColor = glassModalContainerColor(),
+            title = { Text(stringResource(R.string.app_quit_confirm_title)) },
+            text = { Text(stringResource(R.string.app_quit_confirm_text)) },
+            confirmButton = {
+                TextButton(onClick = { confirmQuit = false; onQuitApp() }) {
+                    Text(stringResource(R.string.app_quit_confirm_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmQuit = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+
     confirmUnpair?.let { device ->
         AlertDialog(
             onDismissRequest = { confirmUnpair = null },
@@ -1628,10 +1727,15 @@ private fun CompanionWakeAccess(
         val triggerAssociate = {
             val activity = context.findActivity()
             if (activity != null) {
+                val core = (context.applicationContext as app.nectarlink.android.NectarlinkApplication).core
+                // The PC broadcasts its beacon only while a phone asks for it.
+                core.wantBeaconForSetup()
                 PcCompanion.requestAssociation(
                     activity = activity,
                     pcName = primaryPc?.name ?: "PC",
                     pcDeviceId = primaryPc?.id,
+                    beaconFrames = primaryPc?.let { core.peerBeaconFrames(it.id) }.orEmpty(),
+                    beaconUuids = primaryPc?.let { core.peerBeaconUuids(it.id) }.orEmpty(),
                     onResult = { onAccessChanged() },
                     onLauncherFallback = { sender ->
                         runCatching {
@@ -1836,7 +1940,7 @@ private fun ElevatedAccess() {
                             return@launch
                         }
                         PairingNotification.show(context)
-                        if (!Elevated.start()) {
+                        if (!Elevated.tryAgain()) {
                             openDeveloperOptionsSettings(context)
                         }
                     }
@@ -1850,7 +1954,7 @@ private fun ElevatedAccess() {
             }
         }
         // Set up through Wireless debugging: whether NectarLink may turn it back on by
-        // itself (on any Wi-Fi), or leaves that to the user.
+        // itself (on networks where it has worked), or leaves that to the user.
         if (Elevated.isSetUp() && !viaShizuku && !Elevated.rootActive && state != Elevated.State.Starting) {
             var turnsOn by remember { mutableStateOf(Elevated.turnsOnWirelessDebugging()) }
             val turnsOnTitle = stringResource(R.string.elevated_turn_on_wireless)
@@ -1875,7 +1979,12 @@ private fun ElevatedAccess() {
             }
         }
         if (state == Elevated.State.Waiting || state is Elevated.State.Failed) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Wraps: two buttons don't fit side by side on every phone.
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 if (viaShizuku && shizukuInstalled) {
                     OutlinedButton(onClick = { openShizuku(context) }) {
                         Text(stringResource(R.string.elevated_open_shizuku))
@@ -1886,6 +1995,12 @@ private fun ElevatedAccess() {
                         openDeveloperOptionsSettings(context)
                     }) {
                         Text(stringResource(R.string.elevated_open_developer))
+                    }
+                    // Where the notification has no field for the code (#669).
+                    OutlinedButton(onClick = {
+                        runCatching { context.startActivity(PairingCodeActivity.intent(context)) }
+                    }) {
+                        Text(stringResource(R.string.elevated_pair_type_code))
                     }
                 }
             }
@@ -2300,6 +2415,33 @@ private fun OwnNameSetting() {
             dismissButton = {
                 TextButton(onClick = { editing = false }) { Text(stringResource(R.string.action_cancel)) }
             },
+        )
+    }
+}
+
+/** Whether a document handed off from a PC opens by itself (off by default). */
+@Composable
+private fun OpenSharedFilesSetting() {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(app.nectarlink.android.files.TransferNotifications.openSharedFiles(context)) }
+    val title = stringResource(R.string.settings_open_shared_files)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.settings_open_shared_files_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = enabled,
+            onCheckedChange = {
+                enabled = it
+                app.nectarlink.android.files.TransferNotifications.setOpenSharedFiles(context, it)
+            },
+            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+            modifier = Modifier.semantics { contentDescription = title },
         )
     }
 }

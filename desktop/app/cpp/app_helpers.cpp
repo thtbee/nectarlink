@@ -14,9 +14,11 @@
 #include <QtCore/QPointer>
 #include <QtCore/QStorageInfo>
 #include <QtCore/QStringList>
+#include <QtCore/QThread>
 #include <QtCore/QTimeZone>
 #include <QtCore/QTranslator>
 #include <QtCore/QUrl>
+#include <QtCore/QMetaObject>
 #include <QtCore/QtEnvironmentVariables>
 #include <QtGui/QDrag>
 #include <QtGui/QFontDatabase>
@@ -27,10 +29,13 @@
 #include <QtGui/QPainter>
 #include <QtGui/QPixmap>
 #include <QtGui/QPixmapCache>
+#include <QtGui/QPlatformSurfaceEvent>
 #include <QtGui/QSessionManager>
+#include <QtGui/QWindow>
 #include <QtQml/QQmlApplicationEngine>
 #include <QtQml/QQmlEngine>
 #include <QtQuick/QQuickWindow>
+#include <atomic>
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -40,10 +45,9 @@
 
 #if defined(__linux__) || defined(__APPLE__)
 #include <QtCore/QBuffer>
-#include <QtCore/QMetaObject>
-#include <QtCore/QThread>
 #include <QtGui/QAction>
 #include <QtGui/QClipboard>
+#include <QtGui/QCursor>
 #include <QtGui/QScreen>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QMenu>
@@ -58,9 +62,10 @@
 #endif
 
 #ifdef __APPLE__
-#include <QtGui/QWindow>
 #include <algorithm>
 #include <crt_externs.h>
+#include <QtGui/QKeySequence>
+#include <QtWidgets/QMenuBar>
 #endif
 
 namespace {
@@ -91,7 +96,135 @@ void remember(QQmlEngine *engine)
     if (!engines.contains(engine))
         engines.append(engine);
 }
+
+#ifdef _WIN32
+constexpr DWORD kFirstCaptureExcludeBuild = 19041; // Windows 10 2004
+constexpr DWORD kWdaNone = 0x00000000;
+constexpr DWORD kWdaExcludeFromCapture = 0x00000011;
+#endif
+
+std::atomic<bool> &hideFromCaptureFlag()
+{
+    static std::atomic<bool> hide { false };
+    return hide;
+}
+
+class CaptureExclusionEventFilter final : public QObject
+{
+public:
+    explicit CaptureExclusionEventFilter(QObject *parent)
+        : QObject(parent)
+    {
+    }
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() == QEvent::Show
+            || (event->type() == QEvent::PlatformSurface
+                && static_cast<QPlatformSurfaceEvent *>(event)->surfaceEventType()
+                    == QPlatformSurfaceEvent::SurfaceCreated)) {
+            if (auto *window = qobject_cast<QWindow *>(watched))
+                apply_capture_exclusion(window);
+        }
+        return QObject::eventFilter(watched, event);
+    }
+};
+
+void installCaptureExclusionFilter()
+{
+#ifdef _WIN32
+    if (!hide_from_screen_capture_supported())
+        return;
+    QCoreApplication *app = QCoreApplication::instance();
+    if (!app)
+        return;
+    static QPointer<CaptureExclusionEventFilter> filter;
+    if (!filter) {
+        filter = new CaptureExclusionEventFilter(app);
+        app->installEventFilter(filter);
+    }
+#endif
+}
 } // namespace
+
+uint32_t windows_build_number()
+{
+#ifdef _WIN32
+    using RtlGetVersionFn = LONG(WINAPI *)(OSVERSIONINFOW *);
+    static const uint32_t build = [] {
+        OSVERSIONINFOW info { sizeof(info) };
+        if (const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll")) {
+            const auto fn = reinterpret_cast<RtlGetVersionFn>(GetProcAddress(ntdll, "RtlGetVersion"));
+            if (fn && fn(&info) == 0)
+                return static_cast<uint32_t>(info.dwBuildNumber);
+        }
+        return uint32_t(0);
+    }();
+    return build;
+#else
+    return 0;
+#endif
+}
+
+bool hide_from_screen_capture_supported()
+{
+#ifdef _WIN32
+    return windows_build_number() >= kFirstCaptureExcludeBuild;
+#else
+    return false;
+#endif
+}
+
+void apply_capture_exclusion(QWindow *window)
+{
+#ifdef _WIN32
+    if (!hide_from_screen_capture_supported())
+        return;
+    if (!window || !window->handle() || !window->isTopLevel())
+        return;
+    if (QGuiApplication::platformName() != QLatin1String("windows"))
+        return;
+    const bool hide = hideFromCaptureFlag().load(std::memory_order_acquire);
+    const bool wasExcluded = window->property("_nl_capture_excluded").toBool();
+    if (!hide && !wasExcluded)
+        return;
+    const HWND hwnd = reinterpret_cast<HWND>(window->winId());
+    if (!hwnd)
+        return;
+    if (SetWindowDisplayAffinity(hwnd, hide ? kWdaExcludeFromCapture : kWdaNone)) {
+        window->setProperty("_nl_capture_excluded", hide);
+    } else {
+        qWarning("capture exclusion: SetWindowDisplayAffinity(%d) failed (%lu)",
+                 hide ? 1 : 0, GetLastError());
+    }
+#else
+    Q_UNUSED(window);
+#endif
+}
+
+void set_hide_from_screen_capture(bool hide)
+{
+    hideFromCaptureFlag().store(hide, std::memory_order_release);
+#ifdef _WIN32
+    if (!hide_from_screen_capture_supported())
+        return;
+    QCoreApplication *app = QCoreApplication::instance();
+    if (!app)
+        return;
+    auto applyAll = []() {
+        installCaptureExclusionFilter();
+        for (QWindow *window : QGuiApplication::topLevelWindows()) {
+            apply_capture_exclusion(window);
+        }
+    };
+    if (QThread::currentThread() == app->thread()) {
+        applyAll();
+    } else {
+        QMetaObject::invokeMethod(app, applyAll, Qt::QueuedConnection);
+    }
+#endif
+}
 
 void register_qml_engine(QQmlEngine *engine)
 {
@@ -105,13 +238,13 @@ void register_qml_app_engine(QQmlApplicationEngine &engine)
 {
     qmlEngineRef() = &engine;
     remember(&engine);
+    installCaptureExclusionFilter();
 }
 
 #include <QtCore/QDateTime>
 #include <QtCore/QFile>
 #include <QtCore/QTextStream>
 
-#include <atomic>
 #include <cstdio>
 
 namespace {
@@ -345,26 +478,75 @@ rust::Vec<rust::String> system_ui_languages()
 // that's hard to read (#390). Windows' UI fonts come first instead, the one
 // for the app's language before the others, since the same characters look
 // different in each.
-static void use_windows_cjk_fonts(const QLocale &locale)
+//
+// Linux and macOS pick a fallback by the system's language, so with the app
+// in Chinese on an English system the same characters could take their
+// Japanese forms (#857). There, while the app is in Chinese, Japanese or
+// Korean, the fonts for its language come first, out of those installed;
+// in any other language (or with none of them installed) the system picks,
+// as before.
+static void use_cjk_fonts(const QLocale &locale)
 {
-#ifdef _WIN32
+#if defined(_WIN32)
     const QStringList simplified{QStringLiteral("Microsoft YaHei UI"), QStringLiteral("Microsoft YaHei")};
     const QStringList traditional{QStringLiteral("Microsoft JhengHei UI"), QStringLiteral("Microsoft JhengHei")};
     const QStringList japanese{QStringLiteral("Yu Gothic UI"), QStringLiteral("Meiryo UI")};
+    const QStringList korean{QStringLiteral("Malgun Gothic")};
+#elif defined(__APPLE__)
+    const QStringList simplified{QStringLiteral("PingFang SC")};
+    const QStringList traditional{QStringLiteral("PingFang TC"), QStringLiteral("PingFang HK")};
+    const QStringList japanese{QStringLiteral("Hiragino Sans"), QStringLiteral("Hiragino Kaku Gothic ProN")};
+    const QStringList korean{QStringLiteral("Apple SD Gothic Neo")};
+#else
+    const QStringList simplified{QStringLiteral("Noto Sans CJK SC"), QStringLiteral("Noto Sans SC"),
+                                 QStringLiteral("Source Han Sans SC"), QStringLiteral("WenQuanYi Micro Hei")};
+    const QStringList traditional{QStringLiteral("Noto Sans CJK TC"), QStringLiteral("Noto Sans TC"),
+                                  QStringLiteral("Source Han Sans TC")};
+    const QStringList japanese{QStringLiteral("Noto Sans CJK JP"), QStringLiteral("Noto Sans JP"),
+                               QStringLiteral("Source Han Sans JP")};
+    const QStringList korean{QStringLiteral("Noto Sans CJK KR"), QStringLiteral("Noto Sans KR"),
+                             QStringLiteral("Source Han Sans KR")};
+#endif
+    const bool isJapanese = locale.language() == QLocale::Japanese;
+    const bool isKorean = locale.language() == QLocale::Korean;
+    const bool isTraditional = locale.language() == QLocale::Chinese && locale.script() == QLocale::TraditionalHanScript;
     QStringList han;
-    if (locale.language() == QLocale::Japanese)
+    if (isJapanese)
         han = japanese + simplified + traditional;
-    else if (locale.language() == QLocale::Chinese && locale.script() == QLocale::TraditionalHanScript)
+    else if (isTraditional)
         han = traditional + simplified + japanese;
     else
         han = simplified + traditional + japanese;
-    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Han, han);
-    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Hiragana, japanese + han);
-    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Katakana, japanese + han);
-    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Hangul, {QStringLiteral("Malgun Gothic")});
+    QStringList kana = japanese + han;
+    QStringList hangul = korean;
+#if !defined(_WIN32)
+    const bool cjkApp = locale.language() == QLocale::Chinese || isJapanese || isKorean;
+    if (cjkApp) {
+        const QStringList installed = QFontDatabase::families();
+        const auto onlyInstalled = [&installed](const QStringList &names) {
+            QStringList out;
+            for (const QString &name : names) {
+                if (installed.contains(name) && !out.contains(name))
+                    out.append(name);
+            }
+            return out;
+        };
+        han = onlyInstalled(isKorean ? korean + han : han);
+        kana = onlyInstalled(kana);
+        hangul = onlyInstalled(hangul);
+    } else {
+        // Back to the system's choice after a switch away from these languages.
+        han.clear();
+        kana.clear();
+        hangul.clear();
+    }
 #else
-    Q_UNUSED(locale);
+    Q_UNUSED(isKorean);
 #endif
+    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Han, han);
+    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Hiragana, kana);
+    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Katakana, kana);
+    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Hangul, hangul);
 }
 
 bool install_translator(rust::Str dir, rust::Str language)
@@ -373,7 +555,7 @@ bool install_translator(rust::Str dir, rust::Str language)
     const QString chosen = QString::fromUtf8(language.data(), static_cast<qsizetype>(language.size()));
     const QLocale locale = chosen.isEmpty() ? QLocale::system() : QLocale(chosen);
     QLocale::setDefault(locale);
-    use_windows_cjk_fonts(locale);
+    use_cjk_fonts(locale);
     drop(qtTranslator());
     drop(appTranslator());
 
@@ -482,6 +664,14 @@ rust::Vec<uint8_t> shrink_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t m
     for (char byte : encoded)
         result.push_back(static_cast<uint8_t>(byte));
     return result;
+}
+
+rust::Vec<rust::String> readable_image_formats()
+{
+    rust::Vec<rust::String> out;
+    for (const QByteArray &format : QImageReader::supportedImageFormats())
+        out.push_back(rust::String(format.toLower().toStdString()));
+    return out;
 }
 
 #ifdef __APPLE__
@@ -645,7 +835,13 @@ void mac_set_dock_visible(bool visible)
         return;
     // NSApplicationActivationPolicyRegular = 0, NSApplicationActivationPolicyAccessory = 1.
     reinterpret_cast<bool (*)(id, SEL, long)>(objc_msgSend)(app, sel_registerName("setActivationPolicy:"), visible ? 0 : 1);
-    if (visible)
+    if (!visible)
+        return;
+    // `activate` from macOS 14 on; `activateIgnoringOtherApps:` is deprecated there.
+    const SEL activate = sel_registerName("activate");
+    if (reinterpret_cast<bool (*)(id, SEL, SEL)>(objc_msgSend)(app, sel_registerName("respondsToSelector:"), activate))
+        reinterpret_cast<void (*)(id, SEL)>(objc_msgSend)(app, activate);
+    else
         reinterpret_cast<void (*)(id, SEL, bool)>(objc_msgSend)(app, sel_registerName("activateIgnoringOtherApps:"), true);
 }
 #else
@@ -897,6 +1093,7 @@ void linux_tray_setup(
     rust::Str icon_path,
     rust::Str tooltip,
     rust::Str open_label,
+    rust::Str now_playing_label,
     rust::Str command_palette_label,
     rust::Str shelf_label,
     rust::Str take_photo_label,
@@ -910,6 +1107,7 @@ void linux_tray_setup(
     const QString iconPath = QString::fromUtf8(icon_path.data(), static_cast<qsizetype>(icon_path.size()));
     const QString tooltipStr = QString::fromUtf8(tooltip.data(), static_cast<qsizetype>(tooltip.size()));
     const QString openStr = QString::fromUtf8(open_label.data(), static_cast<qsizetype>(open_label.size()));
+    const QString nowPlayingStr = QString::fromUtf8(now_playing_label.data(), static_cast<qsizetype>(now_playing_label.size()));
     const QString paletteStr = QString::fromUtf8(command_palette_label.data(), static_cast<qsizetype>(command_palette_label.size()));
     const QString shelfStr = QString::fromUtf8(shelf_label.data(), static_cast<qsizetype>(shelf_label.size()));
     const QString photoStr = QString::fromUtf8(take_photo_label.data(), static_cast<qsizetype>(take_photo_label.size()));
@@ -936,7 +1134,7 @@ void linux_tray_setup(
         }
 
         // Menu order matches win/tray.rs:
-        // Take Photo, Scan Document, Separator, Open, Command Palette, Shelf, Find Phone, Open Link, Separator, Quit.
+        // Take Photo, Scan Document, Separator, Open, Now playing (Linux), Command Palette, Shelf, Find Phone, Open Link, Separator, Quit.
         const bool enabled = st.phoneActionsEnabled;
         auto *menu = new QMenu();
         QAction *takePhoto = menu->addAction(photoStr);
@@ -949,6 +1147,13 @@ void linux_tray_setup(
 
         menu->addSeparator();
         QObject::connect(menu->addAction(openStr), &QAction::triggered, menu, []() { pushTrayAction("OPEN"); });
+#ifdef __linux__
+        if (!nowPlayingStr.isEmpty()) {
+            QObject::connect(menu->addAction(nowPlayingStr), &QAction::triggered, menu, []() { pushTrayAction("NOW_PLAYING"); });
+        }
+#else
+        (void)nowPlayingStr;
+#endif
         QObject::connect(menu->addAction(paletteStr), &QAction::triggered, menu, []() { pushTrayAction("COMMAND_PALETTE"); });
         QObject::connect(menu->addAction(shelfStr), &QAction::triggered, menu, []() { pushTrayAction("SHELF"); });
 
@@ -974,8 +1179,17 @@ void linux_tray_setup(
         tray->setToolTip(tooltipStr);
         tray->setContextMenu(menu);
         QObject::connect(tray, &QSystemTrayIcon::activated, tray, [](QSystemTrayIcon::ActivationReason reason) {
+#ifdef __linux__
+            if (reason == QSystemTrayIcon::Trigger)
+                pushTrayAction("LEFT_CLICK");
+            else if (reason == QSystemTrayIcon::DoubleClick)
+                pushTrayAction("OPEN");
+            else if (reason == QSystemTrayIcon::MiddleClick)
+                pushTrayAction("MIDDLE_CLICK");
+#else
             if (reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick)
                 pushTrayAction("OPEN");
+#endif
         });
         tray->show();
 
@@ -1017,6 +1231,7 @@ void linux_tray_setup(
     (void)icon_path;
     (void)tooltip;
     (void)open_label;
+    (void)now_playing_label;
     (void)command_palette_label;
     (void)shelf_label;
     (void)take_photo_label;
@@ -1175,6 +1390,57 @@ bool linux_tray_is_available()
     }
 #endif
     return false;
+}
+
+rust::Vec<int32_t> linux_tray_anchor()
+{
+    rust::Vec<int32_t> out;
+#ifdef __linux__
+    int32_t vals[12] = {};
+    bool ok = false;
+    if (runOnQtMainThreadSync([&]() {
+            QRect geom;
+            if (auto *icon = linuxTray().icon.data()) {
+                geom = icon->geometry();
+            }
+            if (geom.width() <= 0 || geom.height() <= 0) {
+                const QPoint pos = QCursor::pos();
+                if (QGuiApplication::screenAt(pos)) {
+                    geom = QRect(pos.x() - 12, pos.y() - 12, 24, 24);
+                }
+            }
+            if (geom.width() > 0 && geom.height() > 0) {
+                QScreen *screen = QGuiApplication::screenAt(geom.center());
+                if (!screen)
+                    screen = QGuiApplication::primaryScreen();
+                if (!screen)
+                    return;
+                const QRect mon = screen->geometry();
+                const QRect work = screen->availableGeometry();
+                if (mon.width() <= 0 || mon.height() <= 0 || work.width() <= 0 || work.height() <= 0)
+                    return;
+                vals[0] = geom.x();
+                vals[1] = geom.y();
+                vals[2] = geom.width();
+                vals[3] = geom.height();
+                vals[4] = mon.x();
+                vals[5] = mon.y();
+                vals[6] = mon.width();
+                vals[7] = mon.height();
+                vals[8] = work.x();
+                vals[9] = work.y();
+                vals[10] = work.width();
+                vals[11] = work.height();
+                ok = true;
+            }
+        })
+        && ok) {
+        out.reserve(12);
+        for (int32_t v : vals)
+            out.push_back(v);
+    }
+#endif
+    return out;
 }
 
 bool linux_work_area(int32_t &x, int32_t &y, int32_t &w, int32_t &h)
@@ -1573,4 +1839,131 @@ bool linux_clipboard_write_files(rust::Slice<const rust::String> paths)
     (void)paths;
 #endif
     return false;
+}
+
+// ---- Quitting (#814) ----
+
+namespace {
+std::atomic<bool> g_appQuitting{false};
+// When the session last asked to end (steady clock, ms; 0 = never). Qt says
+// nothing when another app cancels a logout, so the close guard stays off only
+// for a while after the request: long enough for a real logout to finish.
+std::atomic<int64_t> g_sessionEndAskedMs{0};
+constexpr int64_t kSessionEndWindowMs = 30'000;
+
+int64_t steady_now_ms()
+{
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
+bool session_ending()
+{
+    const int64_t asked = g_sessionEndAskedMs.load(std::memory_order_acquire);
+    return asked != 0 && steady_now_ms() - asked < kSessionEndWindowMs;
+}
+
+// Sees Qt's quit event before the app handles it, whoever sent it: Qt.quit(),
+// the macOS Dock's Quit, logout.
+class QuitWatch final : public QObject {
+public:
+    using QObject::QObject;
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (watched == QCoreApplication::instance() && event->type() == QEvent::Quit)
+            g_appQuitting.store(true, std::memory_order_release);
+        return QObject::eventFilter(watched, event);
+    }
+};
+} // namespace
+
+void watch_app_quit()
+{
+    QCoreApplication *app = QCoreApplication::instance();
+    if (!app)
+        return;
+    app->installEventFilter(new QuitWatch(app));
+    QObject::connect(app, &QCoreApplication::aboutToQuit, app, []() {
+        g_appQuitting.store(true, std::memory_order_release);
+    });
+#if QT_CONFIG(sessionmanager)
+    // Windows asks before logoff and shutdown (WM_QUERYENDSESSION), as do
+    // XSMP desktops: a window that held its close back then would stop them.
+    QObject::connect(qGuiApp, &QGuiApplication::commitDataRequest, qGuiApp, [](QSessionManager &) {
+        g_sessionEndAskedMs.store(std::max<int64_t>(steady_now_ms(), 1), std::memory_order_release);
+    });
+#endif
+}
+
+bool app_quit_in_progress()
+{
+    return g_appQuitting.load(std::memory_order_acquire);
+}
+
+bool close_guard_suspended()
+{
+    return g_appQuitting.load(std::memory_order_acquire) || session_ending();
+}
+
+int32_t popup_menu_at(rust::Str owner, int32_t x, int32_t y, rust::Slice<const rust::String> items)
+{
+#if defined(__linux__) || defined(__APPLE__)
+    if (!qobject_cast<QApplication *>(QCoreApplication::instance()))
+        return -1;
+    const QString ownerName = QString::fromUtf8(owner.data(), static_cast<qsizetype>(owner.size()));
+    QWindow *ownerWindow = nullptr;
+    const auto windows = QGuiApplication::topLevelWindows();
+    for (QWindow *w : windows) {
+        if (w && w->isVisible() && w->objectName() == ownerName) {
+            ownerWindow = w;
+            break;
+        }
+    }
+    QMenu menu;
+    QList<QAction *> actions;
+    for (const rust::String &item : items) {
+        const QString text = QString::fromUtf8(item.data(), static_cast<qsizetype>(item.size()));
+        actions.append(text.isEmpty() ? menu.addSeparator() : menu.addAction(text));
+    }
+    QPoint at = QCursor::pos();
+    if (ownerWindow) {
+        // Wayland places a popup against its parent window, and doesn't say
+        // where the pointer is on screen: map from the window instead.
+        menu.winId();
+        if (QWindow *handle = menu.windowHandle())
+            handle->setTransientParent(ownerWindow);
+        at = ownerWindow->mapToGlobal(QPoint(x, y));
+    }
+    QAction *picked = menu.exec(at);
+    return picked ? static_cast<int32_t>(actions.indexOf(picked)) : -1;
+#else
+    (void)owner;
+    (void)x;
+    (void)y;
+    (void)items;
+    return -1;
+#endif
+}
+
+void mac_install_app_menu(rust::Str quit_label)
+{
+#ifdef __APPLE__
+    const QString quitStr = QString::fromUtf8(quit_label.data(), static_cast<qsizetype>(quit_label.size()));
+    if (!qobject_cast<QApplication *>(QCoreApplication::instance()))
+        return;
+    // A parentless menu bar is the app's global one. Qt moves the Quit role
+    // into the app menu, keeps About, Services, Hide and Hide Others there,
+    // and hides this menu once it's empty.
+    auto *bar = new QMenuBar(nullptr);
+    QMenu *menu = bar->addMenu(QStringLiteral("NectarLink"));
+    QAction *quit = menu->addAction(quitStr);
+    quit->setMenuRole(QAction::QuitRole);
+    quit->setShortcut(QKeySequence::Quit);
+    QObject::connect(quit, &QAction::triggered, quit, []() { pushTrayAction("QUIT"); });
+#else
+    (void)quit_label;
+#endif
 }

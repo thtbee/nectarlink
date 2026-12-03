@@ -1451,6 +1451,7 @@ fn sample_toggles() -> nectarlink_core::PhoneToggles {
         brightness: 70,
         wifi: true,
         bluetooth: true,
+        location: Some(true),
     })
     .clone()
 }
@@ -1987,6 +1988,8 @@ impl Platform for TerminalPlatform {
                 pkg: (*pkg).into(),
                 label: (*label).into(),
                 icon: Some(sample_icon(i)),
+                user_id: None,
+                profile_kind: None,
             })
             .collect())
     }
@@ -2309,7 +2312,11 @@ impl Platform for TerminalPlatform {
             })
             .collect())
     }
-    fn open_photo(&self, id: &str) -> std::result::Result<nectarlink_core::OutgoingFile, String> {
+    fn open_photo(
+        &self,
+        id: &str,
+        _shows: &[String],
+    ) -> std::result::Result<nectarlink_core::OutgoingFile, String> {
         if id == PHOTO_ID
             && let Some(path) = PHOTO.get()
         {
@@ -2472,6 +2479,10 @@ impl Platform for TerminalPlatform {
             ("bluetooth", V::Bool(on)) => {
                 t.bluetooth = *on;
                 println!("Phone Bluetooth is now {}.", if *on { "on" } else { "off" });
+            }
+            ("location", V::Bool(on)) => {
+                t.location = Some(*on);
+                println!("Phone location is now {}.", if *on { "on" } else { "off" });
             }
             _ => return Err("invalid toggle".into()),
         }
@@ -3373,6 +3384,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 watch: None,
                 sound_only: false,
                 display: None,
+                app_user: None,
             };
             node.mirror_start(id, options).await.context("the phone didn't ask its user")?;
             println!(
@@ -3583,6 +3595,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 watch: Some(player.clone()),
                 sound_only: false,
                 display: None,
+                app_user: None,
             };
             node.mirror_start(id, options).await.context("the PC didn't stream it")?;
             println!("Watching {player}; recording for {seconds} s after the first frame.");
@@ -3657,6 +3670,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
             if *apps {
                 SCREEN_APPS.store(true, std::sync::atomic::Ordering::Relaxed);
                 offers.push(nectarlink_core::MIRROR_VIRTUAL_DISPLAY.into());
+                offers.push(nectarlink_core::MIRROR_APP_PROFILES.into());
                 offers.push("notify.mirror".into());
             }
             node.update_power(node_power(cli), with_base_caps(offers)).await;
@@ -3897,6 +3911,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                     [
                         nectarlink_core::TOGGLES_WIFI,
                         nectarlink_core::TOGGLES_BLUETOOTH,
+                        nectarlink_core::TOGGLES_LOCATION,
                         nectarlink_core::MIRROR_CAPTURE,
                         nectarlink_core::MIRROR_INPUT,
                         nectarlink_core::MIRROR_VIRTUAL_DISPLAY,
@@ -5014,6 +5029,22 @@ fn print_event(node: &Node, event: &NodeEvent) {
         NodeEvent::DeckState { device, state } => {
             println!("{}: deck state {}", name(device), summarize_deck_state(state));
         }
+        NodeEvent::Proximity { device, view } => match view {
+            Some(v) => println!(
+                "{}: proximity {} ({}){}",
+                name(device),
+                v.state.as_str(),
+                v.reason.map_or("-", |r| r.as_str()),
+                if v.notifications_held() { ", notifications held" } else { "" }
+            ),
+            None => println!("{}: proximity cleared", name(device)),
+        },
+        NodeEvent::PhoneWalked { device, away } => {
+            println!("{}: {}", name(device), if *away { "moved away" } else { "came back" });
+        }
+        NodeEvent::ProximityAsked { pc } => {
+            println!("{}: asks to change what this phone limits while away", name(pc));
+        }
         NodeEvent::WakeInfoChanged { device, can_wake } => {
             let detail = node
                 .wake_info(*device)
@@ -5170,7 +5201,7 @@ fn summarize_toggles(t: &nectarlink_core::PhoneToggles) -> String {
         None => "n/a",
     };
     format!(
-        "dnd={} ringer={} flash={} vol={}% bright={}% wifi={} bt={}",
+        "dnd={} ringer={} flash={} vol={}% bright={}% wifi={} bt={} location={}",
         yn(t.dnd),
         t.ringer,
         yn_opt(t.flashlight),
@@ -5178,6 +5209,7 @@ fn summarize_toggles(t: &nectarlink_core::PhoneToggles) -> String {
         t.brightness,
         yn(t.wifi),
         yn(t.bluetooth),
+        yn_opt(t.location),
     )
 }
 
@@ -5261,6 +5293,7 @@ fn print_phone_toggles(node: &Node, id: DeviceId, t: &nectarlink_core::PhoneTogg
         ("brightness", format!("{}%", t.brightness), "toggles.brightness"),
         ("wifi", yn(t.wifi), "toggles.wifi"),
         ("bluetooth", yn(t.bluetooth), "toggles.bluetooth"),
+        ("location", yn_opt(t.location), "toggles.location"),
     ];
     for (name, val, feat) in rows {
         let note = match matrix.state(feat) {
@@ -5487,7 +5520,9 @@ fn stream_screen(
     pending: &std::sync::Mutex<Option<(u32, u32)>>,
 ) {
     use nectarlink_core::{MirrorSend, PacketKind};
-    let config = nectarlink_core::MirrorConfig { codec: "h264".into(), width, height, session }.to_cbor();
+    let config =
+        nectarlink_core::MirrorConfig { codec: "h264".into(), width, height, session, display: None }
+            .to_cbor();
     if mirror.send(PacketKind::Config, 0, config) == MirrorSend::Closed {
         return;
     }
@@ -5502,8 +5537,14 @@ fn stream_screen(
         }
         let time = started.elapsed().as_micros() as u64;
         if let Some((w, h)) = pending.lock().unwrap().take() {
-            let cfg = nectarlink_core::MirrorConfig { codec: "h264".into(), width: w, height: h, session }
-                .to_cbor();
+            let cfg = nectarlink_core::MirrorConfig {
+                codec: "h264".into(),
+                width: w,
+                height: h,
+                session,
+                display: None,
+            }
+            .to_cbor();
             if mirror.send(PacketKind::Config, time, cfg) == MirrorSend::Closed {
                 break;
             }

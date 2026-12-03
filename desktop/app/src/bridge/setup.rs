@@ -11,6 +11,7 @@ use std::{
 use cxx_qt::Threading;
 use cxx_qt_lib::QString;
 
+use crate::i18n::tr;
 use crate::setup::{self, Event, Kind, Mode, Outcome};
 
 #[cxx_qt::bridge]
@@ -50,6 +51,8 @@ pub mod qobject {
         #[qproperty(QString, dir_note, cxx_name = "dirNote")]
         /// Whether `dir_note` says the folder can't be used.
         #[qproperty(bool, dir_refused, cxx_name = "dirRefused")]
+        /// Uninstalls: where the received files stay.
+        #[qproperty(QString, received_folder, cxx_name = "receivedFolder")]
         type Setup = super::SetupRust;
     }
 
@@ -96,6 +99,7 @@ pub struct SetupRust {
     install_dir: QString,
     dir_note: QString,
     dir_refused: bool,
+    received_folder: QString,
 }
 
 static MODE: OnceLock<Mode> = OnceLock::new();
@@ -130,6 +134,7 @@ impl cxx_qt::Initialize for qobject::Setup {
         match mode() {
             Some(Mode::Remove { installed }) => {
                 *INSTALLED_DIR.lock().unwrap_or_else(|e| e.into_inner()) = Some(installed.clone());
+                self.as_mut().set_received_folder(QString::from(&setup::received_folder_label()));
                 self.as_mut().set_mode(QString::from("remove"));
             }
             _ => {
@@ -167,16 +172,17 @@ impl cxx_qt::Initialize for qobject::Setup {
                 self.as_mut().set_installed_version(QString::from("0.1.0"));
             }
             if phase == "working" {
-                self.as_mut().set_step(QString::from(setup::Step::Files.label()));
+                self.as_mut().set_step(QString::from(&setup::Step::Files.label()));
                 self.as_mut().set_progress(0.45);
             }
             if phase == "failed" {
-                self.as_mut().set_message(QString::from("Not enough space on the disk."));
+                self.as_mut().set_message(QString::from(&tr!("Setup", "Not enough space on the disk.")));
             }
             if phase == "declined" {
-                self.as_mut().set_message(QString::from(
-                    "Setup needs your permission to install. Nothing was changed.",
-                ));
+                self.as_mut().set_message(QString::from(&tr!(
+                    "Setup",
+                    "Setup needs your permission to install. Nothing was changed."
+                )));
                 self.as_mut().set_phase(QString::from("welcome"));
             } else {
                 self.as_mut().set_phase(QString::from(&phase));
@@ -197,13 +203,13 @@ impl qobject::Setup {
         let removing = matches!(mode, Mode::Remove { .. });
         let desktop_shortcut = *self.desktop_shortcut();
         let placement = PLACEMENT.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        self.as_mut().set_step(QString::from("Waiting for permission"));
+        self.as_mut().set_step(QString::from(&tr!("Setup", "Waiting for permission")));
         let qt = self.qt_thread();
         std::thread::spawn(move || {
             let report = |event: Event| {
                 if let Event::Step(step) = event {
                     let _ = qt.queue(move |mut o| {
-                        o.as_mut().set_step(QString::from(step.label()));
+                        o.as_mut().set_step(QString::from(&step.label()));
                         let p = step.progress().max(*o.progress());
                         o.as_mut().set_progress(p);
                     });
@@ -225,10 +231,10 @@ impl qobject::Setup {
                 }
                 Outcome::Declined => {
                     o.as_mut().set_phase(QString::from("welcome"));
-                    o.as_mut().set_message(QString::from(if removing {
-                        "Uninstalling needs your permission. Nothing was changed."
+                    o.as_mut().set_message(QString::from(&if removing {
+                        tr!("Setup", "Uninstalling needs your permission. Nothing was changed.")
                     } else {
-                        "Setup needs your permission to install. Nothing was changed."
+                        tr!("Setup", "Setup needs your permission to install. Nothing was changed.")
                     }));
                 }
                 Outcome::Failed(reason) => {

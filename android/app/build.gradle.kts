@@ -17,23 +17,32 @@ val appVersion: String = rootProject.file("../Cargo.toml").readLines()
  */
 val appVersionCode: Int = run {
     // A canary (`+canary.<commit>`) is its nightly's code: it installs over that
-    // nightly and other canaries, and the next nightly still updates it.
+    // nightly and other canaries, and the next nightly still updates it. One
+    // built before the first nightly after a release is nightly 0.
     val plain = appVersion.substringBefore('+')
+    val first = if (appVersion.substringAfter('+', "").startsWith("canary.")) 0 else 1
     val (major, minor, patch) = plain.substringBefore('-').split('.').map(String::toInt)
     require(major <= 213 && minor <= 99 && patch <= 99) { "version $appVersion doesn't fit an Android version code" }
     val pre = plain.substringAfter('-', "")
     val build = when {
         pre.isEmpty() -> 999
         pre.startsWith("nightly.") -> pre.removePrefix("nightly.").toInt()
-            .also { require(it in 1..998) { "nightly number $it must be 1 to 998" } }
+            .also { require(it in first..998) { "nightly number $it must be $first to 998" } }
         else -> error("only releases and nightlies get an Android version code, not $appVersion")
     }
     major * 10_000_000 + minor * 100_000 + patch * 1_000 + build
 }
 
+/** The ABIs the Rust core is built for (`nectarlink.abis`): devices and the x86_64 emulator by default. */
+val rustAbis: List<String> =
+    (findProperty("nectarlink.abis") as String?)?.split(",")?.map(String::trim) ?: listOf("arm64-v8a", "x86_64")
+
 android {
     namespace = "app.nectarlink.android"
-    compileSdk = 37
+    // 37.1: Compose 1.13 needs it to build against; targetSdk stays 37.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     ndkVersion = "30.0.16248370"
 
     defaultConfig {
@@ -43,6 +52,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = appVersionCode
         versionName = appVersion
+        // Only those ABIs go into the APK. JNA, Conscrypt and others bring native
+        // libraries for more (x86, mips), which can't run the app without the core.
+        ndk { abiFilters += rustAbis }
     }
 
     // Only the languages the app offers (res/xml/locales_config.xml) go into the APK: a
@@ -90,6 +102,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    packaging {
+        resources {
+            // Data files of BouncyCastle (from libadb-android) for its post-quantum
+            // signatures and certificate path checks, about 1.3 MB. Neither is used,
+            // and R8 removes their classes, but not their files.
+            excludes += listOf("org/bouncycastle/pqc/**", "org/bouncycastle/x509/**")
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -133,6 +154,12 @@ abstract class CargoNdkBuild : DefaultTask() {
                 },
             )
         }
+        // Cargo also builds the dependencies that declare a cdylib (iroh, iroh-relay)
+        // as shared libraries, and cargo-ndk copies them here. The core links them
+        // statically and nothing loads them, so they stay out of the APK.
+        outputDir.get().asFile.walk()
+            .filter { it.isFile && it.extension == "so" && it.name != "libnectarlink_ffi.so" && it.name != "libc++_shared.so" }
+            .forEach { it.delete() }
     }
 }
 
@@ -177,8 +204,6 @@ abstract class BundleFonts : DefaultTask() {
 }
 
 val workspaceDir: Directory = rootProject.layout.projectDirectory.dir("..")
-val rustAbis: List<String> =
-    (findProperty("nectarlink.abis") as String?)?.split(",")?.map(String::trim) ?: listOf("arm64-v8a", "x86_64")
 
 androidComponents {
     onVariants { variant ->

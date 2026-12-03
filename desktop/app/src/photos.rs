@@ -11,7 +11,7 @@ use crate::i18n::tr;
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Mutex, OnceLock},
     time::{Duration, Instant},
 };
 
@@ -49,7 +49,8 @@ enum Intent {
     /// Put on the clipboard; not kept in Downloads.
     Copy { item_id: Option<String>, notify_ui: bool },
     /// Downloaded for the in-app viewer (moved into the gallery cache).
-    View { device: DeviceId, item_id: String },
+    /// `to_show`: asked only to show it, so it may come as a JPEG of it.
+    View { device: DeviceId, item_id: String, to_show: bool },
     /// Saved from the gallery to `Downloads\Nectarlink` or a user-chosen folder.
     GallerySave { ids: Vec<String>, folder: Option<PathBuf> },
     /// Handed to the system's share sheet; not kept in Downloads.
@@ -104,14 +105,16 @@ pub fn on_event(event: &NodeEvent) {
                 reload();
             }
         }
-        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } }
-            if Some(*device) == page_device =>
-        {
-            gallery_state(|s| {
-                s.status = Status::Offline;
-                s.loading_older = false;
-            });
-            gallery_changed();
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } => {
+            if crate::settings::clear_photo_thumbnails_on_disconnect() {
+                clear_device_cache(*device);
+            } else if Some(*device) == page_device {
+                gallery_state(|s| {
+                    s.status = Status::Offline;
+                    s.loading_older = false;
+                });
+                gallery_changed();
+            }
         }
         NodeEvent::Capabilities(matrix) if Some(matrix.device) == page_device => {
             match matrix.state("files.recent_photos") {
@@ -180,7 +183,7 @@ fn show(device: DeviceId, photo: &Photo) {
         "a phone has a new photo"
     );
     let preview = save_preview(device, photo);
-    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| "your phone".into());
+    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
     toast::show(Toast {
         device: TOAST_GROUP.into(),
         key: format!("{device} {}", photo.id),
@@ -189,7 +192,10 @@ fn show(device: DeviceId, photo: &Photo) {
         attribution: "NectarLink".into(),
         icon: None,
         image: preview,
-        actions: vec![(ACTION_SAVE.into(), "Save".into()), (ACTION_COPY.into(), "Copy".into())],
+        actions: vec![
+            (ACTION_SAVE.into(), tr!("Photos", "Save")),
+            (ACTION_COPY.into(), tr!("Photos", "Copy")),
+        ],
         reply: None,
         silent: true,
         progress: None,
@@ -203,7 +209,7 @@ fn save_preview(device: DeviceId, photo: &Photo) -> Option<PathBuf> {
         return None;
     }
     let dir = crate::notifications::images_dir();
-    let path = dir.join(format!("photo-{:016x}.jpg", fingerprint(&format!("{device} {}", photo.id))));
+    let path = dir.join(format!("photo-{device}-{:016x}.jpg", fingerprint(&photo.id)));
     let written = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&path, &photo.thumb));
     match written {
         Ok(()) => Some(path),
@@ -368,13 +374,16 @@ fn deliver(transfer_id: &str, intent: Intent, saved: &[PathBuf]) {
             gallery_changed();
             copy_file_to_clipboard(first, true, notify_ui);
         }
-        Intent::View { device, item_id } => {
+        Intent::View { device, item_id, to_show } => {
             if let Some(node) = core_host::node() {
                 node.delete_timeline_by_ref(transfer_id);
             }
+            let name = gallery_state(|g| g.items.iter().find(|i| i.id == item_id).map(|i| i.name.clone()));
+            let viewed = viewed_as(name.as_deref(), first, known_formats());
             let ext = first.extension().and_then(|e| e.to_str()).filter(|e| !e.is_empty()).unwrap_or("jpg");
             let dir = thumbs_dir(device);
-            let cached = dir.join(format!("full-{:016x}.{ext}", fingerprint(&item_id)));
+            let kind = if viewed == ViewedAs::Shown { "shown" } else { "full" };
+            let cached = dir.join(format!("{kind}-{:016x}.{ext}", fingerprint(&item_id)));
             let final_path =
                 if std::fs::create_dir_all(&dir).and_then(|()| move_or_copy(first, &cached)).is_ok() {
                     cached
@@ -382,7 +391,21 @@ fn deliver(transfer_id: &str, intent: Intent, saved: &[PathBuf]) {
                     first.clone()
                 };
             gallery_state(|g| {
-                g.full_files.insert(item_id.clone(), final_path);
+                match viewed {
+                    ViewedAs::Shown => {
+                        g.shown_files.insert(item_id.clone(), final_path);
+                    }
+                    ViewedAs::Full => {
+                        g.full_files.insert(item_id.clone(), final_path);
+                    }
+                    ViewedAs::FullUnshown => {
+                        g.full_files.insert(item_id.clone(), final_path);
+                        // The phone sends no JPEG of it: asking again won't either.
+                        if to_show {
+                            g.unshown.insert(item_id.clone());
+                        }
+                    }
+                }
                 if g.busy_item.as_deref() == Some(item_id.as_str()) {
                     g.busy_item = None;
                 }
@@ -404,8 +427,15 @@ fn deliver(transfer_id: &str, intent: Intent, saved: &[PathBuf]) {
         }
         Intent::GallerySave { ids, folder } => {
             let mut final_paths = Vec::with_capacity(saved.len());
-            // Ones that couldn't be moved to the chosen folder stay in Downloads.
+            // Ones that couldn't be moved to the chosen folder stay where they came in.
             let mut not_moved = 0usize;
+            let received_in = core_host::folder_label(
+                saved
+                    .first()
+                    .and_then(|p| p.parent())
+                    .map_or_else(core_host::downloads_dir, Path::to_path_buf)
+                    .as_path(),
+            );
             let dest_label = match &folder {
                 Some(dir) => {
                     let _ = std::fs::create_dir_all(dir);
@@ -419,11 +449,11 @@ fn deliver(transfer_id: &str, intent: Intent, saved: &[PathBuf]) {
                             final_paths.push(src.clone());
                         }
                     }
-                    folder_display_name(dir)
+                    core_host::folder_label(dir)
                 }
                 None => {
                     final_paths.extend(saved.iter().cloned());
-                    r"Downloads\Nectarlink".to_owned()
+                    received_in.clone()
                 }
             };
             if let Some(node) = core_host::node() {
@@ -460,10 +490,11 @@ fn deliver(transfer_id: &str, intent: Intent, saved: &[PathBuf]) {
             match final_paths.as_slice() {
                 _ if not_moved > 0 => show_message(tr!(
                     "Photos",
-                    "%1 of %2 couldn't be moved to %3. They're in Downloads\\Nectarlink.",
+                    "%1 of %2 couldn't be moved to %3. They're in %4.",
                     not_moved,
                     final_paths.len(),
-                    dest_label
+                    dest_label,
+                    received_in
                 )),
                 [one] => {
                     let name = one.file_name().and_then(|n| n.to_str()).unwrap_or("Photo");
@@ -536,7 +567,12 @@ fn copy_file_to_clipboard(path: &Path, remove_after: bool, notify_ui: bool) {
         Err(reason) => {
             tracing::warn!(reason, "can't copy a photo");
             if remove_after {
-                show_message(tr!("Photos", "The photo couldn't be copied. It's in Downloads\\Nectarlink."));
+                let folder = path.parent().map_or_else(core_host::downloads_dir, Path::to_path_buf);
+                show_message(tr!(
+                    "Photos",
+                    "The photo couldn't be copied. It's in %1.",
+                    core_host::folder_label(&folder)
+                ));
             } else {
                 show_message(tr!("Photos", "The photo couldn't be copied to the clipboard."));
             }
@@ -623,6 +659,12 @@ struct GalleryState {
     thumbs: HashMap<String, PathBuf>,
     failed_thumbs: HashSet<String>,
     full_files: HashMap<String, PathBuf>,
+    /// JPEGs a phone made of photos this PC can't show (#559), for the
+    /// viewer only: saving, sharing or dragging out takes the photo as it is.
+    shown_files: HashMap<String, PathBuf>,
+    /// Photos asked for to show that came as they are, in a format this PC
+    /// can't show (from a phone app before 0.1.6): the viewer keeps the preview.
+    unshown: HashSet<String>,
     wanted_thumbs: VecDeque<String>,
     wanted_album_thumbs: VecDeque<String>,
     in_flight_thumbs: usize,
@@ -764,12 +806,14 @@ pub fn prune_cache() {
     }
 }
 
-/// Immediately deletes all cached photo thumbnails and viewer files on disk
-/// and resets in-memory thumbnail state.
-pub fn clear_cache() {
-    let _ = std::fs::remove_dir_all(photos_cache_root());
-    let _ = std::fs::remove_dir_all(photos_drag_dir());
-    if let Ok(entries) = std::fs::read_dir(crate::notifications::images_dir()) {
+/// Deletes all cached photo thumbnails, drag staging files, and toast previews
+/// under `data_dir` on disk (used both by [`clear_cache`] and at startup before
+/// `core_host::start` runs).
+pub fn clear_cache_at(data_dir: &Path) {
+    let cache = data_dir.join("cache");
+    let _ = std::fs::remove_dir_all(cache.join("photos-thumbs"));
+    let _ = std::fs::remove_dir_all(cache.join("photos").join("drag"));
+    if let Ok(entries) = std::fs::read_dir(cache.join("images")) {
         for entry in entries.flatten() {
             let path = entry.path();
             if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("photo-")) {
@@ -777,15 +821,113 @@ pub fn clear_cache() {
             }
         }
     }
+}
+
+/// Immediately deletes all cached photo thumbnails and viewer files on disk
+/// and resets in-memory thumbnail state.
+pub fn clear_cache() {
+    clear_cache_at(&core_host::host().data_dir);
     gallery_state(|s| {
         s.generation = s.generation.wrapping_add(1);
         s.thumbs.clear();
         s.failed_thumbs.clear();
         s.full_files.clear();
+        s.shown_files.clear();
+        s.unshown.clear();
         s.wanted_thumbs.clear();
         s.wanted_album_thumbs.clear();
     });
     gallery_changed();
+}
+
+fn reset_gallery_for_offline(s: &mut GalleryState, device: DeviceId) -> bool {
+    if s.device != Some(device) {
+        return false;
+    }
+    s.status = Status::Offline;
+    s.albums.clear();
+    s.items.clear();
+    s.more = false;
+    s.loading_older = false;
+    s.thumbs.clear();
+    s.failed_thumbs.clear();
+    s.full_files.clear();
+    s.wanted_thumbs.clear();
+    s.wanted_album_thumbs.clear();
+    s.saving = false;
+    s.busy_item = None;
+    s.generation = s.generation.wrapping_add(1);
+    true
+}
+
+fn clear_device_disk_cache_at(
+    cache_root: &Path,
+    images_dir: &Path,
+    drag_dir: Option<&Path>,
+    device: DeviceId,
+) {
+    let _ = std::fs::remove_dir_all(cache_root.join(device.to_string()));
+    if let Some(drag_dir) = drag_dir {
+        let _ = std::fs::remove_dir_all(drag_dir);
+    }
+    let prefix = format!("photo-{device}-");
+    if let Ok(entries) = std::fs::read_dir(images_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(&prefix)) {
+                let _ = std::fs::remove_file(path);
+            }
+        }
+    }
+}
+
+/// Immediately clears cached thumbnails and preview files for a single device
+/// and empties the active gallery if that device is open (#802).
+pub fn clear_device_cache(device: DeviceId) {
+    if gallery_state(|s| reset_gallery_for_offline(s, device)) {
+        gallery_changed();
+    }
+    let cache_root = photos_cache_root();
+    let images_dir = crate::notifications::images_dir();
+    let drag_dir = photos_drag_dir();
+    let any_online =
+        core_host::host().hub.read(|s| s.devices.iter().any(|d| matches!(d.link, LinkState::Online { .. })));
+    let _ = std::thread::Builder::new().name("photos-clear-device".into()).spawn(move || {
+        clear_device_disk_cache_at(
+            &cache_root,
+            &images_dir,
+            (!any_online).then_some(drag_dir.as_path()),
+            device,
+        );
+        core_host::host().hub.changed(Changes::DATA_RETENTION);
+    });
+}
+
+/// Clears cached thumbnails for all paired devices that are currently offline (#802).
+pub fn clear_offline_devices_cache() {
+    let (offline, any_online): (Vec<DeviceId>, bool) = core_host::host().hub.read(|s| {
+        let offline =
+            s.devices.iter().filter(|d| matches!(d.link, LinkState::Offline { .. })).map(|d| d.id).collect();
+        let any_online = s.devices.iter().any(|d| matches!(d.link, LinkState::Online { .. }));
+        (offline, any_online)
+    });
+    if offline.is_empty() {
+        return;
+    }
+    let reset = gallery_state(|s| offline.iter().any(|&device| reset_gallery_for_offline(s, device)));
+    if reset {
+        gallery_changed();
+    }
+    let cache_root = photos_cache_root();
+    let images_dir = crate::notifications::images_dir();
+    let drag_dir = photos_drag_dir();
+    let _ = std::thread::Builder::new().name("photos-clear-offline".into()).spawn(move || {
+        for (idx, device) in offline.into_iter().enumerate() {
+            let clear_drag = (!any_online && idx == 0).then_some(drag_dir.as_path());
+            clear_device_disk_cache_at(&cache_root, &images_dir, clear_drag, device);
+        }
+        core_host::host().hub.changed(Changes::DATA_RETENTION);
+    });
 }
 
 /// Returns `(file_count, total_bytes)` for cached photo thumbnails and previews.
@@ -852,16 +994,6 @@ fn populate_disk_thumbs(device: DeviceId, ids: impl IntoIterator<Item = String>)
     }
 }
 
-fn folder_display_name(dir: &Path) -> String {
-    if let Some(home) = dirs::home_dir()
-        && let Ok(rel) = dir.strip_prefix(&home)
-        && !rel.as_os_str().is_empty()
-    {
-        return rel.to_string_lossy().into_owned();
-    }
-    dir.to_string_lossy().into_owned()
-}
-
 /// The whole gallery as rows, for a page showing nothing yet.
 #[cfg(test)]
 pub fn view() -> View {
@@ -908,15 +1040,11 @@ pub fn view_since(shown: &[ItemRow]) -> View {
                 })
                 .collect(),
         );
-        #[cfg(windows)]
-        const DEFAULT_SAVE_FOLDER: &str = r"Downloads\Nectarlink";
-        #[cfg(not(windows))]
-        const DEFAULT_SAVE_FOLDER: &str = "Downloads/Nectarlink";
         let save_folder = s
             .save_folder
             .as_deref()
-            .map(folder_display_name)
-            .unwrap_or_else(|| DEFAULT_SAVE_FOLDER.to_owned());
+            .map(core_host::folder_label)
+            .unwrap_or_else(|| core_host::folder_label(&core_host::downloads_dir()));
         View {
             device: s.device,
             status: s.status,
@@ -933,8 +1061,15 @@ pub fn view_since(shown: &[ItemRow]) -> View {
     })
 }
 
+/// What the viewer shows at full size: a JPEG made to show it here, made only
+/// when the photo itself can't be, or else the photo.
 fn full_url_of(s: &GalleryState, id: &str) -> String {
-    s.full_files.get(id).filter(|p| p.exists()).map(|p| crate::icons::file_url(p)).unwrap_or_default()
+    s.shown_files
+        .get(id)
+        .filter(|p| p.exists())
+        .or_else(|| s.full_files.get(id).filter(|p| p.exists()))
+        .map(|p| crate::icons::file_url(p))
+        .unwrap_or_default()
 }
 
 /// A cell of the grid, before it's a row.
@@ -1066,7 +1201,9 @@ fn row_differs(s: &GalleryState, item: &PhotoItem, prev_date: i64, row: &ItemRow
         || row.name != item.name
         || row.album != item.album.as_deref().unwrap_or_default()
         || row.thumb.is_empty() == s.thumbs.contains_key(&item.id)
-        || ((!row.full_url.is_empty() || s.full_files.contains_key(&item.id))
+        || ((!row.full_url.is_empty()
+            || s.full_files.contains_key(&item.id)
+            || s.shown_files.contains_key(&item.id))
             && row.full_url != full_url_of(s, &item.id))
 }
 
@@ -1401,7 +1538,22 @@ fn pump_thumbs(device: DeviceId, generation: u64) {
     });
 }
 
+fn should_skip_disk_thumb_write(clear_on_disconnect: bool, is_offline: bool) -> bool {
+    clear_on_disconnect && is_offline
+}
+
 fn save_thumb_batch(device: DeviceId, generation: u64, requested: &[String], thumbs: Vec<PhotoThumb>) {
+    let is_offline = core_host::try_host().is_some_and(|host| {
+        host.hub.read(|s| {
+            s.devices
+                .iter()
+                .find(|d| d.id == device)
+                .is_none_or(|d| matches!(d.link, LinkState::Offline { .. }))
+        })
+    });
+    if should_skip_disk_thumb_write(crate::settings::clear_photo_thumbnails_on_disconnect(), is_offline) {
+        return;
+    }
     let dir = thumbs_dir(device);
     let _ = std::fs::create_dir_all(&dir);
     let mut saved = HashMap::new();
@@ -1459,9 +1611,125 @@ pub fn ensure_full(id: String) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
         match node.fetch_photo(device, id.clone()).await {
-            Ok(transfer) => asked(transfer, Intent::View { device, item_id: id }),
+            Ok(transfer) => asked(transfer, Intent::View { device, item_id: id, to_show: false }),
             Err(e) => {
                 tracing::debug!(error = %e, "can't fetch full photo for viewer");
+                gallery_state(|s| {
+                    if s.busy_item.as_deref() == Some(id.as_str()) {
+                        s.busy_item = None;
+                    }
+                });
+                gallery_changed();
+            }
+        }
+    });
+}
+
+static IMAGE_FORMATS: OnceLock<Vec<String>> = OnceLock::new();
+
+/// The image formats this PC shows, as lowercase file extensions, read from
+/// Qt the first time. On Qt's thread: its plugins load on the way.
+fn image_formats() -> &'static [String] {
+    IMAGE_FORMATS.get_or_init(|| {
+        let mut formats = crate::bridge::native::ffi::readable_image_formats();
+        formats.sort();
+        formats.dedup();
+        tracing::debug!(?formats, "image formats the viewer shows");
+        formats
+    })
+}
+
+/// [`image_formats`] once read, from any thread; empty before.
+fn known_formats() -> &'static [String] {
+    IMAGE_FORMATS.get().map_or(&[], Vec::as_slice)
+}
+
+/// The lowercase extension of a file `name` (or path), or "".
+fn extension_of(name: &str) -> String {
+    let file = name.rsplit(['/', '\\']).next().unwrap_or(name);
+    match file.rfind('.') {
+        Some(dot) if dot > 0 => file[dot + 1..].to_ascii_lowercase(),
+        _ => String::new(),
+    }
+}
+
+/// Whether this PC shows a picture called `name`. With no list (not read
+/// yet), it's taken that it does, as before 0.1.6.
+fn can_show(name: &str, formats: &[String]) -> bool {
+    formats.is_empty() || formats.contains(&extension_of(name))
+}
+
+/// How a file that came for the viewer is kept.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ViewedAs {
+    /// The photo as it is, which this PC shows.
+    Full,
+    /// The photo as it is, in a format this PC can't show.
+    FullUnshown,
+    /// A JPEG the phone made of it to show here (#559), never taken for the photo.
+    Shown,
+}
+
+/// What `received` is, for the photo called `name` (`None`: no longer listed).
+/// A phone only renames a photo when it makes a JPEG of it to show.
+fn viewed_as(name: Option<&str>, received: &Path, formats: &[String]) -> ViewedAs {
+    let got = received.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+    if !can_show(got, formats) {
+        return ViewedAs::FullUnshown;
+    }
+    match name {
+        Some(name) if extension_of(name) == extension_of(got) || can_show(name, formats) => ViewedAs::Full,
+        _ => ViewedAs::Shown,
+    }
+}
+
+/// Gets the photo `id` ready for the in-app viewer. A photo in a format this
+/// PC shows is downloaded as it is ([`ensure_full`]). Another (HEIC on Windows
+/// and Linux, #559) is asked for as a JPEG to show, kept apart from the photo;
+/// a phone app before 0.1.6 sends it as it is, and the viewer keeps the preview.
+pub fn ensure_shown(id: String) {
+    enum Next {
+        Done,
+        Full,
+        ToShow(DeviceId),
+    }
+    if id.is_empty() || id.starts_with("video:") {
+        return;
+    }
+    let formats = image_formats();
+    let next = gallery_state(|s| {
+        let Some(item) = s.items.iter().find(|i| i.id == id) else { return Next::Full };
+        if item.duration.is_some() || can_show(&item.name, formats) {
+            return Next::Full;
+        }
+        let has = |files: &HashMap<String, PathBuf>| files.get(&id).is_some_and(|p| p.exists());
+        if has(&s.shown_files)
+            || (s.unshown.contains(&id) && has(&s.full_files))
+            || s.busy_item.as_deref() == Some(id.as_str())
+        {
+            return Next::Done;
+        }
+        let Some(device) = s.device else { return Next::Done };
+        let kept = thumbs_dir(device).join(format!("shown-{:016x}.jpg", fingerprint(&id)));
+        if kept.exists() {
+            s.shown_files.insert(id.clone(), kept);
+            return Next::Done;
+        }
+        s.busy_item = Some(id.clone());
+        Next::ToShow(device)
+    });
+    let device = match next {
+        Next::Full => return ensure_full(id),
+        Next::Done => return gallery_changed(),
+        Next::ToShow(device) => device,
+    };
+    gallery_changed();
+    let Some(node) = core_host::node() else { return };
+    core_host::spawn(async move {
+        match node.fetch_photo_to_show(device, id.clone(), formats.to_vec()).await {
+            Ok(transfer) => asked(transfer, Intent::View { device, item_id: id, to_show: true }),
+            Err(e) => {
+                tracing::debug!(error = %e, "can't fetch a photo to show in the viewer");
                 gallery_state(|s| {
                     if s.busy_item.as_deref() == Some(id.as_str()) {
                         s.busy_item = None;
@@ -1701,8 +1969,17 @@ pub fn delete_items(ids: Vec<String>) {
     let Some(device) = gallery_state(|s| s.device) else { return };
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        match node.photos_delete(device, ids).await {
-            Ok(count) if count as usize >= asked => {}
+        match node.photos_delete(device, ids.clone()).await {
+            Ok(count) if count as usize >= asked => {
+                // A refresh reads the first page again and keeps the older ones
+                // loaded: what was deleted from those leaves the list here.
+                gallery_state(|s| {
+                    if s.device == Some(device) {
+                        s.items.retain(|i| !ids.contains(&i.id));
+                    }
+                });
+                gallery_changed();
+            }
             Ok(0) => show_message(tr!(
                 "Photos",
                 "The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later)."
@@ -1971,6 +2248,44 @@ pub fn stage_for_drag(id: &str) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_jpeg_made_to_show_a_photo_is_kept_apart_from_the_photo() {
+        let windows: Vec<String> =
+            ["bmp", "gif", "jpeg", "jpg", "png", "svg", "webp"].map(String::from).to_vec();
+        let got = |name: &str| PathBuf::from(format!("C:/Users/me/Downloads/{name}"));
+        // A HEIC the phone made a JPEG of: for the viewer only.
+        assert_eq!(viewed_as(Some("IMG_1.HEIC"), &got("IMG_1.jpg"), &windows), ViewedAs::Shown);
+        // From a phone app before 0.1.6, as it is.
+        assert_eq!(viewed_as(Some("IMG_1.HEIC"), &got("IMG_1.HEIC"), &windows), ViewedAs::FullUnshown);
+        // A JPEG is the photo itself, under a free name too.
+        assert_eq!(viewed_as(Some("IMG_2.jpg"), &got("IMG_2 (1).JPG"), &windows), ViewedAs::Full);
+        // A PC that reads HEIC (a Mac) keeps it as the photo.
+        let mac: Vec<String> = windows.iter().cloned().chain(["heic".to_owned()]).collect();
+        assert_eq!(viewed_as(Some("IMG_1.HEIC"), &got("IMG_1.HEIC"), &mac), ViewedAs::Full);
+        // Formats not read yet: as before 0.1.6.
+        assert_eq!(viewed_as(Some("IMG_1.heic"), &got("IMG_1.heic"), &[]), ViewedAs::Full);
+        // No longer listed: never taken for the photo.
+        assert_eq!(viewed_as(None, &got("IMG_1.jpg"), &windows), ViewedAs::Shown);
+        assert!(can_show("Camera/b.JPG", &windows));
+        assert!(
+            !can_show("IMG.heic", &windows)
+                && !can_show("no extension", &windows)
+                && !can_show(".jpg", &windows)
+        );
+
+        // The viewer shows the JPEG; the photo stays what's opened or dragged out.
+        let dir = tempfile::tempdir().unwrap();
+        let (photo, shown) = (dir.path().join("full-1.heic"), dir.path().join("shown-1.jpg"));
+        std::fs::write(&photo, b"heic").unwrap();
+        let mut s = GalleryState::default();
+        s.full_files.insert("media:1".into(), photo.clone());
+        assert_eq!(full_url_of(&s, "media:1"), crate::icons::file_url(&photo));
+        std::fs::write(&shown, b"jpeg").unwrap();
+        s.shown_files.insert("media:1".into(), shown.clone());
+        assert_eq!(full_url_of(&s, "media:1"), crate::icons::file_url(&shown));
+        assert_eq!(s.full_files["media:1"], photo);
+    }
 
     fn all_rows(v: &View) -> &[ItemRow] {
         match &v.rows {
@@ -2428,6 +2743,96 @@ mod tests {
         assert_eq!(prepare_open("video:1"), OpenAction::Cached(cached));
 
         state(|s| *s = State::default());
+        gallery_state(|s| *s = GalleryState::default());
+    }
+
+    #[test]
+    fn clear_device_cache_removes_only_target_device_and_resets_gallery() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let dev_a = DeviceId([7u8; 32]);
+        let dev_b = DeviceId([8u8; 32]);
+
+        let tmp = tempfile::tempdir().unwrap();
+        let cache_root = tmp.path().join("photos-thumbs");
+        let images_dir = tmp.path().join("images");
+        let drag_dir = tmp.path().join("drag");
+        std::fs::create_dir_all(cache_root.join(dev_a.to_string())).unwrap();
+        std::fs::create_dir_all(cache_root.join(dev_b.to_string())).unwrap();
+        std::fs::create_dir_all(&images_dir).unwrap();
+        std::fs::create_dir_all(&drag_dir).unwrap();
+
+        std::fs::write(cache_root.join(dev_a.to_string()).join("thumb-1.jpg"), b"a").unwrap();
+        std::fs::write(cache_root.join(dev_b.to_string()).join("thumb-2.jpg"), b"b").unwrap();
+        let preview_a = images_dir.join(format!("photo-{dev_a}-0001.jpg"));
+        let preview_b = images_dir.join(format!("photo-{dev_b}-0002.jpg"));
+        std::fs::write(&preview_a, b"pa").unwrap();
+        std::fs::write(&preview_b, b"pb").unwrap();
+        std::fs::write(drag_dir.join("staged.jpg"), b"d").unwrap();
+
+        gallery_state(|s| {
+            *s = GalleryState {
+                device: Some(dev_a),
+                status: Status::Ready,
+                items: vec![photo(1)],
+                albums: vec![PhotoAlbum { id: "cam".into(), name: "Camera".into(), count: 1, cover: None }],
+                thumbs: HashMap::from([("media:1".into(), PathBuf::from("thumb-1.jpg"))]),
+                more: true,
+                generation: 4,
+                ..GalleryState::default()
+            };
+        });
+
+        assert!(gallery_state(|s| reset_gallery_for_offline(s, dev_a)));
+        assert!(gallery_state(|s| !reset_gallery_for_offline(s, dev_b)));
+        gallery_state(|s| {
+            assert_eq!(s.device, Some(dev_a));
+            assert_eq!(s.status, Status::Offline);
+            assert!(s.items.is_empty());
+            assert!(s.albums.is_empty());
+            assert!(s.thumbs.is_empty());
+            assert!(!s.more);
+            assert_eq!(s.generation, 5);
+        });
+
+        // While another device remains online, drag staging must stay untouched.
+        clear_device_disk_cache_at(&cache_root, &images_dir, None, dev_a);
+        assert!(!cache_root.join(dev_a.to_string()).exists());
+        assert!(cache_root.join(dev_b.to_string()).join("thumb-2.jpg").exists());
+        assert!(!preview_a.exists());
+        assert!(preview_b.exists());
+        assert!(drag_dir.join("staged.jpg").exists());
+
+        // When no device remains online, drag staging is cleared too.
+        clear_device_disk_cache_at(&cache_root, &images_dir, Some(&drag_dir), dev_b);
+        assert!(!drag_dir.exists());
+
+        // Generation changes alone must keep writing thumbnails to disk unless
+        // clear-on-disconnect is on AND the device is offline.
+        assert!(!should_skip_disk_thumb_write(false, false));
+        assert!(!should_skip_disk_thumb_write(false, true));
+        assert!(!should_skip_disk_thumb_write(true, false));
+        assert!(should_skip_disk_thumb_write(true, true));
+
+        // Startup cleanup clears leftover caches under data_dir before core_host starts.
+        let startup_data = tmp.path().join("startup");
+        std::fs::create_dir_all(startup_data.join("cache").join("photos-thumbs").join(dev_a.to_string()))
+            .unwrap();
+        std::fs::create_dir_all(startup_data.join("cache").join("photos").join("drag")).unwrap();
+        std::fs::create_dir_all(startup_data.join("cache").join("images")).unwrap();
+        std::fs::write(
+            startup_data.join("cache").join("photos-thumbs").join(dev_a.to_string()).join("thumb-9.jpg"),
+            b"t",
+        )
+        .unwrap();
+        std::fs::write(startup_data.join("cache").join("photos").join("drag").join("x.jpg"), b"d").unwrap();
+        std::fs::write(startup_data.join("cache").join("images").join("photo-stale.jpg"), b"p").unwrap();
+        std::fs::write(startup_data.join("cache").join("images").join("app-icon.png"), b"a").unwrap();
+        clear_cache_at(&startup_data);
+        assert!(!startup_data.join("cache").join("photos-thumbs").exists());
+        assert!(!startup_data.join("cache").join("photos").join("drag").exists());
+        assert!(!startup_data.join("cache").join("images").join("photo-stale.jpg").exists());
+        assert!(startup_data.join("cache").join("images").join("app-icon.png").exists());
+
         gallery_state(|s| *s = GalleryState::default());
     }
 }

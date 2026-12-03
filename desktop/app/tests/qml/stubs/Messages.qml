@@ -16,8 +16,6 @@ QtObject {
     property string composeTo: ""
     property string composeName: ""
     property string appFilter: ""
-    property bool phoneCanDelete: false
-    property bool unreadSyncs: false
     property string availableApps: "[]"
     property bool hasChatThreads: false
     property bool currentIsChat: false
@@ -54,10 +52,13 @@ QtObject {
     function refresh() { ask("refresh") }
     function copy(text) { ask("copy", text) }
     function filterByApp(app) { appFilter = app }
-    function markThreadsUnread(ids) { ask("markThreadsUnread", ids) }
-    function deleteThreads(ids, onPhone) { ask("deleteThreads", ids); ask("deleteThreadsOnPhone", onPhone) }
-    function deleteMessages(ids, onPhone) { ask("deleteMessages", ids); ask("deleteMessagesOnPhone", onPhone) }
-    function markMessagesUnread(ids) { ask("markMessagesUnread", ids) }
+    // The phone (and conversation) the last of these was for.
+    property string askedDevice: ""
+    property string askedThread: ""
+    function markThreadsUnread(device, ids) { askedDevice = device; ask("markThreadsUnread", ids) }
+    function deleteThreads(device, ids) { askedDevice = device; ask("deleteThreads", ids) }
+    function deleteMessages(device, thread, ids) { askedDevice = device; askedThread = thread; ask("deleteMessages", ids) }
+    function markOpenUnread(device, thread) { askedDevice = device; askedThread = thread; ask("markOpenUnread", thread) }
     function attachFile(path) { return false }
     function pasteClipboardImage() { return false }
     function clearAttachment() {}

@@ -303,8 +303,11 @@ pub trait Platform: Send + Sync + 'static {
     }
 
     /// Open a photo or video on this phone for sending it to a PC that asked
-    /// (`photos.get`). `Err` (a reason for logs) when it's gone.
-    fn open_photo(&self, _id: &str) -> Result<crate::OutgoingFile, String> {
+    /// (`photos.get`). `Err` (a reason for logs) when it's gone. `shows`: the
+    /// PC asked only to show it, and shows these still image formats
+    /// (lowercase extensions). A photo in another one is sent as a JPEG of
+    /// it named `….jpg`, where this phone can make one. Empty: as it is.
+    fn open_photo(&self, _id: &str, _shows: &[String]) -> Result<crate::OutgoingFile, String> {
         Err("this device doesn't share photos".into())
     }
 
@@ -680,6 +683,18 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no PC audio controls".into())
     }
 
+    /// The same for the phone's volume buttons (`pc.audio.set` with `keys`,
+    /// #643). A PC can press its own volume keys instead, so its volume
+    /// pop-up shows; by default it's [`Self::set_pc_audio`].
+    fn set_pc_audio_by_keys(
+        &self,
+        from: &nectarlink_protocol::DeviceId,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<(), String> {
+        self.set_pc_audio(from, volume, muted)
+    }
+
     /// Turn this PC's Wi-Fi and/or Bluetooth on or off (`pc.radio.set`,
     /// #636). The per-device permission has been checked.
     fn set_pc_radio(
@@ -771,6 +786,17 @@ pub trait Platform: Send + Sync + 'static {
 
     /// The PC stopped listening to this phone's microphone: stop recording.
     fn mic_stop_requested(&self, _peer: &nectarlink_protocol::DeviceId) {}
+
+    /// Phone side (#862): PC `pc` (named `pc_name`) asks for something
+    /// "Mirroring and control only while I'm near" covers, and this phone
+    /// can't tell whether it's near (Bluetooth off, Nearby devices not
+    /// allowed, the PC not sending its signal). Ask the owner "Allow once?"
+    /// on the phone and block until they answer; `what` says what's asked
+    /// (`mirror`, `app_window`, `sound`, `camera`, `microphone`, `storage`,
+    /// `photo_delete`, `phone_toggle`). The default refuses.
+    fn proximity_allow_once(&self, _pc: &nectarlink_protocol::DeviceId, _pc_name: &str, _what: &str) -> bool {
+        false
+    }
 
     /// Where a call's sound from a phone goes on this PC (`call.audio`):
     /// `Some` only while this PC asked that phone for it.

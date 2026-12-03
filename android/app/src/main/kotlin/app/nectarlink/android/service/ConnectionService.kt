@@ -28,6 +28,7 @@ import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.banking.PauseDecider
 import app.nectarlink.android.banking.awaitScreenWake
 import app.nectarlink.android.banking.bankingPollWaitMs
+import app.nectarlink.android.banking.bankingReadyTimeoutMs
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.ui.MainActivity
@@ -57,6 +58,10 @@ class ConnectionService : LifecycleService() {
 
     override fun onCreate() {
         super.onCreate()
+        if (Preferences.isAppQuit(this)) {
+            stopSelf()
+            return
+        }
         createConnectionChannel(this)
         val core = (application as NectarlinkApplication).core
         if (!startInForeground(core.state.value)) {
@@ -128,18 +133,24 @@ class ConnectionService : LifecycleService() {
                     continue
                 }
                 if (!BankingPause.isReady(context)) {
-                    // Chosen, but a permission is missing: Android doesn't say when it's
-                    // granted, so look again now and then.
+                    // Chosen, but a permission is missing: wait for Usage Access,
+                    // Elevated, a choice change, or a screen return instead of polling,
+                    // with a long screen-on fallback for PC `adb shell pm grant`.
                     foreground = null
                     decider = PauseDecider()
-                    delay(BANKING_IDLE_MS)
+                    val timeoutMs = bankingReadyTimeoutMs(
+                        power?.isInteractive != false,
+                        screenWakeRegistered,
+                        BANKING_READY_FALLBACK_MS,
+                    )
+                    BankingPause.awaitReadyChange(context, screenWake, timeoutMs = timeoutMs)
                     continue
                 }
                 val follow = foreground ?: BankingPause.Foreground(context).also { foreground = it }
                 val pkg = follow.poll()
                 if (screenWake.tryReceive().isSuccess || pkg == null) decider = PauseDecider()
                 when (decider.decide(pkg, BankingPause.apps(context), BankingPause.isPaused(context), System.currentTimeMillis())) {
-                    PauseDecider.Action.PAUSE -> BankingPause.pause(context)
+                    PauseDecider.Action.PAUSE -> BankingPause.pause(context, bank = pkg)
                     PauseDecider.Action.RESUME -> BankingPause.resume(context)
                     null -> {}
                 }
@@ -162,6 +173,10 @@ class ConnectionService : LifecycleService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
+        if (Preferences.isAppQuit(this)) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (intent?.action == ACTION_STOP_SERVICE) {
             Preferences.setBackgroundServiceEnabled(this, false)
             stopSelf(startId)
@@ -189,7 +204,9 @@ class ConnectionService : LifecycleService() {
 
     override fun onDestroy() {
         unregisterScreenWake()
-        setDiscoveryLock(false)
+        multicastLock?.runCatching { if (isHeld) release() }
+        val interactive = getSystemService(PowerManager::class.java)?.isInteractive != false
+        (application as? NectarlinkApplication)?.core?.onScreenInteractiveChanged(interactive)
         getSystemService(NotificationManager::class.java)?.let {
             it.cancel(ONGOING_ID)
             it.cancel(RINGING_ID)
@@ -224,17 +241,22 @@ class ConnectionService : LifecycleService() {
                     screenWake.tryReceive()
                     return setDiscoveryLock(false)
                 }
+                val core = (application as NectarlinkApplication).core
+                if (action == android.os.PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED) {
+                    // Out of Doze: the network is back, so are the connections?
+                    val power = getSystemService(android.os.PowerManager::class.java)
+                    if (power?.isDeviceIdleMode == false) core.reconnectIfOffline()
+                    return
+                }
                 if (action != Intent.ACTION_SCREEN_ON && action != Intent.ACTION_USER_PRESENT) return
                 setDiscoveryLock(true)
                 screenWake.trySend(Unit)
-                if (action == Intent.ACTION_USER_PRESENT) {
-                    val core = (application as NectarlinkApplication).core
-                    if (core.state.value.ringingPeer != null) showRingScreen()
-                    core.reconnectIfOffline()
-                }
+                core.reconnectIfOffline()
+                if (action == Intent.ACTION_USER_PRESENT && core.state.value.ringingPeer != null) showRingScreen()
             }
         }
         val filter = IntentFilter().apply {
+            addAction(android.os.PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED)
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
@@ -376,14 +398,16 @@ class ConnectionService : LifecycleService() {
         private const val UPDATE_WAKE_MS = 6L * 3600 * 1000
         /** How often to look at the app in front while the screen is on and Pause for banking apps is set up. */
         private const val BANKING_POLL_MS = 800L
-        /** Screen off, or Pause for banking apps is not set up. */
+        /** Screen off while Pause for banking apps is active. */
         private const val BANKING_IDLE_MS = 15_000L
+        /** Screen-on fallback while waiting for a missing banking-pause permission (e.g. `adb shell pm grant`). */
+        private const val BANKING_READY_FALLBACK_MS = 180_000L
         private const val ONGOING_ID = 1
         private const val RINGING_ID = 2
         private const val CHANNEL_CONNECTION = "connection"
         private const val CHANNEL_RINGING = "ringing"
         private const val ACTION_STOP_RINGING = "app.nectarlink.action.STOP_RINGING"
-        /** Sent by a PC's adb (the shell holds the DUMP permission both components ask for), see usb.rs. */
+        /** Sent by a PC's adb, see usb.rs. Both components ask for DUMP, which a user can grant any app, so it only wakes. */
         internal const val ACTION_USB_WAKE = "app.nectarlink.action.USB_WAKE"
         private const val USB_IDLE_GRACE_MS = 5_000L
         internal const val ACTION_STOP_SERVICE = "app.nectarlink.action.STOP_SERVICE"
@@ -415,6 +439,7 @@ class ConnectionService : LifecycleService() {
          */
         @JvmOverloads
         fun start(context: Context, fromForeground: Boolean = isProcessInForeground()) {
+            if (Preferences.isAppQuit(context)) return
             val strategy = resolveStartStrategy(
                 backgroundServiceEnabled = Preferences.isBackgroundServiceEnabled(context),
                 usbOnlyEnabled = Preferences.isUsbOnlyEnabled(context),

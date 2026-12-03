@@ -203,6 +203,7 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
             brightness: 60,
             wifi: true,
             bluetooth: false,
+            location: None,
         })
         .await
         .unwrap();
@@ -255,8 +256,20 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
     let saved_path = PathBuf::from(saved["saved"].as_str().unwrap());
     assert_eq!(std::fs::read_to_string(&saved_path).unwrap(), "Buy oats. Your code is 482913.");
     assert!(saved_path.starts_with(save.path()));
+    #[cfg(windows)]
+    {
+        let mut stream = saved_path.clone().into_os_string();
+        stream.push(":Zone.Identifier");
+        assert!(std::fs::read_to_string(stream).unwrap().contains("ZoneId=3"), "marked as from elsewhere");
+    }
     let again = call("storage.save", json!({ "path": "Download/notes.txt" })).await.unwrap();
     assert_ne!(again["saved"], saved["saved"], "a second copy gets its own name");
+    let left: Vec<_> = std::fs::read_dir(save.path())
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|n| n.ends_with(".nectarlink-part"))
+        .collect();
+    assert!(left.is_empty(), "no part files left: {left:?}");
     call("storage.mkdir", json!({ "path": "Download/Agent" })).await.unwrap();
     call(
         "storage.upload",
@@ -292,4 +305,48 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
 
     pc.shutdown().await;
     phone.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn searching_notification_history_cannot_find_a_hidden_code() {
+    let dir = TempDir::new().unwrap();
+    let pc =
+        Node::start(config(&dir, "Test PC", DeviceKind::Desktop), Arc::new(nectarlink_core::NoopPlatform))
+            .await
+            .unwrap();
+    pc.record_notification_history(vec![Notification {
+        key: "k".into(),
+        app: "com.bank".into(),
+        app_name: "Bank".into(),
+        title: Some("Sign-in".into()),
+        text: Some("Your login code is 482913".into()),
+        sub: None,
+        when: 1,
+        actions: Vec::new(),
+        silent: false,
+        ongoing: false,
+        icon: None,
+        image: None,
+        live: None,
+        conversation: None,
+    }]);
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> = [Grant::new(Scope::Notifications, Access::Read)].into_iter().collect();
+    let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let gw = Gateway::new(Arc::new(Host { save: dir.path().to_path_buf() }), store);
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+    let found = |query: &'static str| {
+        let (gw, caller) = (&gw, &caller);
+        async move {
+            let out = gw.invoke(caller, "notifications.history", json!({ "query": query })).await.unwrap();
+            out["notifications"].as_array().unwrap().len()
+        }
+    };
+    assert_eq!(found("login code").await, 1);
+    for probe in ["4", "48", "482913"] {
+        assert_eq!(found(probe).await, 0, "{probe} found a hidden code");
+    }
+    pc.shutdown().await;
 }

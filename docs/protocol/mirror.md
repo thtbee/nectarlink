@@ -23,9 +23,11 @@ windows of their own (§6).
 | `mirror.audio` | phone | Shares all its sound while mirrored (planned, Elevated) |
 | `mirror.sound` | phone | Shares its sound on its own, without the screen (`sound_only`, §5) |
 | `mirror.virtual_display` | phone | Runs apps on displays of their own, shown in windows on the PC (Elevated, Android 11+) |
+| `mirror.app_profiles` | phone and PC | Distinguishes owned secondary Android profile apps (`user_id`, `profile_kind`, and `app_user`) |
 | `mirror.listen` | PC | Plays a mirrored phone's sound |
 | `mirror.volume` | PC or phone | Plays the phone's sound at its own volume, and shares that volume both ways (`mirror.volume`) |
 | `mirror.displays` | PC | Lists its screens and shares the one a phone picks (`display`) |
+| `mirror.capture.sound` | PC | Sends its sound with its screen to a phone that asks (`audio`) |
 | `mirror.pointer` | phone or PC | Takes a PC's mouse over the edge of its screen (§4.1): a phone with Elevated, a PC on Windows or Linux |
 
 Both devices must allow it: the `mirroring` device toggle, on by default,
@@ -37,17 +39,17 @@ On the control stream.
 
 ```
 t = "mirror.start"     id = n   b = { max_size: uint, fps: uint, bitrate: uint, ? audio: bool,
-                                     ? session: uint, ? app: text,
+                                     ? session: uint, ? app: text, ? app_user: uint,
                                      ? stay_awake: bool, ? screen_off: bool, ? watch: text,
                                      ? sound_only: bool, ? display: uint }
-t = "mirror.stop"      id = n   b = { ? session: uint }
+t = "mirror.stop"      id = n   b = { ? session: uint, ? reason: text }
 t = "mirror.power"              b = { ? stay_awake: bool, ? screen_off: bool }
 t = "mirror.rotate"             b = { ? landscape: bool }
 t = "mirror.keyframe"           b = { ? session: uint }
 t = "mirror.resize"             b = { session: uint, width: uint, height: uint, ? zoom: uint }
 t = "mirror.notice"             b = { ? session: uint, code: text }
 t = "mirror.apps"      id = n
-t = "mirror.apps"      re = n   b = { apps: [{ pkg: text, label: text, ? icon: bytes }] }
+t = "mirror.apps"      re = n   b = { apps: [{ pkg: text, label: text, ? icon: bytes, ? user_id: uint, ? profile_kind: text }] }
 t = "mirror.displays"  id = n   b = { }
 t = "mirror.displays"  re = n   b = { displays: [{ id: uint, width: uint, height: uint, ? primary: bool }] }
 t = "ok"               re = n
@@ -72,11 +74,22 @@ means 0, so PCs and phones that predate sessions work as before.
   stream; the PC plays it without a window. Sent only to a phone that offers
   `mirror.sound`; one that doesn't answers `UNSUPPORTED`, so an older phone
   is never asked for its screen instead. `mirror.stop` (session 0) ends it.
+- `audio` (phone → PC, viewing the PC's screen: `session` 0, no `watch`):
+  Sound on phone. The PC sends its sound too, as Play on phone and Phone
+  speaker send it, until the view stops. Sent only to a PC that offers
+  `mirror.capture.sound`; a phone drops it for any other, and a PC that
+  doesn't offer it ignores it, so the screen comes as before. A PC may
+  mute its own speakers meanwhile, as it does for Play on phone.
 - `watch` (phone → PC, `session` 0 only, never with `app`): Play on phone.
   Show what this PC player plays instead of the PC's screen, after the PC
   offered it with `media.watch` ([media.md](media.md) §4).
 - `mirror.stop` (either way): stop. The PC stops reading the video stream;
   the phone stops sharing, restores normal display power, and finishes it.
+  A phone ending an app window (§6) may say why in `reason` (at most 300
+  bytes), when its app couldn't start: Android's own words, such as
+  `Error: Activity class {...} does not exist.` It sends this before it
+  ends the video stream, and the PC shows it in the window instead of "the
+  app closed". A PC never sends `reason`; one from before it ignores it.
 - `mirror.sound` (PC → phone, `on`): stop sending the phone's sound to the PC
   so the phone plays it again, or start again. A phone from before this
   message answers `UNSUPPORTED`.
@@ -136,8 +149,13 @@ u64 time      // capture time in microseconds, big-endian (only differences mean
 ```
 
 - **config**: the stream's format, CBOR `{ codec: "h264" | "h265", width: uint,
-  height: uint, ? session: uint, ? app_name: text }`. First, and again whenever
-  it changes (the phone turned).
+  height: uint, ? session: uint, ? app_name: text, ? display: uint }`. First, and
+  again whenever it changes (the phone turned). A PC sharing its screen puts in
+  `display`, the screen it shows (an `id` from `mirror.displays`): after the
+  phone asks for another screen, it drops frames whose format names a
+  different one, even if that format came after it asked. Without `display`
+  (an older PC) the phone takes the first format sent after it asked. Older
+  phones ignore it.
 - **frame**: one H.264 or H.265 access unit (Annex B) that depends on earlier ones.
 - **keyframe**: an access unit that starts fresh (an IDR/IRAP picture), with
   the codec's parameter sets before it (SPS/PPS for H.264; VPS/SPS/PPS for H.265).
@@ -267,15 +285,22 @@ With `mirror.virtual_display`, a PC can open one of the phone's apps in a
 window of its own, beside whatever the phone's screen shows:
 
 - `mirror.apps` (PC → phone) lists the apps that can open: launchable ones,
-  by name, each with its package name and a small PNG icon (at most 8 KiB;
-  at most 500 apps, and icons may be left out to keep the answer small).
-  Errors: `DENIED`, `UNSUPPORTED` (no `mirror.virtual_display`).
-- `mirror.start` with `app` (a package name) and a `session` other than 0
+  by name, each with its package name, optional Android secondary profile
+  `user_id` (1 to 100,000 for owned unlocked work, clone, or OEM twin apps;
+  omitted for the main user 0) and `profile_kind` (`"work"` or `"clone"`),
+  and a small PNG icon (at most 8 KiB; at most 500 apps, and icons may be left
+  out to keep the answer small). Secondary profiles are sent only when both
+  sides offer `mirror.app_profiles`, and exclude Private Space, quiet-mode or
+  locked profiles, Guests, and other device users. Errors: `DENIED`,
+  `UNSUPPORTED` (no `mirror.virtual_display`).
+- `mirror.start` with `app` (a package name), optional `app_user` (for a
+  listed secondary profile when both sides offer `mirror.app_profiles`), and a `session` other than 0
   runs that app on a display of its own and streams it like the screen,
   with no prompt (Elevated was the user's consent). Its video stream's
   config packets carry `session` (the config's CBOR gains `? session:
-  uint`). Sound isn't sent for app windows. `BAD_MESSAGE` when `app` and
-  `session` don't go together.
+  uint`). Sound isn't sent for app windows. `BAD_MESSAGE` when `app`,
+  `app_user`, and `session` don't go together; `UNSUPPORTED` if `app_user`
+  is set without `mirror.app_profiles`.
 - `mirror.input` gains `? session: uint`: input for an app window goes to
   its display. App windows take input whenever the phone offers
   `mirror.virtual_display`; the screen still needs `mirror.input`.
@@ -286,7 +311,8 @@ window of its own, beside whatever the phone's screen shows:
 - `mirror.stop` and `mirror.keyframe` with a `session` are about that
   window; stopping one closes the app's display (the app closes with it).
   When the app closes its last activity on the phone, the phone finishes
-  that session's video stream.
+  that session's video stream. When the app never started, it first sends
+  `mirror.stop` with the `reason` Android gave (§2).
 
 On Android, the Elevated helper (running as the shell user) makes a
 virtual display for each window with its display IME policy set to hide the

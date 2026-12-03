@@ -43,14 +43,19 @@ SetCompressor /SOLID zlib
 !include "FileFunc.nsh"
 !include "WordFunc.nsh"
 
-; APP names the install folder, registry keys and the firewall rule; DISPLAY is
-; the name people see.
+; APP names the install folder and registry keys; DISPLAY is the name people
+; see.
 !define APP "Nectarlink"
 !define DISPLAY "NectarLink"
 !define EXE "nectarlink-desktop.exe"
 !define SETUP_EXE "Nectarlink Setup.exe"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP}"
-!define FIREWALL_RULE "Nectarlink"
+; Not NectarLink or Nectarlink: Windows names the rules it makes from its
+; "allow access" prompt NectarLink, after the app, and netsh may match names
+; regardless of case, so replacing a rule by that name could take the
+; person's own answers with it (#782).
+; Setups before 0.1.6 named it Nectarlink.
+!define FIREWALL_RULE "NectarLink phone connections"
 !define CAPABILITIES_KEY "Software\${APP}\Capabilities"
 !define TEL_PROGID "NectarLink.Tel"
 
@@ -222,12 +227,28 @@ FunctionEnd
   ${EndIf}
 !macroend
 
+; Removes PATH when it's a junction or symbolic link
+; (FILE_ATTRIBUTE_REPARSE_POINT), taking away only the link: RMDir without /r
+; and Delete never reach what it points to. Folders users can write to may
+; hold one, and following it as administrator would act on its target.
+!macro RemoveIfLink PATH
+  System::Call 'kernel32::GetFileAttributesW(w "${PATH}") i .R9'
+  ${If} $R9 != -1
+    IntOp $R9 $R9 & 0x400
+    ${If} $R9 != 0
+      RMDir "${PATH}"
+      Delete "${PATH}"
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 !macro MoveAsideCameraFiles
   ; Moved aside earlier and no longer loaded.
   Delete "$INSTDIR\*.dll.*.old"
   !insertmacro MoveAsideInUse "nectarlink_vcam.dll"
   ; LogonUI keeps the unlock credential provider loaded once it has used it.
   !insertmacro MoveAsideInUse "nectarlink_credprov.dll"
+  !insertmacro MoveAsideInUse "nectarlink_shellmenu.dll"
   !insertmacro MoveAsideInUse "vcruntime140.dll"
   !insertmacro MoveAsideInUse "vcruntime140_1.dll"
   !insertmacro MoveAsideInUse "msvcp140.dll"
@@ -389,9 +410,11 @@ Section "Install"
 
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
-  ; Phones reach this PC over UDP (QUIC) and find it with mDNS.
+  ; Phones reach this PC over UDP (QUIC) and find it with mDNS. An older
+  ; setup's rule (Nectarlink) stays until uninstall: removing it by name could
+  ; remove the prompt's rules too.
   !insertmacro Progress "step firewall"
-  nsExec::Exec 'netsh advfirewall firewall delete rule name="${FIREWALL_RULE}"'
+  nsExec::Exec 'netsh advfirewall firewall delete rule name="${FIREWALL_RULE}" dir=in'
   nsExec::Exec 'netsh advfirewall firewall add rule name="${FIREWALL_RULE}" dir=in action=allow program="$INSTDIR\${EXE}" enable=yes profile=private,domain description="Lets paired phones connect to NectarLink."'
 
   ; Updates without an administrator prompt: a task that runs this app as
@@ -405,11 +428,21 @@ Section "Install"
   ; on this PC may update them, and the update task checks the download's
   ; SHA-256 in SystemTemp before running it.
   ; Owned by administrators, and set on the folder alone: never /T, which
-  ; would follow a junction a user put inside to wherever it points. What
-  ; is created in it from now on inherits the grant.
+  ; would follow a junction a user put inside to wherever it points. Users
+  ; may add files and folders and change what's in it, but not delete or
+  ; replace the folder itself, so it can't become a junction to somewhere
+  ; else later. A link already there is removed first, and /L never follows
+  ; one, so these grants can't land on another folder.
+  !insertmacro RemoveIfLink "$APPDATA\${APP}"
+  !insertmacro RemoveIfLink "$APPDATA\${APP}\updates"
   CreateDirectory "$APPDATA\${APP}\updates"
-  nsExec::Exec 'icacls "$APPDATA\${APP}" /setowner *S-1-5-32-544'
-  nsExec::Exec 'icacls "$APPDATA\${APP}" /grant *S-1-5-32-545:(OI)(CI)M'
+  nsExec::Exec 'icacls "$APPDATA\${APP}" /L /setowner *S-1-5-32-544'
+  nsExec::Exec 'icacls "$APPDATA\${APP}" /L /reset'
+  nsExec::Exec 'icacls "$APPDATA\${APP}" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(RX,WD,AD) *S-1-5-32-545:(OI)(CI)(IO)M'
+  ; The downloads folder in it the same way: users change what's in it, but
+  ; can't delete it and put a junction in its place.
+  nsExec::Exec 'icacls "$APPDATA\${APP}\updates" /L /setowner *S-1-5-32-544'
+  nsExec::Exec 'icacls "$APPDATA\${APP}\updates" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(RX,WD,AD) *S-1-5-32-545:(OI)(CI)(IO)M'
   ${If} $AdminOnly != 1
     ; Updates ask for permission in this folder (see the top of this file).
     nsExec::Exec 'schtasks /Delete /TN "Nectarlink Update" /F'
@@ -523,13 +556,20 @@ Section "Uninstall"
 
   !insertmacro Progress "step cleanup"
   nsExec::Exec 'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "try { Get-AppxPackage -Name \"Nectarlink.Desktop\" -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue } catch {}"'
-  nsExec::Exec 'netsh advfirewall firewall delete rule name="${FIREWALL_RULE}"'
+  nsExec::Exec 'netsh advfirewall firewall delete rule name="${FIREWALL_RULE}" dir=in'
+  ; With the app gone, every other rule for it goes too: an older setup's
+  ; (Nectarlink) and the ones Windows made from its prompt.
+  nsExec::Exec 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\${EXE}"'
   nsExec::Exec 'schtasks /Delete /TN "Nectarlink Update" /F'
   ; Users can write here, so only our own files go, and the folders only
   ; when empty: a recursive delete as administrator could follow a junction.
+  ; A link in place of either folder is removed rather than followed.
+  !insertmacro RemoveIfLink "$APPDATA\${APP}"
+  !insertmacro RemoveIfLink "$APPDATA\${APP}\updates"
   Delete "$APPDATA\${APP}\updates\*.exe"
   Delete "$APPDATA\${APP}\updates\*.part"
   Delete "$APPDATA\${APP}\update-channel"
+  Delete "$APPDATA\${APP}\update-auto"
   Delete "$APPDATA\${APP}\update-feed.json"
   RMDir "$APPDATA\${APP}\updates"
   RMDir "$APPDATA\${APP}"
@@ -547,6 +587,7 @@ Section "Uninstall"
     Delete "$INSTDIR\nectarlink-agent.exe"
     !insertmacro MoveAsideInUse "nectarlink_vcam.dll"
     !insertmacro MoveAsideInUse "nectarlink_credprov.dll"
+    !insertmacro MoveAsideInUse "nectarlink_shellmenu.dll"
     Delete "$INSTDIR\AppxManifest.xml"
     RMDir /r "$INSTDIR\Assets"
     Delete "$INSTDIR\sparse-package.log"

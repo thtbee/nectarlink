@@ -87,6 +87,10 @@ pub mod qobject {
         /// This copy updates itself (it's installed).
         #[qproperty(bool, can_update)]
         #[qproperty(bool, can_install_unattended)]
+        /// What this PC's Bluetooth can do for its beacon (#862): "ready",
+        /// "broadcasting", "no_adapter", "bt_off", "cant_advertise", or ""
+        /// before it's known.
+        #[qproperty(QString, pc_beacon)]
         /// A newer version that's available ("" when none).
         #[qproperty(QString, update_version)]
         /// Checking for or installing an update.
@@ -106,6 +110,10 @@ pub mod qobject {
         /// while `pc_mirror` is off ("" when none), plus active sharing indicator.
         #[qproperty(QString, pc_mirror_prompt_device_id)]
         #[qproperty(QString, pc_mirror_prompt_device_name)]
+        /// Device ID and name of a phone asking to play this PC's sound on
+        /// itself, not allowed here yet ("" when none).
+        #[qproperty(QString, pc_audio_prompt_device_id)]
+        #[qproperty(QString, pc_audio_prompt_device_name)]
         #[qproperty(bool, pc_mirror_active)]
         #[qproperty(QString, pc_mirror_device_name)]
         /// Whether the presentation laser pointer overlay is showing, and its
@@ -136,10 +144,12 @@ pub mod qobject {
         /// Bumped whenever the Home card's summary (unread messages, missed calls,
         /// latest photo) changes for the watched phone.
         #[qproperty(i32, home_summary_revision)]
-        /// What the rail's badges show for the phone shown: texts not read
-        /// here, and missed calls not looked at.
+        /// What the rail's badges show: texts not read here and missed calls
+        /// not looked at (for the phone shown), plus active notifications across
+        /// all paired phones.
         #[qproperty(i32, unread_messages_badge)]
         #[qproperty(i32, missed_calls_badge)]
+        #[qproperty(i32, notifications_badge)]
         /// What's waiting on each device, texts and missed calls together:
         /// `{ "<device ID>": count }`, left out when none.
         #[qproperty(QString, device_badges)]
@@ -164,6 +174,11 @@ pub mod qobject {
         /// Slide-out edge Shelf state and JSON items (`""` while closed so nothing runs while hidden).
         #[qproperty(bool, shelf_open)]
         #[qproperty(QString, shelf_items)]
+        /// Compact tray media flyout state.
+        #[qproperty(bool, media_flyout_open, cxx_name = "mediaFlyoutOpen")]
+        #[qproperty(bool, media_flyout_hover, cxx_name = "mediaFlyoutHover")]
+        #[qproperty(bool, media_flyout_no_activate, cxx_name = "mediaFlyoutNoActivate")]
+        #[qproperty(i32, media_flyout_revision, cxx_name = "mediaFlyoutRevision")]
         /// Pre-encoded QR code path and module size for the Android release APK link.
         #[qproperty(QString, apk_qr_path)]
         #[qproperty(i32, apk_qr_size)]
@@ -175,6 +190,29 @@ pub mod qobject {
         /// Control target ID highlighted by `"Show me"` in the Features guide (`""` when none).
         #[qproperty(QString, highlight_target)]
         type AppController = super::AppControllerRust;
+
+        /// Asks to quit, as every Quit does (the keyboard, Settings, the
+        /// palette, the tray, the Island, the macOS app menu): QML quits at
+        /// once when nothing live would stop, or asks first (`QuitFlow.qml`).
+        #[qinvokable]
+        fn quit_app(self: Pin<&mut AppController>);
+        /// Quits now: nothing live would stop, or the user said Quit anyway.
+        #[qinvokable]
+        fn quit_now(self: Pin<&mut AppController>);
+        /// What quitting would stop, as a JSON array of `quit::Live`.
+        #[qinvokable]
+        fn live_work(self: &AppController) -> QString;
+        /// Whether this desktop shows NectarLink's tray (or menu bar) icon,
+        /// so a closed window can keep running there.
+        #[qinvokable]
+        fn has_tray(self: &AppController) -> bool;
+        /// Whether NectarLink is on its way out: asked to quit, or the system
+        /// is ending the session.
+        #[qinvokable]
+        fn is_quitting(self: &AppController) -> bool;
+        /// The Island's right-click menu, at `(x, y)` in its window.
+        #[qinvokable]
+        fn show_island_menu(self: Pin<&mut AppController>, x: i32, y: i32);
 
         /// Enables or disables LocalSend LAN discovery and file sharing.
         #[qinvokable]
@@ -200,6 +238,25 @@ pub mod qobject {
         /// Applies Win32 `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST` to the Shelf window.
         #[qinvokable]
         fn style_shelf_window(self: &AppController);
+        /// Closes the tray media flyout. `from_focus_loss` prevents an immediate
+        /// tray click from reopening the flyout that focus loss just closed.
+        #[qinvokable]
+        #[cxx_name = "closeMediaFlyout"]
+        fn close_media_flyout(self: Pin<&mut AppController>, from_focus_loss: bool);
+        /// Where a `width` x `height` media flyout goes next to the tray icon, as
+        /// `{x, y}` in logical pixels (an empty map when the tray's place is unknown).
+        #[qinvokable]
+        #[cxx_name = "mediaFlyoutPosition"]
+        fn media_flyout_position(self: &AppController, width: i32, height: i32) -> QMap_QString_QVariant;
+        /// Moves the native media flyout window next to the tray icon on the
+        /// tray's monitor (Windows; elsewhere the logical position is enough).
+        #[qinvokable]
+        #[cxx_name = "positionMediaFlyout"]
+        fn position_media_flyout(self: &AppController, width: i32, height: i32);
+        /// Promotes a no-activate media flyout to focused after the user clicks it.
+        #[qinvokable]
+        #[cxx_name = "activateMediaFlyout"]
+        fn activate_media_flyout(self: Pin<&mut AppController>);
         /// Starts a native OS drag-out operation for a Shelf item (photo, screenshot, clip, or file).
         #[qinvokable]
         fn start_shelf_drag(
@@ -237,6 +294,15 @@ pub mod qobject {
         /// Dismisses the reverse-mirror consent prompt without allowing screen capture.
         #[qinvokable]
         fn dismiss_pc_mirror_prompt(self: Pin<&mut AppController>);
+        /// Plays this PC's sound on the phone that asked, this time.
+        #[qinvokable]
+        fn allow_pc_audio_once(self: Pin<&mut AppController>, device: &QString);
+        /// Plays this PC's sound on the phone that asked, and lets it start that itself from now on.
+        #[qinvokable]
+        fn allow_pc_audio_device(self: Pin<&mut AppController>, device: &QString);
+        /// Turns down a phone's ask to play this PC's sound.
+        #[qinvokable]
+        fn dismiss_pc_audio_prompt(self: Pin<&mut AppController>);
         /// Immediately stops sharing this PC's screen with any phone.
         #[qinvokable]
         fn stop_pc_mirror(self: Pin<&mut AppController>);
@@ -247,6 +313,20 @@ pub mod qobject {
         /// Pauses or resumes pop-ups for phone notifications.
         #[qinvokable]
         fn toggle_notifications_paused(self: Pin<&mut AppController>);
+        /// Whether `device_id` can show its "When you're away" settings when
+        /// asked from this PC (#862).
+        #[qinvokable]
+        #[cxx_name = "canAskProximityOnPhone"]
+        fn can_ask_proximity_on_phone(self: &AppController, device_id: &QString) -> bool;
+        /// Asks phone `device_id` to show its "When you're away" settings.
+        #[qinvokable]
+        #[cxx_name = "askProximityOnPhone"]
+        fn ask_proximity_on_phone(self: &AppController, device_id: &QString);
+        /// Shows phone `device_id`'s signal while Settings is open ("At the
+        /// desk"); "" stops.
+        #[qinvokable]
+        #[cxx_name = "setProximityCalibrating"]
+        fn set_proximity_calibrating(self: &AppController, device_id: &QString);
         /// This build's release notes and the ones before, as JSON (#461).
         #[qinvokable]
         #[cxx_name = "whatsNew"]
@@ -271,6 +351,10 @@ pub mod qobject {
         /// of a device (see docs/architecture/capabilities.md).
         #[qinvokable]
         fn feature_state(self: &AppController, device: &QString, feature: &QString) -> QMap_QString_QVariant;
+        /// Whether a search box's `query` finds an entry: in its `plain` text
+        /// as typed, or in its `names`, Chinese ones also by pinyin (search.rs).
+        #[qinvokable]
+        fn text_matches(self: &AppController, query: &QString, plain: &QString, names: &QString) -> bool;
         /// `[{ name, on }]`: what the user allows this device to do.
         #[qinvokable]
         fn device_toggles(self: &AppController, device: &QString) -> QList_QVariant;
@@ -292,6 +376,12 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "unlockSetUp"]
         fn unlock_set_up(self: &AppController, device: &QString) -> bool;
+        /// Unlock with phone can't be turned on: this copy of NectarLink isn't
+        /// in Program Files, the only place Windows may load its sign-in part
+        /// from (#783). Windows only.
+        #[qinvokable]
+        #[cxx_name = "unlockNeedsProgramFiles"]
+        fn unlock_needs_program_files(self: &AppController) -> bool;
         /// Unlock with phone: sets the signed-in Windows user up with `device`,
         /// checking `password` with Windows first. Answers with `unlockResult`.
         #[qinvokable]
@@ -302,7 +392,7 @@ pub mod qobject {
         fn phone_toggles(self: &AppController, device: &QString) -> QString;
         /// Changes one quick settings toggle on a phone (`id`: `"dnd"`,
         /// `"ringer"`, `"flashlight"`, `"volume"`, `"brightness"`, `"wifi"`,
-        /// `"bluetooth"`).
+        /// `"bluetooth"`, `"location"`).
         #[qinvokable]
         fn set_phone_toggle(self: Pin<&mut AppController>, device: &QString, id: &QString, value: &QString);
 
@@ -482,9 +572,13 @@ pub mod qobject {
         /// Show the main window (tray click, second launch).
         #[qsignal]
         fn activate_requested(self: Pin<&mut AppController>);
-        /// The user chose Quit in the tray.
+        /// Quit now: save the window's place and end the app.
         #[qsignal]
         fn quit_requested(self: Pin<&mut AppController>);
+        /// Something asked to quit ([`ask_to_quit`]); QML asks first if
+        /// something live would stop.
+        #[qsignal]
+        fn quit_asked(self: Pin<&mut AppController>);
         /// Show the Connection Doctor.
         #[qsignal]
         fn doctor_requested(self: Pin<&mut AppController>);
@@ -498,6 +592,10 @@ pub mod qobject {
         /// Open the Handoff document picker on the Home page.
         #[qsignal]
         fn handoff_file_picker_requested(self: Pin<&mut AppController>);
+        /// Pointer left the tray icon while the flyout was opened on hover.
+        #[qsignal]
+        #[cxx_name = "mediaFlyoutHoverLeft"]
+        fn media_flyout_hover_left(self: Pin<&mut AppController>);
     }
 
     impl cxx_qt::Threading for AppController {}
@@ -531,6 +629,7 @@ pub struct AppControllerRust {
     can_update: bool,
     can_install_unattended: bool,
     update_version: QString,
+    pc_beacon: QString,
     update_busy: bool,
     update_progress: f64,
     update_status: QString,
@@ -539,6 +638,8 @@ pub struct AppControllerRust {
     remote_prompt_device_name: QString,
     pc_mirror_prompt_device_id: QString,
     pc_mirror_prompt_device_name: QString,
+    pc_audio_prompt_device_id: QString,
+    pc_audio_prompt_device_name: QString,
     pc_mirror_active: bool,
     pc_mirror_device_name: QString,
     laser_active: bool,
@@ -556,6 +657,7 @@ pub struct AppControllerRust {
     home_summary_revision: i32,
     unread_messages_badge: i32,
     missed_calls_badge: i32,
+    notifications_badge: i32,
     device_badges: QString,
     continuity_camera_busy: bool,
     continuity_camera_status: QString,
@@ -577,6 +679,11 @@ pub struct AppControllerRust {
     localsend_peers_json: QString,
     shelf_open: bool,
     shelf_items: QString,
+    media_flyout_open: bool,
+    media_flyout_hover: bool,
+    media_flyout_no_activate: bool,
+    media_flyout_revision: i32,
+    media_flyout_closed_at: Option<std::time::Instant>,
     apk_qr_path: QString,
     apk_qr_size: i32,
     apk_qr_svg: QString,
@@ -632,7 +739,7 @@ pub fn install_update_in_background() {
         }
         object.as_mut().set_update_busy(true);
         object.as_mut().set_update_progress(-1.0);
-        object.as_mut().set_update_status(QString::from("Downloading the update…"));
+        object.as_mut().set_update_status(QString::from(&tr!("App", "Downloading the update…")));
         let qt = object.qt_thread();
         std::thread::spawn(move || {
             let progress_qt = qt.clone();
@@ -656,9 +763,10 @@ pub fn install_update_in_background() {
             let _ = qt.queue(move |mut object| match result {
                 Ok(()) => {
                     object.as_mut().set_update_progress(-1.0);
-                    object
-                        .as_mut()
-                        .set_update_status(QString::from("Installing. NectarLink reopens by itself."));
+                    object.as_mut().set_update_status(QString::from(&tr!(
+                        "App",
+                        "Installing. NectarLink reopens by itself."
+                    )));
                 }
                 Err(message) => {
                     object.as_mut().set_update_busy(false);
@@ -715,11 +823,43 @@ fn controller() -> Option<CxxQtThread<qobject::AppController>> {
     CONTROLLER.get()?.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-/// Asks the app to quit (from any thread), as Quit in the tray does.
+/// Quits the app (from any thread) without asking: for `--quit`, signals,
+/// the updater and the quit sheet's own Quit.
 pub fn request_quit() {
     QUIT_REQUESTED.store(true, Ordering::Release);
     if let Some(qt) = controller() {
         let _ = qt.queue(|object| object.quit_requested());
+    }
+}
+
+/// A native menu at `(x, y)` in the window whose object name is `owner` (at
+/// the pointer on Windows), on the GUI thread: the index of the item picked,
+/// if any. `None` is a separator. A native menu isn't clipped by a small
+/// window the way a QML one is.
+fn popup_menu_at(owner: &str, x: i32, y: i32, items: &[Option<String>]) -> Option<usize> {
+    #[cfg(windows)]
+    {
+        let _ = (owner, x, y);
+        crate::win::tray::popup_menu_at_cursor(items)
+    }
+    #[cfg(not(windows))]
+    {
+        let items: Vec<String> = items.iter().map(|i| i.clone().unwrap_or_default()).collect();
+        usize::try_from(super::native::ffi::popup_menu_at(owner, x, y, &items)).ok()
+    }
+}
+
+/// Asks to quit (from any thread), as the user's Quit does everywhere: it
+/// quits at once unless something live would stop, then the main window
+/// asks first. Before the controller is up there's nothing to ask about.
+pub fn ask_to_quit() {
+    match controller() {
+        Some(qt) => {
+            if qt.queue(|object| object.quit_asked()).is_err() {
+                request_quit();
+            }
+        }
+        None => request_quit(),
     }
 }
 
@@ -750,14 +890,28 @@ pub(crate) fn show_messages(device: DeviceId) {
     }
 }
 
+/// Brings up the chat with `device` (from any thread).
+pub(crate) fn show_chat(device: DeviceId) {
+    if let Some(qt) = controller() {
+        let _ = qt.queue(move |mut object| {
+            if let Some(idx) = core_host::host().hub.read(|s| s.devices.iter().position(|d| d.id == device)) {
+                object.as_mut().set_current_device(idx as i32);
+            }
+            object.as_mut().set_current_page(QString::from("chat"));
+            object.activate_requested();
+        });
+    }
+}
+
 /// Sets the rail's badges (from any thread).
-pub(crate) fn show_badges(texts: u32, missed: u32, devices: &str) {
+pub(crate) fn show_badges(texts: u32, missed: u32, notifications: u32, devices: &str) {
     let devices = devices.to_owned();
     if let Some(qt) = controller() {
         let _ = qt.queue(move |mut object| {
             object.as_mut().set_device_badges(QString::from(&devices));
             object.as_mut().set_unread_messages_badge(texts as i32);
             object.as_mut().set_missed_calls_badge(missed as i32);
+            object.as_mut().set_notifications_badge(notifications as i32);
         });
     }
 }
@@ -823,10 +977,11 @@ pub(crate) fn show_offline_queued_toast(device: DeviceId, item_id: Option<String
         })
     });
     set_last_toast_action(Some(ToastAction::UndoQueuedSend { device, item_id: resolved_item_id }));
-    let message = format!("{device_name} is offline. Will send when it's back.");
+    let message = tr!("SendTo", "%1 is offline. Will send when it's back.", device_name);
+    let undo = tr!("App", "Undo");
     if let Some(qt) = controller() {
         let _ = qt.queue(move |object| {
-            object.toast_with_action(QString::from(&message), QString::from("Undo"));
+            object.toast_with_action(QString::from(&message), QString::from(&undo));
         });
     }
     true
@@ -880,6 +1035,7 @@ pub(crate) fn describe(error: &Error) -> String {
         Error::NotPaired => tr!("Errors", "That device isn't paired anymore."),
         Error::Timeout => tr!("Errors", "The device didn't answer in time."),
         Error::Denied | Error::Declined => tr!("Errors", "The device declined."),
+        Error::PhoneAway => tr!("Errors", "The phone is away from this PC. Bring it closer and try again."),
         Error::Unsupported => tr!("Errors", "The device's app doesn't support that yet."),
         Error::QueueFull(msg) => msg.clone(),
         other => tr!("Errors", "Something went wrong: %1", other),
@@ -986,8 +1142,16 @@ impl cxx_qt::Initialize for qobject::AppController {
                 object.set_shelf_items(QString::from(&shelf));
             }
         });
-        super::subscribe(qt.clone(), Changes::TRANSFERS | Changes::PHOTOS, |object| {
+        super::subscribe(qt.clone(), Changes::PHOTOS, |object| {
             if object.shelf_open {
+                let shelf = compute_shelf_items_json(object.current_device);
+                object.set_shelf_items(QString::from(&shelf));
+            }
+        });
+        // Progress comes about five times a second per transfer, and each rebuild
+        // lists the Downloads folder, so only a change the Shelf shows rebuilds it.
+        super::subscribe(qt.clone(), Changes::TRANSFERS, |object| {
+            if object.shelf_open && shelf_transfers_changed() {
                 let shelf = compute_shelf_items_json(object.current_device);
                 object.set_shelf_items(QString::from(&shelf));
             }
@@ -1014,6 +1178,7 @@ impl cxx_qt::Initialize for qobject::AppController {
 
         let labels = tray::MenuLabels {
             open: tr!("App", "Open NectarLink"),
+            now_playing: tr!("App", "Now playing"),
             command_palette: tr!("App", "Command palette"),
             shelf: tr!("App", "Toggle Shelf"),
             take_photo: tr!("App", "Take photo with phone"),
@@ -1054,7 +1219,9 @@ fn dispatch_jump_task(qt: &CxxQtThread<qobject::AppController>, action: String) 
     // A phone app's shortcut (#370): it opens in an app window, nothing else shows.
     if let Some((device, pkg)) = crate::app_shortcuts::parse_task(&action) {
         let data_dir = &core_host::host().data_dir;
-        let label = crate::mirror::saved_label(data_dir, &device, &pkg).unwrap_or_else(|| pkg.clone());
+        let fallback = nectarlink_core::parse_app_key(&pkg)
+            .map_or_else(|| pkg.clone(), |(raw_pkg, _)| raw_pkg.to_owned());
+        let label = crate::mirror::saved_label(data_dir, &device, &pkg).unwrap_or(fallback);
         crate::mirror::start_app(device, pkg, label);
         return;
     }
@@ -1068,14 +1235,14 @@ fn dispatch_jump_task(qt: &CxxQtThread<qobject::AppController>, action: String) 
             if let Some(device) = selected_device(object.current_device) {
                 crate::clipboard::send_now(device);
             } else {
-                object.toast(QString::from("No paired phone is connected."));
+                object.toast(QString::from(&tr!("App", "No paired phone is connected.")));
             }
         }
         "find-phone" => {
             if let Some(device) = selected_device(object.current_device) {
                 ring_device(device, true);
             } else {
-                object.toast(QString::from("No paired phone is connected."));
+                object.toast(QString::from(&tr!("App", "No paired phone is connected.")));
             }
         }
         "take-photo" => {
@@ -1202,6 +1369,48 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
         tray::TrayEvent::Open => {
             let _ = qt.queue(|object| object.activate_requested());
         }
+        tray::TrayEvent::LeftClick => match crate::settings::tray_left_click() {
+            crate::settings::TrayLeftAction::Open => {
+                let _ = qt.queue(|object| object.activate_requested());
+            }
+            crate::settings::TrayLeftAction::Flyout => {
+                let _ = qt.queue(|object| object.toggle_media_flyout());
+            }
+        },
+        tray::TrayEvent::MiddleClick => match crate::settings::tray_middle_click() {
+            crate::settings::TrayMiddleAction::None => {}
+            crate::settings::TrayMiddleAction::PlayPause => crate::media::toggle_play_pause_current(),
+            crate::settings::TrayMiddleAction::Flyout => {
+                let _ = qt.queue(|object| object.toggle_media_flyout());
+            }
+        },
+        tray::TrayEvent::HoverOpen => {
+            if crate::settings::tray_hover() == crate::settings::TrayHoverAction::Flyout {
+                let _ = qt.queue(|object| object.open_media_flyout(true));
+            }
+        }
+        tray::TrayEvent::HoverClose => {
+            let _ = qt.queue(|object| {
+                if object.media_flyout_open && object.media_flyout_hover {
+                    object.media_flyout_hover_left();
+                }
+            });
+        }
+        tray::TrayEvent::Wheel(steps) => {
+            if crate::settings::tray_wheel() == crate::settings::TrayWheelAction::Volume {
+                crate::media::adjust_volume_current(steps);
+            }
+        }
+        tray::TrayEvent::NowPlaying => {
+            let _ = qt.queue(|object| object.open_media_flyout(false));
+        }
+        tray::TrayEvent::FlyoutDismiss => {
+            let _ = qt.queue(|object| {
+                if object.media_flyout_open {
+                    object.close_media_flyout(true);
+                }
+            });
+        }
         tray::TrayEvent::CommandPalette => {
             let results = crate::command_palette::open();
             let _ = qt.queue(move |mut object| {
@@ -1213,12 +1422,14 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
         tray::TrayEvent::Shelf => {
             let _ = qt.queue(|object| object.toggle_shelf());
         }
+        #[cfg(windows)]
+        tray::TrayEvent::TypeOtp => crate::otp::type_latest(),
         tray::TrayEvent::TakePhoto => crate::continuity_camera::start("photo"),
         tray::TrayEvent::ScanDocument => crate::continuity_camera::start("scan"),
         tray::TrayEvent::OpenLinkOnPhone => crate::links::open_copied_link_on_phone(),
         tray::TrayEvent::ToggleNotificationsPause => toggle_notifications_pause(),
         tray::TrayEvent::Quit => {
-            let _ = qt.queue(|object| object.quit_requested());
+            let _ = qt.queue(|object| object.quit_asked());
         }
         tray::TrayEvent::FindPhone => {
             let phone = core_host::host().hub.read(|s| {
@@ -1296,7 +1507,7 @@ fn phone_colors_json(devices: &[crate::state::DeviceView]) -> String {
             "id": "",
             "key": "phone",
             "name": "",
-            "label": "My phone's colors",
+            "label": tr!("App", "My phone's colors"),
             "hasAccent": false,
             "scheme": serde_json::Value::Null,
         }])
@@ -1357,8 +1568,55 @@ fn ring_device(device: DeviceId, on: bool) {
 }
 
 impl qobject::AppController {
+    pub fn quit_app(self: Pin<&mut Self>) {
+        self.quit_asked();
+    }
+
+    pub fn quit_now(self: Pin<&mut Self>) {
+        request_quit();
+    }
+
+    pub fn live_work(&self) -> QString {
+        QString::from(&crate::quit::gather_json(self.update_busy))
+    }
+
+    pub fn has_tray(&self) -> bool {
+        crate::quit::has_tray()
+    }
+
+    pub fn is_quitting(&self) -> bool {
+        is_quit_requested() || super::native::ffi::app_quit_in_progress()
+    }
+
+    pub fn show_island_menu(mut self: Pin<&mut Self>, x: i32, y: i32) {
+        let pause = if crate::notifications::paused() {
+            tr!("App", "Resume phone notifications")
+        } else {
+            tr!("App", "Pause phone notifications")
+        };
+        let items = [
+            Some(tr!("App", "Open NectarLink")),
+            Some(tr!("App", "Island settings")),
+            Some(pause),
+            None,
+            Some(tr!("App", "Quit NectarLink")),
+        ];
+        match popup_menu_at("nectarIsland", x, y, &items) {
+            Some(0) => self.activate_requested(),
+            Some(1) => {
+                self.as_mut().activate_requested();
+                self.trigger_highlight(&QString::from("settings:general:island"));
+            }
+            Some(2) => toggle_notifications_pause(),
+            Some(4) => self.quit_asked(),
+            _ => {}
+        }
+    }
+
     fn refresh(mut self: Pin<&mut Self>) {
         let hub = &core_host::host().hub;
+        let pc_beacon = hub.read(|s| s.own_beacon.map_or("", |b| b.as_str()));
+        self.as_mut().set_pc_beacon(QString::from(pc_beacon));
         let current_idx = *self.current_device();
         let (
             status,
@@ -1373,6 +1631,7 @@ impl qobject::AppController {
             battery,
             remote_prompt,
             pc_mirror_prompt,
+            pc_audio_prompt,
             pc_mirror_peer_name,
             laser,
             wake_adapter,
@@ -1389,6 +1648,10 @@ impl qobject::AppController {
             });
             let pc_mirror_prompt = s.pc_mirror_prompt.as_ref().map(|(id, _)| {
                 let name = s.name_of(id).unwrap_or_else(|| id.short());
+                (id.to_string(), name)
+            });
+            let pc_audio_prompt = s.pc_audio_prompt.map(|id| {
+                let name = s.name_of(&id).unwrap_or_else(|| id.short());
                 (id.to_string(), name)
             });
             let pc_mirror_peer_name =
@@ -1431,6 +1694,7 @@ impl qobject::AppController {
                 battery,
                 remote_prompt,
                 pc_mirror_prompt,
+                pc_audio_prompt,
                 pc_mirror_peer_name,
                 s.laser,
                 wake_adapter,
@@ -1480,6 +1744,9 @@ impl qobject::AppController {
         let (mirror_prompt_id, mirror_prompt_name) = pc_mirror_prompt.unwrap_or_default();
         self.as_mut().set_pc_mirror_prompt_device_id(QString::from(&mirror_prompt_id));
         self.as_mut().set_pc_mirror_prompt_device_name(QString::from(&mirror_prompt_name));
+        let (audio_prompt_id, audio_prompt_name) = pc_audio_prompt.unwrap_or_default();
+        self.as_mut().set_pc_audio_prompt_device_id(QString::from(&audio_prompt_id));
+        self.as_mut().set_pc_audio_prompt_device_name(QString::from(&audio_prompt_name));
         self.as_mut().set_pc_mirror_active(pc_mirror_peer_name.is_some());
         self.as_mut().set_pc_mirror_device_name(QString::from(&pc_mirror_peer_name.unwrap_or_default()));
         match laser {
@@ -1777,6 +2044,27 @@ impl qobject::AppController {
         self.as_mut().set_whats_new_pending(false);
     }
 
+    pub fn can_ask_proximity_on_phone(&self, device_id: &QString) -> bool {
+        let Ok(device) = String::from(device_id).parse::<DeviceId>() else { return false };
+        core_host::node().is_some_and(|node| node.can_ask_proximity_on_phone(device))
+    }
+
+    pub fn ask_proximity_on_phone(&self, device_id: &QString) {
+        let (Ok(device), Some(node)) = (String::from(device_id).parse::<DeviceId>(), core_host::node())
+        else {
+            return;
+        };
+        core_host::spawn(async move {
+            if !node.ask_proximity_on_phone(device).await {
+                tracing::debug!("couldn't ask the phone to show its proximity settings");
+            }
+        });
+    }
+
+    pub fn set_proximity_calibrating(&self, device_id: &QString) {
+        crate::automations::set_calibrating(String::from(device_id).parse::<DeviceId>().ok());
+    }
+
     pub fn toggle_notifications_paused(mut self: Pin<&mut Self>) {
         let paused = !crate::notifications::paused();
         crate::notifications::set_paused(paused);
@@ -1859,6 +2147,27 @@ impl qobject::AppController {
             .update(|s| if s.pc_mirror_prompt.take().is_some() { Changes::REMOTE } else { Changes::NONE });
     }
 
+    pub fn allow_pc_audio_once(self: Pin<&mut Self>, device: &QString) {
+        let Some(id) = super::parse_device(device) else { return };
+        if take_pc_audio_prompt(id) {
+            crate::deck::play_on_phone(Some(id));
+        }
+    }
+
+    pub fn allow_pc_audio_device(self: Pin<&mut Self>, device: &QString) {
+        let Some(id) = super::parse_device(device) else { return };
+        crate::deck::allow_pc_audio_phone(id);
+        if take_pc_audio_prompt(id) {
+            crate::deck::play_on_phone(Some(id));
+        }
+    }
+
+    pub fn dismiss_pc_audio_prompt(self: Pin<&mut Self>) {
+        core_host::host()
+            .hub
+            .update(|s| if s.pc_audio_prompt.take().is_some() { Changes::REMOTE } else { Changes::NONE });
+    }
+
     pub fn stop_pc_mirror(self: Pin<&mut Self>) {
         crate::pc_mirror::stop_all();
     }
@@ -1877,6 +2186,10 @@ impl qobject::AppController {
         if let Err(e) = node.set_reconnect(id, on) {
             show_message(describe(&e));
         }
+    }
+
+    pub fn text_matches(&self, query: &QString, plain: &QString, names: &QString) -> bool {
+        crate::search::matches(&String::from(query), &String::from(plain), &String::from(names))
     }
 
     pub fn feature_state(&self, device: &QString, feature: &QString) -> QMap<QMapPair_QString_QVariant> {
@@ -1913,6 +2226,14 @@ impl qobject::AppController {
         }
         let _ = device;
         false
+    }
+
+    pub fn unlock_needs_program_files(&self) -> bool {
+        #[cfg(windows)]
+        let needs = !crate::win::unlock::installed_in_program_files();
+        #[cfg(not(windows))]
+        let needs = false;
+        needs
     }
 
     pub fn set_up_unlock(self: Pin<&mut Self>, device: &QString, password: &QString) {
@@ -1960,6 +2281,14 @@ impl qobject::AppController {
             (false, true) if !others_on => unlock::UNREGISTER_ARG,
             _ => return,
         };
+        if arg == unlock::REGISTER_ARG && !unlock::installed_in_program_files() {
+            // An administrator couldn't help: Windows loads the sign-in part
+            // only from Program Files (#783).
+            tracing::warn!("unlock with phone: NectarLink isn't installed in Program Files; not asking");
+            let _ =
+                qt.queue(move |object| object.unlock_result(device, QString::from("needs_program_files")));
+            return;
+        }
         let _ = unlock::take_failure();
         crate::win::vcam::run_elevated(arg, move |ok| {
             core_host::refresh_capabilities();
@@ -2055,7 +2384,7 @@ impl qobject::AppController {
         let id = String::from(id);
         let raw = String::from(value);
         let parsed = match id.as_str() {
-            "dnd" | "flashlight" | "wifi" | "bluetooth" | "hotspot" | "pc_active" => {
+            "dnd" | "flashlight" | "wifi" | "bluetooth" | "location" | "hotspot" | "pc_active" => {
                 Some(PhoneToggleValue::Bool(raw == "true"))
             }
             "volume" | "brightness" => raw.parse::<u8>().ok().map(|v| PhoneToggleValue::Level(v.min(100))),
@@ -2072,6 +2401,7 @@ impl qobject::AppController {
                 ("flashlight", PhoneToggleValue::Bool(on)) => next.flashlight = Some(*on),
                 ("wifi", PhoneToggleValue::Bool(on)) => next.wifi = *on,
                 ("bluetooth", PhoneToggleValue::Bool(on)) => next.bluetooth = *on,
+                ("location", PhoneToggleValue::Bool(on)) => next.location = Some(*on),
                 ("volume", PhoneToggleValue::Level(v)) => next.volume = *v,
                 ("brightness", PhoneToggleValue::Level(v)) => next.brightness = *v,
                 ("ringer", PhoneToggleValue::Mode(m)) => next.ringer.clone_from(m),
@@ -2328,7 +2658,7 @@ impl qobject::AppController {
         if failed {
             show_message(tr!("App", "Some history couldn't be cleared. Try again."));
         } else {
-            self.toast(QString::from("Cleared all local history and caches"));
+            self.toast(QString::from(&tr!("App", "Cleared all local history and caches")));
         }
     }
 
@@ -2365,6 +2695,99 @@ impl qobject::AppController {
     pub fn style_shelf_window(&self) {
         win::tray::apply_no_activate_style_by_title(&shelf_title());
         win::tray::apply_no_activate_style_by_title(&crate::i18n::translate("IslandWindow", "Nectar Island"));
+    }
+
+    fn toggle_media_flyout(self: Pin<&mut Self>) {
+        if self.media_flyout_open {
+            self.close_media_flyout(false);
+            return;
+        }
+        // Clicking the tray icon while the flyout is open drops focus on mouse-down,
+        // closing the flyout right before click-up arrives. Avoid immediately reopening.
+        if self
+            .rust()
+            .media_flyout_closed_at
+            .is_some_and(|at| at.elapsed() < std::time::Duration::from_millis(260))
+        {
+            return;
+        }
+        self.open_media_flyout(false);
+    }
+
+    fn open_media_flyout(mut self: Pin<&mut Self>, from_hover: bool) {
+        let no_activate = from_hover || win::tray::is_fullscreen_app_active();
+        if self.media_flyout_open {
+            if !from_hover && self.media_flyout_hover {
+                self.as_mut().set_media_flyout_hover(false);
+                if !no_activate && self.media_flyout_no_activate {
+                    self.as_mut().set_media_flyout_no_activate(false);
+                    win::tray::activate_flyout_window(&media_flyout_title());
+                }
+            }
+            let rev = self.media_flyout_revision.wrapping_add(1);
+            self.as_mut().set_media_flyout_revision(rev);
+            return;
+        }
+        self.as_mut().rust_mut().media_flyout_closed_at = None;
+        self.as_mut().set_media_flyout_hover(from_hover);
+        self.as_mut().set_media_flyout_no_activate(no_activate);
+        let rev = self.media_flyout_revision.wrapping_add(1);
+        self.as_mut().set_media_flyout_revision(rev);
+        self.as_mut().set_media_flyout_open(true);
+    }
+
+    pub fn close_media_flyout(mut self: Pin<&mut Self>, from_focus_loss: bool) {
+        win::tray::set_flyout_watching(false);
+        if from_focus_loss {
+            self.as_mut().rust_mut().media_flyout_closed_at = Some(std::time::Instant::now());
+        } else {
+            self.as_mut().rust_mut().media_flyout_closed_at = None;
+        }
+        // Closed first: the window activates itself when no-activate turns off
+        // while it's open, which must not happen on the way out.
+        self.as_mut().set_media_flyout_open(false);
+        self.as_mut().set_media_flyout_hover(false);
+        self.as_mut().set_media_flyout_no_activate(false);
+    }
+
+    pub fn media_flyout_position(&self, width: i32, height: i32) -> QMap<QMapPair_QString_QVariant> {
+        let mut map = QMap::<QMapPair_QString_QVariant>::default();
+        if width <= 0 || height <= 0 {
+            return map;
+        }
+        if let Some(info) = win::tray::tray_anchor() {
+            let ratio = flyout_pixel_ratio(info.dpr, qt_scale_factor());
+            let scale = |v: i32| (f64::from(v) / ratio).round() as i32;
+            let logical = |(x, y, w, h): (i32, i32, i32, i32)| (scale(x), scale(y), scale(w), scale(h));
+            let (x, y) = compute_flyout_position(
+                logical(info.anchor),
+                logical(info.monitor),
+                logical(info.work),
+                (width, height),
+                FLYOUT_GAP,
+            );
+            map.insert(QString::from("x"), QVariant::from(&x));
+            map.insert(QString::from("y"), QVariant::from(&y));
+        }
+        map
+    }
+
+    pub fn position_media_flyout(&self, width: i32, height: i32) {
+        if width <= 0 || height <= 0 {
+            return;
+        }
+        if let Some(info) = win::tray::tray_anchor() {
+            let ratio = flyout_pixel_ratio(info.dpr, qt_scale_factor());
+            let (px, py) =
+                native_flyout_position(info.anchor, info.monitor, info.work, (width, height), ratio);
+            win::tray::position_flyout_window(&media_flyout_title(), px, py, self.media_flyout_no_activate);
+        }
+    }
+
+    pub fn activate_media_flyout(mut self: Pin<&mut Self>) {
+        self.as_mut().set_media_flyout_hover(false);
+        self.as_mut().set_media_flyout_no_activate(false);
+        win::tray::activate_flyout_window(&media_flyout_title());
     }
 
     pub fn start_shelf_drag(&self, kind: &QString, id_or_path: &QString, text: &QString) -> bool {
@@ -3151,6 +3574,27 @@ fn unix_ms(ts: i64) -> i64 {
     if ts < 10_000_000_000 { ts.saturating_mul(1000) } else { ts }
 }
 
+/// Whether the transfers the Shelf lists, the files incoming ones saved, are
+/// not the ones seen last time: progress and outgoing transfers don't change them.
+fn shelf_transfers_changed() -> bool {
+    use nectarlink_core::{Direction, TransferState};
+    use std::hash::{Hash, Hasher};
+    static SEEN: AtomicU64 = AtomicU64::new(0);
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    core_host::host().hub.read(|s| {
+        for tv in &s.transfers {
+            if tv.transfer.direction == Direction::Incoming
+                && let TransferState::Done { ref saved } = tv.transfer.state
+            {
+                tv.transfer.device.hash(&mut hasher);
+                saved.hash(&mut hasher);
+            }
+        }
+    });
+    let now = hasher.finish();
+    SEEN.swap(now, Ordering::Relaxed) != now
+}
+
 fn compute_shelf_items_json(current_device_idx: i32) -> String {
     use nectarlink_core::{ClipboardItemKind, Direction, TimelineKind, TimelineQuery, TransferState};
 
@@ -3243,10 +3687,15 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
         }
     }
 
-    // 3. Scan Downloads\Nectarlink for mirror screenshots ("Screenshot ...") and saved photos.
-    let dl_dir = core_host::downloads_dir();
+    // 3. Scan Downloads\Nectarlink for mirror screenshots ("Screenshot ...")
+    // and saved photos, and the folder chosen for received files.
+    let mut dl_dirs = vec![core_host::default_downloads_dir()];
+    let received = core_host::downloads_dir();
+    if !dl_dirs.contains(&received) {
+        dl_dirs.push(received);
+    }
     let mut dl_files: Vec<(i64, u64, std::path::PathBuf, String)> = Vec::new();
-    if let Ok(entries) = std::fs::read_dir(&dl_dir) {
+    for entries in dl_dirs.iter().filter_map(|dir| std::fs::read_dir(dir).ok()) {
         for e in entries.flatten() {
             let p = e.path();
             let Ok(meta) = e.metadata() else { continue };
@@ -3294,36 +3743,36 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
     }
 
     // 4. Current clip (from encrypted local clipboard history, or live Windows clipboard fallback).
-    let current_clip = if let Some(entry) =
-        node.as_ref().and_then(|n| n.clipboard_history(None).into_iter().next())
-    {
-        let (kind, image_data_url) = match entry.kind {
-            ClipboardItemKind::Text => ("text", String::new()),
-            ClipboardItemKind::Image => {
-                ("image", crate::clipboard::thumb_for_clip(&entry.id).unwrap_or_default())
+    let current_clip =
+        if let Some(entry) = node.as_ref().and_then(|n| n.clipboard_history(None).into_iter().next()) {
+            let (kind, image_data_url) = match entry.kind {
+                ClipboardItemKind::Text => ("text", String::new()),
+                ClipboardItemKind::Image => {
+                    ("image", crate::clipboard::thumb_for_clip(&entry.id).unwrap_or_default())
+                }
+            };
+            serde_json::json!({
+                "id": entry.id,
+                "kind": kind,
+                "text": entry.text,
+                "imageDataUrl": image_data_url,
+                "deviceName": entry.device_name,
+                "localPath": "",
+            })
+        } else {
+            // Text only, read again only once something new is copied (#688).
+            match crate::win::clipboard::peek_text() {
+                Some(t) => serde_json::json!({
+                    "id": "",
+                    "kind": "text",
+                    "text": t,
+                    "imageDataUrl": "",
+                    "deviceName": tr!("App", "This PC"),
+                    "localPath": "",
+                }),
+                _ => serde_json::Value::Null,
             }
         };
-        serde_json::json!({
-            "id": entry.id,
-            "kind": kind,
-            "text": entry.text,
-            "imageDataUrl": image_data_url,
-            "deviceName": entry.device_name,
-            "localPath": "",
-        })
-    } else {
-        match crate::win::clipboard::read() {
-            crate::win::clipboard::Clip::Text { text: t, .. } if !t.trim().is_empty() => serde_json::json!({
-                "id": "",
-                "kind": "text",
-                "text": t,
-                "imageDataUrl": "",
-                "deviceName": "This PC",
-                "localPath": "",
-            }),
-            _ => serde_json::Value::Null,
-        }
-    };
 
     // 5. Recent received files (up to 5 existing files on disk).
     let mut recent_files: Vec<serde_json::Value> = Vec::new();
@@ -3527,12 +3976,9 @@ fn watch_home(device: Option<DeviceId>) {
 }
 
 pub(crate) fn update_home_sms(device: DeviceId, threads: &[nectarlink_core::SmsThread]) {
-    // What was deleted on this PC doesn't count, nor does what is only unread (bold in the list):
-    // the new texts, which the phone has a notification for, do.
+    // What was deleted on this PC doesn't count; marked unread counts one.
     let local = crate::messages_local::read(device);
-    let unread_of = |t: &nectarlink_core::SmsThread| {
-        if local.thread_hidden(&t.id, t.date) { 0 } else { t.fresh.map_or(t.unread, |f| f.min(t.unread)) }
-    };
+    let unread_of = |t: &nectarlink_core::SmsThread| local.unread_of(&t.id, t.date, t.unread);
     let changed = home_store(|s| {
         let entry = s.devices.entry(device).or_default();
         let unread_messages: u32 = threads.iter().map(unread_of).sum();
@@ -3757,7 +4203,10 @@ fn refresh_home_if_needed(device: DeviceId, force_sms: bool, force_calls: bool, 
         let node = node.clone();
         core_host::spawn(async move {
             match node.sms_threads(device, 40).await {
-                Ok(threads) => update_home_sms(device, &threads),
+                Ok(mut threads) => {
+                    crate::messages::drop_cleared_unread(&node, device, &mut threads).await;
+                    update_home_sms(device, &threads);
+                }
                 Err(_) => home_store(|s| {
                     if let Some(d) = s.devices.get_mut(&device) {
                         d.sms_busy = false;
@@ -3791,6 +4240,148 @@ fn shelf_title() -> String {
     crate::i18n::translate("ShelfWindow", "NectarLink Shelf")
 }
 
+/// Space between the tray media flyout and the taskbar, in logical pixels.
+const FLYOUT_GAP: i32 = 10;
+
+/// The scale Qt adds on top of the monitor's: the app's UI size (set as
+/// `QT_SCALE_FACTOR` by `set_ui_scale` in app_helpers.cpp before Qt starts),
+/// or a `QT_SCALE_FACTOR` set by hand.
+fn qt_scale_factor() -> f64 {
+    parse_scale_factor(std::env::var("QT_SCALE_FACTOR").ok().as_deref())
+}
+
+/// `QT_SCALE_FACTOR` as a number, 1 when it's unset or not a positive number.
+fn parse_scale_factor(value: Option<&str>) -> f64 {
+    value.and_then(|v| v.trim().parse::<f64>().ok()).filter(|f| f.is_finite() && *f > 0.0).unwrap_or(1.0)
+}
+
+/// Native pixels per QML pixel on the tray's monitor: its DPI scale times Qt's own.
+fn flyout_pixel_ratio(monitor_dpr: f64, qt_scale: f64) -> f64 {
+    let dpr = if monitor_dpr.is_finite() && monitor_dpr > 0.0 { monitor_dpr } else { 1.0 };
+    dpr * qt_scale
+}
+
+/// The flyout's native top-left for a window of `size` QML pixels, given the
+/// tray's native rectangles and the native pixels per QML pixel.
+fn native_flyout_position(
+    anchor: (i32, i32, i32, i32),
+    monitor: (i32, i32, i32, i32),
+    work: (i32, i32, i32, i32),
+    size: (i32, i32),
+    ratio: f64,
+) -> (i32, i32) {
+    let native = |v: i32| (f64::from(v) * ratio).round() as i32;
+    compute_flyout_position(anchor, monitor, work, (native(size.0), native(size.1)), native(FLYOUT_GAP))
+}
+
+fn media_flyout_title() -> String {
+    crate::i18n::translate("MediaFlyoutWindow", "NectarLink Now playing")
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TaskbarEdge {
+    Bottom,
+    Top,
+    Left,
+    Right,
+}
+
+fn detect_taskbar_edge(
+    anchor: (i32, i32, i32, i32),
+    monitor: (i32, i32, i32, i32),
+    work: (i32, i32, i32, i32),
+) -> TaskbarEdge {
+    let (mx, my, mw, mh) = monitor;
+    let (wx, wy, ww, wh) = work;
+    let bottom = (my + mh) - (wy + wh);
+    let top = wy - my;
+    let left = wx - mx;
+    let right = (mx + mw) - (wx + ww);
+    let max_bar = bottom.max(top).max(left).max(right);
+    if max_bar > 0 {
+        if bottom == max_bar {
+            return TaskbarEdge::Bottom;
+        }
+        if top == max_bar {
+            return TaskbarEdge::Top;
+        }
+        if left == max_bar {
+            return TaskbarEdge::Left;
+        }
+        return TaskbarEdge::Right;
+    }
+    let (ax, ay, aw, ah) = anchor;
+    let cx = ax + aw / 2;
+    let cy = ay + ah / 2;
+    let d_bottom = (my + mh - cy).abs();
+    let d_top = (cy - my).abs();
+    let d_left = (cx - mx).abs();
+    let d_right = (mx + mw - cx).abs();
+    let min_d = d_bottom.min(d_top).min(d_left).min(d_right);
+    if d_bottom == min_d {
+        TaskbarEdge::Bottom
+    } else if d_top == min_d {
+        TaskbarEdge::Top
+    } else if d_right == min_d {
+        TaskbarEdge::Right
+    } else {
+        TaskbarEdge::Left
+    }
+}
+
+/// Computes the top-left `(x, y)` of a flyout of size `(fw, fh)` next to `anchor`
+/// within `work` on `monitor`, with `gap` pixels of margin.
+fn compute_flyout_position(
+    anchor: (i32, i32, i32, i32),
+    monitor: (i32, i32, i32, i32),
+    work: (i32, i32, i32, i32),
+    flyout: (i32, i32),
+    gap: i32,
+) -> (i32, i32) {
+    let (ax, ay, aw, ah) = anchor;
+    let (mx, my, mw, mh) = monitor;
+    let (wx, wy, ww, wh) = work;
+    let (fw, fh) = flyout;
+    let acx = ax + aw / 2;
+    let acy = ay + ah / 2;
+    let clamp_range = |v: i32, lo: i32, hi: i32| if lo <= hi { v.clamp(lo, hi) } else { lo };
+    let min_x = wx + gap;
+    let max_x = wx + ww - fw - gap;
+    let min_y = wy + gap;
+    let max_y = wy + wh - fh - gap;
+
+    match detect_taskbar_edge(anchor, monitor, work) {
+        TaskbarEdge::Bottom => {
+            let has_bar = (my + mh) > (wy + wh);
+            let bottom_edge = if has_bar { wy + wh } else { ay };
+            let x = clamp_range(acx - fw / 2, min_x, max_x);
+            let y = clamp_range(bottom_edge - fh - gap, min_y, max_y);
+            (x, y)
+        }
+        TaskbarEdge::Top => {
+            let has_bar = wy > my;
+            let top_edge = if has_bar { wy } else { ay + ah };
+            let x = clamp_range(acx - fw / 2, min_x, max_x);
+            let y = clamp_range(top_edge + gap, min_y, max_y);
+            (x, y)
+        }
+        TaskbarEdge::Left => {
+            let has_bar = wx > mx;
+            let left_edge = if has_bar { wx } else { ax + aw };
+            let x = clamp_range(left_edge + gap, min_x, max_x);
+            let y = clamp_range(acy - fh / 2, min_y, max_y);
+            (x, y)
+        }
+        TaskbarEdge::Right => {
+            let has_bar = (mx + mw) > (wx + ww);
+            let right_edge = if has_bar { wx + ww } else { ax };
+            let x = clamp_range(right_edge - fw - gap, min_x, max_x);
+            let y = clamp_range(acy - fh / 2, min_y, max_y);
+            (x, y)
+        }
+    }
+}
+
 fn feature_state_map(state: Option<FeatureState>) -> QMap<QMapPair_QString_QVariant> {
     let mut map = QMap::<QMapPair_QString_QVariant>::default();
     let mut put = |key: &str, value: QVariant| map.insert(QString::from(key), value);
@@ -3821,6 +4412,21 @@ fn feature_state_map(state: Option<FeatureState>) -> QMap<QMapPair_QString_QVari
         }
     }
     map
+}
+
+/// Clears the ask to play this PC's sound on `device`; whether it was that phone's.
+fn take_pc_audio_prompt(device: DeviceId) -> bool {
+    let mut was = false;
+    core_host::host().hub.update(|s| {
+        if s.pc_audio_prompt == Some(device) {
+            s.pc_audio_prompt = None;
+            was = true;
+            Changes::REMOTE
+        } else {
+            Changes::NONE
+        }
+    });
+    was
 }
 
 #[cfg(test)]
@@ -3856,6 +4462,7 @@ mod tests {
             battery: None,
             power: nectarlink_core::PowerLevel::Basic,
             reconnect: true,
+            proximity: None,
         };
         // The stale pairing is listed first and has its own (old) color.
         let devices = [phone(1, 0xFF00_00FF, false), phone(2, 0xFFFF_8800, true)];
@@ -3890,5 +4497,87 @@ mod tests {
             wifi_bars: None,
         };
         assert_eq!(format_tray_device_summary("Galaxy", &basic), "Galaxy · 40% · Cell 2/4");
+    }
+
+    #[test]
+    fn flyout_placement_handles_all_taskbar_edges_and_secondary_monitors() {
+        let mon = (0, 0, 1920, 1080);
+        let flyout = (364, 260);
+        let gap = 10;
+
+        // Bottom taskbar: icon near right edge clamps inside right margin, above taskbar.
+        let pos = compute_flyout_position((1780, 1044, 24, 24), mon, (0, 0, 1920, 1032), flyout, gap);
+        assert_eq!(pos, (1920 - 364 - 10, 1032 - 260 - 10));
+
+        // Bottom taskbar: icon in the middle centers above it.
+        let pos = compute_flyout_position((1000, 1044, 24, 24), mon, (0, 0, 1920, 1032), flyout, gap);
+        assert_eq!(pos, (1012 - 182, 1032 - 260 - 10));
+
+        // Top taskbar: sits below the top taskbar.
+        let pos = compute_flyout_position((1780, 12, 24, 24), mon, (0, 48, 1920, 1032), flyout, gap);
+        assert_eq!(pos, (1920 - 364 - 10, 48 + 10));
+
+        // Left taskbar: sits to the right of the left taskbar, aligned with icon vertically.
+        let pos = compute_flyout_position((20, 500, 24, 24), mon, (64, 0, 1856, 1080), flyout, gap);
+        assert_eq!(pos, (64 + 10, 512 - 130));
+
+        // Right taskbar: sits to the left of the right taskbar.
+        let pos = compute_flyout_position((1876, 500, 24, 24), mon, (0, 0, 1856, 1080), flyout, gap);
+        assert_eq!(pos, (1856 - 364 - 10, 512 - 130));
+
+        // Secondary monitor to the left (negative X coordinates).
+        let left_mon = (-1920, 0, 1920, 1080);
+        let left_work = (-1920, 0, 1920, 1032);
+        let pos = compute_flyout_position((-140, 1044, 24, 24), left_mon, left_work, flyout, gap);
+        assert_eq!(pos, (-364 - 10, 1032 - 260 - 10));
+
+        // Auto-hidden bottom taskbar (work == monitor): sits above the icon itself.
+        let pos = compute_flyout_position((1780, 1044, 24, 24), mon, mon, flyout, gap);
+        assert_eq!(pos, (1920 - 364 - 10, 1044 - 260 - 10));
+    }
+
+    #[test]
+    fn native_flyout_placement_includes_the_ui_size() {
+        let mon = (0, 0, 1920, 1080);
+        let work = (0, 0, 1920, 1032);
+        let icon = (1780, 1044, 24, 24);
+
+        // UI size 150% on a 100% monitor: the 364 x 260 flyout is 546 x 390 native
+        // pixels, and it still ends inside the work area, clear of the taskbar.
+        let ratio = flyout_pixel_ratio(1.0, parse_scale_factor(Some("1.5")));
+        assert_eq!(ratio, 1.5);
+        let (x, y) = native_flyout_position(icon, mon, work, (364, 260), ratio);
+        assert_eq!((x, y), (1920 - 546 - 15, 1032 - 390 - 15));
+        assert!(x >= 0 && x + 546 <= 1920 && y >= 0 && y + 390 <= 1032);
+
+        // Both scales together: 125% UI on a 150% monitor.
+        let ratio = flyout_pixel_ratio(1.5, 1.25);
+        let (x, y) = native_flyout_position(
+            (2780, 1566, 36, 36),
+            (0, 0, 2880, 1620),
+            (0, 0, 2880, 1548),
+            (364, 260),
+            ratio,
+        );
+        assert_eq!((x, y), (2880 - 683 - 19, 1548 - 488 - 19));
+
+        // At 100% everywhere it matches the plain placement.
+        let ratio = flyout_pixel_ratio(1.0, parse_scale_factor(None));
+        assert_eq!(
+            native_flyout_position(icon, mon, work, (364, 260), ratio),
+            (1920 - 364 - 10, 1032 - 260 - 10)
+        );
+    }
+
+    #[test]
+    fn scale_factor_parsing_falls_back_to_one() {
+        assert_eq!(parse_scale_factor(None), 1.0);
+        assert_eq!(parse_scale_factor(Some(" 2 ")), 2.0);
+        assert_eq!(parse_scale_factor(Some("1.75")), 1.75);
+        for bad in ["", "abc", "0", "-1.5", "NaN", "inf"] {
+            assert_eq!(parse_scale_factor(Some(bad)), 1.0, "{bad}");
+        }
+        assert_eq!(flyout_pixel_ratio(0.0, 1.5), 1.5);
+        assert_eq!(flyout_pixel_ratio(f64::NAN, 1.0), 1.0);
     }
 }

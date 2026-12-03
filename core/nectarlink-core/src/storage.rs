@@ -45,6 +45,10 @@ pub const MAX_LISTED: usize = 100_000;
 pub const REMOTE_FILES_TOGGLE: &str = "remote_files";
 
 const STREAM_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long a write the phone answers BUSY (still finishing the same file) is
+/// offered again, and how often.
+const BUSY_RETRY_FOR: Duration = Duration::from_secs(5);
+const BUSY_RETRY_EVERY: Duration = Duration::from_millis(200);
 const CHUNK_SIZE: usize = 64 * 1024;
 const MAX_OPEN_FOLDERS_PER_PEER: usize = 256;
 const CHANGED_DEBOUNCE: Duration = Duration::from_millis(250);
@@ -150,7 +154,7 @@ impl StorageState {
 }
 
 fn peer_offers(shared: &Shared, peer: &DeviceId, cap: &str) -> Result<bool> {
-    Ok(shared.store.get_peer(peer)?.is_some_and(|p| p.caps.contains(cap)))
+    shared.store.peer_has_cap(peer, cap)
 }
 
 /// Checks if the client user explicitly turned `storage` (a PC browsing a
@@ -188,6 +192,13 @@ fn check_phone_allowed(
             shared.emit(NodeEvent::StorageRequested { device: *peer });
         }
         return Err((ErrorCode::Denied, "storage access is turned off for this device".into()));
+    }
+    // "Mirroring and control only while I'm near" covers browsing (#862).
+    if serves_phone_storage(shared) && !shared.proximity_allows_now(peer) {
+        return Err((
+            ErrorCode::Other(crate::proximity::PHONE_AWAY.into()),
+            "this phone is away from the PC".into(),
+        ));
     }
     if shared.session(peer).is_some_and(|s| s.path() == crate::ConnectionPath::Relay)
         && !shared.toggle_on(peer, REMOTE_FILES_TOGGLE)
@@ -261,6 +272,16 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     return Ok(true);
                 }
             };
+            // Opening a folder may ask "Allow once?" while the phone can't tell
+            // if it's near; what follows goes by that answer.
+            if serves_phone_storage(shared)
+                && shared.toggle_on(&peer, TOGGLE)
+                && let Err(refusal) =
+                    crate::proximity::check(shared, session, crate::proximity::Trusted::Storage).await
+            {
+                session.send(refusal.reply_to(env.id)).await?;
+                return Ok(true);
+            }
             if let Err((code, msg)) = check_phone_allowed(shared, &peer, STORAGE_READ) {
                 session.send(Envelope::error(code, msg).reply_to(env.id)).await?;
                 return Ok(true);
@@ -935,22 +956,37 @@ pub(crate) async fn write_with_id(
         return Err(Error::Protocol("invalid storage write offer".into()));
     }
 
-    let (mut send, mut recv) = session.open_bi().await?;
     let header =
         StreamHeader { svc: storage::SERVICE.into(), op: storage::OP_WRITE.into(), v: storage::VERSION };
     let header_env = Envelope::new(types::STREAM, &header)?;
     let offer_env = Envelope::new(types::STORAGE_WRITE, &offer)?.with_id(1);
-    write_frame(&mut send, &header_env.to_cbor()).await?;
-    write_frame(&mut send, &offer_env.to_cbor()).await?;
+    // A write resumed right after one was cut off can find the phone still
+    // finishing the first with the file: it answers BUSY, and that clears in a
+    // moment, so the offer is made again for a few seconds before giving up.
+    let busy_until = tokio::time::Instant::now() + BUSY_RETRY_FOR;
+    let (mut send, mut recv, accept) = loop {
+        let (mut send, mut recv) = session.open_bi().await?;
+        write_frame(&mut send, &header_env.to_cbor()).await?;
+        write_frame(&mut send, &offer_env.to_cbor()).await?;
 
-    let accept_bytes = match tokio::time::timeout(STREAM_TIMEOUT, read_frame(&mut recv)).await {
-        Ok(Ok(Some(b))) => b,
-        Ok(Ok(None)) => return Err(Error::Offline),
-        Ok(Err(e)) => return Err(e.into()),
-        Err(_) => return Err(Error::Timeout),
+        let accept_bytes = match tokio::time::timeout(STREAM_TIMEOUT, read_frame(&mut recv)).await {
+            Ok(Ok(Some(b))) => b,
+            Ok(Ok(None)) => return Err(Error::Offline),
+            Ok(Err(e)) => return Err(e.into()),
+            Err(_) => return Err(Error::Timeout),
+        };
+        let accept_env = Envelope::from_cbor(&accept_bytes)?;
+        match accept_env.expect_body::<StorageWriteAccept>(types::STORAGE_WRITE_ACCEPT) {
+            Ok(accept) => break (send, recv, accept),
+            Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Busy, .. })
+                if tokio::time::Instant::now() < busy_until =>
+            {
+                let _ = send.finish();
+                tokio::time::sleep(BUSY_RETRY_EVERY).await;
+            }
+            Err(e) => return Err(e.into()),
+        }
     };
-    let accept_env = Envelope::from_cbor(&accept_bytes)?;
-    let accept: StorageWriteAccept = accept_env.expect_body(types::STORAGE_WRITE_ACCEPT)?;
     let start = accept.have.min(size);
     let target_end = stop_after.map_or(size, |limit| limit.min(size));
 
@@ -1231,10 +1267,8 @@ impl FolderStorage {
             let _ = f.set_modified(st);
         }
         let md = std::fs::metadata(&dest).map_err(|e| StorageError::Failed(e.to_string()))?;
-        Ok(StorageWriteDone {
-            size: md.len(),
-            modified: modified.unwrap_or_else(|| system_time_ms(md.modified().ok())),
-        })
+        // The date the file really has, which is the one later listings show.
+        Ok(StorageWriteDone { size: md.len(), modified: system_time_ms(md.modified().ok()), actual: true })
     }
 
     pub fn mkdir(&self, path: &str) -> std::result::Result<(), StorageError> {

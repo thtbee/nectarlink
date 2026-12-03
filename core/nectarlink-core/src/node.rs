@@ -72,9 +72,23 @@ const IDLE_TIMEOUT: Duration = Duration::from_secs(15);
 /// How often this device asks the LAN who's there (mDNS). Answers to others'
 /// queries go out at once either way, so only a device showing a nearby list
 /// (pairing) needs to ask often; asking every 700 ms all the time kept phones
-/// awake (`Node::set_discovery_fast`).
+/// awake (`Node::set_discovery_fast`). While the Android screen is off,
+/// periodic announcements/queries slow further to [`MDNS_SCREEN_OFF`] without
+/// stopping LAN discovery (`Node::set_screen_interactive`).
 const MDNS_FAST: Duration = Duration::from_millis(700);
 const MDNS_SLOW: Duration = Duration::from_secs(30);
+const MDNS_SCREEN_OFF: Duration = Duration::from_secs(300);
+
+/// Base mDNS query/announcement cadence for the current state.
+fn mdns_cadence(fast: bool, screen_interactive: bool) -> Duration {
+    if fast {
+        MDNS_FAST
+    } else if screen_interactive {
+        MDNS_SLOW
+    } else {
+        MDNS_SCREEN_OFF
+    }
+}
 /// How long opening a stream the PC asked for (its screen, an app window)
 /// waits for the connection to come back if it just dropped or was replaced.
 const STREAM_RECONNECT_WAIT: Duration = Duration::from_secs(10);
@@ -92,6 +106,17 @@ const BASE_CAPABILITIES: &[&str] = &[
     nectarlink_protocol::messages::UPDATE_HINT,
     nectarlink_protocol::messages::mirror::PACE,
     nectarlink_protocol::messages::diag::REPORT,
+    crate::notifications::HIDE,
+    nectarlink_protocol::messages::chat::CAP,
+];
+
+/// Offered by every phone and tablet: proximity awareness (#862), judged by
+/// the PC's beacon in either form.
+const PHONE_PROXIMITY: &[&str] = &[
+    crate::proximity::CAP,
+    crate::proximity::BEACON_CAP,
+    crate::proximity::BEACON_UUID_CAP,
+    crate::proximity::ASK_CAP,
 ];
 
 /// This device's mutable description, sent to peers.
@@ -109,8 +134,14 @@ pub(crate) struct LocalState {
 impl LocalState {
     pub fn capabilities(&self) -> Vec<String> {
         let mut caps: Vec<String> = BASE_CAPABILITIES.iter().map(|c| (*c).to_owned()).collect();
-        if !matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet) {
+        if matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet) {
+            // Takes a PC's beacon secret (`crate::beacon`).
+            caps.push(crate::beacon::ROTATING.to_owned());
+            // Judges nearness by it, in either form (`crate::proximity`).
+            caps.extend(PHONE_PROXIMITY.iter().map(|c| (*c).to_owned()));
+        } else {
             caps.push(nectarlink_protocol::messages::continuity_camera::RECEIVE.to_owned());
+            caps.push(crate::proximity::CAP.to_owned());
         }
         for cap in &self.extra_capabilities {
             if !caps.contains(cap) {
@@ -127,6 +158,10 @@ impl LocalState {
     pub fn offers(&self, cap: &str) -> bool {
         BASE_CAPABILITIES.contains(&cap)
             || (cap == nectarlink_protocol::messages::continuity_camera::RECEIVE
+                && !matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
+            || ((cap == crate::beacon::ROTATING || PHONE_PROXIMITY.contains(&cap))
+                && matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
+            || (cap == crate::proximity::CAP
                 && !matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
             || self.extra_capabilities.iter().any(|c| c == cap)
             || (self.adb && cap == nectarlink_protocol::messages::elevated::USB)
@@ -171,9 +206,16 @@ pub(crate) struct Shared {
     /// The newest build this device heard of, per channel (`announce_update`),
     /// for peers that connect later.
     update_hints: Mutex<HashMap<String, String>>,
-    /// The running mDNS's task and whether it asks often (`install_mdns`);
-    /// `None` without LAN discovery.
-    lan_discovery: Mutex<Option<(CancellationToken, bool)>>,
+    /// The running mDNS's task and its current query/announcement cadence
+    /// (`install_mdns_locked`); `None` without LAN discovery.
+    lan_discovery: Mutex<Option<(CancellationToken, Duration)>>,
+    /// Whether the UI wants fast mDNS polling (nearby pairing screen open).
+    discovery_fast: std::sync::atomic::AtomicBool,
+    /// Whether the Android screen is interactive (on). When `false`, periodic
+    /// mDNS announcements/queries slow to [`MDNS_SCREEN_OFF`].
+    screen_interactive: std::sync::atomic::AtomicBool,
+    /// Serializes starting, stopping, and cadence-swapping mDNS.
+    mdns_switch: Mutex<()>,
     /// LAN discovery should be running (it may have failed to start, #466).
     lan_wanted: std::sync::atomic::AtomicBool,
     /// A task is trying to start LAN discovery again.
@@ -191,10 +233,20 @@ pub(crate) struct Shared {
     /// announced or looked up over any network.
     usb_only: std::sync::atomic::AtomicBool,
     /// Whether this device has a network a paired device could be on: Wi-Fi,
-    /// Ethernet or a VPN (#397). True unless the platform says otherwise.
+    /// Ethernet, a VPN or its own hotspot (#397). True unless the platform
+    /// says otherwise.
     local_network: std::sync::atomic::AtomicBool,
+    /// The IPv4 addresses mDNS runs on, as the platform names them
+    /// ([`Node::set_lan_addresses`]). Empty: the one the OS picks.
+    mdns_addresses: Arc<std::sync::RwLock<std::collections::BTreeSet<std::net::Ipv4Addr>>>,
+    /// This device's own networks (interface address and prefix), read again
+    /// once they're a few seconds old (`own_networks`).
+    own_nets: Mutex<Option<(std::time::Instant, Vec<netdev::ipnet::IpNet>)>>,
     relay_settings: Mutex<RelaySettings>,
     relay_map: RelayMap,
+    /// Wakes the task that keeps the relays iroh checks against in line with
+    /// how the paired devices are connected (`watch_relay_scope`).
+    relay_scope: Arc<Notify>,
     #[cfg(target_os = "linux")]
     relay_connector: Option<crate::direct_network::RelayConnector>,
     memory: MemoryLookup,
@@ -211,6 +263,11 @@ pub(crate) struct Shared {
     pub(crate) toggles: crate::toggles::Current,
     /// This PC's Wake-on-LAN adapter addresses (docs/protocol/actions.md).
     pub(crate) wake_info: crate::actions::CurrentWakeInfo,
+    /// This PC's beacon secret once read or made (`crate::beacon`).
+    beacon_key: Mutex<Option<[u8; 32]>>,
+    /// Proximity awareness (#862): the phone's verdicts and gates, the PC's
+    /// reports from phones (`crate::proximity`).
+    pub(crate) proximity: crate::proximity::Hub,
     /// Active watched tasks on this PC (`task.notify`, `docs/protocol/actions.md`).
     pub(crate) tasks: crate::actions::ActiveTasks,
     /// This PC's Deck layout and live state, and connected PCs' Decks (docs/protocol/deck.md).
@@ -264,23 +321,36 @@ pub(crate) struct Shared {
     pub(crate) usb_peers: Arc<Mutex<HashMap<DeviceId, (SocketAddr, CancellationToken)>>>,
     /// The adb serial, adb server, and local UDP bridge port each USB-tunnelled phone is on.
     pub(crate) usb_serials: Mutex<HashMap<DeviceId, (String, SocketAddr, u16)>>,
-    /// Elevated helpers started over USB, by phone: they run until dropped.
-    pub(crate) usb_helpers: Mutex<HashMap<DeviceId, tokio::task::JoinHandle<()>>>,
+    /// Online wireless adb serials (`adb connect`, Wireless debugging) seen by the adb
+    /// watcher, paired with their adb server address. Used only to start Elevated without
+    /// opening a USB tunnel.
+    pub(crate) wireless_adb_serials: Mutex<HashMap<String, SocketAddr>>,
+    /// Elevated helpers started over adb (USB or wireless), by phone: each keeps the adb
+    /// serial it was started on so it stops when that adb connection ends.
+    pub(crate) usb_helpers: Mutex<HashMap<DeviceId, (String, tokio::task::JoinHandle<()>)>>,
     /// Peers whose USB tunnel this device accepted (a phone plugged into that PC).
     pub(crate) usb_inbound: Mutex<std::collections::HashSet<DeviceId>>,
     /// USB peers that are only paired by hand (Android emulators).
     pub(crate) usb_manual_pair: Mutex<std::collections::HashSet<DeviceId>>,
-    /// Wakes the PC-side ADB watcher immediately on `refresh()`.
-    pub(crate) usb_poke: Notify,
+    /// Phone: the nonces PCs gave it through adb, each for that PC and good for one tunnel.
+    pub(crate) usb_nonces: crate::usb::UsbNonces,
+    /// Bridge ports of the USB tunnels adb opened: the ones this PC opened, and the ones
+    /// a PC opened into this phone with a nonce it gave for itself first. Pairing over one needs no
+    /// pairing mode ([`Shared::may_pair_over_usb`]).
+    pub(crate) usb_adb_ports: Mutex<std::collections::HashSet<u16>>,
+    /// Wakes the PC-side ADB watcher immediately on `refresh()` or `poke_usb()`.
+    pub(crate) usb_poke: Arc<Notify>,
     /// Wakes the persistent send-queue coordinator when items are enqueued, retried, or sessions change.
     pub(crate) queue_notify: Arc<Notify>,
     /// Peers currently being drained by a per-peer queue runner task.
-    pub(crate) queue_active_peers: Mutex<std::collections::HashSet<DeviceId>>,
+    /// Each device and lane whose queue is being worked through now.
+    pub(crate) queue_active_peers: Mutex<std::collections::HashSet<(DeviceId, crate::store::QueueLane)>>,
     /// Number of wake-up ticks executed by `run_queue_coordinator`.
     pub(crate) queue_coordinator_ticks: std::sync::atomic::AtomicUsize,
     pub data_dir: std::path::PathBuf,
-    /// Where received files go.
-    pub downloads_dir: std::path::PathBuf,
+    /// Where received files go. It can change while the node runs; each
+    /// transfer reads it once, so files already coming in keep their folder.
+    downloads_dir: std::sync::RwLock<std::path::PathBuf>,
     /// Running or paused transfers, to pause, resume, or cancel them.
     transfers: Mutex<HashMap<String, TransferControl>>,
     /// The node's runtime, for work started from non-async callers.
@@ -333,6 +403,13 @@ impl Shared {
         crate::diag::health::observe(&event);
         // No subscribers is fine; events are a UI convenience.
         let _ = self.events.send(event);
+    }
+
+    pub(crate) fn desired_mdns_cadence(&self) -> (bool, Duration) {
+        use std::sync::atomic::Ordering::Relaxed;
+        let fast = self.discovery_fast.load(Relaxed);
+        let interactive = self.screen_interactive.load(Relaxed);
+        (fast, mdns_cadence(fast, interactive))
     }
 
     pub(crate) fn peer_name(&self, peer: &DeviceId) -> String {
@@ -388,7 +465,7 @@ impl Shared {
         }
     }
 
-    /// No Wi-Fi, Ethernet or VPN, and no mobile data allowed: nothing a dial
+    /// No Wi-Fi, Ethernet, VPN or own hotspot, and no mobile data allowed: nothing a dial
     /// could reach, so reconnecting waits instead of trying every two minutes
     /// (#397). A cable to the PC still counts.
     pub(crate) fn nothing_to_dial(&self, peer: &DeviceId) -> bool {
@@ -401,6 +478,11 @@ impl Shared {
         for supervisor in lock(&self.supervisors).values() {
             supervisor.wake.notify_one();
         }
+    }
+
+    /// Where received files go now.
+    pub fn downloads_dir(&self) -> std::path::PathBuf {
+        self.downloads_dir.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     /// Where partly received files wait until complete.
@@ -726,8 +808,17 @@ impl Shared {
     }
 
     fn set_link(&self, peer: DeviceId, link: LinkState) {
-        let changed = lock(&self.links).insert(peer, link.clone()).as_ref() != Some(&link);
-        if changed {
+        let before = lock(&self.links).insert(peer, link.clone());
+        if before.as_ref() != Some(&link) {
+            // The way a device is connected changed, not just its round trip.
+            let route = |link: &LinkState| match link {
+                LinkState::Online { path, .. } => Some(*path),
+                _ => None,
+            };
+            if before.as_ref().map(route) != Some(route(&link)) {
+                self.relay_scope.notify_one();
+                self.proximity_link_changed(peer);
+            }
             self.emit(NodeEvent::LinkChanged { device: peer, link });
         }
     }
@@ -748,6 +839,10 @@ impl Shared {
         }
     }
 
+    pub(crate) fn screen_interactive(&self) -> bool {
+        self.screen_interactive.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
     pub fn away_mode(&self) -> bool {
         self.away_mode.load(std::sync::atomic::Ordering::Relaxed)
     }
@@ -761,6 +856,41 @@ impl Shared {
         self.away_mode() && !self.usb_only()
     }
 
+    /// Whether iroh's network checks can leave out every relay but the home
+    /// relay: this is a phone or tablet, no pairing screen is open, and every
+    /// auto-reconnecting paired device is connected over a local path.
+    pub(crate) fn trims_relays(&self) -> bool {
+        let mobile = matches!(
+            self.local.read().unwrap_or_else(|e| e.into_inner()).device.kind,
+            DeviceKind::Phone | DeviceKind::Tablet
+        );
+        if !mobile
+            || self.discovery_fast.load(std::sync::atomic::Ordering::Relaxed)
+            || self.pairing.is_hosting()
+        {
+            return false;
+        }
+        let Ok(peers) = self.store.list_peers() else { return false };
+        let kept: Vec<DeviceId> = peers.into_iter().map(|p| p.id).filter(|id| self.reconnects(id)).collect();
+        let paths: Vec<Option<ConnectionPath>> = {
+            let sessions = lock(&self.sessions);
+            kept.iter().map(|id| sessions.get(id).filter(|s| s.is_alive()).map(|s| s.path())).collect()
+        };
+        all_local(&paths)
+    }
+
+    /// The relays iroh checks the network against: the enabled ones, or only
+    /// the home relay while [`Self::trims_relays`] (see
+    /// [`RelaySettings::probe_scope`]).
+    fn relays_to_check(&self) -> RelayMap {
+        let full = lock(&self.relay_settings).enabled_map(self.internet_on());
+        if full.len() < 2 || !self.trims_relays() {
+            return full;
+        }
+        let home = self.endpoint.home_relay_status().get().first().map(|relay| relay.url().clone());
+        RelaySettings::probe_scope(full, home.as_ref())
+    }
+
     pub(crate) fn is_allowed_peer_ip(&self, peer: &DeviceId, ip: std::net::IpAddr) -> bool {
         self.away_mode() || self.is_lan_peer_ip(peer, ip)
     }
@@ -772,6 +902,51 @@ impl Shared {
             || lock(&self.lan_seen)
                 .get(peer)
                 .is_some_and(|(_, announced)| crate::session::is_lan_peer_ip(ip, announced))
+            || crate::session::is_on_own_link(ip, &self.own_networks())
+    }
+
+    /// This device's own networks: the address and prefix of each interface
+    /// that's up, from the OS (never the outside address a relay sees). Read
+    /// at most every few seconds, since sessions ask on every heartbeat.
+    pub(crate) fn own_networks(&self) -> Vec<netdev::ipnet::IpNet> {
+        const FRESH: Duration = Duration::from_secs(5);
+        let mut cached = lock(&self.own_nets);
+        if let Some((at, nets)) = cached.as_ref()
+            && at.elapsed() < FRESH
+        {
+            return nets.clone();
+        }
+        let nets: Vec<netdev::ipnet::IpNet> = netdev::get_interfaces()
+            .into_iter()
+            .filter(|nic| nic.is_up() && !nic.is_loopback())
+            .flat_map(|nic| {
+                let v4 = nic.ipv4.into_iter().map(netdev::ipnet::IpNet::V4);
+                let v6 = nic.ipv6.into_iter().map(netdev::ipnet::IpNet::V6);
+                v4.chain(v6).collect::<Vec<_>>()
+            })
+            .collect();
+        *cached = Some((std::time::Instant::now(), nets.clone()));
+        nets
+    }
+
+    /// The kinds of path a connection has (relay, usb, v4-private, v6-global
+    /// and so on), for logs: never the addresses.
+    pub(crate) fn path_kinds(&self, conn: &Connection) -> String {
+        let kinds: Vec<&str> = conn
+            .paths()
+            .iter()
+            .map(|p| {
+                if p.is_relay() {
+                    return "relay";
+                }
+                match p.remote_addr() {
+                    iroh::TransportAddr::Ip(addr) if self.is_usb_addr(addr) => "usb",
+                    iroh::TransportAddr::Ip(addr) => crate::session::address_kind(addr.ip()),
+                    _ => "other",
+                }
+            })
+            .collect();
+        if kinds.is_empty() { "none".to_owned() } else { kinds.join(",") }
     }
 
     /// Whether `ip` is the peer's address on this network, strictly enough to unlock a
@@ -848,7 +1023,7 @@ impl Shared {
                 .addr()
                 .ip_addrs()
                 .copied()
-                .filter(|a| self.away_mode() || crate::session::is_lan_ip(a.ip()))
+                .filter(|a| self.away_mode() || self.is_pairing_addr(a.ip()))
                 .collect();
             if addrs.iter().any(|a| !a.ip().is_loopback()) || tokio::time::Instant::now() >= deadline {
                 if !addrs.is_empty() {
@@ -861,6 +1036,18 @@ impl Shared {
             }
             tokio::time::sleep(Duration::from_millis(25)).await;
         }
+    }
+
+    /// Whether a pairing link may name `ip`: a LAN address, or one of this
+    /// device's own interface addresses on a network outside the private
+    /// ranges (#774), so a phone there can reach it. Never the outside address
+    /// a relay reports.
+    fn is_pairing_addr(&self, ip: std::net::IpAddr) -> bool {
+        crate::session::is_lan_ip(ip)
+            || self.own_networks().iter().any(|net| {
+                net.addr().to_canonical() == ip.to_canonical()
+                    && crate::session::is_on_own_link(ip, std::slice::from_ref(net))
+            })
     }
 
     /// Returns the wildcard IPv4 UDP port used by the USB bridge.
@@ -879,6 +1066,7 @@ impl Shared {
     pub(crate) fn unregister_usb_bridge_port(&self, port: u16) {
         lock(&self.usb_bridge_ports).remove(&port);
         lock(&self.usb_pending).remove(&port);
+        lock(&self.usb_adb_ports).remove(&port);
     }
 
     pub(crate) fn cancel_pending_usb_port(&self, port: u16) {
@@ -933,6 +1121,31 @@ impl Shared {
             }
             _ => false,
         })
+    }
+
+    /// Whether pairing over `conn` may go without pairing mode: it comes through a USB
+    /// cable's tunnel that adb opened ([`Shared::usb_adb_ports`]), and adb is on. Any app
+    /// on a phone can reach the tunnel's port: a tunnel adb didn't open still carries
+    /// sessions of PCs already paired (their keys are checked), but pairs only in pairing
+    /// mode.
+    pub(crate) fn may_pair_over_usb(&self, conn: &Connection) -> bool {
+        if !self.is_usb_connection(conn) || !self.platform.adb_may_be_connected() {
+            return false;
+        }
+        let peer = crate::device_id(&conn.remote_id());
+        // The ports this connection came in on, and the tunnel this peer proved it is on.
+        let mut ports: Vec<u16> = conn
+            .paths()
+            .iter()
+            .filter_map(|p| match p.remote_addr() {
+                iroh::TransportAddr::Ip(addr) if self.is_usb_addr_for(&peer, addr) => Some(addr.port()),
+                _ => None,
+            })
+            .collect();
+        ports.extend(self.usb_peer_addr(&peer).map(|addr| addr.port()));
+        ports.retain(|port| !self.is_bt_port(*port));
+        let adb_ports = lock(&self.usb_adb_ports);
+        ports.iter().any(|port| adb_ports.contains(port))
     }
 
     /// Verifies that if `conn` uses a local USB bridge port, its QUIC TLS `DeviceId`
@@ -1037,14 +1250,22 @@ impl Shared {
         }
     }
 
+    /// Phone: a PC opened a tunnel into this phone; `from_adb` when its hello carried a
+    /// nonce this phone was given through adb.
     pub(crate) fn on_usb_tunnel_accepted(
         self: &Arc<Self>,
         peer: DeviceId,
         name: String,
         bridge_addr: SocketAddr,
         cancel: CancellationToken,
+        from_adb: bool,
     ) {
         let port = bridge_addr.port();
+        if from_adb {
+            lock(&self.usb_adb_ports).insert(port);
+        } else {
+            lock(&self.usb_adb_ports).remove(&port);
+        }
         if let Some(old) = lock(&self.usb_pending).insert(
             port,
             PendingUsbTunnel {
@@ -1071,6 +1292,9 @@ impl Shared {
         });
     }
 
+    /// PC: this PC opened a tunnel to `peer`. `from_adb` when it went through adb and adb
+    /// didn't say something other than the phone's app answered it: only then may `peer`
+    /// pair over it without pairing mode ([`Shared::may_pair_over_usb`]).
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn on_usb_tunnel_connected(
         self: &Arc<Self>,
@@ -1079,10 +1303,20 @@ impl Shared {
         bridge_addr: SocketAddr,
         cancel: CancellationToken,
         auto_pair: bool,
+        from_adb: bool,
         serial: Option<(String, SocketAddr)>,
         on_verified: Option<Box<dyn FnOnce() + Send>>,
     ) {
         let port = bridge_addr.port();
+        // Unless it already ended: the port may come back for another. Under the bridge
+        // ports' lock, so it can't end in between.
+        let bridges = lock(&self.usb_bridge_ports);
+        if from_adb && bridges.contains_key(&port) {
+            lock(&self.usb_adb_ports).insert(port);
+        } else {
+            lock(&self.usb_adb_ports).remove(&port);
+        }
+        drop(bridges);
         if let Some(old) = lock(&self.usb_pending).insert(
             port,
             PendingUsbTunnel {
@@ -1115,10 +1349,14 @@ impl Shared {
                 lock(&self.usb_inbound).remove(&peer);
                 lock(&self.usb_manual_pair).remove(&peer);
                 let mut serials = lock(&self.usb_serials);
-                if serials.get(&peer).is_some_and(|(_, _, port)| *port == bridge_port) {
-                    serials.remove(&peer);
+                if serials.get(&peer).is_some_and(|(_, _, port)| *port == bridge_port)
+                    && let Some((removed_serial, _, _)) = serials.remove(&peer)
+                {
                     // The cable is out: a helper started over it has stopped with it.
-                    if let Some(helper) = lock(&self.usb_helpers).remove(&peer) {
+                    let mut helpers = lock(&self.usb_helpers);
+                    if helpers.get(&peer).is_some_and(|(s, _)| *s == removed_serial)
+                        && let Some((_, helper)) = helpers.remove(&peer)
+                    {
                         helper.abort();
                     }
                 }
@@ -1323,6 +1561,41 @@ impl Shared {
         Ok(())
     }
 
+    /// This PC's beacon secret, made the first time it's needed.
+    pub(crate) fn beacon_key(&self) -> Result<[u8; 32]> {
+        let mut cached = lock(&self.beacon_key);
+        if let Some(key) = *cached {
+            return Ok(key);
+        }
+        let key = match self.store.own_beacon_key()? {
+            Some(key) => key,
+            None => {
+                let key = crate::beacon::new_key();
+                self.store.set_own_beacon_key(&key)?;
+                key
+            }
+        };
+        *cached = Some(key);
+        Ok(key)
+    }
+
+    /// A new beacon secret, when this PC has one, for the phones still
+    /// paired: a removed phone can't recognise the beacon any more.
+    async fn renew_beacon_key(self: &Arc<Self>) {
+        if !matches!(self.store.own_beacon_key(), Ok(Some(_))) {
+            return;
+        }
+        let key = crate::beacon::new_key();
+        if let Err(e) = self.store.set_own_beacon_key(&key) {
+            tracing::warn!(error = %e, "can't renew the beacon secret");
+            return;
+        }
+        *lock(&self.beacon_key) = Some(key);
+        for session in self.live_sessions() {
+            crate::beacon::send_key(self, &session).await;
+        }
+    }
+
     /// Removes a paired device locally (after we or the peer unpaired).
     pub async fn forget_peer(self: &Arc<Self>, peer: &DeviceId) -> Result<()> {
         let peer_name = self.peer_name(peer);
@@ -1369,6 +1642,9 @@ impl Shared {
         }
         if let Some(session) = lock(&self.sessions).remove(peer) {
             session.close(CLOSE_NORMAL, b"unpaired");
+        }
+        if existed {
+            self.renew_beacon_key().await;
         }
         self.linux_unlock_activity.clear_failures(peer);
         let (platform, pc) = (self.platform.clone(), *peer);
@@ -1531,8 +1807,21 @@ impl Shared {
         }
         self.emit(NodeEvent::PeerPowerChanged { device: peer, power: remote.power.effective() });
         self.refresh_capabilities(&peer);
+        // Before anything goes out on it: notifications held while away stay held.
+        self.prime_proximity(&session);
         self.publish_online(&session);
+        // Only now: nothing the peer sends is handled before it's online here.
+        session.start();
         self.queue_notify.notify_waiters();
+
+        // Unlock keys it was meant to forget while away. A task of its own: a
+        // Linux forget waits for the phone's answer.
+        {
+            let (shared, session) = (self.clone(), session.clone());
+            tokio::spawn(async move {
+                let _ = crate::unlock::send_owed_forgets(shared, session).await;
+            });
+        }
 
         // Bring the peer up to date with state it may have missed.
         let battery = self.local.read().unwrap_or_else(|e| e.into_inner()).battery.clone();
@@ -1546,10 +1835,13 @@ impl Shared {
             }
             shared.send_media_state(&s).await;
             shared.send_held_notifications(&s).await;
+            shared.send_hidden_apps(&s).await;
             shared.send_notification_snapshot(&s).await;
             shared.send_call_state(&s).await;
             shared.send_toggles_state(&s).await;
             crate::actions::send_wake_info(&shared, &s).await;
+            crate::beacon::send_key(&shared, &s).await;
+            shared.send_proximity_hello(&s).await;
             crate::actions::send_active_tasks(&shared, &s).await;
             shared.send_deck(&s).await;
             shared.send_update_hints(&s).await;
@@ -1569,6 +1861,7 @@ impl Shared {
             lock(&self.storage).remove_peer(&ended.peer);
             self.toggles.remove_peer(&ended.peer);
             self.deck.remove_peer(&ended.peer);
+            self.proximity_session_ended(&ended.peer);
             if paired {
                 // Why, as QUIC tells it: timed out, closed by the other side...
                 let reason = ended.conn.close_reason().map(|r| r.to_string()).unwrap_or_default();
@@ -2057,6 +2350,9 @@ impl Node {
             paired_localsend: Mutex::new(HashMap::new()),
             update_hints: Mutex::new(HashMap::new()),
             lan_discovery: Mutex::new(None),
+            discovery_fast: std::sync::atomic::AtomicBool::new(false),
+            screen_interactive: std::sync::atomic::AtomicBool::new(true),
+            mdns_switch: Mutex::new(()),
             lan_wanted: std::sync::atomic::AtomicBool::new(false),
             lan_retrying: std::sync::atomic::AtomicBool::new(false),
             incoming_turns: Mutex::new(HashMap::new()),
@@ -2065,8 +2361,11 @@ impl Node {
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
             usb_only: std::sync::atomic::AtomicBool::new(config.usb_only),
             local_network: std::sync::atomic::AtomicBool::new(true),
+            mdns_addresses: Arc::default(),
+            own_nets: Mutex::new(None),
             relay_settings: Mutex::new(relay_settings),
             relay_map,
+            relay_scope: Arc::new(Notify::new()),
             #[cfg(target_os = "linux")]
             relay_connector,
             memory,
@@ -2077,6 +2376,8 @@ impl Node {
             calls: Default::default(),
             toggles: Default::default(),
             wake_info: Default::default(),
+            beacon_key: Mutex::new(None),
+            proximity: Default::default(),
             tasks: Default::default(),
             deck: Default::default(),
             mirror_stops: Mutex::new(HashMap::new()),
@@ -2104,15 +2405,20 @@ impl Node {
             bt_bridge_ports: Arc::new(Mutex::new(std::collections::HashSet::new())),
             bt_listener_port: std::sync::atomic::AtomicU16::new(0),
             usb_serials: Mutex::new(HashMap::new()),
+            wireless_adb_serials: Mutex::new(HashMap::new()),
             usb_helpers: Mutex::new(HashMap::new()),
             usb_inbound: Mutex::new(std::collections::HashSet::new()),
             usb_manual_pair: Mutex::new(std::collections::HashSet::new()),
-            usb_poke: Notify::new(),
+            usb_nonces: crate::usb::UsbNonces::default(),
+            usb_adb_ports: Mutex::new(std::collections::HashSet::new()),
+            usb_poke: Arc::new(Notify::new()),
             queue_notify: Arc::new(Notify::new()),
             queue_active_peers: Mutex::new(std::collections::HashSet::new()),
             queue_coordinator_ticks: std::sync::atomic::AtomicUsize::new(0),
             data_dir: config.data_dir.clone(),
-            downloads_dir: config.downloads_dir.clone().unwrap_or_else(|| config.data_dir.join("received")),
+            downloads_dir: std::sync::RwLock::new(
+                config.downloads_dir.clone().unwrap_or_else(|| config.data_dir.join("received")),
+            ),
             transfers: Mutex::new(HashMap::new()),
             runtime: tokio::runtime::Handle::current(),
             away_switch: tokio::sync::Mutex::new(()),
@@ -2155,6 +2461,8 @@ impl Node {
             shared.start_supervisor(peer.id);
         }
         run_queue_coordinator(Arc::downgrade(&shared), shared.cancel.child_token());
+        watch_relay_scope(&shared);
+        crate::proximity::start(&shared);
         tracing::info!(device = %id.short(), lan = config.lan_discovery, away = config.away_mode, "node started");
         Ok(Node { shared, router: Arc::new(router) })
     }
@@ -2211,7 +2519,7 @@ impl Node {
         let shared = self.shared.clone();
         self.shared.runtime.spawn(async move {
             let _one_at_a_time = shared.away_switch.lock().await;
-            if apply_relays(&shared, shared.internet_on()).await {
+            if apply_relays(&shared).await {
                 shared.endpoint.network_change().await;
                 shared.nudge_reconnect();
             }
@@ -2241,7 +2549,8 @@ impl Node {
         Ok(true)
     }
 
-    /// Tells the core whether this device has Wi-Fi, Ethernet or a VPN (#397).
+    /// Tells the core whether this device has Wi-Fi, Ethernet, a VPN or its
+    /// own hotspot or tethering (#397).
     /// Without any, and with mobile data off ([`Node::set_away_mode`]), paired
     /// devices aren't dialed until one comes back.
     pub fn set_local_network(&self, available: bool) {
@@ -2250,6 +2559,50 @@ impl Node {
             tracing::info!(available, "local network");
             if available {
                 self.shared.nudge_reconnect();
+            }
+        }
+    }
+
+    /// Where received files go from now on. Transfers already under way keep
+    /// the folder they started with.
+    pub fn set_downloads_dir(&self, dir: std::path::PathBuf) {
+        *self.shared.downloads_dir.write().unwrap_or_else(|e| e.into_inner()) = dir;
+    }
+
+    /// Where received files go now.
+    pub fn downloads_dir(&self) -> std::path::PathBuf {
+        self.shared.downloads_dir()
+    }
+
+    /// Names the IPv4 addresses mDNS runs on (Android): the phone's hotspot
+    /// or tethering links and its Wi-Fi or Ethernet while it shares mobile
+    /// data, or none to leave it on the interface the OS picks. Call
+    /// [`Node::network_changed`] after, so the endpoint's own addresses
+    /// follow. Other platforms pick their interfaces themselves and keep the
+    /// list unused.
+    pub fn set_lan_addresses(&self, addresses: impl IntoIterator<Item = std::net::Ipv4Addr>) {
+        let next: std::collections::BTreeSet<std::net::Ipv4Addr> = addresses.into_iter().collect();
+        let count = next.len();
+        {
+            let mut current = self.shared.mdns_addresses.write().unwrap_or_else(|e| e.into_inner());
+            if *current == next {
+                return;
+            }
+            *current = next;
+        }
+        tracing::info!(count, "mDNS addresses");
+        #[cfg(target_os = "android")]
+        {
+            // mDNS only asks which addresses to use when the endpoint's own
+            // change, which may already have happened: start it again, which
+            // hands it the current ones.
+            let _switch = lock(&self.shared.mdns_switch);
+            let cadence = lock(&self.shared.lan_discovery).as_ref().map(|(_, c)| *c);
+            if let Some(cadence) = cadence {
+                let _runtime = self.shared.runtime.enter();
+                if let Err(e) = install_mdns_locked(&self.shared, cadence, false) {
+                    tracing::warn!(error = %e, "can't move mDNS to the new addresses");
+                }
             }
         }
     }
@@ -2377,9 +2730,32 @@ impl Node {
     }
 
     /// Connects a PC-side USB tunnel to a forwarded phone loopback TCP address
-    /// (`127.0.0.1:<port>`) and returns the phone's [`DeviceId`].
-    pub async fn connect_usb_tunnel(&self, forwarded_tcp: SocketAddr) -> Result<DeviceId> {
-        crate::usb::connect_usb_tunnel(&self.shared, forwarded_tcp).await
+    /// (`127.0.0.1:<port>`) and returns the phone's [`DeviceId`]. `nonce` is one
+    /// the phone was just given for this PC through adb ([`Node::allow_usb_pairing`]):
+    /// without it, adb didn't vouch for the listener, and pairing over this tunnel, from
+    /// either side, needs pairing mode.
+    pub async fn connect_usb_tunnel(
+        &self,
+        forwarded_tcp: SocketAddr,
+        nonce: Option<&str>,
+    ) -> Result<DeviceId> {
+        crate::usb::connect_usb_tunnel(&self.shared, forwarded_tcp, nonce).await
+    }
+
+    /// Phone: keeps a nonce the PC `pc` sent through adb, for the hello of the tunnel
+    /// that PC opens next, and returns this phone's device ID for the PC to check. Pairing
+    /// over a tunnel needs no pairing mode only when its hello carries such a nonce, for
+    /// the PC that hello names. Each one is good once, for two minutes. `None` when `pc`
+    /// isn't a device ID or `nonce` isn't one (32 hex digits).
+    ///
+    /// The platform calls this only for the shell or root (on Android, a provider that
+    /// checks the caller's UID), never for anything an app can ask.
+    pub fn allow_usb_pairing(&self, pc: &str, nonce: &str) -> Option<String> {
+        let pc: DeviceId = pc.parse().ok()?;
+        if pc == self.shared.id {
+            return None;
+        }
+        self.shared.usb_nonces.allow(pc, nonce, std::time::Instant::now()).then(|| self.shared.id.to_string())
     }
 
     /// Phone: starts (once) the loopback listener the platform pipes each
@@ -2473,6 +2849,12 @@ impl Node {
         self.shared.nudge_reconnect();
     }
 
+    /// Wakes the PC-side ADB watcher so newly plugged-in or newly started USB
+    /// debugging sessions are probed immediately.
+    pub fn poke_usb(&self) {
+        self.shared.usb_poke.notify_one();
+    }
+
     /// What a "refresh" button does: reconnects to devices that aren't
     /// connected, and brings connected ones back in sync both ways (their
     /// notifications and media here, this device's there).
@@ -2508,14 +2890,33 @@ impl Node {
     /// screen (pairing), and rarely otherwise, which keeps phones asleep.
     /// No-op without LAN discovery.
     pub fn set_discovery_fast(&self, fast: bool) {
-        let running = lock(&self.shared.lan_discovery).as_ref().map(|(_, f)| *f);
-        if running.is_none_or(|f| f == fast) {
-            return;
-        }
-        let _runtime = self.shared.runtime.enter();
-        if let Err(e) = install_mdns(&self.shared, fast) {
+        self.shared.discovery_fast.store(fast, std::sync::atomic::Ordering::Relaxed);
+        self.shared.relay_scope.notify_one();
+        if let Err(e) = apply_mdns_cadence(&self.shared, fast) {
             tracing::warn!(error = %e, fast, "can't change how often mDNS asks");
         }
+    }
+
+    /// Tells the core whether the device screen is interactive (on).
+    ///
+    /// When `false` (Android screen off), LAN discovery stays alive so incoming
+    /// peer queries are still answered immediately and lookups remain intact,
+    /// while periodic mDNS announcements/queries slow from [`MDNS_SLOW`] to
+    /// [`MDNS_SCREEN_OFF`]. Turning the screen back on restores [`MDNS_SLOW`]
+    /// right away.
+    pub fn set_screen_interactive(&self, interactive: bool) {
+        let was = self.shared.screen_interactive.swap(interactive, std::sync::atomic::Ordering::Relaxed);
+        if let Err(e) = apply_mdns_cadence(&self.shared, false) {
+            tracing::warn!(error = %e, interactive, "can't change mDNS screen-off cadence");
+        }
+        if was != interactive {
+            self.shared.localsend.on_screen_interactive_changed(interactive);
+        }
+    }
+
+    /// Whether the device screen is currently reported as interactive.
+    pub fn screen_interactive(&self) -> bool {
+        self.shared.screen_interactive.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     pub fn discovered_devices(&self) -> Vec<DiscoveredDevice> {
@@ -2614,6 +3015,16 @@ impl Node {
         }
     }
 
+    /// Which session `peer` is connected through, as a number that changes
+    /// with every new session; `None` while it's offline. A `LinkChanged`
+    /// that keeps the path can still be a new connection: when the peer's
+    /// app restarts and dials again, the new session replaces the old one
+    /// and no "offline" goes out between them. Comparing this tells the two
+    /// apart from a new round-trip time on the same session.
+    pub fn session_epoch(&self, peer: &DeviceId) -> Option<u64> {
+        self.shared.session(peer).map(|s| s.epoch)
+    }
+
     /// How many heartbeat pings this device sent `peer` on the current
     /// session (tests: a quiet healthy link sends none after the first).
     #[doc(hidden)]
@@ -2687,6 +3098,7 @@ impl Node {
             session.close(CLOSE_NORMAL, b"reconnect off");
         }
         self.shared.emit(NodeEvent::ReconnectChanged { device: peer, on });
+        self.shared.relay_scope.notify_one();
         Ok(())
     }
 
@@ -2701,6 +3113,11 @@ impl Node {
         let linux_cleanup = (toggle == crate::unlock::TOGGLE && !enabled)
             .then(|| self.shared.linux_unlock_activity.begin_cleanup(peer));
         self.shared.store.set_toggle(&peer, toggle, enabled)?;
+        if toggle == crate::unlock::TOGGLE && enabled {
+            // On again: a forget still owed from turning it off would only drop
+            // keys made from now on.
+            self.shared.store.clear_unlock_forget_pending(&peer)?;
+        }
         self.shared.refresh_capabilities(&peer);
         if toggle == notifications::TOGGLE {
             self.notifications_toggled(peer, enabled);
@@ -2726,22 +3143,27 @@ impl Node {
         if let Some(linux_cleanup) = linux_cleanup {
             // Off on either side ends it: this side drops what it kept (the
             // sealed password on a PC, the keys on a phone), and tells the other.
+            // The sealed passwords and what's owed are dealt with here, before
+            // anything runs in the background, so turning it straight back on
+            // (which drops what's owed) or quitting can't lose or outlive it.
+            crate::unlock::record_forget(&self.shared, &peer, crate::unlock::FORGET_UNLOCK, None)?;
+            if self.shared.we_offer(crate::linux_unlock::PC) {
+                crate::unlock::record_forget(&self.shared, &peer, crate::unlock::FORGET_LINUX, None)?;
+            }
             let shared = self.shared.clone();
             self.shared.runtime.spawn(async move {
-                let _ = crate::unlock::forget(&shared, &peer, None).await;
-                let platform = shared.platform.clone();
+                let (platform, still) = (shared.platform.clone(), shared.clone());
                 let cleanup = linux_cleanup.clone();
                 let _ = tokio::task::spawn_blocking(move || {
                     let _cleanup = cleanup;
-                    platform.unlock_forget(&peer, None);
-                    platform.linux_unlock_forget(&peer, None);
+                    // Turned back on meanwhile: any key there now is a new one.
+                    if !still.toggle_on(&peer, crate::unlock::TOGGLE) {
+                        platform.unlock_forget(&peer, None);
+                        platform.linux_unlock_forget(&peer, None);
+                    }
                 })
                 .await;
-                if let Some(session) = shared.session(&peer)
-                    && shared.we_offer(crate::linux_unlock::PC)
-                {
-                    let _ = crate::linux_unlock::forget(&session, None).await;
-                }
+                let _ = crate::unlock::deliver_now(&shared, &peer).await;
                 drop(linux_cleanup);
             });
         }
@@ -2776,7 +3198,7 @@ impl Node {
             if let Some(session) = self.shared.session(&peer) {
                 self.shared.runtime.spawn(async move {
                     for s in sessions_to_stop {
-                        let _ = crate::mirror::stop(&session, s).await;
+                        let _ = crate::mirror::stop(&session, s, None).await;
                     }
                 });
             }
@@ -2954,12 +3376,6 @@ impl Node {
     }
 
     /// Cancels all active (`Waiting` or `Sending`) items in the outgoing send queue
-    /// for `peer` and returns the number of items cancelled.
-    pub fn cancel_queue_for_peer(&self, peer: DeviceId) -> Result<u32> {
-        self.cancel_all_queue_items(Some(peer))
-    }
-
-    /// Cancels all active (`Waiting` or `Sending`) items in the outgoing send queue
     /// (optionally filtered to `peer`) and returns the number of items cancelled.
     pub fn cancel_all_queue_items(&self, peer: Option<DeviceId>) -> Result<u32> {
         let items = self.shared.store.list_send_queue(peer.as_ref())?;
@@ -3130,7 +3546,7 @@ impl Node {
             }
         });
         let rtf = rtf.filter(|s| !s.trim().is_empty()).filter(|s| used.saturating_add(s.len()) <= max);
-        let has_queue = self.shared.store.has_active_queue_for_peer(&peer).unwrap_or(false);
+        let has_queue = self.shared.store.has_active_messages_for_peer(&peer).unwrap_or(false);
         if !has_queue && self.shared.session(&peer).is_some() {
             let env = Envelope::new(
                 types::CLIP_SET,
@@ -3227,7 +3643,7 @@ impl Node {
             let session = self.connected(&peer)?;
             return crate::clipboard::send_image(&self.shared, &session, mime, bytes).await;
         }
-        let has_queue = self.shared.store.has_active_queue_for_peer(&peer).unwrap_or(false);
+        let has_queue = self.shared.store.has_active_messages_for_peer(&peer).unwrap_or(false);
         if !has_queue && let Some(session) = self.shared.session(&peer) {
             match crate::clipboard::send_image(&self.shared, &session, mime.clone(), bytes.clone()).await {
                 Ok(()) => return Ok(()),
@@ -3366,9 +3782,18 @@ impl Node {
     /// subnet broadcasts and `255.255.255.255` on ports 9 and 7, repeated a
     /// few times over ~2 s.
     pub async fn wake(&self, peer: DeviceId) -> Result<()> {
+        self.wake_on(peer, None).await
+    }
+
+    /// [`Self::wake`], with each packet also sent on Android network
+    /// `network` (`Network.getNetworkHandle()` of the phone's Wi-Fi or
+    /// Ethernet), so it reaches the LAN when a VPN or mobile data is the
+    /// default network.
+    pub async fn wake_on(&self, peer: DeviceId, network: Option<u64>) -> Result<()> {
         crate::actions::wake(
             &self.shared,
             &peer,
+            network,
             nectarlink_protocol::messages::wake::DEFAULT_PORTS,
             &[],
             4,
@@ -3385,7 +3810,8 @@ impl Node {
         ports: &[u16],
         extra_targets: &[std::net::Ipv4Addr],
     ) -> Result<()> {
-        crate::actions::wake(&self.shared, &peer, ports, extra_targets, 2, Duration::from_millis(40)).await
+        crate::actions::wake(&self.shared, &peer, None, ports, extra_targets, 2, Duration::from_millis(40))
+            .await
     }
 
     /// Asks a connected paired peer on the target LAN to broadcast a Wake-on-LAN
@@ -3464,9 +3890,17 @@ impl Node {
     /// Stops showing a phone's screen or app window (`mirroring`), and
     /// tells the phone.
     pub async fn mirror_stop(&self, peer: DeviceId, mirroring: u32) {
+        self.mirror_end(peer, mirroring, None).await;
+    }
+
+    /// [`mirror_stop`](Self::mirror_stop), saying why it ended (a phone's
+    /// app window whose app couldn't start), for the PC to show its user.
+    /// A reason over 300 bytes is cut short.
+    pub async fn mirror_end(&self, peer: DeviceId, mirroring: u32, reason: Option<String>) {
+        let reason = reason.map(|r| crate::mirror::cap_reason(&r)).filter(|r| !r.is_empty());
         self.shared.stop_showing(&peer, mirroring);
         if let Ok(session) = self.connected(&peer) {
-            let _ = crate::mirror::stop(&session, mirroring).await;
+            let _ = crate::mirror::stop(&session, mirroring, reason).await;
         }
     }
 
@@ -3919,17 +4353,6 @@ impl Node {
         crate::sms::send(&self.shared, &session, to, body, attachments, None).await
     }
 
-    /// Alias for [`Node::send_sms_with_attachments`].
-    pub async fn sms_send_with_attachments(
-        &self,
-        peer: impl std::borrow::Borrow<DeviceId>,
-        to: Vec<String>,
-        body: String,
-        attachments: Vec<crate::SmsAttachment>,
-    ) -> Result<()> {
-        self.send_sms_with_attachments(peer, to, body, attachments).await
-    }
-
     /// A picture in a message: its type and bytes.
     pub async fn sms_part(&self, peer: DeviceId, id: String) -> Result<(String, Vec<u8>)> {
         let session = self.connected(&peer)?;
@@ -4157,6 +4580,20 @@ impl Node {
         crate::photos::fetch(&self.shared, &session, id).await
     }
 
+    /// Asks a phone for a photo to show rather than keep; returns the
+    /// transfer ID. `shows` lists the still image formats this PC can show
+    /// (lowercase file extensions): a photo in another one (HEIC, say) comes
+    /// as a JPEG from a phone from 0.1.6 on, and as it is from older ones.
+    pub async fn fetch_photo_to_show(
+        &self,
+        peer: DeviceId,
+        id: String,
+        shows: Vec<String>,
+    ) -> Result<String> {
+        let session = self.connected(&peer)?;
+        crate::photos::fetch_to_show(&self.shared, &session, id, shows).await
+    }
+
     /// Asks a phone for one or more photos or videos in a single transfer;
     /// returns the transfer ID.
     pub async fn fetch_photos(&self, peer: DeviceId, ids: Vec<String>) -> Result<String> {
@@ -4202,9 +4639,14 @@ impl Node {
     }
 
     /// PC side: asks `phone` to release `user`'s password for one unlock. The
-    /// phone's owner confirms with their biometric. `Denied` when declined,
-    /// off, or locked out after repeated failures; `NotFound` when `user`
-    /// isn't enrolled or the phone's key is gone (enroll again).
+    /// phone's owner confirms with their biometric. `Denied` when declined or
+    /// locked out after repeated failures (a decline, no answer in time or a
+    /// key that doesn't open the password count toward it); `Unsupported`
+    /// when unlocking is off on either side or the phone stopped asking for a
+    /// while; `Offline` when either side doesn't see the connection as local;
+    /// `NotFound` when `user` isn't enrolled, the enrollment changed meanwhile,
+    /// or the phone's key is gone (enroll again). None but `Denied` and
+    /// `Timeout` count toward the lockout.
     pub async fn unlock_password(&self, phone: DeviceId, user: &str) -> Result<crate::unlock::Secret> {
         let session = self.connected(&phone)?;
         crate::unlock::password(&self.shared, &session, user).await
@@ -4214,6 +4656,139 @@ impl Node {
     /// so the lock screen can say so rather than "not confirmed".
     pub fn unlock_locked_out(&self) -> bool {
         lock(&self.shared.unlock_requests).locked_out(std::time::Instant::now()).is_some()
+    }
+
+    /// PC side: the Bluetooth beacon frame to broadcast now, or `None` when
+    /// no paired phone needs one (`crate::beacon`). It changes every
+    /// [`crate::beacon::WINDOW_SECS`]; call again at least that often.
+    pub fn beacon_frame(&self) -> Option<[u8; crate::beacon::FRAME_LEN]> {
+        let peers = self.shared.store.list_peers().ok()?;
+        let for_proximity = self.shared.proximity_beacon_wanted(false);
+        if !crate::beacon::wanted(peers.iter().map(|p| (p.info.kind, &p.caps)), for_proximity, false) {
+            return None;
+        }
+        let key = self.shared.beacon_key().ok()?;
+        Some(crate::beacon::frame(&key, crate::beacon::current_window()))
+    }
+
+    /// PC side: the beacon as a service UUID, for a PC that can't broadcast
+    /// manufacturer data (macOS), or `None` when no paired phone that
+    /// recognises that form needs it. Like [`Node::beacon_frame`], it changes
+    /// every [`crate::beacon::WINDOW_SECS`].
+    pub fn beacon_uuid(&self) -> Option<[u8; crate::beacon::UUID_LEN]> {
+        let peers = self.shared.store.list_peers().ok()?;
+        let for_proximity = self.shared.proximity_beacon_wanted(true);
+        if !crate::beacon::wanted(peers.iter().map(|p| (p.info.kind, &p.caps)), for_proximity, true) {
+            return None;
+        }
+        let key = self.shared.beacon_key().ok()?;
+        Some(crate::beacon::uuid(&key, crate::beacon::current_window()))
+    }
+
+    /// Phone side: the service UUIDs `pc`'s beacon may show around now, for
+    /// a PC that broadcasts that form (macOS); empty until `pc` has given its
+    /// secret, or when it doesn't offer that form.
+    pub fn peer_beacon_uuids(&self, pc: DeviceId) -> Vec<[u8; crate::beacon::UUID_LEN]> {
+        if !self.shared.offers(&pc, crate::proximity::BEACON_UUID_CAP).unwrap_or(false) {
+            return Vec::new();
+        }
+        match self.shared.store.peer_beacon_key(&pc) {
+            Ok(Some(key)) => crate::beacon::uuids_around(&key, crate::beacon::current_window()),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Phone side: this phone's proximity settings for PC `pc` (#862).
+    pub fn proximity_settings(&self, pc: DeviceId) -> crate::proximity::Settings {
+        self.shared.proximity_settings(&pc)
+    }
+
+    /// Phone side: changes this phone's proximity settings for PC `pc`. The
+    /// PC hears the new limits with the next verdict.
+    pub fn set_proximity_settings(&self, pc: DeviceId, settings: crate::proximity::Settings) -> Result<()> {
+        if !self.shared.store.is_paired(&pc)? {
+            return Err(Error::NotPaired);
+        }
+        self.shared.set_proximity_settings(pc, settings)
+    }
+
+    /// Phone side: whether this phone can listen for beacons (Bluetooth on,
+    /// Nearby devices allowed, Android 12 or newer).
+    pub fn set_proximity_radio(&self, radio: crate::proximity::Radio) {
+        self.shared.set_proximity_radio(radio);
+    }
+
+    /// Phone side: "I'm at <PC>": counts as near PC `pc` for an hour, or
+    /// cancels that.
+    pub fn set_proximity_override(&self, pc: DeviceId, on: bool) {
+        self.shared.set_proximity_override(pc, on);
+    }
+
+    /// Phone side: the app's scanner heard a beacon: the manufacturer data
+    /// for company `0xFFFF` (13 bytes), or a 16-byte service UUID, at `rssi`
+    /// dBm. Returns the paired PC it belongs to, if any.
+    pub fn proximity_heard(&self, data: &[u8], rssi: i16) -> Option<DeviceId> {
+        self.shared.proximity_heard(data, rssi)
+    }
+
+    /// Phone side: the PCs to listen for now, with the frames and UUIDs to
+    /// filter on. It changes with each [`NodeEvent::Proximity`] and every
+    /// [`crate::beacon::WINDOW_SECS`].
+    pub fn proximity_scan_targets(&self) -> Vec<crate::proximity::ScanTarget> {
+        self.shared.proximity_scan_targets()
+    }
+
+    /// Proximity with `peer`: on a phone, its verdict for PC `peer`; on a PC,
+    /// what phone `peer` last said while connected.
+    pub fn proximity(&self, peer: DeviceId) -> Option<crate::proximity::View> {
+        self.shared.proximity_view(&peer).or_else(|| self.shared.proximity_report(&peer))
+    }
+
+    /// Phone side: the smoothed reading of PC `pc`'s beacon now, for
+    /// "Measure where I sit" ([`crate::proximity::Thresholds::desk`]).
+    pub fn proximity_median(&self, pc: DeviceId) -> Option<i16> {
+        self.shared.proximity_median(&pc)
+    }
+
+    /// Whether automatic clipboard sync with `peer` is paused because the
+    /// phone is away from the PC ("Clipboard sync only while I'm near").
+    /// Sending it yourself still works.
+    pub fn proximity_pauses_clipboard(&self, peer: DeviceId) -> bool {
+        self.shared.proximity_pauses_clipboard(&peer)
+    }
+
+    /// PC side: whether this PC can broadcast its beacon, for phones that
+    /// judge nearness by it (`pc.beacon_state`).
+    pub async fn set_beacon_state(&self, beacon: crate::proximity::PcBeacon) {
+        self.shared.set_own_beacon(beacon).await;
+    }
+
+    /// PC side: whether `phone` can show its proximity settings when asked
+    /// ("Ask on phone"), while it's connected.
+    pub fn can_ask_proximity_on_phone(&self, phone: DeviceId) -> bool {
+        self.shared.offers(&phone, crate::proximity::ASK_CAP).unwrap_or(false)
+    }
+
+    /// PC side: asks `phone` to show its limits for this PC. False when it
+    /// can't (not connected, or a version without it).
+    pub async fn ask_proximity_on_phone(&self, phone: DeviceId) -> bool {
+        self.shared.ask_proximity_on_phone(&phone).await
+    }
+
+    /// PC side: whether this PC has a "When phone moves away" or "When phone
+    /// comes back" rule, and which phone its Settings show the reading of
+    /// ("At the desk"), so phones judge nearness even with their limits off.
+    pub async fn set_proximity_watch(&self, walk_away: bool, calibrating: Option<DeviceId>) {
+        self.shared.set_proximity_watch(walk_away, calibrating).await;
+    }
+
+    /// Phone side: the frames `pc`'s beacon may show around now, to look for
+    /// it; empty until `pc` has given its secret.
+    pub fn peer_beacon_frames(&self, pc: DeviceId) -> Vec<[u8; crate::beacon::FRAME_LEN]> {
+        match self.shared.store.peer_beacon_key(&pc) {
+            Ok(Some(key)) => crate::beacon::frames_around(&key, crate::beacon::current_window()),
+            _ => Vec::new(),
+        }
     }
 
     /// Whether paired device `peer` offers `capability` (as last heard).
@@ -4227,9 +4802,38 @@ impl Node {
         Ok(self.shared.store.unlock_entries(&phone)?.into_iter().map(|e| (e.user, e.user_name)).collect())
     }
 
-    /// PC side: stops `user` (or everyone) unlocking with `phone`.
+    /// PC side: stops `user` (or everyone) unlocking with `phone`. The phone
+    /// is told now, or at its next connection.
     pub async fn unlock_forget(&self, phone: DeviceId, user: Option<&str>) -> Result<()> {
         crate::unlock::forget(&self.shared, &phone, user).await
+    }
+
+    /// Unlock forgets waiting for `peer`'s next connection, as (kind, user;
+    /// `None` for everyone). Tests.
+    #[doc(hidden)]
+    pub fn debug_unlock_forgets_owed(&self, peer: &DeviceId) -> Vec<(String, Option<String>)> {
+        let owed = self.shared.store.unlock_forget_pending(peer).unwrap_or_default();
+        let mut owed: Vec<_> = owed.into_iter().map(|o| (o.kind, o.user)).collect();
+        owed.sort();
+        owed
+    }
+
+    /// Forgets as if telling `peer` failed (`kind` is [`crate::unlock::FORGET_UNLOCK`]
+    /// or [`crate::unlock::FORGET_LINUX`]), or with `owed` false drops every
+    /// forget owed to it, as an app that never sends them would. Tests.
+    #[doc(hidden)]
+    pub fn debug_unlock_forget_unsent(
+        &self,
+        peer: &DeviceId,
+        kind: &str,
+        user: Option<&str>,
+        owed: bool,
+    ) -> Result<()> {
+        if owed {
+            crate::unlock::record_forget(&self.shared, peer, kind, user)
+        } else {
+            self.shared.store.clear_unlock_forget_pending(peer)
+        }
     }
 
     /// Enrolls a paired Android phone for this Linux account and returns its public key.
@@ -4252,13 +4856,26 @@ impl Node {
     }
 
     /// Requests deletion of the phone's key. The PAM trust record is managed separately.
+    /// Ok once the phone has dropped it or, when the phone can't be reached
+    /// now, once it's noted for the phone's next connection.
     pub async fn linux_unlock_forget(&self, phone: DeviceId, uid: u32) -> Result<()> {
-        let session = self.connected(&phone)?;
+        if !self.shared.store.is_paired(&phone)? {
+            return Err(Error::NotPaired);
+        }
         if !self.shared.we_offer(crate::linux_unlock::PC) {
             return Err(Error::Unsupported);
         }
         let _cleanup = self.shared.linux_unlock_activity.begin_cleanup(phone);
-        crate::linux_unlock::forget(&session, Some(uid)).await
+        crate::unlock::record_forget(
+            &self.shared,
+            &phone,
+            crate::unlock::FORGET_LINUX,
+            Some(&uid.to_string()),
+        )?;
+        match crate::unlock::deliver_now(&self.shared, &phone).await {
+            Err(error) if crate::unlock::retry_later(&error) => Ok(()),
+            other => other,
+        }
     }
 
     // ---- Remote input (docs/protocol/remote.md) ----
@@ -4369,6 +4986,14 @@ impl Node {
     /// up with what they show when it ends.
     pub async fn hold_notifications(&self, held: bool) {
         self.shared.hold_notifications(held).await;
+    }
+
+    /// On a PC: the apps (package names) hidden here (#701). Phones that offer
+    /// `notify.hide` keep those apps' notifications to themselves; the list
+    /// goes to each phone now and whenever one connects.
+    pub async fn set_hidden_notification_apps(&self, apps: Vec<String>) {
+        let apps = nectarlink_protocol::messages::NotifyHide { apps }.sanitized();
+        self.shared.set_hidden_apps(apps).await;
     }
 
     pub async fn notification_posted(&self, notification: Notification) {
@@ -4503,6 +5128,18 @@ impl Node {
         self.shared.set_deck_layout(layout).await
     }
 
+    /// Gives phones this PC's Deck tile pictures (#490): PNGs of at most
+    /// [`crate::deck_image::MAX_BYTES`] and [`crate::deck_image::MAX_SIDE`]
+    /// pixels a side, named in the layout by [`crate::deck::image_id`].
+    pub fn set_deck_images(&self, images: Vec<Vec<u8>>) {
+        self.shared.deck.set_local_images(images);
+    }
+
+    /// The picture `id` on a connected PC's Deck tile, once this phone has it.
+    pub fn deck_image(&self, peer: DeviceId, id: &str) -> Option<Vec<u8>> {
+        self.shared.deck.peer_image(&peer, id).map(|png| png.to_vec())
+    }
+
     /// Updates this PC's live Deck state and sends it to every connected phone
     /// when it changed and this device offers `deck.actions`.
     pub async fn set_deck_state(&self, state: crate::DeckState) -> Result<()> {
@@ -4519,7 +5156,19 @@ impl Node {
     /// mute state (`pc.audio.set`).
     pub async fn set_pc_audio(&self, peer: DeviceId, volume: Option<u8>, muted: Option<bool>) -> Result<()> {
         let session = self.connected(&peer)?;
-        crate::deck::set_pc_audio(&self.shared, &session, volume, muted).await
+        crate::deck::set_pc_audio(&self.shared, &session, volume, muted, false).await
+    }
+
+    /// The same for this phone's volume buttons (#643): the PC may press its
+    /// own volume keys, so its volume pop-up shows.
+    pub async fn set_pc_audio_by_keys(
+        &self,
+        peer: DeviceId,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::deck::set_pc_audio(&self.shared, &session, volume, muted, true).await
     }
 
     /// Asks a paired PC to make one of its `output_devices` (by `id`) its
@@ -4579,19 +5228,6 @@ impl Node {
             return Err(crate::Error::Offline);
         }
         Ok((meta, buf))
-    }
-
-    /// Convenience alias for [`Node::storage_read`] taking `&DeviceId`, `&str`,
-    /// `offset`, and `length`.
-    pub async fn read_storage(
-        &self,
-        peer: &DeviceId,
-        path: &str,
-        offset: u64,
-        length: u64,
-    ) -> Result<Vec<u8>> {
-        let (_meta, bytes) = self.storage_read(*peer, path, offset, Some(length)).await?;
-        Ok(bytes)
     }
 
     /// Opens a ranged read stream from `path` on a connected phone
@@ -4767,6 +5403,62 @@ impl Node {
         }
     }
 
+    // ---- Chat (docs/protocol/chat.md) ----
+
+    /// Sends a note to `peer` in the chat between them (#698) and puts it on
+    /// this device's timeline; returns its ID. `peer` has to be connected and
+    /// offer `chat.messages`.
+    pub async fn send_chat(&self, peer: DeviceId, text: String) -> Result<String> {
+        use nectarlink_protocol::messages::{ChatMessage, chat};
+        let note = ChatMessage { id: crate::chat::new_id(), text };
+        if !note.is_valid() {
+            return Err(Error::Protocol("a chat note needs text, at most 8,192 characters".into()));
+        }
+        if !self.shared.offers(&peer, chat::CAP)? {
+            return Err(Error::Unsupported);
+        }
+        self.request(peer, Envelope::new(types::CHAT_MESSAGE, &note)?).await?.expect(types::OK)?;
+        crate::chat::record(&self.shared, peer, false, &note.id, &note.text);
+        Ok(note.id)
+    }
+
+    /// Changes the text of a note this device sent `peer`. Here at once; on
+    /// `peer` if it's connected.
+    pub async fn edit_chat(&self, peer: DeviceId, id: String, text: String) -> Result<()> {
+        let edit = nectarlink_protocol::messages::ChatEdit { id, text };
+        if !edit.is_valid() {
+            return Err(Error::Protocol("a chat note needs text, at most 8,192 characters".into()));
+        }
+        if !self.shared.store.edit_chat_note(&peer, &crate::chat::ref_id(&edit.id), false, &edit.text)? {
+            return Err(Error::NotFound);
+        }
+        self.shared.emit(NodeEvent::TimelineChanged);
+        if let Some(session) = self.shared.session(&peer)
+            && let Ok(env) = Envelope::new(types::CHAT_EDIT, &edit)
+        {
+            let _ = session.send(env).await;
+        }
+        Ok(())
+    }
+
+    /// Deletes a note in the chat with `peer`, either one's. Here at once; on
+    /// `peer` if it's connected.
+    pub async fn delete_chat(&self, peer: DeviceId, id: String) -> Result<()> {
+        let delete = nectarlink_protocol::messages::ChatDelete { id };
+        if !delete.is_valid()
+            || !self.shared.store.delete_chat_note(&peer, &crate::chat::ref_id(&delete.id))?
+        {
+            return Err(Error::NotFound);
+        }
+        self.shared.emit(NodeEvent::TimelineChanged);
+        if let Some(session) = self.shared.session(&peer)
+            && let Ok(env) = Envelope::new(types::CHAT_DELETE, &delete)
+        {
+            let _ = session.send(env).await;
+        }
+        Ok(())
+    }
+
     // ---- Timeline ----
 
     /// Returns the current retention policy for the local timeline.
@@ -4796,16 +5488,6 @@ impl Node {
             Self::resolve_timeline_link(entry);
         }
         Ok(page)
-    }
-
-    /// Returns one timeline entry by ID, resolving its linked clip if any.
-    pub fn timeline_entry(&self, id: i64) -> Result<Option<crate::TimelineEntry>> {
-        let mut entry = self.shared.store.get_timeline(id)?;
-        if let Some(ref mut e) = entry {
-            self.resolve_timeline_clip(e);
-            Self::resolve_timeline_link(e);
-        }
-        Ok(entry)
     }
 
     /// Records a custom local timeline entry (e.g. a saved mirror screenshot or
@@ -5005,13 +5687,13 @@ impl Node {
         } else {
             return;
         };
-        let lower = raw_url.get(..8).map(str::to_ascii_lowercase).unwrap_or_default();
+        let lower = raw_url.chars().take(8).collect::<String>().to_ascii_lowercase();
         let is_uri =
             lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("geo:");
         if !is_uri {
             return;
         }
-        let title_lower = entry.title.get(..8).map(str::to_ascii_lowercase).unwrap_or_default();
+        let title_lower = entry.title.chars().take(8).collect::<String>().to_ascii_lowercase();
         let title_is_raw_uri = entry.title.is_empty()
             || entry.title == raw_url
             || title_lower.starts_with("http://")
@@ -5181,9 +5863,19 @@ async fn bind_endpoint(
     Ok(endpoint)
 }
 
-/// Reconciles the live relay map. The caller holds `away_switch`.
-async fn apply_relays(shared: &Shared, away: bool) -> bool {
-    let desired = lock(&shared.relay_settings).enabled_map(away);
+/// Whether every device in `paths` (one entry per auto-reconnecting paired
+/// device, `None` while it's offline) is connected over a local path.
+fn all_local(paths: &[Option<ConnectionPath>]) -> bool {
+    !paths.is_empty()
+        && paths.iter().all(|path| {
+            matches!(path, Some(ConnectionPath::Lan | ConnectionPath::Usb | ConnectionPath::Bluetooth))
+        })
+}
+
+/// Reconciles the live relay map with [`Shared::relays_to_check`]. The
+/// caller holds `away_switch`.
+async fn apply_relays(shared: &Shared) -> bool {
+    let desired = shared.relays_to_check();
     let mut changed = false;
     for config in desired.relays::<Vec<_>>() {
         if !shared.relay_map.contains(&config.url) {
@@ -5200,6 +5892,31 @@ async fn apply_relays(shared: &Shared, away: bool) -> bool {
     changed
 }
 
+/// Keeps the relay map in line with [`Shared::relays_to_check`] as devices
+/// connect, move between paths or drop, and as iroh picks a home relay.
+/// Changing the map only changes what iroh's network checks probe: sessions
+/// and their paths stay as they are.
+fn watch_relay_scope(shared: &Arc<Shared>) {
+    let weak = Arc::downgrade(shared);
+    let wake = shared.relay_scope.clone();
+    let cancel = shared.cancel.child_token();
+    let mut home = shared.endpoint.home_relay_status();
+    tokio::spawn(async move {
+        loop {
+            tokio::select! {
+                _ = wake.notified() => {}
+                changed = home.updated() => if changed.is_err() { return },
+                _ = cancel.cancelled() => return,
+            }
+            let Some(shared) = weak.upgrade() else { return };
+            let _one_at_a_time = shared.away_switch.lock().await;
+            if apply_relays(&shared).await {
+                tracing::debug!(relays = shared.relay_map.len(), "relays to check updated");
+            }
+        }
+    });
+}
+
 /// Brings relays and internet lookups in line with Away mode, while running.
 /// Off, nothing is published or looked up and no relay is picked or used. iroh
 /// keeps its idle connection to the current home relay until the endpoint
@@ -5207,7 +5924,7 @@ async fn apply_relays(shared: &Shared, away: bool) -> bool {
 async fn apply_internet_services(shared: &Arc<Shared>) {
     let _one_at_a_time = shared.away_switch.lock().await;
     let on = shared.internet_on();
-    apply_relays(shared, on).await;
+    apply_relays(shared).await;
     if shared.usb_only() {
         stop_lan_discovery(shared);
     } else if shared.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)
@@ -5219,15 +5936,19 @@ async fn apply_internet_services(shared: &Arc<Shared>) {
             retry_lan_discovery(shared);
         }
     }
-    let running = lock(&shared.lan_discovery).as_ref().map(|(_, fast)| *fast);
-    let lookups = match running {
-        // Swapping mDNS clears the lookups and puts back what Away mode allows.
-        Some(fast) => install_mdns(shared, fast),
-        None => shared.endpoint.address_lookup().map_err(crate::error::net).and_then(|lookups| {
-            lookups.clear();
-            lookups.add(shared.memory.clone());
-            if on { add_internet_lookups(&shared.endpoint) } else { Ok(()) }
-        }),
+    let lookups = {
+        let _switch = lock(&shared.mdns_switch);
+        if lock(&shared.lan_discovery).is_some() {
+            // Swapping mDNS clears the lookups and puts back what Away mode allows.
+            let (_, cadence) = shared.desired_mdns_cadence();
+            install_mdns_locked(shared, cadence, false)
+        } else {
+            shared.endpoint.address_lookup().map_err(crate::error::net).and_then(|lookups| {
+                lookups.clear();
+                lookups.add(shared.memory.clone());
+                if on { add_internet_lookups(&shared.endpoint) } else { Ok(()) }
+            })
+        }
     };
     if let Err(e) = lookups {
         tracing::warn!(error = %e, "can't update address lookups");
@@ -5242,6 +5963,7 @@ async fn apply_internet_services(shared: &Arc<Shared>) {
 /// Stops mDNS, leaving only the lookups that need no network. Nearby devices
 /// are forgotten: nothing keeps them fresh any more.
 fn stop_lan_discovery(shared: &Arc<Shared>) {
+    let _switch = lock(&shared.mdns_switch);
     let Some((cancel, _)) = lock(&shared.lan_discovery).take() else { return };
     cancel.cancel();
     let gone: Vec<DeviceId> = lock(&shared.discovered).drain().map(|(id, _)| id).collect();
@@ -5349,7 +6071,11 @@ fn retry_lan_discovery(shared: &Arc<Shared>) {
 }
 
 fn start_lan_discovery(shared: &Arc<Shared>, name: &str) -> Result<()> {
-    install_mdns(shared, false)?;
+    {
+        let _switch = lock(&shared.mdns_switch);
+        let (_, cadence) = shared.desired_mdns_cadence();
+        install_mdns_locked(shared, cadence, false)?;
+    }
     // Announce our name so nearby pairing can show it; truncate safely.
     let mut announced = name.to_owned();
     while announced.len() > UserData::MAX_LENGTH {
@@ -5361,24 +6087,41 @@ fn start_lan_discovery(shared: &Arc<Shared>, name: &str) -> Result<()> {
     Ok(())
 }
 
-/// Starts mDNS, asking the LAN who's there every [`MDNS_FAST`] or
-/// [`MDNS_SLOW`], in place of the one running. iroh can't drop a single
-/// address lookup, so a swap clears them all and puts the others back.
-fn install_mdns(shared: &Arc<Shared>, fast: bool) -> Result<()> {
-    let builder = MdnsAddressLookup::builder().service_name("nectarlink").discovery_cadence(if fast {
-        MDNS_FAST
-    } else {
-        MDNS_SLOW
-    });
+/// Updates the running mDNS instance's cadence if LAN discovery is active and
+/// the desired cadence changed. No-op without LAN discovery.
+fn apply_mdns_cadence(shared: &Arc<Shared>, clear_discovered: bool) -> Result<()> {
+    let _switch = lock(&shared.mdns_switch);
+    let (fast, target) = shared.desired_mdns_cadence();
+    let current = lock(&shared.lan_discovery).as_ref().map(|(_, c)| *c);
+    if current.is_none_or(|c| c == target) {
+        return Ok(());
+    }
+    let _runtime = shared.runtime.enter();
+    install_mdns_locked(shared, target, clear_discovered && fast)
+}
+
+/// Starts mDNS with `cadence`, in place of the one running. iroh can't drop a
+/// single address lookup, so a swap clears them all and puts the others back.
+/// Callers must hold `shared.mdns_switch` and be inside `shared.runtime`.
+fn install_mdns_locked(shared: &Arc<Shared>, cadence: Duration, clear_discovered: bool) -> Result<()> {
+    let builder = MdnsAddressLookup::builder().service_name("nectarlink").discovery_cadence(cadence);
     // Every LAN interface, not just the one the OS picks for multicast, which
-    // on a PC is often a Hyper-V, WSL or VPN adapter (#148). Not on phones:
-    // mDNS on mobile data would only wake the radio.
+    // on a PC is often a Hyper-V, WSL or VPN adapter (#148).
     #[cfg(not(target_os = "android"))]
     let builder = builder.multicast_interfaces(is_mdns_interface);
+    // A phone only uses the addresses the app names: while it shares mobile
+    // data through its hotspot or tethering, the OS would pick mobile data,
+    // where mDNS only wakes the radio and no PC hears it. Otherwise the app
+    // names none and the OS picks Wi-Fi or Ethernet, as it always did.
+    #[cfg(target_os = "android")]
+    let builder = {
+        let named = shared.mdns_addresses.clone();
+        builder.multicast_interfaces(move |ip| named.read().unwrap_or_else(|e| e.into_inner()).contains(&ip))
+    };
     let mdns = builder.build(shared.endpoint.id()).map_err(|e| crate::error::net_chain(&e))?;
     let lookups = shared.endpoint.address_lookup().map_err(crate::error::net)?;
     let cancel = shared.cancel.child_token();
-    let previous = lock(&shared.lan_discovery).replace((cancel.clone(), fast));
+    let previous = lock(&shared.lan_discovery).replace((cancel.clone(), cadence));
     if let Some((old, _)) = previous {
         old.cancel();
         lookups.clear();
@@ -5388,7 +6131,7 @@ fn install_mdns(shared: &Arc<Shared>, fast: bool) -> Result<()> {
         }
         // A nearby list just opened: start it fresh rather than keep what the
         // old mDNS saw, which will never expire now.
-        if fast {
+        if clear_discovered {
             let gone: Vec<DeviceId> = lock(&shared.discovered).drain().map(|(id, _)| id).collect();
             for id in gone {
                 shared.emit(NodeEvent::DiscoveryExpired(id));
@@ -5524,12 +6267,13 @@ fn add_internet_lookups(endpoint: &Endpoint) -> Result<()> {
 struct ActivePeerQueueGuard {
     weak: Weak<Shared>,
     peer: DeviceId,
+    lane: crate::store::QueueLane,
 }
 
 impl Drop for ActivePeerQueueGuard {
     fn drop(&mut self) {
         if let Some(shared) = self.weak.upgrade() {
-            lock(&shared.queue_active_peers).remove(&self.peer);
+            lock(&shared.queue_active_peers).remove(&(self.peer, self.lane));
             if shared.session(&self.peer).is_some()
                 && shared.store.has_active_queue_for_peer(&self.peer).unwrap_or(false)
             {
@@ -5556,15 +6300,15 @@ fn run_queue_coordinator(weak: Weak<Shared>, cancel: CancellationToken) {
             if shared.store.expire_stale_queue_items(now_ms).unwrap_or(0) > 0 {
                 shared.emit(NodeEvent::QueueChanged);
             }
-            if let Ok(peers) = shared.store.peers_with_waiting_queue() {
-                for peer in peers {
+            if let Ok(lanes) = shared.store.lanes_with_waiting_items() {
+                for (peer, lane) in lanes {
                     if shared.session(&peer).is_some() {
-                        let should_spawn = lock(&shared.queue_active_peers).insert(peer);
+                        let should_spawn = lock(&shared.queue_active_peers).insert((peer, lane));
                         if should_spawn {
                             let peer_weak = weak.clone();
                             let peer_cancel = cancel.child_token();
                             tokio::spawn(async move {
-                                run_peer_queue(peer_weak, peer, peer_cancel).await;
+                                run_peer_queue(peer_weak, peer, lane, peer_cancel).await;
                             });
                         }
                     }
@@ -5592,8 +6336,14 @@ fn run_queue_coordinator(weak: Weak<Shared>, cancel: CancellationToken) {
     });
 }
 
-async fn run_peer_queue(weak: Weak<Shared>, peer: DeviceId, cancel: CancellationToken) {
-    let _guard = ActivePeerQueueGuard { weak: weak.clone(), peer };
+/// Works through one lane of `peer`'s queue, oldest first, while it's online.
+async fn run_peer_queue(
+    weak: Weak<Shared>,
+    peer: DeviceId,
+    lane: crate::store::QueueLane,
+    cancel: CancellationToken,
+) {
+    let _guard = ActivePeerQueueGuard { weak: weak.clone(), peer, lane };
     loop {
         if cancel.is_cancelled() {
             return;
@@ -5614,7 +6364,7 @@ async fn run_peer_queue(weak: Weak<Shared>, peer: DeviceId, cancel: Cancellation
             return;
         };
 
-        let head = match shared.store.head_waiting_item_for_peer(&peer) {
+        let head = match shared.store.head_waiting_item_for_peer(&peer, lane) {
             Ok(Some(h)) => h,
             Ok(None) => return,
             Err(e) => {
@@ -5813,16 +6563,96 @@ mod away_tests {
         panic!("the switch never finished");
     }
 
+    /// The relays the endpoint may use.
+    fn relay_urls(node: &Node) -> usize {
+        node.shared.relay_map.urls::<Vec<_>>().len()
+    }
+
+    #[test]
+    fn only_local_paths_let_relays_be_trimmed() {
+        use ConnectionPath::*;
+        assert!(all_local(&[Some(Lan)]));
+        assert!(all_local(&[Some(Lan), Some(Usb), Some(Bluetooth)]));
+        assert!(!all_local(&[]), "nothing connected to keep");
+        assert!(!all_local(&[Some(Lan), None]), "a device still to reach");
+        assert!(!all_local(&[Some(Relay)]), "a device reached through a relay");
+    }
+
+    /// A phone with Connect over mobile data on.
+    async fn away_phone(dir: &tempfile::TempDir) -> Node {
+        let mut config = NodeConfig::new(
+            dir.path().to_path_buf(),
+            DeviceInfo {
+                name: "Phone".into(),
+                kind: DeviceKind::Phone,
+                os: "android".into(),
+                os_ver: "16".into(),
+                model: None,
+                accent: None,
+                screen: None,
+                install_id: None,
+            },
+            "0.0.0-test",
+        );
+        config.lan_discovery = false;
+        config.away_mode = true;
+        config.localsend_port = 0;
+        Node::start(config, Arc::new(NoopPlatform)).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_phone_trims_relays_only_while_its_pc_is_on_the_lan() {
+        let (phone_dir, pc_dir) = (tempfile::TempDir::new().unwrap(), tempfile::TempDir::new().unwrap());
+        let phone = away_phone(&phone_dir).await;
+        let pc = node(&pc_dir, false).await;
+        assert!(!phone.shared.trims_relays(), "nothing paired yet");
+
+        let uri = pc.pairing_start_qr().await.unwrap();
+        phone.pairing_join(&uri.to_uri()).await.unwrap();
+        let pc_id = pc.shared.id;
+        let until = |want: bool| {
+            let phone = &phone;
+            async move {
+                for _ in 0..400 {
+                    if phone.shared.trims_relays() == want {
+                        return true;
+                    }
+                    tokio::time::sleep(Duration::from_millis(25)).await;
+                }
+                false
+            }
+        };
+        assert!(until(true).await, "the PC is connected over the LAN");
+        assert_eq!(phone.shared.session(&pc_id).map(|s| s.path()), Some(ConnectionPath::Lan));
+
+        phone.set_discovery_fast(true);
+        assert!(!phone.shared.trims_relays(), "a pairing screen checks every relay");
+        phone.set_discovery_fast(false);
+        assert!(phone.shared.trims_relays());
+
+        phone.set_reconnect(pc_id, false).unwrap();
+        assert!(until(false).await, "no device left to keep connected");
+        phone.set_reconnect(pc_id, true).unwrap();
+        assert!(until(true).await, "connected again");
+
+        pc.shutdown().await;
+        assert!(until(false).await, "the PC dropped off");
+        phone.shutdown().await;
+    }
+
     #[tokio::test]
     async fn turning_away_off_stops_internet_services_without_a_restart() {
         let dir = tempfile::TempDir::new().unwrap();
         let node = node(&dir, true).await;
         let with_away = lookups(&node);
         assert!(with_away > 1, "started with internet lookups");
+        assert!(relay_urls(&node) > 0, "started with relays");
 
         node.set_away_mode(false);
         settled(&node).await;
         assert_eq!(lookups(&node), 1, "only the in-memory lookup is left");
+        assert_eq!(relay_urls(&node), 0, "no relay is left to use");
+        assert!(!node.shared.internet_on());
         node.shutdown().await;
     }
 
@@ -5836,10 +6666,12 @@ mod away_tests {
         node.set_away_mode(true);
         settled(&node).await;
         assert!(lookups(&node) > 1, "internet lookups are on");
+        assert!(relay_urls(&node) > 0, "relays are on");
 
         node.set_away_mode(false);
         settled(&node).await;
         assert_eq!(lookups(&node), 1);
+        assert_eq!(relay_urls(&node), 0);
         node.shutdown().await;
     }
 
@@ -5902,6 +6734,95 @@ mod away_tests {
         node.shutdown().await;
     }
 
+    #[test]
+    fn mdns_cadence_follows_pairing_and_screen_interactive_state() {
+        assert_eq!(mdns_cadence(false, true), MDNS_SLOW);
+        assert_eq!(mdns_cadence(false, false), MDNS_SCREEN_OFF);
+        assert_eq!(mdns_cadence(true, true), MDNS_FAST);
+        assert_eq!(mdns_cadence(true, false), MDNS_FAST);
+        assert!(MDNS_SCREEN_OFF > MDNS_SLOW);
+    }
+
+    #[tokio::test]
+    async fn screen_off_does_not_start_mdns_when_lan_discovery_is_disabled() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let node = node(&dir, false).await;
+        assert!(lock(&node.shared.lan_discovery).is_none());
+
+        node.set_screen_interactive(false);
+        assert!(!node.screen_interactive());
+        assert!(lock(&node.shared.lan_discovery).is_none());
+
+        node.set_screen_interactive(true);
+        assert!(node.screen_interactive());
+        assert!(lock(&node.shared.lan_discovery).is_none());
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn screen_off_slows_mdns_without_stopping_discovery_and_screen_on_restores_it() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let mut config = NodeConfig::new(
+            dir.path().to_path_buf(),
+            DeviceInfo {
+                name: "Test".into(),
+                kind: DeviceKind::Phone,
+                os: "android".into(),
+                os_ver: "14".into(),
+                model: None,
+                accent: None,
+                screen: None,
+                install_id: None,
+            },
+            "0.0.0-test",
+        );
+        config.localsend_port = 0;
+        let node = Node::start(config, Arc::new(NoopPlatform)).await.unwrap();
+        let cadence = |node: &Node| lock(&node.shared.lan_discovery).as_ref().map(|(_, c)| *c);
+        if cadence(&node).is_none() {
+            node.shutdown().await;
+            return;
+        }
+
+        assert!(node.screen_interactive());
+        assert_eq!(cadence(&node), Some(MDNS_SLOW));
+        assert_eq!(lookups(&node), 2, "memory + mDNS");
+
+        node.set_screen_interactive(false);
+        assert!(!node.screen_interactive());
+        assert_eq!(cadence(&node), Some(MDNS_SCREEN_OFF));
+        assert_eq!(lookups(&node), 2, "mDNS must stay registered while screen is off");
+
+        let screen_off_token = lock(&node.shared.lan_discovery).as_ref().map(|(c, _)| c.clone()).unwrap();
+        node.set_screen_interactive(false);
+        assert!(!screen_off_token.is_cancelled(), "redundant screen-off call must not restart mDNS");
+
+        node.set_screen_interactive(true);
+        assert!(node.screen_interactive());
+        assert!(screen_off_token.is_cancelled(), "screen-on replaces the slow mDNS task");
+        assert_eq!(cadence(&node), Some(MDNS_SLOW));
+        assert_eq!(lookups(&node), 2);
+
+        // Pairing fast mode overrides screen-off, and closing pairing while still
+        // screen-off returns to MDNS_SCREEN_OFF rather than MDNS_SLOW.
+        node.set_screen_interactive(false);
+        assert_eq!(cadence(&node), Some(MDNS_SCREEN_OFF));
+        node.set_discovery_fast(true);
+        assert_eq!(cadence(&node), Some(MDNS_FAST));
+        node.set_discovery_fast(false);
+        assert_eq!(cadence(&node), Some(MDNS_SCREEN_OFF));
+
+        // Toggling USB-only while screen-off resumes mDNS at MDNS_SCREEN_OFF.
+        node.set_usb_only(true);
+        settled(&node).await;
+        assert!(cadence(&node).is_none());
+        node.set_usb_only(false);
+        settled(&node).await;
+        assert_eq!(cadence(&node), Some(MDNS_SCREEN_OFF));
+
+        node.shutdown().await;
+    }
+
     /// Needs the internet: `cargo test -p nectarlink-core --lib -- --ignored away_switch`.
     #[tokio::test]
     #[ignore = "reaches the real relays"]
@@ -5922,6 +6843,48 @@ mod away_tests {
         }
         assert!(connected, "turning it on while running reaches a relay");
         node.shutdown().await;
+    }
+
+    /// Needs the internet: `cargo test -p nectarlink-core --lib -- --ignored home_relay`.
+    #[tokio::test]
+    #[ignore = "reaches the real relays"]
+    async fn a_phone_on_the_lan_checks_only_its_home_relay() {
+        let (phone_dir, pc_dir) = (tempfile::TempDir::new().unwrap(), tempfile::TempDir::new().unwrap());
+        let phone = away_phone(&phone_dir).await;
+        let pc = node(&pc_dir, false).await;
+        let all = relay_urls(&phone);
+        assert!(all > 1, "starts with every enabled relay");
+        let wait_for = |want: usize| {
+            let phone = &phone;
+            async move {
+                for _ in 0..120 {
+                    if relay_urls(phone) == want {
+                        return true;
+                    }
+                    tokio::time::sleep(Duration::from_millis(250)).await;
+                }
+                false
+            }
+        };
+        // A home relay first, then the PC on the LAN.
+        for _ in 0..60 {
+            if relays(&phone) > 0 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+        let home = phone.shared.endpoint.home_relay_status().get().first().map(|r| r.url().clone());
+        assert!(home.is_some(), "a home relay was picked");
+        let uri = pc.pairing_start_qr().await.unwrap();
+        phone.pairing_join(&uri.to_uri()).await.unwrap();
+
+        assert!(wait_for(1).await, "only the home relay is checked while the PC is on the LAN");
+        assert_eq!(phone.shared.relay_map.urls::<Vec<_>>().first(), home.as_ref());
+        assert!(relays(&phone) > 0, "the home relay stays connected");
+
+        pc.shutdown().await;
+        assert!(wait_for(all).await, "every relay again once the PC is gone");
+        phone.shutdown().await;
     }
 
     #[tokio::test]

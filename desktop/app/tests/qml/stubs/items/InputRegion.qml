@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+
+// Stands in for the C++ InputRegion in QML tests: keeps what it's given.
+QtObject {
+    property var window
+    property var rect
+}

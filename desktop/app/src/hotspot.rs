@@ -155,7 +155,7 @@ pub fn hotspot_turned_on(device: DeviceId) {
         }
         joining.push(device);
     }
-    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| "your phone".into());
+    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
     std::thread::Builder::new()
         .name("hotspot-join".into())
         .spawn(move || {

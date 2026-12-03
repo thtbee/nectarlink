@@ -39,7 +39,11 @@ object Crashes {
         val crashes = dir(context).resolve("crashes")
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            runCatching { save(crashes, exceptionRecord(error, thread.name, BuildConfig.VERSION_NAME, now())) }
+            if (!systemDying(error)) {
+                runCatching {
+                    save(crashes, exceptionRecord(error, thread.name, BuildConfig.VERSION_NAME, now(), BuildConfig.VERSION_CODE.toLong()))
+                }
+            }
             previous?.uncaughtException(thread, error)
         }
     }
@@ -51,8 +55,11 @@ object Crashes {
      */
     fun caught(context: Context, where: String, error: Throwable) {
         android.util.Log.w("NectarLink", "caught in $where", error)
+        if (systemDying(error)) return
         runCatching {
-            val record = exceptionRecord(error, Thread.currentThread().name, BuildConfig.VERSION_NAME, now())
+            val record = exceptionRecord(
+                error, Thread.currentThread().name, BuildConfig.VERSION_NAME, now(), BuildConfig.VERSION_CODE.toLong(),
+            )
             save(
                 dir(context).resolve("crashes"),
                 record.copy(kind = "caught", location = cut("$where < ${record.location}")),
@@ -60,7 +67,20 @@ object Crashes {
         }
     }
 
-    /** A crash record, as the core writes it. */
+    /**
+     * Whether [error] came from Android's own system process dying: every
+     * app's calls fail at that moment and the phone restarts its system, so
+     * it says nothing about NectarLink and isn't kept.
+     */
+    internal fun systemDying(error: Throwable, dead: String = "android.os.DeadSystemException"): Boolean =
+        generateSequence(error) { it.cause }.take(16).any { it.javaClass.name == dead }
+
+    /**
+     * A crash record, as the core writes it. [frames] is [location] with line
+     * numbers and [cause] the root cause's top frames in any code: with the
+     * version's mapping file they say which code ran, where R8 merged
+     * classes. [build] is the version code. None of them is in [sig].
+     */
     internal data class Record(
         val kind: String,
         val location: String,
@@ -68,6 +88,9 @@ object Crashes {
         val thread: String?,
         val version: String,
         val at: Long,
+        val frames: String? = null,
+        val cause: String? = null,
+        val build: Long? = null,
     ) {
         val sig: String get() = signature(kind, location, message)
     }
@@ -78,19 +101,41 @@ object Crashes {
      * and what (the exception's class; its message is left out, since it
      * may hold anything).
      */
-    internal fun exceptionRecord(error: Throwable, thread: String?, version: String, at: Long): Record {
+    internal fun exceptionRecord(error: Throwable, thread: String?, version: String, at: Long, build: Long? = null): Record {
         val root = generateSequence(error) { it.cause }.last()
-        val frames = (error.stackTrace.asSequence() + root.stackTrace.asSequence())
+        val ours = (error.stackTrace.asSequence() + root.stackTrace.asSequence())
             .filter { it.className.startsWith("app.nectarlink.") }
-            .map { "${it.className}.${it.methodName}" }
-            .distinct()
+            .distinctBy { "${it.className}.${it.methodName}" }
             .take(3)
             .toList()
-        val location = frames.ifEmpty {
-            error.stackTrace.take(1).map { "${it.className}.${it.methodName}" }
-        }.joinToString(" < ").ifEmpty { "<unknown>" }
+            .ifEmpty { error.stackTrace.take(1) }
+        val location = ours.joinToString(" < ") { "${it.className}.${it.methodName}" }.ifEmpty { "<unknown>" }
         val message = if (root === error) error.javaClass.name else "${error.javaClass.name} from ${root.javaClass.name}"
-        return Record("exception", cut(location), cut(message), thread?.let(::cut), version, at)
+        return Record(
+            "exception", cut(location), cut(message), thread?.let(::cut), version, at,
+            frames = framesWithLines(ours),
+            cause = framesWithLines(root.stackTrace.asList()),
+            build = build,
+        )
+    }
+
+    /**
+     * Up to three of [frames] as `class.method:line`, whole frames only, as
+     * many as fit in a record's text. Names from code and line numbers: no values.
+     */
+    internal fun framesWithLines(frames: List<StackTraceElement>): String? {
+        val shown = frames.take(3).map { frame ->
+            val line = if (frame.lineNumber >= 0) ":${frame.lineNumber}" else ""
+            "${frame.className}.${frame.methodName}$line"
+        }
+        if (shown.isEmpty()) return null
+        var text = shown.first()
+        for (frame in shown.drop(1)) {
+            val longer = "$text < $frame"
+            if (longer.length > MAX_TEXT) break
+            text = longer
+        }
+        return cut(text)
     }
 
     /** 12 hex digits of SHA-256 over [parts], each ended by a zero byte: the core's `signature`. */
@@ -113,6 +158,9 @@ object Crashes {
             .put("version", record.version)
             .put("at", record.at)
         record.thread?.let { json.put("thread", it) }
+        record.frames?.let { json.put("frames", it) }
+        record.cause?.let { json.put("cause", it) }
+        record.build?.let { json.put("build", it) }
         crashes.resolve("%011d-%s.json".format(record.at, record.sig)).writeText(json.toString())
         crashes.listFiles { f -> f.name.endsWith(".json") }
             ?.sortedByDescending { it.name }
@@ -141,7 +189,15 @@ object Crashes {
         var killed = prefs.getInt(BACKGROUND_KILLS, 0)
         for (exit in exits) {
             when (val outcome = outcome(exit.reason, exit.importance, exit.status)) {
-                is Outcome.Crash -> recordCrash(outcome.kind, outcome.location, outcome.message, null, (exit.timestamp / 1000).toULong())
+                is Outcome.Crash -> {
+                    // A native crash says where from its tombstone, when Android kept one.
+                    val location = if (exit.reason == ApplicationExitInfo.REASON_CRASH_NATIVE) {
+                        nativeLocation(exit) ?: outcome.location
+                    } else {
+                        outcome.location
+                    }
+                    recordCrash(outcome.kind, location, outcome.message, null, (exit.timestamp / 1000).toULong())
+                }
                 Outcome.Counted -> countHealth("crash", "ok")
                 Outcome.BackgroundKill -> {
                     killed++
@@ -155,6 +211,31 @@ object Crashes {
             .putInt(BACKGROUND_KILLS, killed)
             .apply()
     }
+
+    /**
+     * The crashing thread's top frames from a native crash's tombstone
+     * (Android 12+), as `library!function < ...`; null when there's none.
+     */
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun nativeLocation(exit: ApplicationExitInfo): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        val bytes = runCatching {
+            exit.traceInputStream?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(64 * 1024)
+                while (out.size() < MAX_TOMBSTONE) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    out.write(buffer, 0, n)
+                }
+                out.toByteArray()
+            }
+        }.getOrNull() ?: return null
+        return NativeTombstone.frames(bytes).takeIf { it.isNotEmpty() }?.let { cut(it.joinToString(" < ")) }
+    }
+
+    /** Enough for the threads' frames; memory dumps make some tombstones larger, and a cut-off field is skipped. */
+    private const val MAX_TOMBSTONE = 4 * 1024 * 1024
 
     /** How many times Android has ended the app in the background to save memory or battery. */
     fun backgroundKills(context: Context): Int =

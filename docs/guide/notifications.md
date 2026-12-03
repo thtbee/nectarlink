@@ -19,10 +19,11 @@ NectarLink mirrors your phone's notifications to your PC in real time. You can r
 
 ### Reading, Grouping, and Dismissing Notifications
 
-1. Open **NectarLink** on your PC and stay on **Home**. Active notifications from your connected phone appear in the **Notifications** card, displaying each app's icon, title, body text, timestamp, and any attached photo or big picture.
-2. When an app posts multiple notifications, NectarLink groups them under a collapsible app header showing the count. Click the header to expand or collapse that app's alerts, or click **Clear group** (`x`) to dismiss all notifications from that app at once.
-3. Click the `x` button on any individual notification card (or dismiss the Windows popup) to clear it. Dismissals synchronize both ways: clearing a notification on your PC removes it from your phone's notification shade, and swiping it away on your phone removes it from your PC. After you dismiss a notification or group on the PC, a brief **Undo** bar lets you restore it locally if you clicked by mistake.
-4. Click a notification card on your PC while `Elevated` is active (on Android 11+) to open that phone app directly on your PC in its own `app window`.
+1. Open **Notifications** in the left navigation rail (right after **Home**), or click **See all** on the **Notifications** card on **Home**. Active notifications from your paired phones appear newest first, displaying each app's icon, title, body text, timestamp, and any attached photo or big picture. The rail icon shows a badge with the count of active notifications.
+2. When you have more than one phone paired, each item shows its phone's name, and filter chips at the top let you view all phones together or pick one phone. Use the search box (`Ctrl+F`) to filter by app, title, text, or phone name.
+3. When an app posts multiple notifications, NectarLink groups them under a collapsible app header showing the count. Click **+N more** or **Show less** to expand or collapse that app's alerts, or click **Clear N** to dismiss all notifications from that app at once.
+4. Click the `x` button on any notification (or focus it with Tab or the Up and Down arrow keys and press `Delete`) to clear it. Click the copy icon to copy a notification's text, or click **Clear all** at the top of the page to clear every notification (or every notification from the phone you filtered to). It asks first, and it stays hidden while you search. Dismissals synchronize both ways: clearing a notification on your PC removes it from your phone's notification shade, and swiping it away on your phone removes it from your PC. After you dismiss a notification, group, or feed on the PC, a brief **Undo** bar lets you restore it locally if you clicked by mistake.
+5. Click a notification card on your PC while `Elevated` is active (on Android 11+) to open that phone app directly on your PC in its own `app window`.
 
 ### Replying Inline and Running Notification Actions
 
@@ -47,7 +48,8 @@ When an incoming notification or SMS contains a 4-to-8-digit one-time verificati
 </p>
 
 1. NectarLink extracts the verification code locally on your device and adds a prominent **Copy code (`123456`)** button to both the Windows notification popup and the notification card on Home.
-2. If you turn on **Copy one-time codes** in **Settings › General**, NectarLink copies the verification code to your PC clipboard automatically as soon as it arrives and shows a brief confirmation banner so you can press `Ctrl+V` straight into your browser.
+2. If you turn on **Copy one-time codes** in **Settings › General**, NectarLink copies the verification code to your PC clipboard automatically as soon as it arrives and shows a brief confirmation banner so you can press `Ctrl+V` straight into your browser. After 45 seconds the code comes off the clipboard again, unless anything was copied meanwhile, the same code included; turn off **Clear copied codes** to keep it there.
+   - On Windows, the **Type latest code** shortcut (**Settings › Shortcuts & Rules**, off by default) types the newest code from the last 2 minutes straight into the field you're in, without using the clipboard at all.
 3. One-time verification codes are never written to your clipboard history or `Timeline`, and copying an OTP on your PC never loops it back to the phone.
 
 ### Viewing Dismissed Notification History
@@ -60,11 +62,27 @@ If you accidentally swipe away an alert on your phone or want to check a notific
 
 ### Forwarding PC Notifications to Your Phone (Optional)
 
-If you step away from your desk and want your PC's alerts (such as calendar reminders, build completions, or desktop chat messages) sent to your phone:
+To get alerts from your PC on your phone, open **Settings › Notifications** on the PC and turn on **Forward PC notifications**. It's **off by default**. What it sends depends on the PC:
 
-1. On your PC, open **Settings › Notifications** and turn on **Forward PC notifications**.
-2. Grant Windows notification listener access if Windows prompts you.
-3. Incoming Windows notifications are forwarded to your connected phone under the **Tasks on your PC** channel. This setting is **off by default** for privacy.
+- **Linux**: other apps' desktop notifications, such as calendar reminders or chat messages, read from the session's notification service. NectarLink's own notifications and passing ones (like volume changes) are left out.
+- **Windows and macOS**: only your automations' alerts. When a rule in **Settings › Shortcuts & Rules** runs, the phone shows what ran and why for about 10 seconds. Other apps' notifications aren't read on these systems yet.
+
+They arrive on connected phones in the **PC notifications** channel.
+
+### Holding Notifications While You're Away from the PC
+
+Your phone can keep its notifications from a PC while you're away from it, so they don't pop up on a screen nobody is watching. It's set on the phone, for each PC:
+
+1. In NectarLink on the phone, open **Settings › PCs** and tap the PC.
+2. Under **When you're away from <PC>**, turn on **Hide notifications while I'm away**.
+3. Pick **How near**:
+   - **In the same room**: the phone listens for the PC's Bluetooth signal. Needs Android 12 or newer, the **Nearby devices** permission, and a PC that can send the signal (Windows, Linux with BlueZ, or a Mac).
+   - **On the same network**: near while the phone reaches the PC on your local network or a USB cable. Works on any phone and PC.
+   - **At the desk**: like the same room, but closer. Tap **Measure where I sit** with the phone where you usually keep it.
+
+While you're away, the PC's Home says **Notifications held while <phone> is away**, and pop-ups already on screen go. Nothing is lost: when you're back, the feed fills in with what's on the phone, without pop-ups. If the phone **can't tell** whether it's near (Bluetooth off on the phone, no permission, or the PC isn't sending its signal), it counts as away and says why on both devices. **I'm at <PC>** on the phone counts as near for an hour.
+
+On the PC, **Settings › Notifications › Don't receive while your phone is away** shows what the phone is set to. Only the phone can change it; **Ask on phone** opens the setting there.
 
 ## What the Options Do
 
@@ -73,13 +91,15 @@ All notification settings live in **Settings › Notifications** (and **Settings
 - **Follow phone Do not disturb** (`Settings › Notifications`, default: **Off**): When turned on, your PC silences popup toasts whenever your phone is in Do Not Disturb mode. Notifications still arrive quietly in the NectarLink feed so you can read them when you want.
 - **Keep pop-ups paused after a restart** (`Settings › Notifications`, default: **Off**): **Pause pop-ups** on Home normally lasts until NectarLink quits. With this on, it stays paused through restarts until you press **Resume pop-ups**.
 - **Notification profile on Home**: From the Phone Controls card on PC Home, you can switch your phone's notification profile between **All**, **Priority only** (Do Not Disturb), and **Silent**.
-- **Forward PC notifications** (`Settings › Notifications`, default: **Off**): Mirrors Windows desktop notifications to your connected phone.
+- **Forward PC notifications** (`Settings › Notifications`, default: **Off**): Sends the PC's alerts to connected phones. On Linux that's other apps' notifications; on Windows and macOS only your automations' alerts (see above).
 - **Quiet hours** (`Settings › Notifications`): Opens Windows **System › Notifications** settings so you can configure automatic Focus / Do Not Disturb schedules on Windows 11.
 - **Per-app notification rules** (`Settings › Notifications`): Every phone app that has sent at least one notification appears in an alphabetical list with its icon and a three-way selector:
   - **Show** (default): Shows a Windows popup toast and lists the alert in the NectarLink feed.
   - **No pop-ups**: Suppresses Windows popup toasts for that app while keeping its notifications visible inside the NectarLink feed.
-  - **Hide**: Completely blocks notifications from that app on your PC.
+  - **Hide**: Completely blocks notifications from that app on your PC. The phone keeps them to itself: they aren't sent to this PC at all, nor are that app's chats.
 - **Copy one-time codes** (`Settings › General`, default: **Off**): Automatically copies detected verification codes from incoming notifications and SMS messages to the PC clipboard.
+- **Clear copied codes** (`Settings › General`, default: **On**): Takes an automatically copied code off the clipboard after 45 seconds, if nothing was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.
+- **Type latest code** (`Settings › Shortcuts & Rules`, default: **Off**, Windows): A shortcut that types the newest code from the last 2 minutes into the focused field.
 - **Notification history** (`Settings › Storage & Privacy`, default: **On**): Keeps dismissed phone notifications on the PC. Includes a one-click **Clear** button.
 - **Keep notification history for** (`Settings › Storage & Privacy`, default: **1 day**): 1 day, 3 days, 1 week or 30 days. Up to 300 alerts a day are kept, at most 3,000.
 

@@ -104,7 +104,7 @@ pub fn gather() -> Facts {
     });
     let adb = core_host::adb_enabled().then(|| AdbFact {
         installed: nectarlink_core::locate_adb().is_some(),
-        running: nectarlink_core::adb_server_answers(nectarlink_core::DEFAULT_ADB_ADDR),
+        running: nectarlink_core::adb_server_answers(nectarlink_core::configured_adb_server()),
     });
     Facts {
         local_address: adapters.local_address,
@@ -368,9 +368,11 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
         checks.push(check(
             "linux-tools",
             Outcome::Warn,
-            format!("Optional helper tools not found: {list}"),
-            format!(
-                "Install {list} with your package manager for background clipboard sync and opening files or links."
+            tr!("Doctor", "Optional helper tools not found: %1", list),
+            tr!(
+                "Doctor",
+                "Install %1 with your package manager for background clipboard sync and opening files or links.",
+                list
             ),
             None,
         ));
@@ -551,10 +553,15 @@ pub fn fix(id: &str) -> bool {
         "network-settings" => windows_checks::open_network_settings(),
         #[cfg(not(target_os = "linux"))]
         "network-settings" => crate::win::shell::open_url("ms-settings:network-status").is_ok(),
-        // The USB watcher finds the server on its next round, within seconds.
+        // The USB watcher wakes immediately once adb answers, or falls back within seconds.
         "start-adb" => {
-            nectarlink_core::start_adb_server(nectarlink_core::DEFAULT_ADB_ADDR);
-            nectarlink_core::adb_server_answers(nectarlink_core::DEFAULT_ADB_ADDR)
+            let adb_addr = nectarlink_core::configured_adb_server();
+            nectarlink_core::start_adb_server(adb_addr);
+            let up = nectarlink_core::adb_server_answers(adb_addr);
+            if up && let Some(node) = core_host::node() {
+                node.poke_usb();
+            }
+            up
         }
         "reconnect" => {
             if let Some(node) = core_host::node() {

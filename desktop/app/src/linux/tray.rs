@@ -18,9 +18,17 @@ use std::{
 };
 
 /// What the user or the system asked for.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayEvent {
     Open,
+    LeftClick,
+    MiddleClick,
+    HoverOpen,
+    HoverClose,
+    Wheel(i32),
+    NowPlaying,
+    FlyoutDismiss,
     CommandPalette,
     Shelf,
     TakePhoto,
@@ -37,10 +45,20 @@ pub enum TrayEvent {
     AppearanceChanged,
 }
 
+/// Tray icon rectangle, its monitor bounds, work area, and scale factor.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TrayAnchor {
+    pub anchor: (i32, i32, i32, i32),
+    pub monitor: (i32, i32, i32, i32),
+    pub work: (i32, i32, i32, i32),
+    pub dpr: f64,
+}
+
 /// Menu texts (translated by the caller).
 #[derive(Debug, Clone)]
 pub struct MenuLabels {
     pub open: String,
+    pub now_playing: String,
     pub command_palette: String,
     pub shelf: String,
     pub take_photo: String,
@@ -133,9 +151,11 @@ fn run_command_stdout(program: &str, args: &[&str]) -> Option<String> {
     (!text.is_empty()).then_some(text)
 }
 
-/// Returns `true` when a system tray host (Qt `QSystemTrayIcon` or D-Bus
-/// `org.kde.StatusNotifierWatcher` / `org.freedesktop.Notifications`)
-/// is available in the current desktop session.
+/// Returns `true` when the desktop shows tray icons: Qt sees a tray for
+/// `QSystemTrayIcon`, or a StatusNotifier watcher is on the session bus (KDE
+/// Plasma, GNOME with the AppIndicator extension, most other desktops).
+/// Stock GNOME has neither; a notification server alone isn't a tray, and
+/// there a closed window has nowhere to keep running (#814).
 pub fn is_tray_available() -> bool {
     if !has_desktop_session() {
         return false;
@@ -146,11 +166,7 @@ pub fn is_tray_available() -> bool {
     if let Ok(conn) = zbus::blocking::Connection::session()
         && let Ok(dbus) = zbus::blocking::fdo::DBusProxy::new(&conn)
     {
-        for name in [
-            "org.kde.StatusNotifierWatcher",
-            "org.freedesktop.StatusNotifierWatcher",
-            "org.freedesktop.Notifications",
-        ] {
+        for name in ["org.kde.StatusNotifierWatcher", "org.freedesktop.StatusNotifierWatcher"] {
             if let Ok(bus_name) = zbus::names::BusName::try_from(name)
                 && dbus.name_has_owner(bus_name).unwrap_or(false)
             {
@@ -1124,16 +1140,17 @@ fn bind_portal_global_shortcuts(
     use zbus::zvariant::Value;
 
     let (photo, scan, palette, shelf) = specs;
+    // The desktop lists these in its shortcut settings, in the app's language.
     let specs = [
-        ("take-photo", "Take photo with phone", photo.as_str()),
-        ("scan-document", "Scan document with phone", scan.as_str()),
-        ("command-palette", "Open Command Palette", palette.as_str()),
-        ("shelf", "Open File Shelf", shelf.as_str()),
+        ("take-photo", crate::i18n::tr!("Shortcuts", "Take photo with phone"), photo.as_str()),
+        ("scan-document", crate::i18n::tr!("Shortcuts", "Scan document with phone"), scan.as_str()),
+        ("command-palette", crate::i18n::tr!("Shortcuts", "Open Command Palette"), palette.as_str()),
+        ("shelf", crate::i18n::tr!("Shortcuts", "Open File Shelf"), shelf.as_str()),
     ];
 
     let mut shortcuts: Vec<(&str, HashMap<&str, Value<'_>>)> = Vec::new();
     let mut triggers: Vec<String> = Vec::new();
-    for (_, _, spec) in specs {
+    for (_, _, spec) in &specs {
         triggers.push(hotkey_to_portal_trigger(spec).unwrap_or_default());
     }
     for ((id, desc, _), trigger) in specs.iter().zip(triggers.iter()) {
@@ -1141,7 +1158,7 @@ fn bind_portal_global_shortcuts(
             continue;
         }
         let mut meta: HashMap<&str, Value<'_>> = HashMap::new();
-        meta.insert("description", Value::from(*desc));
+        meta.insert("description", Value::from(desc.as_str()));
         meta.insert("preferred_trigger", Value::from(trigger.as_str()));
         shortcuts.push((*id, meta));
     }
@@ -1518,6 +1535,9 @@ fn spawn_portal_appearance_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHa
 pub(crate) fn parse_tray_helper_action(line: &str) -> Option<TrayEvent> {
     match line.trim() {
         "OPEN" => Some(TrayEvent::Open),
+        "LEFT_CLICK" => Some(TrayEvent::LeftClick),
+        "MIDDLE_CLICK" => Some(TrayEvent::MiddleClick),
+        "NOW_PLAYING" => Some(TrayEvent::NowPlaying),
         "COMMAND_PALETTE" => Some(TrayEvent::CommandPalette),
         "SHELF" => Some(TrayEvent::Shelf),
         "TAKE_PHOTO" => Some(TrayEvent::TakePhoto),
@@ -1529,6 +1549,38 @@ pub(crate) fn parse_tray_helper_action(line: &str) -> Option<TrayEvent> {
         _ => None,
     }
 }
+
+/// Qt's `QSystemTrayIcon` does not report hover or wheel events on Linux.
+pub fn set_hover_flyout(_on: bool) {}
+
+/// Qt's `QSystemTrayIcon` does not report mouse wheel events on Linux.
+pub fn set_wheel_enabled(_on: bool) {}
+
+pub fn is_fullscreen_app_active() -> bool {
+    false
+}
+
+pub fn tray_anchor() -> Option<TrayAnchor> {
+    if cfg!(test) {
+        return None;
+    }
+    let vals = crate::bridge::native::ffi::linux_tray_anchor();
+    if vals.len() != 12 {
+        return None;
+    }
+    Some(TrayAnchor {
+        anchor: (vals[0], vals[1], vals[2], vals[3]),
+        monitor: (vals[4], vals[5], vals[6], vals[7]),
+        work: (vals[8], vals[9], vals[10], vals[11]),
+        dpr: 1.0,
+    })
+}
+
+pub fn position_flyout_window(_title: &str, _phys_x: i32, _phys_y: i32, _no_activate: bool) {}
+
+pub fn activate_flyout_window(_title: &str) {}
+
+pub fn set_flyout_watching(_watching: bool) {}
 
 pub struct Tray {
     tooltip: Mutex<String>,
@@ -1574,6 +1626,7 @@ impl Tray {
                 &icon_path.to_string_lossy(),
                 tooltip,
                 &labels.open,
+                &labels.now_playing,
                 &labels.command_palette,
                 &labels.shelf,
                 &labels.take_photo,
@@ -1800,6 +1853,7 @@ mod tests {
 
         let labels = MenuLabels {
             open: "Open".into(),
+            now_playing: "Now playing".into(),
             command_palette: "Command Palette".into(),
             shelf: "Shelf".into(),
             take_photo: "Take photo".into(),
@@ -1820,6 +1874,9 @@ mod tests {
     #[test]
     fn parse_tray_helper_action_maps_all_menu_items() {
         assert_eq!(parse_tray_helper_action("OPEN\n"), Some(TrayEvent::Open));
+        assert_eq!(parse_tray_helper_action("LEFT_CLICK"), Some(TrayEvent::LeftClick));
+        assert_eq!(parse_tray_helper_action("MIDDLE_CLICK"), Some(TrayEvent::MiddleClick));
+        assert_eq!(parse_tray_helper_action("NOW_PLAYING"), Some(TrayEvent::NowPlaying));
         assert_eq!(parse_tray_helper_action("COMMAND_PALETTE"), Some(TrayEvent::CommandPalette));
         assert_eq!(parse_tray_helper_action("SHELF"), Some(TrayEvent::Shelf));
         assert_eq!(parse_tray_helper_action("TAKE_PHOTO"), Some(TrayEvent::TakePhoto));

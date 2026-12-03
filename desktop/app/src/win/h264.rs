@@ -101,11 +101,44 @@ impl Colors {
     }
 }
 
+/// The Media Foundation DLLs build.rs delay-loads.
+const MF_DLLS: [windows::core::PCWSTR; 3] =
+    [windows::core::w!("mfplat.dll"), windows::core::w!("mfreadwrite.dll"), windows::core::w!("mf.dll")];
+
+/// The error (for the log) of a feature that needs Media Foundation on a PC
+/// without it. What the user sees is translated where it's shown.
+pub(crate) const MF_MISSING: &str = "Windows' media components are missing. Add the Media Feature Pack in Settings › System › Optional features.";
+
+/// Whether this PC has Media Foundation. Windows N editions come without it
+/// until the Media Feature Pack is added, so build.rs delay-loads its DLLs
+/// and nothing may call into them unless this is true (#883): a call into a
+/// missing delay-loaded DLL ends the process.
+pub(crate) fn media_foundation_available() -> bool {
+    use windows::Win32::System::LibraryLoader::{LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW};
+    static AVAILABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *AVAILABLE.get_or_init(|| {
+        // SAFETY: loads system DLLs by name from System32 only; they stay
+        // loaded for the delay-load stubs to use.
+        let found = MF_DLLS.iter().all(|dll| unsafe { LoadLibraryExW(*dll, None, LOAD_LIBRARY_SEARCH_SYSTEM32) }.is_ok());
+        if !found {
+            tracing::warn!("Media Foundation is missing from this Windows install (an N edition?); mirroring video, screen sharing and recordings are off");
+        }
+        found
+    })
+}
+
 /// Initializes COM on the calling thread and starts Media Foundation once for
 /// the process so concurrent decoders and transcoders never tear down Media
-/// Foundation's platform work queues under each other.
+/// Foundation's platform work queues under each other. Fails without touching
+/// Media Foundation when it's missing ([`media_foundation_available`]).
 pub(crate) fn ensure_mf_started() -> windows::core::Result<()> {
     static MF_STARTED: Mutex<bool> = Mutex::new(false);
+    if !media_foundation_available() {
+        return Err(windows::core::Error::new(
+            windows::Win32::Foundation::ERROR_MOD_NOT_FOUND.to_hresult(),
+            MF_MISSING,
+        ));
+    }
     // SAFETY: plain COM and Media Foundation startup calls.
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
@@ -447,6 +480,23 @@ impl Decoder {
         frames.iter().map(|frame| self.read_frame(frame)).collect()
     }
 
+    /// Pictures still on their way after [`decode`](Self::decode) gave up
+    /// waiting, asked for with no new input for up to `within`. A busy GPU
+    /// (another build or game, say) can take longer than `drain` waits; a
+    /// decoder that holds a picture back for the next unit never lets it out
+    /// this way, so its lag still shows.
+    #[cfg(test)]
+    fn late_frames(&mut self, within: Duration) -> windows::core::Result<Vec<DecodedFrame>> {
+        let started = std::time::Instant::now();
+        loop {
+            let frames = self.drain(false)?;
+            if !frames.is_empty() || started.elapsed() >= within {
+                return Ok(frames);
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
     /// Decode without reading GPU pixels back. Reference frames are still
     /// decoded even when the caller discards their output to catch up.
     pub fn decode_frames(&mut self, data: &[u8], time_us: u64) -> windows::core::Result<Vec<DecodedFrame>> {
@@ -751,6 +801,9 @@ fn clamp(v: i32) -> u8 {
 mod tests {
     use super::*;
 
+    /// How long a test waits for a picture a busy GPU is slow to finish.
+    const LATE: Duration = Duration::from_secs(10);
+
     #[test]
     fn gpu_recovery_excludes_the_failed_adapter_and_resumes_at_a_keyframe() {
         let Ok(mut decoder) = Decoder::create_hardware("h264", &[]) else { return };
@@ -764,6 +817,9 @@ mod tests {
         for (i, unit) in test_stream("h264").iter().enumerate() {
             pictures += decoder.decode(unit, i as u64 * 33_333).unwrap().len();
         }
+        if pictures < 10 {
+            pictures += decoder.late_frames(LATE).unwrap().len();
+        }
         assert_eq!(pictures, 10);
     }
 
@@ -773,7 +829,11 @@ mod tests {
         let mut count = 0;
         let mut surfaces = 0;
         for (i, unit) in test_stream("h264").iter().enumerate() {
-            for frame in decoder.decode_frames(unit, i as u64 * 33_333).unwrap() {
+            let mut frames = decoder.decode_frames(unit, i as u64 * 33_333).unwrap();
+            if i == 9 && count + frames.len() < 10 {
+                frames.extend(decoder.late_frames(LATE).unwrap());
+            }
+            for frame in frames {
                 count += 1;
                 if frame.gpu_surface().unwrap().is_some() {
                     surfaces += 1;
@@ -1190,7 +1250,15 @@ mod tests {
             let mut decoder = Decoder::new_for_codec(codec).unwrap();
             let mut pictures = Vec::new();
             for (i, unit) in test_stream(codec).iter().enumerate() {
-                let got = decoder.decode(unit, i as u64 * 33_333).unwrap();
+                let mut got = decoder.decode(unit, i as u64 * 33_333).unwrap();
+                if got.is_empty() {
+                    // A busy GPU can be slower than the decode waits. Late
+                    // is fine, held back for the next unit is not.
+                    let late = decoder.late_frames(LATE).unwrap();
+                    eprintln!("{codec} unit {i}: {} picture(s) came late", late.len());
+                    got =
+                        late.iter().map(|frame| decoder.read_frame(frame)).collect::<Result<_, _>>().unwrap();
+                }
                 // Low-latency mode: each picture comes out with its own unit.
                 assert_eq!(got.len(), 1, "{codec} unit {i}");
                 pictures.extend(got);

@@ -23,6 +23,23 @@ class InputServerCommandsTest {
     }
 
     @Test
+    fun locationTurnsOnAndOffAndNothingElse() {
+        // Both ways for each, as the app picks one by Android version (#746).
+        for (on in listOf(true, false)) {
+            val commands = InputServer.locationCommands(on)
+            assertEquals(2, commands.size)
+            commands.forEach { assertTrue(it, InputServer.isAllowedCommand(it)) }
+        }
+        assertEquals("cmd location set-location-enabled true", InputServer.locationCommands(true)[0])
+        assertEquals("settings put secure location_mode 0", InputServer.locationCommands(false)[1])
+        // Only on and off: no other location mode, other secure settings or anything appended.
+        assertFalse(InputServer.isAllowedCommand("settings put secure location_mode 1"))
+        assertFalse(InputServer.isAllowedCommand("settings put secure location_providers_allowed +gps"))
+        assertFalse(InputServer.isAllowedCommand("cmd location set-location-enabled true --user 10"))
+        assertFalse(InputServer.isAllowedCommand("cmd location set-location-enabled true; reboot"))
+    }
+
+    @Test
     fun aPcMayUninstallOtherAppsButNeverNectarLink() {
         assertTrue(InputServer.isAllowedCommand("pm uninstall com.example.app"))
         assertTrue(InputServer.isAllowedCommand("pm uninstall org.Some_App.v2"))
@@ -159,6 +176,212 @@ class InputServerCommandsTest {
         assertEquals("default", InputServer.parseAppOpMode("No operations.\n"))
         assertNull(InputServer.parseAppOpMode(""))
         assertNull(InputServer.parseAppOpMode("WRITE_SMS: reboot"))
+    }
+
+    @Test
+    fun secondaryUserProfilesAndClonedAppLinesParseCleanly() {
+        // Captured from `adb shell dumpsys user` on Xiaomi Redmi Note 9 Pro (Android 12 / MIUI 14, XSpace user 999).
+        val xiaomiDumpsys = """
+            Current user: 0
+
+            Users:
+              UserInfo{0:Owner:c13} serialNo=0 isPrimary=true
+                Type: android.os.usertype.full.SYSTEM
+                Flags: 3091 (ADMIN|FULL|INITIALIZED|PRIMARY|SYSTEM)
+                State: RUNNING_UNLOCKED
+                Created: <unknown>
+                Last logged in: +7d12h58m52s750ms ago
+                Last logged in fingerprint: Redmi/joyeuse_id/joyeuse:12/SKQ1.211019.001/V14.0.1.0.SJZIDXM:user/release-keys
+                Start time: +7d12h59m4s263ms ago
+                Unlock time: +7d12h58m52s422ms ago
+                Has profile owner: false
+                Restrictions:
+                  none
+                Device policy global restrictions:
+                  null
+                Device policy local restrictions:
+                  none
+                Effective restrictions:
+                  none
+                Ignore errors preparing storage: false
+              UserInfo{999:XSpace:801010} serialNo=10 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.CLONE
+                Flags: 8392720 (INITIALIZED|PROFILE|800000)
+                State: RUNNING_UNLOCKED
+                Created: +490d11h19m52s137ms ago
+                Last logged in: +7d12h58m50s971ms ago
+                Last logged in fingerprint: Redmi/joyeuse_id/joyeuse:12/SKQ1.211019.001/V14.0.1.0.SJZIDXM:user/release-keys
+                Start time: +7d12h58m55s813ms ago
+                Unlock time: +7d12h58m50s218ms ago
+                Has profile owner: false
+                Restrictions:
+                  none
+                Device policy global restrictions:
+                  null
+                Device policy local restrictions:
+                  none
+                Effective restrictions:
+                  none
+                Ignore errors preparing storage: false
+
+            Device properties:
+              Device owner id:-10000
+              Started users state: [0=RUNNING_UNLOCKED, 999=RUNNING_UNLOCKED]
+              Max users: 4 (limit reached: false)
+        """.trimIndent()
+        assertEquals(
+            listOf(InputServer.OwnedProfile(999, "clone")),
+            InputServer.parseOwnedSecondaryProfiles(xiaomiDumpsys, ownerUserId = 0),
+        )
+
+        // AOSP UserManagerService.dumpUserLocked profile coverage (Work, Quiet Mode, Private Space, Clone, Locked, Secondary, Guest).
+        val aospDumpsys = """
+            Users:
+              UserInfo{0:Owner:4c13} serialNo=0 isPrimary=true
+                Type: android.os.usertype.full.SYSTEM
+                Flags: 19475 (ADMIN|FULL|INITIALIZED|MAIN|PRIMARY|SYSTEM)
+                State: RUNNING_UNLOCKED
+              UserInfo{10:Work profile:1030} serialNo=10 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 4144 (INITIALIZED|MANAGED_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{11:QuietWork:10b0} serialNo=11 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 4272 (INITIALIZED|MANAGED_PROFILE|PROFILE|QUIET_MODE)
+                State: RUNNING_UNLOCKED
+              UserInfo{12:Private space:10001010} serialNo=12 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.PRIVATE
+                Flags: 268439568 (INITIALIZED|PRIVATE_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{13:Clone:20001010} serialNo=13 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.CLONE
+                Flags: 536875024 (INITIALIZED|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{14:LockedClone:20001010} serialNo=14 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.CLONE
+                Flags: 536875024 (INITIALIZED|PROFILE)
+                State: RUNNING_LOCKED
+              UserInfo{15:RemovingWork:1030} serialNo=15 isPrimary=false parentId=0 <removing>
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 4144 (INITIALIZED|MANAGED_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{150:Secure Folder:10021030} serialNo=150 isPrimary=false parentId=0
+                Type: com.samsung.android.knox.usertype.SECURE_FOLDER
+                Flags: 268570672 (INITIALIZED|MANAGED_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{151:Secure Folder Legacy:10021030} serialNo=151 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 268570672 (INITIALIZED|MANAGED_PROFILE|PROFILE|SECURE_FOLDER)
+                State: RUNNING_UNLOCKED
+              UserInfo{152:Knox Workspace:10021030} serialNo=152 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.SECURE_FOLDER
+                Flags: 268570672 (INITIALIZED|PROFILE|KNOX)
+                State: RUNNING_UNLOCKED
+              UserInfo{16:Alice:412} serialNo=16 isPrimary=false
+                Type: android.os.usertype.full.SECONDARY
+                Flags: 1042 (ADMIN|FULL|INITIALIZED)
+                State: RUNNING_UNLOCKED
+              UserInfo{17:Guest:404} serialNo=17 isPrimary=false
+                Type: android.os.usertype.full.GUEST
+                Flags: 1028 (FULL|GUEST)
+                State: RUNNING_UNLOCKED
+              UserInfo{100001:OutOfRange:1010} serialNo=100001 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.CLONE
+                Flags: 4112 (INITIALIZED|PROFILE)
+                State: RUNNING_UNLOCKED
+        """.trimIndent()
+        assertEquals(
+            listOf(
+                InputServer.OwnedProfile(10, "work"),
+                InputServer.OwnedProfile(13, "clone"),
+            ),
+            InputServer.parseOwnedSecondaryProfiles(aospDumpsys, ownerUserId = 0),
+        )
+        assertTrue(InputServer.isExcludedProfileType("android.os.usertype.profile.PRIVATE"))
+        assertTrue(InputServer.isExcludedProfileType("com.samsung.android.knox.usertype.SECURE_FOLDER"))
+        assertTrue(InputServer.isExcludedProfileType("android.os.usertype.profile.SECURE_FOLDER"))
+        assertFalse(InputServer.isExcludedProfileType("android.os.usertype.profile.MANAGED"))
+        assertFalse(InputServer.isExcludedProfileType("android.os.usertype.profile.CLONE"))
+
+        // Generic One UI / Knox Secure Folder fallback when type & flags are generic MANAGED_PROFILE.
+        val samsungFallbackDumpsys = """
+            Users:
+              UserInfo{10:Work:10001030} serialNo=10 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 4144 (INITIALIZED|MANAGED_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{95:DualApp:20001010} serialNo=95 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.CLONE
+                Flags: 4112 (INITIALIZED|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{128:AppTwin:20001010} serialNo=128 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.CLONE
+                Flags: 4112 (INITIALIZED|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{150:Work profile:10000030} serialNo=150 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 4144 (INITIALIZED|MANAGED_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{12:Secure Folder:10000030} serialNo=12 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 4144 (INITIALIZED|MANAGED_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+              UserInfo{13:安全文件夹:10000030} serialNo=13 isPrimary=false parentId=0
+                Type: android.os.usertype.profile.MANAGED
+                Flags: 4144 (INITIALIZED|MANAGED_PROFILE|PROFILE)
+                State: RUNNING_UNLOCKED
+        """.trimIndent()
+        assertEquals(
+            listOf(
+                InputServer.OwnedProfile(10, "work"),
+                InputServer.OwnedProfile(95, "clone"),
+                InputServer.OwnedProfile(128, "clone"),
+            ),
+            InputServer.parseOwnedSecondaryProfiles(samsungFallbackDumpsys, ownerUserId = 0),
+        )
+        assertTrue(InputServer.shouldExcludeSamsungProfile(150, "work", isSamsungDevice = false, reflectionResult = false))
+        assertTrue(InputServer.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = true, reflectionResult = null))
+        assertFalse(InputServer.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = true, reflectionResult = false))
+        assertFalse(InputServer.shouldExcludeSamsungProfile(95, "clone", isSamsungDevice = true, reflectionResult = null))
+        assertFalse(InputServer.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = false, reflectionResult = false))
+        assertEquals(
+            emptyList<InputServer.OwnedProfile>(),
+            InputServer.parseOwnedSecondaryProfiles("  UserInfo{0:Owner:c13} serialNo=0 isPrimary=true\n    State: RUNNING_UNLOCKED"),
+        )
+
+        // Captured from `adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER --user 999`.
+        val activities = """
+            1 activities found:
+              Activity #0:
+                priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false
+                com.whatsapp/.Main
+        """.trimIndent()
+        assertEquals(
+            listOf("com.whatsapp"),
+            InputServer.parseQueryActivitiesPackages(activities),
+        )
+
+        assertEquals(0, InputServer.parseAppWindowUser("0"))
+        assertEquals(999, InputServer.parseAppWindowUser("999"))
+        assertNull(InputServer.parseAppWindowUser("-1"))
+        assertNull(InputServer.parseAppWindowUser("100001"))
+        assertNull(InputServer.parseAppWindowUser("abc"))
+
+        assertEquals(
+            Elevated.SecondaryUserApp(10, "work", "com.slack", "Slack"),
+            Elevated.parseSecondaryAppLine("10\twork\tcom.slack\tSlack"),
+        )
+        assertEquals(
+            Elevated.SecondaryUserApp(999, "clone", "com.whatsapp", "WhatsApp"),
+            Elevated.parseSecondaryAppLine("999\tclone\tcom.whatsapp\tWhatsApp"),
+        )
+        assertEquals(
+            Elevated.SecondaryUserApp(128, "clone", "com.tencent.mm", ""),
+            Elevated.parseSecondaryAppLine("128\tclone\tcom.tencent.mm\t"),
+        )
+        assertNull(Elevated.parseSecondaryAppLine("10\tprivate\tcom.slack\tSlack"))
+        assertNull(Elevated.parseSecondaryAppLine("0\twork\tcom.whatsapp\tOwner"))
+        assertNull(Elevated.parseSecondaryAppLine("999\tclone\tnot a package\tBad"))
     }
 
     @Test

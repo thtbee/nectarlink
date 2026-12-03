@@ -22,6 +22,8 @@ import java.io.OutputStream
  * Packets written to [out] use `u32 length | u8 kind | u64 time_us | data`.
  * Kind 0 carries four u32 fields: width, height, display ID, and codec ID
  * (1: H.264, 2: H.265, 3: AV1). Kinds 1 and 2 carry frames and keyframes.
+ * Kind 3, last if at all, says in UTF-8 why the window ended: the app
+ * couldn't start (`am start`'s error), for the PC to show (#760).
  */
 @SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
 class AppDisplay(
@@ -33,6 +35,12 @@ class AppDisplay(
     private val codecName: String = "h264",
     /** Wakes the phone; a window on a plain display needs it awake (#152). */
     private val wakePhone: () -> Unit = {},
+    /** Whether this phone's window displays sleep with it, whatever they say ([WindowWake]). */
+    private val sleepsWithPhone: Boolean = false,
+    /** Whether the phone is woken, dark, for app windows now. */
+    private val wokenForWindows: () -> Boolean = { false },
+    /** Counts as use of the phone's own screen while it's woken for windows, every few seconds. */
+    private val keepPhoneActive: () -> Unit = {},
 ) {
     private data class EncodedSurface(
         val codecName: String,
@@ -41,6 +49,10 @@ class AppDisplay(
     )
 
     @Volatile private var running = true
+    /** What `am start` said went wrong, if it did. */
+    @Volatile private var launchError: String? = null
+    /** Why the window ended, written last ([KIND_END]). */
+    @Volatile private var endReason: String? = null
     @Volatile private var nextSize: Triple<Int, Int, Int>? = null
     /** The display's size and density now, to turn it with its app. */
     @Volatile private var size = Triple(width, height, dpi)
@@ -54,7 +66,7 @@ class AppDisplay(
         private set
 
     /** Streams until [stop] or until [out] fails; starts [pkg] on the display first (or mirrors the main screen when `pkg == "-"`). */
-    fun run(pkg: String, out: OutputStream) {
+    fun run(pkg: String, out: OutputStream, userId: Int = 0) {
         val fullScreen = pkg == "-"
         var curW = width
         var curH = height
@@ -79,7 +91,7 @@ class AppDisplay(
             codecForKeyframes = first.codec
             writeConfig(data, curW, curH, displayId, first.codecName)
             if (!fullScreen) {
-                launch(pkg, displayId)
+                launch(pkg, displayId, userId)
                 watchActivities(displayId)
                 keepActive(displayId)
                 stayInteractive(displayId)
@@ -95,7 +107,7 @@ class AppDisplay(
                     // Only the density (the PC's zoom): the picture's size
                     // stays, so the encoder does too, and nothing restarts.
                     made.resize(curW, curH, newDpi)
-                    forceDensity(displayId, newDpi)
+                    forceDensity(fullScreen, displayId, newDpi)
                     curDpi = newDpi
                     size = Triple(curW, curH, curDpi)
                     continue
@@ -118,8 +130,14 @@ class AppDisplay(
                 size = Triple(curW, curH, curDpi)
                 writeConfig(data, curW, curH, displayId, next.codecName)
             }
+            endReason?.let { reason ->
+                runCatching {
+                    write(data, KIND_END, 0, reason.toByteArray(Charsets.UTF_8))
+                    data.flush()
+                }
+            }
         } finally {
-            if (!fullScreen && displayId > 0) forceDensity(displayId, null)
+            forceDensity(fullScreen, displayId, null)
             running = false
             codecForKeyframes = null
             runCatching { codec?.stop() }
@@ -380,7 +398,13 @@ class AppDisplay(
      * window closes: it's remembered by the display's name, which another
      * window may get.
      */
-    private fun forceDensity(display: Int, dpi: Int?) {
+    /**
+     * Forces (or with `null` resets) the density of an app window's own
+     * display. Never the phone's screen: `wm density` on it would stay after
+     * the window, and after a restart.
+     */
+    private fun forceDensity(fullScreen: Boolean, display: Int, dpi: Int?) {
+        if (!mayForceDensity(fullScreen, display)) return
         runCatching {
             Runtime.getRuntime()
                 .exec(arrayOf("wm", "density", dpi?.toString() ?: "reset", "-d", display.toString()))
@@ -405,26 +429,30 @@ class AppDisplay(
         }
     }
 
-    private fun launch(pkg: String, display: Int) {
+    private fun launch(pkg: String, display: Int, userId: Int = 0) {
         // By its launcher activity's name: a package-only launcher intent isn't resolved on some
         // phones (Samsung's One UI answers "intent not resolved"), and nothing would open.
-        val target = launcherActivity(pkg)?.let { arrayOf("-n", it) }
+        val target = launcherActivity(pkg, userId)?.let { arrayOf("-n", it) }
+            ?: userId.takeIf { it > 0 }?.let { launcherActivity(pkg, 0)?.let { act -> arrayOf("-n", act) } }
             ?: arrayOf("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg)
-        val command = arrayOf("am", "start", "--display", display.toString(), "--windowingMode", "1") + target +
+        val userArgs = if (userId > 0) arrayOf("--user", userId.toString()) else emptyArray()
+        val command = arrayOf("am", "start") + userArgs +
+            arrayOf("--display", display.toString(), "--windowingMode", "1") + target +
             arrayOf("-f", (FLAG_NEW_TASK or FLAG_MULTIPLE_TASK).toString())
         val process = Runtime.getRuntime().exec(command)
         val said = process.inputStream.bufferedReader().readText() + process.errorStream.bufferedReader().readText()
         process.waitFor()
         if (said.contains("Error", ignoreCase = true) || said.contains("Warning", ignoreCase = true)) {
-            System.err.println("launching $pkg: ${said.trim().lines().joinToString(" | ")}")
+            System.err.println("launching $pkg (user $userId): ${said.trim().lines().joinToString(" | ")}")
         }
+        launchError = launchFailure(said)
     }
 
-    /** `pkg/.Activity` for the package's launcher activity, or null. */
-    private fun launcherActivity(pkg: String): String? = runCatching {
+    /** `pkg/.Activity` for the package's launcher activity in [userId], or null. */
+    private fun launcherActivity(pkg: String, userId: Int = 0): String? = runCatching {
         val process = Runtime.getRuntime().exec(
             arrayOf(
-                "cmd", "package", "resolve-activity", "--brief", "--user", "0",
+                "cmd", "package", "resolve-activity", "--brief", "--user", userId.toString(),
                 "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", pkg,
             ),
         )
@@ -444,6 +472,7 @@ class AppDisplay(
         Thread({
             try {
                 while (running && signal()) {
+                    keepPhoneActive()
                     Thread.sleep(KEEP_ACTIVE_MS)
                 }
             } catch (_: InterruptedException) {
@@ -452,6 +481,19 @@ class AppDisplay(
             isDaemon = true
             start()
         }
+    }
+
+    /** Whether [display] is interactive (null: Android can't say); set once it's made. */
+    @Volatile private var displayInteractive: (() -> Boolean?)? = null
+    private val phoneInteractive: (() -> Boolean?)? by lazy { UserActivity.interactive() }
+
+    /**
+     * Whether input sent to this window now would be dropped, its display
+     * asleep ([WindowWake.asleep]). Asked before a touch goes to it.
+     */
+    fun asleepForInput(): Boolean {
+        val phone = if (sleepsWithPhone) phoneInteractive?.invoke() else null
+        return WindowWake.asleep(displayInteractive?.invoke(), phone, sleepsWithPhone)
     }
 
     /**
@@ -464,16 +506,22 @@ class AppDisplay(
      * wakes the phone again (with its own screen kept dark), checked twice a
      * second. A virtual device's display is asked about on its own, so one
      * that stays awake doesn't wake the phone; where Android can't say, only
-     * a plain display's window does.
+     * a plain display's window does. A phone whose window displays sleep with
+     * it but say they don't is woken by input instead ([WindowWake]); this
+     * only sees its power button pressed while it was.
      */
     private fun stayInteractive(display: Int) {
         val interactive = UserActivity.interactiveDisplay(display)
             ?: UserActivity.interactive().takeIf { device == null }
-            ?: return
+        displayInteractive = interactive
+        if (interactive == null && !sleepsWithPhone) return
         Thread({
             try {
                 while (running) {
-                    if (interactive() == false) wakePhone()
+                    val woken = sleepsWithPhone && wokenForWindows()
+                    // The phone is only asked about when its answer can count.
+                    val phone = if (woken) phoneInteractive?.invoke() else null
+                    if (WindowWake.wakeWhileIdle(interactive?.invoke(), phone, sleepsWithPhone, woken)) wakePhone()
                     Thread.sleep(INTERACTIVE_CHECK_MS)
                 }
             } catch (_: InterruptedException) {
@@ -500,6 +548,8 @@ class AppDisplay(
                         emptyCount++
                         if (emptyCount >= 2) {
                             System.err.println("the app on display $display closed")
+                            // Never there at all: why it didn't start, when Android said.
+                            if (!seen) endReason = launchError
                             running = false
                             break
                         }
@@ -539,6 +589,25 @@ class AppDisplay(
         const val KIND_CONFIG = 0
         const val KIND_FRAME = 1
         const val KIND_KEYFRAME = 2
+        const val KIND_END = 3
+
+        /** The longest end reason sent, in characters (the PC takes 300 bytes). */
+        private const val MAX_REASON_CHARS = 200
+
+        /**
+         * What went wrong in `am start`'s output ([said]), or null when it
+         * started: its error and exception lines (`Error: Activity class
+         * {...} does not exist.`, `java.lang.SecurityException: ...`), not
+         * its warnings (`Warning: Activity not started, its current task has
+         * been brought to the front` is a start).
+         */
+        internal fun launchFailure(said: String): String? {
+            val lines = said.lines().map { it.trim() }.filter { line ->
+                line.startsWith("Error", ignoreCase = true) || line.contains("Exception")
+            }
+            if (lines.isEmpty()) return null
+            return lines.distinct().joinToString(" ").take(MAX_REASON_CHARS)
+        }
         const val CODEC_ID_H264 = 1
         const val CODEC_ID_H265 = 2
         const val CODEC_ID_AV1 = 3
@@ -566,6 +635,13 @@ class AppDisplay(
 
         private const val FLAG_NEW_TASK = 0x10000000
         private const val FLAG_MULTIPLE_TASK = 0x08000000
+
+        /**
+         * Whether a window's density may be forced on [display]: only an app
+         * window's own virtual display. A full screen mirror shows display 0,
+         * the phone's own screen, and a display not made yet is -1.
+         */
+        fun mayForceDensity(fullScreen: Boolean, display: Int): Boolean = !fullScreen && display > 0
     }
 }
 

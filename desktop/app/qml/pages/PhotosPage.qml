@@ -61,6 +61,9 @@ Item {
         function onMoreChanged() { grid.maybeLoadOlder() }
     }
     onViewerIndexChanged: if (viewerIndex < 0) viewerId = ""
+    // The viewer's Delete asks once more too, for the photo it shows (#734).
+    property bool confirmViewerDelete: false
+    onViewerIdChanged: confirmViewerDelete = false
     readonly property var viewedItem: {
         if (Photos.revision < 0 || viewerIndex < 0 || viewerIndex >= Photos.count)
             return null
@@ -282,7 +285,7 @@ Item {
         try {
             const item = JSON.parse(Photos.itemAt(index))
             if (item && !item.isVideo) {
-                Photos.ensureFull(item.id)
+                Photos.ensureShown(item.id)
             }
         } catch (e) {}
         if (Photos.step(index, 6) < 0 && Photos.more) {
@@ -300,6 +303,33 @@ Item {
         if (next >= 0) {
             openViewer(next)
         }
+    }
+
+    // The viewer's Delete: the first press asks, the next moves the photo to
+    // the phone's trash, as the grid's does. The viewer goes on to the next
+    // photo (the one before at the end), or closes on the last one.
+    function deleteViewed() {
+        if (!viewedItem || Photos.saving)
+            return
+        if (!confirmViewerDelete) {
+            confirmViewerDelete = true
+            return
+        }
+        const id = viewedItem.id
+        let next = viewerStep(1)
+        if (next < 0)
+            next = viewerStep(-1)
+        if (selectedMap[id]) {
+            const map = Object.assign({}, selectedMap)
+            delete map[id]
+            selectedMap = map
+            selectedIds = selectedIds.filter(s => s !== id)
+        }
+        Photos.deleteItems([id])
+        if (next >= 0)
+            openViewer(next)
+        else
+            viewerIndex = -1
     }
 
     function load() {
@@ -337,6 +367,11 @@ Item {
             else
                 page.clearSelection()
         }
+    }
+    Shortcut {
+        sequences: [StandardKey.Delete]
+        enabled: page.active && viewer.opened && !Photos.saving
+        onActivated: page.deleteViewed()
     }
     Shortcut {
         sequences: [StandardKey.Copy]
@@ -660,7 +695,7 @@ Item {
 
                 Button {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: page.selectedCount > 0 && Qt.platform.os === "windows"
+                    visible: page.selectedCount > 0 && (Qt.platform.os === "windows" || Qt.platform.os === "osx")
                     variant: "tonal"
                     size: "sm"
                     iconPath: Icons.share
@@ -999,8 +1034,15 @@ Item {
         color: Theme.surface
         z: 10
 
-        // Absorb background clicks.
-        TapHandler { onTapped: {} }
+        // Absorb background clicks, hover, and wheel events so they do not
+        // pass through to the album sidebar or photo grid underneath.
+        MouseArea {
+            anchors.fill: parent
+            enabled: viewer.opened
+            acceptedButtons: Qt.AllButtons
+            hoverEnabled: true
+            onWheel: (wheel) => wheel.accepted = true
+        }
 
         // Viewer top bar.
         Item {
@@ -1074,7 +1116,7 @@ Item {
 
                 Button {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: page.viewedItem !== null && Qt.platform.os === "windows"
+                    visible: page.viewedItem !== null && (Qt.platform.os === "windows" || Qt.platform.os === "osx")
                     variant: "tonal"
                     size: "sm"
                     iconPath: Icons.share
@@ -1091,6 +1133,18 @@ Item {
                     text: page.viewedItem && page.viewedItem.isVideo ? qsTr("Play video") : qsTr("Open in Photos")
                     enabled: !Photos.saving
                     onClicked: if (page.viewedItem) Photos.openItem(page.viewedItem.id)
+                }
+
+                Button {
+                    objectName: "viewerDelete"
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: page.viewedItem !== null
+                    variant: page.confirmViewerDelete ? "fill" : "tonal"
+                    size: "sm"
+                    iconPath: Icons.trash
+                    text: page.confirmViewerDelete ? qsTr("Move to the phone's trash?") : qsTr("Delete")
+                    enabled: !Photos.saving
+                    onClicked: page.deleteViewed()
                 }
 
                 Button {
@@ -1131,82 +1185,19 @@ Item {
             clip: true
             readonly property bool zoomable: page.viewedItem !== null && !page.viewedItem.isVideo
 
-            // Zoom (#587): the wheel zooms around the pointer, a double click
-            // goes between fitting the window and 2.5x, and dragging moves a
-            // zoomed photo. The full photo is the texture, so it stays sharp.
-            WheelHandler {
-                target: null
-                enabled: stage.zoomable
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onWheel: (event) => {
-                    const steps = event.angleDelta.y / 120
-                    if (steps !== 0)
-                        stageImage.zoomAt(stageImage.zoom * Math.pow(1.25, steps), event.x - stageImage.x, event.y - stageImage.y)
-                }
-            }
-            DragHandler {
-                target: null
-                enabled: stage.zoomable && stageImage.zoom > 1
-                property real fromX: 0
-                property real fromY: 0
-                onActiveChanged: if (active) { fromX = stageImage.panX; fromY = stageImage.panY }
-                onTranslationChanged: {
-                    stageImage.panX = fromX + translation.x
-                    stageImage.panY = fromY + translation.y
-                    stageImage.clampPan()
-                }
-            }
-            TapHandler {
-                enabled: stage.zoomable
-                onDoubleTapped: (eventPoint) => stageImage.zoomAt(stageImage.zoom > 1 ? 1 : 2.5,
-                    eventPoint.position.x - stageImage.x, eventPoint.position.y - stageImage.y)
-            }
-
-            Image {
+            // Zoom (#587), in ZoomImage: the wheel, a double click and dragging.
+            ZoomImage {
                 id: stageImage
-                autoTransform: true
-                property real zoom: 1
-                property real panX: 0
-                property real panY: 0
-                // Each photo opens fitted.
-                readonly property string forId: page.viewerId
-                onForIdChanged: { zoom = 1; panX = 0; panY = 0 }
-                function clampPan() {
-                    const mx = Math.max(0, (paintedWidth * zoom - width) / 2)
-                    const my = Math.max(0, (paintedHeight * zoom - height) / 2)
-                    panX = Math.max(-mx, Math.min(mx, panX))
-                    panY = Math.max(-my, Math.min(my, panY))
-                }
-                // Zooms to `next`, keeping the point at (x, y) where it is.
-                function zoomAt(next, x, y) {
-                    const z = Math.max(1, Math.min(8, next))
-                    const cx = width / 2
-                    const cy = height / 2
-                    panX = x - cx - (x - cx - panX) * (z / zoom)
-                    panY = y - cy - (y - cy - panY) * (z / zoom)
-                    zoom = z
-                    clampPan()
-                }
-                transform: [
-                    Scale {
-                        origin.x: stageImage.width / 2
-                        origin.y: stageImage.height / 2
-                        xScale: stageImage.zoom
-                        yScale: stageImage.zoom
-                    },
-                    Translate { x: stageImage.panX; y: stageImage.panY }
-                ]
-                // The full photo couldn't be shown here (HEIC, which Qt can't
-                // read, #559): the preview stays, and Open in Photos shows it.
-                property bool fullFailed: false
-                readonly property string fullUrl: page.viewedItem && page.viewedItem.fullUrl ? page.viewedItem.fullUrl : ""
-                onFullUrlChanged: fullFailed = false
                 anchors.fill: parent
-                anchors.margins: 32
-                asynchronous: true
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                mipmap: true
+                zoomable: stage.zoomable
+                // Each photo opens fitted.
+                resetKey: page.viewerId
+                // The full photo couldn't be shown here (HEIC, which Qt can't
+                // read, from a phone app before 0.1.6, which sends no JPEG of
+                // it, #559): the preview stays, and Open in Photos shows it.
+                property bool fullFailed: false
+                readonly property string fullUrl: page.viewedItem && !page.viewedItem.isVideo && page.viewedItem.fullUrl ? page.viewedItem.fullUrl : ""
+                onFullUrlChanged: fullFailed = false
                 source: {
                     if (!page.viewedItem) return ""
                     if (fullUrl.length > 0 && !fullFailed)
@@ -1220,7 +1211,7 @@ Item {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 20
                 anchors.horizontalCenter: parent.horizontalCenter
-                visible: stageImage.fullFailed
+                visible: stageImage.fullFailed && page.viewedItem !== null && !page.viewedItem.isVideo
                 width: Math.min(parent.width - 48, cannotShow.implicitWidth + 28)
                 height: cannotShow.implicitHeight + 16
                 radius: Theme.radiusMd

@@ -107,6 +107,7 @@ Item {
         case "photo": return Icons.photo
         case "recording": return Icons.mic
         case "session": return Icons.mirror
+        case "message": return Icons.messages
         default: return Icons.history
         }
     }
@@ -178,7 +179,7 @@ Item {
                 Txt {
                     anchors.left: searchInput.left
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: searchInput.text.length === 0
+                    visible: Theme.hintShown(searchInput)
                     role: "body"
                     muted: true
                     text: qsTr("Search timeline…")

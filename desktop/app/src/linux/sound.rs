@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Find-My-PC audible alarm on Linux: synthesizes a two-tone 880 Hz / 1320 Hz
-//! RIFF/WAVE alarm and loops playback via `paplay`, `pw-play`, `aplay`, or
-//! `canberra-gtk-play` until stopped or 60 seconds elapse.
+//! Find-My-PC audible alarm on Linux: loops the sound picked in Settings, or
+//! a synthesized two-tone 880 Hz / 1320 Hz RIFF/WAVE alarm, via `paplay`,
+//! `pw-play`, `aplay`, or `canberra-gtk-play` until stopped or 60 seconds
+//! elapse. A picked sound that won't play falls back to the alarm.
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -12,7 +13,11 @@ use std::time::{Duration, Instant};
 
 static RINGING: AtomicBool = AtomicBool::new(false);
 static GENERATION: AtomicU64 = AtomicU64::new(0);
-static ACTIVE_CHILD: Mutex<Option<Child>> = Mutex::new(None);
+/// The player sounding now, with its ring's generation, so a ring's worker
+/// only ever waits on or kills its own player, never a newer ring's.
+static ACTIVE_CHILD: Mutex<Option<(u64, Child)>> = Mutex::new(None);
+
+type Slot = Mutex<Option<(u64, Child)>>;
 
 const MAX_RING_DURATION: Duration = Duration::from_secs(60);
 const RING_PAUSE: Duration = Duration::from_millis(250);
@@ -81,7 +86,12 @@ fn spawn_alarm_player(wav_path: &Path) -> Option<Child> {
                 .stderr(Stdio::null())
                 .spawn()
         })
-        .or_else(|_| {
+        .or_else(|e| {
+            // aplay plays any file it can't read as raw samples, so a
+            // compressed sound would come out as noise.
+            if !is_wav(wav_path) {
+                return Err(e);
+            }
             Command::new("aplay")
                 .args(["-q", path_str.as_ref()])
                 .stdin(Stdio::null())
@@ -100,13 +110,75 @@ fn spawn_alarm_player(wav_path: &Path) -> Option<Child> {
         .ok()
 }
 
+fn is_wav(path: &Path) -> bool {
+    path.extension().and_then(|ext| ext.to_str()).is_some_and(|ext| ext.eq_ignore_ascii_case("wav"))
+}
+
+/// Kills the player sounding now, whichever ring it belongs to (a stop).
 fn kill_active_child() {
     if let Ok(mut guard) = ACTIVE_CHILD.lock()
-        && let Some(mut child) = guard.take()
+        && let Some((_, mut child)) = guard.take()
     {
         let _ = child.kill();
         let _ = child.wait();
     }
+}
+
+/// Stores ring `my_gen`'s player if that ring is still the current one, and
+/// kills it if not. False when it was killed.
+fn store_child(
+    slot: &Slot,
+    generation: &AtomicU64,
+    ringing: &AtomicBool,
+    my_gen: u64,
+    mut child: Child,
+) -> bool {
+    let Ok(mut guard) = slot.lock() else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return false;
+    };
+    // Checked under the lock: a newer ring's player can only be stored after
+    // the generation moved on, so this never replaces one.
+    if ringing.load(Ordering::SeqCst) && generation.load(Ordering::SeqCst) == my_gen {
+        if let Some((_, mut stale)) = guard.replace((my_gen, child)) {
+            let _ = stale.kill();
+            let _ = stale.wait();
+        }
+        true
+    } else {
+        let _ = child.kill();
+        let _ = child.wait();
+        false
+    }
+}
+
+/// Kills ring `my_gen`'s player, if it's still the one stored.
+fn kill_own_child(slot: &Slot, my_gen: u64) {
+    if let Ok(mut guard) = slot.lock()
+        && guard.as_ref().is_some_and(|(g, _)| *g == my_gen)
+        && let Some((_, mut child)) = guard.take()
+    {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+}
+
+/// Whether ring `my_gen`'s player is done, and if it failed. A player that
+/// was stopped or replaced counts as done, not failed.
+fn poll_own_child(slot: &Slot, my_gen: u64) -> Option<bool> {
+    let Ok(mut guard) = slot.lock() else { return Some(false) };
+    let Some((g, child)) = guard.as_mut() else { return Some(false) };
+    if *g != my_gen {
+        return Some(false);
+    }
+    let failed = match child.try_wait() {
+        Ok(None) => return None,
+        Ok(Some(status)) => !status.success(),
+        Err(_) => false,
+    };
+    *guard = None;
+    Some(failed)
 }
 
 fn alarm_wav_path() -> Option<PathBuf> {
@@ -126,9 +198,31 @@ fn alarm_wav_path() -> Option<PathBuf> {
 }
 
 pub fn start_ringing() {
-    if RINGING.swap(true, Ordering::SeqCst) {
-        return;
+    ring_for(MAX_RING_DURATION);
+}
+
+/// Writes the synthesized alarm where the players can read it.
+fn write_default_alarm(wav_path: &Path) {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+    let wav_bytes = generate_alarm_wav(1000, 48_000);
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .mode(0o600)
+        .open(wav_path)
+    {
+        let _ = file.write_all(&wav_bytes);
     }
+}
+
+/// Rings with the picked sound (or the alarm) for at most `duration`. A
+/// ring already sounding is replaced, so a new one starts its own timer.
+pub fn ring_for(duration: Duration) {
+    stop_ringing();
+    RINGING.store(true, Ordering::SeqCst);
     let my_gen = GENERATION.fetch_add(1, Ordering::SeqCst).wrapping_add(1);
     let _ = thread::Builder::new().name("nectarlink-alarm".into()).spawn(move || {
         let Some(wav_path) = alarm_wav_path() else {
@@ -137,77 +231,45 @@ pub fn start_ringing() {
             }
             return;
         };
-        let wav_bytes = generate_alarm_wav(1000, 48_000);
-        {
-            use std::io::Write;
-            use std::os::unix::fs::OpenOptionsExt;
-            if let Ok(mut file) = std::fs::OpenOptions::new()
-                .write(true)
-                .create(true)
-                .truncate(true)
-                .custom_flags(libc::O_NOFOLLOW)
-                .mode(0o600)
-                .open(&wav_path)
-            {
-                let _ = file.write_all(&wav_bytes);
-            }
+        let mut custom = crate::ring_sound::current();
+        if custom.is_none() {
+            write_default_alarm(&wav_path);
         }
 
         let started = Instant::now();
         while RINGING.load(Ordering::SeqCst)
             && GENERATION.load(Ordering::SeqCst) == my_gen
-            && started.elapsed() < MAX_RING_DURATION
+            && started.elapsed() < duration
         {
-            if let Some(mut child) = spawn_alarm_player(&wav_path) {
-                let stored = if let Ok(mut guard) = ACTIVE_CHILD.lock() {
-                    if let Some(mut prev) = guard.take() {
-                        let _ = prev.kill();
-                        let _ = prev.wait();
-                    }
-                    if RINGING.load(Ordering::SeqCst) && GENERATION.load(Ordering::SeqCst) == my_gen {
-                        *guard = Some(child);
-                        true
-                    } else {
-                        let _ = child.kill();
-                        let _ = child.wait();
-                        false
-                    }
-                } else {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    false
-                };
-                if !stored {
+            let sound = custom.clone().unwrap_or_else(|| wav_path.clone());
+            let mut failed = false;
+            if let Some(child) = spawn_alarm_player(&sound) {
+                if !store_child(&ACTIVE_CHILD, &GENERATION, &RINGING, my_gen, child) {
                     break;
                 }
                 loop {
                     if !RINGING.load(Ordering::SeqCst)
                         || GENERATION.load(Ordering::SeqCst) != my_gen
-                        || started.elapsed() >= MAX_RING_DURATION
+                        || started.elapsed() >= duration
                     {
-                        kill_active_child();
+                        kill_own_child(&ACTIVE_CHILD, my_gen);
                         break;
                     }
-                    let finished = if let Ok(mut guard) = ACTIVE_CHILD.lock() {
-                        if let Some(c) = guard.as_mut() {
-                            match c.try_wait() {
-                                Ok(Some(_)) | Err(_) => {
-                                    let _ = guard.take();
-                                    true
-                                }
-                                Ok(None) => false,
-                            }
-                        } else {
-                            true
-                        }
-                    } else {
-                        true
-                    };
-                    if finished {
+                    if let Some(player_failed) = poll_own_child(&ACTIVE_CHILD, my_gen) {
+                        failed = player_failed;
                         break;
                     }
                     thread::sleep(Duration::from_millis(40));
                 }
+            } else {
+                failed = true;
+            }
+            if failed && custom.is_some() {
+                // The player couldn't read the picked sound: ring with the alarm.
+                tracing::warn!("the ring sound won't play; ringing with the default");
+                custom = None;
+                write_default_alarm(&wav_path);
+                continue;
             }
 
             let step = Duration::from_millis(50);
@@ -221,7 +283,7 @@ pub fn start_ringing() {
             }
         }
         if GENERATION.load(Ordering::SeqCst) == my_gen {
-            kill_active_child();
+            kill_own_child(&ACTIVE_CHILD, my_gen);
             let _ = std::fs::remove_file(&wav_path);
             RINGING.store(false, Ordering::SeqCst);
         }
@@ -277,6 +339,56 @@ mod tests {
             .map(|c| i16::from_le_bytes([c[0], c[1]]))
             .any(|s| s.unsigned_abs() > 10_000);
         assert!(non_zero, "synthesized alarm waveform should be audible");
+    }
+
+    #[test]
+    fn only_wav_files_go_to_aplay() {
+        assert!(is_wav(Path::new("/tmp/find-pc-alarm.wav")));
+        assert!(is_wav(Path::new("/home/me/Bell.WAV")));
+        assert!(!is_wav(Path::new("/home/me/bell.ogg")));
+        assert!(!is_wav(Path::new("/home/me/bell")));
+    }
+
+    #[test]
+    fn an_older_ring_never_touches_a_newer_rings_player() {
+        let slot: Slot = Mutex::new(None);
+        let generation = AtomicU64::new(1);
+        let ringing = AtomicBool::new(true);
+        let sleeper = || Command::new("sleep").arg("30").spawn().expect("sleep runs");
+
+        // Ring 1 plays, then ring 2 replaces it.
+        assert!(store_child(&slot, &generation, &ringing, 1, sleeper()));
+        generation.store(2, Ordering::SeqCst);
+        assert!(store_child(&slot, &generation, &ringing, 2, sleeper()));
+        let newer = slot.lock().unwrap().as_ref().map(|(g, c)| (*g, c.id())).unwrap();
+        assert_eq!(newer.0, 2);
+
+        // Ring 1's worker, still finishing, can't store, poll, take or kill ring 2's player.
+        assert!(!store_child(&slot, &generation, &ringing, 1, sleeper()));
+        assert_eq!(poll_own_child(&slot, 1), Some(false));
+        kill_own_child(&slot, 1);
+        assert_eq!(slot.lock().unwrap().as_ref().map(|(g, c)| (*g, c.id())), Some(newer));
+        assert_eq!(poll_own_child(&slot, 2), None, "ring 2 is still playing");
+
+        // Ring 2's own worker stops it.
+        kill_own_child(&slot, 2);
+        assert!(slot.lock().unwrap().is_none());
+    }
+
+    #[test]
+    fn a_player_that_ends_is_reported_once() {
+        let slot: Slot = Mutex::new(None);
+        let generation = AtomicU64::new(5);
+        let ringing = AtomicBool::new(true);
+        assert!(store_child(&slot, &generation, &ringing, 5, Command::new("false").spawn().unwrap()));
+        let failed = loop {
+            if let Some(failed) = poll_own_child(&slot, 5) {
+                break failed;
+            }
+            thread::sleep(Duration::from_millis(10));
+        };
+        assert!(failed, "a player that exits with an error failed");
+        assert!(slot.lock().unwrap().is_none());
     }
 
     #[test]

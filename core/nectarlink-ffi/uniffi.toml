@@ -2,3 +2,6 @@
 [bindings.kotlin]
 package_name = "app.nectarlink.core"
 cdylib_name = "nectarlink_ffi"
+# minSdk is 26: without this, uniffi 0.33 calls Reference.reachabilityFence
+# (API 28) on every method call on a Rust object and every object passed to Rust.
+java_8_compatible = true

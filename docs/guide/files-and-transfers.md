@@ -26,6 +26,7 @@ You can send files or entire folders from your PC using any of these entry point
 2. **Flick to send**: Drag a file toward the screen edge where your `Shelf` sits with a quick flick gesture. A 3-second **Undo** toast appears before the transfer begins.
 3. **Home screen button**: Click **Send files** on the PC Home screen and pick files or folders.
 4. **File Explorer `Send to` menu**: Right-click any file or folder in Windows File Explorer, choose **Send to**, and click your phone's name.
+   Where NectarLink's package is registered (see [Limits](#limits) below), the menu's first level also has **Send to *your phone* with NectarLink**, or **Send with NectarLink** and a list of your phones when you have more than one, so on Windows 11 it's there without **Show more options**.
    On Linux, right-click files or folders and choose **Send to *your phone* (NectarLink)**: under **Scripts** in GNOME Files, and in the menu itself in Dolphin, Nemo, Thunar and Caja (Caja needs the `caja-actions` package).
 5. **Command Palette or CLI**: Press `Ctrl+Alt+Space` and choose **Send files to phone**, or run `nectarlink send <path>` in a terminal.
 
@@ -42,7 +43,16 @@ Received files on your phone are saved to `Download/Nectarlink` (preserving subf
    ![NectarLink in the share sheet's short row after the first share](images/android-share-row.png)
 2. **From the NectarLink app**: Open NectarLink on your phone and tap **Send files** or **Send a folder** under **Quick Transfer & Clipboard**.
 
-Received files on your PC are saved to `Downloads\Nectarlink` (avoiding overwrites by adding a numeric suffix if a file with the same name already exists). If **Copy received files** is enabled in **Settings › General**, small received files are also placed on your Windows clipboard so you can paste them anywhere with `Ctrl+V`.
+Received files on your PC are saved to `Downloads\Nectarlink` unless you choose another folder under **Save received files in** in **Settings › Files & Sync** (a file with the same name already there gets a numeric suffix instead of being overwritten). If the folder you chose isn't there or can't take files, say on a drive that's unplugged, files go to `Downloads\Nectarlink` and NectarLink tells you once. A file that's already partly received finishes in the folder it started in. If **Copy received files** is enabled in **Settings › General**, small received files are also placed on your Windows clipboard so you can paste them anywhere with `Ctrl+V`.
+
+### Pictures and Videos in the Chat
+
+The chat between two devices shows the files, photos and recordings they sent each other. A picture shows large in the chat, and a tap or click opens it over the chat:
+
+- **On the PC**, the scroll wheel or a double click zooms, dragging moves a zoomed picture, the arrow keys go to the chat's other pictures, and Esc goes back. **Copy**, **Open in app** and **Save as…** sit at the top. A video shows a play button and plays in your usual video player. Other files open in their own app, as before.
+- **On the phone**, pinch or double tap to zoom and swipe to the next or previous picture; **Share** and **Open with** sit at the top. A video plays right in the chat with Android's own controls.
+
+A long press on the phone, or the buttons beside a file on the PC, still offers Open, Show in folder or Share, and Remove from chat.
 
 ### Pausing, Resuming, and Verifying Transfers
 
@@ -56,14 +66,14 @@ When you send files, folders, clipboard items, links, `Handoff` documents, or `n
 
 1. A confirmation toast lets you know the target device is offline and that your item will be sent automatically when it reconnects, with an **Undo** button.
 2. On Home (both PC and Android), a compact **`Waiting to send`** panel appears whenever items are queued, showing the total count and each item's icon, name, target device, size, and status (`Waiting`, `Sending` with live progress, `Failed` with reason, or `Expired`). The system tray tooltip and `Nectar Island` also quietly note how many items are waiting.
-3. The queue is stored in SQLite (`send_queue` table) and **survives app restarts and system reboots** on both platforms, holding up to 200 items or 10 GiB of pending files.
+3. The queue is stored in SQLite (`send_queue` table) and **survives app restarts and system reboots** on both platforms, holding up to 200 items. Files sent from the PC are read from where they are, so a single file can be any size; files shared from the phone are copied while they wait, up to 10 GiB at a time.
 4. Queued files are referenced by path and checked before sending (`mtime` and byte size). If a queued file was modified or deleted on disk while waiting, NectarLink stops that item with a clear reason rather than sending unexpected content, and lets you retry or remove it.
 5. **Automatic Expiry**: To prevent stale actions from running days later, queued items expire by type:
    - Continuity Camera requests: **2 minutes**
    - Links, clipboard items, and task alerts: **24 hours**
    - Files and folders: **7 days**
 6. **Cancelling**: Click **Cancel** next to any single item or **Cancel all** in the `Waiting to send` panel. Cancelling a transfer that is already in progress stops it on both sides and deletes any `.part` staging file on the receiver.
-7. As soon as the target device reconnects, queued items drain automatically in first-in, first-out (FIFO) order, and the `Waiting to send` panel disappears once the queue is empty.
+7. As soon as the target device reconnects, queued items drain automatically in the order they were queued, and the `Waiting to send` panel disappears once the queue is empty. Files and folders go one after another, while clipboard items, links and alerts go alongside them in their own order, so a large file never holds up a copied text.
 
 ### Mounting Phone Storage in Windows File Explorer
 
@@ -73,7 +83,7 @@ You can browse your phone's internal storage or selected folders directly inside
 2. Still on your phone, open **Settings › Devices** and turn on **Browse this phone's storage in File Explorer** for your PC.
 3. On your PC, open **Settings › Devices**, select your phone, and turn on **File Explorer integration** (or click **Open** next to it). The first time your PC connects to phone storage, your phone also shows a confirmation prompt if storage access was not enabled yet.
 4. Windows mounts your phone under `%USERPROFILE%\Nectarlink\<Phone name>` using the native Windows Cloud Files API (`cfapi`).
-5. Browse folders at local speed using lightweight file placeholders. When you double-click a file to open it, Windows downloads its contents on demand with native progress bars and sync status icons. You can drag new files into the folder to upload them to your phone, create folders, rename files, and delete files (on Android 11+, deleted media files move to the phone's trash rather than being permanently erased).
+5. Browse folders at local speed using lightweight file placeholders. When you double-click a file to open it, Windows downloads its contents on demand with native progress bars and sync status icons. You can drag new files into the folder to upload them to your phone, create folders, rename files, and delete files and folders (on Android 11+, deleted media files move to the phone's trash rather than being permanently erased). On the PC, what you delete that was already downloaded goes to the Recycle Bin as ordinary files, and restoring it sends it back to the phone. Files that were only on the phone don't go to the Recycle Bin.
 6. With **All files access**, an SD card or USB drive in the phone shows as a folder of its own (such as **SD card**) next to the internal storage's folders. Before Android 11, Android lets apps only read SD cards, so files there can be opened but not changed. With **Selected folders only**, pick a folder on the SD card in Android's picker instead.
 
 ### Mounting Phone Storage on Linux
@@ -102,10 +112,15 @@ If the folder opens but listing it fails with **Permission denied**, the phone h
 To keep a phone folder (such as `DCIM/Camera` or a notes directory) synchronized with a folder on your PC:
 
 1. On your PC, open **Settings › Files & Sync** and scroll to the **Synced folders** card.
-2. Click **Add folder**, pick the folder on the phone (DCIM/Camera, Screenshots, Download and others are one tap away, or type any path such as `WhatsApp/Media`), choose where it goes on the PC, and choose between:
-   - **One-way (phone to PC)**: Mirrors new and updated files from the phone folder (and subfolders up to 3 levels deep) into the PC folder without pushing PC changes back to the phone.
-   - **Two-way sync**: Synchronizes additions and updates in both directions. If the same file is modified on both devices between syncs, NectarLink preserves both versions by saving a conflict copy rather than overwriting your work.
-3. Every synced file streams to a temporary `.nectarlink.part` file and verifies its byte length and **BLAKE3** hash before replacing the destination file. Click **Sync now** to run all enabled rules immediately, or toggle individual rules on and off.
+2. Click **Add folder** and pick one or more folders on the phone (DCIM/Camera, Screenshots, Download and others are one tap away, or type any path such as `WhatsApp/Media`). Then choose where they go on the PC. If you pick a folder there, **Keep each folder's name** puts each phone folder in a folder of its own name inside it.
+3. Choose which way it goes. Subfolders up to 3 levels deep are included.
+   - **Phone to PC**: New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.
+   - **PC to phone**: New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.
+   - **Both ways**: Changes on either side are copied to the other. When a file changed on both sides between syncs, both versions are kept as a conflict copy.
+4. Deleting a file doesn't carry across unless you turn on **Also remove deleted files** (Both ways) or **Also remove from the PC** (Phone to PC) for the folder. Then a synced file deleted on one side leaves the other too. On the PC it goes to the Recycle Bin. On the phone, photos and videos go to its trash where Android has one, and **other files are deleted for good**.
+5. Every synced file streams to a temporary `.nectarlink.part` file and verifies its byte length and **BLAKE3** hash before replacing the destination file. Rules run once a minute. Click **Sync now** to run all enabled rules immediately, **Edit** to change a rule, or toggle individual rules on and off. With **Sync on Wi-Fi only** on, folder sync and photo backup wait while the phone is away from home, so they don't use its mobile data.
+
+Windows' own hidden system files in a synced folder, such as `desktop.ini` and `Thumbs.db`, stay on the PC.
 
 ### LocalSend Compatibility
 
@@ -117,7 +132,8 @@ NectarLink includes a built-in LocalSend v2.1 client and server so you can excha
 
 ## What the Options Do
 
-- **File Explorer Send to** (**File manager Send to** on Linux; `Settings › Files & Sync` on PC, default: **On**): Adds paired phones to the right-click `Send to` menu in Windows File Explorer, or to the right-click menu of GNOME Files, Dolphin, Nemo, Thunar and Caja on Linux.
+- **File Explorer Send to** (**File manager Send to** on Linux; `Settings › Files & Sync` on PC, default: **On**): Adds paired phones to the right-click `Send to` menu in Windows File Explorer, and to the menu's first level where NectarLink's package is registered, or to the right-click menu of GNOME Files, Dolphin, Nemo, Thunar and Caja on Linux.
+- **Save received files in** (`Settings › Files & Sync` on PC, default: `Downloads\Nectarlink`): The folder files from your devices are saved in. **Choose folder** picks another one and **Reset to default** goes back. Mirror screenshots and recordings stay in `Downloads\Nectarlink`.
 - **Your PC in your pocket** (`Settings › Files & Sync` on PC, default: **Off**): Allows paired phones with storage permission to browse your PC's user folders (`Downloads`, `Documents`, `Desktop`, `Pictures`).
 - **LocalSend on local network** (`Settings › Files & Sync` on PC and `Settings › Features & Data › LocalSend` on Android, default: **Off**): Enables un-paired LAN file sharing with LocalSend devices.
 - **Synced folders** (`Settings › Files & Sync` on PC): Manages one-way and two-way folder synchronization rules.
@@ -128,10 +144,10 @@ NectarLink includes a built-in LocalSend v2.1 client and server so you can excha
 
 - **Where data travels**: All transfers between paired devices use end-to-end encrypted QUIC streams. LocalSend transfers use HTTPS on your local Wi-Fi network.
 - **Path sandboxing**: Both NectarLink's paired storage provider and the LocalSend receiver strictly sanitize all file paths and filenames, rejecting `..` parent traversal, drive prefixes, reserved Windows device names (`CON`, `NUL`, `COM1`), and symlink escapes outside the shared root.
-- **Where data stays**: Received files stay in `Downloads\Nectarlink` on Windows and `Download/Nectarlink` on Android. Clearing **Transfer history** or **Timeline** only removes the log entries; your downloaded files on disk are never touched.
+- **Where data stays**: Received files stay in `Downloads\Nectarlink` (or the folder you chose) on Windows and `Download/Nectarlink` on Android. Clearing **Transfer history** or **Timeline** only removes the log entries; your downloaded files on disk are never touched.
 
 ## Limits
 
-- **Windows Share Sheet Target (`windows.shareTarget`)**: Sending files via drag-and-drop, File Explorer's right-click **Send to** menu, the Explorer context menu, the `Shelf`, and `nectarlink --share` works on all standard Windows installs. Appearances inside the system-wide Windows 11 `Win+Share` popup sheet require NectarLink's sparse package manifest to be registered with a trusted code-signing certificate or Windows Developer Mode enabled.
-- **Queue Bounds**: The offline `Waiting to send` queue holds up to **200 items** or **10 GiB** of pending files per device. Live interactive features (screen mirroring, webcam, remote input, and ringing a device) are never queued because they only make sense while the device is online.
+- **Windows Share Sheet Target (`windows.shareTarget`)**: Sending files via drag-and-drop, File Explorer's right-click **Send to** menu, the Explorer context menu, the `Shelf`, and `nectarlink --share` works on all standard Windows installs. Appearances inside the system-wide Windows 11 `Win+Share` popup sheet, and the **Send with NectarLink** entry in the first level of File Explorer's right-click menu, require NectarLink's sparse package manifest to be registered with a trusted code-signing certificate or Windows Developer Mode enabled.
+- **Queue Bounds**: The offline `Waiting to send` queue holds up to **200 items** per device. A file sent from its place on disk can be any size; only copies NectarLink keeps while they wait (files shared from the phone's share menu, clipboard images) count toward a **10 GiB** limit. Live interactive features (screen mirroring, webcam, remote input, and ringing a device) are never queued because they only make sense while the device is online.
 - **Folder Sync Depth**: Recursive folder sync traverses up to 3 levels of subdirectories inside each configured folder pair.

@@ -9,6 +9,12 @@ import app.nectarlink
 NativeWindow {
     id: window
 
+    // Closing goes through handleClose(): ask the first time, quit, or keep
+    // running in the tray (#814). NativeWindow lets every close through once
+    // the app or the session is ending.
+    closeGuard: true
+    onCloseBlocked: window.handleClose()
+
     readonly property bool showWalkthrough: AppController.status === "ready" && !Preferences.walkthroughCompleted
     readonly property bool welcome: AppController.status !== "ready" || showWalkthrough
     property string page: AppController.currentPage.length > 0 ? AppController.currentPage : "home"
@@ -64,12 +70,21 @@ NativeWindow {
         if (targetId.indexOf("settings:") === 0) {
             const parts = targetId.split(":")
             const section = parts.length > 1 ? parts[1] : "connection"
+            // settings:quit points at Quit NectarLink, not at a section.
+            if (section === "quit") {
+                window.page = "settings"
+                return
+            }
             window.pendingSettingsSection = section
             window.page = "settings"
             if (pageLoader.item && "currentSection" in pageLoader.item) {
                 pageLoader.item.currentSection = section
                 window.pendingSettingsSection = ""
             }
+            return
+        }
+        if (targetId.indexOf("notifications:") === 0) {
+            window.page = "notifications"
             return
         }
         if (targetId.indexOf("messages:") === 0) {
@@ -602,6 +617,8 @@ NativeWindow {
         boundsBehavior: Flickable.StopAtBounds
         clip: overflows
 
+        // A handler here sits on the content item, which then takes every
+        // button; the title bar's hit test on Linux skips it (#757).
         WheelHandler {
             target: null
             enabled: shell.overflows
@@ -702,18 +719,30 @@ NativeWindow {
             id: navColumn
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: mark.bottom
-            anchors.topMargin: 31
-            spacing: 6
+            anchors.topMargin: 16
+            spacing: 2
             NavItem {
                 iconPath: Icons.home
                 text: qsTr("Home")
-                selected: window.page === "home" || window.page === "timeline"
+                selected: window.page === "home" || window.page === "timeline" || window.page === "chat"
                 activeHover: rail.hoveredNav === "home"
                 onHoveredChanged: {
                     if (hovered) rail.hoveredNav = "home"
                     else if (rail.hoveredNav === "home") rail.hoveredNav = ""
                 }
                 onClicked: window.page = "home"
+            }
+            NavItem {
+                iconPath: Icons.bell
+                text: qsTr("Notifications", "Side rail label; keep it short")
+                badge: AppController.notificationsBadge
+                selected: window.page === "notifications"
+                activeHover: rail.hoveredNav === "notifications"
+                onHoveredChanged: {
+                    if (hovered) rail.hoveredNav = "notifications"
+                    else if (rail.hoveredNav === "notifications") rail.hoveredNav = ""
+                }
+                onClicked: window.page = "notifications"
             }
             NavItem {
                 iconPath: Icons.messages
@@ -921,7 +950,7 @@ NativeWindow {
                 anchors.left: parent.left
                 anchors.leftMargin: Theme.contentPadding - 6
                 anchors.verticalCenter: parent.verticalCenter
-                visible: window.page === "timeline"
+                visible: window.page === "timeline" || window.page === "chat"
                 iconPath: Icons.back
                 label: qsTr("Back to Home")
                 onClicked: window.page = "home"
@@ -933,7 +962,9 @@ NativeWindow {
                 anchors.leftMargin: backToHome.visible ? 6 : Theme.contentPadding
                 anchors.verticalCenter: parent.verticalCenter
                 text: window.page === "home" ? qsTr("Home")
+                    : window.page === "notifications" ? qsTr("Notifications")
                     : window.page === "timeline" ? qsTr("Timeline")
+                    : window.page === "chat" ? qsTr("Chat with %1").arg(window.currentDeviceName)
                     : window.page === "messages" ? qsTr("Messages")
                     : window.page === "calls" ? qsTr("Calls")
                     : window.page === "photos" ? qsTr("Photos")
@@ -943,6 +974,8 @@ NativeWindow {
                     : qsTr("Settings")
                 role: "headline"
                 size: 20
+                Accessible.role: Accessible.Heading
+                Accessible.name: text
             }
             // Screen sharing: a live pill in the title bar, so the page never shifts. It sits
             // centered, and slides aside rather than overlap the title or the actions.
@@ -1161,7 +1194,9 @@ NativeWindow {
                 source: {
                     if (!active) return ""
                     switch (window.page) {
+                    case "notifications": return "qrc:/qt/qml/app/nectarlink/qml/pages/NotificationsPage.qml"
                     case "timeline": return "qrc:/qt/qml/app/nectarlink/qml/pages/TimelinePage.qml"
+                    case "chat": return "qrc:/qt/qml/app/nectarlink/qml/pages/ChatPage.qml"
                     case "messages": return "qrc:/qt/qml/app/nectarlink/qml/pages/MessagesPage.qml"
                     case "calls": return "qrc:/qt/qml/app/nectarlink/qml/pages/CallsPage.qml"
                     case "photos": return "qrc:/qt/qml/app/nectarlink/qml/pages/PhotosPage.qml"
@@ -1420,6 +1455,59 @@ NativeWindow {
     }
 
     Sheet {
+        id: pcAudioPromptSheet
+        opened: AppController.pcAudioPromptDeviceId.length > 0
+        cardWidth: 460
+        onOpenedChanged: {
+            if (!opened && AppController.pcAudioPromptDeviceId.length > 0)
+                AppController.dismissPcAudioPrompt()
+        }
+        Column {
+            width: parent.width
+            spacing: 16
+            Avatar {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 56; height: 56
+                iconPath: Icons.speaker
+                emphasized: true
+            }
+            Txt {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("Play this PC's sound on %1?").arg(AppController.pcAudioPromptDeviceName)
+                role: "headline"
+                wrapMode: Text.WordWrap
+            }
+            Txt {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("%1 asked to play everything this PC plays, calls included, on itself.").arg(AppController.pcAudioPromptDeviceName)
+                role: "body"
+                muted: true
+                wrapMode: Text.WordWrap
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 10
+                Button {
+                    variant: "text"
+                    text: qsTr("Not now")
+                    onClicked: AppController.dismissPcAudioPrompt()
+                }
+                Button {
+                    variant: "tonal"
+                    text: qsTr("Allow")
+                    onClicked: AppController.allowPcAudioOnce(AppController.pcAudioPromptDeviceId)
+                }
+                Button {
+                    text: qsTr("Allow for this device")
+                    onClicked: AppController.allowPcAudioDevice(AppController.pcAudioPromptDeviceId)
+                }
+            }
+        }
+    }
+
+    Sheet {
         id: continuityPasteSheet
         opened: AppController.continuityPastePromptVisible
         cardWidth: 440
@@ -1548,6 +1636,65 @@ NativeWindow {
             else
                 doctorLoader.active = true
         }
+    }
+
+    // Quit (#814). Here only: phone screens and app windows send their keys to
+    // the phone. StandardKey.Quit has nothing on Windows.
+    Shortcut {
+        sequences: Qt.platform.os === "osx" ? [StandardKey.Quit] : ["Ctrl+Q"]
+        context: Qt.WindowShortcut
+        onActivated: AppController.quitApp()
+    }
+    // Closes the window, as its close button does.
+    Shortcut {
+        sequences: [StandardKey.Close]
+        context: Qt.WindowShortcut
+        onActivated: window.close()
+    }
+
+    readonly property QuitFlow quitFlow: QuitFlow {}
+
+    function handleClose() {
+        // Closing again while the first-close question shows is a cancel.
+        if (firstCloseSheet.opened) {
+            firstCloseSheet.close()
+            return
+        }
+        const action = quitFlow.closeAction({
+            os: Qt.platform.os,
+            trayAvailable: AppController.hasTray(),
+            paired: AppController.hasDevices,
+            closeToTray: Preferences.closeToTray,
+            closeChoiceMade: Preferences.closeChoiceMade
+        })
+        if (action === "ask")
+            firstCloseSheet.ask()
+        else if (action === "quit")
+            AppController.quitApp()
+        else
+            window.closeAfterAll()
+    }
+
+    // Closes for real: App.onMainClosed() keeps NectarLink in the tray.
+    // handleClose() runs inside the close event that was held back, and Qt
+    // ignores a close() made during that one, so close once it has returned.
+    function closeAfterAll() {
+        window.closeGuard = false
+        Qt.callLater(() => window.close())
+    }
+
+    // App.askToQuit(): something live would stop, so ask here.
+    function showQuitSheet(lines) {
+        quitSheet.ask(lines)
+        return true
+    }
+
+    QuitSheet { id: quitSheet }
+
+    FirstCloseSheet {
+        id: firstCloseSheet
+        onKeepRunning: window.closeAfterAll()
+        onQuit: AppController.quitApp()
     }
 
     Shortcut {

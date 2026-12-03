@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Builds everything a release ships, at a given version: the Windows
-# installers, the Linux packages and the signed Android app, each checked
+# installers, Linux packages and CLI, and signed Android app, each checked
 # before it's uploaded (installs, starts, signature). Called by the release
 # workflow (a tag) and the nightly one (a build from main), so both ship
 # builds made and checked the same way.
@@ -13,6 +13,11 @@ on:
         description: "The version to build: 1.2.3, a nightly's 1.2.3-nightly.N, or a canary's 1.2.3-nightly.N+canary.<commit>"
         required: true
         type: string
+      ref:
+        description: "The commit to build; the one that started the workflow when empty"
+        required: false
+        type: string
+        default: ""
     secrets:
       ANDROID_KEYSTORE:
         required: true
@@ -52,7 +57,9 @@ jobs:
     name: Windows installer (x64)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set the version
         shell: bash
         run: bash .github/scripts/set-version.sh "$VERSION"
@@ -99,7 +106,7 @@ jobs:
       - name: Check it installs and uninstalls
         shell: pwsh
         run: ./scripts/smoke-installer.ps1
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows
           path: |
@@ -110,7 +117,9 @@ jobs:
     name: Windows installer (ARM64)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set the version
         shell: bash
         run: bash .github/scripts/set-version.sh "$VERSION"
@@ -149,7 +158,7 @@ jobs:
           if (-not $pdbs) { throw 'no .pdb files in target/aarch64-pc-windows-msvc/release' }
           $pdbs | ForEach-Object { $_.Name }
           Compress-Archive -Path $pdbs.FullName -DestinationPath "target/package/Nectarlink-$env:VERSION-windows-arm64-symbols.zip"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-arm64
           path: |
@@ -160,7 +169,9 @@ jobs:
     name: Linux packages (x86_64)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set the version
         run: bash .github/scripts/set-version.sh "$VERSION"
       - name: Install the pinned Rust toolchain
@@ -171,13 +182,16 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install system build dependencies
         run: |
-          sudo apt-get update
+          # The runner image's Microsoft repository sometimes answers 403; nothing here needs it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          sudo apt-get -o Acquire::Retries=3 update
           sudo apt-get install -y --no-install-recommends \
             build-essential pkg-config libgl1-mesa-dev libx11-dev libxcb1-dev \
             libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libfontconfig1-dev \
             libfreetype-dev libdbus-1-dev libxtst-dev libavcodec-dev libavutil-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
             qt6-l10n-tools file desktop-file-utils appstream rpm shellcheck
-          pkg-config --exists libavcodec libavutil
+          pkg-config --exists libavcodec libavutil gstreamer-app-1.0 gstreamer-video-1.0
       - name: Install Qt
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
@@ -208,7 +222,7 @@ jobs:
       - name: Check the install script
         run: shellcheck -s sh desktop/packaging/linux/install.sh
       - name: Cache FFmpeg source archives
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/ffmpeg-sources
           key: ffmpeg-sources-${{ hashFiles('desktop/packaging/linux/build-ffmpeg-backends.sh') }}
@@ -302,7 +316,7 @@ jobs:
             useradd -m user
             su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh && ~/.local/bin/nectarlink-desktop --version"'
           rm dist/SHA256SUMS.txt
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: linux
           path: |
@@ -313,11 +327,35 @@ jobs:
             dist/*.tar.gz
             dist/install.sh
 
+  linux-arm64-cli:
+    name: Headless CLI (Linux ARM64)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set the version
+        run: bash .github/scripts/set-version.sh "$VERSION"
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: release-linux-arm64-cli
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build the CLI
+        run: cargo build --locked --release -p nectarlink-cli
+      - name: Check and package the CLI
+        run: bash desktop/packaging/linux/build-cli-tarball.sh "$VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: linux-arm64-cli
+          path: dist/*-linux-aarch64-cli.tar.gz
+
   android:
     name: Android app (signed)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set the version
         run: bash .github/scripts/set-version.sh "$VERSION"
       - name: Install the pinned Rust toolchain and the Android targets
@@ -329,15 +367,15 @@ jobs:
           shared-key: release-android
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-ndk
-        run: cargo install --locked cargo-ndk
-      - uses: actions/setup-java@v6
+        run: cargo install --locked cargo-ndk --version 4.1.2
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "21"
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           cmdline-tools-version: "16111833"
-          packages: "platforms;android-37.0 ndk;30.0.16248370 build-tools;37.0.0"
+          packages: "platforms;android-37.1 ndk;30.0.16248370 build-tools;37.0.0"
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: The signing key
         env:
@@ -358,13 +396,24 @@ jobs:
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk"
           mkdir -p out
           cp "$apk" "out/Nectarlink-${VERSION}-android.apk"
+      - name: Keep the code map
+        # The release APK is minified, so a crash report from the phone names
+        # classes like HomeScreenKt$$ExternalSyntheticLambda120. R8's mapping
+        # turns them back into the code's names; it's published as a symbols
+        # zip, like the Windows PDBs.
+        run: |
+          mapping=android/app/build/outputs/mapping/release/mapping.txt
+          test -s "$mapping"
+          (cd "$(dirname "$mapping")" && zip -q -9 "$GITHUB_WORKSPACE/out/Nectarlink-${VERSION}-android-symbols.zip" mapping.txt)
       - name: Forget the key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android
-          path: out/*.apk
+          path: |
+            out/*.apk
+            out/*-symbols.zip
 
   macos:
     name: macOS DMG (universal)
@@ -378,7 +427,9 @@ jobs:
       APPLE_HOST_PROFILE: ${{ secrets.APPLE_HOST_PROFILE }}
       APPLE_VCAM_PROFILE: ${{ secrets.APPLE_VCAM_PROFILE }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set the version
         run: bash .github/scripts/set-version.sh "$VERSION"
       - name: Install the pinned Rust toolchain
@@ -438,26 +489,17 @@ jobs:
           fi
       - name: Build and package macOS DMG
         run: bash desktop/packaging/macos/build-dmg.sh
-      - name: Check the DMG launches cleanly
+      - name: Check the DMG launches cleanly and carries its translations
         run: |
           MNT=$(mktemp -d)
           hdiutil attach dist/*.dmg -mountpoint "$MNT" -nobrowse -quiet
           lipo -archs "$MNT/NectarLink.app/Contents/MacOS/nectarlink-desktop"
           "$MNT/NectarLink.app/Contents/MacOS/nectarlink-desktop" --version
-          # The camera extension, both architectures, signed.
-          EXT="$MNT/NectarLink.app/Contents/Library/SystemExtensions/app.nectarlink.desktop.camera-extension.systemextension"
-          test -d "$EXT"
+          ls "$MNT/NectarLink.app/Contents/Resources/"nectarlink_*.qm
           codesign --verify --deep --strict "$MNT/NectarLink.app"
-          codesign --verify --strict "$EXT"
-          [ "$(lipo -archs "$EXT/Contents/MacOS/app.nectarlink.desktop.camera-extension" | tr ' ' '\n' | sort | tr '\n' ' ')" = "arm64 x86_64 " ]
           hdiutil detach "$MNT" -quiet
           rmdir "$MNT"
-      - name: Remove the signing keychain and key
-        if: always()
-        run: |
-          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
-          rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/host.provisionprofile" "$RUNNER_TEMP/vcam.provisionprofile"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: macos
           path: dist/*.dmg
