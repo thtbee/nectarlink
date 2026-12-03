@@ -68,12 +68,8 @@ NativeWindow {
             return
         }
         if (targetId.indexOf("settings:") === 0) {
-            // settings:quit points at Quit NectarLink, not at a section.
-            if (targetId === "settings:quit") {
-                window.page = "settings"
-                return
-            }
-            // Settings opens the section, and the row when the link names one.
+            // Settings opens the section, and the row when the link names one
+            // (settings:quit focuses Quit NectarLink).
             window.pendingSettingsSection = targetId
             window.page = "settings"
             if (pageLoader.item && "openTarget" in pageLoader.item) {

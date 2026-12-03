@@ -166,6 +166,7 @@ Per paired device:
 | **Clipboard follows control** | **On** | Sends the PC clipboard to the phone when you start controlling it: the mouse moves into its mirror window, or a remote control session starts. |
 | **Suggest clipboard actions** | **On** | Offers one-click context chips (**Open**, **Open in Maps**, **Call**, **Track**, **Email**) when a web link, street address, phone number, parcel tracking number, or email address arrives from your phone's clipboard. |
 | **Copy one-time codes** | **Off** | Automatically copies 4-to-8-digit verification codes detected in incoming phone notifications and SMS messages onto your PC clipboard. |
+| **Clear copied codes** *(with Copy one-time codes on)* | **On** | Takes a code that was copied automatically off the clipboard again after 45 seconds. Only that copy goes: if anything was copied meanwhile, even the same code again, the clipboard is left alone. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays. |
 | **Sync copied passwords** *(Windows and Linux)* | **Off** | Also sends what password managers mark private. It leaves the phone's clipboard after a minute where Android allows it and is never kept in history. |
 
 ---
@@ -301,7 +302,7 @@ Language, startup, the tray and Nectar Island.
 | :--- | :--- | :--- |
 | **Language** | **System** | NectarLink follows the system language unless you pick one. |
 | **Start with Windows** | **On** for installed copies | Launches NectarLink quietly in the Windows system tray when you sign in to your PC. |
-| **Stay in system tray** | **On** | Keeps NectarLink running in the system tray (unloading the UI window to ~5 to 10 MB working set) when you close the main window, so your phone stays connected. When turned off, closing the window quits the app completely. On macOS the Dock icon goes too, and the menu bar icon stays. |
+| **When closing the window** | **Keep in tray** | **Keep in tray** keeps NectarLink running in the system tray (unloading the UI window to ~5 to 10 MB working set) when you close the main window, so your phone stays connected. **Quit** closes the app completely. On macOS the choice is **Keep in menu bar**, and the Dock icon goes while it runs there. On a Linux desktop without a tray, closing the window always quits. On a new install, the first close after pairing a phone asks which you want. |
 | **Tray icon** | **Color**, and **One color** on macOS | The tray icon as the colored tile, or in one color: white or black to match the taskbar on Windows or the menu bar on macOS, or the panel's colors where the desktop recolors tray icons, as KDE Plasma does. |
 | **Tray left-click** *(Windows and Linux)* | **Open NectarLink** | Left-clicking the tray icon opens the main window, or shows and hides the **Now playing** flyout. Right-click always opens the tray menu, which has **Now playing** too. |
 | **Tray middle-click** *(Windows and Linux)* | **Nothing** | Middle-clicking the tray icon does nothing, plays or pauses what's playing (the phone first when both play), or shows the flyout. |
@@ -312,6 +313,8 @@ Language, startup, the tray and Nectar Island.
 | **Play one at a time** | **Off** | Pressing Play in NectarLink (Now playing on Home, the tray flyout, Nectar Island) pauses everything else playing on this PC and your phones. Players you start in their own apps aren't affected. |
 | **Nectar Island** | **Off** | Shows a compact pill at the top center of your primary monitor during active phone events. Automatically hides during full-screen games/videos or Windows Do Not Disturb. |
 | **Island triggers** *(shown when Nectar Island is On)* | **Calls**: On, **Transfers**: On, **Media**: On, **Alerts**: Off | Toggles which phone events expand `Nectar Island`: incoming/active **Calls**, active file **Transfers**, now-playing **Media**, and phone notification **Alerts** (including OTPs, timers, and recordings). |
+
+**Quit NectarLink** sits at the foot of the sidebar, or after the last section on one page. It asks first only when quitting would stop something, such as a file still sending, a call or screen sharing, and says what. `Ctrl+Q` (`Cmd+Q` on a Mac), the tray menu, a right-click on Nectar Island and the Command Palette quit the same way.
 
 ---
 

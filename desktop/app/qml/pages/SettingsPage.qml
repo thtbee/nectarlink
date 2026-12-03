@@ -188,7 +188,8 @@ Item {
     function collectRows(item, section, into) {
         if (!item) return
         if (typeof item.title === "string" && typeof item.description === "string" && item.title.length > 0)
-            into.push({ section: section, title: item.title, description: item.description, item: item })
+            into.push({ section: section, title: item.title, description: item.description, item: item,
+                        keywords: typeof item.searchKeywords === "string" ? item.searchKeywords : "" })
         const kids = item.children
         for (let i = 0; i < kids.length; i++)
             collectRows(kids[i], section, into)
@@ -214,8 +215,13 @@ Item {
         // Sections by name too, so "camera" finds Camera.
         for (let i = 0; i < categories.length; i++)
             rows.push({ section: categories[i].id, title: categories[i].title, description: categories[i].subtitle, item: null })
+        // Quit NectarLink, at the foot of the sidebar or the page.
+        rows.push({ section: "quit", title: qsTr("Quit NectarLink"),
+                    description: qsTr("Stop running on this PC until you open it again"), item: null,
+                    keywords: "quit exit close stop shut down " + qsTr("quit exit close stop shut down") })
         const matches = (row) => {
-            const text = (row.title + " " + row.description + " " + sectionTitle(row.section)).toLowerCase()
+            const text = (row.title + " " + row.description + " " + (row.keywords || "") + " "
+                          + sectionTitle(row.section)).toLowerCase()
             return words.every(w => text.indexOf(w) >= 0)
         }
         const seen = {}
@@ -233,6 +239,10 @@ Item {
     function openResult(result) {
         searchQuery = ""
         searchInput.text = ""
+        if (result.section === "quit") {
+            page.focusQuit()
+            return
+        }
         showSection(result.section, result.item)
     }
 
@@ -253,6 +263,11 @@ Item {
     function openTarget(target) {
         const parts = String(target || "").split(":")
         if (parts[0] !== "settings" || parts.length < 2) return
+        // settings:quit points at Quit NectarLink, not at a section.
+        if (parts[1] === "quit") {
+            Qt.callLater(page.focusQuit)
+            return
+        }
         const to = settingsLogic.resolveTarget(parts[1], parts.slice(2).join(":"))
         showSection(to.section, to.row.length > 0 ? findRow(to.section, to.row) : null)
     }
@@ -397,11 +412,17 @@ Item {
         page.visitedSection = page.active && !page.onePage ? page.currentSection : ""
     }
 
+    // Whether the desktop shows a tray icon: without one (stock GNOME),
+    // closing the window can only quit (#814). Checked again on each visit.
+    property bool trayAvailable: AppController.hasTray()
+
     onActiveChanged: {
         if (!active && onePage)
             folds.open.forEach((id) => markSeen(id))
         leaveSection()
         syncSectionSideEffects()
+        if (active)
+            trayAvailable = AppController.hasTray()
         if (active && Preferences.settingsLayoutOffer)
             offerDelay.restart()
     }
@@ -532,7 +553,7 @@ Item {
         x: Theme.contentPadding
         y: Theme.contentPadding
         width: 232
-        height: parent.height - Theme.contentPadding * 2
+        height: parent.height - Theme.contentPadding * 2 - quitFooter.height - 9
         contentHeight: railCol.height
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
@@ -698,6 +719,46 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    // ---- Quit, pinned at the foot of the sidebar (#814) ----
+    // The sections scroll above it; it's an action, not a section.
+    Rectangle {
+        visible: !page.onePage
+        x: categoryRail.x
+        y: quitFooter.y - 5
+        width: categoryRail.width
+        height: 1
+        color: Theme.outlineVariant
+    }
+    Rectangle {
+        // On Hive and Glass the sidebar's footer sits on an opaque surface,
+        // not on the comb or the wallpaper.
+        visible: !page.onePage && (Theme.hive || Theme.glass)
+        x: quitFooter.x
+        y: quitFooter.y
+        width: quitFooter.width
+        height: quitFooter.height
+        radius: quitFooter.radius
+        color: Theme.surface
+    }
+    QuitRow {
+        id: quitFooter
+        visible: !page.onePage
+        x: categoryRail.x
+        y: parent.height - Theme.contentPadding - height
+        width: categoryRail.width
+    }
+
+    // Search and the settings:quit link find Quit NectarLink: focused and
+    // flashed, never quit.
+    function focusQuit() {
+        if (!page.onePage) {
+            quitFooter.flash()
+        } else {
+            contentFlickable.contentY = Math.max(0, contentFlickable.contentHeight - contentFlickable.height)
+            quitFooterOnePage.flash()
         }
     }
 
@@ -2063,6 +2124,23 @@ Item {
                                 onToggled: (on) => Preferences.autoCopyOtp = on
                             }
                         }
+                        Divider { width: parent.width }
+                        // A code copied automatically comes off the clipboard again (#744).
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.lock
+                            title: qsTr("Clear copied codes")
+                            description: Qt.platform.os === "linux"
+                                ? qsTr("Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.")
+                                : qsTr("Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since.")
+                            opacity: Preferences.autoCopyOtp ? 1.0 : 0.5
+                            Toggle {
+                                label: qsTr("Clear copied codes")
+                                enabled: Preferences.autoCopyOtp
+                                checked: Preferences.clearCopiedOtp
+                                onToggled: (on) => Preferences.clearCopiedOtp = on
+                            }
+                        }
                         Divider {
                             width: parent.width
                             visible: Qt.platform.os !== "osx"
@@ -2254,7 +2332,7 @@ Item {
                             width: parent.width
                             iconPath: Icons.soundOff
                             title: qsTr("Mute this PC while a phone watches")
-                            description: qsTr("With Play on phone, the phone still gets the sound.")
+                            description: qsTr("With Play on phone or Sound on phone, the phone still gets the sound.")
                             Toggle {
                                 label: qsTr("Mute this PC while a phone watches")
                                 checked: Preferences.muteWhileWatched
@@ -3437,22 +3515,22 @@ Item {
 
                         Divider { width: parent.width }
 
-                        // Row 1: Start with Windows | Stay in system tray
+                        // Row 1: Start with Windows | When closing the window
                         Item {
                             id: startupPairRow
                             width: parent.width
                             readonly property bool splitCols: width >= 460
                             readonly property real colWidth: splitCols ? Math.floor((width - 37) / 2) : width
                             implicitHeight: splitCols
-                                ? Math.max(startWinRow.implicitHeight, stayTrayRow.implicitHeight)
-                                : (startWinRow.implicitHeight + 1 + stayTrayRow.implicitHeight)
+                                ? Math.max(startWinRow.implicitHeight, closeChoiceRow.implicitHeight)
+                                : (startWinRow.implicitHeight + 1 + closeChoiceRow.implicitHeight)
 
                             ListRow {
                                 id: startWinRow
                                 x: 0
                                 y: startupPairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
                                 width: startupPairRow.colWidth
-                                iconPath: Icons.power
+                                iconPath: Icons.play
                                 title: Qt.platform.os === "windows" ? qsTr("Start with Windows") : qsTr("Start at login")
                                 description: qsTr("Launch in the tray when you sign in.")
                                 Toggle {
@@ -3477,21 +3555,16 @@ Item {
                                 width: parent.width
                             }
 
-                            ListRow {
-                                id: stayTrayRow
+                            CloseChoiceRow {
+                                id: closeChoiceRow
+                                // settings:general:on-close (the first-close question, the Island menu).
+                                objectName: "on-close"
                                 x: startupPairRow.splitCols ? (parent.width - width) : 0
                                 y: startupPairRow.splitCols
                                     ? Math.round((parent.height - height) / 2)
                                     : (startWinRow.implicitHeight + 1)
                                 width: startupPairRow.colWidth
-                                iconPath: Icons.window
-                                title: qsTr("Stay in system tray")
-                                description: qsTr("Keep running when the window is closed.")
-                                Toggle {
-                                    label: qsTr("Stay in system tray")
-                                    checked: Preferences.closeToTray
-                                    onToggled: (on) => Preferences.closeToTray = on
-                                }
+                                trayAvailable: page.trayAvailable
                             }
                         }
 
@@ -4075,6 +4148,79 @@ Item {
                                             onEditingFinished: Preferences.continuityScanHotkey = text.trim()
                                             Accessible.name: qsTr("Scan document shortcut")
                                         }
+                                    }
+                                }
+                            }
+
+                            Divider { width: parent.width }
+
+                            // Types the newest one-time code (#744). Windows only for now:
+                            // elsewhere the shortcut's keys are still down when typing starts.
+                            ListRow {
+                                id: typeOtpShortcutRow
+                                readonly property bool supported: Qt.platform.os === "windows"
+                                width: parent.width
+                                iconPath: Icons.lock
+                                title: qsTr("Type latest code")
+                                description: supported
+                                    ? qsTr("Types the newest one-time code from the last 2 minutes into the field you're in. The clipboard isn't used.")
+                                    : qsTr("Typing a code with a shortcut works on Windows for now.")
+                                opacity: supported ? 1.0 : 0.5
+                                Row {
+                                    spacing: 6
+                                    Button {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: typeOtpShortcutRow.supported && Preferences.typeOtpHotkeyOn
+                                            && Preferences.typeOtpHotkey !== "Ctrl+Alt+O"
+                                        variant: "text"
+                                        size: "sm"
+                                        text: qsTr("Reset")
+                                        onClicked: {
+                                            typeOtpHotkeyInput.text = "Ctrl+Alt+O"
+                                            Preferences.typeOtpHotkey = "Ctrl+Alt+O"
+                                        }
+                                    }
+                                    Rectangle {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: typeOtpShortcutRow.supported && Preferences.typeOtpHotkeyOn
+                                        width: 124
+                                        height: 32
+                                        radius: Theme.radiusSm
+                                        color: Theme.surfaceContainerHighest
+                                        border.width: typeOtpHotkeyInput.activeFocus ? 2 : 1
+                                        border.color: typeOtpHotkeyInput.activeFocus ? Theme.primary : Theme.outlineVariant
+                                        TextInput {
+                                            id: typeOtpHotkeyInput
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 8
+                                            anchors.rightMargin: 8
+                                            verticalAlignment: TextInput.AlignVCenter
+                                            horizontalAlignment: TextInput.AlignHCenter
+                                            font.family: Theme.fontUi
+                                            font.pixelSize: 12
+                                            color: Theme.surfaceContent
+                                            selectionColor: Theme.primaryContainer
+                                            selectedTextColor: Theme.primaryContainerContent
+                                            clip: true
+                                            text: Preferences.typeOtpHotkey
+                                            Keys.onPressed: (event) => {
+                                                const combo = page.formatKeyCombo(event)
+                                                if (combo.length > 0) {
+                                                    text = combo
+                                                    Preferences.typeOtpHotkey = combo
+                                                    event.accepted = true
+                                                }
+                                            }
+                                            onEditingFinished: Preferences.typeOtpHotkey = text.trim()
+                                            Accessible.name: qsTr("Type latest code shortcut")
+                                        }
+                                    }
+                                    Toggle {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        label: qsTr("Type latest code")
+                                        enabled: typeOtpShortcutRow.supported
+                                        checked: typeOtpShortcutRow.supported && Preferences.typeOtpHotkeyOn
+                                        onToggled: (on) => Preferences.typeOtpHotkeyOn = on
                                     }
                                 }
                             }
@@ -5014,6 +5160,20 @@ Item {
                             }
                         }
                     }
+                }
+            }
+
+            // Quit NectarLink after the last section on one page, where there's
+            // no sidebar to pin it to (#814).
+            Column {
+                visible: page.onePage
+                width: parent.width
+                topPadding: 16
+                spacing: 8
+                Divider { width: parent.width }
+                QuitRow {
+                    id: quitFooterOnePage
+                    width: parent.width
                 }
             }
         }
