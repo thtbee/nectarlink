@@ -16,6 +16,7 @@ only in memory. New-message alerts come from the phone's own notifications
 | `sms.send` | phone | Sends texts when a PC asks |
 | `sms.show` | PC | Shows messages, and wants `sms.changed` |
 | `sms.sims` | phone | Lists the SIMs it texts from, and sends on the one a PC picks |
+| `sms.group` | phone | Sends one group text (MMS) to several numbers when a PC asks |
 | `sms.mark_read` | phone | Marks a conversation's received texts read in the phone's messages when a PC asks (Elevated only) |
 
 Both devices must allow it: the `messages` device toggle, on by default,
@@ -33,7 +34,7 @@ t = "sms.threads"   re = n   b = { threads: [ thread ] }                  // new
 t = "sms.messages"  id = n   b = { thread: text, ? before: int, limit: uint }
 t = "sms.messages"  re = n   b = { messages: [ message ] }               // newest first
 
-t = "sms.send"      id = n   b = { to: [ text ], ? body: text, ? attachments: [ attachment ], ? sim: text }
+t = "sms.send"      id = n   b = { to: [ text ], ? body: text, ? attachments: [ attachment ], ? sim: text, ? group: bool }
 t = "ok"            re = n
 
 t = "sms.part"      id = n   b = { id: text }
@@ -99,6 +100,12 @@ doesn't offer `sms.send`, `INTERNAL` when it couldn't send.
 With `sim`, a phone that offers `sms.sims` sends on that SIM; without it, or
 on a phone that doesn't, the phone's default SIM sends it.
 
+Without `group`, or with it false, each number gets its own copy. With
+`group: true` and two or more numbers, the phone sends one MMS addressed to all
+of them, so everyone sees the replies; a PC sets it only for a phone that
+offers `sms.group`, and the phone answers `UNSUPPORTED` when it doesn't. With
+one number, `group` changes nothing.
+
 ### 2.3 SIMs
 
 `sms.sims` lists the SIMs a dual-SIM phone texts from, in slot order, with
@@ -135,8 +142,6 @@ it knows it. PCs then ask again for what they show.
 
 ## 3. Limits of this version
 
-- Texts are sent to one number at a time; replying in a group needs MMS
-  and isn't part of this version.
 - Phones can't mark messages as read for other apps: Android lets only the
   default SMS app change the messages store.
 - Android 15 and later keep texts with one-time codes from other apps for

@@ -300,6 +300,13 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
         send(context, to, body, attachments, sim)
 
     /**
+     * One group text to everyone in [to] (#720): an MMS addressed to them all,
+     * so their replies go to the group, on the SIM [sim] or the default.
+     */
+    fun sendGroup(to: List<String>, body: String, attachments: List<SmsAttachment> = emptyList(), sim: String? = null): Boolean =
+        sendGroup(context, to, body, attachments, sim)
+
+    /**
      * The SIMs this phone texts from (#474), as "SIM 1 · Orange", and the one
      * it uses without asking. Empty without Phone access.
      */
@@ -398,6 +405,10 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
 
         fun canSend(context: Context) = granted(context, Manifest.permission.SEND_SMS)
 
+        /** Whether a group text (one MMS to several numbers, #720) can go out: texting, on a phone with messaging. */
+        fun canSendGroup(context: Context) =
+            canSend(context) && context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)
+
         /** Whether the SIMs can be listed to pick one for a text (Phone access). */
         fun canListSims(context: Context) =
             context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) &&
@@ -481,25 +492,60 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
                             true
                         }
                     } else {
-                        val now = System.currentTimeMillis()
-                        val mmsDir = File(context.cacheDir, MMS_CACHE_DIR).apply { mkdirs() }
-                        mmsDir.listFiles()?.forEach { f ->
-                            if (f.name.endsWith(".mms") && now - f.lastModified() > MMS_CACHE_TTL_MS) {
-                                f.delete()
-                            }
-                        }
-                        val pduBytes = buildMmsSendReqPdu(recipients, body, attachments, "nl-$now")
-                        val pduFile = File(mmsDir, "send-$now.mms")
-                        pduFile.writeBytes(pduBytes)
-                        val contentUri = FileProvider.getUriForFile(context, "${context.packageName}.files", pduFile)
-                        manager.sendMultimediaMessage(context, contentUri, null, null, null)
-                        true
+                        sendMms(context, manager, recipients, body, attachments)
                     }
                 }
             }
         } catch (e: Exception) {
             Log.w(TAG, "can't send message", e)
             false
+        }
+
+        /**
+         * One MMS to everyone in [to] (at least two numbers), text only or with
+         * [attachments], on SIM [sim] or the default: a group text, so replies
+         * go to the group (#720). Android's MMS service files it in the
+         * phone's messages, as it does for a picture message.
+         */
+        fun sendGroup(
+            context: Context,
+            to: List<String>,
+            body: String,
+            attachments: List<SmsAttachment> = emptyList(),
+            sim: String? = null,
+        ): Boolean = try {
+            val recipients = to.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            when {
+                !granted(context, Manifest.permission.SEND_SMS) -> false
+                recipients.size < 2 -> send(context, recipients, body, attachments, sim)
+                body.isBlank() && attachments.isEmpty() -> false
+                else -> sendMms(context, managerFor(context, sim), recipients, body, attachments)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "can't send group message", e)
+            false
+        }
+
+        private fun sendMms(
+            context: Context,
+            manager: SmsManager,
+            recipients: List<String>,
+            body: String,
+            attachments: List<SmsAttachment>,
+        ): Boolean {
+            val now = System.currentTimeMillis()
+            val mmsDir = File(context.cacheDir, MMS_CACHE_DIR).apply { mkdirs() }
+            mmsDir.listFiles()?.forEach { f ->
+                if (f.name.endsWith(".mms") && now - f.lastModified() > MMS_CACHE_TTL_MS) {
+                    f.delete()
+                }
+            }
+            val pduBytes = buildMmsSendReqPdu(recipients, body, attachments, "nl-$now")
+            val pduFile = File(mmsDir, "send-$now.mms")
+            pduFile.writeBytes(pduBytes)
+            val contentUri = FileProvider.getUriForFile(context, "${context.packageName}.files", pduFile)
+            manager.sendMultimediaMessage(context, contentUri, null, null, null)
+            return true
         }
 
         /**
@@ -547,8 +593,11 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             writeUintvar(out, partCount)
 
             if (hasText) {
-                // Content-Type well-known text/plain (0x83) + UTF-8 data bytes
-                val textHeader = byteArrayOf(0x83.toByte())
+                // Content-Type text/plain (0x83) in the general form, with the
+                // charset UTF-8 (0x81 = Charset, 0xEA = 106): without it a
+                // receiver reads the text as us-ascii, and accents and other
+                // scripts arrive garbled.
+                val textHeader = byteArrayOf(0x03, 0x83.toByte(), 0x81.toByte(), 0xEA.toByte())
                 val textBytes = body.toByteArray(Charsets.UTF_8)
                 writeUintvar(out, textHeader.size)
                 writeUintvar(out, textBytes.size)
@@ -687,7 +736,11 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
                 pos = dataEnd
 
                 val firstHeaderByte = pdu[headerStart].toInt() and 0xFF
-                if (firstHeaderByte == 0x83) {
+                // text/plain as a well-known value (0x83), or in the general form:
+                // a short length, then 0x83 and its parameters (the charset).
+                val generalText = firstHeaderByte in 1..30 && headersLen > 1 &&
+                    (pdu[headerStart + 1].toInt() and 0xFF) == 0x83
+                if (firstHeaderByte == 0x83 || generalText) {
                     textParts += String(pdu, dataStart, dataLen, Charsets.UTF_8)
                 } else {
                     val nul = pdu.indexOfByte(0, headerStart, headerEnd)

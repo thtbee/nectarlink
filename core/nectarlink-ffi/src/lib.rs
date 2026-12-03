@@ -3278,6 +3278,16 @@ pub trait Platform: Send + Sync {
         attachments: Vec<SmsAttachment>,
         sim: String,
     ) -> bool;
+    /// A PC asked for one group text (MMS) to everyone in `to`, at least two
+    /// numbers, on the SIM `sim` or the default (#720; offered as
+    /// `sms.group`). False if it couldn't be sent.
+    fn sms_send_group(
+        &self,
+        to: Vec<String>,
+        body: String,
+        attachments: Vec<SmsAttachment>,
+        sim: Option<String>,
+    ) -> bool;
     /// A PC asked to mark the received texts of the conversation `thread`
     /// (the phone's number for it) read in the phone's own messages. False
     /// if the phone couldn't.
@@ -3725,6 +3735,21 @@ impl core::Platform for PlatformAdapter {
         let att: Vec<SmsAttachment> =
             attachments.iter().cloned().map(|a| SmsAttachment { mime: a.mime, data: a.data }).collect();
         if self.0.sms_send_on(to.to_vec(), body.to_owned(), att, sim.to_owned()) {
+            Ok(())
+        } else {
+            Err("not sent".into())
+        }
+    }
+    fn send_group_sms(
+        &self,
+        to: &[String],
+        body: &str,
+        attachments: &[core::SmsAttachment],
+        sim: Option<&str>,
+    ) -> Result<(), String> {
+        let att: Vec<SmsAttachment> =
+            attachments.iter().cloned().map(|a| SmsAttachment { mime: a.mime, data: a.data }).collect();
+        if self.0.sms_send_group(to.to_vec(), body.to_owned(), att, sim.map(str::to_owned)) {
             Ok(())
         } else {
             Err("not sent".into())
