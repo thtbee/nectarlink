@@ -1129,9 +1129,15 @@ fn main() -> ExitCode {
         // A page to load besides Home, so its QML is checked too (Settings
         // only loads when opened).
         if let Some(page) = std::env::var("NECTARLINK_UI_CHECK_PAGE").ok().filter(|p| !p.is_empty()) {
+            // Once the window is up, which a slow machine can take a while for.
             std::thread::spawn(move || {
-                std::thread::sleep(Duration::from_secs(2));
-                bridge::app::show_page(&page);
+                for _ in 0..UI_CHECK_SECONDS * 5 {
+                    std::thread::sleep(Duration::from_millis(200));
+                    if bridge::app::show_page(&page) {
+                        return;
+                    }
+                }
+                eprintln!("nectarlink: --ui-check: the window never came up to open {page}");
             });
         }
         std::thread::spawn(|| {
