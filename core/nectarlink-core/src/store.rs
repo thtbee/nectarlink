@@ -798,6 +798,10 @@ pub(crate) struct Store {
     /// after the write succeeded, so a reader never sees a device the database
     /// no longer has. Lock order: `conn`, then this.
     peers: Mutex<Option<HashMap<DeviceId, Arc<PeerRecord>>>>,
+    /// The timeline limits, read once: every new timeline entry needs them.
+    /// Filled and replaced only while `conn` is held. Lock order: `conn`, then
+    /// this.
+    timeline_retention: Mutex<Option<TimelineRetention>>,
 }
 
 /// On Unix, takes the group's and others' access off NectarLink's data folder
@@ -890,6 +894,7 @@ impl Store {
             queue_seal: QueueSeal::default(),
             toggles: Mutex::default(),
             peers: Mutex::default(),
+            timeline_retention: Mutex::default(),
         })
     }
 
@@ -967,6 +972,22 @@ impl Store {
 
     fn peer_cache(&self) -> MutexGuard<'_, Option<HashMap<DeviceId, Arc<PeerRecord>>>> {
         self.peers.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn retention_cache(&self) -> MutexGuard<'_, Option<TimelineRetention>> {
+        self.timeline_retention.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The timeline limits, from the cache or (filling it) from `c`. Call with
+    /// `conn` held.
+    fn cached_retention(&self, c: &Connection) -> rusqlite::Result<TimelineRetention> {
+        let mut cache = self.retention_cache();
+        if let Some(retention) = *cache {
+            return Ok(retention);
+        }
+        let retention = read_retention_conn(c)?;
+        *cache = Some(retention);
+        Ok(retention)
     }
 
     /// Reads `id` again into the cached peers after a write to its row. Call
@@ -1090,8 +1111,10 @@ impl Store {
                     screen,
                 ],
             )?;
+            // Only rows with another name: a device says its name on every
+            // reconnect, and rewriting the whole timeline each time was wasted.
             tx.execute(
-                "UPDATE timeline SET device_name = ?2 WHERE device_id = ?1",
+                "UPDATE timeline SET device_name = ?2 WHERE device_id = ?1 AND device_name != ?2",
                 params![id.as_bytes().as_slice(), info.name],
             )?;
             tx.commit()?;
@@ -1545,10 +1568,29 @@ impl Store {
         Ok(self.peer(id)?.is_some())
     }
 
+    /// Every paired device, oldest pairing first, from the cached peers.
     pub fn list_peers(&self) -> Result<Vec<PeerRecord>> {
+        fn sorted(peers: &HashMap<DeviceId, Arc<PeerRecord>>) -> Vec<PeerRecord> {
+            let mut list: Vec<PeerRecord> = peers.values().map(|p| (**p).clone()).collect();
+            list.sort_by(|a, b| {
+                a.paired_at.cmp(&b.paired_at).then_with(|| a.id.as_bytes().cmp(b.id.as_bytes()))
+            });
+            list
+        }
+        if let Some(peers) = self.peer_cache().as_ref() {
+            return Ok(sorted(peers));
+        }
         self.with(|c| {
-            let mut stmt = c.prepare_cached(&format!("{SELECT} ORDER BY paired_at"))?;
-            stmt.query_map([], row_to_peer)?.collect()
+            let mut cache = self.peer_cache();
+            if cache.is_none() {
+                let mut stmt = c.prepare_cached(SELECT)?;
+                let peers = stmt
+                    .query_map([], row_to_peer)?
+                    .map(|peer| peer.map(|peer| (peer.id, Arc::new(peer))))
+                    .collect::<rusqlite::Result<HashMap<_, _>>>()?;
+                *cache = Some(peers);
+            }
+            Ok(cache.as_ref().map(sorted).unwrap_or_default())
         })
     }
 
@@ -1576,7 +1618,10 @@ impl Store {
     // ---- Timeline ----
 
     pub fn timeline_retention(&self) -> Result<TimelineRetention> {
-        self.with(read_retention_conn)
+        if let Some(retention) = *self.retention_cache() {
+            return Ok(retention);
+        }
+        self.with(|c| self.cached_retention(c))
     }
 
     pub fn set_timeline_retention(&self, retention: TimelineRetention, now_unix: i64) -> Result<()> {
@@ -1594,6 +1639,7 @@ impl Store {
             )?;
             purge_timeline_conn(&tx, now_unix, retention)?;
             tx.commit()?;
+            *self.retention_cache() = Some(retention);
             Ok(())
         })
     }
@@ -1601,7 +1647,7 @@ impl Store {
     pub fn insert_timeline(&self, entry: &NewTimelineEntry, now_unix: i64) -> Result<i64> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
-            let retention = read_retention_conn(&tx)?;
+            let retention = self.cached_retention(&tx)?;
             tx.execute(
                 "INSERT INTO timeline (
                     kind, device_id, device_name, incoming, timestamp,
@@ -5556,6 +5602,94 @@ mod tests {
         // Another device's busy lane neither.
         let other_busy: std::collections::HashSet<_> = [(DeviceId([0x45; 32]), QueueLane::Messages)].into();
         assert_eq!(store.next_queue_wake_ms(&[peer], &other_busy).unwrap(), Some(now_ms + 500));
+    }
+
+    #[test]
+    fn listed_devices_come_from_the_cache_in_pairing_order_and_follow_every_change() {
+        let store = Store::in_memory().unwrap();
+        let (a, b, c) = (DeviceId([0x11; 32]), DeviceId([0x22; 32]), DeviceId([0x33; 32]));
+        assert!(store.list_peers().unwrap().is_empty());
+        store.upsert_peer(&b, &info("Second"), 200).unwrap();
+        store.upsert_peer(&c, &info("Same time"), 200).unwrap();
+        store.upsert_peer(&a, &info("First"), 100).unwrap();
+        let names = |store: &Store| -> Vec<String> {
+            store.list_peers().unwrap().into_iter().map(|p| p.info.name).collect()
+        };
+        // Oldest first; the same pairing time in ID order.
+        assert_eq!(names(&store), ["First", "Second", "Same time"]);
+        store.update_info(&a, &info("First, renamed")).unwrap();
+        assert_eq!(names(&store), ["First, renamed", "Second", "Same time"]);
+        store.remove_peer(&b).unwrap();
+        assert_eq!(names(&store), ["First, renamed", "Same time"]);
+        // Read back from the database, it's the same list.
+        *store.peer_cache() = None;
+        assert_eq!(names(&store), ["First, renamed", "Same time"]);
+    }
+
+    #[test]
+    fn the_timeline_limits_are_read_once_and_follow_changes() {
+        let store = Store::in_memory().unwrap();
+        let device = DeviceId([0x12; 32]);
+        assert_eq!(store.timeline_retention().unwrap(), TimelineRetention::default());
+        let tight = TimelineRetention { max_days: 0, max_entries: 2 };
+        store.set_timeline_retention(tight, 1_000).unwrap();
+        assert_eq!(store.timeline_retention().unwrap(), tight);
+        assert_eq!(*store.retention_cache(), Some(tight));
+        let entry = |at: i64| NewTimelineEntry {
+            kind: TimelineKind::Link,
+            device_id: device,
+            device_name: "D".into(),
+            incoming: true,
+            timestamp: at,
+            title: String::new(),
+            detail: String::new(),
+            target: String::new(),
+            size_bytes: 0,
+            duration_secs: 0,
+            ref_id: None,
+        };
+        // New entries keep to the limits just set.
+        for at in 1..=3 {
+            store.insert_timeline(&entry(at), 1_000).unwrap();
+        }
+        assert_eq!(store.query_timeline(&TimelineQuery::default(), &[]).unwrap().total, 2);
+    }
+
+    #[test]
+    fn a_device_saying_the_same_name_again_leaves_its_timeline_rows_alone() {
+        let store = Store::in_memory().unwrap();
+        let device = DeviceId([0x13; 32]);
+        store.upsert_peer(&device, &info("Pixel"), 100).unwrap();
+        for at in 1..=3 {
+            store
+                .insert_timeline(
+                    &NewTimelineEntry {
+                        kind: TimelineKind::Link,
+                        device_id: device,
+                        device_name: "Pixel".into(),
+                        incoming: true,
+                        timestamp: at,
+                        title: String::new(),
+                        detail: String::new(),
+                        target: String::new(),
+                        size_bytes: 0,
+                        duration_secs: 0,
+                        ref_id: None,
+                    },
+                    10,
+                )
+                .unwrap();
+        }
+        let changes = |store: &Store| store.with(|c| Ok(c.total_changes())).unwrap();
+        let before = changes(&store);
+        store.update_info(&device, &info("Pixel")).unwrap();
+        assert_eq!(changes(&store) - before, 1, "only the device's own row");
+
+        let before = changes(&store);
+        store.update_info(&device, &info("Pixel 9")).unwrap();
+        assert_eq!(changes(&store) - before, 4, "the device and its three timeline rows");
+        let entries = store.query_timeline(&TimelineQuery::default(), &[]).unwrap().entries;
+        assert!(entries.iter().all(|e| e.device_name == "Pixel 9"));
     }
 
     fn chat_notification(title: &str, text: &str, when: i64) -> Notification {
