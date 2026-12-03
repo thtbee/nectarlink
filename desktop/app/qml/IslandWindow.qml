@@ -1056,7 +1056,7 @@ Window {
                             anchors.fill: parent
                             radius: 13
                             visible: islandWin.mode === "call" && status === Image.Ready
-                            source: islandWin.mode === "call" ? PhoneCall.callerPhoto : ""
+                            source: islandWin.mode === "call" ? (PhoneCall.callerPhoto || "") : ""
                             sourceSize: Qt.size(96, 96)
                         }
                         RoundedImage {
@@ -1369,7 +1369,7 @@ Window {
                             anchors.fill: parent
                             radius: 24
                             visible: islandWin.mode === "call" && status === Image.Ready
-                            source: islandWin.mode === "call" ? PhoneCall.callerPhoto : ""
+                            source: islandWin.mode === "call" ? (PhoneCall.callerPhoto || "") : ""
                             sourceSize: Qt.size(96, 96)
                         }
                         RoundedImage {
