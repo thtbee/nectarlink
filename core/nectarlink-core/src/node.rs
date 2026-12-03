@@ -244,8 +244,8 @@ pub(crate) struct Shared {
     /// ([`Node::set_lan_addresses`]). Empty: the one the OS picks.
     mdns_addresses: Arc<std::sync::RwLock<std::collections::BTreeSet<std::net::Ipv4Addr>>>,
     /// This device's own networks (interface address and prefix), read again
-    /// once they're a few seconds old (`own_networks`).
-    own_nets: Mutex<Option<(std::time::Instant, Vec<netdev::ipnet::IpNet>)>>,
+    /// once they're half a minute old or the network changed (`own_networks`).
+    own_nets: Mutex<Option<(std::time::Instant, Arc<[netdev::ipnet::IpNet]>)>>,
     relay_settings: Mutex<RelaySettings>,
     relay_map: RelayMap,
     /// Wakes the task that keeps the relays iroh checks against in line with
@@ -910,17 +910,19 @@ impl Shared {
     }
 
     /// This device's own networks: the address and prefix of each interface
-    /// that's up, from the OS (never the outside address a relay sees). Read
-    /// at most every few seconds, since sessions ask on every heartbeat.
-    pub(crate) fn own_networks(&self) -> Vec<netdev::ipnet::IpNet> {
-        const FRESH: Duration = Duration::from_secs(5);
+    /// that's up, from the OS (never the outside address a relay sees). Sessions
+    /// ask on every heartbeat, so the list is kept for 30 s, and dropped at once
+    /// when the platform reports a network change ([`Node::network_changed`]).
+    pub(crate) fn own_networks(&self) -> Arc<[netdev::ipnet::IpNet]> {
+        // Longer than the 7 s a session's heartbeat evidence covers.
+        const FRESH: Duration = Duration::from_secs(30);
         let mut cached = lock(&self.own_nets);
         if let Some((at, nets)) = cached.as_ref()
             && at.elapsed() < FRESH
         {
-            return nets.clone();
+            return Arc::clone(nets);
         }
-        let nets: Vec<netdev::ipnet::IpNet> = netdev::get_interfaces()
+        let nets: Arc<[netdev::ipnet::IpNet]> = netdev::get_interfaces()
             .into_iter()
             .filter(|nic| nic.is_up() && !nic.is_loopback())
             .flat_map(|nic| {
@@ -929,8 +931,14 @@ impl Shared {
                 v4.chain(v6).collect::<Vec<_>>()
             })
             .collect();
-        *cached = Some((std::time::Instant::now(), nets.clone()));
+        *cached = Some((std::time::Instant::now(), Arc::clone(&nets)));
         nets
+    }
+
+    /// Forgets the cached [`own_networks`](Self::own_networks), so the next
+    /// caller reads them from the OS.
+    pub(crate) fn forget_own_networks(&self) {
+        *lock(&self.own_nets) = None;
     }
 
     /// The kinds of path a connection has (relay, usb, v4-private, v6-global
@@ -2885,6 +2893,7 @@ impl Node {
     /// from sleep). Paths are re-checked and offline devices are dialed right
     /// away instead of after their backoff. Harmless when nothing changed.
     pub async fn network_changed(&self) {
+        self.shared.forget_own_networks();
         self.shared.endpoint.network_change().await;
         // A network that just came up may be what mDNS was waiting for (#466).
         if self.shared.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)
