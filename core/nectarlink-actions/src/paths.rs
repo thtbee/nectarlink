@@ -33,8 +33,8 @@ const NEVER: [&str; 18] = [
 ];
 
 /// File names that are logins, wherever they are.
-const NEVER_FILES: [&str; 6] =
-    [".git-credentials", ".netrc", "_netrc", ".npmrc", ".pypirc", ".credentials.json"];
+const NEVER_FILES: [&str; 7] =
+    [".git-credentials", ".netrc", "_netrc", ".npmrc", ".pypirc", ".credentials.json", ".env"];
 
 /// File extensions of password vaults and certificate keys.
 const NEVER_EXTENSIONS: [&str; 5] = ["kdbx", "kdb", "pem", "p12", "pfx"];
@@ -113,7 +113,7 @@ fn is_private(path: &Path) -> bool {
         return true;
     }
     if let Some(file) = names.last() {
-        if NEVER_FILES.contains(&file.as_str()) {
+        if NEVER_FILES.contains(&file.as_str()) || file.starts_with(".env.") {
             return true;
         }
         if file
@@ -147,6 +147,10 @@ mod tests {
             "/home/bee/.netrc",
             "/home/bee/.npmrc",
             "/home/bee/.pypirc",
+            "/home/bee/project/.env",
+            "/home/bee/project/.env.local",
+            "/home/bee/project/.env.production",
+            "/home/bee/project/.ENV",
             "/home/bee/.config/gh/hosts.yml",
             "/home/bee/.claude/.credentials.json",
             "/home/bee/.codex/auth.json",
@@ -176,6 +180,8 @@ mod tests {
             "/home/bee/Documents/auth.json",
             "/home/bee/src/chromium/README.md",
             "/home/bee/Documents/firefox/notes.txt",
+            "/home/bee/project/env.txt",
+            "/home/bee/project/environment.json",
         ] {
             assert!(!is_private(Path::new(p)), "{p}");
         }
