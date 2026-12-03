@@ -994,6 +994,8 @@ pub const FEATURES: &[FeatureDef] = &[
         group: FeatureGroup::Calls,
         requires: &[
             phone("call.control", Unlock::Permission(Permission::Phone)),
+            // Android 13 lets the shell take a call's sound; before it, no power level helps (#970).
+            AndroidAtLeast(13),
             phone("call.audio", ELEVATED),
             DeviceToggle("calls"),
             DeviceToggle("call_audio"),
@@ -1550,6 +1552,25 @@ mod tests {
             Some(FeatureState::Unsupported {
                 reason: UnsupportedReason::WindowsTooOld { needs_build: 22000 }
             })
+        );
+    }
+
+    #[test]
+    fn call_sound_says_what_android_it_needs() {
+        let pc = pc();
+        for (release, power) in [("12", PowerLevel::Elevated), ("12", PowerLevel::Basic)] {
+            let phone = facts(DeviceKind::Phone, "android", release, power, BASIC_PHONE);
+            assert_eq!(
+                matrix_with(&phone, &pc, &HashMap::new()).state("calls.audio"),
+                Some(FeatureState::Unsupported { reason: UnsupportedReason::AndroidTooOld { needs: 13 } }),
+                "Android {release} at {power:?}"
+            );
+        }
+        // Android 13 with Elevated, where the phone's audio still refuses.
+        let phone = facts(DeviceKind::Phone, "android", "13", PowerLevel::Elevated, BASIC_PHONE);
+        assert_eq!(
+            matrix_with(&phone, &pc, &HashMap::new()).state("calls.audio"),
+            Some(FeatureState::Unsupported { reason: UnsupportedReason::NotOnThisDevice })
         );
     }
 

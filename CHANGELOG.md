@@ -162,6 +162,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Talk through this PC says when a phone is too old for it.** Moving a call's sound to the PC
+  needs Android 13. On an older phone the switch in **Settings › Calls** now says so, instead of
+  looking on while it can't work
+  ([#970](https://github.com/thtbee/nectarlink/issues/970)).
 - **Sharing to the PC asks in the phone's own style.** Sharing text or a link to the PC, or
   checking a Linux unlock key, showed a dialog in Android's oldest look. It follows the phone's
   current style now, light or dark with the phone
