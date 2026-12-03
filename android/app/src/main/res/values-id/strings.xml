@@ -721,6 +721,14 @@
     <string name="pc_mirror_sound_on_phone">Suara di ponsel</string>
     <string name="pc_mirror_sound_on_phone_desc">Suara PC diputar di sini, seperti Putar di ponsel. PC ikut dibisukan jika diatur begitu di PC.</string>
     <string name="pc_mirror_viewport_desc">Layar %1$s</string>
+    <string name="pc_mirror_viewport_desc_mouse">Layar %1$s, mode penunjuk mouse</string>
+    <string name="pc_mirror_show_controls">Tampilkan kontrol</string>
+    <string name="pc_mirror_mode_touch">Sentuh</string>
+    <string name="pc_mirror_mode_mouse">Mouse</string>
+    <string name="pc_mirror_mode_touch_desc">Kontrol: sentuh. Ketuk untuk memakai penunjuk mouse</string>
+    <string name="pc_mirror_mode_mouse_desc">Kontrol: penunjuk mouse. Ketuk untuk langsung menyentuh tempat klik</string>
+    <string name="pc_mirror_mouse_hint">Seret untuk menggerakkan penunjuk. Ketuk untuk klik, tahan lalu seret untuk memilih, dua jari untuk menggulir atau memperbesar.</string>
+    <string name="pc_mirror_left_click">Klik kiri</string>
     <string name="pc_mirror_screen">Layar %1$d</string>
     <string name="pc_mirror_screen_desc">Menampilkan layar %1$d dari %2$d. Ketuk untuk layar berikutnya.</string>
 

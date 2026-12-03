@@ -468,6 +468,14 @@
     <string name="pc_mirror_sound_on_phone">在手机上播放声音</string>
     <string name="pc_mirror_sound_on_phone_desc">和“在手机上播放”一样，电脑的声音会在这里播放。如果电脑上设置了静音，电脑会静音。</string>
     <string name="pc_mirror_viewport_desc">%1$s 屏幕</string>
+    <string name="pc_mirror_viewport_desc_mouse">%1$s 屏幕，鼠标指针模式</string>
+    <string name="pc_mirror_show_controls">显示控制栏</string>
+    <string name="pc_mirror_mode_touch">触控</string>
+    <string name="pc_mirror_mode_mouse">鼠标</string>
+    <string name="pc_mirror_mode_touch_desc">控制方式：触控。点按切换为鼠标指针</string>
+    <string name="pc_mirror_mode_mouse_desc">控制方式：鼠标指针。点按切换为直接触控</string>
+    <string name="pc_mirror_mouse_hint">拖动以移动指针。点按单击，按住后拖动以选中，双指滚动或缩放画面。</string>
+    <string name="pc_mirror_left_click">左键单击</string>
     <string name="action_record_pc">录制</string>
     <string name="channel_recorder">录音机</string>
     <string name="channel_mic">电脑麦克风</string>
