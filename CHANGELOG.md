@@ -44,6 +44,18 @@ change things that need a step from you, and its notes say so.
   press `Ctrl` with an arrow key, and the order is remembered. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#910](https://github.com/thtbee/nectarlink/issues/910)).
+- **Limits while your phone is away from the PC.** On the phone, under **Settings › PCs**, pick a
+  PC and choose what it gets only while the phone is near: its notifications, mirroring and
+  control, and clipboard sync. Near means in the same room (by the PC's Bluetooth signal), on the
+  same network, or at the desk. While you're away the PC's Home says notifications are held, and
+  when you're back the feed fills in without pop-ups. Mirroring stops when you walk away, and
+  **Find my phone** always works. When the phone can't tell, it says why, and **I'm at <PC>**
+  counts as near for an hour. The PC can also run rules **When phone moves away** and **When
+  phone comes back**, such as locking itself, never while someone is using it. Macs now send the
+  Bluetooth signal too, so **Wake when PC is nearby** works with them. It guards against a screen
+  left unattended, not against someone relaying Bluetooth on purpose. Thanks to
+  [@TheDaoOfCoding](https://github.com/TheDaoOfCoding) for asking
+  ([#862](https://github.com/thtbee/nectarlink/issues/862)).
 - **Search Chinese names by pinyin.** The Apps page, the Apps drawer, Calls, Messages and the
   Command Palette find Chinese app names, contacts and conversations by their pinyin, in full or
   by initials (`weixin` or `wx` finds 微信), with every reading of a character, so `zsyh` finds

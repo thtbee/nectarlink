@@ -26,7 +26,7 @@ Preferences are stored atomically in `%LOCALAPPDATA%\Nectarlink\desktop-settings
 
 ### 1. Devices
 
-Every paired device in its own card, with its connection, **Unpair**, and for a phone **Join this phone's hotspot** (the saved Wi-Fi network this PC joins when Instant Hotspot turns it on). Below them: **Pair a new device** and **This PC's name**, how this PC shows on your phones and other PCs (empty uses the computer's name). With nothing paired, the card offers **Pair a device** and **Install on a phone**.
+Every paired device in its own card, with its connection, **Unpair**, and for a phone **Join this phone's hotspot** (the saved Wi-Fi network this PC joins when Instant Hotspot turns it on). When a phone allows mirroring and control only while it's near this PC, its card says so, with **Ask on phone** to change it there (see [Holding Notifications While You're Away](notifications.md#holding-notifications-while-youre-away-from-the-pc)). Below them: **Pair a new device** and **This PC's name**, how this PC shows on your phones and other PCs (empty uses the computer's name). With nothing paired, the card offers **Pair a device** and **Install on a phone**.
 
 ---
 
@@ -96,6 +96,7 @@ Per paired device:
 | :--- | :--- | :--- |
 | **Quiet while this PC is locked** | **On** | No pop-ups while the PC is locked; notifications still collect on Home. |
 | **Don't receive while this PC is locked** | **Off** | The phone sends nothing until you unlock, then Home shows what's still on the phone. |
+| **Don't receive while your phone is away** | Set on each phone | Read-only: what the phone is set to (**Set on <phone>: On** or **Off**). **Ask on phone** opens the setting on the phone. See [Holding Notifications While You're Away](notifications.md#holding-notifications-while-youre-away-from-the-pc). |
 | **Keep pop-ups paused after a restart** | **Off** | **Pause pop-ups** on Home stays on until you resume them, even after a restart. |
 | **Follow phone Do not disturb** | **Off** (default) | Mutes Windows notification popups on this PC whenever your phone is in Do Not Disturb mode (notifications still wait quietly in the NectarLink feed). |
 | **Quiet hours** | **Set a schedule** button | Opens Windows 11 **System › Notifications** settings to configure automatic Focus / Do Not Disturb schedules. |
@@ -329,7 +330,7 @@ Hotkeys and automations.
 | **Take photo** | `Ctrl+Alt+C` | Global Windows shortcut to trigger Continuity Camera in Photo mode on your phone. |
 | **Scan document** | `Ctrl+Alt+D` | Global Windows shortcut to trigger Continuity Camera in Document Scan mode on your phone. |
 | **Type latest code** | **Off** (`Ctrl+Alt+O` once on) | Types the newest one-time code that arrived in the last 2 minutes into the field you're in, once you let go of the shortcut's keys. It types the digits, so the clipboard isn't touched. Turn it on with its switch, then click the box to pick other keys. Windows only for now: on Linux and macOS the row is greyed out. |
-| **Trigger-action rules** | Empty by default (includes quick buttons for **Lock PC on disconnect** and **Pause media on ring**) | Runs automated actions on your PC (`Lock this PC`, `Sleep this PC`, `Pause PC media`, `Resume PC media`, `Mute PC audio`, `Unmute PC audio`, `Show notification`, `Run command`) when a phone event occurs (`When phone connects`, `When phone disconnects`, `When phone rings`, `When call ends`, `When phone battery is low`, `When phone is charged`). |
+| **Trigger-action rules** | Empty by default (includes quick buttons for **Lock PC on disconnect**, **Lock PC when phone moves away** and **Pause media on ring**) | Runs automated actions on your PC (`Lock this PC`, `Sleep this PC`, `Pause PC media`, `Resume PC media`, `Mute PC audio`, `Unmute PC audio`, `Show notification`, `Run command`) when a phone event occurs (`When phone connects`, `When phone disconnects`, `When phone moves away`, `When phone comes back`, `When phone rings`, `When call ends`, `When phone battery is low`, `When phone is charged`). The phone decides when it moved away, by the PC's Bluetooth signal, and only when it's sure: never while it can't tell. **Lock this PC** never runs within 10 seconds of someone using the PC's keyboard or mouse. |
 
 ---
 
@@ -433,6 +434,7 @@ On Android, tap **Settings** in the floating bottom dock. You can view all setti
 | **Connect over mobile data** | **Off** | Allows this phone to stay connected to paired PCs over LTE/5G or across different networks when away from Wi-Fi. |
 | **Bluetooth when there's no network** | **Off** | Lets a PC also paired in the phone's Bluetooth settings reach it over Bluetooth when there's no network, for notifications, texts, calls (without their sound), clipboard text and quick settings. Needs the Nearby devices permission. |
 | **Only on networks where a PC was found** | **Off** | The phone looks for your PCs by itself only on Wi-Fi where it has reached one directly before (it learns these as it goes; **Forget them** clears the list). On other networks a PC can still reach the phone. With only mobile data, a PC on the phone's own hotspot or USB tethering is always looked for. When the phone shares a Wi-Fi network, that Wi-Fi decides. Networks are told apart by their router and address range, so the phone needs no location permission. |
+| **When you're away from <PC>** | All **Off** (per PC) | **Hide notifications while I'm away**, **Mirroring and control only while I'm near** and **Clipboard sync only while I'm near**, with **How near** (**In the same room**, **On the same network**, **At the desk**). The status line says whether the phone is near, away, or can't tell and why. **I'm at <PC>** counts as near for an hour. See [Holding Notifications While You're Away](notifications.md#holding-notifications-while-youre-away-from-the-pc). |
 | **Stop looking after** | **Never** | With no PC reachable for 15 minutes, 1 hour or 4 hours, the phone stops looking until the network changes or you open NectarLink. Its notification says so. |
 
 ### 3. Permissions

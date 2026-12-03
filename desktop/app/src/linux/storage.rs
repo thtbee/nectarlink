@@ -1226,7 +1226,7 @@ fn storage_errno(error: &nectarlink_core::Error) -> i32 {
     use nectarlink_core::Error;
     let (errno, kind) = match error {
         Error::Offline | Error::NotPaired => (libc::ENOTCONN, "offline"),
-        Error::Denied | Error::Declined => (libc::EACCES, "denied"),
+        Error::Denied | Error::Declined | Error::PhoneAway => (libc::EACCES, "denied"),
         Error::NotFound => (libc::ENOENT, "not found"),
         Error::Timeout => (libc::ETIMEDOUT, "timed out"),
         Error::Unsupported => (libc::EOPNOTSUPP, "unsupported"),

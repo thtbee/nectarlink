@@ -86,7 +86,7 @@ Turn either setting off in **Settings › Updates** on the PC, or **Settings ›
 | **Voice typing** | Android's speech recognizer on your phone, which may send what you say to its provider (usually Google) | Only while you tap or hold **Dictate** | Don't use **Dictate** |
 | **LocalSend discovery & transfer** | UDP multicast `224.0.0.167:53317` and HTTPS/HTTP TCP `53317` (local network only) | **Off** on both PC and Android | Toggle **Settings › Files › LocalSend on local network** (PC) or **Settings › Features & Data › LocalSend** (Android) |
 | **Local automation API (PC)** | Loopback HTTP on `127.0.0.1:53320` (never bound to LAN interfaces) | **Off** | Toggle **Settings › Connection › Local automation API** |
-| **Bluetooth beacon (PC)** | A Bluetooth LE broadcast (company ID `0xFFFF`) of `NCTR\x02` and an 8-byte tag. The tag is a keyed BLAKE3 hash of the current 15-minute window, keyed by a random secret the PC gives only to its paired phones, so it changes every 15 minutes and says nothing about the PC to anyone else. Removing a phone makes a new secret. | **On** only while a paired phone has **Wake when PC is nearby** set up or is setting it up, or a phone on 0.1.5 or older is paired (it may still rely on the beacon; this lasts one release) | Turn off **Wake when PC is nearby** on the phone, or Bluetooth on the PC |
+| **Bluetooth beacon (PC)** | A Bluetooth LE broadcast (company ID `0xFFFF`) of `NCTR\x02` and an 8-byte tag. The tag is a keyed BLAKE3 hash of the current 15-minute window, keyed by a random secret the PC gives only to its paired phones, so it changes every 15 minutes and says nothing about the PC to anyone else. Removing a phone makes a new secret. | **On** only while a paired phone has **Wake when PC is nearby** set up or is setting it up, or a phone on 0.1.5 or older is paired (it may still rely on the beacon; this lasts one release), or a phone connected on the same network judges whether it's near by it (a **When you're away** limit with **In the same room** or **At the desk**, or a **When phone moves away** rule on the PC). A Mac sends the tag as a service UUID made the same way, since macOS doesn't allow manufacturer data | Turn off **Wake when PC is nearby** and the **When you're away** limits on the phone, or Bluetooth on the PC |
 
 ## 5. Per-Device Feature Toggles and Explicit Consent Prompts
 
@@ -136,6 +136,12 @@ All cached data stays inside your local profile directory (`%LOCALAPPDATA%\Necta
 
 You can clear any individual store or click **Clear everything...** at any time in **Settings › Storage and privacy** on the PC or **Settings › Features & Data › Data & storage** on Android.
 
-## 8. Keeping NectarLink Out of Screen Shares
+## 8. What "Away from the PC" Protects Against
+
+A phone can hold its notifications, refuse mirroring and control, and pause clipboard sync while it's away from a PC (see [Notifications](notifications.md#holding-notifications-while-youre-away-from-the-pc)). The phone does the measuring and the refusing; the PC only broadcasts its signal and shows what the phone says. Signal readings stay on the phone, and the phone broadcasts nothing.
+
+It protects against casual access: someone at a PC you walked away from doesn't see your notifications or open your phone's screen. It doesn't protect against a targeted attacker with radio equipment. A live Bluetooth relay next to your phone makes it think it's near the PC, and nothing at the Bluetooth level can tell, because desktop PCs can't measure distance precisely. Bluetooth signal strength also varies with pockets, walls and bodies, so the limits wait 30 seconds before counting you as away. Phone unlock keeps its own biometric check either way.
+
+## 9. Keeping NectarLink Out of Screen Shares
 
 On Windows 10 version 2004 and newer, **Settings › Storage and privacy › Hide from screen sharing** (off by default) keeps NectarLink's windows, mirrored phone screens, app windows and pop-ups out of screen shares, recordings and screenshots, while you still see them on your monitor. Zoom, Teams, Meet, Discord and OBS then show nothing where those windows are. It covers sharing the PC's screen with your phone too: NectarLink's own windows stay dark there.

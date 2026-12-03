@@ -1259,6 +1259,37 @@ impl Store {
         })
     }
 
+    /// Phone side: this phone's proximity settings for `pc` (#862), all off
+    /// until set.
+    pub fn proximity_settings(&self, pc: &DeviceId) -> Result<crate::proximity::Settings> {
+        self.with(|c| {
+            let json: Option<String> = c
+                .query_row(
+                    "SELECT value FROM meta WHERE key = ?1",
+                    [crate::proximity::settings_key(pc)],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            Ok(json.map(|j| crate::proximity::Settings::from_json(&j)).unwrap_or_default())
+        })
+    }
+
+    /// Keeps this phone's proximity settings for `pc`; all off forgets them.
+    pub fn set_proximity_settings(&self, pc: &DeviceId, settings: &crate::proximity::Settings) -> Result<()> {
+        self.with(|c| {
+            if *settings == crate::proximity::Settings::default() {
+                c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(pc)])?;
+            } else {
+                c.execute(
+                    "INSERT INTO meta (key, value) VALUES (?1, ?2)
+                     ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    params![crate::proximity::settings_key(pc), settings.to_json()],
+                )?;
+            }
+            Ok(())
+        })
+    }
+
     /// Keeps `entry` for `peer`, replacing an earlier one for the same user.
     pub fn save_unlock(&self, peer: &DeviceId, entry: &UnlockEntry) -> Result<()> {
         self.with(|c| {
@@ -1432,6 +1463,7 @@ impl Store {
             let _ = c.execute("DELETE FROM chat_threads WHERE peer = ?1", [&peer_str]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)]);
+            let _ = c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)]);
             let removed = c.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
             // Its toggles went with it.
             self.toggle_cache().remove(id);
@@ -1458,6 +1490,7 @@ impl Store {
             tx.execute("DELETE FROM chat_threads WHERE peer = ?1", [&peer_str])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)])?;
+            tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)])?;
             let existed = tx.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
             tx.commit()?;
             // Before `conn` is let go: an unpaired device is never paired again
@@ -3721,6 +3754,25 @@ mod tests {
         store.set_notify_hidden(&pc, &hidden).unwrap();
         store.remove_peer_with_queue(&pc).unwrap();
         assert!(store.notify_hidden(&pc).unwrap().is_empty(), "unpairing forgets them");
+    }
+
+    #[test]
+    fn proximity_settings_are_kept_per_pc_until_unpaired() {
+        use crate::proximity::{Level, Settings};
+        let store = Store::in_memory().unwrap();
+        let (pc, other) = (DeviceId([4; 32]), DeviceId([5; 32]));
+        store.upsert_peer(&pc, &info("Desk"), 1).unwrap();
+        store.upsert_peer(&other, &info("Laptop"), 1).unwrap();
+        assert_eq!(store.proximity_settings(&pc).unwrap(), Settings::default(), "all off at first");
+        let on = Settings { notify: true, control: true, level: Level::Network, ..Settings::default() };
+        store.set_proximity_settings(&pc, &on).unwrap();
+        assert_eq!(store.proximity_settings(&pc).unwrap(), on);
+        assert_eq!(store.proximity_settings(&other).unwrap(), Settings::default(), "per PC");
+        store.set_proximity_settings(&other, &on).unwrap();
+        store.remove_peer(&other).unwrap();
+        assert_eq!(store.proximity_settings(&other).unwrap(), Settings::default());
+        store.remove_peer_with_queue(&pc).unwrap();
+        assert_eq!(store.proximity_settings(&pc).unwrap(), Settings::default(), "unpairing forgets them");
     }
 
     #[test]

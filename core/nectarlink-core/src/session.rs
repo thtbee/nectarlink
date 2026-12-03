@@ -298,6 +298,9 @@ pub(crate) struct Session {
     /// This peer asked for no notifications for now. Ends with the session: a
     /// PC that's still locked says so again when it reconnects.
     notifications_held: std::sync::atomic::AtomicBool,
+    /// Phone side: this phone holds its notifications for this PC while it's
+    /// away from it (`crate::proximity`), apart from the PC's own hold.
+    proximity_held: std::sync::atomic::AtomicBool,
     /// Lets the session's task run ([`Session::start`]).
     registered: tokio::sync::Notify,
     pub(crate) cancel: CancellationToken,
@@ -379,6 +382,7 @@ impl Session {
             sent_icons: Default::default(),
             sent_art: Default::default(),
             notifications_held: Default::default(),
+            proximity_held: Default::default(),
             registered: tokio::sync::Notify::new(),
             cancel: shared.cancel.child_token(),
         });
@@ -574,8 +578,15 @@ impl Session {
         self.sent_icons.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    /// Whether notifications are held for this peer: by the PC's own word
+    /// (`notify.hold`), or by this phone while it's away from the PC. Each
+    /// is released on its own; only when neither holds does anything go.
     pub(crate) fn notifications_held(&self) -> bool {
-        self.notifications_held.load(Ordering::Relaxed)
+        self.notifications_held.load(Ordering::Relaxed) || self.proximity_held.load(Ordering::Relaxed)
+    }
+
+    pub(crate) fn hold_for_proximity(&self, held: bool) {
+        self.proximity_held.store(held, Ordering::Relaxed);
     }
 
     pub(crate) fn hold_notifications(&self, held: bool) {
@@ -783,7 +794,8 @@ async fn reader(session: &Arc<Session>, mut recv: RecvStream, shared: &Weak<Shar
             }
             continue;
         }
-        if is_background_rpc(&env.t) {
+        if is_background_rpc(&env.t) || (asks_when_unsure(&env.t) && shared.proximity_may_ask(&session.peer))
+        {
             // Waiting for a slot would hold up heartbeats behind slow
             // requests, so past the limit a request is turned away instead.
             // An opt-out must reach the phone even when unrelated background requests are full.
@@ -826,6 +838,13 @@ async fn reader(session: &Arc<Session>, mut recv: RecvStream, shared: &Weak<Shar
 /// stream (heartbeats, and other messages). Ones whose order matters
 /// (clipboard, media and call commands: pause after play, unmute after
 /// mute) stay in order on the stream.
+/// Requests that stay in order on the stream, but wait for the phone's owner
+/// ("Allow once?", #862) while the phone can't tell if it's near its PC, and
+/// then run beside it like [`is_background_rpc`].
+fn asks_when_unsure(t: &str) -> bool {
+    matches!(t, types::MIC_START | types::PHOTOS_DELETE | types::PHONE_TOGGLE_SET)
+}
+
 fn is_background_rpc(t: &str) -> bool {
     matches!(
         t,
@@ -969,6 +988,8 @@ async fn handle(
             && crate::continuity_camera::handle(shared, session, &env).await? => {}
         t if t.starts_with("remote.") && crate::remote::handle(shared, session, &env).await? => {}
         t if t.starts_with("phone.toggle") && crate::toggles::handle(shared, session, &env).await? => {}
+        t if (t.starts_with("proximity.") || t == nectarlink_protocol::messages::proximity::BEACON_STATE)
+            && crate::proximity::handle(shared, session, &env).await? => {}
         t if (t.starts_with("deck.") || t == types::PC_AUDIO_SET || t == types::PC_RADIO_SET)
             && crate::deck::handle(shared, session, &env).await? => {}
         t if t.starts_with("storage.") && crate::storage::handle(shared, session, &env).await? => {}
@@ -1235,8 +1256,8 @@ fn received_bytes(session: &Session) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::{
-        address_kind, is_background_rpc, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_private_lan_ip,
-        is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, outgoing_frame, pcm_frame_ok,
+        address_kind, asks_when_unsure, is_background_rpc, is_lan_ip, is_lan_peer_ip, is_on_own_link,
+        is_private_lan_ip, is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, outgoing_frame, pcm_frame_ok,
     };
     use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 
@@ -1298,6 +1319,19 @@ mod tests {
         for t in [types::PING, types::MEDIA_COMMAND] {
             assert!(!is_background_rpc(t), "{t}");
         }
+        // Every request the phone may ask its owner about first ("Allow
+        // once?") runs beside the stream, at least while it would ask.
+        for t in [
+            types::MIRROR_START,
+            types::WEBCAM_START,
+            types::STORAGE_LIST,
+            types::MIC_START,
+            types::PHOTOS_DELETE,
+            types::PHONE_TOGGLE_SET,
+        ] {
+            assert!(is_background_rpc(t) || asks_when_unsure(t), "{t}");
+        }
+        assert!(!asks_when_unsure(types::PING));
     }
 
     #[test]

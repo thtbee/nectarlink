@@ -286,6 +286,10 @@ data class CoreState(
     val keyboardFromPc: Set<String> = emptySet(),
     /** Vibrant seed color (`0xRRGGBB`) extracted from currently playing phone or PC media artwork. */
     val activeMediaColor: UInt? = null,
+    /** What this phone limits while it's away from each PC (#862); a PC missing here has them all off. */
+    val proximitySettings: Map<String, app.nectarlink.core.ProximitySettings> = emptyMap(),
+    /** This phone's verdict on each PC it judges nearness for (#862). */
+    val proximity: Map<String, app.nectarlink.core.ProximityView> = emptyMap(),
 ) {
     fun device(id: String): Device? = devices.firstOrNull { it.id == id }
 
@@ -358,6 +362,9 @@ data class CoreState(
     fun withControlAllowed(id: String, allowed: Boolean): CoreState =
         update(id) { it.copy(controlAllowed = allowed) }
 
+    fun withProximitySettings(id: String, settings: app.nectarlink.core.ProximitySettings): CoreState =
+        copy(proximitySettings = proximitySettings + (id to settings))
+
     fun withStorageEnabled(id: String, enabled: Boolean): CoreState =
         update(id) { it.copy(storageEnabled = enabled) }.copy(
             storageRequestedFrom = if (enabled && storageRequestedFrom == id) null else storageRequestedFrom,
@@ -399,6 +406,8 @@ data class CoreState(
             webcamRequest = if (webcamRequest?.pcId == event.id) null else webcamRequest,
             micRequestFrom = if (micRequestFrom == event.id) null else micRequestFrom,
             keyboardFromPc = keyboardFromPc - event.id,
+            proximitySettings = proximitySettings - event.id,
+            proximity = proximity - event.id,
         )
         is Event.LinkChanged -> {
             val prev = device(event.id)
@@ -450,6 +459,12 @@ data class CoreState(
             )
         }
         is Event.ReconnectChanged -> update(event.id) { it.copy(reconnect = event.on) }
+        is Event.Proximity -> {
+            val view = event.view
+            if (view == null) copy(proximity = proximity - event.id) else copy(proximity = proximity + (event.id to view))
+        }
+        // Core opens Settings at that PC's away limits.
+        is Event.ProximityAsked -> this
         is Event.Battery -> update(event.id) { it.copy(battery = event.battery) }
         is Event.Capabilities -> update(event.id) { it.copy(features = event.features) }
         is Event.DeckLayout -> update(event.id) { it.copy(deckLayout = event.layout) }
@@ -604,6 +619,7 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.PcMirrorFrame,
     is Event.PcMirrorEnded,
     is Event.PcMirrorCaptureFailed,
+    is Event.ProximityAsked,
     -> false
     else -> true
 }

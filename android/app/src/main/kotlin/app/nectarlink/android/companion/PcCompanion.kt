@@ -10,6 +10,7 @@ import android.companion.CompanionDeviceManager
 import android.content.Context
 import android.content.IntentSender
 import android.os.Build
+import android.os.ParcelUuid
 import java.util.concurrent.Executor
 
 /**
@@ -94,6 +95,14 @@ object PcCompanion {
     }
 
     /**
+     * The service UUIDs a macOS PC's beacon may carry around now ([uuids],
+     * from the core; empty for other PCs), since a Mac can't put
+     * manufacturer data in an advert. Malformed ones are left out.
+     */
+    fun associationUuids(uuids: List<String>): List<java.util.UUID> =
+        uuids.mapNotNull { runCatching { java.util.UUID.fromString(it.trim()) }.getOrNull() }.distinct()
+
+    /**
      * Whether this phone asks its PCs for their beacon: once "Wake when PC is
      * nearby" is set up ([associated]), and while it's being set up (until
      * [setupUntilMs], elapsed realtime), since Android looks for the beacon then.
@@ -168,6 +177,7 @@ object PcCompanion {
         pcName: String,
         pcDeviceId: String? = null,
         beaconFrames: List<ByteArray> = emptyList(),
+        beaconUuids: List<String> = emptyList(),
         onResult: (Boolean) -> Unit = {},
         onLauncherFallback: (IntentSender) -> Unit,
     ) {
@@ -182,6 +192,11 @@ object PcCompanion {
                 val scanFilter = ScanFilter.Builder()
                     .setManufacturerData(MANUFACTURER_ID, payload, mask)
                     .build()
+                requestBuilder.addDeviceFilter(BluetoothLeDeviceFilter.Builder().setScanFilter(scanFilter).build())
+            }
+            // A Mac's beacon is a rotating service UUID instead (#862).
+            for (uuid in associationUuids(beaconUuids)) {
+                val scanFilter = ScanFilter.Builder().setServiceUuid(ParcelUuid(uuid)).build()
                 requestBuilder.addDeviceFilter(BluetoothLeDeviceFilter.Builder().setScanFilter(scanFilter).build())
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && pcName.isNotBlank()) {

@@ -37,7 +37,8 @@ Item {
                     canAsk: true
                 }
             }
-            DeviceList.append({ deviceId: "p1", name: "Pixel 9", kind: "phone", os: "android", online: true })
+            DeviceList.append({ deviceId: "p1", name: "Pixel 9", kind: "phone", os: "android", online: true,
+                                 proximity: "", awayControl: false })
             tryVerify(() => logic.devices.length === 1)
             AppController.capsRevision++
             waitForRendering(section)

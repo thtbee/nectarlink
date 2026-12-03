@@ -169,6 +169,7 @@ class MainActivity : ComponentActivity() {
             handleReportsIntent(intent)
             handleChatIntent(intent)
             handlePermissionAskIntent(intent)
+            handleProximityIntent(intent)
         }
 
         setContent {
@@ -297,6 +298,7 @@ class MainActivity : ComponentActivity() {
         handleReportsIntent(intent)
         handleChatIntent(intent)
         handlePermissionAskIntent(intent)
+        handleProximityIntent(intent)
     }
 
     /** A PC's ask to allow something: where to allow it opens. */
@@ -305,6 +307,13 @@ class MainActivity : ComponentActivity() {
         intent.removeExtra(app.nectarlink.android.notifications.PermissionAsks.EXTRA_OPEN_TARGET)
         val target = GuideHighlightTarget.entries.firstOrNull { it.name == name } ?: return
         app.nectarlink.android.notifications.PermissionAsks.requestOpen(target)
+    }
+
+    /** A PC's "Ask on phone" (#862): Settings opens at that PC's away limits. */
+    private fun handleProximityIntent(intent: Intent?) {
+        val pc = intent?.getStringExtra(app.nectarlink.android.proximity.ProximitySettingsAsks.EXTRA_OPEN_PC) ?: return
+        intent.removeExtra(app.nectarlink.android.proximity.ProximitySettingsAsks.EXTRA_OPEN_PC)
+        app.nectarlink.android.proximity.ProximitySettingsAsks.requestOpen(pc)
     }
 
     /** A note's notification: the chat with that device opens. */
@@ -504,6 +513,17 @@ private fun App(
         chatAsked?.let {
             chatDeviceId = it
             app.nectarlink.android.chat.ChatNotifications.opened()
+        }
+    }
+    var proximityFocusPc by remember { mutableStateOf<String?>(null) }
+    val proximityAsked by app.nectarlink.android.proximity.ProximitySettingsAsks.open.collectAsStateWithLifecycle()
+    val appContext = LocalContext.current.applicationContext
+    LaunchedEffect(proximityAsked) {
+        proximityAsked?.let {
+            tab = Tab.Settings
+            proximityFocusPc = it
+            app.nectarlink.android.proximity.ProximitySettingsAsks.opened()
+            app.nectarlink.android.proximity.ProximitySettingsAsks.dismiss(appContext, it)
         }
     }
     var webcamAutoStart by rememberSaveable { mutableStateOf(false) }
@@ -1253,6 +1273,8 @@ private fun App(
                                     onQuitApp = onQuitApp,
                                     highlightTarget = pendingHighlightTarget,
                                     onHighlightConsumed = { pendingHighlightTarget = null },
+                                    proximityFocusPc = proximityFocusPc,
+                                    onProximityFocused = { proximityFocusPc = null },
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }

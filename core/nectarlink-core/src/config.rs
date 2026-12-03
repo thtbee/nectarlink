@@ -773,6 +773,17 @@ pub trait Platform: Send + Sync + 'static {
     /// The PC stopped listening to this phone's microphone: stop recording.
     fn mic_stop_requested(&self, _peer: &nectarlink_protocol::DeviceId) {}
 
+    /// Phone side (#862): PC `pc` (named `pc_name`) asks for something
+    /// "Mirroring and control only while I'm near" covers, and this phone
+    /// can't tell whether it's near (Bluetooth off, Nearby devices not
+    /// allowed, the PC not sending its signal). Ask the owner "Allow once?"
+    /// on the phone and block until they answer; `what` says what's asked
+    /// (`mirror`, `app_window`, `sound`, `camera`, `microphone`, `storage`,
+    /// `photo_delete`, `phone_toggle`). The default refuses.
+    fn proximity_allow_once(&self, _pc: &nectarlink_protocol::DeviceId, _pc_name: &str, _what: &str) -> bool {
+        false
+    }
+
     /// Where a call's sound from a phone goes on this PC (`call.audio`):
     /// `Some` only while this PC asked that phone for it.
     fn call_audio_sink(

@@ -117,6 +117,7 @@ On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for
 - **Remote mouse, keyboard & Deck** (`Settings › Control` on PC, default: **Off**): Allows the selected phone to send touch/mouse clicks and keystrokes to this PC (including during reverse mirroring).
 - **Use your PC's mouse and keyboard** (`Settings › Permissions › Control from your PC` on Android): Opens Android Accessibility settings to enable or disable `Assist` mode.
 - **Elevated** (`Settings › Permissions › Control from your PC` on Android): Guides you through setting up or turning off `Elevated` mode.
+- **Mirroring and control only while I'm near** (`Settings › PCs › <PC>` on Android, default: **Off**): Mirroring, app windows, the phone's sound, camera and microphone, control from that PC, file browsing and quick settings need the phone near the PC. Asked while you're away, the PC says **<phone> is away from this PC. Bring it closer to mirror its screen.** If you walk away, what's running stops with **Mirroring stopped because <phone> moved away.** **Find my phone** still works. When the phone can't tell whether it's near, it asks **Allow once?** first. The PC shows the setting under **Settings › Devices** as **Mirroring and control: only while near**.
 
 ## Data and Privacy
 

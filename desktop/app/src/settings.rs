@@ -839,6 +839,8 @@ pub fn set_automation_rules(rules: Vec<crate::automations::AutomationRule>) {
         .get_or_init(|| std::sync::Mutex::new(Vec::new()))
         .lock()
         .unwrap_or_else(|e| e.into_inner()) = rules;
+    // Phones judge nearness for a "moves away" rule (#862).
+    crate::automations::sync_watch();
 }
 
 /// The phones allowed on this PC to start playing its sound on themselves.

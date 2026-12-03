@@ -245,6 +245,25 @@ pub enum NodeEvent {
         device: DeviceId,
         toggles: crate::PhoneToggles,
     },
+    /// Proximity awareness (#862). On a phone: its verdict for PC `device`
+    /// changed (or what it listens for). On a PC: what phone `device` said,
+    /// `None` once it disconnects.
+    Proximity {
+        device: DeviceId,
+        view: Option<crate::proximity::View>,
+    },
+    /// On a PC: phone `device` confirmed it moved away from this PC (`away`)
+    /// or came back, for the "When phone moves away" and "When phone comes
+    /// back" rules. Never from "can't tell" or the override.
+    PhoneWalked {
+        device: DeviceId,
+        away: bool,
+    },
+    /// On a phone: PC `pc` asked to change this phone's limits for it
+    /// ("Ask on phone"), so the app offers those settings.
+    ProximityAsked {
+        pc: DeviceId,
+    },
     /// A paired PC's stored Wake-on-LAN info arrived, changed, or was cleared.
     WakeInfoChanged {
         device: DeviceId,

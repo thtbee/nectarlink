@@ -5772,6 +5772,147 @@ pub enum LinuxUnlockForget {
     All,
 }
 
+/// Proximity awareness (#862, docs/protocol/proximity.md): the phone judges
+/// whether it's near a PC by that PC's beacon or the network path, holds its
+/// notifications and refuses trusted actions while it's away, and tells the
+/// PC its verdict. Never raw readings, except the coarse one while a PC
+/// calibrates.
+pub mod proximity {
+    /// Both sides: understands `proximity.state`, `proximity.watch` and `pc.beacon_state`.
+    pub const CAP: &str = "proximity";
+    /// Phone: judges nearness by its PC's beacon, so a PC broadcasts for it
+    /// while the phone wants that (see `beacon.rs`).
+    pub const BEACON: &str = "beacon.proximity";
+    /// Both sides: the beacon carried as a rotating 128-bit service UUID
+    /// (macOS PCs, which can't put manufacturer data in an advert). A phone
+    /// offering it recognises that form; a PC offering it broadcasts it.
+    pub const BEACON_UUID: &str = "beacon.uuid";
+
+    /// Phone to PC, one way: the phone's verdict for this PC.
+    pub const STATE: &str = "proximity.state";
+    /// PC to phone, one way: what the PC wants judged even with both gates off.
+    pub const WATCH: &str = "proximity.watch";
+    /// PC to phone, one way: whether the PC can broadcast its beacon.
+    pub const BEACON_STATE: &str = "pc.beacon_state";
+    /// PC to phone, one way, body `{}`: the user asked on the PC to change
+    /// the phone's limits for it, so the phone offers its settings for that
+    /// PC. Sent only to a phone offering [`ASK_CAP`].
+    pub const ASK: &str = "proximity.ask";
+    /// Phone: handles `proximity.ask`.
+    pub const ASK_CAP: &str = "proximity.ask";
+
+    /// Error code on a request refused because the phone is away from the PC.
+    pub const PHONE_AWAY: &str = "PHONE_AWAY";
+    /// `mirror.notice` code: the phone ends the mirroring because it moved away.
+    pub const NOTICE_PHONE_AWAY: &str = "phone_away";
+
+    pub const NEAR: &str = "near";
+    pub const AWAY: &str = "away";
+    pub const UNKNOWN: &str = "unknown";
+
+    pub const LEVEL_ROOM: &str = "room";
+    pub const LEVEL_NETWORK: &str = "network";
+    pub const LEVEL_DESK: &str = "desk";
+
+    pub const REASON_USB: &str = "usb";
+    pub const REASON_BLE: &str = "ble";
+    pub const REASON_NETWORK: &str = "network";
+    pub const REASON_RELAY: &str = "relay";
+    pub const REASON_NOT_HEARD: &str = "not_heard";
+    pub const REASON_FAR: &str = "far";
+    pub const REASON_BT_OFF: &str = "bt_off";
+    pub const REASON_NO_PERMISSION: &str = "no_permission";
+    pub const REASON_PC_NO_BEACON: &str = "pc_no_beacon";
+    pub const REASON_OVERRIDE: &str = "override";
+
+    pub const BEACON_READY: &str = "ready";
+    pub const BEACON_BROADCASTING: &str = "broadcasting";
+    pub const BEACON_NO_ADAPTER: &str = "no_adapter";
+    pub const BEACON_BT_OFF: &str = "bt_off";
+    pub const BEACON_CANT_ADVERTISE: &str = "cant_advertise";
+
+    /// The coarse reading a calibrating PC sees, at most this strong or weak.
+    pub const RSSI_RANGE: std::ops::RangeInclusive<i16> = -127..=20;
+
+    /// Whether `word` is a short lowercase token (`a-z`, `_`), as every
+    /// value here is. Unknown ones are kept as they are, for newer peers.
+    pub(crate) fn is_token(word: &str) -> bool {
+        (1..=24).contains(&word.len()) && word.bytes().all(|b| b.is_ascii_lowercase() || b == b'_')
+    }
+}
+
+/// What a phone limits while it's away from a PC (`proximity.state`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProximityGates {
+    /// "Hide notifications while I'm away".
+    #[serde(default)]
+    pub notify: bool,
+    /// "Mirroring and control only while I'm near".
+    #[serde(default)]
+    pub control: bool,
+    /// "Clipboard sync only while I'm near": automatic sync pauses both ways.
+    #[serde(default)]
+    pub clipboard: bool,
+}
+
+/// Body of `proximity.state` (phone to PC, at session start and on every change).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProximityState {
+    /// `near`, `away` or `unknown` (`proximity::NEAR`...).
+    pub state: String,
+    /// Why (`proximity::REASON_*`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// How near counts (`proximity::LEVEL_*`).
+    pub level: String,
+    #[serde(default)]
+    pub gates: ProximityGates,
+    /// The phone's smoothed reading of the beacon, only while the PC
+    /// calibrates (`proximity.watch { calibrate }`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rssi_dbm: Option<i16>,
+}
+
+impl ProximityState {
+    pub fn is_valid(&self) -> bool {
+        proximity::is_token(&self.state)
+            && proximity::is_token(&self.level)
+            && self.reason.as_deref().is_none_or(proximity::is_token)
+            && self.rssi_dbm.is_none_or(|r| proximity::RSSI_RANGE.contains(&r))
+    }
+
+    /// Whether the phone counts as near this PC. Anything else, an unknown
+    /// state from a newer phone included, is not near.
+    pub fn is_near(&self) -> bool {
+        self.state == proximity::NEAR
+    }
+}
+
+/// Body of `proximity.watch` (PC to phone): asks the phone to judge
+/// nearness even with both its gates off.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProximityWatch {
+    /// The PC has a "When phone moves away" or "When phone comes back" rule.
+    #[serde(default)]
+    pub walk_away: bool,
+    /// The PC shows the phone's reading while its Settings are open.
+    #[serde(default)]
+    pub calibrate: bool,
+}
+
+/// Body of `pc.beacon_state` (PC to phone, at session start and on change).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PcBeaconState {
+    /// `proximity::BEACON_*`.
+    pub state: String,
+}
+
+impl PcBeaconState {
+    pub fn is_valid(&self) -> bool {
+        proximity::is_token(&self.state)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -5831,6 +5972,65 @@ mod tests {
         assert!(!ChatEdit { id: "a".into(), text: "x".repeat(chat::TEXT_CHARS + 1) }.is_valid());
         assert!(ChatEdit { id: "a".into(), text: "é".repeat(chat::TEXT_CHARS) }.is_valid());
         assert!(ChatDelete { id: "a".into() }.is_valid() && !ChatDelete { id: String::new() }.is_valid());
+    }
+
+    #[test]
+    fn proximity_messages_round_trip_and_older_bodies_still_read() {
+        let state = ProximityState {
+            state: proximity::AWAY.into(),
+            reason: Some(proximity::REASON_NOT_HEARD.into()),
+            level: proximity::LEVEL_ROOM.into(),
+            gates: ProximityGates { notify: true, control: false, clipboard: true },
+            rssi_dbm: None,
+        };
+        assert!(state.is_valid());
+        assert!(!state.is_near());
+        let env = crate::Envelope::new(proximity::STATE, &state).unwrap();
+        let back: ProximityState = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back, state);
+
+        // A body without the optional parts (gates from a phone that knows
+        // only some of them) reads with them off.
+        #[derive(Serialize)]
+        struct Bare<'a> {
+            state: &'a str,
+            level: &'a str,
+        }
+        let env = crate::Envelope::new(proximity::STATE, &Bare { state: "near", level: "network" }).unwrap();
+        let bare: ProximityState = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert!(bare.is_near());
+        assert_eq!(bare.gates, ProximityGates::default());
+        assert_eq!(bare.reason, None);
+
+        // A newer phone's state is kept but never counts as near.
+        let newer = ProximityState { state: "nearish".into(), ..bare.clone() };
+        assert!(newer.is_valid());
+        assert!(!newer.is_near());
+
+        for bad in [
+            ProximityState { state: String::new(), ..bare.clone() },
+            ProximityState { state: "NEAR".into(), ..bare.clone() },
+            ProximityState { level: "x".repeat(25), ..bare.clone() },
+            ProximityState { reason: Some("bt off".into()), ..bare.clone() },
+            ProximityState { rssi_dbm: Some(-200), ..bare.clone() },
+        ] {
+            assert!(!bad.is_valid(), "{bad:?}");
+        }
+
+        let watch = ProximityWatch { walk_away: true, calibrate: false };
+        let env = crate::Envelope::new(proximity::WATCH, &watch).unwrap();
+        assert_eq!(
+            crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body::<ProximityWatch>().unwrap(),
+            watch
+        );
+        let beacon = PcBeaconState { state: proximity::BEACON_BT_OFF.into() };
+        assert!(beacon.is_valid());
+        assert!(!PcBeaconState { state: "Bluetooth off".into() }.is_valid());
+        assert_eq!(
+            proximity::PHONE_AWAY.parse::<ErrorCode>().unwrap(),
+            ErrorCode::Other(proximity::PHONE_AWAY.into())
+        );
+        assert!(MirrorNotice { session: 0, code: proximity::NOTICE_PHONE_AWAY.into() }.is_valid());
     }
 
     #[test]

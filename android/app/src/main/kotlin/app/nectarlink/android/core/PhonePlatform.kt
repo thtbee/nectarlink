@@ -321,6 +321,10 @@ internal class PhonePlatform(
 
     override fun micRequested(pcId: String): Boolean = onMic(pcId)
 
+    /** Asks "Allow once?" while this phone can't tell if it's near the PC (#862); blocks until answered. */
+    override fun proximityAllowOnce(pcId: String, pcName: String, what: String): Boolean =
+        app.nectarlink.android.proximity.ProximityPrompts.ask(context, pcId, pcName, what)
+
     // ---- Unlock the PC with this phone (ADR 0009) ----
 
     override fun unlockWrap(pc: String, pcName: String, userName: String, user: String, key: ByteArray): ByteArray {

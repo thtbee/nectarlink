@@ -10,8 +10,10 @@ Item {
     id: logic
     visible: false
 
-    // The paired devices, as { id, name, role, online }; role is "phone",
-    // "tablet" or "pc". Rebuilt when the device list changes.
+    // The paired devices, as { id, name, role, online, proximity,
+    // awayControl }; role is "phone", "tablet" or "pc"; proximity is what the
+    // phone says about being near this PC (#862), or "". Rebuilt when the
+    // device list changes.
     property var devices: []
     // Asks sent this run, by "<device>|<what>", so a device card says
     // "Sent. Finish on Pixel 9." until what was asked for arrives.
@@ -271,7 +273,8 @@ Item {
         for (let i = 0; i < seen.count; i++) {
             const o = seen.objectAt(i)
             if (o)
-                list.push({ id: o.deviceId, name: o.name, role: roleOf(o.kind, o.os), online: o.online })
+                list.push({ id: o.deviceId, name: o.name, role: roleOf(o.kind, o.os), online: o.online,
+                            proximity: o.proximity, awayControl: o.awayControl })
         }
         devices = list
     }
@@ -285,9 +288,13 @@ Item {
             required property string kind
             required property string os
             required property bool online
+            required property string proximity
+            required property bool awayControl
             onNameChanged: Qt.callLater(logic.rebuild)
             onOnlineChanged: Qt.callLater(logic.rebuild)
             onKindChanged: Qt.callLater(logic.rebuild)
+            onProximityChanged: Qt.callLater(logic.rebuild)
+            onAwayControlChanged: Qt.callLater(logic.rebuild)
         }
         onObjectAdded: Qt.callLater(logic.rebuild)
         onObjectRemoved: Qt.callLater(logic.rebuild)

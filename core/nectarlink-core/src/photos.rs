@@ -218,7 +218,14 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             let PhotoDelete { mut ids } = env.body()?;
             ids.retain(|id| is_valid_photo_id(id));
             ids.truncate(photos::MAX_THUMB_BATCH);
-            let reply = if shared.toggle_on(&peer, TOGGLE) {
+            let near = if shared.toggle_on(&peer, TOGGLE) {
+                crate::proximity::check(shared, session, crate::proximity::Trusted::PhotoDelete).await
+            } else {
+                Ok(())
+            };
+            let reply = if let Err(refusal) = near {
+                refusal
+            } else if shared.toggle_on(&peer, TOGGLE) {
                 let platform = shared.platform.clone();
                 let done = tokio::task::spawn_blocking(move || platform.photo_delete(&ids)).await;
                 match done.unwrap_or_else(|e| Err(e.to_string())) {

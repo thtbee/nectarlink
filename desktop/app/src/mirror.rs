@@ -1499,6 +1499,11 @@ fn request(window: Window, mut options: MirrorStart) {
         if let Err(e) = node.mirror_start(window.device, options).await {
             let reason = match e {
                 Error::Denied => tr!("Mirror", "Mirroring is turned off for this phone."),
+                Error::PhoneAway => tr!(
+                    "Mirror",
+                    "%1 is away from this PC. Bring it closer to mirror its screen.",
+                    phone_name(window.device)
+                ),
                 Error::Unsupported if app => tr!(
                     "Mirror",
                     "Set up Wireless debugging in NectarLink on the phone to open its apps here."
@@ -1692,13 +1697,23 @@ fn end_reason(reason: &str) -> String {
     }
 }
 
+/// A phone's name as the app shows it.
+fn phone_name(device: DeviceId) -> String {
+    core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| device.short())
+}
+
 /// The longest reason shown, in characters.
 const END_REASON_CHARS: usize = 160;
 
 pub fn on_event(event: &NodeEvent) {
     match event {
         NodeEvent::MirrorNotice { device, session, code } => {
-            if code == nectarlink_core::MIRROR_NOTICE_INPUT_BLOCKED {
+            // The phone moved away (#862); its stop, with no reason, follows.
+            if code == nectarlink_core::proximity::NOTICE_PHONE_AWAY {
+                let window = Window { device: *device, session: *session };
+                let reason = tr!("Mirror", "Mirroring stopped because %1 moved away.", phone_name(*device));
+                state(|s| s.end_reasons.insert(window, reason));
+            } else if code == nectarlink_core::MIRROR_NOTICE_INPUT_BLOCKED {
                 let window = Window { device: *device, session: *session };
                 set_notice_for(
                     window,

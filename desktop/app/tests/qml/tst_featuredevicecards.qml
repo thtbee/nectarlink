@@ -43,7 +43,8 @@ Item {
                 "p1:files.storage": { state: "locked", action: "allowOnPhone", target: "storage" },
                 "p1:files.send": { state: "available" }
             }
-            DeviceList.append({ deviceId: "p1", name: "Pixel 9", kind: "phone", os: "android", online: true })
+            DeviceList.append({ deviceId: "p1", name: "Pixel 9", kind: "phone", os: "android", online: true,
+                                 proximity: "", awayControl: false })
             tryVerify(() => logic.devices.length === 1)
             AppController.capsRevision++
             waitForRendering(cards)
@@ -150,7 +151,8 @@ Item {
         function test_another_pc_gets_only_its_rows() {
             DeviceList.clear()
             AppController.deviceTogglesFor = { pc1: [{ name: "storage", on: false }, { name: "files", on: true }] }
-            DeviceList.append({ deviceId: "pc1", name: "Studio PC", kind: "desktop", os: "windows", online: true })
+            DeviceList.append({ deviceId: "pc1", name: "Studio PC", kind: "desktop", os: "windows", online: true,
+                                 proximity: "", awayControl: false })
             tryVerify(() => logic.devices.length === 1 && logic.devices[0].id === "pc1")
             compare(logic.devices[0].role, "pc")
             waitForRendering(cards)
