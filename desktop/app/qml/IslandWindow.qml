@@ -39,10 +39,10 @@ Window {
     readonly property real areaH: workArea && workArea.height ? workArea.height / dpr : availH
 
     // Which edge of the screen (#472): "top" or "bottom". Wayland keeps top so a dragged spot isn't fought.
-    readonly property bool atBottom: Preferences.nectarIslandEdge === "bottom" && !onWayland
+    readonly property bool atBottom: !inMenuBar && Preferences.nectarIslandEdge === "bottom" && !onWayland
     readonly property int dropInFrom: atBottom ? 18 : -18
     // Where it sits along that edge (#472): "left", "center" or "right".
-    readonly property string position: Preferences.nectarIslandPosition
+    readonly property string position: inMenuBar ? "center" : Preferences.nectarIslandPosition
     // Always dark, or the app's own light or dark (#325).
     readonly property bool light: Preferences.nectarIslandLook === "theme" && !Theme.dark
     readonly property color ink: light ? Theme.surfaceContent : "#FFFFFF"
@@ -451,7 +451,8 @@ Window {
         if (Preferences.nectarIslandCalls && PhoneCall.active) return "call"
         if (Preferences.nectarIslandTransfers && ((TransferList.active > 0 && !allTransfersDismissed) || transferJustFinished)) return "transfer"
         if (Preferences.nectarIslandMedia && hasMediaCandidate) return "media"
-        if (Preferences.nectarIslandNotifications && notificationToastActive && NotificationList.count > 0) return "notification"
+        // In the menu bar notifications stay banners.
+        if (Preferences.nectarIslandNotifications && !inMenuBar && notificationToastActive && NotificationList.count > 0) return "notification"
         if (Preferences.nectarIslandTransfers && TransferList.waitingCount > 0) return "waiting"
         return "idle"
     }
@@ -467,7 +468,91 @@ Window {
         && Preferences.nectarIslandNotifications
         && (mode === "idle" || mode === "notification" || mode === "waiting")
     onTakesAlertsChanged: AppController.setIslandTakesAlerts(takesAlerts)
-    Component.onDestruction: AppController.setIslandTakesAlerts(false)
+    Component.onDestruction: {
+        AppController.setIslandTakesAlerts(false)
+        if (onMac) {
+            AppController.setMenuBarLive("idle", "", -1, 0, false, "")
+            AppController.setMenuBarPanelShown(false)
+        }
+    }
+
+    // ---- In the menu bar (macOS) ----
+    // Like the Mac's own Live Activities: NectarLink's menu bar item shows
+    // what's live (a call's time, a transfer's percentage, a badge for media),
+    // and this window is the card that opens under it, from a click on the
+    // item, or by itself while a call rings and the item can be seen. The
+    // floating pill is the other style, chosen in Settings. Notifications stay
+    // banners here.
+    readonly property bool inMenuBar: onMac && !Preferences.nectarIsland && Preferences.menuBarStatus
+    // Opened from the item, and opened for a ringing call.
+    property bool panelOpen: false
+    property bool panelForRing: false
+    // Where the card opens, under the item.
+    property point panelAt: Qt.point(0, 0)
+
+    function placePanel() {
+        const pos = AppController.menuBarPanelPosition(width, height)
+        panelAt = pos && pos.x !== undefined
+            ? Qt.point(pos.x, pos.y)
+            : Qt.point(areaX + areaW - width - 6, areaY + 2)
+    }
+    function openPanel() {
+        placePanel()
+        panelOpen = true
+    }
+    function closePanel() {
+        panelOpen = false
+        panelForRing = false
+    }
+    onInMenuBarChanged: closePanel()
+    onRingingChanged: {
+        if (!inMenuBar)
+            return
+        if (!ringing) {
+            panelForRing = false
+        } else if (AppController.menuBarItemShown()) {
+            placePanel()
+            panelForRing = true
+        }
+    }
+    Connections {
+        target: AppController
+        enabled: islandWin.inMenuBar
+        function onIslandPanelToggled() {
+            if (islandWin.panelOpen || islandWin.panelForRing)
+                islandWin.closePanel()
+            else if (islandWin.hasActivity)
+                islandWin.openPanel()
+        }
+        function onIslandPanelDismissed() { islandWin.closePanel() }
+    }
+    readonly property bool panelShown: inMenuBar && visible
+    onPanelShownChanged: AppController.setMenuBarPanelShown(panelShown)
+
+    // What the item shows: nothing live, a ringing or answered call, a
+    // transfer and how it ended, or media.
+    readonly property string menuBarKind: {
+        if (!inMenuBar)
+            return "idle"
+        if (mode === "call")
+            return PhoneCall.ringing ? "ringing" : "call"
+        if (mode === "transfer")
+            return transferJustFinished && TransferList.active === 0 ? "done" : "transfer"
+        if (mode === "media")
+            return "media"
+        return "idle"
+    }
+    readonly property int menuBarSeconds: mode === "call" && PhoneCall.since > 0
+        ? Math.max(0, Math.floor((callNow - PhoneCall.since) / 1000)) : -1
+    readonly property var menuBarState: [menuBarKind, PhoneCall.caller, menuBarSeconds,
+        Math.round(activeTransferProgress * 100), transferFailed,
+        menuBarKind === "idle" ? "" : primaryLabel + " · " + secondaryLabel]
+    onMenuBarStateChanged: pushMenuBar()
+    function pushMenuBar() {
+        if (onMac)
+            AppController.setMenuBarLive(menuBarState[0], menuBarState[1], menuBarState[2],
+                                         menuBarState[3], menuBarState[4], menuBarState[5])
+    }
     readonly property bool onWayland: Qt.platform.pluginName.startsWith("wayland")
     // Wayland lets the Island be dragged, but a window that hides comes back
     // wherever the compositor puts it. So after activity it stays, empty and
@@ -475,6 +560,8 @@ Window {
     // its spot. Then it hides, out of the window switcher.
     property bool keptForMinutes: false
     onHasActivityChanged: {
+        if (!hasActivity)
+            closePanel()
         if (hasActivity) {
             keepTimer.stop()
             // Coming back while kept: the window is already up, so drop in here.
@@ -491,7 +578,9 @@ Window {
         interval: 10 * 60 * 1000
         onTriggered: islandWin.keptForMinutes = false
     }
-    visible: Preferences.nectarIsland && (hasActivity || keptForMinutes) && !behindFullScreen
+    visible: inMenuBar
+        ? hasActivity && (panelOpen || panelForRing)
+        : Preferences.nectarIsland && (hasActivity || keptForMinutes) && !behindFullScreen
 
     onVisibleChanged: {
         if (!visible) {
@@ -510,6 +599,7 @@ Window {
     Component.onCompleted: {
         lastNotificationCount = NotificationList.count
         AppController.setIslandTakesAlerts(takesAlerts)
+        pushMenuBar()
         Qt.callLater(() => {
             recomputeMedia()
             recomputeTransfer()
@@ -626,7 +716,7 @@ Window {
     onTransferJustFinishedChanged: if (transferJustFinished) peek()
     onNotificationToastActiveChanged: if (notificationToastActive) peek()
 
-    readonly property bool expanded: pillHover.hovered || ringing
+    readonly property bool expanded: pillHover.hovered || ringing || inMenuBar
     readonly property size closedPill: Qt.size(340, 40)
     readonly property size openPill: Qt.size(380, 88)
     // Small while it makes way: what's on, without the words and buttons.
@@ -654,9 +744,11 @@ Window {
     }
     width: Math.round(baseSize.width * islandScale)
     height: Math.round(baseSize.height * islandScale)
-    x: position === "left" ? areaX + 6
+    x: inMenuBar ? panelAt.x
+        : position === "left" ? areaX + 6
         : (position === "right" ? areaX + areaW - width - 6 : areaX + Math.round((areaW - width) / 2))
-    y: atBottom ? Math.round(areaY + areaH - height - 8) : Math.round(areaY + 8)
+    y: inMenuBar ? panelAt.y
+        : atBottom ? Math.round(areaY + areaH - height - 8) : Math.round(areaY + 8)
     onPositionChanged: {
         if (visible && hasActivity && !Theme.reduceMotion && !onWayland)
             transitionSettle.restart()
@@ -672,6 +764,7 @@ Window {
     }
     Behavior on x {
         enabled: !Theme.reduceMotion && islandWin.visible && islandWin.hasActivity && !islandWin.onWayland
+            && !islandWin.inMenuBar
         NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
     }
 
@@ -750,7 +843,8 @@ Window {
     Timer {
         interval: 1000
         repeat: true
-        running: islandWin.visible && islandWin.mode === "call" && PhoneCall.since > 0
+        // In the menu bar the item shows the time with the card closed.
+        running: (islandWin.visible || islandWin.inMenuBar) && islandWin.mode === "call" && PhoneCall.since > 0
         triggeredOnStart: true
         onTriggered: islandWin.callNow = Date.now()
     }
@@ -970,6 +1064,7 @@ Window {
                         if (p2.x >= 0 && p2.y >= 0 && p2.x <= expandedControlsRow.width && p2.y <= expandedControlsRow.height)
                             return
                     }
+                    islandWin.closePanel()
                     AppController.activateRequested()
                 }
             }

@@ -103,6 +103,123 @@ Item {
             island.onMac = false
             Preferences.nectarIsland = true
             Preferences.nectarIslandNotifications = true
+            Preferences.menuBarStatus = true
+            island.closePanel()
+            AppController.menuBarItemShownForTest = true
+            AppController.menuBarPanelAt = ({ x: 1030, y: 39 })
+            PhoneCall.caller = ""
+            PhoneCall.since = 0
+            AppController.menuBarLive = null
+        }
+
+        // The Island in the macOS menu bar: the item shows what's live, and
+        // the window is the card under it.
+        function inTheMenuBar() {
+            island.onMac = true
+            Preferences.nectarIsland = false
+        }
+
+        function test_on_a_mac_the_island_lives_in_the_menu_bar_unless_the_pill_is_chosen() {
+            island.onMac = true
+            verify(!island.inMenuBar, "the floating pill is on")
+            Preferences.nectarIsland = false
+            verify(island.inMenuBar)
+            Preferences.menuBarStatus = false
+            verify(!island.inMenuBar, "the Island is off")
+            Preferences.menuBarStatus = true
+            island.onMac = false
+            verify(!island.inMenuBar, "only on a Mac")
+        }
+
+        function test_in_the_menu_bar_the_item_shows_a_transfer_and_the_card_waits_for_a_click() {
+            inTheMenuBar()
+            start("a", "holiday.mp4")
+            compare(island.mode, "transfer")
+            compare(AppController.menuBarLive.kind, "transfer")
+            compare(AppController.menuBarLive.percent, 50)
+            compare(AppController.menuBarLive.tooltip, island.primaryLabel + " · " + island.secondaryLabel)
+            verify(!island.visible, "no card until the item is clicked")
+            AppController.islandPanelToggled()
+            verify(island.visible)
+            verify(island.expanded, "the card is the open Island")
+            compare(island.x, 1030)
+            compare(island.y, 39)
+            verify(AppController.menuBarPanelShown)
+            AppController.islandPanelToggled()
+            verify(!island.visible, "a second click closes it")
+            verify(!AppController.menuBarPanelShown)
+        }
+
+        function test_a_click_outside_closes_the_card_and_so_does_the_end_of_whats_live() {
+            inTheMenuBar()
+            const row = start("a", "holiday.mp4")
+            AppController.islandPanelToggled()
+            verify(island.visible)
+            AppController.islandPanelDismissed()
+            verify(!island.visible)
+            AppController.islandPanelToggled()
+            verify(island.visible)
+            setStatus(row, "cancelled")
+            compare(island.mode, "idle")
+            verify(!island.visible)
+            verify(!island.panelOpen, "it doesn't come back with the next transfer")
+            compare(AppController.menuBarLive.kind, "idle")
+        }
+
+        function test_a_ringing_call_opens_the_card_by_itself_when_the_item_can_be_seen() {
+            inTheMenuBar()
+            PhoneCall.caller = "Ana"
+            ring(true)
+            try {
+                compare(AppController.menuBarLive.kind, "ringing")
+                compare(AppController.menuBarLive.caller, "Ana")
+                verify(island.visible)
+            } finally {
+                ring(false)
+            }
+            verify(!island.visible, "answered or over: the card goes")
+        }
+
+        function test_with_the_item_out_of_sight_a_ringing_call_leaves_the_card_closed() {
+            inTheMenuBar()
+            AppController.menuBarItemShownForTest = false
+            ring(true)
+            try {
+                verify(!island.visible, "the banner rings instead")
+                compare(AppController.menuBarLive.kind, "ringing")
+            } finally {
+                ring(false)
+            }
+        }
+
+        function test_an_answered_call_shows_its_time_on_the_item() {
+            inTheMenuBar()
+            PhoneCall.caller = "Ana"
+            PhoneCall.since = Date.now() - 65000
+            PhoneCall.active = true
+            try {
+                island.callNow = Date.now()
+                compare(AppController.menuBarLive.kind, "call")
+                verify(AppController.menuBarLive.seconds >= 65)
+            } finally {
+                PhoneCall.active = false
+            }
+        }
+
+        function test_in_the_menu_bar_notifications_stay_banners() {
+            inTheMenuBar()
+            NotificationList.latestTitle = "Lunch?"
+            NotificationList.count = 1
+            compare(island.mode, "idle")
+            verify(!island.takesAlerts)
+            verify(!AppController.islandTakesAlerts)
+        }
+
+        function test_the_floating_pill_leaves_the_menu_bar_item_alone() {
+            island.onMac = true
+            start("a", "holiday.mp4")
+            compare(island.mode, "transfer")
+            compare(AppController.menuBarLive.kind, "idle")
         }
 
         function test_on_a_mac_new_notifications_are_left_to_the_pill_while_it_shows_them() {

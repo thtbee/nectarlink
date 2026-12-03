@@ -31,6 +31,22 @@ Item {
         return onePage ? folds.isOpen(id) : currentSection === id
     }
 
+    // Nectar Island: the floating pill, or on a Mac the Island in the menu
+    // bar, which is on unless the pill is chosen or the Island is turned off.
+    readonly property bool onMac: Qt.platform.os === "osx"
+    readonly property bool islandOn: Preferences.nectarIsland || (onMac && Preferences.menuBarStatus)
+    readonly property bool islandInMenuBar: onMac && !Preferences.nectarIsland && Preferences.menuBarStatus
+    function setIslandOn(on) {
+        if (!onMac) {
+            Preferences.nectarIsland = on
+            return
+        }
+        // Turned on, a Mac's Island goes to the menu bar.
+        Preferences.menuBarStatus = on
+        if (!on)
+            Preferences.nectarIsland = false
+    }
+
     readonly property var groups: [
         { id: "devices", title: qsTr("Your devices") },
         { id: "features", title: qsTr("Features") },
@@ -3892,18 +3908,20 @@ Item {
                             width: parent.width
                             iconPath: Icons.island
                             title: qsTr("Nectar Island")
-                            description: qsTr("Top-screen pill for calls, transfers & media.")
+                            description: page.onMac
+                                ? qsTr("Live calls, transfers and media in the menu bar.")
+                                : qsTr("Top-screen pill for calls, transfers & media.")
                             Toggle {
                                 label: qsTr("Nectar Island")
-                                checked: Preferences.nectarIsland
-                                onToggled: (on) => Preferences.nectarIsland = on
+                                checked: page.islandOn
+                                onToggled: (on) => page.setIslandOn(on)
                             }
                         }
 
                         // Sub-row: Granular Nectar Island triggers (Calls, Transfers, Media, Notifications)
                         Column {
                             id: islandTriggersBlock
-                            visible: Preferences.nectarIsland
+                            visible: page.islandOn
                             width: parent.width
                             spacing: 0
 
@@ -3913,7 +3931,9 @@ Item {
                                 id: islandTriggersRow
                                 width: parent.width
                                 title: qsTr("Island triggers")
-                                description: qsTr("Choose when the top pill appears.")
+                                description: page.islandInMenuBar
+                                    ? qsTr("Choose what shows in the menu bar. Notifications stay banners.")
+                                    : qsTr("Choose when the top pill appears.")
 
                                 Row {
                                     id: islandTriggersRowItems
@@ -3925,7 +3945,7 @@ Item {
                                             { key: "transfers", label: qsTr("Transfers"), icon: Icons.send },
                                             { key: "media", label: qsTr("Media"), icon: Icons.music },
                                             { key: "notifications", label: qsTr("Alerts"), icon: Icons.bell }
-                                        ]
+                                        ].filter((t) => !page.islandInMenuBar || t.key !== "notifications")
                                         delegate: Rectangle {
                                             id: trigChip
                                             required property var modelData
@@ -3996,7 +4016,8 @@ Item {
                             // #472: top of the screen, or at the bottom just above the taskbar.
                             ListRow {
                                 id: islandEdgeRow
-                                visible: !Qt.platform.pluginName.startsWith("wayland")
+                                // Only the floating pill has a place on the screen.
+                                visible: !Qt.platform.pluginName.startsWith("wayland") && !page.islandInMenuBar
                                 width: parent.width
                                 title: qsTr("Island edge")
                                 newKey: "island-edge"
@@ -4020,7 +4041,7 @@ Item {
                             // #472: so it doesn't sit over another app's own bar.
                             ListRow {
                                 id: islandPositionRow
-                                visible: !Qt.platform.pluginName.startsWith("wayland")
+                                visible: !Qt.platform.pluginName.startsWith("wayland") && !page.islandInMenuBar
                                 width: parent.width
                                 title: qsTr("Island position")
                                 description: qsTr("Where the pill sits along that edge.")

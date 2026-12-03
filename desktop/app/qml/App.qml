@@ -28,8 +28,10 @@ QtObject {
         IslandWindow {}
     }
 
+    // The floating pill, or on a Mac the Island in the menu bar, whose card
+    // opens from this window too (IslandWindow.qml).
     function syncIslandWindow() {
-        if (Preferences.nectarIsland) {
+        if (Preferences.nectarIsland || (Qt.platform.os === "osx" && Preferences.menuBarStatus)) {
             if (!app.islandWindow) {
                 const w = islandWindowComponent.createObject(app)
                 if (w) {
@@ -224,6 +226,7 @@ QtObject {
         Mirror.windowsChanged.connect(app.syncMirrorWindows)
         AppController.shelfOpenChanged.connect(app.syncShelfWindow)
         Preferences.nectarIslandChanged.connect(app.syncIslandWindow)
+        Preferences.menuBarStatusChanged.connect(app.syncIslandWindow)
         app.syncMirrorWindows()
         app.syncShelfWindow()
         app.syncMediaFlyoutWindow()
