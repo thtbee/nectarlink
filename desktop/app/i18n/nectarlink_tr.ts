@@ -812,6 +812,11 @@
         <source>This PC</source>
         <translation>Bu bilgisayar</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="19"/>
+        <source>Island settings</source>
+        <translation>Island ayarları</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -2770,6 +2775,16 @@
         <location filename="rust_strings.h" line="267"/>
         <source>Wi-Fi turned on</source>
         <translation>Wi-Fi açıldı</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="204"/>
+        <source>Quit NectarLink</source>
+        <translation>NectarLink&apos;ten çık</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="242"/>
+        <source>Stop running on this PC until you open it again</source>
+        <translation>Yeniden açana kadar bu bilgisayarda çalışmayı durdurur</translation>
     </message>
 </context>
 <context>
@@ -12063,15 +12078,12 @@ Neler gerekir
         <translation>Oturum açtığınızda sistem tepsisinde başlar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1252"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1255"/>
         <source>Stay in system tray</source>
-        <translation>Sistem tepsisinde kal</translation>
+        <translation type="vanished">Sistem tepsisinde kal</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1253"/>
         <source>Keep running when the window is closed.</source>
-        <translation>Pencere kapatıldığında çalışmaya devam eder.</translation>
+        <translation type="vanished">Pencere kapatıldığında çalışmaya devam eder.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1298"/>
@@ -14375,6 +14387,21 @@ Neler gerekir
         <location filename="../qml/pages/SettingsPage.qml" line="3934"/>
         <source>Type latest code shortcut</source>
         <translation>Son kodu yazma kısayolu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="50"/>
+        <source>Quit NectarLink</source>
+        <translation>NectarLink&apos;ten çık</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="51"/>
+        <source>Stop running on this PC until you open it again</source>
+        <translation>Yeniden açana kadar bu bilgisayarda çalışmayı durdurur</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="52"/>
+        <source>quit exit close stop shut down</source>
+        <translation>çık çıkış kapat durdur sonlandır</translation>
     </message>
 </context>
 <context>
@@ -16749,6 +16776,161 @@ Neler gerekir
         <location filename="../qml/components/ContextMenu.qml" line="62"/>
         <source>Actions</source>
         <translation>İşlemler</translation>
+    </message>
+</context>
+<context>
+    <name>QuitFlow</name>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="19"/>
+        <source>A file is still sending to %1.</source>
+        <translation>%1 cihazına bir dosya hâlâ gönderiliyor.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/components/QuitFlow.qml" line="20"/>
+        <source>%n files are still sending to %1.</source>
+        <translation>
+            <numerusform>%1 cihazına %n dosya hâlâ gönderiliyor.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="24"/>
+        <source>A file is still coming from %1.</source>
+        <translation>%1 cihazından bir dosya hâlâ geliyor.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/components/QuitFlow.qml" line="25"/>
+        <source>%n files are still coming from %1.</source>
+        <translation>
+            <numerusform>%1 cihazından %n dosya hâlâ geliyor.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="28"/>
+        <source>A call is using this PC&apos;s speakers and microphone.</source>
+        <translation>Bir arama bu bilgisayarın hoparlörlerini ve mikrofonunu kullanıyor.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="31"/>
+        <source>%1 is watching this PC&apos;s screen.</source>
+        <translation>%1 bu bilgisayarın ekranını izliyor.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="34"/>
+        <source>%1&apos;s screen is open on this PC.</source>
+        <translation>%1 ekranı bu bilgisayarda açık.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="37"/>
+        <source>%1&apos;s screen is being recorded.</source>
+        <translation>%1 ekranı kaydediliyor.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="40"/>
+        <source>%1&apos;s camera is in use as a webcam.</source>
+        <translation>%1 kamerası web kamerası olarak kullanılıyor.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="43"/>
+        <source>An update is downloading.</source>
+        <translation>Bir güncelleme indiriliyor.</translation>
+    </message>
+</context>
+<context>
+    <name>QuitSheet</name>
+    <message>
+        <location filename="../qml/components/QuitSheet.qml" line="23"/>
+        <source>Quit NectarLink?</source>
+        <translation>NectarLink&apos;ten çıkılsın mı?</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitSheet.qml" line="48"/>
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitSheet.qml" line="54"/>
+        <source>Quit</source>
+        <translation>Çık</translation>
+    </message>
+</context>
+<context>
+    <name>FirstCloseSheet</name>
+    <message>
+        <location filename="../qml/components/FirstCloseSheet.qml" line="38"/>
+        <source>Keep NectarLink running in the tray?</source>
+        <translation>NectarLink sistem tepsisinde çalışmaya devam etsin mi?</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FirstCloseSheet.qml" line="46"/>
+        <source>It keeps bringing your phone&apos;s calls, messages and notifications to this PC. You can change this in Settings › General.</source>
+        <translation>Böylece telefonunuzun aramalarını, mesajlarını ve bildirimlerini bu bilgisayara getirmeye devam eder. Bunu Ayarlar › Genel bölümünden değiştirebilirsiniz.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FirstCloseSheet.qml" line="53"/>
+        <source>Quit</source>
+        <translation>Çık</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FirstCloseSheet.qml" line="59"/>
+        <source>Keep running</source>
+        <translation>Çalışmaya devam et</translation>
+    </message>
+</context>
+<context>
+    <name>CloseChoiceRow</name>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="15"/>
+        <source>Stay in system tray</source>
+        <translation>Sistem tepsisinde kal</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="19"/>
+        <source>When closing the window</source>
+        <translation>Pencere kapatılınca</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="21"/>
+        <source>Your desktop has no system tray, so closing the window quits NectarLink.</source>
+        <translation>Masaüstünüzde sistem tepsisi yok, bu yüzden pencereyi kapatmak NectarLink&apos;ten çıkar.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="22"/>
+        <source>Keep NectarLink running in the menu bar, or quit it.</source>
+        <translation>NectarLink menü çubuğunda çalışmaya devam etsin ya da kapansın.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="23"/>
+        <source>Keep NectarLink running in the tray, or quit it.</source>
+        <translation>NectarLink sistem tepsisinde çalışmaya devam etsin ya da kapansın.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="37"/>
+        <source>Keep in menu bar</source>
+        <translation>Menü çubuğunda tut</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="37"/>
+        <source>Keep in tray</source>
+        <translation>Tepside tut</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="38"/>
+        <source>Quit</source>
+        <translation>Çık</translation>
+    </message>
+</context>
+<context>
+    <name>QuitRow</name>
+    <message>
+        <location filename="../qml/components/QuitRow.qml" line="31"/>
+        <location filename="../qml/components/QuitRow.qml" line="60"/>
+        <source>Quit NectarLink</source>
+        <translation>NectarLink&apos;ten çık</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitRow.qml" line="32"/>
+        <source>Stop running on this PC until you open it again</source>
+        <translation>Yeniden açana kadar bu bilgisayarda çalışmayı durdurur</translation>
     </message>
 </context>
 </TS>

@@ -812,6 +812,11 @@
         <source>This PC</source>
         <translation>Ten komputer</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="19"/>
+        <source>Island settings</source>
+        <translation>Ustawienia Island</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -2770,6 +2775,16 @@
         <location filename="rust_strings.h" line="267"/>
         <source>Wi-Fi turned on</source>
         <translation>Wi-Fi włączone</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="204"/>
+        <source>Quit NectarLink</source>
+        <translation>Zamknij NectarLink</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="242"/>
+        <source>Stop running on this PC until you open it again</source>
+        <translation>Przestaje działać na tym komputerze, dopóki go ponownie nie otworzysz</translation>
     </message>
 </context>
 <context>
@@ -12093,15 +12108,12 @@ Wymagania
         <translation>Uruchamiaj w tacy systemowej po zalogowaniu.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1252"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1255"/>
         <source>Stay in system tray</source>
-        <translation>Pozostaw w tacy systemowej</translation>
+        <translation type="vanished">Pozostaw w tacy systemowej</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1253"/>
         <source>Keep running when the window is closed.</source>
-        <translation>Działaj dalej po zamknięciu okna.</translation>
+        <translation type="vanished">Działaj dalej po zamknięciu okna.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1298"/>
@@ -14405,6 +14417,21 @@ Wymagania
         <location filename="../qml/pages/SettingsPage.qml" line="3934"/>
         <source>Type latest code shortcut</source>
         <translation>Skrót wpisywania najnowszego kodu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="50"/>
+        <source>Quit NectarLink</source>
+        <translation>Zamknij NectarLink</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="51"/>
+        <source>Stop running on this PC until you open it again</source>
+        <translation>Przestaje działać na tym komputerze, dopóki go ponownie nie otworzysz</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="52"/>
+        <source>quit exit close stop shut down</source>
+        <translation>zamknij wyjdź zakończ zatrzymaj wyłącz</translation>
     </message>
 </context>
 <context>
@@ -16787,6 +16814,165 @@ Wymagania
         <location filename="../qml/components/ContextMenu.qml" line="62"/>
         <source>Actions</source>
         <translation>Działania</translation>
+    </message>
+</context>
+<context>
+    <name>QuitFlow</name>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="19"/>
+        <source>A file is still sending to %1.</source>
+        <translation>Plik jest jeszcze wysyłany do %1.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/components/QuitFlow.qml" line="20"/>
+        <source>%n files are still sending to %1.</source>
+        <translation>
+            <numerusform>%n plik jest jeszcze wysyłany do %1.</numerusform>
+            <numerusform>%n pliki są jeszcze wysyłane do %1.</numerusform>
+            <numerusform>%n plików jest jeszcze wysyłanych do %1.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="24"/>
+        <source>A file is still coming from %1.</source>
+        <translation>Plik jest jeszcze odbierany z %1.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/components/QuitFlow.qml" line="25"/>
+        <source>%n files are still coming from %1.</source>
+        <translation>
+            <numerusform>%n plik jest jeszcze odbierany z %1.</numerusform>
+            <numerusform>%n pliki są jeszcze odbierane z %1.</numerusform>
+            <numerusform>%n plików jest jeszcze odbieranych z %1.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="28"/>
+        <source>A call is using this PC&apos;s speakers and microphone.</source>
+        <translation>Połączenie korzysta z głośników i mikrofonu tego komputera.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="31"/>
+        <source>%1 is watching this PC&apos;s screen.</source>
+        <translation>%1 ogląda ekran tego komputera.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="34"/>
+        <source>%1&apos;s screen is open on this PC.</source>
+        <translation>Ekran %1 jest otwarty na tym komputerze.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="37"/>
+        <source>%1&apos;s screen is being recorded.</source>
+        <translation>Ekran %1 jest nagrywany.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="40"/>
+        <source>%1&apos;s camera is in use as a webcam.</source>
+        <translation>Aparat %1 jest używany jako kamera internetowa.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="43"/>
+        <source>An update is downloading.</source>
+        <translation>Trwa pobieranie aktualizacji.</translation>
+    </message>
+</context>
+<context>
+    <name>QuitSheet</name>
+    <message>
+        <location filename="../qml/components/QuitSheet.qml" line="23"/>
+        <source>Quit NectarLink?</source>
+        <translation>Zamknąć NectarLink?</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitSheet.qml" line="48"/>
+        <source>Cancel</source>
+        <translation>Anuluj</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitSheet.qml" line="54"/>
+        <source>Quit</source>
+        <translation>Zamknij</translation>
+    </message>
+</context>
+<context>
+    <name>FirstCloseSheet</name>
+    <message>
+        <location filename="../qml/components/FirstCloseSheet.qml" line="38"/>
+        <source>Keep NectarLink running in the tray?</source>
+        <translation>Pozostawić NectarLink działający w tacy systemowej?</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FirstCloseSheet.qml" line="46"/>
+        <source>It keeps bringing your phone&apos;s calls, messages and notifications to this PC. You can change this in Settings › General.</source>
+        <translation>Dzięki temu połączenia, wiadomości i powiadomienia z telefonu nadal będą trafiać na ten komputer. Możesz to zmienić w Ustawienia › Ogólne.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FirstCloseSheet.qml" line="53"/>
+        <source>Quit</source>
+        <translation>Zamknij</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/FirstCloseSheet.qml" line="59"/>
+        <source>Keep running</source>
+        <translation>Działaj dalej</translation>
+    </message>
+</context>
+<context>
+    <name>CloseChoiceRow</name>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="15"/>
+        <source>Stay in system tray</source>
+        <translation>Pozostaw w tacy systemowej</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="19"/>
+        <source>When closing the window</source>
+        <translation>Po zamknięciu okna</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="21"/>
+        <source>Your desktop has no system tray, so closing the window quits NectarLink.</source>
+        <translation>Twoje środowisko nie ma tacy systemowej, więc zamknięcie okna zamyka NectarLink.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="22"/>
+        <source>Keep NectarLink running in the menu bar, or quit it.</source>
+        <translation>Pozostaw NectarLink działający na pasku menu albo go zamknij.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="23"/>
+        <source>Keep NectarLink running in the tray, or quit it.</source>
+        <translation>Pozostaw NectarLink działający w tacy systemowej albo go zamknij.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="37"/>
+        <source>Keep in menu bar</source>
+        <translation>Zostaw na pasku menu</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="37"/>
+        <source>Keep in tray</source>
+        <translation>Zostaw w tacy</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CloseChoiceRow.qml" line="38"/>
+        <source>Quit</source>
+        <translation>Zamknij</translation>
+    </message>
+</context>
+<context>
+    <name>QuitRow</name>
+    <message>
+        <location filename="../qml/components/QuitRow.qml" line="31"/>
+        <location filename="../qml/components/QuitRow.qml" line="60"/>
+        <source>Quit NectarLink</source>
+        <translation>Zamknij NectarLink</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitRow.qml" line="32"/>
+        <source>Stop running on this PC until you open it again</source>
+        <translation>Przestaje działać na tym komputerze, dopóki go ponownie nie otworzysz</translation>
     </message>
 </context>
 </TS>
