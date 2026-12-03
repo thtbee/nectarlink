@@ -7,5 +7,6 @@ import QtQuick
 ListModel {
     property int active: 0
     property int waitingCount: 0
-    function cancel(id) {}
+    property var cancelledIds: []
+    function cancel(id) { cancelledIds = cancelledIds.concat([id]) }
 }

@@ -94,12 +94,18 @@ QtObject {
     property int quitAppCalls: 0
     property int quitNowCalls: 0
     property var islandMenuAt: null
+    property var islandTransferMenuAt: null
+    property string islandTransferMenuAction: ""
     function liveWork() { return liveWorkJson }
     function hasTray() { return trayAvailable }
     function isQuitting() { return false }
     function quitApp() { quitAppCalls++ }
     function quitNow() { quitNowCalls++ }
     function showIslandMenu(x, y) { islandMenuAt = { x: x, y: y } }
+    function showIslandTransferMenu(x, y) {
+        islandTransferMenuAt = { x: x, y: y }
+        return islandTransferMenuAction
+    }
 
     // Settings' device cards and Permissions (#293).
     property int togglesRevision: 0

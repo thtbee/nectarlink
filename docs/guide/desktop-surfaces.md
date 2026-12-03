@@ -58,6 +58,8 @@ To set it up:
 
 To put the media pill away without pausing playback, hover it and click **×**, or middle-click the pill. That session stays hidden from Nectar Island through short pauses, until it closes or pauses for more than five minutes, or a different player starts; calls, transfers, and notifications still show.
 
+Clicking **×** on an expanded transfer pill opens a menu to either **Hide from Island** (keeping the transfer running) or **Cancel transfer**.
+
 ### 3. Cross-Device `Timeline`
 
 The `Timeline` gives you one searchable local log of everything that has moved between your phone and your PC:

@@ -817,6 +817,16 @@
         <source>Island settings</source>
         <translation>Cài đặt Island</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="10"/>
+        <source>Cancel transfer</source>
+        <translation>Hủy chuyển tệp</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="19"/>
+        <source>Hide from Island</source>
+        <translation>Ẩn khỏi Island</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -7590,6 +7600,11 @@ Nó cần gì
         <location filename="../qml/IslandWindow.qml" line="1401"/>
         <source>Hide media</source>
         <translation>Ẩn media</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1484"/>
+        <source>Transfer options</source>
+        <translation>Tùy chọn chuyển tệp</translation>
     </message>
 </context>
 <context>

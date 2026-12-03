@@ -817,6 +817,16 @@
         <source>Island settings</source>
         <translation>Island ayarları</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="10"/>
+        <source>Cancel transfer</source>
+        <translation>Aktarımı iptal et</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="19"/>
+        <source>Hide from Island</source>
+        <translation>Island'dan gizle</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -7609,6 +7619,11 @@ Neler gerekir
         <location filename="../qml/IslandWindow.qml" line="1401"/>
         <source>Hide media</source>
         <translation>Medyayı gizle</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1484"/>
+        <source>Transfer options</source>
+        <translation>Aktarım seçenekleri</translation>
     </message>
 </context>
 <context>
