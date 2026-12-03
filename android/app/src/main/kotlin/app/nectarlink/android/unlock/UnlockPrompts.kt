@@ -31,6 +31,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.systemDialog
 import app.nectarlink.core.LinuxUnlockAttempt
 import java.security.Signature
 import java.util.concurrent.CompletableFuture
@@ -467,7 +468,7 @@ class UnlockPromptActivity : ComponentActivity() {
                 R.string.linux_unlock_confirm_fingerprint, presentation.pcName, presentation.userName,
                 fingerprint.chunked(8).joinToString(" "),
             )
-            fingerprintDialog = AlertDialog.Builder(this@UnlockPromptActivity)
+            fingerprintDialog = systemDialog()
                 .setTitle(R.string.linux_unlock_key_fingerprint)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null)

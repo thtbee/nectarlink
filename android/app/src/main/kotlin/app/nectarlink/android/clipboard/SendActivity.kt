@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.clipboard
 
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -17,6 +16,7 @@ import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.files.OutgoingFiles
+import app.nectarlink.android.ui.systemDialog
 import java.security.MessageDigest
 import java.security.SecureRandom
 import kotlinx.coroutines.CoroutineScope
@@ -197,7 +197,7 @@ class SendActivity : ComponentActivity() {
      */
     private fun confirm(title: String, preview: String, action: Int, onConfirm: () -> Unit) {
         sent = true
-        AlertDialog.Builder(this)
+        systemDialog()
             .setTitle(title)
             .setMessage(sharePreview(preview))
             .setPositiveButton(action) { _, _ -> onConfirm() }
@@ -259,7 +259,7 @@ class SendActivity : ComponentActivity() {
         when (pcs.size) {
             0 -> finishWith(getString(R.string.clip_no_pc))
             1 -> sendFilesTo(pcs[0], uris, handoff)
-            else -> AlertDialog.Builder(this)
+            else -> systemDialog()
                 .setTitle(R.string.transfer_pick_pc)
                 .setItems(pcs.map { it.name }.toTypedArray()) { _, which -> sendFilesTo(pcs[which], uris, handoff) }
                 .setOnCancelListener { finish() }
@@ -326,7 +326,7 @@ class SendActivity : ComponentActivity() {
             0 -> confirmText(text, null)
             1 -> confirmLink(pcs[0], url)
             // Picking the PC is the user's step here.
-            else -> AlertDialog.Builder(this)
+            else -> systemDialog()
                 .setTitle(R.string.link_pick_pc)
                 .setItems(pcs.map { it.name }.toTypedArray()) { _, which ->
                     scope.launch { finishWith(core.openLinkOnPc(pcs[which].id, url)) }

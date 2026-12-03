@@ -143,6 +143,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Sharing to the PC asks in the phone's own style.** Sharing text or a link to the PC, or
+  checking a Linux unlock key, showed a dialog in Android's oldest look. It follows the phone's
+  current style now, light or dark with the phone
+  ([#957](https://github.com/thtbee/nectarlink/issues/957)).
 - **No crash on Android 12 when a paired PC comes near.** On Android 12 the phone app crashed
   when Android said a paired PC had appeared or gone
   ([#959](https://github.com/thtbee/nectarlink/issues/959),
