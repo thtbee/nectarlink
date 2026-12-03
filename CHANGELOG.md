@@ -101,6 +101,9 @@ change things that need a step from you, and its notes say so.
   off as a no for that network. It never turns it on while Developer options are off, and it
   starts with the connection service rather than whenever Android wakes the app
   ([#922](https://github.com/thtbee/nectarlink/discussions/922)).
+- **Wake when PC is nearby after sleep on Windows.** When Windows stopped the PC's Bluetooth
+  signal, after sleep or with Bluetooth turned off and on, it stayed off for up to 15 minutes, so
+  the phone didn't notice the PC. It's back within a few seconds now.
 - **Phone apps in name order for Chinese too.** Apps with Chinese names are sorted by their
   pinyin among the others, the way the phone's launcher lists them, instead of after all the
   Latin names in no clear order ([#857](https://github.com/thtbee/nectarlink/issues/857)).

@@ -46,7 +46,7 @@ fn start_with(frame: impl Fn() -> Option<[u8; FRAME_LEN]> + Send + 'static) {
     let stop: Stop = Arc::new((Mutex::new(false), Condvar::new()));
     let flag = stop.clone();
     let spawned = std::thread::Builder::new().name("ble-beacon".into()).spawn(move || {
-        let mut beacon = Beacon::default();
+        let mut beacon = Beacon::<Publisher>::default();
         loop {
             beacon.show(frame());
             let (stopped, wake) = &*flag;
@@ -76,69 +76,147 @@ pub fn stop() {
     }
 }
 
-#[derive(Default)]
-struct Beacon {
-    publisher: Option<BluetoothLEAdvertisementPublisher>,
-    frame: Option<[u8; FRAME_LEN]>,
-    last_error: Option<String>,
+/// How a publisher is doing, as the beacon checks it at every tick.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Status {
+    /// Started, not yet on the air (or Windows hasn't said).
+    Starting,
+    /// On the air.
+    Started,
+    /// Windows stopped it on its own: after sleep and resume, or Bluetooth
+    /// turned off and on. Such a publisher never starts again, so it's
+    /// replaced. Carries why, for the log.
+    Ended(String),
 }
 
-impl Beacon {
+/// What the beacon needs from a running broadcast.
+trait Advert {
+    fn status(&self) -> Status;
+    fn stop(&self);
+}
+
+type Publish<A> = Box<dyn FnMut(&[u8; FRAME_LEN]) -> Result<A, String>>;
+
+struct Beacon<A: Advert = Publisher> {
+    publisher: Option<A>,
+    frame: Option<[u8; FRAME_LEN]>,
+    last_error: Option<String>,
+    publish: Publish<A>,
+}
+
+impl Default for Beacon<Publisher> {
+    fn default() -> Self {
+        Self::with(Box::new(|frame: &[u8; FRAME_LEN]| Publisher::start(frame).map_err(|e| e.to_string())))
+    }
+}
+
+impl<A: Advert> Beacon<A> {
+    fn with(publish: Publish<A>) -> Self {
+        Self { publisher: None, frame: None, last_error: None, publish }
+    }
+
     /// Broadcasts `frame`, or nothing.
     fn show(&mut self, frame: Option<[u8; FRAME_LEN]>) {
-        if frame == self.frame && (frame.is_none() || self.publisher.is_some()) {
+        // A publisher Windows stopped stays stopped, so without this the
+        // beacon would be silent until the next window's frame.
+        let ended = match self.publisher.as_ref().map(Advert::status) {
+            Some(Status::Ended(why)) => {
+                self.note_error(why);
+                true
+            }
+            Some(Status::Started) => {
+                self.last_error = None;
+                false
+            }
+            _ => false,
+        };
+        if ended {
+            self.publisher = None;
+        } else if frame == self.frame && (frame.is_none() || self.publisher.is_some()) {
             return;
         }
         if let Some(publisher) = self.publisher.take() {
-            let _ = publisher.Stop();
+            publisher.stop();
         }
         self.frame = frame;
         let Some(frame) = frame else {
             tracing::info!("not broadcasting the Bluetooth beacon: no paired phone needs it");
             return;
         };
-        match publish(&frame) {
-            Ok(publisher) => {
-                self.publisher = Some(publisher);
-                self.last_error = None;
-            }
-            Err(e) => {
-                // Tried again at every check (Bluetooth may come back on), so say it once.
-                let error = e.to_string();
-                if self.last_error.as_ref() != Some(&error) {
-                    // Phones find this PC by it ("Wake when PC is nearby").
-                    tracing::warn!(%error, "this PC can't broadcast its Bluetooth beacon");
-                    self.last_error = Some(error);
-                }
-            }
+        match (self.publish)(&frame) {
+            Ok(publisher) => self.publisher = Some(publisher),
+            Err(error) => self.note_error(error),
+        }
+    }
+
+    /// Tried again at every check (Bluetooth may come back on), so each
+    /// reason is said once until the beacon is on the air again.
+    fn note_error(&mut self, error: String) {
+        if self.last_error.as_ref() != Some(&error) {
+            // Phones find this PC by it ("Wake when PC is nearby").
+            tracing::warn!(%error, "this PC can't broadcast its Bluetooth beacon");
+            self.last_error = Some(error);
         }
     }
 }
 
-fn publish(frame: &[u8; FRAME_LEN]) -> windows::core::Result<BluetoothLEAdvertisementPublisher> {
-    let writer = DataWriter::new()?;
-    writer.WriteBytes(frame)?;
-    let buffer = writer.DetachBuffer()?;
+/// A WinRT publisher and the reason Windows gave if it stopped it.
+struct Publisher {
+    inner: BluetoothLEAdvertisementPublisher,
+    aborted: Arc<Mutex<Option<String>>>,
+}
 
-    let mfg_data = BluetoothLEManufacturerData::Create(COMPANY_ID, &buffer)?;
-    let publisher = BluetoothLEAdvertisementPublisher::new()?;
-    publisher.Advertisement()?.ManufacturerData()?.Append(&mfg_data)?;
-    // Windows can accept Start and stop a moment later (an adapter that can't
-    // advertise, Bluetooth turned off), so log why it stops.
-    publisher.StatusChanged(&TypedEventHandler::<
-        BluetoothLEAdvertisementPublisher,
-        BluetoothLEAdvertisementPublisherStatusChangedEventArgs,
-    >::new(|_, args| {
-        if let Some(args) = args.as_ref()
-            && args.Status()? == BluetoothLEAdvertisementPublisherStatus::Aborted
-        {
-            tracing::warn!(error = ?args.Error()?, "the Bluetooth beacon stopped");
+impl Publisher {
+    fn start(frame: &[u8; FRAME_LEN]) -> windows::core::Result<Self> {
+        let writer = DataWriter::new()?;
+        writer.WriteBytes(frame)?;
+        let buffer = writer.DetachBuffer()?;
+
+        let mfg_data = BluetoothLEManufacturerData::Create(COMPANY_ID, &buffer)?;
+        let inner = BluetoothLEAdvertisementPublisher::new()?;
+        inner.Advertisement()?.ManufacturerData()?.Append(&mfg_data)?;
+        // Windows can accept Start and stop a moment later (an adapter that
+        // can't advertise, Bluetooth turned off, sleep): keep why, and the
+        // next check starts a new one.
+        let aborted = Arc::new(Mutex::new(None));
+        let slot = aborted.clone();
+        inner.StatusChanged(&TypedEventHandler::<
+            BluetoothLEAdvertisementPublisher,
+            BluetoothLEAdvertisementPublisherStatusChangedEventArgs,
+        >::new(move |_, args| {
+            if let Some(args) = args.as_ref()
+                && args.Status()? == BluetoothLEAdvertisementPublisherStatus::Aborted
+            {
+                *slot.lock().unwrap_or_else(|e| e.into_inner()) = Some(format!("{:?}", args.Error()?));
+            }
+            Ok(())
+        }))?;
+        inner.Start()?;
+        tracing::debug!("broadcasting the Bluetooth beacon");
+        Ok(Self { inner, aborted })
+    }
+}
+
+impl Advert for Publisher {
+    fn status(&self) -> Status {
+        let why = || self.aborted.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        match self.inner.Status() {
+            Ok(BluetoothLEAdvertisementPublisherStatus::Started) => Status::Started,
+            Ok(BluetoothLEAdvertisementPublisherStatus::Aborted) => {
+                Status::Ended(why().unwrap_or_else(|| "aborted".into()))
+            }
+            // Nothing here stops it but `stop`, which drops it first.
+            Ok(BluetoothLEAdvertisementPublisherStatus::Stopped) => {
+                Status::Ended(why().unwrap_or_else(|| "stopped".into()))
+            }
+            Ok(_) => Status::Starting,
+            Err(e) => Status::Ended(e.to_string()),
         }
-        Ok(())
-    }))?;
-    publisher.Start()?;
-    tracing::debug!("broadcasting the Bluetooth beacon");
-    Ok(publisher)
+    }
+
+    fn stop(&self) {
+        let _ = self.inner.Stop();
+    }
 }
 
 #[cfg(test)]
@@ -148,7 +226,7 @@ mod tests {
 
     #[test]
     fn nothing_is_broadcast_without_a_frame() {
-        let mut beacon = Beacon::default();
+        let mut beacon = Beacon::<Publisher>::default();
         beacon.show(None);
         assert!(beacon.publisher.is_none());
         assert_eq!(beacon.frame, None);
@@ -175,9 +253,111 @@ mod tests {
         assert_eq!(asked.load(Ordering::SeqCst), 1);
     }
 
+    /// A publisher whose status the test sets.
+    struct Fake {
+        status: Arc<Mutex<Status>>,
+        stopped: Arc<AtomicUsize>,
+    }
+
+    impl Advert for Fake {
+        fn status(&self) -> Status {
+            self.status.lock().unwrap().clone()
+        }
+        fn stop(&self) {
+            self.stopped.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    struct Radio {
+        status: Arc<Mutex<Status>>,
+        published: Arc<AtomicUsize>,
+        stopped: Arc<AtomicUsize>,
+    }
+
+    fn fake() -> (Beacon<Fake>, Radio) {
+        let radio = Radio {
+            status: Arc::new(Mutex::new(Status::Starting)),
+            published: Arc::new(AtomicUsize::new(0)),
+            stopped: Arc::new(AtomicUsize::new(0)),
+        };
+        let (status, published, stopped) =
+            (radio.status.clone(), radio.published.clone(), radio.stopped.clone());
+        let beacon = Beacon::with(Box::new(move |_: &[u8; FRAME_LEN]| {
+            published.fetch_add(1, Ordering::SeqCst);
+            // Each new publisher starts out starting.
+            *status.lock().unwrap() = Status::Starting;
+            Ok(Fake { status: status.clone(), stopped: stopped.clone() })
+        }));
+        (beacon, radio)
+    }
+
+    #[test]
+    fn a_publisher_windows_stopped_is_replaced_at_the_next_check() {
+        let (mut beacon, radio) = fake();
+        let frame = nectarlink_core::beacon::frame(&[3; 32], 1);
+        beacon.show(Some(frame));
+        *radio.status.lock().unwrap() = Status::Started;
+        beacon.show(Some(frame));
+        assert_eq!(radio.published.load(Ordering::SeqCst), 1, "a running beacon is left alone");
+
+        // Sleep and resume, or Bluetooth off and on: Windows aborts it.
+        *radio.status.lock().unwrap() = Status::Ended("RadioNotAvailable".into());
+        beacon.show(Some(frame));
+        assert_eq!(radio.published.load(Ordering::SeqCst), 2, "the same frame is published again");
+        assert_eq!(radio.stopped.load(Ordering::SeqCst), 0, "a dead publisher isn't stopped twice");
+        assert_eq!(beacon.last_error.as_deref(), Some("RadioNotAvailable"));
+
+        // While Bluetooth stays off every check tries again, saying why once.
+        *radio.status.lock().unwrap() = Status::Ended("RadioNotAvailable".into());
+        beacon.show(Some(frame));
+        assert_eq!(radio.published.load(Ordering::SeqCst), 3);
+        // Back on the air: the next failure is reported again.
+        *radio.status.lock().unwrap() = Status::Started;
+        beacon.show(Some(frame));
+        assert_eq!(radio.published.load(Ordering::SeqCst), 3);
+        assert_eq!(beacon.last_error, None);
+    }
+
+    #[test]
+    fn a_stopped_publisher_with_no_frame_wanted_is_just_dropped() {
+        let (mut beacon, radio) = fake();
+        let frame = nectarlink_core::beacon::frame(&[3; 32], 1);
+        beacon.show(Some(frame));
+        *radio.status.lock().unwrap() = Status::Ended("aborted".into());
+        beacon.show(None);
+        assert!(beacon.publisher.is_none());
+        assert_eq!(radio.published.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn a_new_frame_stops_the_old_publisher() {
+        let (mut beacon, radio) = fake();
+        beacon.show(Some(nectarlink_core::beacon::frame(&[3; 32], 1)));
+        beacon.show(Some(nectarlink_core::beacon::frame(&[3; 32], 2)));
+        assert_eq!(radio.published.load(Ordering::SeqCst), 2);
+        assert_eq!(radio.stopped.load(Ordering::SeqCst), 1);
+        beacon.show(None);
+        assert_eq!(radio.stopped.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn a_failed_publish_is_tried_again() {
+        let tries = Arc::new(AtomicUsize::new(0));
+        let counter = tries.clone();
+        let mut beacon: Beacon<Fake> = Beacon::with(Box::new(move |_: &[u8; FRAME_LEN]| {
+            counter.fetch_add(1, Ordering::SeqCst);
+            Err("no adapter".into())
+        }));
+        let frame = nectarlink_core::beacon::frame(&[3; 32], 1);
+        beacon.show(Some(frame));
+        beacon.show(Some(frame));
+        assert_eq!(tries.load(Ordering::SeqCst), 2);
+        assert_eq!(beacon.last_error.as_deref(), Some("no adapter"));
+    }
+
     #[test]
     fn a_frame_never_panics_with_or_without_a_radio() {
-        let mut beacon = Beacon::default();
+        let mut beacon = Beacon::<Publisher>::default();
         let frame = nectarlink_core::beacon::frame(&[3; 32], 1);
         beacon.show(Some(frame));
         assert_eq!(beacon.frame, Some(frame));
