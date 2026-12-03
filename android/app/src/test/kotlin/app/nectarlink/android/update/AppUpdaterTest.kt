@@ -49,7 +49,6 @@ class AppUpdaterTest {
         assertEquals("0.1.5-nightly.7", update.version)
         assertEquals("a".repeat(64), update.sha256)
         assertEquals("Amber Clover", update.name)
-        assertNull(update.sumsUrl)
         // Not newer: nothing to install.
         assertNull(AppUpdater.feedUpdate(checked, "0.1.5-nightly.7"))
     }
@@ -80,17 +79,6 @@ class AppUpdaterTest {
         assertEquals(AppUpdater.Channel.Stable, AppUpdater.channelOf("0.1.5"))
         assertFalse(AppUpdater.isPlainName("../x.apk"))
         assertTrue(AppUpdater.isPlainName("Nectarlink-0.1.5-android.apk"))
-    }
-
-    @Test
-    fun findsTheApkHash() {
-        val hash = "a".repeat(64)
-        val sums = "$hash  Nectarlink-9.0.0-android.apk\n${"b".repeat(64)}  Nectarlink-9.0.0-x64-setup.exe\n"
-        assertEquals(hash, AppUpdater.listedHash(sums, "Nectarlink-9.0.0-android.apk"))
-        assertNull(AppUpdater.listedHash(sums, "missing.apk"))
-        assertEquals("c".repeat(64), AppUpdater.listedHash("${"C".repeat(64)} *x.apk", "x.apk"))
-        assertNull(AppUpdater.listedHash("${"z".repeat(64)}  x.apk", "x.apk"))
-        assertNull(AppUpdater.listedHash("${"../".repeat(21)}a  x.apk", "x.apk"))
     }
 
     @Test

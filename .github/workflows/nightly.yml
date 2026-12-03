@@ -164,10 +164,10 @@ jobs:
         with:
           path: files
           merge-multiple: true
+      # All of it: signing the feed builds core/nectarlink-feed-signature.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: source
-          sparse-checkout: .github/scripts
       - name: Publish it as a pre-release
         run: |
           set -euo pipefail
@@ -192,10 +192,13 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --prerelease \
             --title "Nightly $NUMBER · $NAME ($VERSION)" --notes-file notes.md
       - name: Point the nightly feed at it
+        env:
+          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
         run: |
           set -euo pipefail
           python3 source/.github/scripts/write-feed.py nightly "v$VERSION" "$NAME" nightly.json
-          bash source/.github/scripts/publish-feed.sh nightly nightly.json
+          bash source/.github/scripts/sign-feed.sh source nightly.json nightly.sig.json
+          bash source/.github/scripts/publish-feed.sh nightly nightly.json nightly.sig.json
       - name: Tell Discord
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_NIGHTLY_WEBHOOK }}
