@@ -457,9 +457,16 @@ pub mod qobject {
         /// Runs the suggested action for the most recently received clipboard item.
         #[qinvokable]
         fn run_clip_suggestion(self: &AppController);
-        /// Hands off a web link, video URL (with timestamp), `geo:` URI, or street address to a phone.
+        /// Hands off a web link, video URL (with timestamp), `geo:` URI, or
+        /// street address to a paired phone or PC, which opens it.
         #[qinvokable]
-        fn open_link_on_phone(self: &AppController, device: &QString, text: &QString);
+        #[cxx_name = "openLinkOn"]
+        fn open_link_on(self: &AppController, device: &QString, text: &QString);
+        /// What's on the clipboard, if it's a link or address that can be
+        /// handed off (trimmed), or "" (#731).
+        #[qinvokable]
+        #[cxx_name = "copiedLink"]
+        fn copied_link(self: &AppController) -> QString;
         /// Whether `text` is a web link, video URL, `geo:` URI, or street address that can be handed off.
         #[qinvokable]
         fn is_handoff_text(self: &AppController, text: &QString) -> bool;
@@ -1983,10 +1990,14 @@ impl qobject::AppController {
         }
     }
 
-    pub fn open_link_on_phone(&self, device: &QString, text: &QString) {
+    pub fn open_link_on(&self, device: &QString, text: &QString) {
         if let Some(id) = super::parse_device(device) {
             crate::links::send_to(id, String::from(text));
         }
+    }
+
+    pub fn copied_link(&self) -> QString {
+        QString::from(&crate::links::copied_handoff_text().unwrap_or_default())
     }
 
     pub fn is_handoff_text(&self, text: &QString) -> bool {

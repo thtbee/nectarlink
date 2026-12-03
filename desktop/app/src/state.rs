@@ -125,6 +125,17 @@ pub struct DeviceView {
 }
 
 impl DeviceView {
+    /// Whether it's another PC (a desktop or laptop) rather than a phone or
+    /// tablet. A kind this version doesn't know goes by its OS, as on Home.
+    pub fn is_pc(&self) -> bool {
+        use nectarlink_core::DeviceKind;
+        match self.info.kind {
+            DeviceKind::Desktop | DeviceKind::Laptop => true,
+            DeviceKind::Phone | DeviceKind::Tablet => false,
+            DeviceKind::Unknown => matches!(self.info.os.as_str(), "windows" | "macos" | "linux"),
+        }
+    }
+
     /// Whether copies here stop going to this phone by themselves: it limits
     /// clipboard sync to while it's near, and it isn't (#862). Sending a
     /// copy yourself still works.
@@ -1247,6 +1258,24 @@ mod tests {
             can_wake: false,
             reconnect: true,
         }
+    }
+
+    #[test]
+    fn pcs_are_told_from_phones_by_kind_then_os() {
+        let view = |kind, os: &str| {
+            let mut d = paired(1, 10);
+            d.info.kind = kind;
+            d.info.os = os.into();
+            DeviceView::from(d)
+        };
+        assert!(view(DeviceKind::Desktop, "windows").is_pc());
+        assert!(view(DeviceKind::Laptop, "macos").is_pc());
+        assert!(!view(DeviceKind::Phone, "android").is_pc());
+        assert!(!view(DeviceKind::Tablet, "android").is_pc());
+        // A kind from a newer version: by its OS.
+        assert!(view(DeviceKind::Unknown, "linux").is_pc());
+        assert!(!view(DeviceKind::Unknown, "android").is_pc());
+        assert!(!view(DeviceKind::Unknown, "plan9").is_pc());
     }
 
     #[test]

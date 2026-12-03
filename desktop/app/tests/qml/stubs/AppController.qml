@@ -146,4 +146,12 @@ QtObject {
     function askPeer(device, what) { asks = asks.concat([device + "|" + what]) }
     function openPhoneStorage(device) {}
     function unlockNeedsProgramFiles() { return false }
+
+    // Open a link on another PC (#731): what's copied, and "<device>|<link>"
+    // for each link sent. Web and geo: links count as links here.
+    property string copiedLinkForTest: ""
+    property var linksOpened: []
+    function copiedLink() { return copiedLinkForTest }
+    function isHandoffText(text) { return /^(https?:\/\/\S+|geo:\S+)$/i.test(String(text).trim()) }
+    function openLinkOn(device, text) { linksOpened = linksOpened.concat([device + "|" + text]) }
 }
