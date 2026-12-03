@@ -1197,7 +1197,7 @@ Item {
                         Txt {
                             id: toHint
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: Theme.hintShown(toField) || (toField.readOnly && toField.text.length === 0)
+                            visible: Theme.hintShown(toField)
                             role: "body"
                             muted: true
                             text: page.composeRecipients.length === 0
