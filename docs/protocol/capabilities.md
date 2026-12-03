@@ -91,6 +91,7 @@ capability is missing.
 | `beacon.uuid` | Recognises a PC's beacon sent as a rotating service UUID ([proximity](proximity.md) §5) | app update |
 | `proximity.ask` | Offers its "When you're away" settings when a PC asks ([proximity](proximity.md) §2.4) | app update |
 | `camera.capture` | Captures a photo or document scan on request ([Continuity Camera](v0.md#12-continuity-camera-cameracapture)) | camera permission |
+| `perm.ask` | Shows its user where to allow what a paired PC asks for (`perm.ask`, [v0 §7.5](v0.md#75-asking-for-permission-permask)) | app update (0.1.7) |
 
 ## Desktop
 

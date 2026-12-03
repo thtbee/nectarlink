@@ -18,7 +18,7 @@ No. NectarLink works with any Android phone or tablet running Android 8.0 (API 2
 
 ### Do my phone and PC have to be on the same Wi-Fi network?
 
-By default, yes: NectarLink connects directly over your local network (Wi-Fi or Ethernet) or over a USB data cable (`On USB`). If you want your phone and PC to stay connected when you leave home on mobile data (LTE/5G) or use a separate Wi-Fi network, turn on **Connect over mobile data** in **Settings › Connection & About** on your PC and **Settings › Devices** on your phone.
+By default, yes: NectarLink connects directly over your local network (Wi-Fi or Ethernet) or over a USB data cable (`On USB`). If you want your phone and PC to stay connected when you leave home on mobile data (LTE/5G) or use a separate Wi-Fi network, turn on **Connect over mobile data** in **Settings › Connection** on your PC and **Settings › Devices** on your phone.
 
 ### Does my data pass through a server when I use **Connect over mobile data**?
 
@@ -34,7 +34,7 @@ It is not lost. NectarLink places files, folders, clipboard sends, `Handoff` lin
 
 ### Can I pair multiple phones with one PC, or one phone with multiple PCs?
 
-Yes. You can pair two or more phones (for example, a personal phone and a work phone, or a phone and an Android tablet) with the same PC, and you can pair your phone with both a desktop PC and a laptop. Connected devices appear first in the device switcher on Home, and **Settings › Devices** lets you configure feature permissions independently for each paired device.
+Yes. You can pair two or more phones (for example, a personal phone and a work phone, or a phone and an Android tablet) with the same PC, and you can pair your phone with both a desktop PC and a laptop. Connected devices appear first in the device switcher on Home, and each feature's section of PC **Settings** lets you configure it independently for each paired device.
 
 ## Power Levels and Permissions
 
@@ -76,9 +76,9 @@ When started minimized in the Windows system tray, NectarLink uses approximately
 
 ### Does NectarLink send my clipboard when I copy a password from my password manager?
 
-No. Password managers on both Windows (such as 1Password, Bitwarden, and KeePassXC) and Android 13+ mark copied passwords with system privacy flags (`ExcludeClipboardContentFromMonitorProcessing` on Windows and `ClipDescription.EXTRA_IS_SENSITIVE` on Android). NectarLink checks those flags before reading or sending the clipboard and skips any sensitive item, unless you turn on **Sync copied passwords** in **Settings › Storage & Privacy**. One-time verification codes (OTPs) are also excluded from clipboard history and `Timeline`.
+No. Password managers on both Windows (such as 1Password, Bitwarden, and KeePassXC) and Android 13+ mark copied passwords with system privacy flags (`ExcludeClipboardContentFromMonitorProcessing` on Windows and `ClipDescription.EXTRA_IS_SENSITIVE` on Android). NectarLink checks those flags before reading or sending the clipboard and skips any sensitive item, unless you turn on **Sync copied passwords** in **Settings › Clipboard**. One-time verification codes (OTPs) are also excluded from clipboard history and `Timeline`.
 
 ### How do I delete my local history or unpair a device?
 
-- To wipe your local history and caches while keeping your paired devices and settings, open **Settings › Storage & Privacy** on Windows (or **Settings › Features & Data › Data & storage** on Android) and click **Clear everything...** (or click **Clear** next to any individual category such as **Clipboard history**, **Notification history**, **Cross-device timeline**, **Cached messages**, or **Photo thumbnails**).
+- To wipe your local history and caches while keeping your paired devices and settings, open **Settings › Storage and privacy** on Windows (or **Settings › Features & Data › Data & storage** on Android) and click **Clear everything...** (or click **Clear** next to any individual category such as **Clipboard history**, **Notification history**, **Cross-device timeline**, **Cached messages**, or **Photo thumbnails**).
 - To unpair a device, open **Settings › Devices** on either app and click **Unpair**. Both devices remove each other from their trust store and drop any queued items for that peer.

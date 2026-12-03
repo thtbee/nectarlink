@@ -10,10 +10,10 @@ NectarLink lets your PC use your phone's cameras and audio hardware in four ways
 
 | Feature | Requirements |
 | :--- | :--- |
-| **Phone as webcam** | `Standard` power level. Android **Camera** permission (`CAMERA`, requested when you start the webcam). **Webcam** per-device toggle enabled in PC **Settings › Devices** (on by default). To use the camera inside third-party apps (Zoom, Teams, Meet, OBS, Windows Camera), click **Set up** next to **Virtual camera add-on** in PC **Settings › Camera & Audio** (one-time administrator prompt on Windows 11). |
+| **Phone as webcam** | `Standard` power level. Android **Camera** permission (`CAMERA`, requested when you start the webcam). **Webcam** switch on the phone's card in PC **Settings › Camera** (on by default). To use the camera inside third-party apps (Zoom, Teams, Meet, OBS, Windows Camera), click **Set up** next to **Virtual camera add-on** in PC **Settings › Camera** (one-time administrator prompt on Windows 11). |
 | **Continuity Camera (Take photo / Scan document)** | `Standard` power level. Android **Camera** permission. **Webcam** toggle enabled. |
-| **Phone as speaker (Stream PC audio to phone)** | `Standard` power level. **Media controls** per-device toggle enabled in PC **Settings › Devices** (on by default). |
-| **Voice recorder** | `Standard` power level. Android **Microphone** permission (`RECORD_AUDIO`, requested when you start recording). **Voice recordings** per-device toggle enabled in PC **Settings › Devices** (on by default). |
+| **Phone as speaker (Stream PC audio to phone)** | `Standard` power level. **Media controls** switch on the phone's card in PC **Settings › Sound and media** (on by default). |
+| **Voice recorder** | `Standard` power level. Android **Microphone** permission (`RECORD_AUDIO`, requested when you start recording). **Voice recordings** switch on the phone's card in PC **Settings › Files** (on by default). |
 
 ## Step-by-Step Use
 
@@ -23,9 +23,9 @@ Your phone's main camera sensor offers much better optics and low-light quality 
 
 #### One-Time Virtual Camera Add-On Setup
 
-You can preview your phone's camera inside NectarLink's **Settings › Camera & Audio** immediately with zero setup. To make **NectarLink Webcam** appear as a selectable camera inside Zoom, Microsoft Teams, Google Meet, Discord, OBS Studio, and the Windows Camera app:
+You can preview your phone's camera inside NectarLink's **Settings › Camera** immediately with zero setup. To make **NectarLink Webcam** appear as a selectable camera inside Zoom, Microsoft Teams, Google Meet, Discord, OBS Studio, and the Windows Camera app:
 
-1. On your PC, open **Settings › Camera & Audio**.
+1. On your PC, open **Settings › Camera**.
 2. Next to **Virtual camera add-on**, click **Set up** and approve the Windows User Account Control (UAC) administrator prompt.
 3. NectarLink registers `nectarlink_vcam.dll` with Windows 11's Media Foundation `MFCreateVirtualCamera` service. Once registered, the status indicator shows **Ready** (and you can unregister it at any time by clicking **Remove**).
 
@@ -33,13 +33,13 @@ You can preview your phone's camera inside NectarLink's **Settings › Camera & 
 
 1. Start the webcam from either side:
    - **From your phone**: Tap **Webcam** on the Android Home screen and tap **Start webcam**.
-   - **From your PC**: Open **Settings › Camera & Audio** (or click the webcam control on Home) and click **Start webcam**. For your privacy, **starting the webcam from the PC posts a confirmation request on your phone** (`<PC> wants to use your camera`) so your phone's camera never opens without your consent on the phone. To skip the tap for a PC you trust, turn on **Start the camera and microphone without asking** under that PC in the phone's **Settings › PCs** (`Elevated`; off by default). Its webcam and microphone requests then start right away, even with the phone locked, and the **Stop** notification and Android's camera dot still show.
+   - **From your PC**: Open **Settings › Camera** (or click the webcam control on Home) and click **Start webcam**. For your privacy, **starting the webcam from the PC posts a confirmation request on your phone** (`<PC> wants to use your camera`) so your phone's camera never opens without your consent on the phone. To skip the tap for a PC you trust, turn on **Start the camera and microphone without asking** under that PC in the phone's **Settings › PCs** (`Elevated`; off by default). Its webcam and microphone requests then start right away, even with the phone locked, and the **Stop** notification and Android's camera dot still show.
 2. While streaming, you can adjust the camera from either your phone or your PC:
    - **Camera lens**: Switch between **Back** and **Front** cameras.
    - **Resolution**: Choose **720p** (`1280 x 720`), **1080p** (`1920 x 1080`), or **4K** (`3840 x 2160` on phones whose camera sensor supports 4K at 30 fps).
    - **Zoom**: Tap `1x` or `2x` presets or drag the continuous zoom slider on your phone.
    - **Flashlight (Torch)**: Toggle the rear LED flash on or off for fill lighting.
-   - **Mirror image**: Horizontally flip the video feed in PC **Settings › Camera & Audio**.
+   - **Mirror image**: Horizontally flip the video feed in PC **Settings › Camera**.
 3. Open your video conferencing app on Windows and select **NectarLink Webcam** as your camera.
 
 ### 2. Continuity Camera: Take a Photo or Scan a Document
@@ -47,7 +47,7 @@ You can preview your phone's camera inside NectarLink's **Settings › Camera & 
 When you need to insert a photo of a physical object, whiteboard, or multi-corner receipt straight into a document on your PC:
 
 1. On your PC, trigger Continuity Camera in any of three ways:
-   - Press the global keyboard shortcut: **`Ctrl+Alt+C`** for **Take photo** or **`Ctrl+Alt+D`** for **Scan document** (both shortcuts are customizable in **Settings › Shortcuts & Rules**).
+   - Press the global keyboard shortcut: **`Ctrl+Alt+C`** for **Take photo** or **`Ctrl+Alt+D`** for **Scan document** (both shortcuts are customizable in **Settings › Shortcuts and rules**).
    - Open the `Command Palette` (`Ctrl+Alt+Space`) and choose **Take photo with phone** or **Scan document with phone**.
    - Click **Take photo** or **Scan document** from the Home screen or `Shelf`.
 2. Your phone receives a camera capture prompt (`<PC> wants to take a photo` or `<PC> wants to scan a document`). Tap the notification to open the capture screen.
@@ -57,7 +57,7 @@ When you need to insert a photo of a physical object, whiteboard, or multi-corne
    - Drag the four corner handles (**Adjust corners**) to match the edges of the document. NectarLink corrects the perspective geometry into a flat rectangle.
    - Toggle **Enhance document** to apply high-contrast black-and-white document enhancement for crisp, readable text.
    - Tap **Send scan**.
-5. The captured photo or enhanced scan arrives on your PC in the folder chosen in **Settings › Files & Sync › Save received files in** (`Downloads\Nectarlink` by default) and is automatically placed onto your Windows clipboard so you can press `Ctrl+V` straight into Word, Notion, Slack, email, or any image editor.
+5. The captured photo or enhanced scan arrives on your PC in the folder chosen in **Settings › Files › Save received files in** (`Downloads\Nectarlink` by default) and is automatically placed onto your Windows clipboard so you can press `Ctrl+V` straight into Word, Notion, Slack, email, or any image editor.
 
 ### 3. Phone as Speaker: Listening to PC Audio on Your Phone
 
@@ -68,7 +68,7 @@ If your desktop PC lacks speakers, or you want to walk around the room while lis
 </p>
 
 1. Toggle **Phone as speaker** on from either side:
-   - **On your PC**: Click **Phone as speaker** on the Home screen, or turn on **Stream PC audio to phone** in **Settings › Camera & Audio**.
+   - **On your PC**: Click **Phone as speaker** on the Home screen, or turn on **Stream PC audio to phone** in **Settings › Sound and media**.
    - **On your phone**: Tap **Use phone as speaker** in the **PC audio** card on the Android Home screen.
      The first time a phone asks, the PC asks you first, since everything it plays, calls included, would go to that phone: **Allow** for this time, or **Allow for this device**.
 2. Both switches stay synchronized in real time. Your PC captures system playback via Windows WASAPI loopback and streams it as uncompressed 16-bit PCM in small QUIC datagrams. The phone plays it through a regular media `AudioTrack`, so its own speaker tuning and sound effects still apply, and keeps about 40 ms buffered to absorb Wi-Fi jitter.
@@ -94,21 +94,21 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
 3. Tap **Pause** and **Resume** as needed. To flag an important moment while recording, type an optional label and tap **Add marker** to record a timestamped marker.
 4. When you finish and tap **Send**:
    - If your PC is online, the recording transfers immediately and lands in your chosen recordings folder (`Downloads\Nectarlink` or `Documents\Nectarlink Recordings` by default).
-   - If you chose **MP3**, **WAV**, or **FLAC** in PC **Settings › Files & Sync › Voice recordings** (instead of the default **M4A**), your PC automatically converts the audio file upon arrival.
+   - If you chose **MP3**, **WAV**, or **FLAC** in PC **Settings › Files › Voice recordings** (instead of the default **M4A**), your PC automatically converts the audio file upon arrival.
    - If you added markers during the recording, NectarLink writes a companion `<filename>.markers.txt` file right beside the audio file listing every marker's timestamp and label.
    - If your PC is offline when you finish recording, the voice note stays saved on your phone and is sent automatically as soon as your PC reconnects.
 
 ## What the Options Do
 
-- **Stream PC audio to phone** (`Settings › Camera & Audio` on PC, default: **Off**): Streams real-time Windows system audio to your connected phone.
-- **Pause media during calls** (`Settings › Camera & Audio` on PC, default: **On**): Auto-pauses PC media playback when your phone rings or is in a call.
-- **Virtual camera add-on** (`Settings › Camera & Audio` on PC): Registers or removes the Windows 11 `NectarLink Webcam` Media Foundation virtual camera.
-- **Phone** (`Settings › Camera & Audio` on PC, shown when multiple phones are paired): Selects which paired phone is used for the webcam.
-- **Camera** (`Settings › Camera & Audio` on PC, default: **Back**): Selects the **Back** or **Front** phone lens.
-- **Mirror image** (`Settings › Camera & Audio` on PC, default: **Off**): Flips the webcam video horizontally.
-- **Resolution** (`Settings › Camera & Audio` on PC, default: **720p**): Selects **720p**, **1080p**, or **4K** (`2160p`) webcam output.
-- **Voice recordings** (`Settings › Files & Sync` on PC, default format: **M4A**): Sets the destination folder (**Choose folder** / **Reset**) and output format (**M4A**, **MP3**, **WAV**, or **FLAC**) for incoming voice recordings.
-- **Take photo / Scan document shortcuts** (`Settings › Shortcuts & Rules` on PC, defaults: `Ctrl+Alt+C` and `Ctrl+Alt+D`): Global Windows hotkeys for Continuity Camera.
+- **Stream PC audio to phone** (`Settings › Sound and media` on PC, default: **Off**): Streams real-time Windows system audio to your connected phone.
+- **Pause media during calls** (`Settings › Calls` on PC, default: **On**): Auto-pauses PC media playback when your phone rings or is in a call.
+- **Virtual camera add-on** (`Settings › Camera` on PC): Registers or removes the Windows 11 `NectarLink Webcam` Media Foundation virtual camera.
+- **Phone** (`Settings › Camera` on PC, shown when multiple phones are paired): Selects which paired phone is used for the webcam.
+- **Camera** (`Settings › Camera` on PC, default: **Back**): Selects the **Back** or **Front** phone lens.
+- **Mirror image** (`Settings › Camera` on PC, default: **Off**): Flips the webcam video horizontally.
+- **Resolution** (`Settings › Camera` on PC, default: **720p**): Selects **720p**, **1080p**, or **4K** (`2160p`) webcam output.
+- **Voice recordings** (`Settings › Files` on PC, default format: **M4A**): Sets the destination folder (**Choose folder** / **Reset**) and output format (**M4A**, **MP3**, **WAV**, or **FLAC**) for incoming voice recordings.
+- **Take photo / Scan document shortcuts** (`Settings › Shortcuts and rules` on PC, defaults: `Ctrl+Alt+C` and `Ctrl+Alt+D`): Global Windows hotkeys for Continuity Camera.
 
 ## Data and Privacy
 

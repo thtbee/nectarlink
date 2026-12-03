@@ -1632,6 +1632,13 @@
     <string name="report_entry_body">Tell us what went wrong. You see the whole report before it goes anywhere.</string>
     <string name="channel_report_requests">Problem report requests</string>
     <string name="report_log_request_title">%1$s asks for this phone\'s log</string>
+    <string name="channel_permission_asks">Requests to allow</string>
+    <string name="permission_ask_power_title">%1$s asks for more power</string>
+    <string name="permission_ask_power_text">Tap to choose a higher power level for NectarLink.</string>
+    <string name="permission_ask_permission_title">%1$s asks for a permission</string>
+    <string name="permission_ask_permission_text">Tap to see what NectarLink needs and allow it.</string>
+    <string name="permission_ask_allow_title">%1$s asks you to allow it</string>
+    <string name="permission_ask_allow_text">Tap to see what this phone lets that PC do, and turn on what it needs.</string>
     <string name="report_log_request_text">For a problem report you\'re making. The log has no names, messages, files, numbers or addresses. You see the whole report before it\'s sent.</string>
     <string name="report_log_share">Share</string>
     <string name="report_log_dont_share">Don\'t share</string>

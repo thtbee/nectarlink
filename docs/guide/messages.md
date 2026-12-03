@@ -12,7 +12,7 @@ The **Messages** page on your PC brings together your phone's SMS and MMS text t
 | :--- | :--- |
 | **Android Permissions** | **Text from your PC** (`READ_SMS`, `SEND_SMS`, `RECEIVE_SMS`) for SMS and MMS threads; **Contacts on your PC** (`READ_CONTACTS`) to show contact names and photos; **Show notifications on your PC** (Notification access) for Unified Conversations from third-party chat apps. |
 | **Android Power Level** | `Standard` (all messaging features work without `Assist` or `Elevated`). |
-| **Per-Device Toggles** | **Messages** and **Contacts** (both enabled by default in **Settings › Devices** on the PC). |
+| **Per-Device Toggles** | **Messages** and **Contacts** (both enabled by default, in **Settings › Messages** and **Settings › Calls** on the PC). |
 | **Network** | Local network, USB cable, or **Connect over mobile data**. |
 
 ## Step-by-Step Use
@@ -22,7 +22,7 @@ The **Messages** page on your PC brings together your phone's SMS and MMS text t
 1. Click **Messages** in the left navigation bar on your PC.
 2. The left pane lists your conversations ordered by most recent activity:
    - **SMS and MMS threads** are synced directly from your phone's system telephony database, including group MMS conversations and inline picture attachments.
-   - **Unified Conversations** capture incoming messages from chat apps that use Android's `MessagingStyle` notification format (such as Google Messages RCS, WhatsApp, Telegram, Signal, Discord, and Slack). Each thread badge shows which app it belongs to. NectarLink automatically deduplicates SMS notifications against the system SMS provider so texts never appear twice. You can hide third-party chat apps from Messages in **Settings › General › Show chat apps in Messages** (keeping SMS, RCS from your phone's SMS app, and all notifications).
+   - **Unified Conversations** capture incoming messages from chat apps that use Android's `MessagingStyle` notification format (such as Google Messages RCS, WhatsApp, Telegram, Signal, Discord, and Slack). Each thread badge shows which app it belongs to. NectarLink automatically deduplicates SMS notifications against the system SMS provider so texts never appear twice. You can hide third-party chat apps from Messages in **Settings › Messages › Show chat apps in Messages** (keeping SMS, RCS from your phone's SMS app, and all notifications).
 3. When chat apps are present, chips at the top of the list filter conversations by app. The search box filters threads by contact name, phone number, app, or message text. Chinese names match their pinyin too (`zs` or `zhangsan` for 张三).
 
 ### Sending Texts and Replying to Chat Apps
@@ -77,25 +77,25 @@ Click a picture in a conversation to see it whole. **Copy image** puts it on the
 
 ### One-Time Codes
 
-When an SMS or chat message contains a verification code, NectarLink displays a **Copy code** button right inside the message bubble (and copies it automatically if **Copy one-time codes** is turned on in **Settings › General**). A code copied automatically comes off the clipboard after 45 seconds unless anything was copied since (**Clear copied codes**). On Windows, the **Type latest code** shortcut types the newest code into the field you're in instead (see [Notifications](notifications.md)).
+When an SMS or chat message contains a verification code, NectarLink displays a **Copy code** button right inside the message bubble (and copies it automatically if **Copy one-time codes** is turned on in **Settings › Clipboard**). A code copied automatically comes off the clipboard after 45 seconds unless anything was copied since (**Clear copied codes**). On Windows, the **Type latest code** shortcut types the newest code into the field you're in instead (see [Notifications](notifications.md)).
 
 ## What the Options Do
 
-- **Messages toggle** (`Settings › Devices` on PC, **On** by default): Allows this phone and PC to sync SMS/MMS conversations, Unified Conversations, and outgoing replies.
-- **Contacts toggle** (`Settings › Devices` on PC, **On** by default): Syncs contact names, phone numbers, and avatars so threads display people's names instead of raw numbers.
-- **Also use the Mac's Contacts** (`Settings › Camera & Audio` on a Mac, see [Calls](calls.md#what-the-options-do)): Adds the Mac's Contacts to the people a new message suggests, and names conversations the phone has no name for.
-- **Mark texts read on the phone** (`Settings › General` on PC, **Off** by default): Marks an SMS conversation read on the phone as well when you read it on the PC, through its messaging app's own **Mark as read** notification button (and, with `Elevated`, in the phone's messages).
-- **Show chat apps in Messages** (`Settings › General` on PC, **On** by default): Includes Unified Conversations from third-party messaging apps alongside SMS in **Messages**. When turned off, SMS and RCS conversations from your phone's SMS app stay in **Messages**, and notifications from chat apps keep arriving as usual.
-- **Copy one-time codes** (`Settings › General` on PC, **Off** by default): Copies verification codes from incoming SMS messages to the PC clipboard automatically.
+- **Messages toggle** (`Settings › Messages` on PC, **On** by default): Allows this phone and PC to sync SMS/MMS conversations, Unified Conversations, and outgoing replies.
+- **Contacts toggle** (`Settings › Calls` on PC, **On** by default): Syncs contact names, phone numbers, and avatars so threads display people's names instead of raw numbers.
+- **Also use the Mac's Contacts** (`Settings › Calls` on a Mac, see [Calls](calls.md#what-the-options-do)): Adds the Mac's Contacts to the people a new message suggests, and names conversations the phone has no name for.
+- **Mark texts read on the phone** (`Settings › Messages` on PC, **Off** by default): Marks an SMS conversation read on the phone as well when you read it on the PC, through its messaging app's own **Mark as read** notification button (and, with `Elevated`, in the phone's messages).
+- **Show chat apps in Messages** (`Settings › Messages` on PC, **On** by default): Includes Unified Conversations from third-party messaging apps alongside SMS in **Messages**. When turned off, SMS and RCS conversations from your phone's SMS app stay in **Messages**, and notifications from chat apps keep arriving as usual.
+- **Copy one-time codes** (`Settings › Clipboard` on PC, **Off** by default): Copies verification codes from incoming SMS messages to the PC clipboard automatically.
 - **Delete and mark unread** (right-click a conversation, or **Select**, see [Deleting, Marking Unread, and Selecting](#deleting-marking-unread-and-selecting)): Only on this PC; your phone keeps everything.
-- **Cached messages** (`Settings › Storage & Privacy` on PC and `Settings › Features & Data › Data & storage` on Android): Shows how many chat threads, messages, and MMS attachment bytes are cached locally, with a **Clear** button to wipe the local cache at any time.
+- **Cached messages** (`Settings › Storage and privacy` on PC and `Settings › Features & Data › Data & storage` on Android): Shows how many chat threads, messages, and MMS attachment bytes are cached locally, with a **Clear** button to wipe the local cache at any time.
 
 ## Data and Privacy
 
 - **Where data travels**: SMS threads, MMS attachments, contact records, and Unified Conversation messages are transmitted directly between your phone and PC over your end-to-end encrypted QUIC connection.
 - **Where data stays**:
   - On your **phone**, SMS and MMS messages live in Android's system telephony provider (`content://sms` and `content://mms`). Temporary staging files used when building or receiving MMS attachments are stored in the app's private cache and deleted automatically within 5 minutes.
-  - On your **PC**, Unified Conversations (`MessagingStyle` chat threads) are cached in your local SQLite database (`%LOCALAPPDATA%\Nectarlink\nectarlink.db` in `chat_threads` and `chat_messages`) and MMS image attachments are stored in `%LOCALAPPDATA%\Nectarlink\cache\images\` for up to **90 days** so conversations open without delay. Clicking **Clear** next to **Cached messages** in **Settings › Storage & Privacy** removes all locally cached messages and attachments on the PC without deleting any texts on your phone.
+  - On your **PC**, Unified Conversations (`MessagingStyle` chat threads) are cached in your local SQLite database (`%LOCALAPPDATA%\Nectarlink\nectarlink.db` in `chat_threads` and `chat_messages`) and MMS image attachments are stored in `%LOCALAPPDATA%\Nectarlink\cache\images\` for up to **90 days** so conversations open without delay. Clicking **Clear** next to **Cached messages** in **Settings › Storage and privacy** removes all locally cached messages and attachments on the PC without deleting any texts on your phone.
 
 ## Limits
 

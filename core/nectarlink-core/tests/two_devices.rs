@@ -2028,8 +2028,20 @@ async fn capabilities_follow_power_and_toggles() {
     let elevated =
         Upgrade { action: UpgradeAction::RaisePower(PowerLevel::Elevated), effort: Effort::Minutes(2) };
     assert_eq!(matrix.state("clipboard.auto_phone_to_pc"), Some(FeatureState::Locked { upgrade: elevated }));
-    // Both devices compute the same matrix for the pair.
-    assert_eq!(phone.node.capabilities(pc_id).unwrap().features, matrix.features);
+    // Both devices compute the same matrix for the pair, except that what the
+    // phone has to allow for this PC is the phone's own switch on the phone.
+    // Whether the PC has heard what the phone allows yet is a race here.
+    let as_on_phone = |state: FeatureState| match state {
+        FeatureState::Locked { upgrade: Upgrade { action: UpgradeAction::AllowOnPhone(toggle), effort } } => {
+            FeatureState::Locked {
+                upgrade: Upgrade { action: UpgradeAction::EnableDeviceToggle(toggle), effort },
+            }
+        }
+        other => other,
+    };
+    let from_pc: std::collections::BTreeMap<_, _> =
+        matrix.features.iter().map(|(feature, state)| (*feature, as_on_phone(*state))).collect();
+    assert_eq!(phone.node.capabilities(pc_id).unwrap().features, from_pc);
 
     // The phone is raised to Elevated and now offers automatic clipboard.
     phone.node.update_power(PowerLevel::Elevated, vec!["clip.read.auto".into(), "clip.write".into()]).await;
@@ -10984,6 +10996,77 @@ async fn the_beacon_is_for_paired_phones_that_ask_for_it() {
     // With the last phone that asked removed, it stops.
     with_timeout("unpair", pc.node.unpair(waker_id)).await.unwrap();
     assert_eq!(pc.node.beacon_frame(), None);
+}
+
+/// What the phone allows a PC reaches the PC (`hello.update.allows`), its
+/// matrix says what's waiting on the phone, and the PC can ask the phone to
+/// show where to allow it (`perm.ask`).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_sees_what_the_phone_allows_and_can_ask_for_it() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &["storage.mount"]).await;
+    let mut phone =
+        device_with("Pixel", DeviceKind::Phone, &["storage.read", "storage.write", "perm.ask"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // The PC shows the phone in File Explorer; the phone hasn't allowed it (off by default).
+    pc.node.set_device_toggle(phone_id, "storage", true).unwrap();
+    let waiting = |m: &nectarlink_core::CapabilityMatrix| {
+        m.state("files.storage")
+            == Some(FeatureState::Locked {
+                upgrade: Upgrade { action: UpgradeAction::AllowOnPhone("storage"), effort: Effort::Instant },
+            })
+    };
+    if !waiting(&pc.node.capabilities(phone_id).unwrap()) {
+        wait_for(&mut pc, "waiting on the phone", |e| match e {
+            NodeEvent::Capabilities(m) if m.device == phone_id && waiting(m) => Some(()),
+            _ => None,
+        })
+        .await;
+    }
+    let perms = pc.node.peer_permissions(phone_id).unwrap();
+    assert!(perms.can_ask);
+    assert!(perms.allows.as_ref().is_some_and(|a| !a.contains("storage") && a.contains("clipboard")));
+
+    // The PC asks; the phone hears it.
+    with_timeout("ask", pc.node.ask_peer(phone_id, "allow:storage")).await.expect("ask is sent");
+    let what = wait_for(&mut phone, "the ask", |e| match e {
+        NodeEvent::PermissionAsked { device, what } if *device == pc_id => Some(what.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(what, "allow:storage");
+    assert!(pc.node.ask_peer(phone_id, "allow:../x").await.is_err(), "malformed asks aren't sent");
+
+    // The phone allows it: the PC's matrix follows.
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    wait_for(&mut pc, "allowed", |e| match e {
+        NodeEvent::Capabilities(m) if m.device == phone_id => {
+            (m.state("files.storage") == Some(FeatureState::Available)).then_some(())
+        }
+        _ => None,
+    })
+    .await;
+
+    // A switch behind one that's already off changes nothing in the matrix,
+    // but the matrix goes out again, so the PC's Settings shows it.
+    for toggle in ["clipboard", "clipboard_receive"] {
+        phone.node.set_device_toggle(pc_id, toggle, false).unwrap();
+        loop {
+            wait_for(&mut pc, toggle, |e| match e {
+                NodeEvent::Capabilities(m) if m.device == phone_id => Some(()),
+                _ => None,
+            })
+            .await;
+            let allows = pc.node.peer_permissions(phone_id).unwrap().allows.unwrap_or_default();
+            if !allows.contains(toggle) {
+                break;
+            }
+        }
+    }
+
+    // A phone that doesn't offer perm.ask isn't asked.
+    assert!(matches!(phone.node.ask_peer(pc_id, "power").await, Err(Error::Unsupported)));
 }
 
 // ---- Proximity awareness (#862) ----

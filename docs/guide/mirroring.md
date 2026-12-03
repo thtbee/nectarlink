@@ -10,11 +10,11 @@ NectarLink streams your phone's screen to your PC in a dedicated window at up to
 
 | Feature | Requirements |
 | :--- | :--- |
-| **View phone screen and audio on PC (`mirror`)** | `Standard` power level. **Screen mirroring** toggle enabled in PC **Settings › Devices** (on by default). At `Standard` or `Assist`, Android displays a system **Start recording or casting** prompt on your phone each time mirroring starts. With `Elevated`, NectarLink grants `PROJECT_MEDIA` automatically so mirroring starts without a phone prompt. |
+| **View phone screen and audio on PC (`mirror`)** | `Standard` power level. **Screen mirroring** toggle enabled in PC **Settings › Screen** (on by default). At `Standard` or `Assist`, Android displays a system **Start recording or casting** prompt on your phone each time mirroring starts. With `Elevated`, NectarLink grants `PROJECT_MEDIA` automatically so mirroring starts without a phone prompt. |
 | **Tap, swipe, scroll, and type from PC** | `Assist` (Android Accessibility Service enabled in **Settings › Permissions › Control from your PC**) or `Elevated` (Wireless Debugging). `Elevated` adds real-time touch dragging, XInput gamepad passthrough, and stylus pressure/tilt. |
 | **Turn off physical phone screen while mirroring** | `Elevated` power level. |
 | **Phone apps in individual PC windows (`app window`)** | `Elevated` power level on Android 11 or newer. |
-| **Reverse mirroring (PC screen on phone)** | Per-device **Share PC screen to phone** (`pc_mirror`) toggle in PC **Settings › Devices** (off by default), or one-time approval on the PC's consent dialog when requested from the phone. Controlling the PC from the reverse-mirror view also requires **Remote mouse, keyboard & Deck** (`remote_input`, off by default). |
+| **Reverse mirroring (PC screen on phone)** | Per-device **Share PC screen to phone** (`pc_mirror`) toggle in PC **Settings › Screen** (off by default), or one-time approval on the PC's consent dialog when requested from the phone. Controlling the PC from the reverse-mirror view also requires **Remote mouse, keyboard & Deck** (`remote_input`, off by default). |
 
 ## Step-by-Step Use
 
@@ -53,9 +53,9 @@ The `mirror` window header includes quick controls and keyboard shortcuts:
 | **Turn phone screen off** | Toolbar icon (`Elevated`) | Blanks your phone's physical OLED/LCD display while the `mirror` window continues running on your PC, and turns the physical display back on automatically when mirroring stops. |
 | **Lock phone** | Toolbar icon | Locks the phone, as its power button would. Shows when you can control the phone. |
 | **Play the sound on the phone / here** | Toolbar icon | Stops sending the phone's sound to the PC so the phone plays it again, or brings it back to the PC. While it's on the phone, new mirroring leaves it there. |
-| **Hide the toolbar** | `Ctrl+Shift+T` | Hides the toolbar in every mirroring and app window, so it no longer covers the top corner of the app. `Ctrl+Shift+T` in a window, or **Settings › General › Toolbar in mirroring and app windows**, shows it again. |
-| **Toolbar beside the picture** | **Settings › General** | Gives the toolbar a strip of its own beside the phone's picture, so it never covers the app's buttons. The window grows by the strip, and the toolbar stays in view. Drag it by its grip to the top or the bottom, or to the left or the right for the side bar. |
-| **Toolbar layout** | Right-click the toolbar | Picks how the toolbar lays out its buttons, in every mirroring and app window. Also in **Settings › General › Toolbar layout**. See below. |
+| **Hide the toolbar** | `Ctrl+Shift+T` | Hides the toolbar in every mirroring and app window, so it no longer covers the top corner of the app. `Ctrl+Shift+T` in a window, or **Settings › Screen › Toolbar in mirroring and app windows**, shows it again. |
+| **Toolbar beside the picture** | **Settings › Screen** | Gives the toolbar a strip of its own beside the phone's picture, so it never covers the app's buttons. The window grows by the strip, and the toolbar stays in view. Drag it by its grip to the top or the bottom, or to the left or the right for the side bar. |
+| **Toolbar layout** | Right-click the toolbar | Picks how the toolbar lays out its buttons, in every mirroring and app window. Also in **Settings › Screen › Toolbar layout**. See below. |
 
 #### Toolbar layouts
 
@@ -97,7 +97,7 @@ On phones that support a desktop launcher layout on secondary displays (such as 
 You can also view (and optionally control) your PC's desktop from your phone:
 
 1. On your phone, open **NectarLink** and tap **View PC screen** under **Screen, Camera & Input** (or open the **Control PC** screen and switch to the screen view).
-2. **Explicit PC Consent**: Because a PC screen is sensitive, reverse mirroring is **off by default** (**Share PC screen to phone** in **Settings › Devices**). If it is not already enabled for your phone, your PC displays a modal consent prompt asking whether to **Not now**, **Allow** (for this session only, cleared automatically on disconnect), or **Allow for this device** (enables **Share PC screen to phone** for that phone).
+2. **Explicit PC Consent**: Because a PC screen is sensitive, reverse mirroring is **off by default** (**Share PC screen to phone** in **Settings › Screen**). If it is not already enabled for your phone, your PC displays a modal consent prompt asking whether to **Not now**, **Allow** (for this session only, cleared automatically on disconnect), or **Allow for this device** (enables **Share PC screen to phone** for that phone).
 3. **Sharing indicator**: Throughout any active reverse-mirroring session, the PC window's title bar shows a live pill (**Sharing screen with `<Phone>`**) with a **Stop** button.
 4. **Input Gating**: Viewing the PC screen from your phone is read-only unless you have also enabled **Remote mouse, keyboard & Deck** (`remote_input`) for that phone on your PC.
 5. **Several screens**: The phone starts on the PC's main screen. When a Windows PC offers its other screens, the **Screen** button moves to the next one, and a sideways swipe with three fingers on the picture goes to the next or previous screen.
@@ -109,12 +109,12 @@ On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for
 ## What the Options Do
 
 - **Mirror quality**: On a direct connection, **Smoother** lowers both screen mirroring and app windows to at most 1280 pixels and 4 Mbps. Reopen an app window after changing it. This reduces encoding, network and decoding work; it can help responsiveness when several apps are open.
-- **Frame rate** (`Settings › Camera & Audio`, default: **60**): How many pictures a second the phone sends for screen mirroring and app windows. **90** and **120** are smoother where the phone's screen refreshes that fast, and use more battery and Wi-Fi; **30** is easier on both. Over mobile data through the relay it stays at most 60.
+- **Frame rate** (`Settings › Screen`, default: **60**): How many pictures a second the phone sends for screen mirroring and app windows. **90** and **120** are smoother where the phone's screen refreshes that fast, and use more battery and Wi-Fi; **30** is easier on both. Over mobile data through the relay it stays at most 60.
 - **Pin an app to the taskbar** (Windows): right-click an app window's taskbar button and pick **Pin to taskbar**. The pinned icon opens that app in a window, starting NectarLink first if it isn't running.
 - **Dark picture** (the moon button on a mirroring or app window): Swaps light and dark in the picture, for apps with no dark mode of their own, such as a white map. Colors keep their hue. It's remembered for each app and for the phone's screen.
-- **Screen mirroring** (`Settings › Devices` on PC, default: **On**): Allows your PC and phone to start phone-to-PC screen mirroring and `app window` sessions.
-- **Share PC screen to phone** (`Settings › Devices` on PC, default: **Off**): Allows the selected phone to view this PC's screen without showing the one-time consent dialog each time.
-- **Remote mouse, keyboard & Deck** (`Settings › Devices` on PC, default: **Off**): Allows the selected phone to send touch/mouse clicks and keystrokes to this PC (including during reverse mirroring).
+- **Screen mirroring** (`Settings › Screen` on PC, default: **On**): Allows your PC and phone to start phone-to-PC screen mirroring and `app window` sessions.
+- **Share PC screen to phone** (`Settings › Screen` on PC, default: **Off**): Allows the selected phone to view this PC's screen without showing the one-time consent dialog each time.
+- **Remote mouse, keyboard & Deck** (`Settings › Control` on PC, default: **Off**): Allows the selected phone to send touch/mouse clicks and keystrokes to this PC (including during reverse mirroring).
 - **Use your PC's mouse and keyboard** (`Settings › Permissions › Control from your PC` on Android): Opens Android Accessibility settings to enable or disable `Assist` mode.
 - **Elevated** (`Settings › Permissions › Control from your PC` on Android): Guides you through setting up or turning off `Elevated` mode.
 - **Mirroring and control only while I'm near** (`Settings › PCs › <PC>` on Android, default: **Off**): Mirroring, app windows, the phone's sound, camera and microphone, control from that PC, file browsing and quick settings need the phone near the PC. Asked while you're away, the PC says **<phone> is away from this PC. Bring it closer to mirror its screen.** If you walk away, what's running stops with **Mirroring stopped because <phone> moved away.** **Find my phone** still works. When the phone can't tell whether it's near, it asks **Allow once?** first. The PC shows the setting under **Settings › Devices** as **Mirroring and control: only while near**.

@@ -358,6 +358,17 @@ pub mod qobject {
         /// `[{ name, on }]`: what the user allows this device to do.
         #[qinvokable]
         fn device_toggles(self: &AppController, device: &QString) -> QList_QVariant;
+        /// What a paired device allows this PC, for Settings › Permissions,
+        /// as JSON: `{ power, permissions: [{ id, allowed }], allows: [name]
+        /// or null, canAsk }` (`Node::peer_permissions`).
+        #[qinvokable]
+        #[cxx_name = "peerPermissions"]
+        fn peer_permissions(self: &AppController, device: &QString) -> QString;
+        /// Asks a connected device to show where its user allows `what`
+        /// (`"power"`, `"permission:<id>"` or `"allow:<toggle>"`).
+        #[qinvokable]
+        #[cxx_name = "askPeer"]
+        fn ask_peer(self: &AppController, device: &QString, what: &QString);
         /// The Wi-Fi networks Windows has saved, as a JSON array of names.
         #[qinvokable]
         #[cxx_name = "wifiNetworks"]
@@ -874,6 +885,14 @@ pub fn request_activation() {
     if let Some(qt) = controller() {
         let _ = qt.queue(|object| object.activate_requested());
     }
+}
+
+/// Opens a page of the main window (from any thread), as the rail would.
+/// False while the main window isn't up yet.
+pub(crate) fn show_page(page: &str) -> bool {
+    let Some(qt) = controller() else { return false };
+    let page = QString::from(page);
+    qt.queue(move |mut object| object.as_mut().set_current_page(page)).is_ok()
 }
 
 /// Brings up the Messages page for `device` (from any thread). The
@@ -2323,6 +2342,24 @@ impl qobject::AppController {
             list.append(QVariant::from(&item));
         }
         list
+    }
+
+    pub fn peer_permissions(&self, device: &QString) -> QString {
+        let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else {
+            return QString::from("{}");
+        };
+        let Ok(p) = node.peer_permissions(id) else { return QString::from("{}") };
+        QString::from(&peer_permissions_json(&p).to_string())
+    }
+
+    pub fn ask_peer(&self, device: &QString, what: &QString) {
+        let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else { return };
+        let what = String::from(what);
+        core_host::spawn(async move {
+            if let Err(e) = node.ask_peer(id, &what).await {
+                show_message(describe(&e));
+            }
+        });
     }
 
     pub fn set_device_toggle(mut self: Pin<&mut Self>, device: &QString, name: &QString, on: bool) {
@@ -4382,6 +4419,25 @@ fn compute_flyout_position(
     }
 }
 
+/// [`AppController::peer_permissions`]'s JSON.
+fn peer_permissions_json(p: &nectarlink_core::PeerPermissions) -> serde_json::Value {
+    use nectarlink_core::PowerLevel;
+    let power = match p.power {
+        PowerLevel::Basic => "basic",
+        PowerLevel::Assist => "assist",
+        PowerLevel::Elevated => "elevated",
+        _ => "",
+    };
+    serde_json::json!({
+        "power": power,
+        "permissions": p.permissions.iter()
+            .map(|(perm, allowed)| serde_json::json!({ "id": perm.as_str(), "allowed": allowed }))
+            .collect::<Vec<_>>(),
+        "allows": p.allows.as_ref().map(|a| a.iter().collect::<Vec<_>>()),
+        "canAsk": p.can_ask,
+    })
+}
+
 fn feature_state_map(state: Option<FeatureState>) -> QMap<QMapPair_QString_QVariant> {
     let mut map = QMap::<QMapPair_QString_QVariant>::default();
     let mut put = |key: &str, value: QVariant| map.insert(QString::from(key), value);
@@ -4432,6 +4488,29 @@ fn take_pc_audio_prompt(device: DeviceId) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn peer_permissions_read_as_json() {
+        use nectarlink_core::{PeerPermissions, PowerLevel, features::Permission};
+        let p = PeerPermissions {
+            power: PowerLevel::Assist,
+            permissions: vec![(Permission::Contacts, false), (Permission::Phone, true)],
+            allows: Some(["mic".to_owned()].into()),
+            can_ask: true,
+        };
+        assert_eq!(
+            peer_permissions_json(&p),
+            serde_json::json!({
+                "power": "assist",
+                "permissions": [{ "id": "contacts", "allowed": false }, { "id": "phone", "allowed": true }],
+                "allows": ["mic"],
+                "canAsk": true,
+            })
+        );
+        let old =
+            PeerPermissions { power: PowerLevel::Basic, permissions: vec![], allows: None, can_ask: false };
+        assert_eq!(peer_permissions_json(&old)["allows"], serde_json::Value::Null);
+    }
 
     #[test]
     fn shelf_times_compare_in_milliseconds() {

@@ -262,7 +262,7 @@ Item {
             summary: qsTr("Use your phone camera as the NectarLink Virtual Camera in Zoom, Teams, Meet, and OBS."),
             whereLabel: qsTr("Home › Phone as webcam"),
             needsLabel: qsTr("Camera permission on phone and Virtual Camera registered on PC"),
-            targetId: "settings:camera_audio:webcam",
+            targetId: "settings:camera:webcam",
             docKey: "webcam"
         },
         {
@@ -289,7 +289,7 @@ Item {
             summary: qsTr("Stream PC system audio to your phone in real time."),
             whereLabel: qsTr("Home › Phone as speaker"),
             needsLabel: qsTr("Phone as speaker enabled in Settings"),
-            targetId: "settings:camera_audio:speaker",
+            targetId: "settings:sound:speaker",
             docKey: "speaker"
         },
         {
@@ -302,7 +302,7 @@ Item {
             summary: qsTr("Record voice notes on your phone and save them automatically to your PC in M4A, MP3, WAV, or FLAC."),
             whereLabel: qsTr("Settings › Files & Sync › Voice recordings"),
             needsLabel: qsTr("Microphone permission on phone"),
-            targetId: "settings:files_sync:recordings",
+            targetId: "settings:files:recordings",
             docKey: "recordings"
         },
         {
@@ -441,7 +441,7 @@ Item {
             summary: qsTr("Share selected PC folders with your phone or sync folders in one-way or two-way mode."),
             whereLabel: qsTr("Settings › Files & Sync › Synced folders"),
             needsLabel: qsTr("Opt-in Share PC folders toggle on Home"),
-            targetId: "settings:files_sync:folder_sync",
+            targetId: "settings:files:folder_sync",
             docKey: "folder-sync"
         },
         {
@@ -458,7 +458,7 @@ Item {
             needsLabel: Qt.platform.os === "windows"
                 ? qsTr("Network adapter with Wake-on-LAN enabled in Windows")
                 : qsTr("Network adapter with Wake-on-LAN enabled"),
-            targetId: "settings:connection:wol",
+            targetId: "settings:lock_wake:wol",
             docKey: "wol"
         },
         {
@@ -565,6 +565,8 @@ Item {
                     return { label: qsTr("Needs Assist"), tone: "basic", visible: true }
                 if (actionName === "updateApp")
                     return { label: qsTr("Needs an update"), tone: "warn", visible: true }
+                if (actionName === "allowOnPhone")
+                    return { label: qsTr("Allow on phone"), tone: "warn", visible: true }
                 return { label: qsTr("Needs phone permission"), tone: "warn", visible: true }
             }
             if (stateName === "unsupported")

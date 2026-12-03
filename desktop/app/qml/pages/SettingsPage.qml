@@ -3,24 +3,186 @@ import QtQuick
 import QtQuick.Dialogs
 import app.nectarlink
 
-// Settings: two-pane categorized layout for appearance, general behavior,
-// paired devices & permissions, camera & audio, notifications, files & sync,
-// shortcuts & rules, storage & privacy, and connection & about.
+// Settings (#813, #293): 22 sections in three groups, your devices, the
+// features and the app. Sidebar shows one section at a time; One page (an
+// option in Appearance, and every narrow window) lists them all, each
+// folding open where it is. A feature's section has a card for each paired
+// device with its switches, greyed with the reason when that device hasn't
+// allowed something yet, all read from the capability matrix.
 Item {
     id: page
     property bool active: false
-    property string currentSection: "appearance"
+    // The section the sidebar shows, and the one a link or search opened last.
+    property string currentSection: "devices"
+    signal pairRequested
 
-    // ---- Search (#522): every row's title and description, in every section ----
+    readonly property bool wideLayout: page.width >= 680
+    // Below 680 px both layouts fold (#813).
+    readonly property bool onePage: Preferences.settingsLayout === "one_page" || !wideLayout
+
+    SettingsLogic { id: settingsLogic }
+    SettingsFolds {
+        id: folds
+        onFolded: (ids) => ids.forEach((id) => page.markSeen(id))
+        onOpenChanged: page.syncSectionSideEffects()
+    }
+
+    function sectionShown(id) {
+        return onePage ? folds.isOpen(id) : currentSection === id
+    }
+
+    readonly property var groups: [
+        { id: "devices", title: qsTr("Your devices") },
+        { id: "features", title: qsTr("Features") },
+        { id: "app", title: qsTr("App") }
+    ]
+
+    readonly property var categories: [
+        { id: "devices", group: "devices", title: qsTr("Devices"), icon: Icons.settingsPhone, subtitle: qsTr("Paired devices, this PC's name and hotspots") },
+        { id: "permissions", group: "devices", title: qsTr("Permissions"), icon: Icons.settingsShield, subtitle: qsTr("What your devices and this PC allow") },
+        { id: "install_phone", group: "devices", title: qsTr("Install on a phone"), icon: Icons.settingsUsb, subtitle: qsTr("The phone app, over a USB cable") },
+        { id: "calls", group: "features", title: qsTr("Calls"), icon: Icons.settingsCall, subtitle: qsTr("Answer and place calls on this PC") },
+        { id: "messages", group: "features", title: qsTr("Messages"), icon: Icons.settingsMessage, subtitle: qsTr("Texts and chats, read and reply") },
+        { id: "notifications", group: "features", title: qsTr("Notifications"), icon: Icons.settingsBell, subtitle: qsTr("Both ways, quiet times and battery alerts") },
+        { id: "photos", group: "features", title: qsTr("Photos"), icon: Icons.settingsPhoto, subtitle: qsTr("Recent photos and backup") },
+        { id: "files", group: "features", title: qsTr("Files"), icon: Icons.settingsFolder, subtitle: qsTr("Both ways, folder sync and sending") },
+        { id: "clipboard", group: "features", title: qsTr("Clipboard"), icon: Icons.settingsClipboard, subtitle: qsTr("Copy on one device, paste on another") },
+        { id: "screen", group: "features", title: qsTr("Screen"), icon: Icons.settingsScreen, subtitle: qsTr("Mirroring, app windows and sharing this PC") },
+        { id: "camera", group: "features", title: qsTr("Camera"), icon: Icons.settingsCamera, subtitle: qsTr("Webcam, photos and scans") },
+        { id: "sound", group: "features", title: qsTr("Sound and media"), icon: Icons.settingsSound, subtitle: qsTr("Media controls, phone sound and the microphone") },
+        { id: "control", group: "features", title: qsTr("Control"), icon: Icons.settingsPointer, subtitle: qsTr("Both ways: mouse, keyboard and Deck") },
+        { id: "lock_wake", group: "features", title: qsTr("Lock, unlock and wake"), icon: Icons.settingsLock, subtitle: qsTr("From your phone, with your fingerprint") },
+        { id: "appearance", group: "app", title: qsTr("Appearance"), icon: Icons.settingsPalette, subtitle: qsTr("Theme, mode, size and layout") },
+        { id: "general", group: "app", title: qsTr("General"), icon: Icons.settingsLaptop, subtitle: qsTr("Language, startup, tray and Nectar Island") },
+        { id: "shortcuts", group: "app", title: qsTr("Shortcuts and rules"), icon: Icons.settingsBolt, subtitle: qsTr("Hotkeys and automations") },
+        { id: "agents", group: "app", title: qsTr("AI agents"), icon: Icons.settingsTerminal, subtitle: qsTr("Assistants that use your devices") },
+        { id: "storage", group: "app", title: qsTr("Storage and privacy"), icon: Icons.settingsList, subtitle: qsTr("History, caches and what leaves this PC") },
+        { id: "connection", group: "app", title: qsTr("Connection"), icon: Icons.settingsWifi, subtitle: qsTr("Doctor, network, API and logs") },
+        { id: "updates", group: "app", title: qsTr("Updates"), icon: Icons.settingsDownload, subtitle: qsTr("Checks, channel and what's new") },
+        { id: "help", group: "app", title: qsTr("Help and about"), icon: Icons.settingsHelp, subtitle: qsTr("Report a problem, guides and community") }
+    ]
+
+    function category(id) {
+        for (let i = 0; i < categories.length; i++)
+            if (categories[i].id === id) return categories[i]
+        return null
+    }
+    function sectionTitle(id) {
+        const c = category(id)
+        return c ? c.title : ""
+    }
+    function groupTitle(id) {
+        for (let i = 0; i < groups.length; i++)
+            if (groups[i].id === id) return groups[i].title
+        return ""
+    }
+    // The group label goes above a group's first section.
+    function groupLabelFor(id) {
+        for (let i = 0; i < categories.length; i++) {
+            if (categories[i].id !== id) continue
+            return i === 0 || categories[i - 1].group !== categories[i].group ? groupTitle(categories[i].group) : ""
+        }
+        return ""
+    }
+
+    // ---- Each feature's switches for each device (#293) ----
+    readonly property string storageTitle: Qt.platform.os === "windows" ? qsTr("Show the phone in File Explorer")
+        : Qt.platform.os === "osx" ? qsTr("Show the phone in Finder") : qsTr("Show the phone in the file manager")
+    readonly property var featureRows: ({
+        calls: [
+            { toggle: "calls", feature: "calls.alerts", icon: Icons.settingsCall, kinds: ["phone", "tablet"],
+              title: qsTr("Calls"), description: qsTr("Ring here and answer from this PC.") },
+            { toggle: "call_audio", feature: "calls.audio", icon: Icons.desktop, kinds: ["phone", "tablet"],
+              title: qsTr("Talk through this PC"), description: qsTr("Move a call's sound to this PC: its speakers and microphone.") },
+            { toggle: "contacts", feature: "contacts.read", icon: Icons.person, kinds: ["phone", "tablet"],
+              title: qsTr("Contacts"), description: qsTr("Names and photos for calls and messages.") }
+        ],
+        messages: [
+            { toggle: "messages", feature: "messages.sms", icon: Icons.settingsMessage, kinds: ["phone", "tablet"],
+              title: qsTr("Messages"), description: qsTr("Your texts on this PC, with replies.") }
+        ],
+        notifications: [
+            { toggle: "notifications", feature: "notifications.mirror", icon: Icons.settingsBell, kinds: ["phone", "tablet"],
+              title: qsTr("Notifications"), description: qsTr("Its notifications on this PC, with replies and actions.") }
+        ],
+        photos: [
+            { toggle: "photos", feature: "files.recent_photos", icon: Icons.settingsPhoto, kinds: ["phone", "tablet"],
+              title: qsTr("Photos"), description: qsTr("Recent photos on this PC.") }
+        ],
+        files: [
+            { toggle: "files", feature: "files.send", pcFeature: "pc.files", icon: Icons.send, kinds: ["phone", "tablet", "pc"],
+              title: qsTr("Files"), description: qsTr("Send files both ways and browse its shared files.") },
+            { toggle: "storage", feature: ["files.storage", "files.browse_phone"], icon: Icons.settingsFolder, kinds: ["phone", "tablet"],
+              title: page.storageTitle, description: qsTr("Its storage as a drive on this PC.") },
+            { toggle: "recordings", feature: "files.recordings", icon: Icons.mic, kinds: ["phone", "tablet"],
+              title: qsTr("Voice recordings"), description: qsTr("Recordings from the phone land in a folder here.") },
+            { toggle: "links", feature: "device.links_to_pc", icon: Icons.openExternal, kinds: ["phone", "tablet"],
+              title: qsTr("Open links from this phone"), description: qsTr("Links sent from this phone open in your browser.") },
+            { toggle: "remote_files", feature: "remote.pc_files", icon: Icons.globe, kinds: ["phone", "tablet"],
+              title: qsTr("Remote PC file access"), description: qsTr("Allow this phone to browse and download shared PC files over mobile data.") }
+        ],
+        clipboard: [
+            { toggle: "clipboard", feature: ["clipboard.pc_to_phone", "clipboard.auto_phone_to_pc"], pcFeature: "pc.clipboard",
+              icon: Icons.settingsClipboard, kinds: ["phone", "tablet", "pc"],
+              title: qsTr("Clipboard"), description: qsTr("Copied text and images, both ways.") }
+        ],
+        screen: [
+            { toggle: "mirroring", feature: "mirroring.view", icon: Icons.mirror, kinds: ["phone", "tablet"],
+              title: qsTr("Screen mirroring"), description: qsTr("Its screen and apps in windows on this PC.") },
+            { toggle: "pc_mirror", icon: Icons.laptop, kinds: ["phone", "tablet"],
+              title: qsTr("Share PC screen to phone"), description: qsTr("Allow this phone to view this PC's screen.") }
+        ],
+        camera: [
+            { toggle: "webcam", feature: "camera.webcam", icon: Icons.video, kinds: ["phone", "tablet"],
+              title: qsTr("Webcam"), description: qsTr("Use it as this PC's camera, as NectarLink Webcam.") }
+        ],
+        sound: [
+            { toggle: "media", feature: "media.phone_control", icon: Icons.music, kinds: ["phone", "tablet"],
+              title: qsTr("Media controls"), description: qsTr("Play, pause and skip what's playing.") },
+            { toggle: "mic", feature: "media.phone_mic", icon: Icons.mic, kinds: ["phone", "tablet"],
+              title: qsTr("Phone as microphone"), description: qsTr("Use the phone's microphone on this PC.") }
+        ],
+        control: [
+            { toggle: "remote_input", icon: Icons.deck, kinds: ["phone", "tablet", "pc"],
+              title: qsTr("Remote mouse, keyboard & Deck"), description: qsTr("Use this device to control this PC.") },
+            { toggle: "commands", feature: "input.deck", icon: Icons.terminal, kinds: ["phone", "tablet"],
+              title: qsTr("Run Deck shell commands"), description: qsTr("Only enable for a phone you trust.") },
+            { toggle: "toggles", icon: Icons.settingsPhone, kinds: ["phone", "tablet"],
+              title: qsTr("Phone controls"), description: qsTr("Wi-Fi, Do not disturb, torch and volume from Home.") }
+        ],
+        lock_wake: [
+            { toggle: "pc_actions", feature: "device.pc_actions", icon: Icons.power, kinds: ["phone", "tablet"],
+              title: qsTr("Lock, sleep & wake PC"), description: qsTr("From the phone or its quick settings.") },
+            // Checked here for the header; its row is lockExtra's, with its setup.
+            { toggle: "unlock", feature: "device.unlock", kinds: [] }
+        ]
+    })
+
+    // The problem chip on each header: something switched on that can't
+    // work on some device yet, or works with a limit (#293).
+    readonly property var statuses: {
+        void settingsLogic.revision
+        void settingsLogic.devices
+        const out = {}
+        for (const id in featureRows) {
+            // The unlock row is checked on phones, where it lives in lockExtra.
+            const rows = featureRows[id].map((r) => r.toggle === "unlock" ? Object.assign({}, r, { kinds: ["phone"] }) : r)
+            out[id] = settingsLogic.sectionStatus(rows)
+        }
+        const n = settingsLogic.missingPermissions()
+        out.permissions = n > 0
+            ? { kind: "need", text: n === 1 ? qsTr("1 to allow") : qsTr("%1 to allow").arg(n) }
+            : { kind: "", text: "" }
+        return out
+    }
+    function statusOf(id) {
+        return statuses[id] || ({ kind: "", text: "" })
+    }
+
+    // ---- Search (#522): every row's title and description, in every section, folded or not ----
     property string searchQuery: ""
     property var searchResults: []
     onSearchQueryChanged: searchResults = findSettings(searchQuery)
-
-    function sectionTitle(id) {
-        for (let i = 0; i < categories.length; i++)
-            if (categories[i].id === id) return categories[i].title
-        return ""
-    }
 
     // Rows are anything with a title and a description (ListRow, SwitchBar...).
     function collectRows(item, section, into) {
@@ -33,6 +195,13 @@ Item {
             collectRows(kids[i], section, into)
     }
 
+    function sectionItem(id) {
+        const kids = column.children
+        for (let i = 0; i < kids.length; i++)
+            if (kids[i].settingsSection === id) return kids[i]
+        return null
+    }
+
     function findSettings(query) {
         const words = query.toLowerCase().split(/\s+/).filter(w => w.length > 0)
         if (words.length === 0) return []
@@ -43,10 +212,10 @@ Item {
             if (typeof section === "string" && section.length > 0)
                 collectRows(kids[i], section, rows)
         }
-        // Sections by name too, so "camera" finds Camera & Audio.
+        // Sections by name too, so "camera" finds Camera.
         for (let i = 0; i < categories.length; i++)
             rows.push({ section: categories[i].id, title: categories[i].title, description: categories[i].subtitle, item: null })
-        // Quit NectarLink, at the foot of the rail.
+        // Quit NectarLink, at the foot of the sidebar or the page.
         rows.push({ section: "quit", title: qsTr("Quit NectarLink"),
                     description: qsTr("Stop running on this PC until you open it again"), item: null,
                     keywords: "quit exit close stop shut down " + qsTr("quit exit close stop shut down") })
@@ -66,7 +235,7 @@ Item {
         return found
     }
 
-    // Opens a result's section, scrolls to its row and flashes it.
+    // Opens a result's section (without folding others), scrolls to its row and flashes it.
     function openResult(result) {
         searchQuery = ""
         searchInput.text = ""
@@ -74,14 +243,57 @@ Item {
             page.focusQuit()
             return
         }
-        currentSection = result.section
-        pendingRow = result.item
-        scrollToRow.restart()
+        showSection(result.section, result.item)
     }
+
+    // Opens a section, and scrolls to `row` (an item in it) or else its header.
+    function showSection(id, row) {
+        if (!category(id)) return
+        if (onePage)
+            folds.ensureOpen(id)
+        currentSection = id
+        const section = sectionItem(id)
+        pendingRow = row || (onePage && section ? section.header : null)
+        if (pendingRow)
+            scrollToRow.restart()
+    }
+
+    // A link: "settings:<section>[:<row>]". Sections and rows from before
+    // #813 open where those settings live now.
+    function openTarget(target) {
+        const parts = String(target || "").split(":")
+        if (parts[0] !== "settings" || parts.length < 2) return
+        // settings:quit points at Quit NectarLink, not at a section.
+        if (parts[1] === "quit") {
+            Qt.callLater(page.focusQuit)
+            return
+        }
+        const to = settingsLogic.resolveTarget(parts[1], parts.slice(2).join(":"))
+        showSection(to.section, to.row.length > 0 ? findRow(to.section, to.row) : null)
+    }
+
+    // A row in a section by its New key, object name, or (for rows links
+    // name) its title.
+    function findRow(section, key) {
+        const titles = {
+            island: qsTr("Nectar Island"), speaker: qsTr("Stream PC audio to phone"),
+            webcam: qsTr("Virtual camera add-on"), folder_sync: qsTr("Synced folders"),
+            recordings: qsTr("Voice recordings"), wol: qsTr("Wake from your phone"),
+            report: qsTr("Report a problem"), palette: qsTr("Command palette"), shelf: qsTr("File shelf"),
+            passwords: qsTr("Sync copied passwords"), battery: qsTr("Battery alerts"),
+            "photo-backup": qsTr("Photo backup"), calls: qsTr("Microphone for calls"),
+            "sync-clipboard": qsTr("Sync clipboard")
+        }
+        const rows = []
+        collectRows(sectionItem(section), section, rows)
+        const hit = rows.find((r) => r.item.newKey === key || r.item.objectName === key || r.title === titles[key])
+        return hit ? hit.item : null
+    }
+
     property var pendingRow: null
     Timer {
         id: scrollToRow
-        // After the section's own scroll-to-top and fade-in.
+        // After a section's own scroll-to-top and fade-in, or its unfolding.
         interval: 180
         onTriggered: {
             const row = page.pendingRow
@@ -89,7 +301,7 @@ Item {
             if (!row || !row.visible) return
             const pos = row.mapToItem(column, 0, 0)
             const max = Math.max(0, contentFlickable.contentHeight - contentFlickable.height)
-            contentFlickable.contentY = Math.max(0, Math.min(max, pos.y - 24))
+            contentFlickable.contentY = Math.max(0, Math.min(max, pos.y + column.y - 24))
             rowFlash.x = pos.x - 6
             rowFlash.y = pos.y - 4
             rowFlash.width = row.width + 12
@@ -97,43 +309,32 @@ Item {
             rowFlashAnim.restart()
         }
     }
-    property int selectedDeviceIndex: 0
-    signal pairRequested
 
-    readonly property bool wideLayout: page.width >= 680
-
-    readonly property var categories: [
-        { id: "appearance", title: qsTr("Appearance"), icon: Icons.palette, subtitle: qsTr("Theme, mode & colors") },
-        { id: "general", title: qsTr("General"), icon: Icons.laptop, subtitle: qsTr("Startup, clipboard & desktop") },
-        { id: "devices", title: qsTr("Devices"), icon: Icons.phone, subtitle: qsTr("Paired phones & permissions") },
-        { id: "install_phone", title: qsTr("Install on a phone"), icon: Icons.usb, subtitle: qsTr("The phone app, over a USB cable") },
-        { id: "camera_audio", title: qsTr("Camera & Audio"), icon: Icons.video, subtitle: qsTr("Webcam, speaker & calls") },
-        { id: "notifications", title: qsTr("Notifications"), icon: Icons.bell, subtitle: qsTr("Do not disturb & app rules") },
-        { id: "files_sync", title: qsTr("Files & Sync"), icon: Icons.folder, subtitle: qsTr("Folder sync, storage & recordings") },
-        { id: "shortcuts", title: qsTr("Shortcuts & Rules"), icon: Icons.bolt, subtitle: qsTr("Hotkeys & automations") },
-        { id: "agents", title: qsTr("AI agents"), icon: Icons.terminal, subtitle: qsTr("Assistants that use your devices") },
-        { id: "storage", title: qsTr("Storage & Privacy"), icon: Icons.clipboardList, subtitle: qsTr("History, caches & retention") },
-        { id: "connection", title: qsTr("Connection & About"), icon: Icons.wifi, subtitle: qsTr("Doctor, Wake-on-LAN, API & version") },
-        { id: "updates", title: qsTr("Updates"), icon: Icons.download, subtitle: qsTr("Checks, channel & what's new") },
-        { id: "support", title: qsTr("Community"), icon: Icons.heart, subtitle: qsTr("Discord, news and support") },
-        { id: "report", title: qsTr("Report a problem"), icon: Icons.warning, subtitle: qsTr("Tell us what went wrong") }
-    ]
+    // Folding a section whose header is above the view snaps back to it (#813).
+    function toggleSection(id) {
+        if (folds.isOpen(id)) {
+            const section = sectionItem(id)
+            folds.fold(id)
+            if (section) {
+                const top = section.mapToItem(column, 0, 0).y + column.y
+                if (top < contentFlickable.contentY)
+                    contentFlickable.contentY = Math.max(0, top - 12)
+            }
+        } else {
+            folds.ensureOpen(id)
+            currentSection = id
+        }
+    }
 
     // The languages the app speaks besides the system's ({ code, name }).
     readonly property var languages: { try { return JSON.parse(Preferences.languages()) } catch (e) { return [] } }
-    readonly property var activeCategoryObj: {
-        for (let i = 0; i < categories.length; i++) {
-            if (categories[i].id === page.currentSection)
-                return categories[i]
-        }
-        return categories[0]
-    }
+    readonly property var activeCategoryObj: category(page.currentSection) || categories[0]
 
     function syncSectionSideEffects() {
-        Webcam.setPreviewVisible("settings", page.active && page.currentSection === "camera_audio"
+        Webcam.setPreviewVisible("settings", page.active && page.sectionShown("camera")
                                  && page.Window.window !== null && page.Window.window.visible
                                  && page.Window.window.visibility !== Window.Minimized)
-        if (page.active && (page.currentSection === "storage" || page.currentSection === "appearance"))
+        if (page.active && (page.sectionShown("storage") || page.sectionShown("appearance")))
             AppController.refreshDataRetention()
     }
 
@@ -197,17 +398,21 @@ Item {
     }
 
     // New settings (#656): the sections with some not looked at yet. A
-    // section's lose their pill once the user moves on from it.
+    // section's lose their pill once the user moves on from it, or folds it.
     readonly property var newSections: {
         let list = []
         try { list = JSON.parse(Preferences.newSettings || "[]") } catch (e) {}
         return list.map((n) => n.section)
     }
+    function markSeen(id) {
+        if (id.length > 0 && page.newSections.indexOf(id) >= 0)
+            Preferences.markNewSettingsSeen(id)
+    }
     property string visitedSection: ""
     function leaveSection() {
-        if (page.visitedSection.length > 0 && page.newSections.indexOf(page.visitedSection) >= 0)
-            Preferences.markNewSettingsSeen(page.visitedSection)
-        page.visitedSection = page.active ? page.currentSection : ""
+        if (!page.onePage)
+            markSeen(page.visitedSection)
+        page.visitedSection = page.active && !page.onePage ? page.currentSection : ""
     }
 
     // Whether the desktop shows a tray icon: without one (stock GNOME),
@@ -215,15 +420,25 @@ Item {
     property bool trayAvailable: AppController.hasTray()
 
     onActiveChanged: {
+        if (!active && onePage)
+            folds.open.forEach((id) => markSeen(id))
         leaveSection()
         syncSectionSideEffects()
         if (active)
             trayAvailable = AppController.hasTray()
+        if (active && Preferences.settingsLayoutOffer)
+            offerDelay.restart()
+    }
+    onOnePageChanged: {
+        leaveSection()
+        syncSectionSideEffects()
     }
     onCurrentSectionChanged: {
         leaveSection()
-        contentFlickable.contentY = 0
         syncSectionSideEffects()
+        if (onePage)
+            return
+        contentFlickable.contentY = 0
         if (!Theme.reduceMotion) {
             column.opacity = 0.35
             sectionTranslate.y = 5
@@ -234,29 +449,23 @@ Item {
         }
     }
     Component.onCompleted: {
-        if (active)
+        if (active) {
             syncSectionSideEffects()
-        page.visitedSection = active ? currentSection : ""
-        // A link that opened Settings (settings:quit) before this page existed.
-        if (AppController.highlightTarget === "settings:quit")
-            Qt.callLater(page.focusQuit)
+            if (Preferences.settingsLayoutOffer)
+                offerDelay.restart()
+        }
+        page.visitedSection = active && !onePage ? currentSection : ""
     }
     Component.onDestruction: {
         Webcam.setPreviewVisible("settings", false)
+        if (onePage)
+            folds.open.forEach((id) => markSeen(id))
         leaveSection()
     }
 
     Connections {
         target: page.Window.window
         function onVisibilityChanged() { page.syncSectionSideEffects() }
-    }
-
-    Connections {
-        target: DeviceList
-        function onCountChanged() {
-            if (page.selectedDeviceIndex >= DeviceList.count)
-                page.selectedDeviceIndex = Math.max(0, DeviceList.count - 1)
-        }
     }
 
     readonly property var retentionSummary: {
@@ -289,111 +498,7 @@ Item {
         try { return JSON.parse(PhotoBackup.phones || "[]") } catch (e) { return [] }
     }
     readonly property string backupPhoneIds: backupPhones.map((p) => p.id).join(",")
-    readonly property var toggleNames: ({
-        notifications: qsTr("Notifications"),
-        messages: qsTr("Messages"),
-        calls: qsTr("Calls"),
-        call_audio: qsTr("Talk through this PC"),
-        contacts: qsTr("Contacts"),
-        clipboard: qsTr("Clipboard"),
-        files: qsTr("Files"),
-        links: qsTr("Open links from this phone"),
-        recordings: qsTr("Voice recordings"),
-        media: qsTr("Media controls"),
-        photos: qsTr("Photos"),
-        toggles: qsTr("Phone controls"),
-        pc_actions: qsTr("Lock, sleep & wake PC"),
-        mirroring: qsTr("Screen mirroring"),
-        pc_mirror: qsTr("Share PC screen to phone"),
-        webcam: qsTr("Webcam"),
-        mic: qsTr("Phone as microphone"),
-        storage: Qt.platform.os === "windows" ? qsTr("File Explorer integration")
-            : Qt.platform.os === "osx" ? qsTr("Finder integration") : qsTr("File manager integration"),
-        remote_input: qsTr("Remote mouse, keyboard & Deck"),
-        commands: qsTr("Run Deck shell commands"),
-        remote_files: qsTr("Remote PC file access"),
-        unlock: qsTr("Unlock this PC with the phone")
-    })
-
-    readonly property var toggleIcons: ({
-        notifications: Icons.bell,
-        messages: Icons.messages,
-        calls: Icons.call,
-        call_audio: Icons.desktop,
-        contacts: Icons.person,
-        clipboard: Icons.clipboard,
-        files: Icons.send,
-        links: Icons.openExternal,
-        recordings: Icons.mic,
-        media: Icons.music,
-        photos: Icons.photo,
-        toggles: Icons.phone,
-        pc_actions: Icons.lock,
-        mirroring: Icons.mirror,
-        pc_mirror: Icons.laptop,
-        webcam: Icons.video,
-        mic: Icons.mic,
-        storage: Icons.folder,
-        remote_input: Icons.deck,
-        commands: Icons.terminal,
-        remote_files: Icons.globe,
-        unlock: Icons.lock
-    })
-
-    readonly property var toggleDescriptions: ({
-        pc_mirror: qsTr("Allow this phone to view this PC's screen."),
-        call_audio: qsTr("Move a call's sound to this PC: its speakers and microphone."),
-        commands: qsTr("Only enable for a phone you trust."),
-        links: qsTr("Links sent from this phone open in your browser."),
-        remote_files: qsTr("Allow this phone to browse and download shared PC files over mobile data."),
-        unlock: qsTr("Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.")
-    })
-
-    readonly property var toggleGroups: [
-        {
-            title: qsTr("Calls, messages & notifications"),
-            keys: ["notifications", "messages", "calls", "call_audio", "contacts"]
-        },
-        {
-            title: qsTr("Files, photos & clipboard"),
-            keys: ["clipboard", "links", "files", "photos", "recordings", "storage", "remote_files"]
-        },
-        {
-            title: qsTr("Screen, camera & control"),
-            keys: ["media", "toggles", "mirroring", "pc_mirror", "webcam", "pc_actions", "remote_input", "commands"]
-        }
-    ]
-
-    function groupTogglesFor(allToggles, groupKeys, isLastGroup, allGroupKeys) {
-        if (!allToggles || allToggles.length === 0)
-            return []
-        const res = []
-        for (let i = 0; i < groupKeys.length; i++) {
-            const k = groupKeys[i]
-            for (let j = 0; j < allToggles.length; j++) {
-                if (allToggles[j].name === k) {
-                    res.push(allToggles[j])
-                    break
-                }
-            }
-        }
-        if (isLastGroup) {
-            for (let j = 0; j < allToggles.length; j++) {
-                const name = allToggles[j].name
-                if (allGroupKeys.indexOf(name) === -1)
-                    res.push(allToggles[j])
-            }
-        }
-        return res
-    }
-
-    readonly property var allGroupedKeys: [
-        "notifications", "messages", "calls", "call_audio", "contacts",
-        "clipboard", "links", "files", "photos", "recordings", "storage", "remote_files",
-        "media", "toggles", "mirroring", "pc_mirror", "webcam", "pc_actions", "remote_input", "commands",
-        // Its own row at the top of the card.
-        "unlock"
-    ]
+    readonly property string unlockDescription: qsTr("Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.")
 
     FolderDialog {
         id: photoBackupFolderPicker
@@ -444,10 +549,10 @@ Item {
         onAccepted: Preferences.chooseReceivedFolder(selectedFolder.toString())
     }
 
-    // ---- Left Category Navigation Rail (wide windows >= 680px) ----
+    // ---- The sidebar: the sections in their groups (wide windows, Sidebar layout) ----
     Flickable {
         id: categoryRail
-        visible: page.wideLayout
+        visible: !page.onePage
         x: Theme.contentPadding
         y: Theme.contentPadding
         width: 232
@@ -460,128 +565,170 @@ Item {
         Column {
             id: railCol
             width: parent.width
-            spacing: 4
+            spacing: 2
             property string hoveredCategoryId: ""
 
             Repeater {
-                model: page.categories
-                delegate: Rectangle {
-                    id: navItem
+                model: page.groups
+                delegate: Column {
+                    id: railGroup
                     required property var modelData
-                    readonly property bool selected: page.currentSection === modelData.id
-                    readonly property bool isHovered: railCol.hoveredCategoryId === modelData.id && navMouse.containsMouse
-                    readonly property color fg: selected && !Theme.fluent
-                        ? (Theme.graphite ? Theme.surface : Theme.secondaryContainerContent)
-                        : Theme.surfaceContent
+                    required property int index
                     width: railCol.width
-                    height: 42
-                    radius: Theme.radiusMd
-                    activeFocusOnTab: true
-                    color: Theme.fluent
-                        ? (navMouse.pressed ? Theme.subtleFillTertiary : (selected || isHovered ? Theme.subtleFillSecondary : "transparent"))
-                        : selected
-                        ? (Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainer)
-                        : (isHovered ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.06 : 0.04) : "transparent")
+                    spacing: 2
 
-                    // Fluent: the accent pill of the selected item, as in WinUI's NavigationView.
-                    Rectangle {
-                        visible: Theme.fluent && navItem.selected
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 3
-                        height: navMouse.pressed ? 10 : 16
-                        radius: 1.5
-                        color: Theme.primary
-                    }
-                    border.width: Theme.focusVisible(navItem) ? 2 : (Theme.graphite && selected ? 1 : 0)
-                    border.color: Theme.focusVisible(navItem) ? Theme.primary : Theme.outlineVariant
-
-                    Accessible.role: Accessible.PageTab
-                    Accessible.name: modelData.title
-                    Accessible.selected: selected
-                    Accessible.onPressAction: page.currentSection = modelData.id
-                    Keys.onPressed: (event) => {
-                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                            page.currentSection = navItem.modelData.id
-                            event.accepted = true
-                        }
+                    Txt {
+                        width: parent.width
+                        topPadding: railGroup.index === 0 ? 0 : 14
+                        bottomPadding: 6
+                        leftPadding: 12
+                        role: "label"
+                        size: 11.5
+                        font.family: Theme.graphite ? Theme.fontMono : Theme.fontUi
+                        font.capitalization: Theme.graphite ? Font.AllUppercase : Font.MixedCase
+                        font.letterSpacing: Theme.graphite ? 0.8 : 0
+                        muted: true
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        text: railGroup.modelData.title
+                        Accessible.role: Accessible.Heading
                     }
 
-                    Row {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 12
-                        anchors.right: navNew.visible ? navNew.left : (navBadge.visible ? navBadge.left : parent.right)
-                        anchors.rightMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 12
-                        Icon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 18; height: 18
-                            path: navItem.modelData.icon
-                            color: navItem.fg
-                        }
-                        Txt {
-                            width: parent.width - 30
-                            anchors.verticalCenter: parent.verticalCenter
-                            role: "label"
-                            size: 13
-                            text: navItem.modelData.title
-                            color: navItem.fg
-                            elide: Text.ElideRight
-                        }
-                    }
+                    Repeater {
+                        model: page.categories.filter((c) => c.group === railGroup.modelData.id)
+                        delegate: Rectangle {
+                            id: navItem
+                            required property var modelData
+                            readonly property bool selected: page.currentSection === modelData.id
+                            readonly property bool isHovered: railCol.hoveredCategoryId === modelData.id && navMouse.containsMouse
+                            readonly property var status: page.statusOf(modelData.id)
+                            readonly property bool needs: status.kind === "need"
+                            readonly property color fg: selected && !Theme.fluent
+                                ? (Theme.graphite ? Theme.surface : Theme.secondaryContainerContent)
+                                : Theme.surfaceContent
+                            width: railGroup.width
+                            // Long translations wrap to two lines.
+                            height: Math.max(40, navLabel.implicitHeight + 18)
+                            radius: Theme.radiusMd
+                            activeFocusOnTab: true
+                            color: Theme.fluent
+                                ? (navMouse.pressed ? Theme.subtleFillTertiary : (selected || isHovered ? Theme.subtleFillSecondary : "transparent"))
+                                : selected
+                                ? (Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainer)
+                                : (isHovered ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.06 : 0.04) : "transparent")
 
-                    NewPill {
-                        id: navNew
-                        visible: page.newSections.indexOf(navItem.modelData.id) >= 0
-                        anchors.right: navBadge.visible ? navBadge.left : parent.right
-                        anchors.rightMargin: navBadge.visible ? 6 : 10
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
+                            // Fluent: the accent pill of the selected item, as in WinUI's NavigationView.
+                            Rectangle {
+                                visible: Theme.fluent && navItem.selected
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 3
+                                height: navMouse.pressed ? 10 : 16
+                                radius: 1.5
+                                color: Theme.primary
+                            }
+                            border.width: Theme.focusVisible(navItem) ? 2 : (Theme.graphite && selected ? 1 : 0)
+                            border.color: Theme.focusVisible(navItem) ? Theme.primary : Theme.outlineVariant
 
-                    Rectangle {
-                        id: navBadge
-                        visible: navItem.modelData.id === "devices" && DeviceList.count > 0
-                        anchors.right: parent.right
-                        anchors.rightMargin: 10
-                        anchors.verticalCenter: parent.verticalCenter
-                        height: 20
-                        width: Math.max(20, navBadgeTxt.implicitWidth + 10)
-                        radius: 10
-                        color: navItem.selected
-                            ? Qt.rgba(navItem.fg.r, navItem.fg.g, navItem.fg.b, 0.16)
-                            : Theme.surfaceContainerHighest
-                        Txt {
-                            id: navBadgeTxt
-                            anchors.centerIn: parent
-                            role: "caption"
-                            text: String(DeviceList.count)
-                            color: navItem.selected ? navItem.fg : Theme.surfaceContentVariant
-                        }
-                    }
+                            Accessible.role: Accessible.PageTab
+                            Accessible.name: modelData.title
+                            Accessible.description: status.text
+                            Accessible.selected: selected
+                            Accessible.onPressAction: page.showSection(modelData.id)
+                            Keys.onPressed: (event) => {
+                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                                    page.showSection(navItem.modelData.id)
+                                    event.accepted = true
+                                }
+                            }
 
-                    MouseArea {
-                        id: navMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onContainsMouseChanged: {
-                            if (containsMouse)
-                                railCol.hoveredCategoryId = navItem.modelData.id
-                            else if (railCol.hoveredCategoryId === navItem.modelData.id)
-                                railCol.hoveredCategoryId = ""
+                            Icon {
+                                id: navIcon
+                                x: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 18; height: 18
+                                path: navItem.modelData.icon
+                                color: navItem.fg
+                            }
+                            Txt {
+                                id: navLabel
+                                anchors.left: navIcon.right
+                                anchors.leftMargin: 12
+                                anchors.right: navTrail.left
+                                anchors.rightMargin: 8
+                                anchors.verticalCenter: parent.verticalCenter
+                                role: "label"
+                                size: 13
+                                text: navItem.modelData.title
+                                color: navItem.fg
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                            }
+
+                            Row {
+                                id: navTrail
+                                anchors.right: parent.right
+                                anchors.rightMargin: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 6
+                                NewPill {
+                                    visible: page.newSections.indexOf(navItem.modelData.id) >= 0
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                                // Not by color alone: an icon with its own name.
+                                Icon {
+                                    visible: navItem.needs
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 14; height: 14
+                                    path: Icons.settingsWarning
+                                    color: navItem.selected && !Theme.fluent ? navItem.fg : Theme.warning
+                                    Accessible.role: Accessible.Graphic
+                                    Accessible.name: navItem.status.text
+                                }
+                                Rectangle {
+                                    visible: navItem.modelData.id === "devices" && DeviceList.count > 0
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    height: 20
+                                    width: Math.max(20, navBadgeTxt.implicitWidth + 10)
+                                    radius: Theme.graphite ? Theme.radiusSm : 10
+                                    color: navItem.selected
+                                        ? Qt.rgba(navItem.fg.r, navItem.fg.g, navItem.fg.b, 0.16)
+                                        : Theme.surfaceContainerHighest
+                                    Txt {
+                                        id: navBadgeTxt
+                                        anchors.centerIn: parent
+                                        role: "caption"
+                                        text: String(DeviceList.count)
+                                        color: navItem.selected ? navItem.fg : Theme.surfaceContentVariant
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: navMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onContainsMouseChanged: {
+                                    if (containsMouse)
+                                        railCol.hoveredCategoryId = navItem.modelData.id
+                                    else if (railCol.hoveredCategoryId === navItem.modelData.id)
+                                        railCol.hoveredCategoryId = ""
+                                }
+                                onClicked: page.showSection(navItem.modelData.id)
+                            }
                         }
-                        onClicked: page.currentSection = navItem.modelData.id
                     }
                 }
             }
         }
     }
 
-    // ---- Quit, pinned at the foot of the rail (#814) ----
-    // The categories scroll above it; it's an action, not a category.
+    // ---- Quit, pinned at the foot of the sidebar (#814) ----
+    // The sections scroll above it; it's an action, not a section.
     Rectangle {
-        visible: page.wideLayout
+        visible: !page.onePage
         x: categoryRail.x
         y: quitFooter.y - 5
         width: categoryRail.width
@@ -589,9 +736,9 @@ Item {
         color: Theme.outlineVariant
     }
     Rectangle {
-        // On Hive and Glass the rail's footer sits on an opaque surface,
+        // On Hive and Glass the sidebar's footer sits on an opaque surface,
         // not on the comb or the wallpaper.
-        visible: page.wideLayout && (Theme.hive || Theme.glass)
+        visible: !page.onePage && (Theme.hive || Theme.glass)
         x: quitFooter.x
         y: quitFooter.y
         width: quitFooter.width
@@ -601,7 +748,7 @@ Item {
     }
     QuitRow {
         id: quitFooter
-        visible: page.wideLayout
+        visible: !page.onePage
         x: categoryRail.x
         y: parent.height - Theme.contentPadding - height
         width: categoryRail.width
@@ -610,16 +757,16 @@ Item {
     // Search and the settings:quit link find Quit NectarLink: focused and
     // flashed, never quit.
     function focusQuit() {
-        if (page.wideLayout) {
+        if (!page.onePage) {
             quitFooter.flash()
         } else {
             contentFlickable.contentY = Math.max(0, contentFlickable.contentHeight - contentFlickable.height)
-            quitFooterNarrow.flash()
+            quitFooterOnePage.flash()
         }
     }
 
     Rectangle {
-        visible: page.wideLayout
+        visible: !page.onePage
         x: categoryRail.x + categoryRail.width + 16
         y: Theme.contentPadding
         width: 1
@@ -628,88 +775,14 @@ Item {
         opacity: 0.6
     }
 
-    // ---- Compact Top Category Pills (narrow windows < 680px) ----
-    // They wrap onto more lines rather than scroll sideways: a tiling window
-    // manager can make the window narrower than its minimum, and a sideways
-    // strip can't be scrolled with a mouse wheel, so the last pills were out
-    // of reach.
-    Item {
-        id: compactCategoryBar
-        visible: !page.wideLayout
-        x: Theme.contentPadding
-        y: 12
-        width: parent.width - Theme.contentPadding * 2
-        height: compactRow.implicitHeight
-
-        Flow {
-            id: compactRow
-            width: parent.width
-            spacing: 6
-            Repeater {
-                model: page.categories
-                delegate: Rectangle {
-                    id: compactTab
-                    required property var modelData
-                    readonly property bool selected: page.currentSection === modelData.id
-                    readonly property color fg: selected
-                        ? (Theme.graphite ? Theme.surface : Theme.secondaryContainerContent)
-                        : Theme.surfaceContent
-                    height: 34
-                    width: compactTabRow.implicitWidth + 22
-                    radius: Theme.pill(height)
-                    activeFocusOnTab: true
-                    Accessible.role: Accessible.PageTab
-                    Accessible.name: modelData.title
-                    Accessible.selected: selected
-                    Accessible.onPressAction: page.currentSection = modelData.id
-                    Keys.onPressed: (event) => {
-                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                            page.currentSection = compactTab.modelData.id
-                            event.accepted = true
-                        }
-                    }
-                    color: selected
-                        ? (Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainer)
-                        : Theme.surfaceContainerHigh
-                    border.width: Theme.focusVisible(compactTab) ? 2 : (Theme.graphite ? 1 : 0)
-                    border.color: Theme.focusVisible(compactTab) ? Theme.primary : Theme.outlineVariant
-                    Row {
-                        id: compactTabRow
-                        anchors.centerIn: parent
-                        spacing: 6
-                        Icon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 15; height: 15
-                            path: compactTab.modelData.icon
-                            color: compactTab.fg
-                        }
-                        Txt {
-                            anchors.verticalCenter: parent.verticalCenter
-                            role: "label"
-                            size: 12
-                            text: compactTab.modelData.title
-                            color: compactTab.fg
-                        }
-                        NewPill {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: page.newSections.indexOf(compactTab.modelData.id) >= 0
-                        }
-                    }
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: page.currentSection = compactTab.modelData.id }
-                }
-            }
-        }
-    }
-
-    // ---- Right Content Pane ----
+    // ---- The sections ----
     ScrollRail { flick: contentFlickable }
     Flickable {
         id: contentFlickable
-        x: page.wideLayout ? (categoryRail.x + categoryRail.width + 33) : 0
-        y: page.wideLayout ? 0 : (compactCategoryBar.y + compactCategoryBar.height + 8)
+        x: page.onePage ? 0 : (categoryRail.x + categoryRail.width + 33)
+        y: 0
         width: parent.width - x
-        height: parent.height - y
+        height: parent.height
         contentHeight: column.height + Theme.contentPadding * 2
         boundsBehavior: Flickable.StopAtBounds
         clip: true
@@ -737,7 +810,7 @@ Item {
             width: Math.min(840, contentFlickable.width - Theme.contentPadding * 2)
             x: Math.max(Theme.contentPadding, Math.round((contentFlickable.width - width) / 2))
             y: Theme.contentPadding
-            spacing: Theme.gutter
+            spacing: page.onePage ? 0 : Theme.gutter
             transform: Translate { id: sectionTranslate; y: 0 }
 
             ParallelAnimation {
@@ -760,51 +833,95 @@ Item {
                 }
             }
 
-            // Search across every section (#522).
-            Rectangle {
-                id: searchBox
+            // The page's heading on one page; the section's in the sidebar layout.
+            Column {
                 width: parent.width
-                height: 40
-                radius: Theme.graphite ? Theme.radiusSm : height / 2
-                color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
-                border.width: searchInput.activeFocus ? 2 : 1
-                border.color: searchInput.activeFocus ? Theme.primary : Theme.outlineVariant
-                Icon {
-                    id: searchIconSettings
-                    anchors.left: parent.left
-                    anchors.leftMargin: 14
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 18; height: 18
-                    path: Icons.search
-                    color: Theme.surfaceContentVariant
+                bottomPadding: page.onePage ? 14 : 0
+                spacing: 2
+                Txt {
+                    width: parent.width
+                    text: page.onePage ? qsTr("Settings") : page.activeCategoryObj.title
+                    role: "headline"
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    Accessible.role: Accessible.Heading
                 }
-                TextInput {
-                    id: searchInput
-                    anchors.left: searchIconSettings.right
-                    anchors.leftMargin: 10
-                    anchors.right: parent.right
-                    anchors.rightMargin: 14
-                    anchors.verticalCenter: parent.verticalCenter
-                    font.family: Theme.fontUi
-                    font.pixelSize: 14
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primaryContainer
-                    selectedTextColor: Theme.primaryContainerContent
-                    clip: true
-                    Accessible.name: qsTr("Search settings")
-                    onTextChanged: page.searchQuery = text
-                    Keys.onReturnPressed: if (page.searchResults.length > 0) page.openResult(page.searchResults[0])
-                    Keys.onEnterPressed: if (page.searchResults.length > 0) page.openResult(page.searchResults[0])
-                    Keys.onEscapePressed: text = ""
-                    Txt {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: Theme.hintShown(searchInput)
-                        role: "body"
-                        muted: true
-                        text: qsTr("Search settings")
-                    }
+                Txt {
+                    visible: !page.onePage
+                    width: parent.width
+                    text: page.activeCategoryObj.subtitle
+                    role: "bodySmall"
+                    muted: true
+                    wrapMode: Text.WordWrap
                 }
             }
+
+            // Search across every section (#522), and Fold all beside it (#813).
+            Item {
+                id: searchRow
+                readonly property bool stacked: foldAllButton.visible && width < 460
+                width: parent.width
+                height: stacked ? searchBox.height + 8 + foldAllButton.height : searchBox.height
+
+                Rectangle {
+                    id: searchBox
+                    width: parent.width - (foldAllButton.visible && !searchRow.stacked ? foldAllButton.width + 8 : 0)
+                    height: 40
+                    radius: Theme.graphite ? Theme.radiusSm : height / 2
+                    color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
+                    border.width: searchInput.activeFocus ? 2 : 1
+                    border.color: searchInput.activeFocus ? Theme.primary : Theme.outlineVariant
+                    Icon {
+                        id: searchIconSettings
+                        anchors.left: parent.left
+                        anchors.leftMargin: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 18; height: 18
+                        path: Icons.search
+                        color: Theme.surfaceContentVariant
+                    }
+                    TextInput {
+                        id: searchInput
+                        anchors.left: searchIconSettings.right
+                        anchors.leftMargin: 10
+                        anchors.right: parent.right
+                        anchors.rightMargin: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        font.family: Theme.fontUi
+                        font.pixelSize: 14
+                        color: Theme.surfaceContent
+                        selectionColor: Theme.primaryContainer
+                        selectedTextColor: Theme.primaryContainerContent
+                        clip: true
+                        Accessible.name: qsTr("Search settings")
+                        onTextChanged: page.searchQuery = text
+                        Keys.onReturnPressed: if (page.searchResults.length > 0) page.openResult(page.searchResults[0])
+                        Keys.onEnterPressed: if (page.searchResults.length > 0) page.openResult(page.searchResults[0])
+                        Keys.onEscapePressed: text = ""
+                        Txt {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: Theme.hintShown(searchInput)
+                            role: "body"
+                            muted: true
+                            text: qsTr("Search settings")
+                        }
+                    }
+                }
+
+                Button {
+                    id: foldAllButton
+                    visible: page.onePage && folds.open.length > 0
+                    x: searchRow.stacked ? 0 : searchRow.width - width
+                    y: searchRow.stacked ? searchBox.height + 8 : Math.round((searchBox.height - height) / 2)
+                    variant: "text"
+                    size: "sm"
+                    iconPath: Icons.chevronUp
+                    text: qsTr("Fold all")
+                    onClicked: folds.foldAll()
+                }
+            }
+            Item { width: 1; height: page.onePage ? 12 : 0; visible: page.onePage }
+
             Card {
                 width: parent.width
                 visible: page.searchQuery.trim().length > 0
@@ -831,8 +948,7 @@ Item {
                             color: resultMouse.containsMouse ? Theme.subtleFillSecondary : "transparent"
                             activeFocusOnTab: true
                             Accessible.role: Accessible.Button
-                            Accessible.name: modelData.section === "quit"
-                                ? modelData.title : modelData.title + ", " + page.sectionTitle(modelData.section)
+                            Accessible.name: modelData.item ? page.sectionTitle(modelData.section) + ", " + modelData.title : modelData.title
                             Keys.onReturnPressed: page.openResult(modelData)
                             Keys.onSpacePressed: page.openResult(modelData)
                             Column {
@@ -843,17 +959,22 @@ Item {
                                 anchors.rightMargin: 8
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 2
-                                Txt { width: parent.width; role: "label"; text: resultRow.modelData.title; elide: Text.ElideRight }
+                                // "Section › Setting", or the section itself.
                                 Txt {
+                                    width: parent.width
+                                    role: "label"
+                                    text: resultRow.modelData.item
+                                        ? page.sectionTitle(resultRow.modelData.section) + " › " + resultRow.modelData.title
+                                        : resultRow.modelData.title
+                                    elide: Text.ElideRight
+                                }
+                                Txt {
+                                    visible: text.length > 0
                                     width: parent.width
                                     role: "caption"
                                     muted: true
                                     elide: Text.ElideRight
-                                    text: resultRow.modelData.section === "quit"
-                                        ? resultRow.modelData.description
-                                        : page.sectionTitle(resultRow.modelData.section)
-                                          + (resultRow.modelData.item && resultRow.modelData.description.length > 0
-                                             ? " · " + resultRow.modelData.description : "")
+                                    text: resultRow.modelData.description
                                 }
                             }
                             MouseArea {
@@ -868,41 +989,2120 @@ Item {
                 }
             }
 
-            // Section Title Header
-            Item {
-                width: parent.width
-                height: Math.max(sectionHeaderTitleTxt.implicitHeight, pairNewHeaderBtn.visible ? pairNewHeaderBtn.height : 0)
-                Txt {
-                    id: sectionHeaderTitleTxt
-                    anchors.left: parent.left
-                    anchors.right: pairNewHeaderBtn.visible ? pairNewHeaderBtn.left : parent.right
-                    anchors.rightMargin: pairNewHeaderBtn.visible ? 12 : 0
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: page.activeCategoryObj.title
-                    role: "headline"
-                    elide: Text.ElideRight
+            // ================================================================
+            // YOUR DEVICES: Devices
+            // ================================================================
+            SettingsSection {
+                id: devicesSection
+                settingsSection: "devices"
+                iconPath: page.category("devices").icon
+                title: page.sectionTitle("devices")
+                subtitle: page.category("devices").subtitle
+                groupLabel: page.groupLabelFor("devices")
+                onePage: page.onePage
+                shown: page.sectionShown("devices")
+                isNew: page.newSections.indexOf("devices") >= 0
+                badgeText: DeviceList.count > 0 ? String(DeviceList.count) : ""
+                onToggled: page.toggleSection("devices")
+
+                // No devices yet.
+                Card {
+                    width: parent.width
+                    visible: DeviceList.count === 0
+                    Column {
+                        width: parent.width
+                        spacing: 10
+                        Txt {
+                            width: parent.width
+                            text: qsTr("No devices paired yet")
+                            role: "title"
+                        }
+                        Txt {
+                            width: parent.width
+                            text: qsTr("Pair your phone to get started.")
+                            role: "bodySmall"
+                            muted: true
+                            wrapMode: Text.WordWrap
+                        }
+                        Row {
+                            spacing: 8
+                            Button {
+                                variant: "tonal"
+                                size: "sm"
+                                iconPath: Icons.plus
+                                text: qsTr("Pair a device")
+                                onClicked: page.pairRequested()
+                            }
+                            Button {
+                                variant: "text"
+                                size: "sm"
+                                iconPath: Icons.settingsUsb
+                                text: qsTr("Install on a phone")
+                                onClicked: page.showSection("install_phone")
+                            }
+                        }
+                    }
                 }
-                Button {
-                    id: pairNewHeaderBtn
-                    visible: page.currentSection === "devices"
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    variant: "tonal"
-                    size: "sm"
-                    iconPath: Icons.plus
-                    text: qsTr("Pair a new device")
-                    onClicked: page.pairRequested()
+
+                // Every paired device, stacked.
+                Repeater {
+                    model: settingsLogic.devices
+                    delegate: Card {
+                        id: deviceCard
+                        required property var modelData
+                        readonly property string deviceId: modelData.id
+                        readonly property string name: modelData.name
+                        readonly property bool online: modelData.online
+                        readonly property bool isPc: modelData.role === "pc"
+                        readonly property string proximity: modelData.proximity || ""
+                        readonly property bool awayControl: Boolean(modelData.awayControl)
+                        width: parent.width
+
+                        Accessible.role: Accessible.Grouping
+                        Accessible.name: name
+
+                        Column {
+                            width: parent.width
+                            spacing: 14
+                            Row {
+                                width: parent.width
+                                spacing: 12
+                                Avatar {
+                                    iconPath: deviceCard.modelData.role === "tablet" ? Icons.settingsTablet
+                                        : deviceCard.isPc ? Icons.settingsPc : Icons.settingsPhone
+                                    emphasized: deviceCard.online
+                                }
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width - 36 - 12 - unpair.width - 12
+                                    Txt { width: parent.width; text: deviceCard.name; role: "title"; elide: Text.ElideRight }
+                                    Row {
+                                        spacing: 6
+                                        StatusDot {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            online: deviceCard.online
+                                        }
+                                        Txt {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: deviceCard.online ? qsTr("Connected") : qsTr("Not connected")
+                                            role: "bodySmall"
+                                            muted: true
+                                        }
+                                    }
+                                }
+                                Button {
+                                    id: unpair
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "outline"
+                                    size: "sm"
+                                    iconPath: Icons.unlink
+                                    text: qsTr("Unpair")
+                                    Accessible.name: qsTr("Unpair %1").arg(deviceCard.name)
+                                    onClicked: {
+                                        unpairSheet.deviceId = deviceCard.deviceId
+                                        unpairSheet.deviceName = deviceCard.name
+                                        unpairSheet.open()
+                                    }
+                                }
+                            }
+                            // Set on the phone (#862): read-only here.
+                            ListRow {
+                                width: parent.width
+                                visible: !deviceCard.isPc && deviceCard.online && deviceCard.proximity.length > 0
+                                    && deviceCard.awayControl
+                                iconPath: Icons.location
+                                title: qsTr("Mirroring and control: only while near")
+                                description: qsTr("Set on %1. Mirroring, app windows, control from this PC and file browsing need it nearby.").arg(deviceCard.name)
+                                Button {
+                                    visible: AppController.canAskProximityOnPhone(deviceCard.deviceId)
+                                    variant: "text"
+                                    size: "sm"
+                                    text: qsTr("Ask on phone")
+                                    onClicked: AppController.askProximityOnPhone(deviceCard.deviceId)
+                                }
+                            }
+                            ListRow {
+                                id: hotspotRow
+                                width: parent.width
+                                visible: !deviceCard.isPc
+                                property string network: AppController.hotspotNetwork(deviceCard.deviceId)
+                                iconPath: Icons.wifi
+                                title: qsTr("Join this phone's hotspot")
+                                description: Qt.platform.os === "osx"
+                                    ? qsTr("Not on macOS yet.")
+                                    : hotspotRow.network.length > 0
+                                    ? qsTr("When Instant Hotspot turns it on, this PC joins %1.").arg(hotspotRow.network)
+                                    : (Qt.platform.os === "linux"
+                                        ? qsTr("Join the phone's hotspot once from your system Wi-Fi list, then choose it here.")
+                                        : qsTr("Join the phone's hotspot once from Windows' Wi-Fi list, then choose it here."))
+                                opacity: Qt.platform.os === "osx" ? 0.5 : 1.0
+                                Button {
+                                    variant: "tonal"
+                                    size: "sm"
+                                    enabled: Qt.platform.os !== "osx"
+                                    text: qsTr("Choose network")
+                                    onClicked: {
+                                        hotspotSheet.deviceId = deviceCard.deviceId
+                                        hotspotSheet.row = hotspotRow
+                                        hotspotSheet.networks = JSON.parse(AppController.wifiNetworks() || "[]")
+                                        hotspotSheet.open()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.plus
+                            title: qsTr("Pair a new device")
+                            description: qsTr("A phone, a tablet or another PC.")
+                            Button {
+                                variant: "tonal"
+                                size: "sm"
+                                text: qsTr("Pair")
+                                Accessible.name: qsTr("Pair a new device")
+                                onClicked: page.pairRequested()
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.laptop
+                            title: qsTr("This PC's name")
+                            newKey: "own-name"
+                            description: qsTr("How this PC shows on your phones and other PCs. Leave it empty to use the computer's name, %1.").arg(Preferences.hostName())
+                            Rectangle {
+                                width: 200
+                                height: 32
+                                radius: Theme.radiusSm
+                                color: Theme.surfaceContainerHighest
+                                border.width: ownNameInput.activeFocus ? 2 : 1
+                                border.color: ownNameInput.activeFocus ? Theme.primary : Theme.outlineVariant
+                                TextInput {
+                                    id: ownNameInput
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 8
+                                    anchors.rightMargin: 8
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    color: Theme.surfaceContent
+                                    selectionColor: Theme.primaryContainer
+                                    selectedTextColor: Theme.primaryContainerContent
+                                    font.pixelSize: 12
+                                    clip: true
+                                    maximumLength: 64
+                                    text: Preferences.ownName
+                                    Accessible.name: qsTr("This PC's name")
+                                    onEditingFinished: {
+                                        const name = text.trim()
+                                        if (name !== Preferences.ownName)
+                                            Preferences.ownName = name
+                                        text = Qt.binding(() => Preferences.ownName)
+                                    }
+                                    Txt {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width
+                                        elide: Text.ElideRight
+                                        visible: Theme.hintShown(ownNameInput) && !ownNameInput.activeFocus
+                                        role: "bodySmall"
+                                        muted: true
+                                        text: Preferences.hostName()
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
             // ================================================================
-            // 1. APPEARANCE
+            // YOUR DEVICES: Permissions
             // ================================================================
-            Column {
-                readonly property string settingsSection: "appearance"
-                visible: page.currentSection === "appearance"
-                width: visible ? parent.width : 0
-                spacing: Theme.gutter
+            SettingsSection {
+                settingsSection: "permissions"
+                iconPath: page.category("permissions").icon
+                title: page.sectionTitle("permissions")
+                subtitle: page.category("permissions").subtitle
+                groupLabel: page.groupLabelFor("permissions")
+                onePage: page.onePage
+                shown: page.sectionShown("permissions")
+                isNew: page.newSections.indexOf("permissions") >= 0
+                chipKind: page.statusOf("permissions").kind
+                chipText: page.statusOf("permissions").text
+                onToggled: page.toggleSection("permissions")
+
+                PermissionsSection {
+                    width: parent.width
+                    logic: settingsLogic
+                }
+            }
+
+            // ================================================================
+            // YOUR DEVICES: Install on a phone (over USB), loaded only while
+            // shown, so its checks for phones run only then.
+            // ================================================================
+            SettingsSection {
+                settingsSection: "install_phone"
+                iconPath: page.category("install_phone").icon
+                title: page.sectionTitle("install_phone")
+                subtitle: page.category("install_phone").subtitle
+                groupLabel: page.groupLabelFor("install_phone")
+                onePage: page.onePage
+                shown: page.sectionShown("install_phone")
+                isNew: page.newSections.indexOf("install_phone") >= 0
+                onToggled: page.toggleSection("install_phone")
+
+                Loader {
+                    active: page.active && page.sectionShown("install_phone")
+                    visible: active
+                    width: parent.width
+                    sourceComponent: Component {
+                        PhoneInstallPane { width: parent ? parent.width : 0 }
+                    }
+                }
+            }
+
+            // ================================================================
+            // FEATURES: Calls
+            // ================================================================
+            SettingsSection {
+                settingsSection: "calls"
+                iconPath: page.category("calls").icon
+                title: page.sectionTitle("calls")
+                subtitle: page.category("calls").subtitle
+                groupLabel: page.groupLabelFor("calls")
+                onePage: page.onePage
+                shown: page.sectionShown("calls")
+                isNew: page.newSections.indexOf("calls") >= 0
+                chipKind: page.statusOf("calls").kind
+                chipText: page.statusOf("calls").text
+                onToggled: page.toggleSection("calls")
+
+                FeatureDeviceCards {
+                    width: parent.width
+                    logic: settingsLogic
+                    kinds: ["phone", "tablet"]
+                    rows: page.featureRows.calls
+                    uses: ["phone", "contacts"]
+                    onOpenPermissions: page.showSection("permissions")
+                }
+
+                Card {
+                    width: parent.width
+                    ListRow {
+                        width: parent.width
+                        iconPath: Icons.pause
+                        title: qsTr("Pause media during calls")
+                        description: qsTr("Auto-pause PC media when phone rings.")
+                        Toggle {
+                            label: qsTr("Pause media during calls")
+                            checked: Preferences.pauseMediaOnCall
+                            onToggled: (on) => Preferences.pauseMediaOnCall = on
+                        }
+                    }
+                }
+
+                // Calls through this PC (call.audio): what a phone call uses here.
+                Card {
+                    visible: Qt.platform.os === "windows" || Qt.platform.os === "osx"
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        spacing: 6
+                        Txt { text: qsTr("Calls through this PC"); role: "label"; muted: true }
+                        ListRow {
+                            id: callMicRow
+                            width: parent.width
+                            iconPath: Icons.mic
+                            title: qsTr("Microphone for calls")
+                            readonly property var mics: { try { return JSON.parse(PhoneCall.callMics) } catch (e) { return [] } }
+                            readonly property string micName: {
+                                const mic = mics.find(m => m.id === PhoneCall.callMic)
+                                return mic ? mic.name : (Qt.platform.os === "windows" ? qsTr("Windows default") : qsTr("System default"))
+                            }
+                            description: qsTr("Talking through this PC on a call records %1.").arg(micName)
+                            Component.onCompleted: PhoneCall.refreshCallMics()
+                            Button {
+                                variant: "outline"
+                                size: "sm"
+                                text: qsTr("Microphone")
+                                onClicked: {
+                                    PhoneCall.refreshCallMics()
+                                    callMicSheet.open()
+                                }
+                            }
+                        }
+                        Divider { width: parent.width; visible: PhoneCall.callAudioTestAvailable }
+                        ListRow {
+                            visible: PhoneCall.callAudioTestAvailable
+                            width: parent.width
+                            iconPath: Icons.call
+                            title: qsTr("Test call audio")
+                            description: qsTr("Speak into this PC's microphone and hear it come back through your phone, with the levels and numbers a call would use. Works without a call.")
+                            Button {
+                                variant: "outline"
+                                size: "sm"
+                                text: qsTr("Test")
+                                onClicked: callAudioTestSheet.open()
+                            }
+                        }
+                    }
+                }
+                // The Mac's own contacts, next to the phone's (which are asked of the phone as needed).
+                Card {
+                    visible: Qt.platform.os === "osx"
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        spacing: 6
+                        Txt { text: qsTr("Contacts"); role: "label"; muted: true }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.person
+                            title: qsTr("Also use the Mac's Contacts")
+                            description: qsTr("The phone's contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.")
+                            Toggle {
+                                label: qsTr("Also use the Mac's Contacts")
+                                checked: Preferences.localContactsSystem
+                                onToggled: (on) => Preferences.localContactsSystem = on
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================================================================
+            // FEATURES: Messages
+            // ================================================================
+            SettingsSection {
+                settingsSection: "messages"
+                iconPath: page.category("messages").icon
+                title: page.sectionTitle("messages")
+                subtitle: page.category("messages").subtitle
+                groupLabel: page.groupLabelFor("messages")
+                onePage: page.onePage
+                shown: page.sectionShown("messages")
+                isNew: page.newSections.indexOf("messages") >= 0
+                chipKind: page.statusOf("messages").kind
+                chipText: page.statusOf("messages").text
+                onToggled: page.toggleSection("messages")
+
+                FeatureDeviceCards {
+                    width: parent.width
+                    logic: settingsLogic
+                    kinds: ["phone", "tablet"]
+                    rows: page.featureRows.messages
+                    uses: ["sms", "contacts"]
+                    onOpenPermissions: page.showSection("permissions")
+                }
+
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        // Mark read on the phone
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.messages
+                            title: qsTr("Mark texts read on the phone")
+                            newKey: "mark-read-on-phone"
+                            description: qsTr("Reading a conversation here marks it read on the phone too, in its messaging app.")
+                            Toggle {
+                                label: qsTr("Mark texts read on the phone")
+                                checked: Preferences.markReadOnPhone
+                                onToggled: (on) => Preferences.markReadOnPhone = on
+                            }
+                        }
+
+                        Divider { width: parent.width }
+
+                        // Show chat apps in Messages (#865)
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.messages
+                            title: qsTr("Show chat apps in Messages")
+                            description: qsTr("Include conversations from messaging apps like Telegram and WhatsApp alongside SMS. Notifications still appear when off.")
+                            Toggle {
+                                label: qsTr("Show chat apps in Messages")
+                                checked: Preferences.showChatAppsInMessages
+                                onToggled: (on) => Preferences.showChatAppsInMessages = on
+                            }
+                        }
+                    }
+                }
+
+                RelatedLink {
+                    text: qsTr("Copy one-time codes is in")
+                    linkText: page.sectionTitle("clipboard")
+                    onActivated: page.showSection("clipboard")
+                }
+            }
+
+            // ================================================================
+            // FEATURES: Notifications
+            // ================================================================
+            SettingsSection {
+                settingsSection: "notifications"
+                iconPath: page.category("notifications").icon
+                title: page.sectionTitle("notifications")
+                subtitle: page.category("notifications").subtitle
+                groupLabel: page.groupLabelFor("notifications")
+                onePage: page.onePage
+                shown: page.sectionShown("notifications")
+                isNew: page.newSections.indexOf("notifications") >= 0
+                chipKind: page.statusOf("notifications").kind
+                chipText: page.statusOf("notifications").text
+                onToggled: page.toggleSection("notifications")
+
+                FeatureDeviceCards {
+                    width: parent.width
+                    logic: settingsLogic
+                    kinds: ["phone", "tablet"]
+                    rows: page.featureRows.notifications
+                    uses: ["notification_access"]
+                    onOpenPermissions: page.showSection("permissions")
+                }
+
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        Txt { text: qsTr("From your phones"); role: "label"; muted: true; bottomPadding: 4 }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.bell
+                            title: qsTr("Quiet while this PC is locked")
+                            description: qsTr("No pop-ups while it's locked. Notifications still collect on Home.")
+                            Toggle {
+                                label: qsTr("Quiet while this PC is locked")
+                                checked: Preferences.quietWhenLocked
+                                onToggled: (on) => Preferences.quietWhenLocked = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.lock
+                            title: qsTr("Don't receive while this PC is locked")
+                            description: qsTr("The phone sends nothing until you unlock. Then Home shows what's still on the phone.")
+                            Toggle {
+                                label: qsTr("Don't receive while this PC is locked")
+                                checked: Preferences.holdWhenLocked
+                                onToggled: (on) => Preferences.holdWhenLocked = on
+                            }
+                        }
+                        // Each phone owns this switch (#862); the PC shows it.
+                        Repeater {
+                            model: page.sectionShown("notifications") ? DeviceList : null
+                            delegate: Column {
+                                id: awayRow
+                                required property string deviceId
+                                required property string name
+                                required property bool online
+                                required property string proximity
+                                required property string proximityLevel
+                                required property int proximityRssi
+                                required property bool awayNotify
+                                readonly property bool shown: online && proximity.length > 0
+                                readonly property bool canAsk: shown && AppController.canAskProximityOnPhone(deviceId)
+                                readonly property bool noSignal: AppController.pcBeacon === "no_adapter" || AppController.pcBeacon === "cant_advertise"
+                                // "At the desk": the phone's signal while this is on screen.
+                                readonly property bool measuring: shown && page.active && proximityLevel === "desk"
+                                onMeasuringChanged: AppController.setProximityCalibrating(measuring ? deviceId : "")
+                                Component.onDestruction: if (measuring) AppController.setProximityCalibrating("")
+                                width: parent.width
+                                visible: shown
+                                Divider { width: parent.width }
+                                ListRow {
+                                    width: parent.width
+                                    iconPath: Icons.location
+                                    title: qsTr("Don't receive while your phone is away")
+                                    description: [
+                                        awayRow.awayNotify ? qsTr("Set on %1: On").arg(awayRow.name) : qsTr("Set on %1: Off").arg(awayRow.name),
+                                        awayRow.canAsk ? "" : qsTr("Change this in NectarLink on %1").arg(awayRow.name),
+                                        awayRow.measuring && awayRow.proximityRssi > -999 ? qsTr("Signal from %1 now: %2 dBm").arg(awayRow.name).arg(awayRow.proximityRssi) : "",
+                                        awayRow.noSignal ? qsTr("This PC can't send a Bluetooth signal, so your phone can only check that it's on the same network.") : ""
+                                    ].filter(line => line.length > 0).join("\n")
+                                    Button {
+                                        visible: awayRow.canAsk
+                                        variant: "text"
+                                        size: "sm"
+                                        text: qsTr("Ask on phone")
+                                        onClicked: AppController.askProximityOnPhone(awayRow.deviceId)
+                                    }
+                                }
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.pause
+                            title: qsTr("Keep pop-ups paused after a restart")
+                            newKey: "keep-popups-paused"
+                            description: qsTr("Pause pop-ups on Home stays on until you resume them, even when NectarLink or the PC restarts.")
+                            Toggle {
+                                label: qsTr("Keep pop-ups paused after a restart")
+                                checked: Preferences.keepPopupsPaused
+                                onToggled: (on) => Preferences.keepPopupsPaused = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.moon
+                            title: qsTr("Follow phone Do not disturb")
+                            description: qsTr("Mute pop-ups while phone is on DND.")
+                            Toggle {
+                                label: qsTr("Follow phone Do not disturb")
+                                checked: Preferences.syncDnd
+                                onToggled: (on) => Preferences.syncDnd = on
+                            }
+                        }
+                        Divider { width: parent.width; visible: Qt.platform.os === "windows" }
+                        ListRow {
+                            width: parent.width
+                            visible: Qt.platform.os === "windows"
+                            iconPath: Icons.moon
+                            title: qsTr("Quiet hours")
+                            description: qsTr("Configure automatic DND schedule in Windows.")
+                            Button {
+                                variant: "tonal"
+                                size: "sm"
+                                text: qsTr("Set a schedule")
+                                onClicked: Qt.openUrlExternally("ms-settings:notifications")
+                            }
+                        }
+                        Repeater {
+                            model: { try { return JSON.parse(NotificationList.apps) } catch (e) { return [] } }
+                            delegate: Column {
+                                id: appRow
+                                required property var modelData
+                                width: parent.width
+                                Divider { width: parent.width }
+                                Item {
+                                    width: parent.width
+                                    height: 54
+                                    Item {
+                                        id: appIcon
+                                        x: 4
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 28; height: 28
+                                        Image {
+                                            id: appImage
+                                            anchors.fill: parent
+                                            source: appRow.modelData.icon
+                                            sourceSize: Qt.size(56, 56)
+                                            mipmap: true
+                                            visible: status === Image.Ready
+                                        }
+                                        Avatar { anchors.fill: parent; visible: appImage.status !== Image.Ready; name: appRow.modelData.name }
+                                    }
+                                    Txt {
+                                        anchors.left: appIcon.right
+                                        anchors.leftMargin: 14
+                                        anchors.right: appChoice.left
+                                        anchors.rightMargin: 12
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        role: "body"
+                                        text: appRow.modelData.name
+                                        elide: Text.ElideRight
+                                    }
+                                    Segmented {
+                                        id: appChoice
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        options: [
+                                            { value: "show", label: qsTr("Show") },
+                                            { value: "quiet", label: qsTr("No pop-ups") },
+                                            { value: "hidden", label: qsTr("Hide") }
+                                        ]
+                                        value: appRow.modelData.rule
+                                        onPicked: (value) => NotificationList.setAppRule(appRow.modelData.app, value)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        Txt { text: qsTr("To your phones"); role: "label"; muted: true; bottomPadding: 4 }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.bell
+                            title: qsTr("Forward PC notifications")
+                            // Other apps' notifications are only read on Linux (#604).
+                            description: Qt.platform.os === "linux"
+                                ? qsTr("Send PC alerts to phone while away.")
+                                : qsTr("Send your automations' alerts to the phone. Other apps' alerts are Linux only for now.")
+                            Toggle {
+                                label: qsTr("Forward PC notifications")
+                                checked: Preferences.forwardPcNotificationsToPhone
+                                onToggled: (on) => Preferences.forwardPcNotificationsToPhone = on
+                            }
+                        }
+                    }
+                }
+
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        Txt { text: qsTr("Phone battery"); role: "label"; muted: true; bottomPadding: 4 }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.battery
+                            title: qsTr("Battery alerts")
+                            description: qsTr("Notify when phone battery is low or full.")
+                            Toggle {
+                                label: qsTr("Battery alerts")
+                                checked: Preferences.batteryAlerts
+                                onToggled: (on) => Preferences.batteryAlerts = on
+                            }
+                        }
+                        // Sub-row: Full charge alert target (100% or 80% Protect battery)
+                        Column {
+                            id: batteryThresholdBlock
+                            visible: Preferences.batteryAlerts
+                            width: parent.width
+                            spacing: 0
+
+                            Divider { width: parent.width }
+
+                            ListRow {
+                                width: parent.width
+                                iconPath: Icons.battery
+                                title: qsTr("Low battery at")
+                                description: qsTr("Alert once when a phone gets down to this level.")
+                                Segmented {
+                                    options: [5, 10, 15, 20, 30].map(v => ({ value: v, label: v + "%" }))
+                                    value: Preferences.batteryLowThreshold
+                                    onPicked: (val) => Preferences.batteryLowThreshold = val
+                                }
+                            }
+
+                            Divider { width: parent.width }
+
+                            ListRow {
+                                width: parent.width
+                                iconPath: Icons.bolt
+                                title: qsTr("Full charge target")
+                                description: qsTr("Alert at 100%, or at 80% if your phone has battery protection enabled.")
+                                Segmented {
+                                    options: [
+                                        { value: 100, label: qsTr("100% (Standard)") },
+                                        { value: 80, label: qsTr("80% (Protect battery)") }
+                                    ]
+                                    value: Preferences.batteryFullThreshold <= 80 ? 80 : 100
+                                    onPicked: (val) => Preferences.batteryFullThreshold = val
+                                }
+                            }
+                        }
+                    }
+                }
+
+                RelatedLink {
+                    text: qsTr("Notification history is in")
+                    linkText: page.sectionTitle("storage")
+                    onActivated: page.showSection("storage")
+                }
+            }
+
+            // ================================================================
+            // FEATURES: Photos
+            // ================================================================
+            SettingsSection {
+                settingsSection: "photos"
+                iconPath: page.category("photos").icon
+                title: page.sectionTitle("photos")
+                subtitle: page.category("photos").subtitle
+                groupLabel: page.groupLabelFor("photos")
+                onePage: page.onePage
+                shown: page.sectionShown("photos")
+                isNew: page.newSections.indexOf("photos") >= 0
+                chipKind: page.statusOf("photos").kind
+                chipText: page.statusOf("photos").text
+                onToggled: page.toggleSection("photos")
+
+                FeatureDeviceCards {
+                    width: parent.width
+                    logic: settingsLogic
+                    kinds: ["phone", "tablet"]
+                    rows: page.featureRows.photos
+                    uses: ["photos"]
+                    onOpenPermissions: page.showSection("permissions")
+                }
+
+                // Photo backup: every album, by year and month, never deleting.
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.photo
+                            title: qsTr("Photo backup")
+                            description: qsTr("Copies new photos from every album into a folder on this PC, by year and month. Nothing is deleted, here or on the phone. Needs only the phone's photos permission.")
+                        }
+                        Repeater {
+                            // By id: the status changes with every file copied, and rebuilding
+                            // the rows would drop a click on a switch.
+                            model: page.backupPhoneIds ? page.backupPhoneIds.split(",") : []
+                            delegate: Column {
+                                id: backupDelegate
+                                required property string modelData
+                                readonly property var phone: page.backupPhones.find((p) => p.id === modelData) || ({})
+                                width: parent.width
+                                Divider { width: parent.width }
+                                ListRow {
+                                    width: parent.width
+                                    iconPath: Icons.phone
+                                    title: backupDelegate.phone.name
+                                    description: backupDelegate.phone.status
+                                    Toggle {
+                                        label: qsTr("Back up photos from %1").arg(backupDelegate.phone.name)
+                                        checked: Boolean(backupDelegate.phone.enabled)
+                                        onToggled: (on) => PhotoBackup.setEnabled(backupDelegate.phone.id, on)
+                                    }
+                                }
+                                ListRow {
+                                    width: parent.width
+                                    visible: Boolean(backupDelegate.phone.enabled)
+                                    iconPath: Icons.folder
+                                    title: backupDelegate.phone.folder
+                                    description: qsTr("Backup folder")
+                                    Row {
+                                        spacing: 8
+                                        Button {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            variant: "text"
+                                            size: "sm"
+                                            text: qsTr("Open")
+                                            onClicked: PhotoBackup.openFolder(backupDelegate.phone.id)
+                                        }
+                                        Button {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            variant: "tonal"
+                                            size: "sm"
+                                            text: qsTr("Choose folder")
+                                            onClicked: {
+                                                photoBackupFolderPicker.deviceId = backupDelegate.phone.id
+                                                photoBackupFolderPicker.open()
+                                            }
+                                        }
+                                    }
+                                }
+                                ListRow {
+                                    width: parent.width
+                                    visible: Boolean(backupDelegate.phone.enabled)
+                                    iconPath: Icons.video
+                                    title: qsTr("Include videos")
+                                    description: qsTr("Videos can be large. Copied one at a time, so a lost connection costs at most one file.")
+                                    Row {
+                                        spacing: 8
+                                        Button {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            variant: "text"
+                                            size: "sm"
+                                            iconPath: Icons.refresh
+                                            text: qsTr("Back up now")
+                                            enabled: Boolean(backupDelegate.phone.online)
+                                            onClicked: PhotoBackup.backUpNow(backupDelegate.phone.id)
+                                        }
+                                        Toggle {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            label: qsTr("Include videos")
+                                            checked: Boolean(backupDelegate.phone.videos)
+                                            onToggled: (on) => PhotoBackup.setVideos(backupDelegate.phone.id, on)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                RelatedLink {
+                    text: qsTr("Sync on Wi-Fi only is in")
+                    linkText: page.sectionTitle("files")
+                    onActivated: page.showSection("files")
+                }
+            }
+
+            // ================================================================
+            // FEATURES: Files
+            // ================================================================
+            SettingsSection {
+                settingsSection: "files"
+                iconPath: page.category("files").icon
+                title: page.sectionTitle("files")
+                subtitle: page.category("files").subtitle
+                groupLabel: page.groupLabelFor("files")
+                onePage: page.onePage
+                shown: page.sectionShown("files")
+                isNew: page.newSections.indexOf("files") >= 0
+                chipKind: page.statusOf("files").kind
+                chipText: page.statusOf("files").text
+                onToggled: page.toggleSection("files")
+
+                FeatureDeviceCards {
+                    width: parent.width
+                    logic: settingsLogic
+                    rows: page.featureRows.files
+                    uses: ["storage"]
+                    onOpenPermissions: page.showSection("permissions")
+                }
+
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        Txt { text: qsTr("Sending and receiving"); role: "label"; muted: true; bottomPadding: 4 }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.send
+                            title: Qt.platform.os === "windows" ? qsTr("File Explorer Send to")
+                                : Qt.platform.os === "osx" ? qsTr("Finder Send to") : qsTr("File manager Send to")
+                            description: Qt.platform.os === "osx"
+                                ? qsTr("Not on macOS yet.")
+                                : qsTr("Send files from right-click menu.")
+                            opacity: Qt.platform.os === "osx" ? 0.5 : 1.0
+                            Toggle {
+                                label: Qt.platform.os === "windows" ? qsTr("File Explorer Send to")
+                                    : Qt.platform.os === "osx" ? qsTr("Finder Send to") : qsTr("File manager Send to")
+                                enabled: Qt.platform.os !== "osx"
+                                checked: Preferences.sendToMenu
+                                onToggled: (on) => Preferences.sendToMenu = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            objectName: "receivedFolderRow"
+                            width: parent.width
+                            newKey: "received-folder"
+                            stackBelow: true
+                            iconPath: Icons.download
+                            title: qsTr("Save received files in")
+                            description: Preferences.receivedFolderUnavailable
+                                ? qsTr("The folder you chose isn't available, so files are saved in %1 for now.").arg(Preferences.receivedFolder)
+                                : Preferences.receivedFolder
+                            Row {
+                                spacing: 8
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: !Preferences.receivedFolderIsDefault
+                                    variant: "text"
+                                    size: "sm"
+                                    text: qsTr("Reset to default")
+                                    onClicked: Preferences.resetReceivedFolder()
+                                }
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "tonal"
+                                    size: "sm"
+                                    text: qsTr("Choose folder")
+                                    Accessible.name: qsTr("Choose where received files are saved")
+                                    onClicked: receivedFolderPicker.open()
+                                }
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.openExternal
+                            title: qsTr("Open files shared from the phone")
+                            description: qsTr("Opens a shared photo or document as soon as it arrives.")
+                            Toggle {
+                                label: qsTr("Open files shared from the phone")
+                                checked: Preferences.openSharedFiles
+                                onToggled: (on) => Preferences.openSharedFiles = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.copy
+                            title: qsTr("Copy received files")
+                            description: qsTr("Ready to Ctrl+V incoming files anywhere.")
+                            Toggle {
+                                label: qsTr("Copy received files")
+                                checked: Preferences.clipboardAutoCopyReceivedFiles
+                                onToggled: (on) => Preferences.clipboardAutoCopyReceivedFiles = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.globe
+                            title: qsTr("LocalSend on local network")
+                            description: qsTr("Share with nearby LocalSend devices without pairing.")
+                            Toggle {
+                                label: qsTr("LocalSend on local network")
+                                checked: AppController.localsendEnabled
+                                onToggled: (on) => AppController.toggleLocalsend(on)
+                            }
+                        }
+                    }
+                }
+
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        Txt { text: qsTr("Phone storage on this PC"); role: "label"; muted: true; bottomPadding: 4 }
+                        ListRow {
+                            width: parent.width
+                            stackBelow: true
+                            iconPath: Icons.mic
+                            title: qsTr("Voice recordings")
+                            description: Preferences.recordingsFolder
+                            Row {
+                                spacing: 8
+                                Segmented {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    options: [
+                                        { value: "m4a", label: "M4A" },
+                                        { value: "mp3", label: "MP3" },
+                                        { value: "wav", label: "WAV" },
+                                        { value: "flac", label: "FLAC" }
+                                    ]
+                                    value: Preferences.recordingsFormat
+                                    onPicked: (value) => Preferences.recordingsFormat = value
+                                }
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: !Preferences.recordingsFolderIsDefault
+                                    variant: "text"
+                                    size: "sm"
+                                    text: qsTr("Reset")
+                                    onClicked: Preferences.resetRecordingsFolder()
+                                }
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "tonal"
+                                    size: "sm"
+                                    text: qsTr("Choose folder")
+                                    onClicked: recordingsFolderPicker.open()
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.folder
+                            title: qsTr("Synced folders")
+                            description: qsTr("One-way or two-way folder sync between phone and PC.")
+                            Row {
+                                spacing: 8
+                                Button {
+                                    variant: "text"
+                                    size: "sm"
+                                    iconPath: Icons.refresh
+                                    text: qsTr("Sync now")
+                                    onClicked: Preferences.syncFoldersNow()
+                                }
+                                Button {
+                                    variant: "tonal"
+                                    size: "sm"
+                                    iconPath: Icons.plus
+                                    text: qsTr("Add folder")
+                                    // For the phone selected in the app: a rule needs one.
+                                    readonly property string phoneId: DeviceList.count > 0
+                                        ? DeviceList.deviceIdAt(Math.min(Math.max(0, AppController.currentDevice), DeviceList.count - 1)) || ""
+                                        : ""
+                                    enabled: phoneId.length > 0
+                                    onClicked: folderSyncSheet.openFor(phoneId)
+                                }
+                            }
+                        }
+                        Repeater {
+                            model: { try { return JSON.parse(Preferences.folderSyncRulesJson || "[]") } catch (e) { return [] } }
+                            delegate: Column {
+                                id: syncRuleDelegate
+                                required property var modelData
+                                width: parent.width
+                                Divider { width: parent.width }
+                                ListRow {
+                                    width: parent.width
+                                    iconPath: Icons.folder
+                                    title: syncRuleDelegate.modelData.phoneFolder + (syncRuleDelegate.modelData.mode === "two_way" ? " ⇄ " : syncRuleDelegate.modelData.mode === "one_way_pc_to_phone" ? " ← " : " → ") + syncRuleDelegate.modelData.pcFolder
+                                    description: syncRuleDelegate.modelData.mode === "two_way" && syncRuleDelegate.modelData.removeDeleted ? qsTr("Two-way sync · conflict copies kept · deletions go across")
+                                        : syncRuleDelegate.modelData.mode === "two_way" ? qsTr("Two-way sync · conflict copies kept")
+                                        : syncRuleDelegate.modelData.mode === "one_way_pc_to_phone" ? qsTr("One-way · PC to phone")
+                                        : syncRuleDelegate.modelData.removeDeleted ? qsTr("One-way · phone to PC · removes files deleted on the phone")
+                                        : qsTr("One-way · phone to PC")
+                                    Row {
+                                        spacing: 8
+                                        Button {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            variant: "text"
+                                            size: "sm"
+                                            iconPath: Icons.edit
+                                            text: qsTr("Edit")
+                                            onClicked: folderSyncSheet.openToEdit(syncRuleDelegate.modelData)
+                                        }
+                                        Button {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            variant: "text"
+                                            size: "sm"
+                                            iconPath: Icons.trash
+                                            text: qsTr("Remove")
+                                            onClicked: Preferences.removeFolderSyncRule(syncRuleDelegate.modelData.id)
+                                        }
+                                        Toggle {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            label: syncRuleDelegate.modelData.phoneFolder
+                                            checked: Boolean(syncRuleDelegate.modelData.enabled)
+                                            onToggled: (on) => Preferences.setFolderSyncRuleEnabled(syncRuleDelegate.modelData.id, on)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Card {
+                    width: parent.width
+                    ListRow {
+                        width: parent.width
+                        iconPath: Icons.wifi
+                        title: qsTr("Sync on Wi-Fi only")
+                        description: qsTr("Folder sync and photo backup wait while the phone is away, so they don't use its mobile data.")
+                        Toggle {
+                            label: qsTr("Sync on Wi-Fi only")
+                            checked: Preferences.syncWifiOnly
+                            onToggled: (on) => Preferences.syncWifiOnly = on
+                        }
+                    }
+                }
+
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        Txt { text: qsTr("This PC's folders on your phones"); role: "label"; muted: true; bottomPadding: 4 }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.folder
+                            title: qsTr("Your PC in your pocket")
+                            description: qsTr("Share Downloads, Documents, Desktop & Pictures.")
+                            Toggle {
+                                label: qsTr("Your PC in your pocket")
+                                checked: Preferences.sharePcStorage
+                                onToggled: (on) => Preferences.sharePcStorage = on
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================================================================
+            // FEATURES: Clipboard
+            // ================================================================
+            SettingsSection {
+                settingsSection: "clipboard"
+                iconPath: page.category("clipboard").icon
+                title: page.sectionTitle("clipboard")
+                subtitle: page.category("clipboard").subtitle
+                groupLabel: page.groupLabelFor("clipboard")
+                onePage: page.onePage
+                shown: page.sectionShown("clipboard")
+                isNew: page.newSections.indexOf("clipboard") >= 0
+                chipKind: page.statusOf("clipboard").kind
+                chipText: page.statusOf("clipboard").text
+                onToggled: page.toggleSection("clipboard")
+
+                FeatureDeviceCards {
+                    width: parent.width
+                    logic: settingsLogic
+                    rows: page.featureRows.clipboard
+                    onOpenPermissions: page.showSection("permissions")
+                }
+
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.clipboard
+                            title: qsTr("Sync clipboard")
+                            description: qsTr("Share copied text and images with your phone and paired PCs.")
+                            Toggle {
+                                label: qsTr("Sync clipboard")
+                                checked: Preferences.autoClipboard
+                                onToggled: (on) => Preferences.autoClipboard = on
+                            }
+                        }
+
+                        Divider { width: parent.width }
+
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.clipboard
+                            title: qsTr("Clipboard follows control")
+                            description: qsTr("Send your clipboard to the phone when you start controlling it, or when the mouse moves into its window.")
+                            Toggle {
+                                label: qsTr("Clipboard follows control")
+                                checked: Preferences.flowFollowClipboard
+                                onToggled: (on) => Preferences.flowFollowClipboard = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.openExternal
+                            title: qsTr("Suggest clipboard actions")
+                            description: qsTr("Open links, maps, numbers & emails from phone clips.")
+                            Toggle {
+                                label: qsTr("Suggest clipboard actions")
+                                checked: Preferences.suggestClipboardActions
+                                onToggled: (on) => Preferences.suggestClipboardActions = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.lock
+                            title: qsTr("Copy one-time codes")
+                            description: qsTr("Auto-copy verification codes from texts.")
+                            Toggle {
+                                label: qsTr("Copy one-time codes")
+                                checked: Preferences.autoCopyOtp
+                                onToggled: (on) => Preferences.autoCopyOtp = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        // A code copied automatically comes off the clipboard again (#744).
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.lock
+                            title: qsTr("Clear copied codes")
+                            description: Qt.platform.os === "linux"
+                                ? qsTr("Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.")
+                                : qsTr("Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since.")
+                            opacity: Preferences.autoCopyOtp ? 1.0 : 0.5
+                            Toggle {
+                                label: qsTr("Clear copied codes")
+                                enabled: Preferences.autoCopyOtp
+                                checked: Preferences.clearCopiedOtp
+                                onToggled: (on) => Preferences.clearCopiedOtp = on
+                            }
+                        }
+                        Divider {
+                            width: parent.width
+                            visible: Qt.platform.os !== "osx"
+                        }
+                        ListRow {
+                            width: parent.width
+                            visible: Qt.platform.os !== "osx"
+                            iconPath: Icons.lock
+                            title: qsTr("Sync copied passwords")
+                            description: qsTr("Also sends what password managers mark private. It leaves the phone's clipboard after a minute where Android allows it, and is never kept in history.")
+                            Toggle {
+                                label: qsTr("Sync copied passwords")
+                                checked: Preferences.syncPasswords
+                                onToggled: (on) => Preferences.syncPasswords = on
+                            }
+                        }
+                    }
+                }
+
+                RelatedLink {
+                    text: qsTr("Clipboard history is in")
+                    linkText: page.sectionTitle("storage")
+                    onActivated: page.showSection("storage")
+                }
+                RelatedLink {
+                    text: qsTr("Copy received files is in")
+                    linkText: page.sectionTitle("files")
+                    onActivated: page.showSection("files")
+                }
+            }
+
+            // ================================================================
+            // FEATURES: Screen
+            // ================================================================
+            SettingsSection {
+                settingsSection: "screen"
+                iconPath: page.category("screen").icon
+                title: page.sectionTitle("screen")
+                subtitle: page.category("screen").subtitle
+                groupLabel: page.groupLabelFor("screen")
+                onePage: page.onePage
+                shown: page.sectionShown("screen")
+                isNew: page.newSections.indexOf("screen") >= 0
+                chipKind: page.statusOf("screen").kind
+                chipText: page.statusOf("screen").text
+                onToggled: page.toggleSection("screen")
+
+                FeatureDeviceCards {
+                    width: parent.width
+                    logic: settingsLogic
+                    kinds: ["phone", "tablet"]
+                    rows: page.featureRows.screen
+                    extra: screenExtra
+                    onOpenPermissions: page.showSection("permissions")
+                }
+
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        Txt { text: qsTr("Phone screen on this PC"); role: "label"; muted: true; bottomPadding: 4 }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.screenOff
+                            title: qsTr("Mirror quality")
+                            description: Preferences.mirrorQuality === "sharper"
+                                ? qsTr("The phone's full resolution. Uses more of its battery, and needs good Wi-Fi or USB and a GPU on this PC.")
+                                : Preferences.mirrorQuality === "smoother"
+                                ? qsTr("A softer picture that holds up better on weak Wi-Fi.")
+                                : Preferences.mirrorQuality === "adaptive"
+                                ? qsTr("Starts at Balanced and lowers the picture while this PC can't keep up, then goes back up once it can.")
+                                : qsTr("For the phone's screen and app windows, from the next time you open them.")
+                            Segmented {
+                                options: [
+                                    { value: "balanced", label: qsTr("Balanced") },
+                                    { value: "sharper", label: qsTr("Sharper") },
+                                    { value: "smoother", label: qsTr("Smoother") },
+                                    { value: "adaptive", label: qsTr("Adaptive") }
+                                ]
+                                value: Preferences.mirrorQuality
+                                onPicked: (value) => Preferences.mirrorQuality = value
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.bolt
+                            title: qsTr("Frame rate")
+                            newKey: "frame-rate"
+                            description: Preferences.mirrorFps > 60
+                                ? qsTr("Smoother motion where the phone's screen refreshes that fast. Uses more battery, Wi-Fi and PC.")
+                                : Preferences.mirrorFps < 60
+                                ? qsTr("Half the frames: easier on the phone's battery and weak Wi-Fi.")
+                                : qsTr("For the phone's screen and app windows, from the next time you open them.")
+                            Segmented {
+                                options: [
+                                    { value: "30", label: "30" },
+                                    { value: "60", label: "60" },
+                                    { value: "90", label: "90" },
+                                    { value: "120", label: "120" }
+                                ]
+                                value: String(Preferences.mirrorFps)
+                                onPicked: (value) => Preferences.mirrorFps = parseInt(value)
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.keyboard
+                            title: qsTr("Enter sends messages")
+                            description: qsTr("In mirroring and app windows, Enter presses the app's Send and Ctrl+Enter makes a new line. Needs Assist on the phone.")
+                            Toggle {
+                                label: qsTr("Enter sends messages")
+                                checked: Preferences.enterSends
+                                onToggled: (on) => Preferences.enterSends = on
+                            }
+                        }
+
+                        Divider { width: parent.width }
+
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.mirror
+                            title: qsTr("Right-click is a long press")
+                            description: qsTr("In mirroring and app windows, right-click holds a finger down, for menus and selecting. Esc is Back. Shift+click is a long press either way.")
+                            Toggle {
+                                label: qsTr("Right-click is a long press")
+                                checked: Preferences.rightClickLongPress
+                                onToggled: (on) => Preferences.rightClickLongPress = on
+                            }
+                        }
+
+                        Divider { width: parent.width }
+
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.eyeOff
+                            title: qsTr("Toolbar in mirroring and app windows")
+                            description: qsTr("Shows when the pointer is near the top of the window. Off, Ctrl+Shift+T in a window shows it again.")
+                            Toggle {
+                                label: qsTr("Toolbar in mirroring and app windows")
+                                checked: !Preferences.hideMirrorToolbar
+                                onToggled: (on) => Preferences.hideMirrorToolbar = !on
+                            }
+                        }
+                        // #729: a row, a side bar, or a compact row with More.
+                        ListRow {
+                            id: toolbarLayoutRow
+                            width: parent.width
+                            visible: !Preferences.hideMirrorToolbar
+                            iconPath: Icons.more
+                            title: qsTr("Toolbar layout")
+                            newKey: "toolbar-layout"
+                            description: qsTr("Top bar keeps every button in one row. Side bar puts them down the window's left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.")
+                            Segmented {
+                                maxWidth: toolbarLayoutRow.width
+                                options: [
+                                    { value: "top", label: qsTr("Top bar") },
+                                    { value: "side", label: qsTr("Side bar") },
+                                    { value: "compact", label: qsTr("Compact") }
+                                ]
+                                value: Preferences.mirrorToolbarLayout === "side" || Preferences.mirrorToolbarLayout === "compact"
+                                    ? Preferences.mirrorToolbarLayout : "top"
+                                onPicked: (val) => Preferences.mirrorToolbarLayout = val
+                            }
+                        }
+                        ListRow {
+                            width: parent.width
+                            visible: !Preferences.hideMirrorToolbar
+                            iconPath: Icons.window
+                            title: qsTr("Toolbar beside the picture")
+                            newKey: "toolbar-beside"
+                            description: qsTr("Gives the toolbar a strip of the window beside the phone's picture, so it never covers the app. The window grows to make room for it.")
+                            Toggle {
+                                label: qsTr("Toolbar beside the picture")
+                                checked: Preferences.mirrorToolbarOutside
+                                onToggled: (on) => Preferences.mirrorToolbarOutside = on
+                            }
+                        }
+                    }
+                }
+
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        Txt { text: qsTr("This PC's screen on your phones"); role: "label"; muted: true; bottomPadding: 4 }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.soundOff
+                            title: qsTr("Mute this PC while a phone watches")
+                            description: qsTr("With Play on phone or Sound on phone, the phone still gets the sound.")
+                            Toggle {
+                                label: qsTr("Mute this PC while a phone watches")
+                                checked: Preferences.muteWhileWatched
+                                onToggled: (on) => Preferences.muteWhileWatched = on
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================================================================
+            // FEATURES: Camera
+            // ================================================================
+            SettingsSection {
+                settingsSection: "camera"
+                iconPath: page.category("camera").icon
+                title: page.sectionTitle("camera")
+                subtitle: page.category("camera").subtitle
+                groupLabel: page.groupLabelFor("camera")
+                onePage: page.onePage
+                shown: page.sectionShown("camera")
+                isNew: page.newSections.indexOf("camera") >= 0
+                chipKind: page.statusOf("camera").kind
+                chipText: page.statusOf("camera").text
+                onToggled: page.toggleSection("camera")
+
+                // The one section-wide blocker: apps see the webcam only through the add-on.
+                Rectangle {
+                    visible: Qt.platform.os === "windows" && !Webcam.addonRegistered && DeviceList.count > 0
+                    width: parent.width
+                    height: bandRow.implicitHeight + 24
+                    radius: Theme.graphite ? Theme.radiusSm : Theme.radiusLg
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Theme.warning
+                    Row {
+                        id: bandRow
+                        x: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 28
+                        spacing: 10
+                        Icon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 18; height: 18
+                            path: Icons.settingsWarning
+                            color: Theme.warning
+                        }
+                        Txt {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 28 - bandButton.width - 20
+                            role: "bodySmall"
+                            wrapMode: Text.WordWrap
+                            text: qsTr("Apps see the webcam once the virtual camera add-on is set up.")
+                        }
+                        Button {
+                            id: bandButton
+                            anchors.verticalCenter: parent.verticalCenter
+                            variant: "tonal"
+                            size: "sm"
+                            enabled: !Webcam.addonBusy
+                            text: qsTr("Set up")
+                            onClicked: Webcam.setupAddon()
+                        }
+                    }
+                }
+
+                FeatureDeviceCards {
+                    width: parent.width
+                    logic: settingsLogic
+                    kinds: ["phone", "tablet"]
+                    rows: page.featureRows.camera
+                    uses: ["camera"]
+                    onOpenPermissions: page.showSection("permissions")
+                }
+
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.video
+                            title: qsTr("Virtual camera add-on")
+                            description: Webcam.addonRegistered
+                                ? qsTr("Registered for Zoom, Teams & Meet.")
+                                : qsTr("One-time setup (admin required) for Zoom, Teams & Meet.")
+                            Row {
+                                spacing: 12
+                                Spinner {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: Webcam.addonBusy
+                                }
+                                Row {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: Webcam.addonRegistered
+                                    spacing: 6
+                                    StatusDot {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        online: true
+                                    }
+                                    Txt {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        role: "bodySmall"
+                                        muted: true
+                                        text: qsTr("Ready")
+                                    }
+                                }
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: Webcam.addonRegistered ? "outline" : "tonal"
+                                    size: "sm"
+                                    enabled: !Webcam.addonBusy
+                                    text: Webcam.addonRegistered ? qsTr("Remove") : qsTr("Set up")
+                                    onClicked: Webcam.addonRegistered ? Webcam.removeAddon() : Webcam.setupAddon()
+                                }
+                            }
+                        }
+
+                        Divider { width: parent.width; visible: DeviceList.count > 1 }
+                        ListRow {
+                            width: parent.width
+                            visible: DeviceList.count > 1
+                            iconPath: Icons.phone
+                            title: qsTr("Phone")
+                            Row {
+                                spacing: 8
+                                Repeater {
+                                    model: DeviceList
+                                    delegate: Chip {
+                                        required property string deviceId
+                                        required property string name
+                                        interactive: true
+                                        text: name
+                                        selected: Webcam.selectedPhone === deviceId
+                                        onClicked: Webcam.selectPhone(deviceId)
+                                    }
+                                }
+                            }
+                        }
+
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.camera
+                            title: qsTr("Camera")
+                            Segmented {
+                                options: [
+                                    { value: "back", label: qsTr("Back") },
+                                    { value: "front", label: qsTr("Front") }
+                                ]
+                                value: Webcam.camera
+                                onPicked: (value) => Webcam.setCamera(value)
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.mirror
+                            title: qsTr("Mirror image")
+                            Toggle {
+                                label: qsTr("Mirror image")
+                                checked: Webcam.mirror
+                                onToggled: (on) => Webcam.setMirrorImage(on)
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.camera
+                            title: qsTr("Resolution")
+                            Segmented {
+                                // 4K only when the phone's camera in use can stream it.
+                                options: [
+                                    { value: "720", label: "720p" },
+                                    { value: "1080", label: "1080p" }
+                                ].concat(Webcam.uhd ? [{ value: "2160", label: "4K" }] : [])
+                                value: String(Webcam.height)
+                                onPicked: (value) => Webcam.setResolution(Number(value))
+                            }
+                        }
+
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.flashlight
+                            title: qsTr("Torch on with the back camera")
+                            description: qsTr("Turns the phone's torch on when the webcam starts with the back camera.")
+                            Toggle {
+                                label: qsTr("Torch on with the back camera")
+                                checked: Webcam.torch
+                                onToggled: (on) => Webcam.setTorchOnStart(on)
+                            }
+                        }
+
+                        Divider { width: parent.width }
+                        Column {
+                            width: parent.width
+                            spacing: 10
+                            topPadding: 8
+                            Item {
+                                width: parent.width
+                                height: Math.max(webcamStatusLabel.height, webcamStartBtn.height)
+                                Txt {
+                                    id: webcamStatusLabel
+                                    anchors.left: parent.left
+                                    anchors.right: webcamStartBtn.left
+                                    anchors.rightMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    role: "bodySmall"
+                                    muted: Webcam.phase !== "streaming"
+                                    elide: Text.ElideRight
+                                    text: Webcam.statusText.length > 0
+                                        ? Webcam.statusText
+                                        : (Webcam.selectedPhoneName.length > 0
+                                           ? qsTr("Preview · %1").arg(Webcam.selectedPhoneName)
+                                           : qsTr("Pair a phone to use its camera as a webcam"))
+                                }
+                                Button {
+                                    id: webcamStartBtn
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    enabled: DeviceList.count > 0
+                                    variant: Webcam.phase === "streaming" || Webcam.phase === "asking" ? "outline" : "tonal"
+                                    size: "sm"
+                                    iconPath: Webcam.phase === "streaming" || Webcam.phase === "asking" ? Icons.close : Icons.video
+                                    text: Webcam.phase === "streaming" || Webcam.phase === "asking"
+                                        ? qsTr("Stop webcam")
+                                        : qsTr("Start webcam")
+                                    onClicked: {
+                                        if (Webcam.phase === "streaming" || Webcam.phase === "asking")
+                                            Webcam.stop()
+                                        else
+                                            Webcam.start("")
+                                    }
+                                }
+                            }
+                            Rectangle {
+                                width: parent.width
+                                height: Math.round(width * 9 / 16)
+                                radius: Theme.radiusMd
+                                color: "#121318"
+                                border.width: 1
+                                border.color: Theme.outlineVariant
+                                clip: true
+                                VideoView {
+                                    anchors.fill: parent
+                                    stream: "webcam"
+                                }
+                            }
+                        }
+                    }
+                }
+
+                RelatedLink {
+                    text: qsTr("Take photo and Scan document shortcuts are in")
+                    linkText: page.sectionTitle("shortcuts")
+                    onActivated: page.showSection("shortcuts")
+                }
+            }
+
+            // ================================================================
+            // FEATURES: Sound and media
+            // ================================================================
+            SettingsSection {
+                settingsSection: "sound"
+                iconPath: page.category("sound").icon
+                title: page.sectionTitle("sound")
+                subtitle: page.category("sound").subtitle
+                groupLabel: page.groupLabelFor("sound")
+                onePage: page.onePage
+                shown: page.sectionShown("sound")
+                isNew: page.newSections.indexOf("sound") >= 0
+                chipKind: page.statusOf("sound").kind
+                chipText: page.statusOf("sound").text
+                onToggled: page.toggleSection("sound")
+
+                FeatureDeviceCards {
+                    width: parent.width
+                    logic: settingsLogic
+                    kinds: ["phone", "tablet"]
+                    rows: page.featureRows.sound
+                    uses: ["microphone"]
+                    onOpenPermissions: page.showSection("permissions")
+                }
+
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        // The right-hand time on Home's Now playing card (#658).
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.play
+                            title: qsTr("Now playing time")
+                            newKey: "media-time"
+                            description: qsTr("What the time on the right of Now playing on Home shows. Clicking it there switches too.")
+                            Segmented {
+                                options: [
+                                    { value: "remaining", label: qsTr("Remaining") },
+                                    { value: "total", label: qsTr("Total") },
+                                    { value: "both", label: qsTr("Both") }
+                                ]
+                                value: ["total", "both"].indexOf(Preferences.mediaTime) >= 0 ? Preferences.mediaTime : "remaining"
+                                onPicked: (v) => Preferences.mediaTime = v
+                            }
+                        }
+                        Divider { width: parent.width }
+                        // Play in NectarLink pauses the other players (#867).
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.pause
+                            title: qsTr("Play one at a time")
+                            newKey: "play-one-at-a-time"
+                            description: qsTr("Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.")
+                            Toggle {
+                                label: qsTr("Play one at a time")
+                                checked: Preferences.exclusivePlayback
+                                onToggled: (on) => Preferences.exclusivePlayback = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        // Now playing in the app's colours, not the artwork's (#909).
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.colorSwatch
+                            title: qsTr("Plain Now playing")
+                            newKey: "media-solid-colour"
+                            description: qsTr("Now playing on Home and in the tray flyout uses the app's colors instead of the artwork's.")
+                            Toggle {
+                                label: qsTr("Plain Now playing")
+                                checked: Preferences.mediaSolidColour
+                                onToggled: (on) => Preferences.mediaSolidColour = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        // The order of this PC's player buttons in Now playing (#910).
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.listBullets
+                            title: qsTr("Player order")
+                            newKey: "media-player-order"
+                            description: qsTr("The order of this PC's player buttons in Now playing. With Custom, drag a button there to move it.")
+                            Segmented {
+                                options: [
+                                    { value: "auto", label: qsTr("Automatic") },
+                                    { value: "alphabetical", label: qsTr("A to Z") },
+                                    { value: "custom", label: qsTr("Custom") }
+                                ]
+                                value: ["alphabetical", "custom"].indexOf(Preferences.mediaPlayerOrder) >= 0 ? Preferences.mediaPlayerOrder : "auto"
+                                onPicked: (v) => Preferences.mediaPlayerOrder = v
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.speaker
+                            title: qsTr("Stream PC audio to phone")
+                            description: qsTr("Listen to PC audio through your phone.")
+                            Toggle {
+                                label: qsTr("Stream PC audio to phone")
+                                checked: Preferences.streamPcAudioToPhone
+                                onToggled: (on) => Preferences.streamPcAudioToPhone = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        // #321: more buffer survives a busy Wi-Fi, less is closer to live.
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.speaker
+                            title: qsTr("Phone sound buffer")
+                            description: qsTr("If phone sound on this PC skips on a busy Wi-Fi, a bigger buffer smooths it out, with a little more delay.")
+                            Segmented {
+                                options: [
+                                    { value: 40, label: qsTr("Low") },
+                                    { value: 100, label: qsTr("Medium") },
+                                    { value: 200, label: qsTr("High") }
+                                ]
+                                value: Preferences.phoneSoundBufferMs
+                                onPicked: (val) => Preferences.phoneSoundBufferMs = val
+                            }
+                        }
+
+                        Divider { width: parent.width }
+
+                        // Phone as microphone: its sound plays into an output; a
+                        // virtual audio cable's other end is a microphone apps can pick.
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.mic
+                            title: qsTr("Phone as microphone")
+                            description: PhoneMic.phase === "live"
+                                ? qsTr("Live from %1, playing into %2.").arg(PhoneMic.deviceName).arg(PhoneMic.outputName)
+                                : PhoneMic.phase === "asking"
+                                    ? qsTr("Tap Start on %1.").arg(PhoneMic.deviceName)
+                                    : PhoneMic.cable
+                                        ? qsTr("Plays into %1, so apps can pick its other end as a microphone.").arg(PhoneMic.outputName)
+                                        : qsTr("Plays into %1. To use it as a microphone in other apps, install a virtual audio cable such as VB-CABLE.").arg(PhoneMic.outputName)
+                            Row {
+                                spacing: 8
+                                Button {
+                                    variant: "outline"
+                                    size: "sm"
+                                    text: qsTr("Output")
+                                    onClicked: {
+                                        PhoneMic.refresh()
+                                        micOutputSheet.open()
+                                    }
+                                }
+                                Button {
+                                    size: "sm"
+                                    variant: PhoneMic.phase === "off" ? "fill" : "tonal"
+                                    enabled: PhoneMic.phase !== "off" || PhoneMic.device !== ""
+                                    text: PhoneMic.phase === "off" ? qsTr("Start") : qsTr("Stop")
+                                    onClicked: PhoneMic.phase === "off" ? PhoneMic.start(PhoneMic.device) : PhoneMic.stop()
+                                }
+                            }
+                        }
+
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.speaker
+                            title: qsTr("Microphone volume")
+                            description: qsTr("%1%").arg(PhoneMic.gain)
+                            ValueSlider {
+                                width: 200
+                                from: PhoneMic.minGain
+                                to: PhoneMic.maxGain
+                                step: 10
+                                value: PhoneMic.gain
+                                label: qsTr("Microphone volume")
+                                valueText: qsTr("%1%").arg(PhoneMic.gain)
+                                onMoved: (v) => PhoneMic.setLoudness(v)
+                            }
+                        }
+                        Divider { width: parent.width }
+                        // What plays when a phone rings this PC to find it.
+                        ListRow {
+                            width: parent.width
+                            stackBelow: true
+                            iconPath: Icons.ring
+                            title: qsTr("Ring sound")
+                            newKey: "ring-sound"
+                            description: Preferences.ringSoundName.length === 0
+                                ? qsTr("The default sound plays when a phone rings this PC.")
+                                : Preferences.ringSoundMissing
+                                ? qsTr("Can't find %1, so the default sound plays.").arg(Preferences.ringSoundName)
+                                : qsTr("Plays %1 when a phone rings this PC.").arg(Preferences.ringSoundName)
+                            Row {
+                                spacing: 8
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "text"
+                                    size: "sm"
+                                    iconPath: ringPreview.running ? Icons.stopSquare : Icons.play
+                                    text: ringPreview.running ? qsTr("Stop") : qsTr("Play")
+                                    Accessible.name: ringPreview.running ? qsTr("Stop the ring sound") : qsTr("Play the ring sound")
+                                    onClicked: {
+                                        if (ringPreview.running) {
+                                            page.stopRingPreview()
+                                        } else {
+                                            Preferences.previewRingSound()
+                                            ringPreview.start()
+                                        }
+                                    }
+                                }
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: Preferences.ringSoundName.length > 0
+                                    variant: "text"
+                                    size: "sm"
+                                    text: qsTr("Use default")
+                                    onClicked: {
+                                        page.stopRingPreview()
+                                        Preferences.resetRingSound()
+                                    }
+                                }
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "tonal"
+                                    size: "sm"
+                                    text: qsTr("Choose file")
+                                    onClicked: ringSoundPicker.open()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================================================================
+            // FEATURES: Control
+            // ================================================================
+            SettingsSection {
+                settingsSection: "control"
+                iconPath: page.category("control").icon
+                title: page.sectionTitle("control")
+                subtitle: page.category("control").subtitle
+                groupLabel: page.groupLabelFor("control")
+                onePage: page.onePage
+                shown: page.sectionShown("control")
+                isNew: page.newSections.indexOf("control") >= 0
+                chipKind: page.statusOf("control").kind
+                chipText: page.statusOf("control").text
+                onToggled: page.toggleSection("control")
+
+                FeatureDeviceCards {
+                    width: parent.width
+                    logic: settingsLogic
+                    rows: page.featureRows.control
+                    extra: controlExtra
+                    onOpenPermissions: page.showSection("permissions")
+                }
+
+                // OBS Studio, for Deck tiles that run "obs:" commands.
+                Card {
+                    id: obsCard
+                    width: parent.width
+                    property bool hasPassword: Preferences.obsHasPassword()
+                    Column {
+                        width: parent.width
+                        spacing: 12
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.terminal
+                            title: qsTr("OBS Studio")
+                            description: qsTr("For Deck tiles that run obs: commands. Turn on OBS's WebSocket server in Tools › WebSocket Server Settings.")
+                        }
+                        Row {
+                            spacing: 10
+                            Txt {
+                                anchors.verticalCenter: parent.verticalCenter
+                                role: "bodySmall"
+                                muted: true
+                                text: qsTr("Port")
+                            }
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 76
+                                height: 32
+                                radius: Theme.radiusSm
+                                color: Theme.surfaceContainerHighest
+                                border.width: obsPortEdit.activeFocus ? 2 : 1
+                                border.color: obsPortEdit.activeFocus ? Theme.primary : Theme.outlineVariant
+                                TextInput {
+                                    id: obsPortEdit
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 8
+                                    anchors.rightMargin: 8
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    horizontalAlignment: TextInput.AlignHCenter
+                                    color: Theme.surfaceContent
+                                    selectionColor: Theme.primaryContainer
+                                    selectedTextColor: Theme.primaryContainerContent
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 12
+                                    text: String(Preferences.obsPort())
+                                    validator: IntValidator { bottom: 1024; top: 65535 }
+                                    Accessible.name: qsTr("OBS WebSocket port")
+                                }
+                            }
+                            Txt {
+                                anchors.verticalCenter: parent.verticalCenter
+                                role: "bodySmall"
+                                muted: true
+                                text: qsTr("Password")
+                            }
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 180
+                                height: 32
+                                radius: Theme.radiusSm
+                                color: Theme.surfaceContainerHighest
+                                border.width: obsPasswordEdit.activeFocus ? 2 : 1
+                                border.color: obsPasswordEdit.activeFocus ? Theme.primary : Theme.outlineVariant
+                                TextInput {
+                                    id: obsPasswordEdit
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 8
+                                    anchors.rightMargin: 8
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    color: Theme.surfaceContent
+                                    selectionColor: Theme.primaryContainer
+                                    selectedTextColor: Theme.primaryContainerContent
+                                    font.pixelSize: 12
+                                    echoMode: TextInput.Password
+                                    passwordCharacter: "\u2022"
+                                    Accessible.name: qsTr("OBS WebSocket password")
+                                    Txt {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: Theme.hintShown(obsPasswordEdit) && !obsPasswordEdit.activeFocus
+                                        role: "bodySmall"
+                                        muted: true
+                                        text: obsCard.hasPassword ? qsTr("Saved") : qsTr("None")
+                                    }
+                                }
+                            }
+                        }
+                        Row {
+                            spacing: 8
+                            Button {
+                                size: "sm"
+                                text: qsTr("Save")
+                                onClicked: {
+                                    Preferences.saveObs(parseInt(obsPortEdit.text) || Preferences.obsPort(),
+                                                        obsPasswordEdit.text, obsPasswordEdit.text.length > 0)
+                                    obsPasswordEdit.text = ""
+                                    obsCard.hasPassword = Preferences.obsHasPassword()
+                                }
+                            }
+                            Button {
+                                size: "sm"
+                                variant: "tonal"
+                                text: qsTr("Test connection")
+                                onClicked: Preferences.testObs()
+                            }
+                            Button {
+                                size: "sm"
+                                variant: "tonal"
+                                visible: obsCard.hasPassword
+                                text: qsTr("Remove password")
+                                onClicked: {
+                                    Preferences.saveObs(Preferences.obsPort(), "", true)
+                                    obsCard.hasPassword = Preferences.obsHasPassword()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================================================================
+            // FEATURES: Lock, unlock and wake
+            // ================================================================
+            SettingsSection {
+                settingsSection: "lock_wake"
+                iconPath: page.category("lock_wake").icon
+                title: page.sectionTitle("lock_wake")
+                subtitle: page.category("lock_wake").subtitle
+                groupLabel: page.groupLabelFor("lock_wake")
+                onePage: page.onePage
+                shown: page.sectionShown("lock_wake")
+                isNew: page.newSections.indexOf("lock_wake") >= 0
+                chipKind: page.statusOf("lock_wake").kind
+                chipText: page.statusOf("lock_wake").text
+                onToggled: page.toggleSection("lock_wake")
+
+                FeatureDeviceCards {
+                    width: parent.width
+                    logic: settingsLogic
+                    kinds: ["phone", "tablet"]
+                    rows: page.featureRows.lock_wake
+                    extra: lockExtra
+                    onOpenPermissions: page.showSection("permissions")
+                }
+
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.power
+                            title: qsTr("Wake from your phone")
+                            description: {
+                                const adapter = AppController.wakeAdapter
+                                const state = AppController.wakeState
+                                if (state === "none" || adapter.length === 0)
+                                    return qsTr("No active network adapter found.")
+                                if (state === "enabled")
+                                    return qsTr("%1 · Wake on Magic Packet ready.").arg(adapter)
+                                return qsTr("%1 · Enable Wake on Magic Packet in Device Manager.").arg(adapter)
+                            }
+                            Row {
+                                spacing: 6
+                                StatusDot {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    online: AppController.wakeState === "enabled"
+                                }
+                                Txt {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    role: "bodySmall"
+                                    muted: true
+                                    text: AppController.wakeState === "enabled" ? qsTr("Ready")
+                                        : AppController.wakeState === "disabled"
+                                          ? (Qt.platform.os === "windows" ? qsTr("Off in Windows") : qsTr("Off in the adapter's settings"))
+                                        : AppController.wakeState === "unknown" ? qsTr("Check settings")
+                                        : qsTr("No adapter")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================================================================
+            // APP: Appearance
+            // ================================================================
+            SettingsSection {
+                settingsSection: "appearance"
+                iconPath: page.category("appearance").icon
+                title: page.sectionTitle("appearance")
+                subtitle: page.category("appearance").subtitle
+                groupLabel: page.groupLabelFor("appearance")
+                onePage: page.onePage
+                shown: page.sectionShown("appearance")
+                isNew: page.newSections.indexOf("appearance") >= 0
+                onToggled: page.toggleSection("appearance")
 
                 Card {
                     width: parent.width
@@ -1299,16 +3499,49 @@ Item {
                         }
                     }
                 }
+
+                // #813: one section at a time, or all of them on one page.
+                Card {
+                    width: parent.width
+                    ListRow {
+                        id: settingsLayoutRow
+                        width: parent.width
+                        iconPath: Icons.settingsList
+                        title: qsTr("Settings layout")
+                        newKey: "settings-layout"
+                        description: page.wideLayout
+                            ? qsTr("Sidebar shows one section at a time. One page lists every section, and each opens where it is.")
+                            : qsTr("Sidebar shows one section at a time. One page lists every section, and each opens where it is. A narrow window always shows one page.")
+                        Segmented {
+                            maxWidth: settingsLayoutRow.width
+                            options: [
+                                { value: "sidebar", label: qsTr("Sidebar") },
+                                { value: "one_page", label: qsTr("One page") }
+                            ]
+                            value: Preferences.settingsLayout === "one_page" ? "one_page" : "sidebar"
+                            onPicked: (v) => {
+                                Preferences.settingsLayout = v
+                                // Keep Appearance open and this row in view.
+                                Qt.callLater(() => page.showSection("appearance", settingsLayoutRow))
+                            }
+                        }
+                    }
+                }
             }
 
             // ================================================================
-            // 2. GENERAL
+            // APP: General
             // ================================================================
-            Column {
-                readonly property string settingsSection: "general"
-                visible: page.currentSection === "general"
-                width: visible ? parent.width : 0
-                spacing: Theme.gutter
+            SettingsSection {
+                settingsSection: "general"
+                iconPath: page.category("general").icon
+                title: page.sectionTitle("general")
+                subtitle: page.category("general").subtitle
+                groupLabel: page.groupLabelFor("general")
+                onePage: page.onePage
+                shown: page.sectionShown("general")
+                isNew: page.newSections.indexOf("general") >= 0
+                onToggled: page.toggleSection("general")
 
                 Card {
                     width: parent.width
@@ -1340,127 +3573,6 @@ Item {
                                     else
                                         languageSheet.open()
                                 }
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // This PC's own name on the phones and PCs it's paired with (#648).
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.laptop
-                            title: qsTr("This PC's name")
-                            newKey: "own-name"
-                            description: qsTr("How this PC shows on your phones and other PCs. Leave it empty to use the computer's name, %1.").arg(Preferences.hostName())
-                            Rectangle {
-                                width: 200
-                                height: 32
-                                radius: Theme.radiusSm
-                                color: Theme.surfaceContainerHighest
-                                border.width: ownNameInput.activeFocus ? 2 : 1
-                                border.color: ownNameInput.activeFocus ? Theme.primary : Theme.outlineVariant
-                                TextInput {
-                                    id: ownNameInput
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 8
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    color: Theme.surfaceContent
-                                    selectionColor: Theme.primaryContainer
-                                    selectedTextColor: Theme.primaryContainerContent
-                                    font.pixelSize: 12
-                                    clip: true
-                                    maximumLength: 64
-                                    text: Preferences.ownName
-                                    Accessible.name: qsTr("This PC's name")
-                                    onEditingFinished: {
-                                        const name = text.trim()
-                                        if (name !== Preferences.ownName)
-                                            Preferences.ownName = name
-                                        text = Qt.binding(() => Preferences.ownName)
-                                    }
-                                    Txt {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width
-                                        elide: Text.ElideRight
-                                        visible: Theme.hintShown(ownNameInput) && !ownNameInput.activeFocus
-                                        role: "bodySmall"
-                                        muted: true
-                                        text: Preferences.hostName()
-                                    }
-                                }
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // The right-hand time on Home's Now playing card (#658).
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.play
-                            title: qsTr("Now playing time")
-                            newKey: "media-time"
-                            description: qsTr("What the time on the right of Now playing on Home shows. Clicking it there switches too.")
-                            Segmented {
-                                options: [
-                                    { value: "remaining", label: qsTr("Remaining") },
-                                    { value: "total", label: qsTr("Total") },
-                                    { value: "both", label: qsTr("Both") }
-                                ]
-                                value: ["total", "both"].indexOf(Preferences.mediaTime) >= 0 ? Preferences.mediaTime : "remaining"
-                                onPicked: (v) => Preferences.mediaTime = v
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // Play in NectarLink pauses the other players (#867).
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.pause
-                            title: qsTr("Play one at a time")
-                            newKey: "play-one-at-a-time"
-                            description: qsTr("Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.")
-                            Toggle {
-                                label: qsTr("Play one at a time")
-                                checked: Preferences.exclusivePlayback
-                                onToggled: (on) => Preferences.exclusivePlayback = on
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // Now playing in the app's colours, not the artwork's (#909).
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.colorSwatch
-                            title: qsTr("Plain Now playing")
-                            newKey: "media-solid-colour"
-                            description: qsTr("Now playing on Home and in the tray flyout uses the app's colors instead of the artwork's.")
-                            Toggle {
-                                label: qsTr("Plain Now playing")
-                                checked: Preferences.mediaSolidColour
-                                onToggled: (on) => Preferences.mediaSolidColour = on
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // The order of this PC's player buttons in Now playing (#910).
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.listBullets
-                            title: qsTr("Player order")
-                            newKey: "media-player-order"
-                            description: qsTr("The order of this PC's player buttons in Now playing. With Custom, drag a button there to move it.")
-                            Segmented {
-                                options: [
-                                    { value: "auto", label: qsTr("Automatic") },
-                                    { value: "alphabetical", label: qsTr("A to Z") },
-                                    { value: "custom", label: qsTr("Custom") }
-                                ]
-                                value: ["alphabetical", "custom"].indexOf(Preferences.mediaPlayerOrder) >= 0 ? Preferences.mediaPlayerOrder : "auto"
-                                onPicked: (v) => Preferences.mediaPlayerOrder = v
                             }
                         }
 
@@ -1508,6 +3620,8 @@ Item {
 
                             CloseChoiceRow {
                                 id: closeChoiceRow
+                                // settings:general:on-close (the first-close question, the Island menu).
+                                objectName: "on-close"
                                 x: startupPairRow.splitCols ? (parent.width - width) : 0
                                 y: startupPairRow.splitCols
                                     ? Math.round((parent.height - height) / 2)
@@ -1627,64 +3741,22 @@ Item {
                                 }
                             }
                         }
+                    }
+                }
 
-                        Divider { width: parent.width }
-
-                        // Row 2: Nectar Island | Battery alerts
-                        Item {
-                            id: islandBatteryPairRow
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        ListRow {
                             width: parent.width
-                            readonly property bool splitCols: width >= 460
-                            readonly property real colWidth: splitCols ? Math.floor((width - 37) / 2) : width
-                            implicitHeight: splitCols
-                                ? Math.max(islandRow.implicitHeight, batteryAlertsRow.implicitHeight)
-                                : (islandRow.implicitHeight + 1 + batteryAlertsRow.implicitHeight)
-
-                            ListRow {
-                                id: islandRow
-                                x: 0
-                                y: islandBatteryPairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
-                                width: islandBatteryPairRow.colWidth
-                                iconPath: Icons.island
-                                title: qsTr("Nectar Island")
-                                description: qsTr("Top-screen pill for calls, transfers & media.")
-                                Toggle {
-                                    label: qsTr("Nectar Island")
-                                    checked: Preferences.nectarIsland
-                                    onToggled: (on) => Preferences.nectarIsland = on
-                                }
-                            }
-
-                            Rectangle {
-                                visible: islandBatteryPairRow.splitCols
-                                x: Math.floor(parent.width / 2)
-                                y: 8
-                                width: 1
-                                height: Math.max(24, parent.height - 16)
-                                color: Theme.outlineVariant
-                            }
-
-                            Divider {
-                                visible: !islandBatteryPairRow.splitCols
-                                y: islandRow.implicitHeight
-                                width: parent.width
-                            }
-
-                            ListRow {
-                                id: batteryAlertsRow
-                                x: islandBatteryPairRow.splitCols ? (parent.width - width) : 0
-                                y: islandBatteryPairRow.splitCols
-                                    ? Math.round((parent.height - height) / 2)
-                                    : (islandRow.implicitHeight + 1)
-                                width: islandBatteryPairRow.colWidth
-                                iconPath: Icons.battery
-                                title: qsTr("Battery alerts")
-                                description: qsTr("Notify when phone battery is low or full.")
-                                Toggle {
-                                    label: qsTr("Battery alerts")
-                                    checked: Preferences.batteryAlerts
-                                    onToggled: (on) => Preferences.batteryAlerts = on
-                                }
+                            iconPath: Icons.island
+                            title: qsTr("Nectar Island")
+                            description: qsTr("Top-screen pill for calls, transfers & media.")
+                            Toggle {
+                                label: qsTr("Nectar Island")
+                                checked: Preferences.nectarIsland
+                                onToggled: (on) => Preferences.nectarIsland = on
                             }
                         }
 
@@ -1831,1921 +3903,23 @@ Item {
                                 }
                             }
                         }
-
-                        // Sub-row: Full charge alert target (100% or 80% Protect battery)
-                        Column {
-                            id: batteryThresholdBlock
-                            visible: Preferences.batteryAlerts
-                            width: parent.width
-                            spacing: 0
-
-                            Divider { width: parent.width }
-
-                            ListRow {
-                                width: parent.width
-                                iconPath: Icons.battery
-                                title: qsTr("Low battery at")
-                                description: qsTr("Alert once when a phone gets down to this level.")
-                                Segmented {
-                                    options: [5, 10, 15, 20, 30].map(v => ({ value: v, label: v + "%" }))
-                                    value: Preferences.batteryLowThreshold
-                                    onPicked: (val) => Preferences.batteryLowThreshold = val
-                                }
-                            }
-
-                            Divider { width: parent.width }
-
-                            ListRow {
-                                width: parent.width
-                                iconPath: Icons.bolt
-                                title: qsTr("Full charge target")
-                                description: qsTr("Alert at 100%, or at 80% if your phone has battery protection enabled.")
-                                Segmented {
-                                    options: [
-                                        { value: 100, label: qsTr("100% (Standard)") },
-                                        { value: 80, label: qsTr("80% (Protect battery)") }
-                                    ]
-                                    value: Preferences.batteryFullThreshold <= 80 ? 80 : 100
-                                    onPicked: (val) => Preferences.batteryFullThreshold = val
-                                }
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.keyboard
-                            title: qsTr("Enter sends messages")
-                            description: qsTr("In mirroring and app windows, Enter presses the app's Send and Ctrl+Enter makes a new line. Needs Assist on the phone.")
-                            Toggle {
-                                label: qsTr("Enter sends messages")
-                                checked: Preferences.enterSends
-                                onToggled: (on) => Preferences.enterSends = on
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.mirror
-                            title: qsTr("Right-click is a long press")
-                            description: qsTr("In mirroring and app windows, right-click holds a finger down, for menus and selecting. Esc is Back. Shift+click is a long press either way.")
-                            Toggle {
-                                label: qsTr("Right-click is a long press")
-                                checked: Preferences.rightClickLongPress
-                                onToggled: (on) => Preferences.rightClickLongPress = on
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.eyeOff
-                            title: qsTr("Toolbar in mirroring and app windows")
-                            description: qsTr("Shows when the pointer is near the top of the window. Off, Ctrl+Shift+T in a window shows it again.")
-                            Toggle {
-                                label: qsTr("Toolbar in mirroring and app windows")
-                                checked: !Preferences.hideMirrorToolbar
-                                onToggled: (on) => Preferences.hideMirrorToolbar = !on
-                            }
-                        }
-                        // #729: a row, a side bar, or a compact row with More.
-                        ListRow {
-                            id: toolbarLayoutRow
-                            width: parent.width
-                            visible: !Preferences.hideMirrorToolbar
-                            iconPath: Icons.more
-                            title: qsTr("Toolbar layout")
-                            newKey: "toolbar-layout"
-                            description: qsTr("Top bar keeps every button in one row. Side bar puts them down the window's left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.")
-                            Segmented {
-                                maxWidth: toolbarLayoutRow.width
-                                options: [
-                                    { value: "top", label: qsTr("Top bar") },
-                                    { value: "side", label: qsTr("Side bar") },
-                                    { value: "compact", label: qsTr("Compact") }
-                                ]
-                                value: Preferences.mirrorToolbarLayout === "side" || Preferences.mirrorToolbarLayout === "compact"
-                                    ? Preferences.mirrorToolbarLayout : "top"
-                                onPicked: (val) => Preferences.mirrorToolbarLayout = val
-                            }
-                        }
-                        ListRow {
-                            width: parent.width
-                            visible: !Preferences.hideMirrorToolbar
-                            iconPath: Icons.window
-                            title: qsTr("Toolbar beside the picture")
-                            newKey: "toolbar-beside"
-                            description: qsTr("Gives the toolbar a strip of the window beside the phone's picture, so it never covers the app. The window grows to make room for it.")
-                            Toggle {
-                                label: qsTr("Toolbar beside the picture")
-                                checked: Preferences.mirrorToolbarOutside
-                                onToggled: (on) => Preferences.mirrorToolbarOutside = on
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // Row 3: Sync clipboard
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.clipboard
-                            title: qsTr("Sync clipboard")
-                            description: qsTr("Share copied text and images with your phone and paired PCs.")
-                            Toggle {
-                                label: qsTr("Sync clipboard")
-                                checked: Preferences.autoClipboard
-                                onToggled: (on) => Preferences.autoClipboard = on
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.clipboard
-                            title: qsTr("Clipboard follows control")
-                            description: qsTr("Send your clipboard to the phone when you start controlling it, or when the mouse moves into its window.")
-                            Toggle {
-                                label: qsTr("Clipboard follows control")
-                                checked: Preferences.flowFollowClipboard
-                                onToggled: (on) => Preferences.flowFollowClipboard = on
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // Row 4: Copy one-time codes | Copy received files
-                        Item {
-                            id: copyPairRow
-                            width: parent.width
-                            readonly property bool splitCols: width >= 460
-                            readonly property real colWidth: splitCols ? Math.floor((width - 37) / 2) : width
-                            implicitHeight: splitCols
-                                ? Math.max(copyOtpRow.implicitHeight, copyFilesRow.implicitHeight)
-                                : (copyOtpRow.implicitHeight + 1 + copyFilesRow.implicitHeight)
-
-                            ListRow {
-                                id: copyOtpRow
-                                x: 0
-                                y: copyPairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
-                                width: copyPairRow.colWidth
-                                iconPath: Icons.lock
-                                title: qsTr("Copy one-time codes")
-                                description: qsTr("Auto-copy verification codes from texts.")
-                                Toggle {
-                                    label: qsTr("Copy one-time codes")
-                                    checked: Preferences.autoCopyOtp
-                                    onToggled: (on) => Preferences.autoCopyOtp = on
-                                }
-                            }
-
-                            Rectangle {
-                                visible: copyPairRow.splitCols
-                                x: Math.floor(parent.width / 2)
-                                y: 8
-                                width: 1
-                                height: Math.max(24, parent.height - 16)
-                                color: Theme.outlineVariant
-                            }
-
-                            Divider {
-                                visible: !copyPairRow.splitCols
-                                y: copyOtpRow.implicitHeight
-                                width: parent.width
-                            }
-
-                            ListRow {
-                                id: copyFilesRow
-                                x: copyPairRow.splitCols ? (parent.width - width) : 0
-                                y: copyPairRow.splitCols
-                                    ? Math.round((parent.height - height) / 2)
-                                    : (copyOtpRow.implicitHeight + 1)
-                                width: copyPairRow.colWidth
-                                iconPath: Icons.copy
-                                title: qsTr("Copy received files")
-                                description: qsTr("Ready to Ctrl+V incoming files anywhere.")
-                                Toggle {
-                                    label: qsTr("Copy received files")
-                                    checked: Preferences.clipboardAutoCopyReceivedFiles
-                                    onToggled: (on) => Preferences.clipboardAutoCopyReceivedFiles = on
-                                }
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // A code copied automatically comes off the clipboard again (#744).
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.lock
-                            title: qsTr("Clear copied codes")
-                            description: Qt.platform.os === "linux"
-                                ? qsTr("Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.")
-                                : qsTr("Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since.")
-                            opacity: Preferences.autoCopyOtp ? 1.0 : 0.5
-                            Toggle {
-                                label: qsTr("Clear copied codes")
-                                enabled: Preferences.autoCopyOtp
-                                checked: Preferences.clearCopiedOtp
-                                onToggled: (on) => Preferences.clearCopiedOtp = on
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // Mark read on the phone
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.messages
-                            title: qsTr("Mark texts read on the phone")
-                            newKey: "mark-read-on-phone"
-                            description: qsTr("Reading a conversation here marks it read on the phone too, in its messaging app.")
-                            Toggle {
-                                label: qsTr("Mark texts read on the phone")
-                                checked: Preferences.markReadOnPhone
-                                onToggled: (on) => Preferences.markReadOnPhone = on
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // Show chat apps in Messages (#865)
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.messages
-                            title: qsTr("Show chat apps in Messages")
-                            description: qsTr("Include conversations from messaging apps like Telegram and WhatsApp alongside SMS. Notifications still appear when off.")
-                            Toggle {
-                                label: qsTr("Show chat apps in Messages")
-                                checked: Preferences.showChatAppsInMessages
-                                onToggled: (on) => Preferences.showChatAppsInMessages = on
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // Row 5: Suggest clipboard actions
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.openExternal
-                            title: qsTr("Suggest clipboard actions")
-                            description: qsTr("Open links, maps, numbers & emails from phone clips.")
-                            Toggle {
-                                label: qsTr("Suggest clipboard actions")
-                                checked: Preferences.suggestClipboardActions
-                                onToggled: (on) => Preferences.suggestClipboardActions = on
-                            }
-                        }
                     }
                 }
             }
 
             // ================================================================
-            // 3. DEVICES
+            // APP: Shortcuts and rules
             // ================================================================
-            Column {
-                readonly property string settingsSection: "devices"
-                visible: page.currentSection === "devices"
-                width: visible ? parent.width : 0
-                spacing: Theme.gutter
-
-                // Device Selector Pill Bar when more than 1 phone is paired
-                Flow {
-                    width: parent.width
-                    visible: DeviceList.count > 1
-                    spacing: 8
-                    Repeater {
-                        model: page.currentSection === "devices" ? DeviceList : null
-                        delegate: Rectangle {
-                            id: deviceTabPill
-                            required property int index
-                            required property string deviceId
-                            required property string name
-                            required property bool online
-                            readonly property bool selected: page.selectedDeviceIndex === index
-                            readonly property color fg: selected
-                                ? (Theme.graphite ? Theme.surface : Theme.secondaryContainerContent)
-                                : Theme.surfaceContent
-                            height: 36
-                            width: deviceTabRow.implicitWidth + 24
-                            radius: Theme.pill(height)
-                            activeFocusOnTab: true
-                            color: selected
-                                ? (Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainer)
-                                : Theme.surfaceContainerHigh
-                            border.width: Theme.focusVisible(deviceTabPill) ? 2 : (Theme.graphite || selected ? 1 : 0)
-                            border.color: Theme.focusVisible(deviceTabPill) ? Theme.primary : (selected ? Theme.primary : Theme.outlineVariant)
-                            Row {
-                                id: deviceTabRow
-                                anchors.centerIn: parent
-                                spacing: 8
-                                StatusDot {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    online: deviceTabPill.online
-                                }
-                                Txt {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    role: "label"
-                                    text: deviceTabPill.name
-                                    color: deviceTabPill.fg
-                                }
-                            }
-                            HoverHandler { cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: page.selectedDeviceIndex = deviceTabPill.index }
-                        }
-                    }
-                }
-
-                // Empty state when 0 devices are paired
-                Card {
-                    width: parent.width
-                    visible: DeviceList.count === 0
-                    Column {
-                        width: parent.width
-                        spacing: 10
-                        Txt {
-                            width: parent.width
-                            text: qsTr("No phones paired yet")
-                            role: "title"
-                        }
-                        Txt {
-                            width: parent.width
-                            text: qsTr("Pair your phone to get started.")
-                            role: "bodySmall"
-                            muted: true
-                            wrapMode: Text.WordWrap
-                        }
-                        Button {
-                            variant: "tonal"
-                            size: "sm"
-                            iconPath: Icons.plus
-                            text: qsTr("Pair a phone")
-                            onClicked: page.pairRequested()
-                        }
-                    }
-                }
-
-                // Selected device card (only the selected device is shown at a time)
-                Repeater {
-                    model: page.currentSection === "devices" ? DeviceList : null
-                    delegate: Card {
-                        id: deviceCard
-                        required property int index
-                        required property string deviceId
-                        required property string name
-                        required property bool online
-                        required property string kind
-                        required property string os
-                        required property string proximity
-                        required property bool awayControl
-                        visible: index === page.selectedDeviceIndex
-                        width: visible ? column.width : 0
-
-                        // Another PC (#432): its clipboard and files switches, and remote input for its mouse and keyboard here.
-                        readonly property bool isPc: kind === "desktop" || kind === "laptop"
-                            || (kind === "unknown" && (os === "windows" || os === "macos" || os === "linux"))
-
-                        // Re-read when toggles (and so capabilities) change.
-                        readonly property var toggles: AppController.capsRevision >= 0 && AppController.togglesRevision >= 0
-                                                       ? AppController.deviceToggles(deviceId)
-                                                             .filter(t => !isPc || t.name === "clipboard" || t.name === "files" || t.name === "remote_input")
-                                                       : []
-
-                        Column {
-                            width: parent.width
-                            spacing: 14
-                            Row {
-                                width: parent.width
-                                spacing: 12
-                                Avatar {
-                                    iconPath: !deviceCard.isPc ? Icons.phone : deviceCard.kind === "laptop" ? Icons.laptop : Icons.desktop
-                                    emphasized: deviceCard.online
-                                }
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: parent.width - 36 - 12 - unpair.width - 12
-                                    Txt { width: parent.width; text: deviceCard.name; role: "title"; elide: Text.ElideRight }
-                                    Row {
-                                        spacing: 6
-                                        StatusDot {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            online: deviceCard.online
-                                        }
-                                        Txt {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: deviceCard.online ? qsTr("Connected") : qsTr("Not connected")
-                                            role: "bodySmall"
-                                            muted: true
-                                        }
-                                    }
-                                }
-                                Button {
-                                    id: unpair
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    variant: "outline"
-                                    size: "sm"
-                                    iconPath: Icons.unlink
-                                    text: qsTr("Unpair")
-                                    onClicked: {
-                                        unpairSheet.deviceId = deviceCard.deviceId
-                                        unpairSheet.deviceName = deviceCard.name
-                                        unpairSheet.open()
-                                    }
-                                }
-                            }
-                            // Set on the phone (#862): read-only here.
-                            ListRow {
-                                width: parent.width
-                                visible: !deviceCard.isPc && deviceCard.online && deviceCard.proximity.length > 0 && deviceCard.awayControl
-                                iconPath: Icons.location
-                                title: qsTr("Mirroring and control: only while near")
-                                description: qsTr("Set on %1. Mirroring, app windows, control from this PC and file browsing need it nearby.").arg(deviceCard.name)
-                                Button {
-                                    visible: AppController.canAskProximityOnPhone(deviceCard.deviceId)
-                                    variant: "text"
-                                    size: "sm"
-                                    text: qsTr("Ask on phone")
-                                    onClicked: AppController.askProximityOnPhone(deviceCard.deviceId)
-                                }
-                            }
-                            // Instant Hotspot: the saved Wi-Fi network the PC joins
-                            // after this phone turns its hotspot on.
-                            ListRow {
-                                id: hotspotRow
-                                width: parent.width
-                                visible: !deviceCard.isPc
-                                property string network: AppController.hotspotNetwork(deviceCard.deviceId)
-                                iconPath: Icons.wifi
-                                title: qsTr("Join this phone's hotspot")
-                                description: Qt.platform.os === "osx"
-                                    ? qsTr("Not on macOS yet.")
-                                    : hotspotRow.network.length > 0
-                                    ? qsTr("When Instant Hotspot turns it on, this PC joins %1.").arg(hotspotRow.network)
-                                    : (Qt.platform.os === "linux"
-                                        ? qsTr("Join the phone's hotspot once from your system Wi-Fi list, then choose it here.")
-                                        : qsTr("Join the phone's hotspot once from Windows' Wi-Fi list, then choose it here."))
-                                opacity: Qt.platform.os === "osx" ? 0.5 : 1.0
-                                Button {
-                                    variant: "tonal"
-                                    size: "sm"
-                                    enabled: Qt.platform.os !== "osx"
-                                    text: qsTr("Choose network")
-                                    onClicked: {
-                                        hotspotSheet.deviceId = deviceCard.deviceId
-                                        hotspotSheet.row = hotspotRow
-                                        hotspotSheet.networks = JSON.parse(AppController.wifiNetworks() || "[]")
-                                        hotspotSheet.open()
-                                    }
-                                }
-                            }
-                            ListRow {
-                                width: parent.width
-                                visible: !deviceCard.isPc
-                                iconPath: Icons.screenOff
-                                title: qsTr("Keep phone screen off")
-                                description: qsTr("Mirroring and app windows start with this phone's screen off. Needs Elevated.")
-                                Toggle {
-                                    label: qsTr("Keep phone screen off")
-                                    checked: JSON.parse(Mirror.keepScreenOffPhones || "[]").indexOf(deviceCard.deviceId) >= 0
-                                    onToggled: (on) => Mirror.setKeepScreenOff(deviceCard.deviceId, on)
-                                }
-                            }
-                            // The phone beside the PC: the mouse goes over the edge of the screen to it (#107).
-                            // Another PC too: its mouse and keyboard, over that edge (D432).
-                            ListRow {
-                                width: parent.width
-                                visible: Qt.platform.os === "windows"
-                                iconPath: Icons.desktop
-                                title: qsTr("Beside this PC")
-                                newKey: "beside-this-pc"
-                                description: deviceCard.isPc
-                                    ? qsTr("Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard & Deck for this PC there.")
-                                    : qsTr("Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.")
-                                Segmented {
-                                    options: [
-                                        { value: "", label: qsTr("Off") },
-                                        { value: "left", label: qsTr("Left") },
-                                        { value: "right", label: qsTr("Right") }
-                                    ]
-                                    value: Preferences.phoneBeside === deviceCard.deviceId ? Preferences.phoneBesideSide : ""
-                                    onPicked: (side) => {
-                                        if (side === "") {
-                                            if (Preferences.phoneBeside === deviceCard.deviceId)
-                                                Preferences.phoneBeside = ""
-                                            return
-                                        }
-                                        Preferences.phoneBesideSide = side
-                                        Preferences.phoneBeside = deviceCard.deviceId
-                                    }
-                                }
-                            }
-                            // The core offers this for phones with compatible biometric keys.
-                            ListRow {
-                                id: unlockRow
-                                readonly property var item: deviceCard.toggles.find(t => t.name === "unlock")
-                                // Windows loads the sign-in part only from Program Files (#783).
-                                readonly property bool needsProgramFiles: Qt.platform.os === "windows" && AppController.unlockNeedsProgramFiles()
-                                width: parent.width
-                                visible: (Qt.platform.os === "windows" || Qt.platform.os === "linux") && item !== undefined
-                                iconPath: Icons.lock
-                                title: qsTr("Unlock this PC with the phone")
-                                newKey: "unlock-pc"
-                                description: needsProgramFiles ? qsTr("Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
-                                                               : page.toggleDescriptions.unlock
-                                Toggle {
-                                    label: qsTr("Unlock this PC with the phone")
-                                    // Still turns off if it was on.
-                                    enabled: !unlockRow.needsProgramFiles || checked
-                                    checked: unlockRow.item !== undefined && unlockRow.item.on
-                                    onToggled: (on) => AppController.setDeviceToggle(deviceCard.deviceId, "unlock", on)
-                                }
-                            }
-                            // Unlock with phone (#36): set up with the Windows password once the switch is on.
-                            Column {
-                                id: unlockSetup
-                                readonly property bool switchOn: deviceCard.toggles.some(t => t.name === "unlock" && t.on)
-                                property bool done: switchOn && AppController.togglesRevision >= 0 && AppController.unlockSetUp(deviceCard.deviceId)
-                                property bool busy: false
-                                property string message: ""
-                                visible: Qt.platform.os === "windows" && switchOn
-                                width: parent.width
-                                // Lined up with the row's text above (icon 20 + 14).
-                                leftPadding: 34
-                                bottomPadding: 8
-                                spacing: 8
-                                Connections {
-                                    target: AppController
-                                    function onUnlockResult(device, result) {
-                                        if (device !== deviceCard.deviceId)
-                                            return
-                                        unlockSetup.busy = false
-                                        unlockPassword.text = ""
-                                        const messages = {
-                                            done: qsTr("Done. On the lock screen, pick Unlock with phone, then confirm on the phone."),
-                                            wrong_password: qsTr("That isn't this account's Windows password."),
-                                            declined: qsTr("Not confirmed on the phone."),
-                                            phone_away: qsTr("The phone isn't connected on this network."),
-                                            phone_cant: qsTr("Turn on Unlock this PC with your fingerprint for this PC on the phone too."),
-                                            no_biometric: qsTr("The phone can't do this: it needs Android 11 or later and a fingerprint that Android counts as strong."),
-                                            failed: qsTr("Couldn't set it up. Try again."),
-                                            registered: "",
-                                            register_failed: qsTr("Windows didn't allow it. Turn it off and on to try again."),
-                                            needs_program_files: qsTr("Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.")
-                                        }
-                                        unlockSetup.message = messages[result] !== undefined ? messages[result] : ""
-                                        unlockSetup.done = AppController.unlockSetUp(deviceCard.deviceId)
-                                    }
-                                }
-                                Txt {
-                                    width: parent.width - unlockSetup.leftPadding
-                                    wrapMode: Text.WordWrap
-                                    role: "bodySmall"
-                                    muted: true
-                                    text: unlockSetup.done
-                                        ? qsTr("Set up for this Windows account. Type the password again here if you change it.")
-                                        : qsTr("Type this account's Windows password once. It's kept locked with a key only the phone has, and the phone asks for your fingerprint every time.")
-                                }
-                                Row {
-                                    spacing: 8
-                                    Rectangle {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 220
-                                        height: 32
-                                        radius: Theme.radiusSm
-                                        color: Theme.surfaceContainerHighest
-                                        border.width: unlockPassword.activeFocus ? 2 : 1
-                                        border.color: unlockPassword.activeFocus ? Theme.primary : Theme.outlineVariant
-                                        TextInput {
-                                            id: unlockPassword
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 8
-                                            anchors.rightMargin: 8
-                                            verticalAlignment: TextInput.AlignVCenter
-                                            color: Theme.surfaceContent
-                                            selectionColor: Theme.primaryContainer
-                                            selectedTextColor: Theme.primaryContainerContent
-                                            font.pixelSize: 12
-                                            echoMode: TextInput.Password
-                                            passwordCharacter: "\u2022"
-                                            enabled: !unlockSetup.busy
-                                            Accessible.name: qsTr("Windows password")
-                                            onAccepted: unlockSetUpButton.clicked()
-                                            Txt {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                visible: Theme.hintShown(unlockPassword) && !unlockPassword.activeFocus
-                                                role: "bodySmall"
-                                                muted: true
-                                                text: qsTr("Windows password")
-                                            }
-                                        }
-                                    }
-                                    Button {
-                                        id: unlockSetUpButton
-                                        size: "sm"
-                                        text: unlockSetup.busy ? qsTr("Confirm on the phone…") : (unlockSetup.done ? qsTr("Update") : qsTr("Set up"))
-                                        enabled: !unlockSetup.busy && unlockPassword.text.length > 0
-                                        onClicked: {
-                                            unlockSetup.busy = true
-                                            unlockSetup.message = ""
-                                            AppController.setUpUnlock(deviceCard.deviceId, unlockPassword.text)
-                                        }
-                                    }
-                                }
-                                Txt {
-                                    visible: unlockSetup.message.length > 0
-                                    width: parent.width - unlockSetup.leftPadding
-                                    wrapMode: Text.WordWrap
-                                    role: "bodySmall"
-                                    text: unlockSetup.message
-                                }
-                            }
-                            Repeater {
-                                model: page.toggleGroups
-                                delegate: Column {
-                                    id: groupCol
-                                    required property var modelData
-                                    required property int index
-                                    readonly property var groupItems: page.groupTogglesFor(
-                                        deviceCard.toggles,
-                                        modelData.keys,
-                                        index === page.toggleGroups.length - 1,
-                                        page.allGroupedKeys
-                                    )
-                                    visible: groupItems.length > 0
-                                    width: parent.width
-                                    spacing: 6
-                                    Txt {
-                                        text: groupCol.modelData.title
-                                        role: "label"
-                                        muted: true
-                                    }
-                                    Rectangle {
-                                        width: parent.width
-                                        height: groupInnerCol.height + 8
-                                        radius: Theme.radiusMd
-                                        color: Theme.surfaceContainerLow
-                                        border.width: 1
-                                        border.color: Theme.outlineVariant
-                                        Column {
-                                            id: groupInnerCol
-                                            x: 14
-                                            y: 4
-                                            width: parent.width - 28
-                                            readonly property bool splitCols: width >= 440
-                                            readonly property int rowCount: splitCols
-                                                ? Math.ceil(groupCol.groupItems.length / 2)
-                                                : groupCol.groupItems.length
-
-                                            Repeater {
-                                                model: groupInnerCol.rowCount
-                                                delegate: Column {
-                                                    id: permPairWrap
-                                                    required property int index
-                                                    width: parent.width
-                                                    readonly property int leftIdx: groupInnerCol.splitCols ? index * 2 : index
-                                                    readonly property int rightIdx: groupInnerCol.splitCols ? index * 2 + 1 : -1
-                                                    readonly property var leftItem: leftIdx < groupCol.groupItems.length ? groupCol.groupItems[leftIdx] : null
-                                                    readonly property var rightItem: (rightIdx >= 0 && rightIdx < groupCol.groupItems.length) ? groupCol.groupItems[rightIdx] : null
-                                                    readonly property bool hasRight: rightItem !== null
-                                                    readonly property real colWidth: (groupInnerCol.splitCols && hasRight)
-                                                        ? Math.floor((width - 33) / 2)
-                                                        : width
-
-                                                    Divider {
-                                                        width: parent.width
-                                                        visible: permPairWrap.index > 0
-                                                    }
-
-                                                    Item {
-                                                        width: parent.width
-                                                        implicitHeight: permPairWrap.hasRight
-                                                            ? Math.max(leftPermRow.implicitHeight, rightPermRow.implicitHeight)
-                                                            : leftPermRow.implicitHeight
-
-                                                        ListRow {
-                                                            id: leftPermRow
-                                                            visible: permPairWrap.leftItem !== null
-                                                            x: 0
-                                                            y: Math.round((parent.height - height) / 2)
-                                                            width: permPairWrap.colWidth
-                                                            iconPath: permPairWrap.leftItem ? (page.toggleIcons[permPairWrap.leftItem.name] || "") : ""
-                                                            title: permPairWrap.leftItem ? (page.toggleNames[permPairWrap.leftItem.name] || permPairWrap.leftItem.name) : ""
-                                                            description: permPairWrap.leftItem ? (page.toggleDescriptions[permPairWrap.leftItem.name] || "") : ""
-                                                            Row {
-                                                                spacing: 8
-                                                                Button {
-                                                                    visible: permPairWrap.leftItem !== null && permPairWrap.leftItem.name === "storage" && permPairWrap.leftItem.on
-                                                                    anchors.verticalCenter: parent.verticalCenter
-                                                                    variant: "tonal"
-                                                                    size: "sm"
-                                                                    iconPath: Icons.folder
-                                                                    text: qsTr("Open")
-                                                                    onClicked: AppController.openPhoneStorage(deviceCard.deviceId)
-                                                                }
-                                                                Toggle {
-                                                                    anchors.verticalCenter: parent.verticalCenter
-                                                                    label: permPairWrap.leftItem ? (page.toggleNames[permPairWrap.leftItem.name] || permPairWrap.leftItem.name) : ""
-                                                                    checked: permPairWrap.leftItem ? Boolean(permPairWrap.leftItem.on) : false
-                                                                    onToggled: (on) => {
-                                                                        if (permPairWrap.leftItem)
-                                                                            AppController.setDeviceToggle(deviceCard.deviceId, permPairWrap.leftItem.name, on)
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-
-                                                        Rectangle {
-                                                            visible: permPairWrap.hasRight
-                                                            x: Math.floor(parent.width / 2)
-                                                            y: 8
-                                                            width: 1
-                                                            height: Math.max(24, parent.height - 16)
-                                                            color: Theme.outlineVariant
-                                                        }
-
-                                                        ListRow {
-                                                            id: rightPermRow
-                                                            visible: permPairWrap.hasRight
-                                                            x: parent.width - width
-                                                            y: Math.round((parent.height - height) / 2)
-                                                            width: permPairWrap.colWidth
-                                                            iconPath: permPairWrap.rightItem ? (page.toggleIcons[permPairWrap.rightItem.name] || "") : ""
-                                                            title: permPairWrap.rightItem ? (page.toggleNames[permPairWrap.rightItem.name] || permPairWrap.rightItem.name) : ""
-                                                            description: permPairWrap.rightItem ? (page.toggleDescriptions[permPairWrap.rightItem.name] || "") : ""
-                                                            Row {
-                                                                spacing: 8
-                                                                Button {
-                                                                    visible: permPairWrap.rightItem !== null && permPairWrap.rightItem.name === "storage" && permPairWrap.rightItem.on
-                                                                    anchors.verticalCenter: parent.verticalCenter
-                                                                    variant: "tonal"
-                                                                    size: "sm"
-                                                                    iconPath: Icons.folder
-                                                                    text: qsTr("Open")
-                                                                    onClicked: AppController.openPhoneStorage(deviceCard.deviceId)
-                                                                }
-                                                                Toggle {
-                                                                    anchors.verticalCenter: parent.verticalCenter
-                                                                    label: permPairWrap.rightItem ? (page.toggleNames[permPairWrap.rightItem.name] || permPairWrap.rightItem.name) : ""
-                                                                    checked: permPairWrap.rightItem ? Boolean(permPairWrap.rightItem.on) : false
-                                                                    onToggled: (on) => {
-                                                                        if (permPairWrap.rightItem)
-                                                                            AppController.setDeviceToggle(deviceCard.deviceId, permPairWrap.rightItem.name, on)
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                        }
-                    }
-                }
-            }
-
-            // ================================================================
-            // 4. CAMERA & AUDIO
-            // ================================================================
-            Column {
-                readonly property string settingsSection: "camera_audio"
-                visible: page.currentSection === "camera_audio"
-                width: visible ? parent.width : 0
-                spacing: Theme.gutter
-
-                Card {
-                    width: parent.width
-                    Column {
-                        width: parent.width
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.screenOff
-                            title: qsTr("Mirror quality")
-                            description: Preferences.mirrorQuality === "sharper"
-                                ? qsTr("The phone's full resolution. Uses more of its battery, and needs good Wi-Fi or USB and a GPU on this PC.")
-                                : Preferences.mirrorQuality === "smoother"
-                                ? qsTr("A softer picture that holds up better on weak Wi-Fi.")
-                                : Preferences.mirrorQuality === "adaptive"
-                                ? qsTr("Starts at Balanced and lowers the picture while this PC can't keep up, then goes back up once it can.")
-                                : qsTr("For the phone's screen and app windows, from the next time you open them.")
-                            Segmented {
-                                options: [
-                                    { value: "balanced", label: qsTr("Balanced") },
-                                    { value: "sharper", label: qsTr("Sharper") },
-                                    { value: "smoother", label: qsTr("Smoother") },
-                                    { value: "adaptive", label: qsTr("Adaptive") }
-                                ]
-                                value: Preferences.mirrorQuality
-                                onPicked: (value) => Preferences.mirrorQuality = value
-                            }
-                        }
-                        Divider { width: parent.width }
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.bolt
-                            title: qsTr("Frame rate")
-                            newKey: "frame-rate"
-                            description: Preferences.mirrorFps > 60
-                                ? qsTr("Smoother motion where the phone's screen refreshes that fast. Uses more battery, Wi-Fi and PC.")
-                                : Preferences.mirrorFps < 60
-                                ? qsTr("Half the frames: easier on the phone's battery and weak Wi-Fi.")
-                                : qsTr("For the phone's screen and app windows, from the next time you open them.")
-                            Segmented {
-                                options: [
-                                    { value: "30", label: "30" },
-                                    { value: "60", label: "60" },
-                                    { value: "90", label: "90" },
-                                    { value: "120", label: "120" }
-                                ]
-                                value: String(Preferences.mirrorFps)
-                                onPicked: (value) => Preferences.mirrorFps = parseInt(value)
-                            }
-                        }
-                    }
-                }
-
-                Card {
-                    width: parent.width
-                    Column {
-                        width: parent.width
-
-                        // Row 1: Stream PC audio to phone | Pause media during phone calls
-                        Item {
-                            id: audioCallsPairRow
-                            width: parent.width
-                            readonly property bool splitCols: width >= 460
-                            readonly property real colWidth: splitCols ? Math.floor((width - 37) / 2) : width
-                            implicitHeight: splitCols
-                                ? Math.max(streamAudioRow.implicitHeight, pauseOnCallRow.implicitHeight)
-                                : (streamAudioRow.implicitHeight + 1 + pauseOnCallRow.implicitHeight)
-
-                            ListRow {
-                                id: streamAudioRow
-                                x: 0
-                                y: audioCallsPairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
-                                width: audioCallsPairRow.colWidth
-                                iconPath: Icons.speaker
-                                title: qsTr("Stream PC audio to phone")
-                                description: qsTr("Listen to PC audio through your phone.")
-                                Toggle {
-                                    label: qsTr("Stream PC audio to phone")
-                                    checked: Preferences.streamPcAudioToPhone
-                                    onToggled: (on) => Preferences.streamPcAudioToPhone = on
-                                }
-                            }
-
-                            Rectangle {
-                                visible: audioCallsPairRow.splitCols
-                                x: Math.floor(parent.width / 2)
-                                y: 8
-                                width: 1
-                                height: Math.max(24, parent.height - 16)
-                                color: Theme.outlineVariant
-                            }
-
-                            Divider {
-                                visible: !audioCallsPairRow.splitCols
-                                y: streamAudioRow.implicitHeight
-                                width: parent.width
-                            }
-
-                            ListRow {
-                                id: pauseOnCallRow
-                                x: audioCallsPairRow.splitCols ? (parent.width - width) : 0
-                                y: audioCallsPairRow.splitCols
-                                    ? Math.round((parent.height - height) / 2)
-                                    : (streamAudioRow.implicitHeight + 1)
-                                width: audioCallsPairRow.colWidth
-                                iconPath: Icons.pause
-                                title: qsTr("Pause media during calls")
-                                description: qsTr("Auto-pause PC media when phone rings.")
-                                Toggle {
-                                    label: qsTr("Pause media during calls")
-                                    checked: Preferences.pauseMediaOnCall
-                                    onToggled: (on) => Preferences.pauseMediaOnCall = on
-                                }
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.soundOff
-                            title: qsTr("Mute this PC while a phone watches")
-                            description: qsTr("With Play on phone or Sound on phone, the phone still gets the sound.")
-                            Toggle {
-                                label: qsTr("Mute this PC while a phone watches")
-                                checked: Preferences.muteWhileWatched
-                                onToggled: (on) => Preferences.muteWhileWatched = on
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // What plays when a phone rings this PC to find it.
-                        ListRow {
-                            width: parent.width
-                            stackBelow: true
-                            iconPath: Icons.ring
-                            title: qsTr("Ring sound")
-                            newKey: "ring-sound"
-                            description: Preferences.ringSoundName.length === 0
-                                ? qsTr("The default sound plays when a phone rings this PC.")
-                                : Preferences.ringSoundMissing
-                                ? qsTr("Can't find %1, so the default sound plays.").arg(Preferences.ringSoundName)
-                                : qsTr("Plays %1 when a phone rings this PC.").arg(Preferences.ringSoundName)
-                            Row {
-                                spacing: 8
-                                Button {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    variant: "text"
-                                    size: "sm"
-                                    iconPath: ringPreview.running ? Icons.stopSquare : Icons.play
-                                    text: ringPreview.running ? qsTr("Stop") : qsTr("Play")
-                                    Accessible.name: ringPreview.running ? qsTr("Stop the ring sound") : qsTr("Play the ring sound")
-                                    onClicked: {
-                                        if (ringPreview.running) {
-                                            page.stopRingPreview()
-                                        } else {
-                                            Preferences.previewRingSound()
-                                            ringPreview.start()
-                                        }
-                                    }
-                                }
-                                Button {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: Preferences.ringSoundName.length > 0
-                                    variant: "text"
-                                    size: "sm"
-                                    text: qsTr("Use default")
-                                    onClicked: {
-                                        page.stopRingPreview()
-                                        Preferences.resetRingSound()
-                                    }
-                                }
-                                Button {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    variant: "tonal"
-                                    size: "sm"
-                                    text: qsTr("Choose file")
-                                    onClicked: ringSoundPicker.open()
-                                }
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // #321: more buffer survives a busy Wi-Fi, less is closer to live.
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.speaker
-                            title: qsTr("Phone sound buffer")
-                            description: qsTr("If phone sound on this PC skips on a busy Wi-Fi, a bigger buffer smooths it out, with a little more delay.")
-                            Segmented {
-                                options: [
-                                    { value: 40, label: qsTr("Low") },
-                                    { value: 100, label: qsTr("Medium") },
-                                    { value: 200, label: qsTr("High") }
-                                ]
-                                value: Preferences.phoneSoundBufferMs
-                                onPicked: (val) => Preferences.phoneSoundBufferMs = val
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // Phone as microphone: its sound plays into an output; a
-                        // virtual audio cable's other end is a microphone apps can pick.
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.mic
-                            title: qsTr("Phone as microphone")
-                            description: PhoneMic.phase === "live"
-                                ? qsTr("Live from %1, playing into %2.").arg(PhoneMic.deviceName).arg(PhoneMic.outputName)
-                                : PhoneMic.phase === "asking"
-                                    ? qsTr("Tap Start on %1.").arg(PhoneMic.deviceName)
-                                    : PhoneMic.cable
-                                        ? qsTr("Plays into %1, so apps can pick its other end as a microphone.").arg(PhoneMic.outputName)
-                                        : qsTr("Plays into %1. To use it as a microphone in other apps, install a virtual audio cable such as VB-CABLE.").arg(PhoneMic.outputName)
-                            Row {
-                                spacing: 8
-                                Button {
-                                    variant: "outline"
-                                    size: "sm"
-                                    text: qsTr("Output")
-                                    onClicked: {
-                                        PhoneMic.refresh()
-                                        micOutputSheet.open()
-                                    }
-                                }
-                                Button {
-                                    size: "sm"
-                                    variant: PhoneMic.phase === "off" ? "fill" : "tonal"
-                                    enabled: PhoneMic.phase !== "off" || PhoneMic.device !== ""
-                                    text: PhoneMic.phase === "off" ? qsTr("Start") : qsTr("Stop")
-                                    onClicked: PhoneMic.phase === "off" ? PhoneMic.start(PhoneMic.device) : PhoneMic.stop()
-                                }
-                            }
-                        }
-
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.speaker
-                            title: qsTr("Microphone volume")
-                            description: qsTr("%1%").arg(PhoneMic.gain)
-                            ValueSlider {
-                                width: 200
-                                from: PhoneMic.minGain
-                                to: PhoneMic.maxGain
-                                step: 10
-                                value: PhoneMic.gain
-                                label: qsTr("Microphone volume")
-                                valueText: qsTr("%1%").arg(PhoneMic.gain)
-                                onMoved: (v) => PhoneMic.setLoudness(v)
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // Row 2: Virtual camera add-on
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.video
-                            title: qsTr("Virtual camera add-on")
-                            description: Webcam.addonRegistered
-                                ? qsTr("Registered for Zoom, Teams & Meet.")
-                                : qsTr("One-time setup (admin required) for Zoom, Teams & Meet.")
-                            Row {
-                                spacing: 12
-                                Spinner {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: Webcam.addonBusy
-                                }
-                                Row {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: Webcam.addonRegistered
-                                    spacing: 6
-                                    StatusDot {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        online: true
-                                    }
-                                    Txt {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        role: "bodySmall"
-                                        muted: true
-                                        text: qsTr("Ready")
-                                    }
-                                }
-                                Button {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    variant: Webcam.addonRegistered ? "outline" : "tonal"
-                                    size: "sm"
-                                    enabled: !Webcam.addonBusy
-                                    text: Webcam.addonRegistered ? qsTr("Remove") : qsTr("Set up")
-                                    onClicked: Webcam.addonRegistered ? Webcam.removeAddon() : Webcam.setupAddon()
-                                }
-                            }
-                        }
-
-                        Divider { width: parent.width; visible: DeviceList.count > 1 }
-                        ListRow {
-                            width: parent.width
-                            visible: DeviceList.count > 1
-                            iconPath: Icons.phone
-                            title: qsTr("Phone")
-                            Row {
-                                spacing: 8
-                                Repeater {
-                                    model: DeviceList
-                                    delegate: Chip {
-                                        required property string deviceId
-                                        required property string name
-                                        interactive: true
-                                        text: name
-                                        selected: Webcam.selectedPhone === deviceId
-                                        onClicked: Webcam.selectPhone(deviceId)
-                                    }
-                                }
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // Row 3: Camera (Back | Front) | Mirror image
-                        Item {
-                            id: camMirrorPairRow
-                            width: parent.width
-                            readonly property bool splitCols: width >= 460
-                            readonly property real colWidth: splitCols ? Math.floor((width - 37) / 2) : width
-                            implicitHeight: splitCols
-                                ? Math.max(cameraSelectRow.implicitHeight, mirrorCamRow.implicitHeight)
-                                : (cameraSelectRow.implicitHeight + 1 + mirrorCamRow.implicitHeight)
-
-                            ListRow {
-                                id: cameraSelectRow
-                                x: 0
-                                y: camMirrorPairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
-                                width: camMirrorPairRow.colWidth
-                                iconPath: Icons.camera
-                                title: qsTr("Camera")
-                                Segmented {
-                                    options: [
-                                        { value: "back", label: qsTr("Back") },
-                                        { value: "front", label: qsTr("Front") }
-                                    ]
-                                    value: Webcam.camera
-                                    onPicked: (value) => Webcam.setCamera(value)
-                                }
-                            }
-
-                            Rectangle {
-                                visible: camMirrorPairRow.splitCols
-                                x: Math.floor(parent.width / 2)
-                                y: 8
-                                width: 1
-                                height: Math.max(24, parent.height - 16)
-                                color: Theme.outlineVariant
-                            }
-
-                            Divider {
-                                visible: !camMirrorPairRow.splitCols
-                                y: cameraSelectRow.implicitHeight
-                                width: parent.width
-                            }
-
-                            ListRow {
-                                id: mirrorCamRow
-                                x: camMirrorPairRow.splitCols ? (parent.width - width) : 0
-                                y: camMirrorPairRow.splitCols
-                                    ? Math.round((parent.height - height) / 2)
-                                    : (cameraSelectRow.implicitHeight + 1)
-                                width: camMirrorPairRow.colWidth
-                                iconPath: Icons.mirror
-                                title: qsTr("Mirror image")
-                                Toggle {
-                                    label: qsTr("Mirror image")
-                                    checked: Webcam.mirror
-                                    onToggled: (on) => Webcam.setMirrorImage(on)
-                                }
-                            }
-                        }
-
-                        Divider { width: parent.width }
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.camera
-                            title: qsTr("Resolution")
-                            Segmented {
-                                // 4K only when the phone's camera in use can stream it.
-                                options: [
-                                    { value: "720", label: "720p" },
-                                    { value: "1080", label: "1080p" }
-                                ].concat(Webcam.uhd ? [{ value: "2160", label: "4K" }] : [])
-                                value: String(Webcam.height)
-                                onPicked: (value) => Webcam.setResolution(Number(value))
-                            }
-                        }
-
-                        Divider { width: parent.width }
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.flashlight
-                            title: qsTr("Torch on with the back camera")
-                            description: qsTr("Turns the phone's torch on when the webcam starts with the back camera.")
-                            Toggle {
-                                label: qsTr("Torch on with the back camera")
-                                checked: Webcam.torch
-                                onToggled: (on) => Webcam.setTorchOnStart(on)
-                            }
-                        }
-
-                        Divider { width: parent.width }
-                        Column {
-                            width: parent.width
-                            spacing: 10
-                            topPadding: 8
-                            Item {
-                                width: parent.width
-                                height: Math.max(webcamStatusLabel.height, webcamStartBtn.height)
-                                Txt {
-                                    id: webcamStatusLabel
-                                    anchors.left: parent.left
-                                    anchors.right: webcamStartBtn.left
-                                    anchors.rightMargin: 12
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    role: "bodySmall"
-                                    muted: Webcam.phase !== "streaming"
-                                    elide: Text.ElideRight
-                                    text: Webcam.statusText.length > 0
-                                        ? Webcam.statusText
-                                        : (Webcam.selectedPhoneName.length > 0
-                                           ? qsTr("Preview · %1").arg(Webcam.selectedPhoneName)
-                                           : qsTr("Pair a phone to use its camera as a webcam"))
-                                }
-                                Button {
-                                    id: webcamStartBtn
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    enabled: DeviceList.count > 0
-                                    variant: Webcam.phase === "streaming" || Webcam.phase === "asking" ? "outline" : "tonal"
-                                    size: "sm"
-                                    iconPath: Webcam.phase === "streaming" || Webcam.phase === "asking" ? Icons.close : Icons.video
-                                    text: Webcam.phase === "streaming" || Webcam.phase === "asking"
-                                        ? qsTr("Stop webcam")
-                                        : qsTr("Start webcam")
-                                    onClicked: {
-                                        if (Webcam.phase === "streaming" || Webcam.phase === "asking")
-                                            Webcam.stop()
-                                        else
-                                            Webcam.start("")
-                                    }
-                                }
-                            }
-                            Rectangle {
-                                width: parent.width
-                                height: Math.round(width * 9 / 16)
-                                radius: Theme.radiusMd
-                                color: "#121318"
-                                border.width: 1
-                                border.color: Theme.outlineVariant
-                                clip: true
-                                VideoView {
-                                    anchors.fill: parent
-                                    stream: "webcam"
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Calls through this PC (call.audio): what a phone call uses here.
-                Card {
-                    visible: Qt.platform.os === "windows" || Qt.platform.os === "osx"
-                    width: parent.width
-                    Column {
-                        width: parent.width
-                        spacing: 6
-                        Txt { text: qsTr("Calls through this PC"); role: "label"; muted: true }
-                        ListRow {
-                            id: callMicRow
-                            width: parent.width
-                            iconPath: Icons.mic
-                            title: qsTr("Microphone for calls")
-                            readonly property var mics: { try { return JSON.parse(PhoneCall.callMics) } catch (e) { return [] } }
-                            readonly property string micName: {
-                                const mic = mics.find(m => m.id === PhoneCall.callMic)
-                                return mic ? mic.name : (Qt.platform.os === "windows" ? qsTr("Windows default") : qsTr("System default"))
-                            }
-                            description: qsTr("Talking through this PC on a call records %1.").arg(micName)
-                            Component.onCompleted: PhoneCall.refreshCallMics()
-                            Button {
-                                variant: "outline"
-                                size: "sm"
-                                text: qsTr("Microphone")
-                                onClicked: {
-                                    PhoneCall.refreshCallMics()
-                                    callMicSheet.open()
-                                }
-                            }
-                        }
-                        Divider { width: parent.width; visible: PhoneCall.callAudioTestAvailable }
-                        ListRow {
-                            visible: PhoneCall.callAudioTestAvailable
-                            width: parent.width
-                            iconPath: Icons.call
-                            title: qsTr("Test call audio")
-                            description: qsTr("Speak into this PC's microphone and hear it come back through your phone, with the levels and numbers a call would use. Works without a call.")
-                            Button {
-                                variant: "outline"
-                                size: "sm"
-                                text: qsTr("Test")
-                                onClicked: callAudioTestSheet.open()
-                            }
-                        }
-                    }
-                }
-                // The Mac's own contacts, next to the phone's (which are asked of the phone as needed).
-                Card {
-                    visible: Qt.platform.os === "osx"
-                    width: parent.width
-                    Column {
-                        width: parent.width
-                        spacing: 6
-                        Txt { text: qsTr("Contacts"); role: "label"; muted: true }
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.person
-                            title: qsTr("Also use the Mac's Contacts")
-                            description: qsTr("The phone's contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.")
-                            Toggle {
-                                label: qsTr("Also use the Mac's Contacts")
-                                checked: Preferences.localContactsSystem
-                                onToggled: (on) => Preferences.localContactsSystem = on
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ================================================================
-            // 5. NOTIFICATIONS
-            // ================================================================
-            Column {
-                readonly property string settingsSection: "notifications"
-                visible: page.currentSection === "notifications"
-                width: visible ? parent.width : 0
-                spacing: Theme.gutter
-
-                Card {
-                    width: parent.width
-                    Column {
-                        width: parent.width
-
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.bell
-                            title: qsTr("Quiet while this PC is locked")
-                            description: qsTr("No pop-ups while it's locked. Notifications still collect on Home.")
-                            Toggle {
-                                label: qsTr("Quiet while this PC is locked")
-                                checked: Preferences.quietWhenLocked
-                                onToggled: (on) => Preferences.quietWhenLocked = on
-                            }
-                        }
-                        Divider { width: parent.width }
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.lock
-                            title: qsTr("Don't receive while this PC is locked")
-                            description: qsTr("The phone sends nothing until you unlock. Then Home shows what's still on the phone.")
-                            Toggle {
-                                label: qsTr("Don't receive while this PC is locked")
-                                checked: Preferences.holdWhenLocked
-                                onToggled: (on) => Preferences.holdWhenLocked = on
-                            }
-                        }
-                        // Each phone owns this switch (#862); the PC shows it.
-                        Repeater {
-                            model: page.currentSection === "notifications" ? DeviceList : null
-                            delegate: Column {
-                                id: awayRow
-                                required property string deviceId
-                                required property string name
-                                required property bool online
-                                required property string proximity
-                                required property string proximityLevel
-                                required property int proximityRssi
-                                required property bool awayNotify
-                                readonly property bool shown: online && proximity.length > 0
-                                readonly property bool canAsk: shown && AppController.canAskProximityOnPhone(deviceId)
-                                readonly property bool noSignal: AppController.pcBeacon === "no_adapter" || AppController.pcBeacon === "cant_advertise"
-                                // "At the desk": the phone's signal while this is on screen.
-                                readonly property bool measuring: shown && page.active && proximityLevel === "desk"
-                                onMeasuringChanged: AppController.setProximityCalibrating(measuring ? deviceId : "")
-                                Component.onDestruction: if (measuring) AppController.setProximityCalibrating("")
-                                width: parent.width
-                                visible: shown
-                                Divider { width: parent.width }
-                                ListRow {
-                                    width: parent.width
-                                    iconPath: Icons.location
-                                    title: qsTr("Don't receive while your phone is away")
-                                    description: [
-                                        awayRow.awayNotify ? qsTr("Set on %1: On").arg(awayRow.name) : qsTr("Set on %1: Off").arg(awayRow.name),
-                                        awayRow.canAsk ? "" : qsTr("Change this in NectarLink on %1").arg(awayRow.name),
-                                        awayRow.measuring && awayRow.proximityRssi > -999 ? qsTr("Signal from %1 now: %2 dBm").arg(awayRow.name).arg(awayRow.proximityRssi) : "",
-                                        awayRow.noSignal ? qsTr("This PC can't send a Bluetooth signal, so your phone can only check that it's on the same network.") : ""
-                                    ].filter(line => line.length > 0).join("\n")
-                                    Button {
-                                        visible: awayRow.canAsk
-                                        variant: "text"
-                                        size: "sm"
-                                        text: qsTr("Ask on phone")
-                                        onClicked: AppController.askProximityOnPhone(awayRow.deviceId)
-                                    }
-                                }
-                            }
-                        }
-                        Divider { width: parent.width }
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.pause
-                            title: qsTr("Keep pop-ups paused after a restart")
-                            newKey: "keep-popups-paused"
-                            description: qsTr("Pause pop-ups on Home stays on until you resume them, even when NectarLink or the PC restarts.")
-                            Toggle {
-                                label: qsTr("Keep pop-ups paused after a restart")
-                                checked: Preferences.keepPopupsPaused
-                                onToggled: (on) => Preferences.keepPopupsPaused = on
-                            }
-                        }
-                        Divider { width: parent.width }
-
-                        // Row 1: Follow phone Do not disturb | Forward PC notifications
-                        Item {
-                            id: notifPairRow
-                            width: parent.width
-                            readonly property bool splitCols: width >= 460
-                            readonly property real colWidth: splitCols ? Math.floor((width - 37) / 2) : width
-                            implicitHeight: splitCols
-                                ? Math.max(syncDndRow.implicitHeight, forwardPcNotifRow.implicitHeight)
-                                : (syncDndRow.implicitHeight + 1 + forwardPcNotifRow.implicitHeight)
-
-                            ListRow {
-                                id: syncDndRow
-                                x: 0
-                                y: notifPairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
-                                width: notifPairRow.colWidth
-                                iconPath: Icons.moon
-                                title: qsTr("Follow phone Do not disturb")
-                                description: qsTr("Mute pop-ups while phone is on DND.")
-                                Toggle {
-                                    label: qsTr("Follow phone Do not disturb")
-                                    checked: Preferences.syncDnd
-                                    onToggled: (on) => Preferences.syncDnd = on
-                                }
-                            }
-
-                            Rectangle {
-                                visible: notifPairRow.splitCols
-                                x: Math.floor(parent.width / 2)
-                                y: 8
-                                width: 1
-                                height: Math.max(24, parent.height - 16)
-                                color: Theme.outlineVariant
-                            }
-
-                            Divider {
-                                visible: !notifPairRow.splitCols
-                                y: syncDndRow.implicitHeight
-                                width: parent.width
-                            }
-
-                            ListRow {
-                                id: forwardPcNotifRow
-                                x: notifPairRow.splitCols ? (parent.width - width) : 0
-                                y: notifPairRow.splitCols
-                                    ? Math.round((parent.height - height) / 2)
-                                    : (syncDndRow.implicitHeight + 1)
-                                width: notifPairRow.colWidth
-                                iconPath: Icons.bell
-                                title: qsTr("Forward PC notifications")
-                                // Other apps' notifications are only read on Linux (#604).
-                                description: Qt.platform.os === "linux"
-                                    ? qsTr("Send PC alerts to phone while away.")
-                                    : qsTr("Send your automations' alerts to the phone. Other apps' alerts are Linux only for now.")
-                                Toggle {
-                                    label: qsTr("Forward PC notifications")
-                                    checked: Preferences.forwardPcNotificationsToPhone
-                                    onToggled: (on) => Preferences.forwardPcNotificationsToPhone = on
-                                }
-                            }
-                        }
-
-                        Divider { width: parent.width; visible: Qt.platform.os === "windows" }
-                        ListRow {
-                            width: parent.width
-                            visible: Qt.platform.os === "windows"
-                            iconPath: Icons.moon
-                            title: qsTr("Quiet hours")
-                            description: qsTr("Configure automatic DND schedule in Windows.")
-                            Button {
-                                variant: "tonal"
-                                size: "sm"
-                                text: qsTr("Set a schedule")
-                                onClicked: Qt.openUrlExternally("ms-settings:notifications")
-                            }
-                        }
-                        Repeater {
-                            model: { try { return JSON.parse(NotificationList.apps) } catch (e) { return [] } }
-                            delegate: Column {
-                                id: appRow
-                                required property var modelData
-                                width: parent.width
-                                Divider { width: parent.width }
-                                Item {
-                                    width: parent.width
-                                    height: 54
-                                    Item {
-                                        id: appIcon
-                                        x: 4
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 28; height: 28
-                                        Image {
-                                            id: appImage
-                                            anchors.fill: parent
-                                            source: appRow.modelData.icon
-                                            sourceSize: Qt.size(56, 56)
-                                            mipmap: true
-                                            visible: status === Image.Ready
-                                        }
-                                        Avatar { anchors.fill: parent; visible: appImage.status !== Image.Ready; name: appRow.modelData.name }
-                                    }
-                                    Txt {
-                                        anchors.left: appIcon.right
-                                        anchors.leftMargin: 14
-                                        anchors.right: appChoice.left
-                                        anchors.rightMargin: 12
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        role: "body"
-                                        text: appRow.modelData.name
-                                        elide: Text.ElideRight
-                                    }
-                                    Segmented {
-                                        id: appChoice
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        options: [
-                                            { value: "show", label: qsTr("Show") },
-                                            { value: "quiet", label: qsTr("No pop-ups") },
-                                            { value: "hidden", label: qsTr("Hide") }
-                                        ]
-                                        value: appRow.modelData.rule
-                                        onPicked: (value) => NotificationList.setAppRule(appRow.modelData.app, value)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ================================================================
-            // 6. FILES & SYNC
-            // ================================================================
-            Column {
-                readonly property string settingsSection: "files_sync"
-                visible: page.currentSection === "files_sync"
-                width: visible ? parent.width : 0
-                spacing: Theme.gutter
-
-                Card {
-                    width: parent.width
-                    Column {
-                        width: parent.width
-
-                        // Row 1: Show phones in File Explorer | Your PC in your pocket
-                        Item {
-                            id: filesSharePairRow
-                            width: parent.width
-                            readonly property bool splitCols: width >= 460
-                            readonly property real colWidth: splitCols ? Math.floor((width - 37) / 2) : width
-                            implicitHeight: splitCols
-                                ? Math.max(sendToMenuRow.implicitHeight, pcInPocketRow.implicitHeight)
-                                : (sendToMenuRow.implicitHeight + 1 + pcInPocketRow.implicitHeight)
-
-                            ListRow {
-                                id: sendToMenuRow
-                                x: 0
-                                y: filesSharePairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
-                                width: filesSharePairRow.colWidth
-                                iconPath: Icons.send
-                                title: Qt.platform.os === "windows" ? qsTr("File Explorer Send to")
-                                    : Qt.platform.os === "osx" ? qsTr("Finder Send to") : qsTr("File manager Send to")
-                                description: Qt.platform.os === "osx"
-                                    ? qsTr("Not on macOS yet.")
-                                    : qsTr("Send files from right-click menu.")
-                                opacity: Qt.platform.os === "osx" ? 0.5 : 1.0
-                                Toggle {
-                                    label: Qt.platform.os === "windows" ? qsTr("File Explorer Send to")
-                                        : Qt.platform.os === "osx" ? qsTr("Finder Send to") : qsTr("File manager Send to")
-                                    enabled: Qt.platform.os !== "osx"
-                                    checked: Preferences.sendToMenu
-                                    onToggled: (on) => Preferences.sendToMenu = on
-                                }
-                            }
-
-                            Rectangle {
-                                visible: filesSharePairRow.splitCols
-                                x: Math.floor(parent.width / 2)
-                                y: 8
-                                width: 1
-                                height: Math.max(24, parent.height - 16)
-                                color: Theme.outlineVariant
-                            }
-
-                            Divider {
-                                visible: !filesSharePairRow.splitCols
-                                y: sendToMenuRow.implicitHeight
-                                width: parent.width
-                            }
-
-                            ListRow {
-                                id: pcInPocketRow
-                                x: filesSharePairRow.splitCols ? (parent.width - width) : 0
-                                y: filesSharePairRow.splitCols
-                                    ? Math.round((parent.height - height) / 2)
-                                    : (sendToMenuRow.implicitHeight + 1)
-                                width: filesSharePairRow.colWidth
-                                iconPath: Icons.folder
-                                title: qsTr("Your PC in your pocket")
-                                description: qsTr("Share Downloads, Documents, Desktop & Pictures.")
-                                Toggle {
-                                    label: qsTr("Your PC in your pocket")
-                                    checked: Preferences.sharePcStorage
-                                    onToggled: (on) => Preferences.sharePcStorage = on
-                                }
-                            }
-                        }
-
-                        Divider { width: parent.width }
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.globe
-                            title: qsTr("LocalSend on local network")
-                            description: qsTr("Share with nearby LocalSend devices without pairing.")
-                            Toggle {
-                                label: qsTr("LocalSend on local network")
-                                checked: AppController.localsendEnabled
-                                onToggled: (on) => AppController.toggleLocalsend(on)
-                            }
-                        }
-
-                        Divider { width: parent.width }
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.openExternal
-                            title: qsTr("Open files shared from the phone")
-                            description: qsTr("Opens a shared photo or document as soon as it arrives.")
-                            Toggle {
-                                label: qsTr("Open files shared from the phone")
-                                checked: Preferences.openSharedFiles
-                                onToggled: (on) => Preferences.openSharedFiles = on
-                            }
-                        }
-
-                        Divider { width: parent.width }
-                        ListRow {
-                            objectName: "receivedFolderRow"
-                            width: parent.width
-                            newKey: "received-folder"
-                            stackBelow: true
-                            iconPath: Icons.download
-                            title: qsTr("Save received files in")
-                            description: Preferences.receivedFolderUnavailable
-                                ? qsTr("The folder you chose isn't available, so files are saved in %1 for now.").arg(Preferences.receivedFolder)
-                                : Preferences.receivedFolder
-                            Row {
-                                spacing: 8
-                                Button {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: !Preferences.receivedFolderIsDefault
-                                    variant: "text"
-                                    size: "sm"
-                                    text: qsTr("Reset to default")
-                                    onClicked: Preferences.resetReceivedFolder()
-                                }
-                                Button {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    variant: "tonal"
-                                    size: "sm"
-                                    text: qsTr("Choose folder")
-                                    Accessible.name: qsTr("Choose where received files are saved")
-                                    onClicked: receivedFolderPicker.open()
-                                }
-                            }
-                        }
-
-                        Divider { width: parent.width }
-                        ListRow {
-                            width: parent.width
-                            stackBelow: true
-                            iconPath: Icons.mic
-                            title: qsTr("Voice recordings")
-                            description: Preferences.recordingsFolder
-                            Row {
-                                spacing: 8
-                                Segmented {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    options: [
-                                        { value: "m4a", label: "M4A" },
-                                        { value: "mp3", label: "MP3" },
-                                        { value: "wav", label: "WAV" },
-                                        { value: "flac", label: "FLAC" }
-                                    ]
-                                    value: Preferences.recordingsFormat
-                                    onPicked: (value) => Preferences.recordingsFormat = value
-                                }
-                                Button {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: !Preferences.recordingsFolderIsDefault
-                                    variant: "text"
-                                    size: "sm"
-                                    text: qsTr("Reset")
-                                    onClicked: Preferences.resetRecordingsFolder()
-                                }
-                                Button {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    variant: "tonal"
-                                    size: "sm"
-                                    text: qsTr("Choose folder")
-                                    onClicked: recordingsFolderPicker.open()
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Card {
-                    width: parent.width
-                    ListRow {
-                        width: parent.width
-                        iconPath: Icons.wifi
-                        title: qsTr("Sync on Wi-Fi only")
-                        description: qsTr("Folder sync and photo backup wait while the phone is away, so they don't use its mobile data.")
-                        Toggle {
-                            label: qsTr("Sync on Wi-Fi only")
-                            checked: Preferences.syncWifiOnly
-                            onToggled: (on) => Preferences.syncWifiOnly = on
-                        }
-                    }
-                }
-
-                // Photo backup: every album, by year and month, never deleting.
-                Card {
-                    width: parent.width
-                    Column {
-                        width: parent.width
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.photo
-                            title: qsTr("Photo backup")
-                            description: qsTr("Copies new photos from every album into a folder on this PC, by year and month. Nothing is deleted, here or on the phone. Needs only the phone's photos permission.")
-                        }
-                        Repeater {
-                            // By id: the status changes with every file copied, and rebuilding
-                            // the rows would drop a click on a switch.
-                            model: page.backupPhoneIds ? page.backupPhoneIds.split(",") : []
-                            delegate: Column {
-                                id: backupDelegate
-                                required property string modelData
-                                readonly property var phone: page.backupPhones.find((p) => p.id === modelData) || ({})
-                                width: parent.width
-                                Divider { width: parent.width }
-                                ListRow {
-                                    width: parent.width
-                                    iconPath: Icons.phone
-                                    title: backupDelegate.phone.name
-                                    description: backupDelegate.phone.status
-                                    Toggle {
-                                        label: qsTr("Back up photos from %1").arg(backupDelegate.phone.name)
-                                        checked: Boolean(backupDelegate.phone.enabled)
-                                        onToggled: (on) => PhotoBackup.setEnabled(backupDelegate.phone.id, on)
-                                    }
-                                }
-                                ListRow {
-                                    width: parent.width
-                                    visible: Boolean(backupDelegate.phone.enabled)
-                                    iconPath: Icons.folder
-                                    title: backupDelegate.phone.folder
-                                    description: qsTr("Backup folder")
-                                    Row {
-                                        spacing: 8
-                                        Button {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            variant: "text"
-                                            size: "sm"
-                                            text: qsTr("Open")
-                                            onClicked: PhotoBackup.openFolder(backupDelegate.phone.id)
-                                        }
-                                        Button {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            variant: "tonal"
-                                            size: "sm"
-                                            text: qsTr("Choose folder")
-                                            onClicked: {
-                                                photoBackupFolderPicker.deviceId = backupDelegate.phone.id
-                                                photoBackupFolderPicker.open()
-                                            }
-                                        }
-                                    }
-                                }
-                                ListRow {
-                                    width: parent.width
-                                    visible: Boolean(backupDelegate.phone.enabled)
-                                    iconPath: Icons.video
-                                    title: qsTr("Include videos")
-                                    description: qsTr("Videos can be large. Copied one at a time, so a lost connection costs at most one file.")
-                                    Row {
-                                        spacing: 8
-                                        Button {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            variant: "text"
-                                            size: "sm"
-                                            iconPath: Icons.refresh
-                                            text: qsTr("Back up now")
-                                            enabled: Boolean(backupDelegate.phone.online)
-                                            onClicked: PhotoBackup.backUpNow(backupDelegate.phone.id)
-                                        }
-                                        Toggle {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            label: qsTr("Include videos")
-                                            checked: Boolean(backupDelegate.phone.videos)
-                                            onToggled: (on) => PhotoBackup.setVideos(backupDelegate.phone.id, on)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Card {
-                    width: parent.width
-                    Column {
-                        width: parent.width
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.folder
-                            title: qsTr("Synced folders")
-                            description: qsTr("One-way or two-way folder sync between phone and PC.")
-                            Row {
-                                spacing: 8
-                                Button {
-                                    variant: "text"
-                                    size: "sm"
-                                    iconPath: Icons.refresh
-                                    text: qsTr("Sync now")
-                                    onClicked: Preferences.syncFoldersNow()
-                                }
-                                Button {
-                                    variant: "tonal"
-                                    size: "sm"
-                                    iconPath: Icons.plus
-                                    text: qsTr("Add folder")
-                                    // For the phone selected in the app: a rule needs one.
-                                    readonly property string phoneId: DeviceList.count > 0
-                                        ? DeviceList.deviceIdAt(Math.min(Math.max(0, AppController.currentDevice), DeviceList.count - 1)) || ""
-                                        : ""
-                                    enabled: phoneId.length > 0
-                                    onClicked: folderSyncSheet.openFor(phoneId)
-                                }
-                            }
-                        }
-                        Repeater {
-                            model: { try { return JSON.parse(Preferences.folderSyncRulesJson || "[]") } catch (e) { return [] } }
-                            delegate: Column {
-                                id: syncRuleDelegate
-                                required property var modelData
-                                width: parent.width
-                                Divider { width: parent.width }
-                                ListRow {
-                                    width: parent.width
-                                    iconPath: Icons.folder
-                                    title: syncRuleDelegate.modelData.phoneFolder + (syncRuleDelegate.modelData.mode === "two_way" ? " ⇄ " : syncRuleDelegate.modelData.mode === "one_way_pc_to_phone" ? " ← " : " → ") + syncRuleDelegate.modelData.pcFolder
-                                    description: syncRuleDelegate.modelData.mode === "two_way" && syncRuleDelegate.modelData.removeDeleted ? qsTr("Two-way sync · conflict copies kept · deletions go across")
-                                        : syncRuleDelegate.modelData.mode === "two_way" ? qsTr("Two-way sync · conflict copies kept")
-                                        : syncRuleDelegate.modelData.mode === "one_way_pc_to_phone" ? qsTr("One-way · PC to phone")
-                                        : syncRuleDelegate.modelData.removeDeleted ? qsTr("One-way · phone to PC · removes files deleted on the phone")
-                                        : qsTr("One-way · phone to PC")
-                                    Row {
-                                        spacing: 8
-                                        Button {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            variant: "text"
-                                            size: "sm"
-                                            iconPath: Icons.edit
-                                            text: qsTr("Edit")
-                                            onClicked: folderSyncSheet.openToEdit(syncRuleDelegate.modelData)
-                                        }
-                                        Button {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            variant: "text"
-                                            size: "sm"
-                                            iconPath: Icons.trash
-                                            text: qsTr("Remove")
-                                            onClicked: Preferences.removeFolderSyncRule(syncRuleDelegate.modelData.id)
-                                        }
-                                        Toggle {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            label: syncRuleDelegate.modelData.phoneFolder
-                                            checked: Boolean(syncRuleDelegate.modelData.enabled)
-                                            onToggled: (on) => Preferences.setFolderSyncRuleEnabled(syncRuleDelegate.modelData.id, on)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ================================================================
-            // 7. SHORTCUTS & RULES
-            // ================================================================
-            Column {
-                readonly property string settingsSection: "shortcuts"
-                visible: page.currentSection === "shortcuts"
-                width: visible ? parent.width : 0
-                spacing: Theme.gutter
+            SettingsSection {
+                settingsSection: "shortcuts"
+                iconPath: page.category("shortcuts").icon
+                title: page.sectionTitle("shortcuts")
+                subtitle: page.category("shortcuts").subtitle
+                groupLabel: page.groupLabelFor("shortcuts")
+                onePage: page.onePage
+                shown: page.sectionShown("shortcuts")
+                isNew: page.newSections.indexOf("shortcuts") >= 0
+                onToggled: page.toggleSection("shortcuts")
 
                 Card {
                     width: parent.width
@@ -4187,154 +4361,46 @@ Item {
                         }
                     }
                 }
+            }
 
-                // OBS Studio, for Deck tiles that run "obs:" commands.
-                Card {
-                    id: obsCard
+            // ================================================================
+            // APP: AI agents
+            // ================================================================
+            SettingsSection {
+                settingsSection: "agents"
+                iconPath: page.category("agents").icon
+                title: page.sectionTitle("agents")
+                subtitle: page.category("agents").subtitle
+                groupLabel: page.groupLabelFor("agents")
+                onePage: page.onePage
+                shown: page.sectionShown("agents")
+                isNew: page.newSections.indexOf("agents") >= 0
+                onToggled: page.toggleSection("agents")
+
+                AgentsSection {
                     width: parent.width
-                    property bool hasPassword: Preferences.obsHasPassword()
-                    Column {
-                        width: parent.width
-                        spacing: 12
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.terminal
-                            title: qsTr("OBS Studio")
-                            description: qsTr("For Deck tiles that run obs: commands. Turn on OBS's WebSocket server in Tools › WebSocket Server Settings.")
-                        }
-                        Row {
-                            spacing: 10
-                            Txt {
-                                anchors.verticalCenter: parent.verticalCenter
-                                role: "bodySmall"
-                                muted: true
-                                text: qsTr("Port")
-                            }
-                            Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 76
-                                height: 32
-                                radius: Theme.radiusSm
-                                color: Theme.surfaceContainerHighest
-                                border.width: obsPortEdit.activeFocus ? 2 : 1
-                                border.color: obsPortEdit.activeFocus ? Theme.primary : Theme.outlineVariant
-                                TextInput {
-                                    id: obsPortEdit
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 8
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    horizontalAlignment: TextInput.AlignHCenter
-                                    color: Theme.surfaceContent
-                                    selectionColor: Theme.primaryContainer
-                                    selectedTextColor: Theme.primaryContainerContent
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 12
-                                    text: String(Preferences.obsPort())
-                                    validator: IntValidator { bottom: 1024; top: 65535 }
-                                    Accessible.name: qsTr("OBS WebSocket port")
-                                }
-                            }
-                            Txt {
-                                anchors.verticalCenter: parent.verticalCenter
-                                role: "bodySmall"
-                                muted: true
-                                text: qsTr("Password")
-                            }
-                            Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 180
-                                height: 32
-                                radius: Theme.radiusSm
-                                color: Theme.surfaceContainerHighest
-                                border.width: obsPasswordEdit.activeFocus ? 2 : 1
-                                border.color: obsPasswordEdit.activeFocus ? Theme.primary : Theme.outlineVariant
-                                TextInput {
-                                    id: obsPasswordEdit
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 8
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    color: Theme.surfaceContent
-                                    selectionColor: Theme.primaryContainer
-                                    selectedTextColor: Theme.primaryContainerContent
-                                    font.pixelSize: 12
-                                    echoMode: TextInput.Password
-                                    passwordCharacter: "\u2022"
-                                    Accessible.name: qsTr("OBS WebSocket password")
-                                    Txt {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        visible: Theme.hintShown(obsPasswordEdit) && !obsPasswordEdit.activeFocus
-                                        role: "bodySmall"
-                                        muted: true
-                                        text: obsCard.hasPassword ? qsTr("Saved") : qsTr("None")
-                                    }
-                                }
-                            }
-                        }
-                        Row {
-                            spacing: 8
-                            Button {
-                                size: "sm"
-                                text: qsTr("Save")
-                                onClicked: {
-                                    Preferences.saveObs(parseInt(obsPortEdit.text) || Preferences.obsPort(),
-                                                        obsPasswordEdit.text, obsPasswordEdit.text.length > 0)
-                                    obsPasswordEdit.text = ""
-                                    obsCard.hasPassword = Preferences.obsHasPassword()
-                                }
-                            }
-                            Button {
-                                size: "sm"
-                                variant: "tonal"
-                                text: qsTr("Test connection")
-                                onClicked: Preferences.testObs()
-                            }
-                            Button {
-                                size: "sm"
-                                variant: "tonal"
-                                visible: obsCard.hasPassword
-                                text: qsTr("Remove password")
-                                onClicked: {
-                                    Preferences.saveObs(Preferences.obsPort(), "", true)
-                                    obsCard.hasPassword = Preferences.obsHasPassword()
-                                }
-                            }
-                        }
-                    }
                 }
             }
 
             // ================================================================
-            // 8. STORAGE & PRIVACY
+            // APP: Storage and privacy
             // ================================================================
-            Column {
-                readonly property string settingsSection: "storage"
-                visible: page.currentSection === "storage"
-                width: visible ? parent.width : 0
-                spacing: Theme.gutter
+            SettingsSection {
+                settingsSection: "storage"
+                iconPath: page.category("storage").icon
+                title: page.sectionTitle("storage")
+                subtitle: page.category("storage").subtitle
+                groupLabel: page.groupLabelFor("storage")
+                onePage: page.onePage
+                shown: page.sectionShown("storage")
+                isNew: page.newSections.indexOf("storage") >= 0
+                onToggled: page.toggleSection("storage")
 
                 Card {
                     width: parent.width
                     Column {
                         width: parent.width
 
-                        ListRow {
-                            width: parent.width
-                            visible: Qt.platform.os !== "osx"
-                            iconPath: Icons.lock
-                            title: qsTr("Sync copied passwords")
-                            description: qsTr("Also sends what password managers mark private. It leaves the phone's clipboard after a minute where Android allows it, and is never kept in history.")
-                            Toggle {
-                                label: qsTr("Sync copied passwords")
-                                checked: Preferences.syncPasswords
-                                onToggled: (on) => Preferences.syncPasswords = on
-                            }
-                        }
-                        Divider {
-                            width: parent.width
-                            visible: Qt.platform.os !== "osx"
-                        }
                         ListRow {
                             width: parent.width
                             visible: Preferences.hideFromScreenCaptureSupported
@@ -4686,35 +4752,18 @@ Item {
             }
 
             // ================================================================
-            // INSTALL ON A PHONE (over USB): loaded only while open, so its
-            // checks for phones run only then.
+            // APP: Connection
             // ================================================================
-            Loader {
-                active: page.active && page.currentSection === "install_phone"
-                visible: active
-                width: visible ? parent.width : 0
-                sourceComponent: Component {
-                    PhoneInstallPane { width: parent ? parent.width : 0 }
-                }
-            }
-
-            // ================================================================
-            // AI AGENTS
-            // ================================================================
-            AgentsSection {
-                readonly property string settingsSection: "agents"
-                visible: page.currentSection === "agents"
-                width: visible ? parent.width : 0
-            }
-
-            // ================================================================
-            // 9. CONNECTION & ABOUT
-            // ================================================================
-            Column {
-                readonly property string settingsSection: "connection"
-                visible: page.currentSection === "connection"
-                width: visible ? parent.width : 0
-                spacing: Theme.gutter
+            SettingsSection {
+                settingsSection: "connection"
+                iconPath: page.category("connection").icon
+                title: page.sectionTitle("connection")
+                subtitle: page.category("connection").subtitle
+                groupLabel: page.groupLabelFor("connection")
+                onePage: page.onePage
+                shown: page.sectionShown("connection")
+                isNew: page.newSections.indexOf("connection") >= 0
+                onToggled: page.toggleSection("connection")
 
                 Card {
                     width: parent.width
@@ -4810,38 +4859,6 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.power
-                            title: qsTr("Wake from your phone")
-                            description: {
-                                const adapter = AppController.wakeAdapter
-                                const state = AppController.wakeState
-                                if (state === "none" || adapter.length === 0)
-                                    return qsTr("No active network adapter found.")
-                                if (state === "enabled")
-                                    return qsTr("%1 · Wake on Magic Packet ready.").arg(adapter)
-                                return qsTr("%1 · Enable Wake on Magic Packet in Device Manager.").arg(adapter)
-                            }
-                            Row {
-                                spacing: 6
-                                StatusDot {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    online: AppController.wakeState === "enabled"
-                                }
-                                Txt {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    role: "bodySmall"
-                                    muted: true
-                                    text: AppController.wakeState === "enabled" ? qsTr("Ready")
-                                        : AppController.wakeState === "disabled"
-                                          ? (Qt.platform.os === "windows" ? qsTr("Off in Windows") : qsTr("Off in the adapter's settings"))
-                                        : AppController.wakeState === "unknown" ? qsTr("Check settings")
-                                        : qsTr("No adapter")
-                                }
-                            }
-                        }
-                        Divider { width: parent.width }
-                        ListRow {
-                            width: parent.width
                             iconPath: Icons.terminal
                             title: qsTr("Local automation API")
                             description: Preferences.localApiEnabled
@@ -4897,36 +4914,9 @@ Item {
                             newKey: "api-notifications"
                             description: qsTr("Tools using the API can also read your phones' notifications and conversations. Apps you hide stay hidden.")
                             Toggle {
-                                anchors.verticalCenter: parent.verticalCenter
                                 label: qsTr("Notifications and messages")
                                 checked: Preferences.localApiPrivate
                                 onToggled: (on) => Preferences.localApiPrivate = on
-                            }
-                        }
-                        Divider { width: parent.width }
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.desktop
-                            title: qsTr("NectarLink %1").arg(AppController.version)
-                            description: qsTr("This PC: %1").arg(AppController.deviceName)
-                            Row {
-                                spacing: 8
-                                Button {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    variant: "outline"
-                                    size: "sm"
-                                    iconPath: Icons.folder
-                                    text: qsTr("Open logs")
-                                    onClicked: Qt.openUrlExternally(AppController.logsUrl())
-                                }
-                                Button {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    variant: "outline"
-                                    size: "sm"
-                                    iconPath: Icons.warning
-                                    text: qsTr("Report a problem")
-                                    onClicked: Report.open()
-                                }
                             }
                         }
                         Divider { width: parent.width }
@@ -4956,48 +4946,21 @@ Item {
                         }
                     }
                 }
-
-                Card {
-                    width: parent.width
-                    Column {
-                        width: parent.width
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.compass
-                            title: qsTr("Setup walkthrough")
-                            description: qsTr("Re-open the setup guide.")
-                            Button {
-                                variant: "tonal"
-                                size: "sm"
-                                text: qsTr("Open")
-                                onClicked: Preferences.restartWalkthrough()
-                            }
-                        }
-                        Divider { width: parent.width }
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.book
-                            title: qsTr("Features guide")
-                            description: qsTr("What each feature needs and where to find it.")
-                            Button {
-                                variant: "tonal"
-                                size: "sm"
-                                text: qsTr("Open")
-                                onClicked: AppController.currentPage = "guide"
-                            }
-                        }
-                    }
-                }
             }
 
             // ================================================================
-            // 10. UPDATES (#558)
+            // APP: Updates (#558)
             // ================================================================
-            Column {
-                readonly property string settingsSection: "updates"
-                visible: page.currentSection === "updates"
-                width: visible ? parent.width : 0
-                spacing: Theme.gutter
+            SettingsSection {
+                settingsSection: "updates"
+                iconPath: page.category("updates").icon
+                title: page.sectionTitle("updates")
+                subtitle: page.category("updates").subtitle
+                groupLabel: page.groupLabelFor("updates")
+                onePage: page.onePage
+                shown: page.sectionShown("updates")
+                isNew: page.newSections.indexOf("updates") >= 0
+                onToggled: page.toggleSection("updates")
 
                 Card {
                     width: parent.width
@@ -5120,18 +5083,96 @@ Item {
             }
 
             // ================================================================
-            // 11. COMMUNITY (id "support", as links to it already say)
+            // APP: Help and about, with Report a problem first
             // ================================================================
-            Column {
-                readonly property string settingsSection: "support"
-                visible: page.currentSection === "support"
-                width: visible ? parent.width : 0
-                spacing: Theme.gutter
+            SettingsSection {
+                settingsSection: "help"
+                iconPath: page.category("help").icon
+                title: page.sectionTitle("help")
+                subtitle: page.category("help").subtitle
+                groupLabel: page.groupLabelFor("help")
+                onePage: page.onePage
+                shown: page.sectionShown("help")
+                isNew: page.newSections.indexOf("help") >= 0
+                onToggled: page.toggleSection("help")
 
                 Card {
                     width: parent.width
                     Column {
                         width: parent.width
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.warning
+                            title: qsTr("Report a problem")
+                            description: qsTr("Tell us what went wrong. You see the whole report before it goes anywhere.")
+                            Button {
+                                variant: "fill"
+                                size: "sm"
+                                text: qsTr("Start")
+                                onClicked: Report.open()
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.messages
+                            title: qsTr("Your reports")
+                            description: qsTr("The reports you sent, the answers to them, and a place to reply without a GitHub account.")
+                            Button {
+                                variant: "tonal"
+                                size: "sm"
+                                text: qsTr("Open")
+                                onClicked: Report.openConversations("")
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.compass
+                            title: qsTr("Setup walkthrough")
+                            description: qsTr("Re-open the setup guide.")
+                            Button {
+                                variant: "tonal"
+                                size: "sm"
+                                text: qsTr("Open")
+                                onClicked: Preferences.restartWalkthrough()
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.book
+                            title: qsTr("Features guide")
+                            description: qsTr("What each feature needs and where to find it.")
+                            Button {
+                                variant: "tonal"
+                                size: "sm"
+                                text: qsTr("Open")
+                                onClicked: AppController.currentPage = "guide"
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.desktop
+                            title: qsTr("NectarLink %1").arg(AppController.version)
+                            description: qsTr("This PC: %1").arg(AppController.deviceName)
+                            Button {
+                                variant: "outline"
+                                size: "sm"
+                                iconPath: Icons.folder
+                                text: qsTr("Open logs")
+                                onClicked: Qt.openUrlExternally(AppController.logsUrl())
+                            }
+                        }
+                    }
+                }
+
+                Card {
+                    width: parent.width
+                    Column {
+                        width: parent.width
+                        Txt { text: qsTr("Community"); role: "label"; muted: true; bottomPadding: 4 }
                         ListRow {
                             width: parent.width
                             iconPath: Icons.brandDiscord
@@ -5192,84 +5233,17 @@ Item {
                 }
             }
 
-            // ================================================================
-            // REPORT A PROBLEM
-            // ================================================================
+            // Quit NectarLink after the last section on one page, where there's
+            // no sidebar to pin it to (#814).
             Column {
-                readonly property string settingsSection: "report"
-                visible: page.currentSection === "report"
-                width: visible ? parent.width : 0
-                spacing: Theme.gutter
-
-                Card {
-                    width: parent.width
-                    Column {
-                        width: parent.width
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.warning
-                            title: qsTr("Report a problem")
-                            description: qsTr("Tell us what went wrong. You see the whole report before it goes anywhere.")
-                            Button {
-                                variant: "fill"
-                                size: "sm"
-                                text: qsTr("Start")
-                                onClicked: Report.open()
-                            }
-                        }
-                        Divider { width: parent.width }
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.messages
-                            title: qsTr("Your reports")
-                            description: qsTr("The reports you sent, the answers to them, and a place to reply without a GitHub account.")
-                            Button {
-                                variant: "tonal"
-                                size: "sm"
-                                text: qsTr("Open")
-                                onClicked: Report.openConversations("")
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Quit NectarLink after the last section in a narrow window, where
-            // there's no rail to pin it to (#814).
-            Column {
-                visible: !page.wideLayout
+                visible: page.onePage
                 width: parent.width
+                topPadding: 16
                 spacing: 8
                 Divider { width: parent.width }
                 QuitRow {
-                    id: quitFooterNarrow
+                    id: quitFooterOnePage
                     width: parent.width
-                }
-            }
-        }
-    }
-
-    Connections {
-        target: AppController
-        function onHighlightTargetChanged() { page.applyHighlight(AppController.highlightTarget) }
-    }
-    // A settings:<section>[:<row>] link (the Features guide, the Island menu).
-    function applyHighlight(tgt) {
-        if (tgt.startsWith("settings:")) {
-            const parts = tgt.split(":")
-            if (parts[1] === "quit") {
-                page.focusQuit()
-                return
-            }
-            if (parts.length > 1) {
-                let sec = parts[1]
-                if (sec === "camera") sec = "camera_audio"
-                else if (sec === "clipboard") sec = "files_sync"
-                else if (sec === "surfaces" || sec === "automation") sec = "shortcuts"
-                page.currentSection = sec
-                if (sec === "general" && parts[2] === "on-close") {
-                    page.pendingRow = closeChoiceRow
-                    scrollToRow.restart()
                 }
             }
         }
@@ -5285,6 +5259,286 @@ Item {
         visible: opacity > 0
         opacity: AppController.highlightTarget.startsWith("settings:") ? 1.0 : 0.0
         Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
+    }
+
+    // ---- What a device card adds in some features ----
+
+    // Screen: the phone's screen off while mirroring.
+    Component {
+        id: screenExtra
+        Column {
+            id: deviceCard
+            readonly property string deviceId: parent ? parent.deviceId : ""
+            readonly property bool isPc: parent ? parent.role === "pc" : false
+            width: parent ? parent.width : 0
+            Divider { width: parent.width }
+            ListRow {
+                width: parent.width
+                visible: !deviceCard.isPc
+                iconPath: Icons.screenOff
+                title: qsTr("Keep phone screen off")
+                description: qsTr("Mirroring and app windows start with this phone's screen off. Needs Elevated.")
+                Toggle {
+                    label: qsTr("Keep phone screen off")
+                    checked: JSON.parse(Mirror.keepScreenOffPhones || "[]").indexOf(deviceCard.deviceId) >= 0
+                    onToggled: (on) => Mirror.setKeepScreenOff(deviceCard.deviceId, on)
+                }
+            }
+        }
+    }
+
+    // Control: the device beside this PC's screen (#107, D432).
+    Component {
+        id: controlExtra
+        Column {
+            id: deviceCard
+            readonly property string deviceId: parent ? parent.deviceId : ""
+            readonly property bool isPc: parent ? parent.role === "pc" : false
+            visible: Qt.platform.os === "windows"
+            width: parent ? parent.width : 0
+            Divider { width: parent.width }
+            // The phone beside the PC: the mouse goes over the edge of the screen to it (#107).
+            // Another PC too: its mouse and keyboard, over that edge (D432).
+            ListRow {
+                width: parent.width
+                visible: Qt.platform.os === "windows"
+                iconPath: Icons.desktop
+                title: qsTr("Beside this PC")
+                newKey: "beside-this-pc"
+                description: deviceCard.isPc
+                    ? qsTr("Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard & Deck for this PC there.")
+                    : qsTr("Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.")
+                Segmented {
+                    options: [
+                        { value: "", label: qsTr("Off") },
+                        { value: "left", label: qsTr("Left") },
+                        { value: "right", label: qsTr("Right") }
+                    ]
+                    value: Preferences.phoneBeside === deviceCard.deviceId ? Preferences.phoneBesideSide : ""
+                    onPicked: (side) => {
+                        if (side === "") {
+                            if (Preferences.phoneBeside === deviceCard.deviceId)
+                                Preferences.phoneBeside = ""
+                            return
+                        }
+                        Preferences.phoneBesideSide = side
+                        Preferences.phoneBeside = deviceCard.deviceId
+                    }
+                }
+            }
+        }
+    }
+
+    // Lock, unlock and wake: unlocking this PC with the phone, and its setup (#36).
+    Component {
+        id: lockExtra
+        Column {
+            id: deviceCard
+            readonly property string deviceId: parent ? parent.deviceId : ""
+            readonly property string deviceName: parent ? parent.deviceName : ""
+            readonly property string role: parent ? parent.role : ""
+            readonly property bool online: parent ? parent.online : false
+            readonly property var toggles: AppController.capsRevision >= 0 && AppController.togglesRevision >= 0
+                                           ? AppController.deviceToggles(deviceId) : []
+            // What the phone hasn't allowed yet, from the matrix.
+            readonly property var block: settingsLogic.blocker(deviceId, deviceName, "device.unlock")
+            readonly property bool blocked: block !== null && block.blocked && block.kind !== "update"
+            visible: unlockRow.visible
+            width: parent ? parent.width : 0
+            Divider { width: parent.width }
+            // The core offers this for phones with compatible biometric keys.
+            ListRow {
+                id: unlockRow
+                readonly property var item: deviceCard.toggles.find(t => t.name === "unlock")
+                // Windows loads the sign-in part only from Program Files (#783).
+                readonly property bool needsProgramFiles: Qt.platform.os === "windows" && AppController.unlockNeedsProgramFiles()
+                width: parent.width
+                visible: (Qt.platform.os === "windows" || Qt.platform.os === "linux") && item !== undefined
+                iconPath: Icons.lock
+                title: qsTr("Unlock this PC with the phone")
+                newKey: "unlock-pc"
+                dimmed: deviceCard.blocked
+                reason: !deviceCard.blocked ? ""
+                    : settingsLogic.wasAsked(deviceCard.deviceId, deviceCard.block.ask) ? qsTr("Sent. Finish on %1.").arg(deviceCard.deviceName)
+                    : deviceCard.block.text
+                description: needsProgramFiles ? qsTr("Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
+                                               : page.unlockDescription
+                Row {
+                    spacing: 8
+                    Button {
+                        readonly property string what: deviceCard.block ? deviceCard.block.ask : ""
+                        visible: deviceCard.blocked && what.length > 0 && deviceCard.online
+                                 && Boolean(settingsLogic.permissionsOf(deviceCard.deviceId).canAsk)
+                                 && !settingsLogic.wasAsked(deviceCard.deviceId, what)
+                        anchors.verticalCenter: parent.verticalCenter
+                        variant: "text"
+                        size: "sm"
+                        text: settingsLogic.askLabel(deviceCard.role)
+                        onClicked: settingsLogic.ask(deviceCard.deviceId, what)
+                    }
+                    Toggle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        label: qsTr("Unlock this PC with the phone")
+                        Accessible.description: unlockRow.reason
+                        // Still turns off if it was on.
+                        enabled: (!unlockRow.needsProgramFiles && !deviceCard.blocked) || checked
+                        checked: unlockRow.item !== undefined && unlockRow.item.on
+                        onToggled: (on) => AppController.setDeviceToggle(deviceCard.deviceId, "unlock", on)
+                    }
+                }
+            }
+            // Unlock with phone (#36): set up with the Windows password once the switch is on.
+            Column {
+                id: unlockSetup
+                readonly property bool switchOn: deviceCard.toggles.some(t => t.name === "unlock" && t.on)
+                property bool done: switchOn && AppController.togglesRevision >= 0 && AppController.unlockSetUp(deviceCard.deviceId)
+                property bool busy: false
+                property string message: ""
+                visible: Qt.platform.os === "windows" && switchOn
+                width: parent.width
+                // Lined up with the row's text above (icon 20 + 14).
+                leftPadding: 34
+                bottomPadding: 8
+                spacing: 8
+                Connections {
+                    target: AppController
+                    function onUnlockResult(device, result) {
+                        if (device !== deviceCard.deviceId)
+                            return
+                        unlockSetup.busy = false
+                        unlockPassword.text = ""
+                        const messages = {
+                            done: qsTr("Done. On the lock screen, pick Unlock with phone, then confirm on the phone."),
+                            wrong_password: qsTr("That isn't this account's Windows password."),
+                            declined: qsTr("Not confirmed on the phone."),
+                            phone_away: qsTr("The phone isn't connected on this network."),
+                            phone_cant: qsTr("Turn on Unlock this PC with your fingerprint for this PC on the phone too."),
+                            no_biometric: qsTr("The phone can't do this: it needs Android 11 or later and a fingerprint that Android counts as strong."),
+                            failed: qsTr("Couldn't set it up. Try again."),
+                            registered: "",
+                            register_failed: qsTr("Windows didn't allow it. Turn it off and on to try again."),
+                            needs_program_files: qsTr("Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.")
+                        }
+                        unlockSetup.message = messages[result] !== undefined ? messages[result] : ""
+                        unlockSetup.done = AppController.unlockSetUp(deviceCard.deviceId)
+                    }
+                }
+                Txt {
+                    width: parent.width - unlockSetup.leftPadding
+                    wrapMode: Text.WordWrap
+                    role: "bodySmall"
+                    muted: true
+                    text: unlockSetup.done
+                        ? qsTr("Set up for this Windows account. Type the password again here if you change it.")
+                        : qsTr("Type this account's Windows password once. It's kept locked with a key only the phone has, and the phone asks for your fingerprint every time.")
+                }
+                Row {
+                    spacing: 8
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 220
+                        height: 32
+                        radius: Theme.radiusSm
+                        color: Theme.surfaceContainerHighest
+                        border.width: unlockPassword.activeFocus ? 2 : 1
+                        border.color: unlockPassword.activeFocus ? Theme.primary : Theme.outlineVariant
+                        TextInput {
+                            id: unlockPassword
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
+                            verticalAlignment: TextInput.AlignVCenter
+                            color: Theme.surfaceContent
+                            selectionColor: Theme.primaryContainer
+                            selectedTextColor: Theme.primaryContainerContent
+                            font.pixelSize: 12
+                            echoMode: TextInput.Password
+                            passwordCharacter: "\u2022"
+                            enabled: !unlockSetup.busy
+                            Accessible.name: qsTr("Windows password")
+                            onAccepted: unlockSetUpButton.clicked()
+                            Txt {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: Theme.hintShown(unlockPassword) && !unlockPassword.activeFocus
+                                role: "bodySmall"
+                                muted: true
+                                text: qsTr("Windows password")
+                            }
+                        }
+                    }
+                    Button {
+                        id: unlockSetUpButton
+                        size: "sm"
+                        text: unlockSetup.busy ? qsTr("Confirm on the phone…") : (unlockSetup.done ? qsTr("Update") : qsTr("Set up"))
+                        enabled: !unlockSetup.busy && unlockPassword.text.length > 0
+                        onClicked: {
+                            unlockSetup.busy = true
+                            unlockSetup.message = ""
+                            AppController.setUpUnlock(deviceCard.deviceId, unlockPassword.text)
+                        }
+                    }
+                }
+                Txt {
+                    visible: unlockSetup.message.length > 0
+                    width: parent.width - unlockSetup.leftPadding
+                    wrapMode: Text.WordWrap
+                    role: "bodySmall"
+                    text: unlockSetup.message
+                }
+            }
+        }
+    }
+
+    // After the update that brought One page (#813): asked once, calmly.
+    Timer {
+        id: offerDelay
+        interval: 700
+        onTriggered: {
+            if (page.active && Preferences.settingsLayoutOffer && !layoutOffer.opened)
+                layoutOffer.open()
+        }
+    }
+    Sheet {
+        id: layoutOffer
+        cardWidth: 420
+        onDismissed: Preferences.answerSettingsLayoutOffer(false)
+        Column {
+            width: parent.width
+            spacing: 16
+            Txt {
+                width: parent.width
+                text: qsTr("Try Settings on one page?")
+                role: "headline"
+                wrapMode: Text.WordWrap
+            }
+            Txt {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                role: "body"
+                muted: true
+                text: qsTr("Every section on one page, each opening where it is. You can switch back any time in Appearance.")
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 10
+                Button {
+                    variant: "text"
+                    text: qsTr("Not now")
+                    onClicked: {
+                        Preferences.answerSettingsLayoutOffer(false)
+                        layoutOffer.close()
+                    }
+                }
+                Button {
+                    text: qsTr("Try")
+                    onClicked: {
+                        Preferences.answerSettingsLayoutOffer(true)
+                        layoutOffer.close()
+                        Qt.callLater(() => page.showSection("appearance", settingsLayoutRow))
+                    }
+                }
+            }
+        }
     }
 
     // Synced folders: which phone folder, where on this PC, and which way.

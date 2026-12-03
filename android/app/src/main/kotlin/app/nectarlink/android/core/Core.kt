@@ -1236,6 +1236,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 }
                 refreshSendQueue()
             }
+            is Event.PermissionAsked ->
+                app.nectarlink.android.notifications.PermissionAsks.show(
+                    context,
+                    event.id,
+                    _state.value.nameOf(event.id).orEmpty(),
+                    event.what,
+                )
             is Event.DiagLogAsked ->
                 app.nectarlink.android.diag.LogRequests.show(context, event.id, _state.value.nameOf(event.id).orEmpty())
             is Event.ReportLogArrived -> _reportLogs.tryEmit(event.id)
@@ -2778,6 +2785,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /** What this phone offers PCs (docs/protocol/capabilities.md). */
     private fun capabilities(notificationAccess: Boolean): List<String> =
         CLIPBOARD_CAPABILITIES +
+            // A PC can ask the user to allow something here (perm.ask).
+            listOf(app.nectarlink.android.notifications.PermissionAsks.CAPABILITY) +
             // Play on phone: shows a PC's playback, streamed from the PC.
             listOf("media.watch") +
             // Shows a paired phone's or tablet's notifications.

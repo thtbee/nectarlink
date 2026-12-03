@@ -168,6 +168,7 @@ class MainActivity : ComponentActivity() {
             handleWebcamIntent(intent)
             handleReportsIntent(intent)
             handleChatIntent(intent)
+            handlePermissionAskIntent(intent)
             handleProximityIntent(intent)
         }
 
@@ -296,7 +297,16 @@ class MainActivity : ComponentActivity() {
         handleWebcamIntent(intent)
         handleReportsIntent(intent)
         handleChatIntent(intent)
+        handlePermissionAskIntent(intent)
         handleProximityIntent(intent)
+    }
+
+    /** A PC's ask to allow something: where to allow it opens. */
+    private fun handlePermissionAskIntent(intent: Intent?) {
+        val name = intent?.getStringExtra(app.nectarlink.android.notifications.PermissionAsks.EXTRA_OPEN_TARGET) ?: return
+        intent.removeExtra(app.nectarlink.android.notifications.PermissionAsks.EXTRA_OPEN_TARGET)
+        val target = GuideHighlightTarget.entries.firstOrNull { it.name == name } ?: return
+        app.nectarlink.android.notifications.PermissionAsks.requestOpen(target)
     }
 
     /** A PC's "Ask on phone" (#862): Settings opens at that PC's away limits. */
@@ -477,6 +487,20 @@ private fun App(
         }
     }
     var pendingHighlightTarget by rememberSaveable { mutableStateOf<GuideHighlightTarget?>(null) }
+    // A PC asked to allow something here (perm.ask): go where it's allowed.
+    val permissionAsked by app.nectarlink.android.notifications.PermissionAsks.open.collectAsStateWithLifecycle()
+    LaunchedEffect(permissionAsked) {
+        permissionAsked?.let { target ->
+            if (pairing) {
+                core.resetPairing()
+                pairing = false
+            }
+            featuresGuideOpen = false
+            pendingHighlightTarget = target
+            tab = tabFor(target)
+            app.nectarlink.android.notifications.PermissionAsks.opened()
+        }
+    }
     var remotePcId by rememberSaveable { mutableStateOf<String?>(null) }
     var remoteInitialMode by rememberSaveable { mutableStateOf(RemoteMode.Touchpad) }
     var deckPcId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -768,25 +792,7 @@ private fun App(
                             pairing = false
                             featuresGuideOpen = false
                             pendingHighlightTarget = target
-                            tab = when (target) {
-                                GuideHighlightTarget.HOME_PAIR_PC,
-                                GuideHighlightTarget.HOME_PC_CARD,
-                                GuideHighlightTarget.HOME_PC_AUDIO,
-                                GuideHighlightTarget.HOME_CLIPBOARD_HISTORY,
-                                GuideHighlightTarget.HOME_TIMELINE,
-                                GuideHighlightTarget.HOME_SEND_QUEUE,
-                                GuideHighlightTarget.HOME_SETUP_PERMISSIONS,
-                                GuideHighlightTarget.HOME_LOCALSEND -> Tab.Home
-                                GuideHighlightTarget.SETTINGS_DEVICES,
-                                GuideHighlightTarget.SETTINGS_NOTIFICATIONS,
-                                GuideHighlightTarget.SETTINGS_CONTROL,
-                                GuideHighlightTarget.SETTINGS_BACKGROUND,
-                                GuideHighlightTarget.SETTINGS_CALLS_CONTACTS,
-                                GuideHighlightTarget.SETTINGS_PHOTOS_STORAGE,
-                                GuideHighlightTarget.SETTINGS_CLIPBOARD,
-                                GuideHighlightTarget.SETTINGS_LOCALSEND,
-                                GuideHighlightTarget.SETTINGS_DATA_STORAGE -> Tab.Settings
-                            }
+                            tab = tabFor(target)
                         },
                         onOpenWalkthrough = {
                             core.resetPairing()
@@ -1447,3 +1453,23 @@ private fun FloatingDockTabPill(
     }
 }
 
+/** The tab a guide or permission target sits on. */
+private fun tabFor(target: GuideHighlightTarget): Tab = when (target) {
+    GuideHighlightTarget.HOME_PAIR_PC,
+    GuideHighlightTarget.HOME_PC_CARD,
+    GuideHighlightTarget.HOME_PC_AUDIO,
+    GuideHighlightTarget.HOME_CLIPBOARD_HISTORY,
+    GuideHighlightTarget.HOME_TIMELINE,
+    GuideHighlightTarget.HOME_SEND_QUEUE,
+    GuideHighlightTarget.HOME_SETUP_PERMISSIONS,
+    GuideHighlightTarget.HOME_LOCALSEND -> Tab.Home
+    GuideHighlightTarget.SETTINGS_DEVICES,
+    GuideHighlightTarget.SETTINGS_NOTIFICATIONS,
+    GuideHighlightTarget.SETTINGS_CONTROL,
+    GuideHighlightTarget.SETTINGS_BACKGROUND,
+    GuideHighlightTarget.SETTINGS_CALLS_CONTACTS,
+    GuideHighlightTarget.SETTINGS_PHOTOS_STORAGE,
+    GuideHighlightTarget.SETTINGS_CLIPBOARD,
+    GuideHighlightTarget.SETTINGS_LOCALSEND,
+    GuideHighlightTarget.SETTINGS_DATA_STORAGE -> Tab.Settings
+}

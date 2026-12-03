@@ -580,7 +580,7 @@ Item {
                 iconPath: Icons.settings
                 text: qsTr("Open device settings")
                 Accessible.name: qsTr("Open device settings")
-                onClicked: AppController.triggerHighlight("settings:devices")
+                onClicked: AppController.triggerHighlight("settings:notifications")
             }
         }
     }

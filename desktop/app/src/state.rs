@@ -662,6 +662,8 @@ impl AppState {
             | NodeEvent::CameraCaptureCancelled { .. }
             // The updater acts on it (update_relay); nothing shows.
             | NodeEvent::UpdateHint { .. }
+            // Only a device that offers perm.ask gets one, and this PC doesn't.
+            | NodeEvent::PermissionAsked { .. }
             // Automations act on it; a phone's own word shows by `Proximity`.
             | NodeEvent::PhoneWalked { .. }
             // Only a phone gets it.

@@ -1616,6 +1616,13 @@
     <string name="report_entry_body">何がうまくいかなかったか教えてください。送る前にレポート全体を確認できます。</string>
     <string name="channel_report_requests">問題レポートのリクエスト</string>
     <string name="report_log_request_title">%1$s がこのスマートフォンのログを求めています</string>
+    <string name="channel_permission_asks">許可のリクエスト</string>
+    <string name="permission_ask_power_title">%1$s がより高いパワーを求めています</string>
+    <string name="permission_ask_power_text">タップして NectarLink のパワーレベルを上げます。</string>
+    <string name="permission_ask_permission_title">%1$s が権限を求めています</string>
+    <string name="permission_ask_permission_text">タップして NectarLink に必要なものを確認し、許可します。</string>
+    <string name="permission_ask_allow_title">%1$s が許可を求めています</string>
+    <string name="permission_ask_allow_text">タップしてこのスマートフォンがその PC に許可していることを確認し、必要なものをオンにします。</string>
     <string name="report_log_request_text">作成中の問題レポート用です。ログには名前、メッセージ、ファイル、番号、アドレスは含まれません。送信前にレポート全体を確認できます。</string>
     <string name="report_log_share">共有</string>
     <string name="report_log_dont_share">共有しない</string>

@@ -12,7 +12,7 @@ The **Photos** page on your PC gives you instant access to your phone's camera r
 | :--- | :--- |
 | **Android Permission** | **Photos and videos on your PC** (`READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` on Android 13+, or `READ_EXTERNAL_STORAGE` on Android 12 and earlier) in **Settings › Permissions › Photos and videos**. On Android 14+, you can grant full access (**Allow all**) or pick specific photos (**Select photos**). |
 | **Android Power Level** | `Standard` (works out of the box with no accessibility or developer setup). |
-| **Per-Device Toggle** | **Photos** (enabled by default in **Settings › Devices** on the PC). |
+| **Per-Device Toggle** | **Photos** (enabled by default in **Settings › Photos** on the PC). |
 | **Network** | Local network, USB cable, or **Connect over mobile data**. |
 
 ## Step-by-Step Use
@@ -31,7 +31,7 @@ The **Photos** page on your PC gives you instant access to your phone's camera r
 3. Use the **Left** and **Right** arrow keys on your keyboard to step through your gallery, or press **Escape** to return to the grid.
 4. From the viewer toolbar, you can:
    - Click **Copy** (`Ctrl+C`) to copy the full-resolution image onto your Windows clipboard so you can paste it into any document, chat app, or image editor.
-   - Click **Save** (`Ctrl+S`) to save the original file to the folder chosen in **Settings › Files & Sync › Save received files in** (`Downloads\Nectarlink` by default), or pick another folder.
+   - Click **Save** (`Ctrl+S`) to save the original file to the folder chosen in **Settings › Files › Save received files in** (`Downloads\Nectarlink` by default), or pick another folder.
    - Click **Open in Photos** to open the downloaded original in the default Windows photo viewer.
    - Click **Share** to send it on with the system's share sheet (Windows and macOS).
    - Click **Delete** (or press `Delete`), then **Move to the phone's trash?** (or `Delete` again) to delete the photo you're looking at. The viewer goes on to the next one.
@@ -47,7 +47,7 @@ You do not need to click Save before using a photo in another Windows program:
 ### Selecting and Saving Multiple Photos
 
 1. Hover over a photo tile and click its selection check mark (or hold `Shift` / `Ctrl` while clicking) to select multiple photos.
-2. In the selection bar at the top, click **Save** to download all chosen originals to the folder for received files (`Downloads\Nectarlink` unless you chose another in **Settings › Files & Sync**; the folder button picks another) in one batch, or **Share** to send them on with the system's share sheet (Windows and macOS; Linux has no system share sheet, so use **Save** there).
+2. In the selection bar at the top, click **Save** to download all chosen originals to the folder for received files (`Downloads\Nectarlink` unless you chose another in **Settings › Files**; the folder button picks another) in one batch, or **Share** to send them on with the system's share sheet (Windows and macOS; Linux has no system share sheet, so use **Save** there).
 
 ### Deleting Photos from Your PC
 
@@ -67,14 +67,14 @@ Whenever you take a new photo or capture a screenshot on your phone while connec
 
 ## What the Options Do
 
-- **Photos toggle** (`Settings › Devices` on PC, default: **On**): Allows your PC to browse the phone's gallery and receive new photo/screenshot notifications.
+- **Photos toggle** (`Settings › Photos` on PC, default: **On**): Allows your PC to browse the phone's gallery and receive new photo/screenshot notifications.
 - **Photos and videos on your PC** (`Settings › Permissions › Photos and videos` on Android): Manages Android's media permission. If you previously chose **Select photos** (partial access on Android 14+), tap **Allow all** here if you want your whole gallery visible on the PC.
-- **Photo thumbnails** (`Settings › Storage & Privacy` on PC and `Settings › Features & Data › Data & storage` on Android): Shows the number and disk size of cached thumbnails on the PC (kept for up to 30 days) and temporary camera captures on the phone (kept for up to 24 hours), with a **Clear** button to remove the cache at any time.
+- **Photo thumbnails** (`Settings › Storage and privacy` on PC and `Settings › Features & Data › Data & storage` on Android): Shows the number and disk size of cached thumbnails on the PC (kept for up to 30 days) and temporary camera captures on the phone (kept for up to 24 hours), with a **Clear** button to remove the cache at any time.
 
 ## Data and Privacy
 
-- **On-demand reading**: Unless you turn on **Photo backup** (**Settings › Files & Sync**), NectarLink never copies your photo library in the background. Your phone reads photo metadata and thumbnails directly from Android's `MediaStore` only when you open the **Photos** page (or for the single latest photo/screenshot on Home), and full-resolution originals are transferred only when you view, copy, drag, or save a specific photo.
-- **Local cache retention**: Thumbnail previews downloaded to your PC are stored in `%LOCALAPPDATA%\Nectarlink\cache\photos-thumbs\` and automatically purged after **30 days**. Drag-and-drop staging files in `%LOCALAPPDATA%\Nectarlink\cache\photos\drag\` are cleaned up automatically. Clicking **Clear** next to **Photo thumbnails** in **Settings › Storage & Privacy** wipes all cached thumbnails on your PC without affecting any photos on your phone or any files you saved to `Downloads`.
+- **On-demand reading**: Unless you turn on **Photo backup** (**Settings › Photos**), NectarLink never copies your photo library in the background. Your phone reads photo metadata and thumbnails directly from Android's `MediaStore` only when you open the **Photos** page (or for the single latest photo/screenshot on Home), and full-resolution originals are transferred only when you view, copy, drag, or save a specific photo.
+- **Local cache retention**: Thumbnail previews downloaded to your PC are stored in `%LOCALAPPDATA%\Nectarlink\cache\photos-thumbs\` and automatically purged after **30 days**. Drag-and-drop staging files in `%LOCALAPPDATA%\Nectarlink\cache\photos\drag\` are cleaned up automatically. Clicking **Clear** next to **Photo thumbnails** in **Settings › Storage and privacy** wipes all cached thumbnails on your PC without affecting any photos on your phone or any files you saved to `Downloads`.
 
 ## Limits
 

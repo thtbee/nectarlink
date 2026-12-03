@@ -10,11 +10,11 @@ NectarLink transfers files and folders between your phone and PC at full local W
 
 | Feature | Requirements |
 | :--- | :--- |
-| **Send files and folders (both ways)** | `Standard` power level. **Files** toggle enabled in **Settings › Devices** (on by default). No special Android permission is required to send files you pick or share, or to save incoming files into `Download/Nectarlink`. |
-| **Phone storage in Windows File Explorer** | Windows 11 (Cloud Files API). Per-PC **Browse this phone's storage in File Explorer** toggle turned on in Android **Settings › Devices** (off by default) and **File Explorer integration** (`storage`) toggle turned on in PC **Settings › Devices** (off by default). On Android, grant either **All files access** or pick specific folders under **Selected folders only**. |
-| **Browse PC files from phone ("Your PC in your pocket")** | **Your PC in your pocket** turned on in PC **Settings › Files & Sync** (off by default) and per-device **File Explorer integration** (`storage`) enabled. If connected over **Connect over mobile data** (relay), **Remote PC file access** (`remote_files`, off by default) must also be enabled for that phone. |
-| **Synced folders (One-way or Two-way)** | Same storage access on the phone (`All files access` or selected folders) plus a configured folder sync rule in PC **Settings › Files & Sync › Synced folders**. |
-| **LocalSend compatibility** | **LocalSend on local network** turned on in PC **Settings › Files & Sync** or Android **Settings › Features & Data › LocalSend** (off by default). Requires both devices to be on the same Wi-Fi LAN. |
+| **Send files and folders (both ways)** | `Standard` power level. **Files** toggle enabled in PC **Settings › Files** (on by default). No special Android permission is required to send files you pick or share, or to save incoming files into `Download/Nectarlink`. |
+| **Phone storage in Windows File Explorer** | Windows 11 (Cloud Files API). Per-PC **Browse this phone's storage in File Explorer** toggle turned on in Android **Settings › Devices** (off by default) and **Show the phone in File Explorer** (`storage`) toggle turned on in PC **Settings › Files** (off by default). On Android, grant either **All files access** or pick specific folders under **Selected folders only**. |
+| **Browse PC files from phone ("Your PC in your pocket")** | **Your PC in your pocket** turned on in PC **Settings › Files** (off by default) and per-device **Show the phone in File Explorer** (`storage`) enabled. If connected over **Connect over mobile data** (relay), **Remote PC file access** (`remote_files`, off by default) must also be enabled for that phone. |
+| **Synced folders (One-way or Two-way)** | Same storage access on the phone (`All files access` or selected folders) plus a configured folder sync rule in PC **Settings › Files › Synced folders**. |
+| **LocalSend compatibility** | **LocalSend on local network** turned on in PC **Settings › Files** or Android **Settings › Features & Data › LocalSend** (off by default). Requires both devices to be on the same Wi-Fi LAN. |
 
 ## Step-by-Step Use
 
@@ -43,7 +43,7 @@ Received files on your phone are saved to `Download/Nectarlink` (preserving subf
    ![NectarLink in the share sheet's short row after the first share](images/android-share-row.png)
 2. **From the NectarLink app**: Open NectarLink on your phone and tap **Send files** or **Send a folder** under **Quick Transfer & Clipboard**.
 
-Received files on your PC are saved to `Downloads\Nectarlink` unless you choose another folder under **Save received files in** in **Settings › Files & Sync** (a file with the same name already there gets a numeric suffix instead of being overwritten). If the folder you chose isn't there or can't take files, say on a drive that's unplugged, files go to `Downloads\Nectarlink` and NectarLink tells you once. A file that's already partly received finishes in the folder it started in. If **Copy received files** is enabled in **Settings › General**, small received files are also placed on your Windows clipboard so you can paste them anywhere with `Ctrl+V`.
+Received files on your PC are saved to `Downloads\Nectarlink` unless you choose another folder under **Save received files in** in **Settings › Files** (a file with the same name already there gets a numeric suffix instead of being overwritten). If the folder you chose isn't there or can't take files, say on a drive that's unplugged, files go to `Downloads\Nectarlink` and NectarLink tells you once. A file that's already partly received finishes in the folder it started in. If **Copy received files** is enabled in **Settings › Files**, small received files are also placed on your Windows clipboard so you can paste them anywhere with `Ctrl+V`.
 
 ### Pictures and Videos in the Chat
 
@@ -81,7 +81,7 @@ You can browse your phone's internal storage or selected folders directly inside
 
 1. On your phone, open **Settings › Permissions › Photos and videos** and either allow **All files access** or tap **Add folder** next to **Selected folders only** to pick specific folders with Android's Storage Access Framework picker.
 2. Still on your phone, open **Settings › Devices** and turn on **Browse this phone's storage in File Explorer** for your PC.
-3. On your PC, open **Settings › Devices**, select your phone, and turn on **File Explorer integration** (or click **Open** next to it). The first time your PC connects to phone storage, your phone also shows a confirmation prompt if storage access was not enabled yet.
+3. On your PC, open **Settings › Files** and turn on **Show the phone in File Explorer** on your phone's card (or click **Open** next to it). The first time your PC connects to phone storage, your phone also shows a confirmation prompt if storage access was not enabled yet.
 4. Windows mounts your phone under `%USERPROFILE%\Nectarlink\<Phone name>` using the native Windows Cloud Files API (`cfapi`).
 5. Browse folders at local speed using lightweight file placeholders. When you double-click a file to open it, Windows downloads its contents on demand with native progress bars and sync status icons. You can drag new files into the folder to upload them to your phone, create folders, rename files, and delete files and folders (on Android 11+, deleted media files move to the phone's trash rather than being permanently erased). On the PC, what you delete that was already downloaded goes to the Recycle Bin as ordinary files, and restoring it sends it back to the phone. Files that were only on the phone don't go to the Recycle Bin.
 6. With **All files access**, an SD card or USB drive in the phone shows as a folder of its own (such as **SD card**) next to the internal storage's folders. Before Android 11, Android lets apps only read SD cards, so files there can be opened but not changed. With **Selected folders only**, pick a folder on the SD card in Android's picker instead.
@@ -91,7 +91,7 @@ You can browse your phone's internal storage or selected folders directly inside
 On Linux, NectarLink mounts your phone's storage as a folder you can open in any file manager:
 
 1. Do steps 1 and 2 of the Windows instructions above on your phone (allow **All files access** or pick folders, then turn on **Browse this phone's storage** for your PC).
-2. On your PC, open **Settings › Devices**, select your phone, and turn on **File manager integration** (`storage`, off by default).
+2. On your PC, open **Settings › Files** and turn on **Show the phone in the file manager** (`storage`, off by default) on your phone's card.
 
    ![The File manager integration toggle and Open button for a paired phone in Settings › Devices](images/linux-file-manager-integration.png)
 
@@ -103,15 +103,15 @@ If the folder opens but listing it fails with **Permission denied**, the phone h
 
 ### Browsing PC Files from Your Phone ("Your PC in your pocket")
 
-1. On your PC, open **Settings › Files & Sync** and turn on **Your PC in your pocket**, and make sure **File Explorer integration** (`storage`) is enabled for your phone in **Settings › Devices**.
-2. If you want to browse PC files while away from home over mobile data (**Connect over mobile data**), also turn on **Remote PC file access** (`remote_files`) for that phone in **Settings › Devices**.
+1. On your PC, open **Settings › Files** and turn on **Your PC in your pocket**, and make sure **Show the phone in File Explorer** (`storage`) is enabled on your phone's card there.
+2. If you want to browse PC files while away from home over mobile data (**Connect over mobile data**), also turn on **Remote PC file access** (`remote_files`) on that phone's card in **Settings › Files**.
 3. On your phone, tap **PC files** on the Home screen to browse your PC's shared folders (`Downloads`, `Documents`, `Desktop`, `Pictures`, and `NectarLink Shared`), download files to your phone on demand, or upload files from your phone to a PC folder.
 
 ### Automatic Folder Sync
 
 To keep a phone folder (such as `DCIM/Camera` or a notes directory) synchronized with a folder on your PC:
 
-1. On your PC, open **Settings › Files & Sync** and scroll to the **Synced folders** card.
+1. On your PC, open **Settings › Files** and scroll to the **Synced folders** card.
 2. Click **Add folder** and pick one or more folders on the phone (DCIM/Camera, Screenshots, Download and others are one tap away, or type any path such as `WhatsApp/Media`). Then choose where they go on the PC. If you pick a folder there, **Keep each folder's name** puts each phone folder in a folder of its own name inside it.
 3. Choose which way it goes. Subfolders up to 3 levels deep are included.
    - **Phone to PC**: New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.
@@ -126,19 +126,19 @@ Windows' own hidden system files in a synced folder, such as `desktop.ini` and `
 
 NectarLink includes a built-in LocalSend v2.1 client and server so you can exchange files with any nearby phone, tablet, Mac, Linux machine, or Windows PC running the LocalSend app without pairing:
 
-1. Turn on **LocalSend on local network** in **Settings › Files & Sync** on your PC or **Settings › Features & Data › LocalSend** on your phone.
+1. Turn on **LocalSend on local network** in **Settings › Files** on your PC or **Settings › Features & Data › LocalSend** on your phone.
 2. Nearby LocalSend devices on the same Wi-Fi network (UDP multicast `224.0.0.167:53317` and TCP port `53317`) appear automatically in NectarLink's LocalSend list, and your device appears in theirs.
 3. Because LocalSend is an unauthenticated LAN protocol, **every incoming LocalSend transfer requires your explicit approval** (`Accept` or `Decline`) before a single byte is written to disk.
 
 ## What the Options Do
 
-- **File Explorer Send to** (**File manager Send to** on Linux; `Settings › Files & Sync` on PC, default: **On**): Adds paired phones to the right-click `Send to` menu in Windows File Explorer, and to the menu's first level where NectarLink's package is registered, or to the right-click menu of GNOME Files, Dolphin, Nemo, Thunar and Caja on Linux.
-- **Save received files in** (`Settings › Files & Sync` on PC, default: `Downloads\Nectarlink`): The folder files from your devices are saved in. **Choose folder** picks another one and **Reset to default** goes back. Mirror screenshots and recordings stay in `Downloads\Nectarlink`.
-- **Your PC in your pocket** (`Settings › Files & Sync` on PC, default: **Off**): Allows paired phones with storage permission to browse your PC's user folders (`Downloads`, `Documents`, `Desktop`, `Pictures`).
-- **LocalSend on local network** (`Settings › Files & Sync` on PC and `Settings › Features & Data › LocalSend` on Android, default: **Off**): Enables un-paired LAN file sharing with LocalSend devices.
-- **Synced folders** (`Settings › Files & Sync` on PC): Manages one-way and two-way folder synchronization rules.
-- **Copy received files** (`Settings › General` on PC, default: **On**): Places small incoming files on the Windows clipboard for immediate `Ctrl+V` pasting.
-- **Transfer history** (`Settings › Storage & Privacy` on PC and `Settings › Features & Data › Data & storage` on Android): Clears the record of completed transfers without deleting any saved files in your `Downloads` folder.
+- **File Explorer Send to** (**File manager Send to** on Linux; `Settings › Files` on PC, default: **On**): Adds paired phones to the right-click `Send to` menu in Windows File Explorer, and to the menu's first level where NectarLink's package is registered, or to the right-click menu of GNOME Files, Dolphin, Nemo, Thunar and Caja on Linux.
+- **Save received files in** (`Settings › Files` on PC, default: `Downloads\Nectarlink`): The folder files from your devices are saved in. **Choose folder** picks another one and **Reset to default** goes back. Mirror screenshots and recordings stay in `Downloads\Nectarlink`.
+- **Your PC in your pocket** (`Settings › Files` on PC, default: **Off**): Allows paired phones with storage permission to browse your PC's user folders (`Downloads`, `Documents`, `Desktop`, `Pictures`).
+- **LocalSend on local network** (`Settings › Files` on PC and `Settings › Features & Data › LocalSend` on Android, default: **Off**): Enables un-paired LAN file sharing with LocalSend devices.
+- **Synced folders** (`Settings › Files` on PC): Manages one-way and two-way folder synchronization rules.
+- **Copy received files** (`Settings › Files` on PC, default: **On**): Places small incoming files on the Windows clipboard for immediate `Ctrl+V` pasting.
+- **Transfer history** (`Settings › Storage and privacy` on PC and `Settings › Features & Data › Data & storage` on Android): Clears the record of completed transfers without deleting any saved files in your `Downloads` folder.
 
 ## Data and Privacy
 
