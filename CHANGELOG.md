@@ -234,6 +234,9 @@ change things that need a step from you, and its notes say so.
   in the photo viewer), the **Move to the phone's trash?** prompt now resets after 5 seconds or on
   Escape, and announces the confirmation step to screen readers
   ([#734](https://github.com/thtbee/nectarlink/issues/734)).
+- **Received folders whose cleaned-up names match stay separate.** Two sent folders that only
+  differ in characters the receiving system can't store no longer merge into one folder, at the
+  top level or inside one; the later one gets a numbered name instead.
 - **The buttons on the PC's screen stop covering its bottom edge on the phone.** Tapping the
   picture no longer brings them back; a small handle at the top edge does, and more phones get
   them beside the picture. The keys row in full screen is slimmer and closes with the phone's
