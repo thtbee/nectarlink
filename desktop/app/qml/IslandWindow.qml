@@ -1015,7 +1015,7 @@ Window {
                             id: compactArtImg
                             anchors.fill: parent
                             radius: 8
-                            source: islandWin.mediaArt
+                            source: islandWin.mode === "media" ? islandWin.mediaArt : ""
                             sourceSize: Qt.size(64, 64)
                         }
                     }
@@ -1329,7 +1329,7 @@ Window {
                             id: expArtImg
                             anchors.fill: parent
                             radius: 12
-                            source: islandWin.mediaArt
+                            source: islandWin.mode === "media" ? islandWin.mediaArt : ""
                             sourceSize: Qt.size(112, 112)
                         }
                     }

@@ -53,7 +53,9 @@ Sheet {
                 id: previewImg
                 anchors.fill: parent
                 anchors.margins: 8
-                source: imagePreviewSheet.imageUrl
+                source: imagePreviewSheet.visible ? imagePreviewSheet.imageUrl : ""
+                sourceSize: Qt.size(1360, 960)
+                asynchronous: true
                 fillMode: Image.PreserveAspectFit
                 smooth: true
                 mipmap: true

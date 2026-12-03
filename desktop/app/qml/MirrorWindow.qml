@@ -774,7 +774,7 @@ Window {
             frosted: true
             frozen: frost.visible
             watchChanges: win.zooming
-            layer.enabled: win.dark
+            layer.enabled: win.dark && frost.visible
             layer.effect: ShaderEffect {
                 fragmentShader: "qrc:/shaders/darken.frag.qsb"
             }
@@ -785,7 +785,8 @@ Window {
             width: 80
             height: 80
             radius: 20
-            source: win.info.icon || ""
+            source: frost.visible ? (win.info.icon || "") : ""
+            sourceSize: Qt.size(160, 160)
         }
         Spinner {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -1682,7 +1683,8 @@ Window {
                 visible: win.phase === "ended" && win.info.app === true && (win.info.icon || "").length > 0
                 width: 40; height: 40
                 radius: 10
-                source: win.info.icon || ""
+                source: win.phase === "ended" ? (win.info.icon || "") : ""
+                sourceSize: Qt.size(80, 80)
             }
             Icon {
                 anchors.horizontalCenter: parent.horizontalCenter

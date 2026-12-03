@@ -2734,6 +2734,7 @@ Item {
                                         anchors.fill: parent
                                         anchors.margins: 4
                                         source: clipRow.modelData.imageDataUrl || ""
+                                        sourceSize: Qt.size(360, 176)
                                         fillMode: Image.PreserveAspectFit
                                         asynchronous: true
                                         mipmap: true
