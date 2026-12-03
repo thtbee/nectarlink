@@ -6017,7 +6017,13 @@ Item {
         Timer {
             interval: 2000
             repeat: true
-            running: logSheet.opened && logSheet.live
+            // Window is read off the sheet: attached to a Timer, it has no window.
+            running: logSheet.opened && logSheet.visible && logSheet.live
+                && logSheet.Window.window !== null
+                && logSheet.Window.window.visible
+                && logSheet.Window.window.visibility !== Window.Hidden
+                && logSheet.Window.window.visibility !== Window.Minimized
+            onRunningChanged: if (running) logSheet.refresh()
             onTriggered: logSheet.refresh()
         }
 

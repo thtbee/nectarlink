@@ -720,7 +720,11 @@ Window {
     Timer {
         interval: 1000
         repeat: true
+        triggeredOnStart: true
         running: win.info.recording === true
+            && win.visible
+            && win.visibility !== Window.Hidden
+            && win.visibility !== Window.Minimized
         onTriggered: win.updateRecordingElapsed()
     }
 

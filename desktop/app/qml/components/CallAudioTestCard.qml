@@ -20,10 +20,15 @@ Card {
     readonly property var latency: t.latency_ms || null
     readonly property var hints: t.hints || []
 
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
+
     Timer {
         interval: 100
         repeat: true
-        running: card.visible
+        running: card.visible && card.windowShown
         triggeredOnStart: true
         onTriggered: PhoneCall.pollCallAudioTest()
     }
