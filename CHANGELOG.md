@@ -241,6 +241,12 @@ change things that need a step from you, and its notes say so.
   saying it is wrong. Thanks to [@MakeTheNewHistory](https://github.com/MakeTheNewHistory) for
   finding the cause and to [@TheFootlessBird](https://github.com/TheFootlessBird) for the fix
   ([#887](https://github.com/thtbee/nectarlink/issues/887)).
+- **No crash when Android restarts notification access in the background.** Starting `ConnectionService`
+  from a background listener could arm Android's 5-second foreground-service timer while the service
+  was already running or waiting on lazy `Core` initialization; it now skips duplicate background
+  restarts, promotes to foreground immediately before initializing `Core`, and satisfies the
+  foreground contract before stopping on early-quit races
+  ([#980](https://github.com/thtbee/nectarlink/issues/980)).
 - **Photos Delete resets if you don't confirm.** After clicking **Delete** (or pressing `Delete`
   in the photo viewer), the **Move to the phone's trash?** prompt now resets after 5 seconds or on
   Escape, and announces the confirmation step to screen readers
