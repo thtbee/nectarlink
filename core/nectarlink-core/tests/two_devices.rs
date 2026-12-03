@@ -110,6 +110,8 @@ struct RecordingPlatform {
     linux_signing_pause: Mutex<Option<LinuxUnlockPause>>,
     linux_forget_pause: Mutex<Option<LinuxUnlockPause>>,
     phone_toggles: Mutex<Vec<(String, nectarlink_core::PhoneToggleValue)>>,
+    proximity_asks: Mutex<Vec<String>>,
+    proximity_allow: std::sync::atomic::AtomicBool,
     deck_presses: Mutex<Vec<String>>,
     pc_audio_changes: Mutex<Vec<(Option<u8>, Option<bool>)>>,
     pc_audio_by_keys: Mutex<Vec<(Option<u8>, Option<bool>)>>,
@@ -906,6 +908,11 @@ impl Platform for RecordingPlatform {
         self.pc_radio_changes.lock().unwrap().push((wifi, bluetooth));
         Ok(())
     }
+    fn proximity_allow_once(&self, _pc: &nectarlink_core::DeviceId, _pc_name: &str, what: &str) -> bool {
+        self.proximity_asks.lock().unwrap().push(what.to_owned());
+        self.proximity_allow.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
     fn storage_list(
         &self,
         path: &str,
@@ -6841,6 +6848,65 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
             Err(Error::Denied | Error::NotFound)
         ));
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn storage_streams_ask_allow_once_when_proximity_is_unknown() {
+    use nectarlink_core::{
+        FolderStorage, ProximityRadio, ProximitySettings, STORAGE_MOUNT, STORAGE_READ, STORAGE_WRITE,
+    };
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let storage_root = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(storage_root.path().join("Documents")).unwrap();
+    std::fs::write(storage_root.path().join("Documents/readme.txt"), b"0123456789abcdef").unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(storage_root.path()));
+
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    phone
+        .node
+        .set_proximity_settings(pc_id, ProximitySettings { control: true, ..Default::default() })
+        .unwrap();
+    phone.node.set_proximity_radio(ProximityRadio::Off);
+    pc_hears_proximity(&mut pc, phone_id, "can't tell", |v| {
+        v.state == nectarlink_core::ProximityState::Unknown && v.gates.control
+    })
+    .await;
+
+    // Read and write streams are storage access too: while the phone can't
+    // tell, the owner's "Allow once" covers them just like a folder listing.
+    phone.platform.proximity_allow.store(true, std::sync::atomic::Ordering::SeqCst);
+    let (_, bytes) = with_timeout(
+        "read after allow once",
+        pc.node.storage_read(phone_id, "Documents/readme.txt", 0, None),
+    )
+    .await
+    .unwrap();
+    assert_eq!(bytes, b"0123456789abcdef");
+
+    let upload = storage_root.path().join("local.bin");
+    std::fs::write(&upload, b"uploaded").unwrap();
+    with_timeout(
+        "write after allow once",
+        pc.node.storage_write_with_id(
+            phone_id,
+            "Documents/uploaded.bin",
+            &upload,
+            Some("allow-once-write".into()),
+            None,
+        ),
+    )
+    .await
+    .unwrap();
+    assert_eq!(std::fs::read(storage_root.path().join("Documents/uploaded.bin")).unwrap(), b"uploaded");
+    assert_eq!(
+        phone.platform.proximity_asks.lock().unwrap().as_slice(),
+        &["storage".to_owned()],
+        "the first approval covers this time away"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
