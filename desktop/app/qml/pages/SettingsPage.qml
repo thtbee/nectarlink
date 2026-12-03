@@ -3166,7 +3166,7 @@ Item {
                         // #733: text only, live, on top of App size.
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.resize
+                            iconPath: StrokeIcons.resize
                             title: qsTr("Text size")
                             newKey: "text-size"
                             description: qsTr("Makes text bigger without changing the rest.")
@@ -3186,7 +3186,7 @@ Item {
                         ListRow {
                             id: fontRow
                             width: parent.width
-                            iconPath: Icons.text
+                            iconPath: StrokeIcons.text
                             title: qsTr("Font")
                             newKey: "font"
                             description: qsTr("The theme's own font, the system's, or another one on this PC.")
@@ -3217,7 +3217,7 @@ Item {
                             id: textDrawingRow
                             width: parent.width
                             visible: Qt.platform.os !== "osx"
-                            iconPath: Icons.brightness
+                            iconPath: StrokeIcons.brightness
                             title: qsTr("Text")
                             newKey: "text-drawing"
                             description: Qt.platform.os === "windows"
@@ -6157,13 +6157,13 @@ Item {
                 color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
                 border.width: fontSearch.activeFocus ? 2 : (Theme.graphite ? 1 : 0)
                 border.color: fontSearch.activeFocus ? Theme.primary : Theme.outlineVariant
-                Icon {
+                StrokeIcon {
                     id: fontSearchIcon
                     anchors.left: parent.left
                     anchors.leftMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     width: 18; height: 18
-                    path: Icons.search
+                    path: StrokeIcons.search
                     color: Theme.surfaceContentVariant
                 }
                 TextInput {
@@ -6230,14 +6230,14 @@ Item {
                         Accessible.name: modelData
                         Accessible.selected: picked
                         Accessible.onPressAction: fontSheet.pick(modelData)
-                        Icon {
+                        StrokeIcon {
                             id: fontCheck
                             anchors.left: parent.left
                             anchors.leftMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             width: 18; height: 18
                             visible: fontItem.picked
-                            path: Icons.check
+                            path: StrokeIcons.check
                             color: Theme.primary
                         }
                         Txt {
