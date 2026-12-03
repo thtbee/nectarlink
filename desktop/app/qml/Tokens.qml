@@ -30,7 +30,7 @@ QtObject {
             880,
             600
           ],
-          "railWidth": 80,
+          "railWidth": 96,
           "topBarHeight": 52
         },
         "phone": {

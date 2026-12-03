@@ -198,6 +198,11 @@ change things that need a step from you, and its notes say so.
   and slides smoothly to the new position. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#961](https://github.com/thtbee/nectarlink/pull/961)).
+- **More room in the sidebar.** The sidebar is a little wider, so labels such as Notifications
+  no longer sit against the window's edge, and its pages spread out when the window is tall
+  enough. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#912](https://github.com/thtbee/nectarlink/issues/912),
+  [#973](https://github.com/thtbee/nectarlink/pull/973)).
 - **Start Elevated over wireless `adb connect` while keeping Wi-Fi.** A paired phone connected
   over Wi-Fi whose PC also reaches it with `adb connect` (such as `adb tcpip` on a home network)
   can have its Elevated helper started through that adb connection without moving mirroring,
