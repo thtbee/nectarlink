@@ -64,6 +64,13 @@ change things that need a step from you, and its notes say so.
   ([#733](https://github.com/thtbee/nectarlink/issues/733), [#785](https://github.com/thtbee/nectarlink/issues/785)).
 - **Island size.** Nectar Island can be smaller or larger than the rest of the app, under
   **Settings › General**, Nectar Island ([#785](https://github.com/thtbee/nectarlink/issues/785)).
+- **Pin your devices to the sidebar.** With several phones or PCs paired, pin the ones you use
+  most from the device list in the sidebar, or with **Pin to the sidebar** in **Settings ›
+  Devices**. They stay in the sidebar in your order, each showing whether it's connected and
+  what's new on it, and one click switches to it. Drag them to reorder, or use `Ctrl+Shift+Up`
+  and `Ctrl+Shift+Down`. In a shorter window they drop their names to fit, and the rest are under
+  **More**. Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#873](https://github.com/thtbee/nectarlink/issues/873)).
 - **Pick Fluent's backdrop.** The Fluent theme can show Mica, Mica Alt (more of your wallpaper's
   color), Acrylic or no backdrop, under Settings, Appearance, as Windows 11 draws them for its own
   apps. Mica stays the default.
