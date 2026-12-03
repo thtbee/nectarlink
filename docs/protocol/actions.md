@@ -112,8 +112,15 @@ The phone persists the latest `pc.wake_info` per PC in its store so it
 survives restarts. To wake an offline PC, the phone sends the standard
 102-byte Wake-on-LAN magic packet (`6 × 0xFF` followed by the 6-byte MAC
 repeated 16 times) over UDP to ports `9` and `7`, addressed to each stored
-subnet broadcast address and `255.255.255.255`, repeated a few times over
-~2 seconds. When the phone is away from the LAN, it can also ask another
+subnet broadcast address, to the PC's last IPv4 addresses on its LAN and to
+`255.255.255.255`, repeated a few times over ~2 seconds. The unicast copy
+reaches a sleeping PC where a router or mesh system drops broadcasts; only
+addresses the phone counts as the PC's LAN are used (private and tailnet
+ranges, or a network the phone is on), never a public or NAT address seen
+away from home. On Android each packet also goes out on the phone's Wi-Fi
+or Ethernet network, so a VPN or mobile data as the default network doesn't
+carry it away from the LAN. When not one packet could be sent, the phone
+reports an error instead of waiting for the PC. When the phone is away from the LAN, it can also ask another
 online device on the PC's network to broadcast the magic packet on its
 behalf via `wake.relay { mac, broadcast? }`; the relay only honours `mac`
 and `broadcast` values that match a paired PC's stored `pc.wake_info`.

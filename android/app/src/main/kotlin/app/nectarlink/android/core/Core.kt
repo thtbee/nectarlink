@@ -3060,20 +3060,37 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             startJob?.join()
             val node = node ?: return@launch
             try {
-                node.wake(id)
+                node.wake(id, wakeNetwork())
                 node.refresh()
             } catch (e: NectarlinkException) {
                 wakeTimers.remove(id)?.cancel()
                 _state.update { it.withWakeState(id, WakeState.Idle) }
-                val name = _state.value.nameOf(id).orEmpty()
+                val name = _state.value.nameOf(id).orEmpty().ifBlank { context.getString(R.string.your_pc) }
                 val msg = when (e) {
                     is NectarlinkException.Unsupported -> context.getString(R.string.wake_not_ready, name)
+                    is NectarlinkException.Network -> context.getString(R.string.wake_send_failed, name)
                     else -> describe(e)
                 }
                 _messages.tryEmit(msg)
             }
         }
     }
+
+    /**
+     * The phone's Wi-Fi or Ethernet network for Wake-on-LAN, so the packets
+     * also go out there when a VPN or mobile data is the default network
+     * (#923). Null when the phone isn't on one.
+     */
+    @Suppress("DEPRECATION")
+    private fun wakeNetwork(): ULong? = runCatching {
+        val manager = context.getSystemService(android.net.ConnectivityManager::class.java) ?: return null
+        (listOfNotNull(manager.activeNetwork) + manager.allNetworks).distinct().firstOrNull { network ->
+            val caps = manager.getNetworkCapabilities(network) ?: return@firstOrNull false
+            val lan = caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)
+            lan && !caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)
+        }?.networkHandle?.toULong()
+    }.getOrNull()
 
     /** Opens a link, video with timestamp, or map location on a PC; returns what to tell the user. */
     suspend fun openLinkOnPc(id: String, url: String): String {

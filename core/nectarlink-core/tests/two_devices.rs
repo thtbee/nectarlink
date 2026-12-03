@@ -5790,6 +5790,10 @@ async fn wake_info_syncs_persists_respects_toggle_and_sends_magic_packet() {
     let (n, _) = with_timeout("receive magic packet", listener.recv_from(&mut buf)).await.unwrap();
     assert_eq!(n, 102);
     assert_eq!(&buf[..102], &magic_packet(&[0x00, 0x00, 0x5E, 0x00, 0x53, 0x01])[..]);
+
+    // When no packet can go out (e.g. no ports to send to), wake surfaces a Network error.
+    let err = phone.node.wake_on_ports(pc_id, &[], &[]).await.unwrap_err();
+    assert!(matches!(err, Error::Network(_)), "got {err:?}");
     phone.node.shutdown().await;
 }
 

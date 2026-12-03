@@ -332,6 +332,7 @@
     <string name="wake_timeout_title">%1$s ist noch nicht aufgewacht</string>
     <string name="wake_timeout_text">Prüfe Folgendes:\n• Wake-on-LAN ist im BIOS/UEFI sowie in den Windows-Einstellungen des Netzwerkadapters aktiviert (Energieverwaltung und „Aktivierungsfunktion über Magic Packet“).\n• %1$s ist per LAN-Kabel verbunden, falls er heruntergefahren war (Aufwecken über WLAN funktioniert aus dem ausgeschalteten Zustand selten).\n• Dieses Gerät befindet sich im selben Netzwerk wie %1$s.</string>
     <string name="wake_not_ready">Verbinde dich einmal mit %1$s, damit dieses Gerät seine Netzwerkadresse lernt.</string>
+    <string name="wake_send_failed">Das Aufweckpaket konnte nicht an %1$s gesendet werden. Prüfe, ob WLAN aktiviert ist und kein VPN den lokalen Datenverkehr blockiert.</string>
     <string name="pc_locked">%1$s ist gesperrt.</string>
     <string name="pc_sleeping">%1$s wechselt in den Energiesparmodus.</string>
     <string name="pc_hibernating">%1$s wechselt in den Ruhezustand.</string>

@@ -4806,12 +4806,15 @@ impl NectarlinkNode {
     }
 
     /// Sends Wake-on-LAN magic packets for a paired PC over UDP to its stored
-    /// subnet broadcasts and `255.255.255.255` on ports 9 and 7, repeated a
-    /// few times over ~2 s.
-    pub async fn wake(&self, id: String) -> Result<()> {
+    /// subnet broadcasts, its last local address and `255.255.255.255` on
+    /// ports 9 and 7, repeated a few times over ~2 s. With `network` (the
+    /// phone's Wi-Fi or Ethernet `Network.getNetworkHandle()`), each packet
+    /// also goes out on that network. `NectarlinkError::Network` when not
+    /// one packet went out.
+    pub async fn wake(&self, id: String, network: Option<u64>) -> Result<()> {
         let id = parse_id(&id)?;
         let node = self.node.clone();
-        self.run(async move { Ok(node.wake(id).await?) }).await
+        self.run(async move { Ok(node.wake_on(id, network).await?) }).await
     }
 
     /// Opens a web link on a paired PC.
