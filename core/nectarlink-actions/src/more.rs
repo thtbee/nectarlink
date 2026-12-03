@@ -784,18 +784,31 @@ handler!(events_wait, EventsArgs, |ctx, a| {
 
 fn event_json(e: &Event, show_codes: bool) -> Value {
     let mut data = e.data.clone();
-    if let Value::Object(m) = &mut data {
-        for (k, v) in m.iter_mut() {
-            if let Value::String(s) = v {
-                *v = Value::String(if matches!(k.as_str(), "title" | "body") {
-                    clean_message(s, 500, show_codes)
-                } else {
-                    clean(s, 200)
-                });
+    clean_event_value(&mut data, None, show_codes);
+    json!({ "seq": e.seq, "time": e.ts, "kind": e.kind, "device": e.device.map(|d| d.to_string()), "data": data })
+}
+
+fn clean_event_value(value: &mut Value, key: Option<&str>, show_codes: bool) {
+    match value {
+        Value::String(s) => {
+            *s = if matches!(key, Some("title" | "body")) {
+                clean_message(s, 500, show_codes)
+            } else {
+                clean(s, 200)
+            };
+        }
+        Value::Array(items) => {
+            for item in items {
+                clean_event_value(item, None, show_codes);
             }
         }
+        Value::Object(map) => {
+            for (k, v) in map.iter_mut() {
+                clean_event_value(v, Some(k.as_str()), show_codes);
+            }
+        }
+        _ => {}
     }
-    json!({ "seq": e.seq, "time": e.ts, "kind": e.kind, "device": e.device.map(|d| d.to_string()), "data": data })
 }
 
 #[cfg(test)]
@@ -856,5 +869,30 @@ mod tests {
         assert_eq!(out["data"]["title"], "Bank");
         assert!(!out["data"]["body"].as_str().unwrap().contains("482913"));
         assert!(event_json(&e, true)["data"]["body"].as_str().unwrap().contains("482913"));
+    }
+
+    #[test]
+    fn event_array_and_nested_strings_are_cleaned() {
+        let long_name = format!("{}.txt", "a".repeat(250));
+        let e = Event {
+            seq: 4,
+            ts: 2,
+            kind: "transfer.started",
+            scope: Scope::Files,
+            device: None,
+            data: json!({
+                "names": [
+                    "photo\u{202E}gpj.exe\u{E0041}\u{0007}",
+                    long_name,
+                ],
+                "nested": { "title": "Note\u{200B}", "body": "Code 482913" },
+            }),
+        };
+        let out = event_json(&e, false);
+        let names = out["data"]["names"].as_array().unwrap();
+        assert_eq!(names[0], "photogpj.exe");
+        assert!(names[1].as_str().unwrap().ends_with(" [cut]"));
+        assert_eq!(out["data"]["nested"]["title"], "Note");
+        assert!(!out["data"]["nested"]["body"].as_str().unwrap().contains("482913"));
     }
 }
