@@ -37,13 +37,18 @@ QtObject {
     property var lastPositionedSize: null
     signal activateRequested()
     signal mediaFlyoutHoverLeft()
-    function workArea() { return null }
+    property var workAreaForTest: null
+    function workArea() { return workAreaForTest }
     // What's around Nectar Island (#949), set by the tests.
     property bool islandAwareForTest: false
     property int islandCoverForTest: 0
     property bool pointerInsideForTest: false
+    property var lastIslandCoverArea: null
     function islandAware() { return islandAwareForTest }
-    function islandCover(x, y, width, height) { return islandCoverForTest }
+    function islandCover(x, y, width, height) {
+        lastIslandCoverArea = Qt.rect(x, y, width, height)
+        return islandCoverForTest
+    }
     function pointerInside(x, y, width, height) { return pointerInsideForTest }
     // The app also matches Chinese names by pinyin (search.rs); here, only as typed.
     property var lastTextMatch: null

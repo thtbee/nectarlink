@@ -186,6 +186,15 @@ pub fn sane_mirror_fps(fps: u32) -> u32 {
     if matches!(fps, 30 | 60 | 90 | 120) { fps } else { 60 }
 }
 
+fn default_island_edge() -> String {
+    "top".into()
+}
+
+/// Which edge of the screen Nectar Island sits on (`top` or `bottom`).
+pub fn normalize_island_edge(value: &str) -> String {
+    if value == "bottom" { "bottom".into() } else { default_island_edge() }
+}
+
 fn default_island_position() -> String {
     "center".into()
 }
@@ -1233,7 +1242,10 @@ pub struct Settings {
     /// Trigger Nectar Island for phone notifications.
     #[serde(default, alias = "nectar_island_notifications")]
     pub nectar_island_notifications: bool,
-    /// Where the Island sits along the top (#472): `left`, `center` or `right`.
+    /// Which edge of the screen the Island sits on (#472): `top` or `bottom`.
+    #[serde(default = "default_island_edge", alias = "nectar_island_edge")]
+    pub nectar_island_edge: String,
+    /// Where the Island sits along its edge (#472): `left`, `center` or `right`.
     #[serde(default = "default_island_position", alias = "nectar_island_position")]
     pub nectar_island_position: String,
     /// The Island always dark (`dark`), or following the app's light or dark
@@ -1496,6 +1508,7 @@ impl Default for Settings {
             nectar_island_transfers: true,
             nectar_island_media: true,
             nectar_island_notifications: false,
+            nectar_island_edge: default_island_edge(),
             nectar_island_position: default_island_position(),
             nectar_island_look: default_island_look(),
             nectar_island_pc_media: false,
@@ -1550,6 +1563,7 @@ impl Settings {
             self.settings_layout_offer = false;
         }
         self.fluent_backdrop = normalize_fluent_backdrop(&self.fluent_backdrop);
+        self.nectar_island_edge = normalize_island_edge(&self.nectar_island_edge);
         self.tray_left_click = normalize_tray_left_click(&self.tray_left_click);
         self.tray_middle_click = normalize_tray_middle_click(&self.tray_middle_click);
         self.tray_wheel = normalize_tray_wheel(&self.tray_wheel);
@@ -1966,6 +1980,7 @@ mod tests {
             nectar_island_transfers: true,
             nectar_island_media: true,
             nectar_island_notifications: false,
+            nectar_island_edge: "bottom".into(),
             nectar_island_position: "right".into(),
             nectar_island_look: "theme".into(),
             nectar_island_pc_media: true,
@@ -2644,5 +2659,27 @@ mod tests {
         let stale =
             Settings { settings_layout_offer: true, settings_layout_offer_done: true, ..Settings::default() };
         assert!(!stale.sanitized().settings_layout_offer);
+    }
+
+    #[test]
+    fn nectar_island_edge_defaults_to_top_round_trips_and_sanitizes() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(Settings::default().nectar_island_edge, "top");
+
+        // An older settings file without the field loads top.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).nectar_island_edge, "top");
+
+        let bottom = Settings { nectar_island_edge: "bottom".into(), ..Settings::default() };
+        bottom.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).nectar_island_edge, "bottom");
+
+        // An unknown value from a newer build or bad QML write falls back to top.
+        let odd = Settings { nectar_island_edge: "middle".into(), ..Settings::default() };
+        assert_eq!(odd.sanitized().nectar_island_edge, "top");
+        assert_eq!(normalize_island_edge("bottom"), "bottom");
+        assert_eq!(normalize_island_edge("top"), "top");
+        assert_eq!(normalize_island_edge("left"), "top");
+        assert_eq!(normalize_island_edge(""), "top");
     }
 }

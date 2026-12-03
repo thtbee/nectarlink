@@ -77,11 +77,15 @@ Item {
             NotificationList.count = 0
             NotificationList.latestApp = ""
             NotificationList.latestTitle = ""
+            Preferences.nectarIslandEdge = "top"
             Preferences.nectarIslandPosition = "center"
             Preferences.nectarIslandStepAside = true
+            AppController.workAreaForTest = null
+            island.workArea = AppController.workArea()
             AppController.islandAwareForTest = false
             AppController.islandCoverForTest = 0
             AppController.pointerInsideForTest = false
+            AppController.lastIslandCoverArea = null
             island.cover = 0
             island.claimed = false
             island.peeking = false
@@ -192,6 +196,54 @@ Item {
             compare(island.x, center)
         }
 
+        function test_it_sits_at_the_top_or_bottom() {
+            const topY = island.y
+            compare(island.atBottom, false)
+            compare(island.dropInFrom, -18)
+
+            Preferences.nectarIslandEdge = "bottom"
+            if (!island.onWayland) {
+                compare(island.atBottom, true)
+                compare(island.dropInFrom, 18)
+                verify(island.y > topY)
+                compare(island.y + island.height, Math.round(island.areaY + island.areaH - 8),
+                        "8 px above the bottom of the work area")
+
+                // With an OS work area shorter than the screen (taskbar/Dock/panel at the bottom),
+                // the window bottom sits 8 px above the work area's bottom.
+                const dpr = island.dpr
+                AppController.workAreaForTest = {
+                    x: 0,
+                    y: 0,
+                    width: Math.round(1920 * dpr),
+                    height: Math.round(1032 * dpr)
+                }
+                island.workArea = AppController.workArea()
+                compare(island.y + island.height, 1032 - 8, "stays above the taskbar")
+                AppController.workAreaForTest = null
+                island.workArea = AppController.workArea()
+            } else {
+                compare(island.atBottom, false, "Wayland keeps the top edge")
+                compare(island.dropInFrom, -18)
+                compare(island.y, topY)
+            }
+
+            Preferences.nectarIslandEdge = "top"
+            compare(island.y, topY)
+            compare(island.dropInFrom, -18)
+        }
+
+        function test_left_center_right_hold_at_the_bottom() {
+            Preferences.nectarIslandEdge = "bottom"
+            const center = island.x
+            Preferences.nectarIslandPosition = "left"
+            verify(island.x < center)
+            Preferences.nectarIslandPosition = "right"
+            verify(island.x > center)
+            Preferences.nectarIslandPosition = "center"
+            compare(island.x, center)
+        }
+
         function test_changing_position_keeps_collapsed_pill_size_and_inside_input_region() {
             start("t1", "video.mp4")
             tryVerify(() => island.visible)
@@ -282,6 +334,62 @@ Item {
                 verify(r.x >= 0 && r.y >= 0 && r.x + r.width <= 400 && r.y + r.height <= 104,
                        where + ": inside the window")
             }
+        }
+
+        function test_at_the_bottom_only_the_pill_takes_clicks() {
+            for (const where of ["left", "center", "right"]) {
+                const r = island.pillInputRect(where, 400, 104, false, true)
+                const left = where === "left" ? 10 : (where === "right" ? 50 : 30)
+                verify(containsRect(r, left - 3, 59, 346, 45), where + ": the closed pill and its halo at the bottom")
+                verify(r.height <= 48, where + ": not the open pill's height")
+                verify(r.width <= 352, where + ": not the open pill's width")
+                verify(!contains(r, 200, 20), where + ": clear room above the pill")
+                verify(!contains(r, where === "left" ? 395 : 5, 82), where + ": beside the pill")
+            }
+        }
+
+        function test_at_the_bottom_the_open_pill_grows_up() {
+            for (const where of ["left", "center", "right"]) {
+                const r = island.pillInputRect(where, 400, 104, true, true)
+                verify(containsRect(r, 4, 104 - 96, 392, 96), where + ": the open pill, halo and upward bounce")
+                verify(r.x >= 0 && r.y >= 0 && r.x + r.width <= 400 && r.y + r.height <= 104,
+                       where + ": inside the window")
+            }
+        }
+
+        function test_at_the_bottom_the_pill_grows_upward_and_keeps_size_when_switching_edges() {
+            start("t1", "video.mp4")
+            tryVerify(() => island.visible)
+            const pill = root.findByObjectName(island.contentItem, "islandPill")
+            verify(pill !== null)
+            compare(pill.y, 2)
+            compare(pill.height, island.closedPill.height)
+
+            Preferences.nectarIslandEdge = "bottom"
+            if (!island.onWayland) {
+                compare(pill.width, island.closedPill.width, "width stays collapsed")
+                compare(pill.height, island.closedPill.height, "height stays collapsed")
+                compare(pill.y, island.height - pill.height - 2, "sits at the window's bottom")
+                const bottomEdge = pill.y + pill.height
+                verify(containsRect(island.inputRect, pill.x - 3, pill.y - 2, pill.width + 6, pill.height + 4),
+                       "closed bottom pill inside input region")
+                compare(island.pillCut.y, pill.y - 4, "Windows pill cut follows bottom pill")
+
+                ring(true)
+                try {
+                    compare(pill.height, island.openPill.height)
+                    compare(pill.y + pill.height, bottomEdge, "bottom edge stays put while growing upward")
+                    compare(pill.y, island.height - island.openPill.height - 2)
+                    verify(containsRect(island.inputRect, pill.x - 3, pill.y - 2, pill.width + 6, pill.height + 4),
+                           "open bottom pill inside input region")
+                } finally {
+                    ring(false)
+                }
+            }
+
+            Preferences.nectarIslandEdge = "top"
+            compare(pill.height, island.closedPill.height)
+            compare(pill.y, 2)
         }
 
         function regionOf(win) {
@@ -450,6 +558,18 @@ Item {
             AppController.islandAwareForTest = false
             tryCompare(island, "small", false)
             compare(island.cover, 0, "nothing asks what's under it")
+        }
+
+        function test_keep_out_of_the_way_checks_the_bottom_pill_area_when_at_the_bottom() {
+            Preferences.nectarIslandEdge = "bottom"
+            underAWindow()
+            if (!island.onWayland) {
+                const expected = island.onScreen(island.pillInputRect("center", island.width, island.height, false, true))
+                compare(AppController.lastIslandCoverArea, expected, "asks about the bottom pill's screen rect")
+                const pill = root.findByObjectName(island.contentItem, "islandPill")
+                verify(pill !== null)
+                compare(pill.y, island.height - island.smallPill.height - 2, "small pill stays at the bottom")
+            }
         }
 
         function test_the_banner_goes_away() {

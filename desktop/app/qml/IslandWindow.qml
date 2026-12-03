@@ -4,7 +4,7 @@ import QtQuick.Window
 import QtQuick.Shapes
 import app.nectarlink
 
-// Dynamic Island-style floating pill anchored at the top-center of the primary
+// Dynamic Island-style floating pill anchored at the top or bottom of the primary
 // monitor (340×40px compact, expanding smoothly to 380×88px on hover or incoming call).
 // Stays hidden when idle and surfaces live activity:
 //   1. Incoming / active phone call (caller name + Answer / Mute / On PC / Hang up)
@@ -25,9 +25,10 @@ Window {
     color: "transparent"
 
     readonly property int availW: Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1920
+    readonly property int availH: Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight : 1080
 
     // The work area (the screen minus the taskbar, wherever the taskbar is). Qt only knows
-    // its size, so Windows reports the position; refreshed when the work area changes.
+    // its size, so the OS reports the position; refreshed when the work area changes.
     property var workArea: AppController.workArea()
     readonly property int workAreaKey: Screen.desktopAvailableWidth * 100000 + Screen.desktopAvailableHeight
     onWorkAreaKeyChanged: workArea = AppController.workArea()
@@ -35,8 +36,12 @@ Window {
     readonly property real areaX: workArea && workArea.width ? workArea.x / dpr : Screen.virtualX
     readonly property real areaY: workArea && workArea.height ? workArea.y / dpr : Screen.virtualY
     readonly property real areaW: workArea && workArea.width ? workArea.width / dpr : availW
+    readonly property real areaH: workArea && workArea.height ? workArea.height / dpr : availH
 
-    // Where it sits along the top (#472): "left", "center" or "right".
+    // Which edge of the screen (#472): "top" or "bottom". Wayland keeps top so a dragged spot isn't fought.
+    readonly property bool atBottom: Preferences.nectarIslandEdge === "bottom" && !onWayland
+    readonly property int dropInFrom: atBottom ? 18 : -18
+    // Where it sits along that edge (#472): "left", "center" or "right".
     readonly property string position: Preferences.nectarIslandPosition
     // Always dark, or the app's own light or dark (#325).
     readonly property bool light: Preferences.nectarIslandLook === "theme" && !Theme.dark
@@ -566,7 +571,7 @@ Window {
     function lookAround() {
         // Asked about the closed pill's place whatever size it is now, so the
         // answer doesn't change as it shrinks.
-        const area = onScreen(pillInputRect(position, width, height, false))
+        const area = onScreen(pillInputRect(position, width, height, false, atBottom))
         cover = AppController.islandCover(area.x, area.y, area.width, area.height)
         const step = lookAroundTimer.interval
         if (yielding) {
@@ -580,7 +585,7 @@ Window {
             restedMs = 0
             // The open pill's place and a little more, so a quick move to its
             // buttons doesn't let go of it.
-            awayMs = pointerIn(pillInputRect(position, width, height, true), 12) ? 0 : awayMs + step
+            awayMs = pointerIn(pillInputRect(position, width, height, true, atBottom), 12) ? 0 : awayMs + step
             if (awayMs >= awayToYieldMs) {
                 awayMs = 0
                 claimed = false
@@ -618,10 +623,19 @@ Window {
     height: 104
     x: position === "left" ? areaX + 6
         : (position === "right" ? areaX + areaW - width - 6 : areaX + Math.round((areaW - width) / 2))
-    y: areaY + 8
+    y: atBottom ? Math.round(areaY + areaH - height - 8) : Math.round(areaY + 8)
     onPositionChanged: {
         if (visible && hasActivity && !Theme.reduceMotion && !onWayland)
             transitionSettle.restart()
+    }
+    onAtBottomChanged: {
+        if (visible && hasActivity && !Theme.reduceMotion) {
+            transitionSettle.restart()
+            Qt.callLater(() => {
+                if (islandWin.visible && islandWin.hasActivity && !Theme.reduceMotion)
+                    dropInAnim.restart()
+            })
+        }
     }
     Behavior on x {
         enabled: !Theme.reduceMotion && islandWin.visible && islandWin.hasActivity && !islandWin.onWayland
@@ -637,16 +651,16 @@ Window {
         interval: 260
         onTriggered: islandWin.inputOpen = islandWin.expanded
     }
-    readonly property rect inputRect: pillInputRect(position, width, height, inputOpen)
+    readonly property rect inputRect: pillInputRect(position, width, height, inputOpen, atBottom)
 
     // Where the pill and its halo are, closed or open, in the window. Open, it
     // also has room for the bounce as the pill grows past its size.
-    function pillInputRect(where, winW, winH, open) {
+    function pillInputRect(where, winW, winH, open, bottom) {
         const w = open ? openPill.width : closedPill.width
         const h = open ? openPill.height : closedPill.height
-        // The pill's margins in the window (pillBg's x).
+        // The pill's margins in the window (pillBg's x and y).
         const left = where === "left" ? 10 : (where === "right" ? winW - 10 - w : (winW - w) / 2)
-        const top = 2
+        const top = bottom ? winH - 2 - h : 2
         // The halo is 3 px out; OutBack overshoots by up to a tenth of the change.
         const pad = open ? 10 : 5
         const x0 = Math.max(0, Math.floor(left - pad))
@@ -840,7 +854,7 @@ Window {
             id: dropInAnim
             target: dropSlide
             property: "y"
-            from: -18
+            from: islandWin.dropInFrom
             to: 0
             duration: 240
             easing.type: Easing.OutBack
@@ -862,10 +876,9 @@ Window {
         Rectangle {
             id: pillBg
             objectName: "islandPill"
-            anchors.top: parent.top
-            anchors.topMargin: 2
             x: islandWin.position === "left" ? 10
                 : (islandWin.position === "right" ? parent.width - width - 10 : Math.round((parent.width - width) / 2))
+            y: islandWin.atBottom ? parent.height - height - 2 : 2
             width: islandWin.pillWidth
             height: islandWin.pillHeight
             radius: height / 2

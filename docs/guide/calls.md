@@ -76,7 +76,7 @@ It shows the microphone it records from (its name, and on a Mac its own sample r
 - **Contacts toggle** (`Settings › Calls` on PC, **On** by default): Syncs your phone's contacts so caller ID and the dialer show names and photos.
 - **Also use the Mac's Contacts** (`Settings › Calls` on a Mac, **Off** by default): Adds the people only the Mac's Contacts app knows (macOS asks once): a caller the phone has no name for gets their name and picture, in the call notification, on Home and in `Nectar Island`, and the dialer and the new-message box list them with the phone's. A person both have is one contact, with the phone's name. Numbers match however they're written, so `+33 6 12 34 56 78` and `06 12 34 56 78` are one number. These contacts never leave the Mac, and turning this off removes their pictures from NectarLink's cache.
 - **Pause media during calls** (`Settings › Calls` on PC, **On** by default): Automatically pauses active Windows media playback when a call rings or connects on your phone, and resumes playback when the call finishes unless you manually changed playback in the meantime.
-- **Island triggers › Calls** (`Settings › General` on PC, **On** by default when `Nectar Island` is enabled): Shows incoming and active phone calls inside the top-of-screen `Nectar Island` pill.
+- **Island triggers › Calls** (`Settings › General` on PC, **On** by default when `Nectar Island` is enabled): Shows incoming and active phone calls inside the `Nectar Island` pill.
 
 ## Data and Privacy
 
