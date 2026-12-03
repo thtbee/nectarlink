@@ -25,11 +25,18 @@ class PcCompanionService : CompanionDeviceService() {
         wakeAndReconnect()
     }
 
+    // On Android 12 (API 31 and 32) these two are abstract: calling super, or
+    // leaving one out, crashes with AbstractMethodError when Android calls it.
     @Deprecated("Deprecated in API 33")
     @Suppress("DEPRECATION")
     override fun onDeviceAppeared(address: String) {
-        super.onDeviceAppeared(address)
         wakeAndReconnect()
+    }
+
+    @Deprecated("Deprecated in API 33")
+    @Suppress("DEPRECATION")
+    override fun onDeviceDisappeared(address: String) {
+        // Nothing to do: the connection notices a PC that's gone on its own.
     }
 
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)

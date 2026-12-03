@@ -143,6 +143,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **No crash on Android 12 when a paired PC comes near.** On Android 12 the phone app crashed
+  when Android said a paired PC had appeared or gone
+  ([#959](https://github.com/thtbee/nectarlink/issues/959),
+  [#960](https://github.com/thtbee/nectarlink/issues/960)).
 - **Safe saves work on the phone's storage on Linux and macOS.** Apps that save by writing a
   copy beside the file and renaming it over the file, like KeePassXC and anything using Qt's
   QSaveFile, failed there: the phone refused to rename onto a file that already existed. On
