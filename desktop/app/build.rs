@@ -498,6 +498,7 @@ fn main() {
         build_macos_contacts();
         build_macos_share();
         build_macos_window();
+        build_macos_beacon();
         println!("cargo:rustc-link-lib=framework=AppKit");
         println!("cargo:rustc-link-lib=framework=CoreGraphics");
         println!("cargo:rustc-link-lib=framework=CoreAudio");
@@ -508,6 +509,7 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=Foundation");
         println!("cargo:rustc-link-lib=framework=AVFoundation");
         println!("cargo:rustc-link-lib=framework=Contacts");
+        println!("cargo:rustc-link-lib=framework=CoreBluetooth");
     }
     println!("cargo:rerun-if-changed=cpp/app_helpers.h");
     println!("cargo:rerun-if-changed=cpp/app_helpers.cpp");
@@ -558,6 +560,15 @@ fn build_macos_window() {
         .flag("-fobjc-arc")
         .flag("-std=c++17")
         .compile("nectarlink_mac_window");
+}
+
+fn build_macos_beacon() {
+    println!("cargo::rerun-if-changed=cpp/mac_beacon.mm");
+    cc::Build::new()
+        .file("cpp/mac_beacon.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_beacon");
 }
 
 fn build_macos_audio_loopback() {

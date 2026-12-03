@@ -4210,6 +4210,11 @@
         <source>The device&apos;s app doesn&apos;t support that yet.</source>
         <translation>Ứng dụng trên thiết bị chưa hỗ trợ tính năng đó.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>The phone is away from this PC. Bring it closer and try again.</source>
+        <translation>Điện thoại đang ở xa PC này. Hãy mang lại gần rồi thử lại.</translation>
+    </message>
 </context>
 <context>
     <name>FeaturesGuidePage</name>
@@ -6977,6 +6982,31 @@ Nó cần gì
         <source>See all notifications</source>
         <translation>Xem tất cả thông báo</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Notifications held while %1 is away</source>
+        <translation>Đang giữ thông báo khi %1 ở xa</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Can&apos;t tell: Bluetooth is off on %1</source>
+        <translation>Không xác định được: Bluetooth trên %1 đang tắt</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Can&apos;t tell: %1 isn&apos;t allowed to find nearby devices</source>
+        <translation>Không xác định được: %1 chưa được phép tìm thiết bị lân cận</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Can&apos;t tell: this PC isn&apos;t sending its Bluetooth signal</source>
+        <translation>Không xác định được: PC này không phát tín hiệu Bluetooth</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Can&apos;t tell if %1 is near</source>
+        <translation>Không xác định được %1 có ở gần không</translation>
+    </message>
 </context>
 <context>
     <name>Hotspot</name>
@@ -8432,6 +8462,16 @@ Nó cần gì
         <location filename="rust_strings.h" line="583"/>
         <source>Wait for the screen to appear first</source>
         <translation>Hãy đợi màn hình hiện ra trước</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>Mirroring stopped because %1 moved away.</source>
+        <translation>Đã dừng phản chiếu vì %1 đã ra xa.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
+        <translation>%1 đang ở xa PC này. Hãy mang lại gần để phản chiếu màn hình.</translation>
     </message>
 </context>
 <context>
@@ -14287,6 +14327,71 @@ Nó cần gì
         <location filename="../qml/pages/SettingsPage.qml" line="1"/>
         <source>Custom</source>
         <translation>Tùy chỉnh</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>When phone moves away</source>
+        <translation>Khi điện thoại ra xa</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>When phone comes back</source>
+        <translation>Khi điện thoại quay lại</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Mirroring and control: only while near</source>
+        <translation>Phản chiếu và điều khiển: chỉ khi ở gần</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Set on %1. Mirroring, app windows, control from this PC and file browsing need it nearby.</source>
+        <translation>Đặt trên %1. Phản chiếu, cửa sổ ứng dụng, điều khiển từ PC này và duyệt tệp cần điện thoại ở gần.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Ask on phone</source>
+        <translation>Hỏi trên điện thoại</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Don&apos;t receive while your phone is away</source>
+        <translation>Không nhận khi điện thoại ở xa</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Set on %1: On</source>
+        <translation>Đặt trên %1: Bật</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Set on %1: Off</source>
+        <translation>Đặt trên %1: Tắt</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Change this in NectarLink on %1</source>
+        <translation>Thay đổi trong NectarLink trên %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Signal from %1 now: %2 dBm</source>
+        <translation>Tín hiệu từ %1 hiện tại: %2 dBm</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>This PC can&apos;t send a Bluetooth signal, so your phone can only check that it&apos;s on the same network.</source>
+        <translation>PC này không thể phát tín hiệu Bluetooth, nên điện thoại chỉ có thể kiểm tra xem có cùng mạng không.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Run actions when your phone connects, disconnects, moves away, or rings.</source>
+        <translation>Chạy thao tác khi điện thoại kết nối, ngắt kết nối, ra xa hoặc đổ chuông.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Lock PC when phone moves away</source>
+        <translation>Khóa PC khi điện thoại ra xa</translation>
     </message>
 </context>
 <context>

@@ -87,6 +87,10 @@ pub mod qobject {
         /// This copy updates itself (it's installed).
         #[qproperty(bool, can_update)]
         #[qproperty(bool, can_install_unattended)]
+        /// What this PC's Bluetooth can do for its beacon (#862): "ready",
+        /// "broadcasting", "no_adapter", "bt_off", "cant_advertise", or ""
+        /// before it's known.
+        #[qproperty(QString, pc_beacon)]
         /// A newer version that's available ("" when none).
         #[qproperty(QString, update_version)]
         /// Checking for or installing an update.
@@ -286,6 +290,20 @@ pub mod qobject {
         /// Pauses or resumes pop-ups for phone notifications.
         #[qinvokable]
         fn toggle_notifications_paused(self: Pin<&mut AppController>);
+        /// Whether `device_id` can show its "When you're away" settings when
+        /// asked from this PC (#862).
+        #[qinvokable]
+        #[cxx_name = "canAskProximityOnPhone"]
+        fn can_ask_proximity_on_phone(self: &AppController, device_id: &QString) -> bool;
+        /// Asks phone `device_id` to show its "When you're away" settings.
+        #[qinvokable]
+        #[cxx_name = "askProximityOnPhone"]
+        fn ask_proximity_on_phone(self: &AppController, device_id: &QString);
+        /// Shows phone `device_id`'s signal while Settings is open ("At the
+        /// desk"); "" stops.
+        #[qinvokable]
+        #[cxx_name = "setProximityCalibrating"]
+        fn set_proximity_calibrating(self: &AppController, device_id: &QString);
         /// This build's release notes and the ones before, as JSON (#461).
         #[qinvokable]
         #[cxx_name = "whatsNew"]
@@ -584,6 +602,7 @@ pub struct AppControllerRust {
     can_update: bool,
     can_install_unattended: bool,
     update_version: QString,
+    pc_beacon: QString,
     update_busy: bool,
     update_progress: f64,
     update_status: QString,
@@ -957,6 +976,7 @@ pub(crate) fn describe(error: &Error) -> String {
         Error::NotPaired => tr!("Errors", "That device isn't paired anymore."),
         Error::Timeout => tr!("Errors", "The device didn't answer in time."),
         Error::Denied | Error::Declined => tr!("Errors", "The device declined."),
+        Error::PhoneAway => tr!("Errors", "The phone is away from this PC. Bring it closer and try again."),
         Error::Unsupported => tr!("Errors", "The device's app doesn't support that yet."),
         Error::QueueFull(msg) => msg.clone(),
         other => tr!("Errors", "Something went wrong: %1", other),
@@ -1489,6 +1509,8 @@ fn ring_device(device: DeviceId, on: bool) {
 impl qobject::AppController {
     fn refresh(mut self: Pin<&mut Self>) {
         let hub = &core_host::host().hub;
+        let pc_beacon = hub.read(|s| s.own_beacon.map_or("", |b| b.as_str()));
+        self.as_mut().set_pc_beacon(QString::from(pc_beacon));
         let current_idx = *self.current_device();
         let (
             status,
@@ -1914,6 +1936,27 @@ impl qobject::AppController {
     pub fn mark_whats_new_seen(mut self: Pin<&mut Self>) {
         nectarlink_core::whats_new::mark_seen(&crate::core_host::host().data_dir);
         self.as_mut().set_whats_new_pending(false);
+    }
+
+    pub fn can_ask_proximity_on_phone(&self, device_id: &QString) -> bool {
+        let Ok(device) = String::from(device_id).parse::<DeviceId>() else { return false };
+        core_host::node().is_some_and(|node| node.can_ask_proximity_on_phone(device))
+    }
+
+    pub fn ask_proximity_on_phone(&self, device_id: &QString) {
+        let (Ok(device), Some(node)) = (String::from(device_id).parse::<DeviceId>(), core_host::node())
+        else {
+            return;
+        };
+        core_host::spawn(async move {
+            if !node.ask_proximity_on_phone(device).await {
+                tracing::debug!("couldn't ask the phone to show its proximity settings");
+            }
+        });
+    }
+
+    pub fn set_proximity_calibrating(&self, device_id: &QString) {
+        crate::automations::set_calibrating(String::from(device_id).parse::<DeviceId>().ok());
     }
 
     pub fn toggle_notifications_paused(mut self: Pin<&mut Self>) {
@@ -4313,6 +4356,7 @@ mod tests {
             battery: None,
             power: nectarlink_core::PowerLevel::Basic,
             reconnect: true,
+            proximity: None,
         };
         // The stale pairing is listed first and has its own (old) color.
         let devices = [phone(1, 0xFF00_00FF, false), phone(2, 0xFFFF_8800, true)];

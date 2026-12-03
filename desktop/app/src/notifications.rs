@@ -402,6 +402,11 @@ pub fn update_toasts(event: &NodeEvent) {
                 quiet_device_toasts(*device);
             }
         }
+        // The phone moved away and holds its notifications (#862): what
+        // popped up before goes too, so nothing stays on an unattended screen.
+        NodeEvent::Proximity { device, view: Some(view) } if view.notifications_held() => {
+            quiet_device_toasts(*device);
+        }
         NodeEvent::DeviceRemoved(device) => {
             toasted(|t| t.remove(device));
             live_toasts(|l| l.retain(|(d, _)| d != device));
@@ -766,6 +771,41 @@ mod tests {
         assert_eq!(notification_text("Mum", "See you at 6"), "Mum\nSee you at 6");
         assert_eq!(notification_text(" Mum ", ""), "Mum");
         assert_eq!(notification_text("  ", "  "), "");
+    }
+
+    #[test]
+    fn pop_ups_go_when_the_phone_holds_notifications_for_being_away() {
+        use nectarlink_core::{ProximityGates, ProximityLevel, ProximityState, ProximityView};
+        let device = DeviceId([0x86; 32]);
+        let toast = |key: &str| {
+            toasted(|t| t.entry(device).or_default().insert(key.to_owned()));
+            live_toasts(|l| l.insert((device, key.to_owned())));
+        };
+        let shown = || toasted(|t| t.get(&device).map_or(0, HashSet::len));
+        let view = |state, notify| ProximityView {
+            state,
+            reason: None,
+            level: ProximityLevel::Room,
+            gates: ProximityGates { notify, control: false, clipboard: false },
+            override_until_ms: None,
+            rssi_dbm: None,
+            pc_beacon: None,
+            scanning: false,
+        };
+        toast("a");
+        // Near, or away with notifications not limited: they stay.
+        update_toasts(&NodeEvent::Proximity { device, view: Some(view(ProximityState::Near, true)) });
+        update_toasts(&NodeEvent::Proximity { device, view: Some(view(ProximityState::Away, false)) });
+        update_toasts(&NodeEvent::Proximity { device, view: None });
+        assert_eq!(shown(), 1);
+
+        update_toasts(&NodeEvent::Proximity { device, view: Some(view(ProximityState::Away, true)) });
+        assert_eq!(shown(), 0);
+        assert!(!live_toasts(|l| l.iter().any(|(d, _)| *d == device)));
+        // Can't tell counts as away.
+        toast("b");
+        update_toasts(&NodeEvent::Proximity { device, view: Some(view(ProximityState::Unknown, true)) });
+        assert_eq!(shown(), 0);
     }
 
     #[test]

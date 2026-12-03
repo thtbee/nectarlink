@@ -89,6 +89,20 @@ pub async fn wait_for_node() -> Option<Node> {
     }
 }
 
+/// What this PC's Bluetooth can do for its beacon: phones are told
+/// (`pc.beacon_state`), and Settings says when it can't send one (#862).
+pub fn report_beacon(node: &Node, state: nectarlink_core::PcBeacon) {
+    host().hub.update(|s| {
+        if s.own_beacon == Some(state) {
+            return Changes::NONE;
+        }
+        s.own_beacon = Some(state);
+        Changes::STATUS
+    });
+    let node = node.clone();
+    spawn(async move { node.set_beacon_state(state).await });
+}
+
 /// Runs a command on the core's runtime.
 pub fn spawn(fut: impl Future<Output = ()> + Send + 'static) {
     host().runtime.spawn(fut);
@@ -150,6 +164,8 @@ pub fn compute_capabilities(
         caps.push(nectarlink_core::STORAGE_MOUNT.into());
         caps.push(nectarlink_core::STORAGE_READ.into());
         caps.push(nectarlink_core::STORAGE_WRITE.into());
+        // Its beacon is a rotating service UUID (#862).
+        caps.push(nectarlink_core::proximity::BEACON_UUID_CAP.into());
     }
     #[cfg(any(windows, target_os = "linux"))]
     {
@@ -358,6 +374,8 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         max_entries: nectarlink_core::DEFAULT_TIMELINE_MAX_ENTRIES,
     });
     let _ = host.node.set(node);
+    // Phones judge nearness for this PC's "moves away" rules (#862).
+    crate::automations::sync_watch();
     // Existing phone enrollment can only be read after the node is published.
     #[cfg(windows)]
     crate::win::unlock::serve();

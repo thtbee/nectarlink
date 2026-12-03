@@ -131,6 +131,9 @@ Item {
         switch (t) {
         case "phone_connected": return qsTr("When phone connects")
         case "phone_disconnected": return qsTr("When phone disconnects")
+        case "phone_moved_away":
+        case "phone_walked_away": return qsTr("When phone moves away")
+        case "phone_came_back": return qsTr("When phone comes back")
         case "call_ringing": return qsTr("When phone rings")
         case "call_ended": return qsTr("When call ends")
         case "battery_low": return qsTr("When phone battery is low")
@@ -2123,6 +2126,8 @@ Item {
                         required property bool online
                         required property string kind
                         required property string os
+                        required property string proximity
+                        required property bool awayControl
                         visible: index === page.selectedDeviceIndex
                         width: visible ? column.width : 0
 
@@ -2176,6 +2181,21 @@ Item {
                                         unpairSheet.deviceName = deviceCard.name
                                         unpairSheet.open()
                                     }
+                                }
+                            }
+                            // Set on the phone (#862): read-only here.
+                            ListRow {
+                                width: parent.width
+                                visible: !deviceCard.isPc && deviceCard.online && deviceCard.proximity.length > 0 && deviceCard.awayControl
+                                iconPath: Icons.location
+                                title: qsTr("Mirroring and control: only while near")
+                                description: qsTr("Set on %1. Mirroring, app windows, control from this PC and file browsing need it nearby.").arg(deviceCard.name)
+                                Button {
+                                    visible: AppController.canAskProximityOnPhone(deviceCard.deviceId)
+                                    variant: "text"
+                                    size: "sm"
+                                    text: qsTr("Ask on phone")
+                                    onClicked: AppController.askProximityOnPhone(deviceCard.deviceId)
                                 }
                             }
                             // Instant Hotspot: the saved Wi-Fi network the PC joins
@@ -3098,6 +3118,48 @@ Item {
                                 onToggled: (on) => Preferences.holdWhenLocked = on
                             }
                         }
+                        // Each phone owns this switch (#862); the PC shows it.
+                        Repeater {
+                            model: page.currentSection === "notifications" ? DeviceList : null
+                            delegate: Column {
+                                id: awayRow
+                                required property string deviceId
+                                required property string name
+                                required property bool online
+                                required property string proximity
+                                required property string proximityLevel
+                                required property int proximityRssi
+                                required property bool awayNotify
+                                readonly property bool shown: online && proximity.length > 0
+                                readonly property bool canAsk: shown && AppController.canAskProximityOnPhone(deviceId)
+                                readonly property bool noSignal: AppController.pcBeacon === "no_adapter" || AppController.pcBeacon === "cant_advertise"
+                                // "At the desk": the phone's signal while this is on screen.
+                                readonly property bool measuring: shown && page.active && proximityLevel === "desk"
+                                onMeasuringChanged: AppController.setProximityCalibrating(measuring ? deviceId : "")
+                                Component.onDestruction: if (measuring) AppController.setProximityCalibrating("")
+                                width: parent.width
+                                visible: shown
+                                Divider { width: parent.width }
+                                ListRow {
+                                    width: parent.width
+                                    iconPath: Icons.location
+                                    title: qsTr("Don't receive while your phone is away")
+                                    description: [
+                                        awayRow.awayNotify ? qsTr("Set on %1: On").arg(awayRow.name) : qsTr("Set on %1: Off").arg(awayRow.name),
+                                        awayRow.canAsk ? "" : qsTr("Change this in NectarLink on %1").arg(awayRow.name),
+                                        awayRow.measuring && awayRow.proximityRssi > -999 ? qsTr("Signal from %1 now: %2 dBm").arg(awayRow.name).arg(awayRow.proximityRssi) : "",
+                                        awayRow.noSignal ? qsTr("This PC can't send a Bluetooth signal, so your phone can only check that it's on the same network.") : ""
+                                    ].filter(line => line.length > 0).join("\n")
+                                    Button {
+                                        visible: awayRow.canAsk
+                                        variant: "text"
+                                        size: "sm"
+                                        text: qsTr("Ask on phone")
+                                        onClicked: AppController.askProximityOnPhone(awayRow.deviceId)
+                                    }
+                                }
+                            }
+                        }
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
@@ -3916,7 +3978,7 @@ Item {
                             width: parent.width
                             iconPath: Icons.bolt
                             title: qsTr("Trigger-action rules")
-                            description: qsTr("Run actions when your phone connects, disconnects, or rings.")
+                            description: qsTr("Run actions when your phone connects, disconnects, moves away, or rings.")
                             Row {
                                 spacing: 8
                                 Button {
@@ -3925,6 +3987,13 @@ Item {
                                     iconPath: Icons.plus
                                     text: qsTr("Lock PC on disconnect")
                                     onClicked: Preferences.addAutomationRule("phone_disconnected", "lock_pc", "")
+                                }
+                                Button {
+                                    variant: "tonal"
+                                    size: "sm"
+                                    iconPath: Icons.plus
+                                    text: qsTr("Lock PC when phone moves away")
+                                    onClicked: Preferences.addAutomationRule("phone_moved_away", "lock_pc", "")
                                 }
                                 Button {
                                     variant: "tonal"
