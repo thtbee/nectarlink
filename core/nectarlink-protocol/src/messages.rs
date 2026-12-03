@@ -2007,10 +2007,8 @@ pub fn mirror_input_envelope(
     session: u32,
 ) -> Result<crate::Envelope, crate::ProtocolError> {
     let mut env = crate::Envelope::new(types::MIRROR_INPUT, input)?;
-    if session != mirror::SCREEN
-        && let Some(ciborium::Value::Map(fields)) = env.b.as_mut()
-    {
-        fields.push((ciborium::Value::Text("session".into()), ciborium::Value::Integer(session.into())));
+    if session != mirror::SCREEN {
+        env.append_map_u32("session", session);
     }
     Ok(env)
 }
@@ -6468,7 +6466,7 @@ name"
         );
         // None signal fields are omitted on the wire.
         let none_env = Envelope::new(types::EVENT_BATTERY, &decoded).unwrap();
-        let debug_b = format!("{:?}", none_env.b);
+        let debug_b = format!("{:?}", none_env.body_value().unwrap());
         assert!(
             !debug_b.contains("cell_bars")
                 && !debug_b.contains("cell_type")
@@ -6556,7 +6554,7 @@ name"
 
     #[test]
     fn ongoing_is_only_sent_when_set_and_older_phones_read_as_dismissable() {
-        let has_field = |env: &Envelope| match &env.b {
+        let has_field = |env: &Envelope| match env.body_value().unwrap() {
             Some(ciborium::Value::Map(fields)) => fields.iter().any(|(k, _)| k.as_text() == Some("ongoing")),
             _ => false,
         };
@@ -6574,7 +6572,8 @@ name"
         let n = notification();
         let env = Envelope::new(types::NOTIFY_POSTED, &n).unwrap();
         // The icon travels as a CBOR byte string, not an array of numbers.
-        let icon = match &env.b {
+        let body_val = env.body_value().unwrap();
+        let icon = match &body_val {
             Some(ciborium::Value::Map(fields)) => fields.iter().find(|(k, _)| k.as_text() == Some("icon")),
             _ => None,
         };
@@ -6716,8 +6715,9 @@ name"
         // Without a folder or blake3, the fields aren't sent at all.
         let plain = FileEntry { name: "a".into(), size: 1, folder: None, blake3: None };
         let env = Envelope::new("x", &plain).unwrap();
-        assert!(!format!("{:?}", env.b).contains("folder"));
-        assert!(!format!("{:?}", env.b).contains("blake3"));
+        let debug_b = format!("{:?}", env.body_value().unwrap());
+        assert!(!debug_b.contains("folder"));
+        assert!(!debug_b.contains("blake3"));
         assert!(!format!("{:?}", offer("Secret")).contains("Secret"));
     }
 
@@ -6960,7 +6960,7 @@ name"
     #[test]
     fn power_level_wire_names() {
         let env = Envelope::new("x", &PowerLevel::NotApplicable).unwrap();
-        assert_eq!(env.b, Some(ciborium::Value::Text("n/a".into())));
+        assert_eq!(env.body_value().unwrap(), Some(ciborium::Value::Text("n/a".into())));
     }
 
     #[test]
@@ -7108,8 +7108,8 @@ name"
         // Asked to be kept, the request is the same bytes it always was.
         let to_keep = PhotoGet { id: "p1".into(), ..Default::default() };
         assert_eq!(
-            Envelope::new(types::PHOTOS_GET, &to_keep).unwrap().b,
-            Envelope::new(types::PHOTOS_GET, &OldGet { id: "p1".into() }).unwrap().b
+            Envelope::new(types::PHOTOS_GET, &to_keep).unwrap().body_value().unwrap(),
+            Envelope::new(types::PHOTOS_GET, &OldGet { id: "p1".into() }).unwrap().body_value().unwrap()
         );
 
         let messy = PhotoGet {
@@ -7253,7 +7253,7 @@ name"
         // And a phone that doesn't share it leaves it off the wire.
         let without = PhoneToggles { location: None, ..newer };
         let env = Envelope::new(types::PHONE_TOGGLES, &without).unwrap();
-        assert!(!format!("{:?}", env.b).contains("location"));
+        assert!(!format!("{:?}", env.body_value().unwrap()).contains("location"));
         assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<PhoneToggles>().unwrap(), without);
     }
 
@@ -7277,7 +7277,7 @@ name"
         // Without flash hardware, `flashlight` is omitted on the wire.
         let no_flash = PhoneToggles { flashlight: None, ..state.clone() };
         let env = Envelope::new(types::PHONE_TOGGLES, &no_flash).unwrap();
-        assert!(!format!("{:?}", env.b).contains("flashlight"));
+        assert!(!format!("{:?}", env.body_value().unwrap()).contains("flashlight"));
         let back: PhoneToggles = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(back, no_flash);
 
@@ -7987,8 +7987,9 @@ name"
         let plain = ClipSet { text: "Hello".into(), html: None, rtf: None, sensitive: false };
         assert!(plain.is_valid());
         let env_plain = Envelope::new(types::CLIP_SET, &plain).unwrap();
-        assert!(!format!("{:?}", env_plain.b).contains("html"));
-        assert!(!format!("{:?}", env_plain.b).contains("rtf"));
+        let debug_b = format!("{:?}", env_plain.body_value().unwrap());
+        assert!(!debug_b.contains("html"));
+        assert!(!debug_b.contains("rtf"));
         let back_plain: ClipSet = Envelope::from_cbor(&env_plain.to_cbor()).unwrap().body().unwrap();
         assert_eq!(back_plain, plain);
 

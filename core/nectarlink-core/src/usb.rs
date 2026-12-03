@@ -39,7 +39,7 @@ use std::{
     net::{IpAddr, Ipv4Addr, SocketAddr},
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU16, AtomicU64, Ordering},
     },
     time::{Duration, Instant},
 };
@@ -68,8 +68,10 @@ pub(crate) const HELLO_TIMEOUT: Duration = Duration::from_secs(3);
 const ADB_RETRY_DELAY: Duration = Duration::from_secs(2);
 /// How often, at most, the adb server is started while adb can't be reached.
 const ADB_START_EVERY: Duration = Duration::from_secs(60);
+/// How often, at most, the default port is retried once waking the phone slowed down.
+const DEFAULT_PORT_IDLE_DELAY: Duration = Duration::from_secs(15);
 /// How often, at most, a profile port nothing answered on is tried again.
-const SPARE_PORT_MAX_DELAY: Duration = Duration::from_secs(30);
+const SPARE_PORT_MAX_DELAY: Duration = Duration::from_secs(120);
 /// How long a tunnel may send frames without getting any back before it is
 /// treated as dead. A tunnel whose far end stopped answering (a frozen app,
 /// a wedged adb) never closes by itself, so without this the worker would sit
@@ -393,6 +395,7 @@ struct WakeGate {
     /// broadcast` reports success even with no such app on the phone, or one
     /// that ignores the wake (USB only off), so those slow down too.
     unanswered: u32,
+    slowed: bool,
 }
 
 impl WakeGate {
@@ -405,6 +408,7 @@ impl WakeGate {
             self.unanswered += 1;
         }
         let quick = went_through && self.unanswered < WAKES_BEFORE_SLOWING;
+        self.slowed = !quick;
         self.next = Some(now + if quick { WAKE_EVERY } else { WAKE_AFTER_ERROR });
     }
 
@@ -953,10 +957,13 @@ async fn run_port_worker(
                 delay = ADB_RETRY_DELAY;
             }
         }
-        // The usual port is kept up; the others usually have nobody listening (one
-        // profile), so they're tried less and less often until something answers.
-        delay = if answered || phone_port == DEFAULT_USB_PORT {
+        // The usual port is kept responsive until repeated wakes get no answer
+        // (e.g. NectarLink isn't installed on the plugged-in device), then backs
+        // off; spare profile ports back off further. `usb_poke` resets at once.
+        delay = if answered {
             ADB_RETRY_DELAY
+        } else if phone_port == DEFAULT_USB_PORT {
+            if wake_gate.slowed { (delay * 2).min(DEFAULT_PORT_IDLE_DELAY) } else { ADB_RETRY_DELAY }
         } else {
             (delay * 2).min(SPARE_PORT_MAX_DELAY)
         };
@@ -1231,12 +1238,28 @@ async fn relay_until_silent(
     let (tcp_read, mut tcp_write) = stream.into_split();
     let udp_recv = Arc::new(udp);
     let udp_send = udp_recv.clone();
+    // Fast lock-free path for `127.0.0.1:<port>` (the common loopback bridge case);
+    // `target_fallback` is only touched for non-IPv4-loopback addresses.
+    let init_v4_port = match default_target {
+        SocketAddr::V4(v4) if *v4.ip() == Ipv4Addr::LOCALHOST => v4.port(),
+        _ => 0,
+    };
+    let target_v4_port = Arc::new(AtomicU16::new(init_v4_port));
+    let target_v4_port_send = target_v4_port.clone();
     let target = Arc::new(Mutex::new(default_target));
     let target_for_recv = target.clone();
-    // Since when frames have gone out with nothing coming back.
-    let unanswered: Arc<Mutex<Option<Instant>>> = Arc::default();
+    // Elapsed milliseconds since `relay_started` (+ 1, so 0 means `None`) when
+    // frames started going out with nothing coming back.
+    let relay_started = Instant::now();
+    let elapsed_ms = move || -> u64 {
+        relay_started.elapsed().as_millis().min(u128::from(u64::MAX - 1)) as u64 + 1
+    };
+    let unanswered = Arc::new(AtomicU64::new(0));
     let unanswered_on_send = unanswered.clone();
     let unanswered_on_recv = unanswered.clone();
+    let armed = Arc::new(tokio::sync::Notify::new());
+    let armed_on_send = armed.clone();
+    let armed_on_recv = armed.clone();
     // A frame on its way out: it can sit forever on a far end that stopped reading,
     // so an answer that arrives meanwhile restarts the wait instead of ending it.
     let writing = Arc::new(AtomicBool::new(false));
@@ -1247,6 +1270,7 @@ async fn relay_until_silent(
         // another in a single write: one write per batch, where a length and a
         // datagram written apart made two (and two TCP segments, with Nagle off).
         let mut batch = vec![0u8; RELAY_BATCH_BYTES];
+        let mut last_from = default_target;
         loop {
             let (n, mut from) = udp_recv.recv_from(&mut batch[2..FRAME_ROOM]).await?;
             let mut len = 0;
@@ -1272,11 +1296,30 @@ async fn relay_until_silent(
                 }
             }
             if len > 0 {
-                *target_for_recv.lock().unwrap_or_else(|e| e.into_inner()) = from;
-                writing.store(true, Ordering::Relaxed);
-                unanswered_on_send.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Instant::now);
+                if from != last_from {
+                    last_from = from;
+                    match from {
+                        SocketAddr::V4(v4) if *v4.ip() == Ipv4Addr::LOCALHOST && v4.port() != 0 => {
+                            target_v4_port_send.store(v4.port(), Ordering::Relaxed);
+                        }
+                        _ => {
+                            *target_for_recv.lock().unwrap_or_else(|e| e.into_inner()) = from;
+                            target_v4_port_send.store(0, Ordering::Release);
+                        }
+                    }
+                }
+                writing.store(true, Ordering::Release);
+                if unanswered_on_send.load(Ordering::Acquire) == 0 {
+                    let now = elapsed_ms();
+                    if unanswered_on_send
+                        .compare_exchange(0, now, Ordering::AcqRel, Ordering::Acquire)
+                        .is_ok()
+                    {
+                        armed_on_send.notify_one();
+                    }
+                }
                 tcp_write.write_all(&batch[..len]).await?;
-                writing.store(false, Ordering::Relaxed);
+                writing.store(false, Ordering::Release);
             }
             if let Some(e) = failed {
                 return Err(e);
@@ -1293,28 +1336,50 @@ async fn relay_until_silent(
         loop {
             let mut len_buf = [0u8; 2];
             tcp_read.read_exact(&mut len_buf).await?;
-            *unanswered_on_recv.lock().unwrap_or_else(|e| e.into_inner()) =
-                writing_on_recv.load(Ordering::Relaxed).then(Instant::now);
+            if writing_on_recv.load(Ordering::Acquire) {
+                let now = elapsed_ms();
+                if unanswered_on_recv.swap(now, Ordering::AcqRel) == 0 {
+                    armed_on_recv.notify_one();
+                }
+            } else if unanswered_on_recv.load(Ordering::Acquire) != 0 {
+                unanswered_on_recv.store(0, Ordering::Release);
+            }
             let len = u16::from_be_bytes(len_buf) as usize;
             if len == 0 {
                 continue;
             }
             tcp_read.read_exact(&mut buf[..len]).await?;
-            let dest = *target.lock().unwrap_or_else(|e| e.into_inner());
+            let port = target_v4_port.load(Ordering::Acquire);
+            let dest = if port != 0 {
+                SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), port)
+            } else {
+                *target.lock().unwrap_or_else(|e| e.into_inner())
+            };
             let _ = udp_send.send_to(&buf[..len], dest).await;
         }
         #[allow(unreachable_code)]
         Ok::<(), std::io::Error>(())
     };
 
+    // Event-driven silence watchdog: parks with zero wakeups while idle or while
+    // replies arrive, and sleeps directly to the exact deadline when armed.
     let silent = async {
-        let check = (silence_limit / 4).clamp(Duration::from_millis(10), Duration::from_secs(5));
+        let limit_ms = silence_limit.as_millis().min(u128::from(u64::MAX - 1)) as u64;
         loop {
-            tokio::time::sleep(check).await;
-            let since = *unanswered.lock().unwrap_or_else(|e| e.into_inner());
-            if since.is_some_and(|t| t.elapsed() >= silence_limit) {
+            let notified = armed.notified();
+            tokio::pin!(notified);
+            notified.as_mut().enable();
+            let since = unanswered.load(Ordering::Acquire);
+            if since == 0 {
+                notified.await;
+                continue;
+            }
+            let now = elapsed_ms();
+            let elapsed = now.saturating_sub(since);
+            if elapsed >= limit_ms {
                 break;
             }
+            tokio::time::sleep(Duration::from_millis((limit_ms - elapsed).max(1))).await;
         }
     };
 

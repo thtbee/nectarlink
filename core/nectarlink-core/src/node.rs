@@ -243,9 +243,9 @@ pub(crate) struct Shared {
     /// The IPv4 addresses mDNS runs on, as the platform names them
     /// ([`Node::set_lan_addresses`]). Empty: the one the OS picks.
     mdns_addresses: Arc<std::sync::RwLock<std::collections::BTreeSet<std::net::Ipv4Addr>>>,
-    /// This device's own networks (interface address and prefix), read again
-    /// once they're a few seconds old (`own_networks`).
-    own_nets: Mutex<Option<(std::time::Instant, Vec<netdev::ipnet::IpNet>)>>,
+    /// This device's own networks (interface address and prefix), cached as a
+    /// shared slice and invalidated on `network_changed` (`own_networks`).
+    own_nets: Mutex<Option<(std::time::Instant, Arc<[netdev::ipnet::IpNet]>)>>,
     relay_settings: Mutex<RelaySettings>,
     relay_map: RelayMap,
     /// Wakes the task that keeps the relays iroh checks against in line with
@@ -910,17 +910,19 @@ impl Shared {
     }
 
     /// This device's own networks: the address and prefix of each interface
-    /// that's up, from the OS (never the outside address a relay sees). Read
-    /// at most every few seconds, since sessions ask on every heartbeat.
-    pub(crate) fn own_networks(&self) -> Vec<netdev::ipnet::IpNet> {
-        const FRESH: Duration = Duration::from_secs(5);
+    /// that's up, from the OS (never the outside address a relay sees). Cached
+    /// for 30 s (longer than the 7 s session evidence window) and invalidated
+    /// immediately on [`Node::network_changed`] so steady-state global-IPv6 LAN
+    /// sessions don't re-enumerate OS adapters on every heartbeat.
+    pub(crate) fn own_networks(&self) -> Arc<[netdev::ipnet::IpNet]> {
+        const FRESH: Duration = Duration::from_secs(30);
         let mut cached = lock(&self.own_nets);
         if let Some((at, nets)) = cached.as_ref()
             && at.elapsed() < FRESH
         {
-            return nets.clone();
+            return Arc::clone(nets);
         }
-        let nets: Vec<netdev::ipnet::IpNet> = netdev::get_interfaces()
+        let nets: Arc<[netdev::ipnet::IpNet]> = netdev::get_interfaces()
             .into_iter()
             .filter(|nic| nic.is_up() && !nic.is_loopback())
             .flat_map(|nic| {
@@ -929,7 +931,7 @@ impl Shared {
                 v4.chain(v6).collect::<Vec<_>>()
             })
             .collect();
-        *cached = Some((std::time::Instant::now(), nets.clone()));
+        *cached = Some((std::time::Instant::now(), Arc::clone(&nets)));
         nets
     }
 
@@ -2885,6 +2887,7 @@ impl Node {
     /// from sleep). Paths are re-checked and offline devices are dialed right
     /// away instead of after their backoff. Harmless when nothing changed.
     pub async fn network_changed(&self) {
+        *lock(&self.shared.own_nets) = None;
         self.shared.endpoint.network_change().await;
         // A network that just came up may be what mDNS was waiting for (#466).
         if self.shared.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)
@@ -3101,9 +3104,16 @@ impl Node {
     async fn connected_soon(&self, peer: &DeviceId) -> Result<Arc<Session>> {
         let deadline = tokio::time::Instant::now() + STREAM_RECONNECT_WAIT;
         loop {
+            let notified = self.shared.queue_notify.notified();
+            tokio::pin!(notified);
+            notified.as_mut().enable();
             match self.connected(peer) {
                 Err(Error::Offline) if tokio::time::Instant::now() < deadline => {
-                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    tokio::select! {
+                        _ = &mut notified => {}
+                        _ = self.shared.cancel.cancelled() => return Err(Error::Offline),
+                        _ = tokio::time::sleep_until(deadline) => {}
+                    }
                 }
                 other => return other,
             }
@@ -6392,7 +6402,8 @@ fn run_queue_coordinator(weak: Weak<Shared>, cancel: CancellationToken) {
                 }
             }
             let online_peers: Vec<DeviceId> = shared.live_sessions().into_iter().map(|s| s.peer).collect();
-            let sleep_dur = match shared.store.next_queue_wake_ms(&online_peers).ok().flatten() {
+            let active_lanes = lock(&shared.queue_active_peers).clone();
+            let sleep_dur = match shared.store.next_queue_wake_ms_excluding(&online_peers, &active_lanes).ok().flatten() {
                 Some(wake_ms) if wake_ms <= now_ms => Some(Duration::from_millis(50)),
                 Some(wake_ms) => Some(Duration::from_millis((wake_ms - now_ms) as u64)),
                 None => None,

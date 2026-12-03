@@ -446,7 +446,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             _ => Envelope::error(ErrorCode::BadMessage, "invalid unlock.request"),
         },
         types::UNLOCK_FROM_PHONE => {
-            if env.b.is_some() {
+            if env.has_body() {
                 Envelope::error(ErrorCode::BadMessage, "invalid unlock.from-phone")
             } else if !allowed(shared, session) || !shared.platform.unlock_from_phone(session.peer) {
                 Envelope::error(ErrorCode::Denied, "unlock needs an enrolled phone and a locked session")

@@ -4155,50 +4155,80 @@ impl NectarlinkNode {
 
         let mut events = node.events();
         let node_for_events = node.clone();
-        runtime.spawn(async move {
-            // An exception thrown by the app's listener comes back as a panic here. One
-            // bad event must not end this task, or no event would reach the app again.
-            let deliver = |event: Event| {
-                let delivered =
-                    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| listener.on_event(event)));
-                if delivered.is_err() {
-                    tracing::error!("the app's event listener failed on an event; carrying on");
+        // Deliver foreign `EventListener::on_event` callbacks (and lag-resync
+        // SQLite reads) on a dedicated thread so JNI / app-side work never
+        // stalls the Tokio runtime's two worker threads. Dropping `runtime`
+        // cancels the async pump and closes `delivery_tx`, terminating this
+        // thread cleanly without blocking `Runtime::drop`.
+        enum EventDelivery {
+            One(Box<Event>),
+            Resync(Vec<NodeEvent>),
+        }
+        let (delivery_tx, mut delivery_rx) = tokio::sync::mpsc::channel::<EventDelivery>(256);
+        let node_for_delivery = node.clone();
+        std::thread::Builder::new()
+            .name("nectarlink-events".into())
+            .spawn(move || {
+                // An exception thrown by the app's listener comes back as a panic here. One
+                // bad event must not end this thread, or no event would reach the app again.
+                let deliver = |event: Event| {
+                    let delivered =
+                        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| listener.on_event(event)));
+                    if delivered.is_err() {
+                        tracing::error!("the app's event listener failed on an event; carrying on");
+                    }
+                };
+                while let Some(msg) = delivery_rx.blocking_recv() {
+                    match msg {
+                        EventDelivery::One(ev) => deliver(*ev),
+                        EventDelivery::Resync(missed_latest) => {
+                            let devices = node_for_delivery.paired_devices().unwrap_or_else(|e| {
+                                tracing::warn!(error = %e, "can't read paired devices to resynchronize");
+                                Vec::new()
+                            });
+                            for d in devices {
+                                deliver(Event::LinkChanged { id: d.id.to_string(), link: d.link.into() });
+                                deliver(Event::WakeInfoChanged { id: d.id.to_string(), can_wake: d.can_wake });
+                                deliver(Event::ReconnectChanged { id: d.id.to_string(), on: d.reconnect });
+                                deliver(Event::PeerInfoChanged { id: d.id.to_string(), info: d.info.into() });
+                                if let Ok(matrix) = node_for_delivery.capabilities(d.id) {
+                                    deliver(Event::Capabilities {
+                                        id: d.id.to_string(),
+                                        features: features(&matrix),
+                                    });
+                                }
+                            }
+                            deliver(Event::QueueChanged);
+                            // Transfers, rings and pairing only ever come as events.
+                            for event in missed_latest {
+                                if let Some(ev) = Event::from_node(event) {
+                                    deliver(ev);
+                                }
+                            }
+                        }
+                    }
                 }
-            };
+            })
+            .map_err(|e| NectarlinkError::Internal { reason: format!("can't spawn event thread: {e}") })?;
+
+        runtime.spawn(async move {
             // What the app was given, so after a lag it gets only what it missed.
             let mut given = core::Resync::new();
             loop {
                 match events.recv().await {
                     Ok(event) => {
                         given.note(&event);
-                        if let Some(ev) = Event::from_node(event) {
-                            deliver(ev);
+                        if let Some(ev) = Event::from_node(event)
+                            && delivery_tx.send(EventDelivery::One(Box::new(ev))).await.is_err()
+                        {
+                            return;
                         }
                     }
                     Err(RecvError::Lagged(missed)) => {
                         tracing::warn!(missed, "event listener fell behind; resynchronizing state");
-                        let devices = node_for_events.paired_devices().unwrap_or_else(|e| {
-                            tracing::warn!(error = %e, "can't read paired devices to resynchronize");
-                            Vec::new()
-                        });
-                        for d in devices {
-                            deliver(Event::LinkChanged { id: d.id.to_string(), link: d.link.into() });
-                            deliver(Event::WakeInfoChanged { id: d.id.to_string(), can_wake: d.can_wake });
-                            deliver(Event::ReconnectChanged { id: d.id.to_string(), on: d.reconnect });
-                            deliver(Event::PeerInfoChanged { id: d.id.to_string(), info: d.info.into() });
-                            if let Ok(matrix) = node_for_events.capabilities(d.id) {
-                                deliver(Event::Capabilities {
-                                    id: d.id.to_string(),
-                                    features: features(&matrix),
-                                });
-                            }
-                        }
-                        deliver(Event::QueueChanged);
-                        // Transfers, rings and pairing only ever come as events.
-                        for event in given.missed(node_for_events.latest_state()) {
-                            if let Some(ev) = Event::from_node(event) {
-                                deliver(ev);
-                            }
+                        let missed_latest = given.missed(node_for_events.latest_state());
+                        if delivery_tx.send(EventDelivery::Resync(missed_latest)).await.is_err() {
+                            return;
                         }
                     }
                     Err(RecvError::Closed) => return,

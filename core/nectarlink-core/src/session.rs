@@ -13,8 +13,9 @@ use std::{
 
 use iroh::endpoint::{Connection, PathEventStream, RecvStream, SendStream, VarInt};
 use nectarlink_protocol::{
-    DeviceId, Envelope, ErrorCode, MIN_PROTOCOL_VERSION, PROTOCOL_VERSION, ProtocolError, messages::*,
-    negotiate_version, read_frame, write_frame,
+    DeviceId, Envelope, ErrorCode, MAX_FRAME_LEN, MAX_FRAME_PREFIX_LEN, MIN_PROTOCOL_VERSION,
+    PROTOCOL_VERSION, ProtocolError, encode_frame_prefix, messages::*, negotiate_version, read_frame,
+    read_frame_buf, write_frame,
 };
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
@@ -716,31 +717,67 @@ const _: () = assert!(
     CONTROL_PRIORITY > crate::mirror::AUDIO_PRIORITY && CONTROL_PRIORITY > crate::mirror::VIDEO_PRIORITY
 );
 
+/// Cap above which reusable control-stream frame buffers are shrunk back so a
+/// single large notification or file offer doesn't keep 1 MiB pinned per session.
+const FRAME_SCRATCH_SHRINK_CAP: usize = 64 * 1024;
+const FRAME_SCRATCH_INIT_CAP: usize = 4096;
+
 async fn writer(mut send: SendStream, mut outbox: mpsc::Receiver<Envelope>) {
     let _ = send.set_priority(CONTROL_PRIORITY);
+    // Reserve leading `MAX_FRAME_PREFIX_LEN` bytes so the LEB128 length prefix
+    // can be written right before the payload and sent in a single `write_all`.
+    let mut buf = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
     while let Some(env) = outbox.recv().await {
-        let Some(frame) = outgoing_frame(&env) else { continue };
-        if let Err(e) = write_frame(&mut send, &frame).await {
+        let Some(start) = encode_outgoing_into(&env, &mut buf) else { continue };
+        if let Err(e) = send.write_all(&buf[start..]).await {
             tracing::debug!(error = %e, "control stream write failed");
             return;
         }
+        if buf.capacity() > FRAME_SCRATCH_SHRINK_CAP {
+            buf = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
+        }
     }
     let _ = send.finish();
+}
+
+/// Encodes `env` (or an oversized-frame error reply) into `buf` with its LEB128
+/// length prefix in place, returning the starting offset in `buf` to write.
+fn encode_outgoing_into(env: &Envelope, buf: &mut Vec<u8>) -> Option<usize> {
+    buf.clear();
+    buf.resize(MAX_FRAME_PREFIX_LEN, 0);
+    env.write_cbor(buf);
+    let payload_len = buf.len() - MAX_FRAME_PREFIX_LEN;
+    if payload_len <= MAX_FRAME_LEN {
+        let mut prefix = [0u8; MAX_FRAME_PREFIX_LEN];
+        let prefix_len = encode_frame_prefix(payload_len, &mut prefix);
+        let start = MAX_FRAME_PREFIX_LEN - prefix_len;
+        buf[start..MAX_FRAME_PREFIX_LEN].copy_from_slice(&prefix[..prefix_len]);
+        return Some(start);
+    }
+    tracing::warn!(t = %env.t, size = payload_len, "a message too large to send was left out");
+    let re = env.re?;
+    let err = Envelope::error(ErrorCode::FrameTooLarge, "the answer is too large").reply_to(Some(re));
+    buf.clear();
+    buf.resize(MAX_FRAME_PREFIX_LEN, 0);
+    err.write_cbor(buf);
+    let err_len = buf.len() - MAX_FRAME_PREFIX_LEN;
+    let mut prefix = [0u8; MAX_FRAME_PREFIX_LEN];
+    let prefix_len = encode_frame_prefix(err_len, &mut prefix);
+    let start = MAX_FRAME_PREFIX_LEN - prefix_len;
+    buf[start..MAX_FRAME_PREFIX_LEN].copy_from_slice(&prefix[..prefix_len]);
+    Some(start)
 }
 
 /// What goes out for `env`. One too large for a frame would be refused
 /// before a byte is written, and ending the writer for it would drop the
 /// whole session: it's left out instead, and a reply becomes an error the
 /// asker hears at once.
+#[cfg(test)]
 fn outgoing_frame(env: &Envelope) -> Option<Vec<u8>> {
-    let frame = env.to_cbor();
-    if frame.len() <= nectarlink_protocol::MAX_FRAME_LEN {
-        return Some(frame);
-    }
-    tracing::warn!(t = %env.t, size = frame.len(), "a message too large to send was left out");
-    env.re.map(|re| {
-        Envelope::error(ErrorCode::FrameTooLarge, "the answer is too large").reply_to(Some(re)).to_cbor()
-    })
+    let mut buf = Vec::new();
+    let start = encode_outgoing_into(env, &mut buf)?;
+    let (payload, _) = nectarlink_protocol::decode_frame(&buf[start..]).ok()??;
+    Some(payload.to_vec())
 }
 
 fn direct_ip_addr(addr: &iroh::TransportAddr) -> Option<std::net::SocketAddr> {
@@ -750,16 +787,17 @@ fn direct_ip_addr(addr: &iroh::TransportAddr) -> Option<std::net::SocketAddr> {
     }
 }
 
-async fn reader(session: &Arc<Session>, mut recv: RecvStream, shared: &Weak<Shared>) {
+async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &Weak<Shared>) {
     let background = Arc::new(tokio::sync::Semaphore::new(MAX_BACKGROUND_RPCS));
     let unlock_cleanup = Arc::new(tokio::sync::Semaphore::new(1));
+    let mut recv = tokio::io::BufReader::with_capacity(16 * 1024, recv);
+    let mut frame = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
     loop {
-        let frame = match read_frame(&mut recv).await {
-            Ok(Some(frame)) => {
+        match read_frame_buf(&mut recv, &mut frame).await {
+            Ok(true) => {
                 session.touch_rx();
-                frame
             }
-            Ok(None) => return,
+            Ok(false) => return,
             Err(ProtocolError::FrameTooLarge(len)) => {
                 tracing::warn!(peer = %session.peer.short(), len, "peer sent an oversized frame");
                 session.close(ErrorCode::FrameTooLarge.close_code(), b"frame too large");
@@ -774,9 +812,15 @@ async fn reader(session: &Arc<Session>, mut recv: RecvStream, shared: &Weak<Shar
             Ok(env) => env,
             Err(e) => {
                 tracing::warn!(peer = %session.peer.short(), error = %e, "dropping malformed message");
+                if frame.capacity() > FRAME_SCRATCH_SHRINK_CAP {
+                    frame = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
+                }
                 continue;
             }
         };
+        if frame.capacity() > FRAME_SCRATCH_SHRINK_CAP {
+            frame = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
+        }
         let env = if env.re.is_some() {
             match session.complete(env) {
                 Ok(()) => continue,

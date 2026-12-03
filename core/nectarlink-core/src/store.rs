@@ -163,6 +163,7 @@ pub(crate) enum QueueLane {
 impl QueueLane {
     /// An SQL condition on `kind` that holds for this lane's items (a test
     /// keeps it in step with [`QueueKind::is_file_based`]).
+    #[cfg(test)]
     const fn kind_sql(self) -> &'static str {
         match self {
             QueueLane::Files => "kind IN ('files', 'folder', 'handoff_document', 'recording')",
@@ -798,6 +799,21 @@ pub(crate) struct Store {
     /// after the write succeeded, so a reader never sees a device the database
     /// no longer has. Lock order: `conn`, then this.
     peers: Mutex<Option<HashMap<DeviceId, Arc<PeerRecord>>>>,
+    /// Cached timeline retention limits (`meta` rows), populated on first use
+    /// and updated under `conn` whenever retention changes.
+    timeline_retention: Mutex<Option<TimelineRetention>>,
+}
+
+fn exec_cached<P: rusqlite::Params>(c: &Connection, sql: &str, params: P) -> rusqlite::Result<usize> {
+    c.prepare_cached(sql)?.execute(params)
+}
+
+fn query_row_cached<T, P, F>(c: &Connection, sql: &str, params: P, f: F) -> rusqlite::Result<T>
+where
+    P: rusqlite::Params,
+    F: FnOnce(&rusqlite::Row<'_>) -> rusqlite::Result<T>,
+{
+    c.prepare_cached(sql)?.query_row(params, f)
 }
 
 /// On Unix, takes the group's and others' access off NectarLink's data folder
@@ -883,6 +899,8 @@ impl Store {
         conn.pragma_update(None, "foreign_keys", "ON")?;
         // What's deleted is overwritten, not left in free pages.
         conn.pragma_update(None, "secure_delete", "ON")?;
+        // Keep all hot prepared statements resident instead of thrashing rusqlite's 16-entry default.
+        conn.set_prepared_statement_cache_capacity(128);
         migrate(&conn)?;
         Ok(Store {
             conn: Mutex::new(conn),
@@ -890,6 +908,7 @@ impl Store {
             queue_seal: QueueSeal::default(),
             toggles: Mutex::default(),
             peers: Mutex::default(),
+            timeline_retention: Mutex::default(),
         })
     }
 
@@ -949,7 +968,7 @@ impl Store {
     /// Whether a queue item is still there: it may have been cleared while it was being sent.
     pub fn has_queue_item(&self, id: &str) -> bool {
         self.with(|c| {
-            c.query_row("SELECT 1 FROM send_queue WHERE id = ?1", [id], |_| Ok(()))
+            query_row_cached(c, "SELECT 1 FROM send_queue WHERE id = ?1", [id], |_| Ok(()))
                 .optional()
                 .map(|r| r.is_some())
         })
@@ -981,7 +1000,7 @@ impl Store {
             return;
         }
         let row = c
-            .prepare_cached(&format!("{SELECT} WHERE id = ?1"))
+            .prepare_cached(SELECT_PEER_BY_ID)
             .and_then(|mut stmt| stmt.query_row([id.as_bytes().as_slice()], row_to_peer).optional());
         let mut cache = self.peer_cache();
         let Some(peers) = cache.as_mut() else { return };
@@ -1074,7 +1093,8 @@ impl Store {
         // The device and its timeline name change together.
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
-            tx.execute(
+            exec_cached(
+                &tx,
                 "UPDATE peers SET name = ?2, kind = ?3, os = ?4, os_ver = ?5, model = ?6,
                     accent = COALESCE(?7, accent),
                     screen = CASE WHEN ?8 = '' THEN screen ELSE ?8 END
@@ -1090,8 +1110,10 @@ impl Store {
                     screen,
                 ],
             )?;
-            tx.execute(
-                "UPDATE timeline SET device_name = ?2 WHERE device_id = ?1",
+            // Skip dirtying timeline rows (and WAL pages) on reconnects where the name didn't change.
+            exec_cached(
+                &tx,
+                "UPDATE timeline SET device_name = ?2 WHERE device_id = ?1 AND device_name != ?2",
                 params![id.as_bytes().as_slice(), info.name],
             )?;
             tx.commit()?;
@@ -1104,7 +1126,8 @@ impl Store {
     pub fn record_seen(&self, id: &DeviceId, at: i64, addrs: &[SocketAddr]) -> Result<()> {
         let addrs: Vec<String> = addrs.iter().map(ToString::to_string).collect();
         self.with(|c| {
-            c.execute(
+            exec_cached(
+                c,
                 "UPDATE peers SET last_seen = ?2, last_addrs = ?3 WHERE id = ?1",
                 params![id.as_bytes().as_slice(), at, addrs.join(",")],
             )?;
@@ -1123,7 +1146,8 @@ impl Store {
     ) -> Result<()> {
         let caps = caps.map(|c| c.iter().map(String::as_str).collect::<Vec<_>>().join(","));
         self.with(|c| {
-            c.execute(
+            exec_cached(
+                c,
                 "UPDATE peers SET caps = coalesce(?2, caps), power = coalesce(?3, power) WHERE id = ?1",
                 params![id.as_bytes().as_slice(), caps, power.map(power_to_str)],
             )?;
@@ -1136,7 +1160,8 @@ impl Store {
     pub fn update_wake_info(&self, id: &DeviceId, info: Option<&PcWakeInfo>) -> Result<()> {
         let encoded = info.map(PcWakeInfo::to_storage_string).unwrap_or_default();
         self.with(|c| {
-            c.execute(
+            exec_cached(
+                c,
                 "UPDATE peers SET wake_info = ?2 WHERE id = ?1",
                 params![id.as_bytes().as_slice(), encoded],
             )?;
@@ -1175,7 +1200,8 @@ impl Store {
 
     pub fn set_toggle(&self, id: &DeviceId, toggle: &str, enabled: bool) -> Result<()> {
         self.with(|c| {
-            c.execute(
+            exec_cached(
+                c,
                 "INSERT INTO peer_toggles (peer, toggle, enabled) VALUES (?1, ?2, ?3)
                  ON CONFLICT(peer, toggle) DO UPDATE SET enabled = excluded.enabled",
                 params![id.as_bytes().as_slice(), toggle, i64::from(enabled)],
@@ -1211,8 +1237,9 @@ impl Store {
 
     /// A 32-byte secret kept in `meta`, sealed like queued content.
     fn meta_secret(&self, key: &str) -> Result<Option<[u8; 32]>> {
-        let stored: Option<String> = self
-            .with(|c| c.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0)).optional())?;
+        let stored: Option<String> = self.with(|c| {
+            query_row_cached(c, "SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0)).optional()
+        })?;
         Ok(stored.and_then(|value| {
             let encoded = value.strip_prefix(SEALED_PREFIX)?;
             let sealed = data_encoding::BASE64.decode(encoded.as_bytes()).ok()?;
@@ -1236,8 +1263,10 @@ impl Store {
     /// The apps `peer` (a PC) hides, whose notifications stay on this phone (#701).
     pub fn notify_hidden(&self, peer: &DeviceId) -> Result<BTreeSet<String>> {
         self.with(|c| {
-            let json: Option<String> = c
-                .query_row("SELECT value FROM meta WHERE key = ?1", [notify_hidden_key(peer)], |r| r.get(0))
+            let json: Option<String> =
+                query_row_cached(c, "SELECT value FROM meta WHERE key = ?1", [notify_hidden_key(peer)], |r| {
+                    r.get(0)
+                })
                 .optional()?;
             Ok(json.and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default())
         })
@@ -1263,13 +1292,13 @@ impl Store {
     /// until set.
     pub fn proximity_settings(&self, pc: &DeviceId) -> Result<crate::proximity::Settings> {
         self.with(|c| {
-            let json: Option<String> = c
-                .query_row(
-                    "SELECT value FROM meta WHERE key = ?1",
-                    [crate::proximity::settings_key(pc)],
-                    |r| r.get(0),
-                )
-                .optional()?;
+            let json: Option<String> = query_row_cached(
+                c,
+                "SELECT value FROM meta WHERE key = ?1",
+                [crate::proximity::settings_key(pc)],
+                |r| r.get(0),
+            )
+            .optional()?;
             Ok(json.map(|j| crate::proximity::Settings::from_json(&j)).unwrap_or_default())
         })
     }
@@ -1546,9 +1575,25 @@ impl Store {
     }
 
     pub fn list_peers(&self) -> Result<Vec<PeerRecord>> {
+        let sort_peers = |peers: &HashMap<DeviceId, Arc<PeerRecord>>| -> Vec<PeerRecord> {
+            let mut list: Vec<PeerRecord> = peers.values().map(|p| (**p).clone()).collect();
+            list.sort_by(|a, b| a.paired_at.cmp(&b.paired_at).then_with(|| a.id.as_bytes().cmp(b.id.as_bytes())));
+            list
+        };
+        if let Some(peers) = self.peer_cache().as_ref() {
+            return Ok(sort_peers(peers));
+        }
         self.with(|c| {
-            let mut stmt = c.prepare_cached(&format!("{SELECT} ORDER BY paired_at"))?;
-            stmt.query_map([], row_to_peer)?.collect()
+            let mut cache = self.peer_cache();
+            if cache.is_none() {
+                let mut stmt = c.prepare_cached(SELECT)?;
+                let peers = stmt
+                    .query_map([], row_to_peer)?
+                    .map(|peer| peer.map(|peer| (peer.id, Arc::new(peer))))
+                    .collect::<rusqlite::Result<HashMap<_, _>>>()?;
+                *cache = Some(peers);
+            }
+            Ok(cache.as_ref().map(sort_peers).unwrap_or_default())
         })
     }
 
@@ -1576,33 +1621,52 @@ impl Store {
     // ---- Timeline ----
 
     pub fn timeline_retention(&self) -> Result<TimelineRetention> {
-        self.with(read_retention_conn)
+        if let Some(cached) = *self.timeline_retention.lock().unwrap_or_else(|e| e.into_inner()) {
+            return Ok(cached);
+        }
+        self.with(|c| {
+            let retention = read_retention_conn(c)?;
+            *self.timeline_retention.lock().unwrap_or_else(|e| e.into_inner()) = Some(retention);
+            Ok(retention)
+        })
     }
 
     pub fn set_timeline_retention(&self, retention: TimelineRetention, now_unix: i64) -> Result<()> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
-            tx.execute(
+            exec_cached(
+                &tx,
                 "INSERT INTO meta (key, value) VALUES ('timeline_max_days', ?1)
                  ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                 params![retention.max_days.to_string()],
             )?;
-            tx.execute(
+            exec_cached(
+                &tx,
                 "INSERT INTO meta (key, value) VALUES ('timeline_max_entries', ?1)
                  ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                 params![retention.max_entries.to_string()],
             )?;
             purge_timeline_conn(&tx, now_unix, retention)?;
             tx.commit()?;
+            *self.timeline_retention.lock().unwrap_or_else(|e| e.into_inner()) = Some(retention);
             Ok(())
         })
     }
 
     pub fn insert_timeline(&self, entry: &NewTimelineEntry, now_unix: i64) -> Result<i64> {
+        let cached_retention = *self.timeline_retention.lock().unwrap_or_else(|e| e.into_inner());
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
-            let retention = read_retention_conn(&tx)?;
-            tx.execute(
+            let retention = match cached_retention {
+                Some(r) => r,
+                None => {
+                    let r = read_retention_conn(&tx)?;
+                    *self.timeline_retention.lock().unwrap_or_else(|e| e.into_inner()) = Some(r);
+                    r
+                }
+            };
+            exec_cached(
+                &tx,
                 "INSERT INTO timeline (
                     kind, device_id, device_name, incoming, timestamp,
                     title, detail, target, size_bytes, duration_secs, ref_id
@@ -1781,11 +1845,11 @@ impl Store {
             };
 
             let total_sql = format!("SELECT COUNT(*) FROM timeline{where_sql}");
-            let total: i64 = c.query_row(
-                &total_sql,
-                rusqlite::params_from_iter(values.iter()),
-                |r| r.get(0),
-            )?;
+            let total: i64 = if matching_clip_refs.is_empty() {
+                query_row_cached(c, &total_sql, rusqlite::params_from_iter(values.iter()), |r| r.get(0))?
+            } else {
+                c.query_row(&total_sql, rusqlite::params_from_iter(values.iter()), |r| r.get(0))?
+            };
             let total = u32::try_from(total.max(0)).unwrap_or(u32::MAX);
 
             values.push(rusqlite::types::Value::Integer(i64::from(limit)));
@@ -1796,10 +1860,15 @@ impl Store {
             let page_sql = format!(
                 "{SELECT_TIMELINE}{where_sql} ORDER BY timestamp DESC, id DESC LIMIT ?{limit_idx} OFFSET ?{offset_idx}"
             );
-            let mut stmt = c.prepare_cached(&page_sql)?;
-            let entries: Vec<TimelineEntry> = stmt
-                .query_map(rusqlite::params_from_iter(values.iter()), row_to_timeline)?
-                .collect::<rusqlite::Result<Vec<_>>>()?;
+            let entries: Vec<TimelineEntry> = if matching_clip_refs.is_empty() {
+                let mut stmt = c.prepare_cached(&page_sql)?;
+                stmt.query_map(rusqlite::params_from_iter(values.iter()), row_to_timeline)?
+                    .collect::<rusqlite::Result<Vec<_>>>()?
+            } else {
+                let mut stmt = c.prepare(&page_sql)?;
+                stmt.query_map(rusqlite::params_from_iter(values.iter()), row_to_timeline)?
+                    .collect::<rusqlite::Result<Vec<_>>>()?
+            };
 
             let loaded = query.offset.saturating_add(entries.len() as u32);
             Ok(TimelinePage {
@@ -1819,158 +1888,53 @@ impl Store {
         app_icon: Option<&[u8]>,
         is_snapshot: bool,
     ) -> Result<Option<String>> {
-        let Some(conv) = &n.conversation else {
+        if n.conversation.as_ref().is_none_or(|c| c.messages.is_empty() || c.title.trim().is_empty()) {
             return Ok(None);
-        };
-        if conv.messages.is_empty() || conv.title.trim().is_empty() {
-            return Ok(None);
-        };
-        let thread_id = chat_thread_id(&n.app, &conv.title);
-        let reply_action_id = n.actions.iter().find(|a| a.reply).map(|a| a.id.clone());
-        let Some(latest) = conv.messages.last() else {
-            return Ok(None);
-        };
-        let snippet = latest.text.clone();
-        let last_sender = if latest.self_sent { None } else { latest.sender.clone() };
-        let updated_ms = conv.messages.iter().map(|m| m.time).max().unwrap_or(n.when).max(n.when);
+        }
         let peer_str = peer.to_string();
-        let icon_bytes = app_icon.or(n.icon.as_deref());
-
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
-            let existing: Vec<(String, String, bool)> = {
-                let mut stmt = tx.prepare_cached(
-                    "SELECT IFNULL(sender, ''), text, self_sent
-                     FROM (
-                         SELECT id, sender, text, time_ms, self_sent
-                         FROM chat_messages
-                         WHERE peer = ?1 AND thread_id = ?2
-                         ORDER BY time_ms DESC, id DESC
-                         LIMIT 50
-                     )
-                     ORDER BY time_ms ASC, id ASC",
-                )?;
-                stmt.query_map(params![peer_str, thread_id], |r| {
-                    Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)? != 0))
-                })?
-                .collect::<rusqlite::Result<Vec<_>>>()?
-            };
-
-            let incoming_keys: Vec<(String, String, bool)> = conv
-                .messages
-                .iter()
-                .map(|m| (m.sender.clone().unwrap_or_default(), m.text.clone(), m.self_sent))
-                .collect();
-
-            let mut matched_prefix = 0usize;
-            for p in (1..=incoming_keys.len().min(existing.len())).rev() {
-                let prefix = &incoming_keys[..p];
-                if existing.windows(p).any(|w| w == prefix) {
-                    matched_prefix = p;
-                    break;
-                }
+            let tid = upsert_chat_notification_tx(&tx, &peer_str, n, app_icon, is_snapshot)?;
+            if let Some(ref tid) = tid {
+                prune_chat_messages_conn(&tx, &peer_str, tid)?;
+                prune_chat_threads_conn(&tx, &peer_str)?;
             }
-
-            let mut new_incoming_count = 0i64;
-            for msg in conv.messages.iter().skip(matched_prefix) {
-                let exists: Option<i64> = tx
-                    .query_row(
-                        "SELECT id FROM chat_messages
-                         WHERE peer = ?1 AND thread_id = ?2
-                           AND IFNULL(sender, '') = IFNULL(?3, '')
-                           AND text = ?4
-                           AND self_sent = ?5
-                           AND (time_ms = ?6 OR (self_sent != 0 AND ABS(time_ms - ?6) <= 5000))
-                         LIMIT 1",
-                        params![
-                            peer_str,
-                            thread_id,
-                            msg.sender,
-                            msg.text,
-                            i64::from(msg.self_sent),
-                            msg.time,
-                        ],
-                        |r| r.get(0),
-                    )
-                    .optional()?;
-                if exists.is_none() {
-                    tx.execute(
-                        "INSERT INTO chat_messages (peer, thread_id, sender, text, time_ms, self_sent, avatar)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                        params![
-                            peer_str,
-                            thread_id,
-                            msg.sender,
-                            msg.text,
-                            msg.time,
-                            i64::from(msg.self_sent),
-                            msg.avatar,
-                        ],
-                    )?;
-                    if !msg.self_sent {
-                        new_incoming_count += 1;
-                    }
-                }
-            }
-
-            let snapshot_unread = new_incoming_count.min(conv.messages.len() as i64);
-            let initial_unread = if is_snapshot { snapshot_unread } else { new_incoming_count };
-            tx.execute(
-                "INSERT INTO chat_threads (
-                    peer, thread_id, app, app_name, notification_key, reply_action_id,
-                    title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon
-                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 1, ?13, ?14)
-                 ON CONFLICT(peer, thread_id) DO UPDATE SET
-                    app = excluded.app,
-                    app_name = excluded.app_name,
-                    notification_key = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
-                        THEN excluded.notification_key ELSE chat_threads.notification_key END,
-                    reply_action_id = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
-                        THEN excluded.reply_action_id ELSE chat_threads.reply_action_id END,
-                    title = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
-                        THEN excluded.title ELSE chat_threads.title END,
-                    is_group = excluded.is_group,
-                    -- An older notification (a replay after reconnecting) doesn't
-                    -- replace what the newest one said.
-                    snippet = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
-                        THEN excluded.snippet ELSE chat_threads.snippet END,
-                    last_sender = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
-                        THEN excluded.last_sender ELSE chat_threads.last_sender END,
-                    updated_ms = MAX(chat_threads.updated_ms, excluded.updated_ms),
-                    unread = CASE
-                        WHEN ?15 != 0 THEN CASE
-                            WHEN ?16 > 0 THEN ?16
-                            ELSE chat_threads.unread
-                        END
-                        ELSE chat_threads.unread + ?17
-                    END,
-                    active = 1,
-                    avatar = COALESCE(excluded.avatar, chat_threads.avatar),
-                    app_icon = COALESCE(excluded.app_icon, chat_threads.app_icon)",
-                params![
-                    peer_str,
-                    thread_id,
-                    n.app,
-                    n.app_name,
-                    n.key,
-                    reply_action_id,
-                    conv.title.trim(),
-                    i64::from(conv.group),
-                    snippet,
-                    last_sender,
-                    updated_ms,
-                    initial_unread,
-                    conv.avatar,
-                    icon_bytes,
-                    i64::from(is_snapshot),
-                    snapshot_unread,
-                    new_incoming_count,
-                ],
-            )?;
-
-            prune_chat_conn(&tx, &peer_str, &thread_id)?;
             tx.commit()?;
-            Ok(Some(thread_id))
+            Ok(tid)
+        })
+    }
+
+    /// Upserts a batch of notifications (e.g. a full snapshot on reconnect) in a
+    /// single SQLite transaction, pruning threads once at the end instead of per item.
+    pub fn upsert_chat_notifications_batch(
+        &self,
+        peer: &DeviceId,
+        items: &[(Notification, Option<Vec<u8>>)],
+        is_snapshot: bool,
+    ) -> Result<Option<String>> {
+        if items.is_empty() {
+            return Ok(None);
+        }
+        let peer_str = peer.to_string();
+        self.with(|c| {
+            let tx = c.unchecked_transaction()?;
+            let mut last_changed: Option<String> = None;
+            let mut pruned_threads: std::collections::HashSet<String> = std::collections::HashSet::new();
+            for (n, cached_icon) in items {
+                if let Some(tid) =
+                    upsert_chat_notification_tx(&tx, &peer_str, n, cached_icon.as_deref(), is_snapshot)?
+                {
+                    if pruned_threads.insert(tid.clone()) {
+                        prune_chat_messages_conn(&tx, &peer_str, &tid)?;
+                    }
+                    last_changed = Some(tid);
+                }
+            }
+            if last_changed.is_some() {
+                prune_chat_threads_conn(&tx, &peer_str)?;
+            }
+            tx.commit()?;
+            Ok(last_changed)
         })
     }
 
@@ -2062,17 +2026,18 @@ impl Store {
     ) -> Result<Option<String>> {
         let peer_str = peer.to_string();
         self.with(|c| {
-            let thread_id: Option<String> = c
-                .query_row(
-                    "SELECT thread_id FROM chat_threads
-                     WHERE peer = ?1 AND notification_key = ?2 AND active = 1
-                     ORDER BY updated_ms DESC LIMIT 1",
-                    params![peer_str, notification_key],
-                    |r| r.get(0),
-                )
-                .optional()?;
+            let thread_id: Option<String> = query_row_cached(
+                c,
+                "SELECT thread_id FROM chat_threads
+                 WHERE peer = ?1 AND notification_key = ?2 AND active = 1
+                 ORDER BY updated_ms DESC LIMIT 1",
+                params![peer_str, notification_key],
+                |r| r.get(0),
+            )
+            .optional()?;
             if let Some(ref tid) = thread_id {
-                c.execute(
+                exec_cached(
+                    c,
                     "UPDATE chat_threads SET active = 0, unread = 0
                      WHERE peer = ?1 AND thread_id = ?2",
                     params![peer_str, tid],
@@ -2086,9 +2051,7 @@ impl Store {
         let peer_str = peer.to_string();
         let peer_id = *peer;
         self.with(|c| {
-            let mut stmt = c.prepare_cached(&format!(
-                "{SELECT_CHAT_THREADS} WHERE peer = ?1 ORDER BY updated_ms DESC, thread_id ASC"
-            ))?;
+            let mut stmt = c.prepare_cached(SELECT_CHAT_THREADS_BY_PEER)?;
             stmt.query_map([&peer_str], |r| row_to_chat_thread(&peer_id, r))?.collect()
         })
     }
@@ -2097,11 +2060,9 @@ impl Store {
         let peer_str = peer.to_string();
         let peer_id = *peer;
         self.with(|c| {
-            c.query_row(
-                &format!("{SELECT_CHAT_THREADS} WHERE peer = ?1 AND thread_id = ?2"),
-                params![peer_str, thread_id],
-                |r| row_to_chat_thread(&peer_id, r),
-            )
+            query_row_cached(c, SELECT_CHAT_THREAD_BY_ID, params![peer_str, thread_id], |r| {
+                row_to_chat_thread(&peer_id, r)
+            })
             .optional()
         })
     }
@@ -2242,7 +2203,8 @@ impl Store {
     pub fn clear_send_queue_retry_delays(&self, peer: &DeviceId) -> Result<usize> {
         let peer_str = peer.to_string();
         self.with(|c| {
-            c.execute(
+            exec_cached(
+                c,
                 "UPDATE send_queue
                  SET next_retry_ms = 0
                  WHERE peer_id = ?1 AND status = 'waiting' AND next_retry_ms != 0",
@@ -2511,12 +2473,11 @@ impl Store {
         self.with(|c| {
             let rows: Vec<RawQueueRow> = if let Some(p) = peer {
                 let peer_str = p.to_string();
-                let mut stmt =
-                    c.prepare_cached(&format!("{SELECT_SEND_QUEUE} WHERE peer_id = ?1 ORDER BY seq ASC"))?;
+                let mut stmt = c.prepare_cached(SELECT_SEND_QUEUE_BY_PEER)?;
                 let mapped = stmt.query_map([&peer_str], raw_queue_row)?;
                 mapped.collect::<rusqlite::Result<Vec<_>>>()?
             } else {
-                let mut stmt = c.prepare_cached(&format!("{SELECT_SEND_QUEUE} ORDER BY seq ASC"))?;
+                let mut stmt = c.prepare_cached(SELECT_SEND_QUEUE_ALL)?;
                 let mapped = stmt.query_map([], raw_queue_row)?;
                 mapped.collect::<rusqlite::Result<Vec<_>>>()?
             };
@@ -2534,12 +2495,14 @@ impl Store {
     pub fn has_active_queue_for_peer(&self, peer: &DeviceId) -> Result<bool> {
         let peer_str = peer.to_string();
         self.with(|c| {
-            let count: i64 = c.query_row(
-                "SELECT COUNT(*) FROM send_queue WHERE peer_id = ?1 AND status IN ('waiting', 'sending')",
+            let found: Option<i64> = query_row_cached(
+                c,
+                "SELECT 1 FROM send_queue WHERE peer_id = ?1 AND status IN ('waiting', 'sending') LIMIT 1",
                 [&peer_str],
                 |r| r.get(0),
-            )?;
-            Ok(count > 0)
+            )
+            .optional()?;
+            Ok(found.is_some())
         })
     }
 
@@ -2549,16 +2512,13 @@ impl Store {
     pub fn has_active_messages_for_peer(&self, peer: &DeviceId) -> Result<bool> {
         let peer_str = peer.to_string();
         self.with(|c| {
-            let found: Option<i64> = c
-                .query_row(
-                    &format!(
-                        "SELECT 1 FROM send_queue WHERE peer_id = ?1 AND status IN ('waiting', 'sending') AND {} LIMIT 1",
-                        QueueLane::Messages.kind_sql()
-                    ),
-                    [&peer_str],
-                    |r| r.get(0),
-                )
-                .optional()?;
+            let found: Option<i64> = query_row_cached(
+                c,
+                SELECT_ACTIVE_MESSAGES_FOR_PEER,
+                [&peer_str],
+                |r| r.get(0),
+            )
+            .optional()?;
             Ok(found.is_some())
         })
     }
@@ -2571,19 +2531,12 @@ impl Store {
         lane: QueueLane,
     ) -> Result<Option<DecodedQueueRow>> {
         let peer_str = peer.to_string();
+        let sql = match lane {
+            QueueLane::Files => SELECT_HEAD_WAITING_FILES,
+            QueueLane::Messages => SELECT_HEAD_WAITING_MESSAGES,
+        };
         self.with(|c| {
-            let raw = c
-                .query_row(
-                    &format!(
-                        "{SELECT_SEND_QUEUE_WITH_BLOB}
-                         WHERE peer_id = ?1 AND status = 'waiting' AND {}
-                         ORDER BY seq ASC LIMIT 1",
-                        lane.kind_sql()
-                    ),
-                    [&peer_str],
-                    raw_queue_row_with_blob,
-                )
-                .optional()?;
+            let raw = query_row_cached(c, sql, [&peer_str], raw_queue_row_with_blob).optional()?;
             Ok(raw.and_then(|r| decode_queue_row(c, &self.queue_seal, r, true)))
         })
     }
@@ -2591,13 +2544,9 @@ impl Store {
     /// Returns a specific queue item by `id` along with its `QueuePayload`, `payload_blob`, and `next_retry_ms`.
     pub fn get_queue_item(&self, id: &str) -> Result<Option<DecodedQueueRow>> {
         self.with(|c| {
-            let raw = c
-                .query_row(
-                    &format!("{SELECT_SEND_QUEUE_WITH_BLOB} WHERE id = ?1"),
-                    [id],
-                    raw_queue_row_with_blob,
-                )
-                .optional()?;
+            let raw =
+                query_row_cached(c, SELECT_SEND_QUEUE_WITH_BLOB_BY_ID, [id], raw_queue_row_with_blob)
+                    .optional()?;
             Ok(raw.and_then(|r| decode_queue_row(c, &self.queue_seal, r, true)))
         })
     }
@@ -2626,30 +2575,49 @@ impl Store {
 
     /// Computes the earliest wakeup timestamp (`expires_at` across all waiting items, or
     /// `next_retry_ms` across waiting items for `online_peers`), or `None` if no items are waiting.
+    #[cfg(test)]
     pub fn next_queue_wake_ms(&self, online_peers: &[DeviceId]) -> Result<Option<i64>> {
+        self.next_queue_wake_ms_excluding(online_peers, &std::collections::HashSet::new())
+    }
+
+    /// Like [`next_queue_wake_ms`](Self::next_queue_wake_ms), skipping retry timestamps for
+    /// `(peer, lane)` pairs that already have an active `run_peer_queue` worker managing them.
+    pub(crate) fn next_queue_wake_ms_excluding(
+        &self,
+        online_peers: &[DeviceId],
+        active_lanes: &std::collections::HashSet<(DeviceId, QueueLane)>,
+    ) -> Result<Option<i64>> {
         self.with(|c| {
-            let min_expire: Option<i64> = c
-                .query_row(
-                    "SELECT MIN(expires_at) FROM send_queue WHERE status = 'waiting'",
-                    [],
-                    |r| r.get(0),
-                )
-                .optional()?
-                .flatten();
+            let min_expire: Option<i64> = query_row_cached(
+                c,
+                "SELECT MIN(expires_at) FROM send_queue WHERE status = 'waiting'",
+                [],
+                |r| r.get(0),
+            )
+            .optional()?
+            .flatten();
             let min_retry: Option<i64> = if online_peers.is_empty() {
                 None
             } else {
                 let mut stmt = c.prepare_cached(
-                    "SELECT peer_id, next_retry_ms FROM send_queue WHERE status = 'waiting' AND next_retry_ms > 0",
+                    "SELECT peer_id, kind, next_retry_ms FROM send_queue WHERE status = 'waiting' AND next_retry_ms > 0",
                 )?;
-                let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
-                let online_strs: BTreeSet<String> = online_peers.iter().map(ToString::to_string).collect();
+                let rows =
+                    stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)))?;
+                let online_set: std::collections::HashSet<DeviceId> = online_peers.iter().copied().collect();
                 let mut best: Option<i64> = None;
                 for row in rows {
-                    let (peer_str, retry_ms) = row?;
-                    if online_strs.contains(&peer_str) {
-                        best = Some(best.map_or(retry_ms, |b| b.min(retry_ms)));
+                    let (peer_str, kind_str, retry_ms) = row?;
+                    let Ok(peer) = peer_str.parse::<DeviceId>() else { continue };
+                    if !online_set.contains(&peer) {
+                        continue;
                     }
+                    if let Some(kind) = QueueKind::from_str_opt(&kind_str)
+                        && active_lanes.contains(&(peer, kind.lane()))
+                    {
+                        continue;
+                    }
+                    best = Some(best.map_or(retry_ms, |b| b.min(retry_ms)));
                 }
                 best
             };
@@ -2666,7 +2634,8 @@ impl Store {
     pub fn mark_queue_sending(&self, id: &str) -> Result<bool> {
         self.with(|c| {
             // Only a live item: one that just expired or failed stays that way.
-            c.execute(
+            exec_cached(
+                c,
                 "UPDATE send_queue SET status = 'sending', error_msg = NULL
                  WHERE id = ?1 AND status IN ('waiting', 'sending')",
                 [id],
@@ -2678,7 +2647,8 @@ impl Store {
     /// Updates byte and file progress for an in-flight queue item.
     pub fn update_queue_progress(&self, id: &str, bytes_done: u64, files_done: u32) -> Result<bool> {
         self.with(|c| {
-            c.execute(
+            exec_cached(
+                c,
                 "UPDATE send_queue SET bytes_done = ?2, files_done = ?3 WHERE id = ?1",
                 params![id, bytes_done as i64, i64::from(files_done)],
             )
@@ -2690,10 +2660,14 @@ impl Store {
     /// after cleaning up any staged files.
     pub fn complete_queue_item(&self, id: &str) -> Result<Option<QueuePayload>> {
         let payload = self.with(|c| {
-            let payload_json: Option<String> = c
-                .query_row("SELECT payload_json FROM send_queue WHERE id = ?1", [id], |r| r.get(0))
-                .optional()?;
-            c.execute("DELETE FROM send_queue WHERE id = ?1", [id])?;
+            let payload_json: Option<String> = query_row_cached(
+                c,
+                "SELECT payload_json FROM send_queue WHERE id = ?1",
+                [id],
+                |r| r.get(0),
+            )
+            .optional()?;
+            exec_cached(c, "DELETE FROM send_queue WHERE id = ?1", [id])?;
             Ok(payload_json.and_then(|j| self.queue_seal.payload(&j)))
         })?;
         cleanup_staged_payload(self.data_dir.as_deref(), id, payload.as_ref());
@@ -2710,7 +2684,8 @@ impl Store {
         last_error: Option<&str>,
     ) -> Result<bool> {
         self.with(|c| {
-            c.execute(
+            exec_cached(
+                c,
                 "UPDATE send_queue
                  SET status = 'waiting', attempts = ?2, next_retry_ms = ?3, error_msg = ?4
                  WHERE id = ?1 AND status IN ('waiting', 'sending')",
@@ -2723,7 +2698,8 @@ impl Store {
     /// Marks a queue item as permanently `'failed'` with a human-readable `error` reason.
     pub fn mark_queue_failed(&self, id: &str, error: &str) -> Result<bool> {
         self.with(|c| {
-            c.execute(
+            exec_cached(
+                c,
                 "UPDATE send_queue
                  SET status = 'failed', next_retry_ms = 0, error_msg = ?2
                  WHERE id = ?1",
@@ -2982,9 +2958,35 @@ const SELECT_SEND_QUEUE: &str = "SELECT id, seq, peer_id, kind, status, created_
      next_retry_ms, attempts, title, detail, payload_json, bytes_total, bytes_done, \
      files_total, files_done, error_msg FROM send_queue";
 
-const SELECT_SEND_QUEUE_WITH_BLOB: &str = "SELECT id, seq, peer_id, kind, status, created_at, expires_at, \
+const SELECT_SEND_QUEUE_BY_PEER: &str = "SELECT id, seq, peer_id, kind, status, created_at, expires_at, \
      next_retry_ms, attempts, title, detail, payload_json, bytes_total, bytes_done, \
-     files_total, files_done, error_msg, payload_blob FROM send_queue";
+     files_total, files_done, error_msg FROM send_queue WHERE peer_id = ?1 ORDER BY seq ASC";
+
+const SELECT_SEND_QUEUE_ALL: &str = "SELECT id, seq, peer_id, kind, status, created_at, expires_at, \
+     next_retry_ms, attempts, title, detail, payload_json, bytes_total, bytes_done, \
+     files_total, files_done, error_msg FROM send_queue ORDER BY seq ASC";
+
+const SELECT_SEND_QUEUE_WITH_BLOB_BY_ID: &str = "SELECT id, seq, peer_id, kind, status, created_at, expires_at, \
+     next_retry_ms, attempts, title, detail, payload_json, bytes_total, bytes_done, \
+     files_total, files_done, error_msg, payload_blob FROM send_queue WHERE id = ?1";
+
+const SELECT_HEAD_WAITING_FILES: &str = "SELECT id, seq, peer_id, kind, status, created_at, expires_at, \
+     next_retry_ms, attempts, title, detail, payload_json, bytes_total, bytes_done, \
+     files_total, files_done, error_msg, payload_blob FROM send_queue \
+     WHERE peer_id = ?1 AND status = 'waiting' \
+       AND kind IN ('files', 'folder', 'handoff_document', 'recording') \
+     ORDER BY seq ASC LIMIT 1";
+
+const SELECT_HEAD_WAITING_MESSAGES: &str = "SELECT id, seq, peer_id, kind, status, created_at, expires_at, \
+     next_retry_ms, attempts, title, detail, payload_json, bytes_total, bytes_done, \
+     files_total, files_done, error_msg, payload_blob FROM send_queue \
+     WHERE peer_id = ?1 AND status = 'waiting' \
+       AND kind NOT IN ('files', 'folder', 'handoff_document', 'recording') \
+     ORDER BY seq ASC LIMIT 1";
+
+const SELECT_ACTIVE_MESSAGES_FOR_PEER: &str = "SELECT 1 FROM send_queue \
+     WHERE peer_id = ?1 AND status IN ('waiting', 'sending') \
+       AND kind NOT IN ('files', 'folder', 'handoff_document', 'recording') LIMIT 1";
 
 struct RawQueueRow {
     id: String,
@@ -3107,6 +3109,9 @@ fn decode_queue_row(
 const SELECT: &str = "SELECT id, name, kind, os, os_ver, model, accent, paired_at, last_seen, last_addrs, \
      caps, power, wake_info, screen, install_id FROM peers";
 
+const SELECT_PEER_BY_ID: &str = "SELECT id, name, kind, os, os_ver, model, accent, paired_at, last_seen, last_addrs, \
+     caps, power, wake_info, screen, install_id FROM peers WHERE id = ?1";
+
 /// The device's install ID when it's well formed (others are never stored).
 fn valid_install_id(info: &DeviceInfo) -> Option<&str> {
     info.install_id.as_deref().filter(|id| nectarlink_protocol::messages::is_valid_install_id(id))
@@ -3115,12 +3120,167 @@ fn valid_install_id(info: &DeviceInfo) -> Option<&str> {
 const SELECT_TIMELINE: &str = "SELECT id, kind, device_id, device_name, incoming, timestamp, \
      title, detail, target, size_bytes, duration_secs, ref_id FROM timeline";
 
-const SELECT_CHAT_THREADS: &str = "SELECT thread_id, app, app_name, notification_key, reply_action_id, \
+const SELECT_CHAT_THREADS_BY_PEER: &str = "SELECT thread_id, app, app_name, notification_key, reply_action_id, \
      title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon \
-     FROM chat_threads";
+     FROM chat_threads WHERE peer = ?1 ORDER BY updated_ms DESC, thread_id ASC";
+
+const SELECT_CHAT_THREAD_BY_ID: &str = "SELECT thread_id, app, app_name, notification_key, reply_action_id, \
+     title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon \
+     FROM chat_threads WHERE peer = ?1 AND thread_id = ?2";
+
+fn upsert_chat_notification_tx(
+    tx: &rusqlite::Transaction<'_>,
+    peer_str: &str,
+    n: &Notification,
+    app_icon: Option<&[u8]>,
+    is_snapshot: bool,
+) -> rusqlite::Result<Option<String>> {
+    let Some(conv) = &n.conversation else {
+        return Ok(None);
+    };
+    if conv.messages.is_empty() || conv.title.trim().is_empty() {
+        return Ok(None);
+    }
+    let thread_id = chat_thread_id(&n.app, &conv.title);
+    let reply_action_id = n.actions.iter().find(|a| a.reply).map(|a| a.id.clone());
+    let Some(latest) = conv.messages.last() else {
+        return Ok(None);
+    };
+    let snippet = latest.text.clone();
+    let last_sender = if latest.self_sent { None } else { latest.sender.clone() };
+    let updated_ms = conv.messages.iter().map(|m| m.time).max().unwrap_or(n.when).max(n.when);
+    let icon_bytes = app_icon.or(n.icon.as_deref());
+
+    let existing: Vec<(String, String, bool)> = {
+        let mut stmt = tx.prepare_cached(
+            "SELECT IFNULL(sender, ''), text, self_sent
+             FROM (
+                 SELECT id, sender, text, time_ms, self_sent
+                 FROM chat_messages
+                 WHERE peer = ?1 AND thread_id = ?2
+                 ORDER BY time_ms DESC, id DESC
+                 LIMIT 50
+             )
+             ORDER BY time_ms ASC, id ASC",
+        )?;
+        stmt.query_map(params![peer_str, thread_id], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)? != 0))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?
+    };
+
+    let incoming_keys: Vec<(String, String, bool)> = conv
+        .messages
+        .iter()
+        .map(|m| (m.sender.clone().unwrap_or_default(), m.text.clone(), m.self_sent))
+        .collect();
+
+    let mut matched_prefix = 0usize;
+    for p in (1..=incoming_keys.len().min(existing.len())).rev() {
+        let prefix = &incoming_keys[..p];
+        if existing.windows(p).any(|w| w == prefix) {
+            matched_prefix = p;
+            break;
+        }
+    }
+
+    let mut new_incoming_count = 0i64;
+    for msg in conv.messages.iter().skip(matched_prefix) {
+        let exists: Option<i64> = query_row_cached(
+            tx,
+            "SELECT id FROM chat_messages
+             WHERE peer = ?1 AND thread_id = ?2
+               AND IFNULL(sender, '') = IFNULL(?3, '')
+               AND text = ?4
+               AND self_sent = ?5
+               AND (time_ms = ?6 OR (self_sent != 0 AND ABS(time_ms - ?6) <= 5000))
+             LIMIT 1",
+            params![peer_str, thread_id, msg.sender, msg.text, i64::from(msg.self_sent), msg.time],
+            |r| r.get(0),
+        )
+        .optional()?;
+        if exists.is_none() {
+            exec_cached(
+                tx,
+                "INSERT INTO chat_messages (peer, thread_id, sender, text, time_ms, self_sent, avatar)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    peer_str,
+                    thread_id,
+                    msg.sender,
+                    msg.text,
+                    msg.time,
+                    i64::from(msg.self_sent),
+                    msg.avatar,
+                ],
+            )?;
+            if !msg.self_sent {
+                new_incoming_count += 1;
+            }
+        }
+    }
+
+    let snapshot_unread = new_incoming_count.min(conv.messages.len() as i64);
+    let initial_unread = if is_snapshot { snapshot_unread } else { new_incoming_count };
+    exec_cached(
+        tx,
+        "INSERT INTO chat_threads (
+            peer, thread_id, app, app_name, notification_key, reply_action_id,
+            title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 1, ?13, ?14)
+         ON CONFLICT(peer, thread_id) DO UPDATE SET
+            app = excluded.app,
+            app_name = excluded.app_name,
+            notification_key = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
+                THEN excluded.notification_key ELSE chat_threads.notification_key END,
+            reply_action_id = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
+                THEN excluded.reply_action_id ELSE chat_threads.reply_action_id END,
+            title = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
+                THEN excluded.title ELSE chat_threads.title END,
+            is_group = excluded.is_group,
+            -- An older notification (a replay after reconnecting) doesn't
+            -- replace what the newest one said.
+            snippet = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
+                THEN excluded.snippet ELSE chat_threads.snippet END,
+            last_sender = CASE WHEN excluded.updated_ms >= chat_threads.updated_ms
+                THEN excluded.last_sender ELSE chat_threads.last_sender END,
+            updated_ms = MAX(chat_threads.updated_ms, excluded.updated_ms),
+            unread = CASE
+                WHEN ?15 != 0 THEN CASE
+                    WHEN ?16 > 0 THEN ?16
+                    ELSE chat_threads.unread
+                END
+                ELSE chat_threads.unread + ?17
+            END,
+            active = 1,
+            avatar = COALESCE(excluded.avatar, chat_threads.avatar),
+            app_icon = COALESCE(excluded.app_icon, chat_threads.app_icon)",
+        params![
+            peer_str,
+            thread_id,
+            n.app,
+            n.app_name,
+            n.key,
+            reply_action_id,
+            conv.title.trim(),
+            i64::from(conv.group),
+            snippet,
+            last_sender,
+            updated_ms,
+            initial_unread,
+            conv.avatar,
+            icon_bytes,
+            i64::from(is_snapshot),
+            snapshot_unread,
+            new_incoming_count,
+        ],
+    )?;
+    Ok(Some(thread_id))
+}
 
 fn prune_chat_messages_conn(c: &Connection, peer_str: &str, thread_id: &str) -> rusqlite::Result<()> {
-    c.execute(
+    exec_cached(
+        c,
         "DELETE FROM chat_messages
          WHERE peer = ?1 AND thread_id = ?2
            AND id NOT IN (
@@ -3134,12 +3294,16 @@ fn prune_chat_messages_conn(c: &Connection, peer_str: &str, thread_id: &str) -> 
     Ok(())
 }
 
-fn prune_chat_conn(c: &Connection, peer_str: &str, thread_id: &str) -> rusqlite::Result<()> {
-    prune_chat_messages_conn(c, peer_str, thread_id)?;
-    let max_updated: Option<i64> = c
-        .query_row("SELECT MAX(updated_ms) FROM chat_threads WHERE peer = ?1", [peer_str], |r| r.get(0))
-        .optional()?
-        .flatten();
+fn prune_chat_threads_conn(c: &Connection, peer_str: &str) -> rusqlite::Result<()> {
+    let mut deleted_threads = 0usize;
+    let max_updated: Option<i64> = query_row_cached(
+        c,
+        "SELECT MAX(updated_ms) FROM chat_threads WHERE peer = ?1",
+        [peer_str],
+        |r| r.get(0),
+    )
+    .optional()?
+    .flatten();
     if let Some(latest_ms) = max_updated {
         let retention_ms = CHAT_RETENTION_SECS * 1000;
         // Never later than now: one message stamped in the future (a phone
@@ -3148,13 +3312,15 @@ fn prune_chat_conn(c: &Connection, peer_str: &str, thread_id: &str) -> rusqlite:
         let latest_ms = latest_ms.min(now_ms);
         if latest_ms > retention_ms {
             let cutoff_ms = latest_ms - retention_ms;
-            c.execute(
+            deleted_threads += exec_cached(
+                c,
                 "DELETE FROM chat_threads WHERE peer = ?1 AND updated_ms < ?2",
                 params![peer_str, cutoff_ms],
             )?;
         }
     }
-    c.execute(
+    deleted_threads += exec_cached(
+        c,
         "DELETE FROM chat_threads
          WHERE peer = ?1
            AND thread_id NOT IN (
@@ -3165,14 +3331,17 @@ fn prune_chat_conn(c: &Connection, peer_str: &str, thread_id: &str) -> rusqlite:
            )",
         params![peer_str, MAX_CHAT_THREADS_PER_PEER as i64],
     )?;
-    c.execute(
-        "DELETE FROM chat_messages
-         WHERE peer = ?1
-           AND thread_id NOT IN (
-               SELECT thread_id FROM chat_threads WHERE peer = ?1
-           )",
-        [peer_str],
-    )?;
+    if deleted_threads > 0 {
+        exec_cached(
+            c,
+            "DELETE FROM chat_messages
+             WHERE peer = ?1
+               AND thread_id NOT IN (
+                   SELECT thread_id FROM chat_threads WHERE peer = ?1
+               )",
+            [peer_str],
+        )?;
+    }
     Ok(())
 }
 
@@ -3215,16 +3384,24 @@ fn row_to_chat_message(peer: &DeviceId, row: &rusqlite::Row<'_>) -> rusqlite::Re
 
 fn read_retention_conn(c: &Connection) -> rusqlite::Result<TimelineRetention> {
     let mut retention = TimelineRetention::default();
-    if let Some(raw) = c
-        .query_row("SELECT value FROM meta WHERE key = 'timeline_max_days'", [], |r| r.get::<_, String>(0))
-        .optional()?
+    if let Some(raw) = query_row_cached(
+        c,
+        "SELECT value FROM meta WHERE key = 'timeline_max_days'",
+        [],
+        |r| r.get::<_, String>(0),
+    )
+    .optional()?
         && let Ok(v) = raw.parse::<u32>()
     {
         retention.max_days = v;
     }
-    if let Some(raw) = c
-        .query_row("SELECT value FROM meta WHERE key = 'timeline_max_entries'", [], |r| r.get::<_, String>(0))
-        .optional()?
+    if let Some(raw) = query_row_cached(
+        c,
+        "SELECT value FROM meta WHERE key = 'timeline_max_entries'",
+        [],
+        |r| r.get::<_, String>(0),
+    )
+    .optional()?
         && let Ok(v) = raw.parse::<u32>()
     {
         retention.max_entries = v;
@@ -3235,18 +3412,19 @@ fn read_retention_conn(c: &Connection) -> rusqlite::Result<TimelineRetention> {
 fn purge_timeline_conn(c: &Connection, now_unix: i64, retention: TimelineRetention) -> rusqlite::Result<()> {
     if retention.max_days > 0 && now_unix > 0 {
         let cutoff = now_unix.saturating_sub(i64::from(retention.max_days) * 86_400);
-        c.execute("DELETE FROM timeline WHERE timestamp < ?1", [cutoff])?;
+        exec_cached(c, "DELETE FROM timeline WHERE timestamp < ?1", [cutoff])?;
     }
     if retention.max_entries > 0 {
-        let boundary: Option<(i64, i64)> = c
-            .query_row(
-                "SELECT timestamp, id FROM timeline ORDER BY timestamp DESC, id DESC LIMIT 1 OFFSET ?1",
-                [i64::from(retention.max_entries)],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )
-            .optional()?;
+        let boundary: Option<(i64, i64)> = query_row_cached(
+            c,
+            "SELECT timestamp, id FROM timeline ORDER BY timestamp DESC, id DESC LIMIT 1 OFFSET ?1",
+            [i64::from(retention.max_entries)],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
         if let Some((ts, id)) = boundary {
-            c.execute(
+            exec_cached(
+                c,
                 "DELETE FROM timeline WHERE timestamp < ?1 OR (timestamp = ?1 AND id <= ?2)",
                 params![ts, id],
             )?;
@@ -3398,6 +3576,13 @@ fn migrate(conn: &Connection) -> Result<()> {
         tx.commit()?;
         tracing::debug!(version, "applied storage migration");
     }
+    // Idempotent covering indexes (schema-version-neutral for full downgrade compatibility).
+    conn.execute_batch(
+        "CREATE INDEX IF NOT EXISTS idx_timeline_kind_time ON timeline(kind, timestamp DESC, id DESC);
+         CREATE INDEX IF NOT EXISTS idx_timeline_device_time ON timeline(device_id, timestamp DESC, id DESC);
+         CREATE INDEX IF NOT EXISTS idx_chat_threads_peer_key ON chat_threads(peer, notification_key, updated_ms DESC);
+         CREATE INDEX IF NOT EXISTS idx_send_queue_status_expires ON send_queue(status, expires_at ASC);",
+    )?;
     cleanup_peers(conn, None, &[])?;
     Ok(())
 }
@@ -5454,5 +5639,103 @@ mod tests {
             .collect();
         assert_eq!(waiting.len(), 1);
         assert_eq!(waiting[0].id, "clip-failed");
+    }
+
+    #[test]
+    fn covering_indexes_exist_without_bumping_schema_version() {
+        let store = Store::in_memory().unwrap();
+        let ver: i64 = store.with(|c| c.pragma_query_value(None, "user_version", |r| r.get(0))).unwrap();
+        assert_eq!(ver as usize, MIGRATIONS.len());
+        let indexes: Vec<String> = store
+            .with(|c| {
+                let mut stmt = c.prepare("SELECT name FROM sqlite_master WHERE type = 'index'")?;
+                stmt.query_map([], |r| r.get(0))?.collect()
+            })
+            .unwrap();
+        for expected in [
+            "idx_timeline_kind_time",
+            "idx_timeline_device_time",
+            "idx_chat_threads_peer_key",
+            "idx_send_queue_status_expires",
+        ] {
+            assert!(indexes.iter().any(|n| n == expected), "missing index {expected}");
+        }
+    }
+
+    #[test]
+    fn list_peers_uses_cache_and_tracks_updates_and_removals() {
+        let store = Store::in_memory().unwrap();
+        let (a, b) = (DeviceId([0x11; 32]), DeviceId([0x22; 32]));
+        assert!(store.list_peers().unwrap().is_empty());
+        store.upsert_peer(&b, &info("Second"), 200).unwrap();
+        store.upsert_peer(&a, &info("First"), 100).unwrap();
+        let names: Vec<String> = store.list_peers().unwrap().into_iter().map(|p| p.info.name).collect();
+        assert_eq!(names, vec!["First", "Second"]);
+        store.update_info(&a, &info("First-Renamed")).unwrap();
+        assert_eq!(store.list_peers().unwrap()[0].info.name, "First-Renamed");
+        store.remove_peer(&a).unwrap();
+        assert_eq!(store.list_peers().unwrap().len(), 1);
+        assert_eq!(store.list_peers().unwrap()[0].id, b);
+    }
+
+    #[test]
+    fn next_queue_wake_ms_excluding_skips_active_lanes() {
+        let store = Store::in_memory().unwrap();
+        let peer = DeviceId([0x44; 32]);
+        store.upsert_peer(&peer, &info("Pixel"), 100).unwrap();
+        let now_ms = 1_760_000_000_000i64;
+        let clip = QueuePayload::Clipboard { text: "hi".into(), html: None, rtf: None };
+        store.enqueue_send_item("c1", &peer, &clip, None, now_ms).unwrap();
+        store.mark_queue_retry_or_wait("c1", 1, now_ms + 500, Some("retry")).unwrap();
+
+        assert_eq!(store.next_queue_wake_ms(&[peer]).unwrap(), Some(now_ms + 500));
+        let mut active = std::collections::HashSet::new();
+        active.insert((peer, QueueLane::Messages));
+        let excluded = store.next_queue_wake_ms_excluding(&[peer], &active).unwrap();
+        // Retry wakeup skipped while lane is active; only the much later TTL expiry remains.
+        assert!(excluded.unwrap() > now_ms + 500);
+    }
+
+    #[test]
+    fn batch_chat_upsert_persists_multiple_threads_in_one_transaction() {
+        let store = Store::in_memory().unwrap();
+        let peer = DeviceId([0x55; 32]);
+        let make = |title: &str, text: &str, when: i64| Notification {
+            key: format!("k|{title}"),
+            app: "com.chat".into(),
+            app_name: "Chat".into(),
+            title: Some(title.into()),
+            text: Some(text.into()),
+            sub: None,
+            when,
+            actions: vec![],
+            silent: false,
+            ongoing: false,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: Some(nectarlink_protocol::messages::NotificationConversation {
+                v: 1,
+                title: title.into(),
+                group: false,
+                avatar: None,
+                messages: vec![nectarlink_protocol::messages::NotificationChatMessage {
+                    sender: Some(title.into()),
+                    text: text.into(),
+                    time: when,
+                    self_sent: false,
+                    avatar: None,
+                }],
+            }),
+        };
+        let batch = vec![
+            (make("Alice", "hello", 1_000), None),
+            (make("Bob", "world", 2_000), None),
+        ];
+        assert!(store.upsert_chat_notifications_batch(&peer, &batch, true).unwrap().is_some());
+        let threads = store.chat_threads(&peer).unwrap();
+        assert_eq!(threads.len(), 2);
+        assert_eq!(threads[0].title, "Bob");
+        assert_eq!(threads[1].title, "Alice");
     }
 }

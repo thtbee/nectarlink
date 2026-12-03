@@ -123,6 +123,9 @@ impl Store {
     fn with(conn: Connection) -> Result<Store, StoreError> {
         conn.execute_batch(
             "PRAGMA journal_mode = WAL;
+             PRAGMA synchronous = NORMAL;
+             PRAGMA busy_timeout = 5000;
+             PRAGMA temp_store = MEMORY;
              CREATE TABLE IF NOT EXISTS agent_clients (
                id TEXT PRIMARY KEY,
                label TEXT NOT NULL UNIQUE,
@@ -154,6 +157,7 @@ impl Store {
              );
              CREATE INDEX IF NOT EXISTS agent_activity_ts ON agent_activity(ts);",
         )?;
+        conn.set_prepared_statement_cache_capacity(32);
         Ok(Store { conn: Mutex::new(conn) })
     }
 
@@ -199,16 +203,14 @@ impl Store {
     }
 
     pub fn client(&self, id: &str) -> Result<Option<Client>, StoreError> {
-        Ok(self
-            .lock()
-            .query_row(&format!("SELECT {COLUMNS} FROM agent_clients WHERE id = ?1"), [id], row_client)
-            .optional()?)
+        Ok(self.lock().prepare_cached(SELECT_CLIENT_BY_ID)?.query_row([id], row_client).optional()?)
     }
 
     pub fn client_by_label(&self, label: &str) -> Result<Option<Client>, StoreError> {
         Ok(self
             .lock()
-            .query_row(&format!("SELECT {COLUMNS} FROM agent_clients WHERE label = ?1"), [label], row_client)
+            .prepare_cached(SELECT_CLIENT_BY_LABEL)?
+            .query_row([label], row_client)
             .optional()?)
     }
 
@@ -220,17 +222,14 @@ impl Store {
         }
         Ok(self
             .lock()
-            .query_row(
-                &format!("SELECT {COLUMNS} FROM agent_clients WHERE token_sha256 = ?1"),
-                [token_hash(&token.to_ascii_lowercase())],
-                row_client,
-            )
+            .prepare_cached(SELECT_CLIENT_BY_TOKEN)?
+            .query_row([token_hash(&token.to_ascii_lowercase())], row_client)
             .optional()?)
     }
 
     pub fn clients(&self) -> Result<Vec<Client>, StoreError> {
         let conn = self.lock();
-        let mut stmt = conn.prepare(&format!("SELECT {COLUMNS} FROM agent_clients ORDER BY created"))?;
+        let mut stmt = conn.prepare_cached(SELECT_CLIENTS_ALL)?;
         let rows = stmt.query_map([], row_client)?.collect::<Result<Vec<_>, _>>()?;
         Ok(rows)
     }
@@ -262,38 +261,41 @@ impl Store {
     }
 
     pub fn touch(&self, id: &str) {
-        let _ =
-            self.lock().execute("UPDATE agent_clients SET last_used = ?2 WHERE id = ?1", params![id, now()]);
+        if let Ok(mut stmt) = self.lock().prepare_cached("UPDATE agent_clients SET last_used = ?2 WHERE id = ?1")
+        {
+            let _ = stmt.execute(params![id, now()]);
+        }
     }
 
     /// Appends an activity row and prunes old ones now and then.
     pub fn log(&self, a: &Activity) -> Result<(), StoreError> {
         let conn = self.lock();
-        conn.execute(
+        conn.prepare_cached(
             "INSERT INTO agent_activity (ts, client_id, client_name, channel, action, device, summary,
                decision, confirm, error_code, duration_ms)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
-            params![
-                a.ts,
-                a.client_id,
-                a.client_name,
-                a.channel,
-                a.action,
-                a.device,
-                a.summary,
-                a.decision,
-                a.confirm,
-                a.error_code,
-                a.duration_ms
-            ],
-        )?;
+        )?
+        .execute(params![
+            a.ts,
+            a.client_id,
+            a.client_name,
+            a.channel,
+            a.action,
+            a.device,
+            a.summary,
+            a.decision,
+            a.confirm,
+            a.error_code,
+            a.duration_ms
+        ])?;
         let id = conn.last_insert_rowid();
         if id % 100 == 0 {
-            conn.execute("DELETE FROM agent_activity WHERE ts < ?1", [now() - ACTIVITY_DAYS * 86_400])?;
-            conn.execute(
+            conn.prepare_cached("DELETE FROM agent_activity WHERE ts < ?1")?
+                .execute([now() - ACTIVITY_DAYS * 86_400])?;
+            conn.prepare_cached(
                 "DELETE FROM agent_activity WHERE id <= (SELECT MAX(id) FROM agent_activity) - ?1",
-                [ACTIVITY_ROWS],
-            )?;
+            )?
+            .execute([ACTIVITY_ROWS])?;
         }
         Ok(())
     }
@@ -305,7 +307,7 @@ impl Store {
             "SELECT id, ts, client_id, client_name, channel, action, device, summary, decision, confirm,
                      error_code, duration_ms FROM agent_activity
                    WHERE (?1 IS NULL OR client_id = ?1) ORDER BY id DESC LIMIT ?2";
-        let mut stmt = conn.prepare(sql)?;
+        let mut stmt = conn.prepare_cached(sql)?;
         let rows = stmt
             .query_map(params![client_id, limit as i64], |r| {
                 Ok(Activity {
@@ -333,7 +335,10 @@ impl Store {
     }
 }
 
-const COLUMNS: &str = "id, label, display_name, kind, grants, devices, read_only, toolsets, remembered, paused, created, last_used";
+const SELECT_CLIENT_BY_ID: &str = "SELECT id, label, display_name, kind, grants, devices, read_only, toolsets, remembered, paused, created, last_used FROM agent_clients WHERE id = ?1";
+const SELECT_CLIENT_BY_LABEL: &str = "SELECT id, label, display_name, kind, grants, devices, read_only, toolsets, remembered, paused, created, last_used FROM agent_clients WHERE label = ?1";
+const SELECT_CLIENT_BY_TOKEN: &str = "SELECT id, label, display_name, kind, grants, devices, read_only, toolsets, remembered, paused, created, last_used FROM agent_clients WHERE token_sha256 = ?1";
+const SELECT_CLIENTS_ALL: &str = "SELECT id, label, display_name, kind, grants, devices, read_only, toolsets, remembered, paused, created, last_used FROM agent_clients ORDER BY created";
 
 fn row_client(r: &rusqlite::Row<'_>) -> rusqlite::Result<Client> {
     let grants: String = r.get(4)?;
