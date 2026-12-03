@@ -536,6 +536,8 @@
     <string name="start_without_asking_hint">Wenn dieser PC fragt, schalten sie sich sofort ein, ohne Tippen auf dem Telefon. Braucht Elevated. Ohne Elevated fragt das Telefon wie gewohnt.</string>
     <string name="mirror_ask_toggle">Vor dem Teilen des Bildschirms fragen</string>
     <string name="mirror_ask_hint">Jedes Mal, wenn dieser PC deinen Bildschirm sehen will, wartet er auf deinen Tipp. Ohne diese Option teilt Elevated ihn sofort.</string>
+    <string name="manage_apps_toggle">Apps von diesem PC aus verwalten</string>
+    <string name="manage_apps_hint">Erlaubt diesem PC, den Speicher einer App zu löschen und Apps zu deaktivieren oder zu aktivieren. Braucht Elevated. App-Info und Beenden erzwingen gehen auch ohne.</string>
     <string name="clip_share_toggle">Meine Zwischenablage teilen</string>
     <string name="clip_share_hint">Was du kopierst, geht automatisch dorthin, solange Elevated an ist. Von Hand senden geht weiterhin.</string>
     <string name="clip_accept_toggle">Seine Zwischenablage annehmen</string>

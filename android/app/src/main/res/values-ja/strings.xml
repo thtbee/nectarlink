@@ -531,6 +531,8 @@
     <string name="start_without_asking_hint">このPCがリクエストすると、スマートフォンを操作しなくてもすぐにオンになります。Elevated が必要です。Elevated がない場合は、通常通りスマートフォン側にリクエストが届きます。</string>
     <string name="mirror_ask_toggle">画面を共有する前に確認する</string>
     <string name="mirror_ask_hint">この PC が画面を見ようとするたびに、タップを待ちます。オフの場合、Elevated はすぐに共有します。</string>
+    <string name="manage_apps_toggle">このPCからアプリを管理</string>
+    <string name="manage_apps_hint">このPCからアプリのストレージを消去したり、アプリを無効化・有効化したりできます。Elevated が必要です。アプリ情報と強制停止はオフでも使えます。</string>
     <string name="clip_share_toggle">クリップボードを共有</string>
     <string name="clip_share_hint">Elevated がオンの間、コピーした内容が自動で送られます。手動で送ることもできます。</string>
     <string name="clip_accept_toggle">相手のクリップボードを受け取る</string>

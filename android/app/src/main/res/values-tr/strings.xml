@@ -536,6 +536,8 @@
     <string name="start_without_asking_hint">Bu bilgisayar istediğinde telefona dokunmadan hemen açılırlar. Elevated gerekir. Elevated olmadan telefon her zamanki gibi sorar.</string>
     <string name="mirror_ask_toggle">Ekranımı paylaşmadan önce sor</string>
     <string name="mirror_ask_hint">Bu bilgisayar ekranını her görmek istediğinde dokunmanı bekler. Bu kapalıyken Elevated ekranı hemen paylaşır.</string>
+    <string name="manage_apps_toggle">Uygulamaları bu bilgisayardan yönet</string>
+    <string name="manage_apps_hint">Bu bilgisayarın bir uygulamanın depolama alanını temizlemesine ve uygulamaları kapatıp açmasına izin verir. Elevated gerekir. Uygulama bilgileri ve Durmaya zorla bu olmadan da çalışır.</string>
     <string name="clip_share_toggle">Panomu paylaş</string>
     <string name="clip_share_hint">Elevated açıkken kopyaladıkların oraya kendiliğinden gider. Elle göndermek yine çalışır.</string>
     <string name="clip_accept_toggle">Onun panosunu kabul et</string>

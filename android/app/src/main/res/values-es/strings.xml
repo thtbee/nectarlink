@@ -543,6 +543,8 @@
     <string name="start_without_asking_hint">Cuando este PC lo solicite, se activarán de inmediato, sin necesidad de tocar el teléfono. Requiere Elevated. Sin él, el teléfono pedirá permiso como siempre.</string>
     <string name="mirror_ask_toggle">Preguntar antes de compartir mi pantalla</string>
     <string name="mirror_ask_hint">Cada vez que este PC quiera ver tu pantalla, esperará a que toques. Sin esto, Elevated la comparte al instante.</string>
+    <string name="manage_apps_toggle">Gestionar apps desde este PC</string>
+    <string name="manage_apps_hint">Permite que este PC borre el almacenamiento de una app y desactive o active apps. Necesita Elevated. Información de la app y Forzar detención funcionan sin esto.</string>
     <string name="clip_share_toggle">Compartir mi portapapeles</string>
     <string name="clip_share_hint">Lo que copias se envía automáticamente mientras Elevated está activado. Enviarlo a mano sigue funcionando.</string>
     <string name="clip_accept_toggle">Aceptar su portapapeles</string>

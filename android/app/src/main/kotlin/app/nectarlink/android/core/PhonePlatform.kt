@@ -22,6 +22,7 @@ import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.mirror.AppManage
 import app.nectarlink.android.mirror.AppWindows
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.mirror.MirrorRequest
@@ -190,6 +191,13 @@ internal class PhonePlatform(
         }
         return false
     }
+
+    /**
+     * A PC asked to do [action] to [pkg] (#762): through the Elevated helper,
+     * after the per-PC switch and the apps the phone protects ([AppManage]).
+     */
+    override fun appManageRequested(pcId: String, pkg: String, action: String): app.nectarlink.core.AppManageResult =
+        AppManage.run(context, pcId, pkg, action)
 
     override fun mirrorRequested(pcId: String, options: MirrorOptions): Boolean =
         if (options.app != null) {
@@ -423,7 +431,7 @@ internal class PhonePlatform(
         mainHandler.post { ContinuityCameraRequests.cancelFromPc(context, pcId, requestId) }
     }
 
-    override fun phoneApps(): List<PhoneApp> = AppWindows.list(context)
+    override fun phoneApps(withOff: Boolean): List<PhoneApp> = AppWindows.list(context, withOff)
 
     override fun smsThreads(limit: UInt): List<SmsThread> = sms().threads(limit.toInt())
 

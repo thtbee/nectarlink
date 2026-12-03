@@ -543,6 +543,8 @@
     <string name="start_without_asking_hint">When this PC asks, they turn on right away, with no tap on the phone. Needs Elevated. Without it, the phone asks as usual.</string>
     <string name="mirror_ask_toggle">Ask before sharing my screen</string>
     <string name="mirror_ask_hint">Each time this PC wants to see your screen, it waits for your tap. Without this, Elevated shares it at once.</string>
+    <string name="manage_apps_toggle">Manage apps from this PC</string>
+    <string name="manage_apps_hint">Lets this PC clear an app\'s storage and turn apps off or on. Needs Elevated. App info and Force stop work without this.</string>
     <string name="clip_share_toggle">Share my clipboard with it</string>
     <string name="clip_share_hint">What you copy goes there by itself while Elevated is on. Sending it by hand still works.</string>
     <string name="clip_accept_toggle">Accept its clipboard</string>

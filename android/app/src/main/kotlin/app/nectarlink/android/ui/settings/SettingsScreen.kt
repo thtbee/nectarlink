@@ -807,6 +807,25 @@ fun SettingsScreen(
                                         modifier = Modifier.semantics { contentDescription = mirrorAskTitle },
                                     )
                                 }
+                                // Clearing and turning apps off from this PC (#762): off until the user says.
+                                val manageApps by app.nectarlink.android.mirror.AppManage.pcs(context).collectAsState()
+                                val manageAppsTitle = stringResource(R.string.manage_apps_toggle)
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                        Text(manageAppsTitle, style = MaterialTheme.typography.bodyMedium)
+                                        Text(
+                                            stringResource(R.string.manage_apps_hint),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Switch(
+                                        checked = device.id in manageApps,
+                                        onCheckedChange = { on -> app.nectarlink.android.mirror.AppManage.set(context, device.id, on) },
+                                        colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                                        modifier = Modifier.semantics { contentDescription = manageAppsTitle },
+                                    )
+                                }
                                 ProximitySection(
                                     device = device,
                                     settings = state.proximitySettings[device.id] ?: app.nectarlink.android.proximity.PROXIMITY_OFF,

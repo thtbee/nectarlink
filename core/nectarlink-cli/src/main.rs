@@ -1977,7 +1977,7 @@ impl Platform for TerminalPlatform {
             });
         }
     }
-    fn phone_apps(&self) -> std::result::Result<Vec<nectarlink_core::PhoneApp>, String> {
+    fn phone_apps(&self, _with_off: bool) -> std::result::Result<Vec<nectarlink_core::PhoneApp>, String> {
         if !SCREEN_APPS.load(std::sync::atomic::Ordering::Relaxed) {
             return Err("not offering apps (run `screen --apps`)".into());
         }
@@ -1990,6 +1990,7 @@ impl Platform for TerminalPlatform {
                 icon: Some(sample_icon(i)),
                 user_id: None,
                 profile_kind: None,
+                off: false,
             })
             .collect())
     }

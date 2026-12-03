@@ -84,6 +84,10 @@ object Elevated {
     private const val CALL_AUDIO_ANSWER_MS = 3_000
     /** How long the helper has to prove it's the one we started ([HelperProof]). */
     private const val PROOF_MS = 3_000
+    /** How long the helper may take over a PC's request for an app: a little more than it gives the command. */
+    private const val MANAGE_APP_TIMEOUT_MS = 17_000
+    /** Android's uids per user: a uid over this is a secondary user's. */
+    private const val PER_USER_RANGE = 100_000
     private const val PREFS = "elevated"
     private const val PAIRED = "paired"
     /** Set up through root (the user chose Use root) rather than Wireless debugging. */
@@ -1653,6 +1657,43 @@ object Elevated {
 
     /** True when the shell helper is running and can list/open owned secondary app profiles. */
     val supportsAppProfiles: Boolean get() = helper != null
+
+    /**
+     * True when a PC may look after this phone's apps through the shell
+     * helper (#762): it runs, and NectarLink runs for the phone's main user,
+     * whose apps the helper's commands act on. The system service has no
+     * such calls.
+     */
+    val supportsAppManage: Boolean
+        get() = helper != null && android.os.Process.myUid() / PER_USER_RANGE == 0
+
+    /** How a [manageApp] went. */
+    enum class ManageReply { DONE, REFUSED, FAILED, UNAVAILABLE }
+
+    /**
+     * Has the helper do [action] (one of [NectarlinkServiceContract.APP_ACTIONS])
+     * to [pkg] and check it worked. Blocks until it answers, at most
+     * [MANAGE_APP_TIMEOUT_MS]: call it off the main thread.
+     */
+    fun manageApp(action: String, pkg: String): ManageReply {
+        if (!PACKAGE.matches(pkg) || action !in NectarlinkServiceContract.APP_ACTIONS) return ManageReply.REFUSED
+        val (port, token) = helper ?: return ManageReply.UNAVAILABLE
+        return runCatching {
+            HelperProof.open(port, token, "MANAGE $action $pkg", PROOF_MS)
+                .apply { soTimeout = MANAGE_APP_TIMEOUT_MS }
+                .use { socket -> parseManageReply(socket.getInputStream().bufferedReader(Charsets.UTF_8).readLine()) }
+        }.getOrElse {
+            // Never the package: which apps a phone has is the user's business.
+            Log.w(TAG, "can't reach the Elevated helper for an app: ${it.javaClass.simpleName}")
+            ManageReply.FAILED
+        }
+    }
+
+    internal fun parseManageReply(line: String?): ManageReply = when (line?.trim()) {
+        InputServer.MANAGE_DONE -> ManageReply.DONE
+        InputServer.MANAGE_REFUSED -> ManageReply.REFUSED
+        else -> ManageReply.FAILED
+    }
 
     /** Monotonic counter incremented each time a helper process connects. */
     val helperGeneration: Long get() = _helperGeneration.get()

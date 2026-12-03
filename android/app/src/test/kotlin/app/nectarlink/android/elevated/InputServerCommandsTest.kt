@@ -291,4 +291,60 @@ class InputServerCommandsTest {
         assertFalse(InputServer.isAllowedCommand("reboot"))
         assertFalse(InputServer.isAllowedCommand(""))
     }
+
+    @Test
+    fun aPcsRequestForAnAppRunsItsOneCommandAndSaysHowItWent() {
+        val ran = mutableListOf<List<String>>()
+        fun answer(request: String, exitCode: Int = 0, output: String = "") =
+            InputServer.manageAnswer(request) { command -> ran += command; exitCode to output }
+
+        assertEquals(InputServer.MANAGE_DONE, answer("MANAGE clear_data com.example.chat", output = "Success\n"))
+        assertEquals(listOf("pm", "clear", "--user", "0", "com.example.chat"), ran.single())
+        assertEquals(
+            InputServer.MANAGE_DONE,
+            answer("MANAGE off com.example.chat", output = "Package com.example.chat new state: disabled-user\n"),
+        )
+        assertEquals(InputServer.MANAGE_FAILED, answer("MANAGE clear_data com.example.chat", output = "Failed\n"))
+        assertEquals(InputServer.MANAGE_FAILED, answer("MANAGE force_stop com.example.chat", exitCode = 255))
+        // A command that didn't finish in time.
+        assertEquals(InputServer.MANAGE_FAILED, InputServer.manageAnswer("MANAGE on com.example.chat") { null })
+
+        // The helper checks again: nothing runs for these.
+        ran.clear()
+        for (request in listOf(
+            "MANAGE off com.android.shell",
+            "MANAGE clear_data app.nectarlink.android",
+            "MANAGE off sn.nectarlink.services",
+            "MANAGE remove com.example.chat",
+            "MANAGE off com.example.chat --user 10",
+            "MANAGE off com.example.chat;reboot",
+            "MANAGE off",
+            "MANAGE  off com.example.chat",
+            "MANAGEoff com.example.chat",
+        )) {
+            assertEquals(request, InputServer.MANAGE_REFUSED, answer(request, output = "Success\n"))
+        }
+        assertTrue(ran.isEmpty())
+        // App info opens for a protected app too: it changes nothing.
+        assertEquals(InputServer.MANAGE_DONE, answer("MANAGE info com.android.settings"))
+    }
+
+    @Test
+    fun theAppReadsTheHelpersAnswer() {
+        assertEquals(Elevated.ManageReply.DONE, Elevated.parseManageReply(InputServer.MANAGE_DONE))
+        assertEquals(Elevated.ManageReply.DONE, Elevated.parseManageReply("OK\r"))
+        assertEquals(Elevated.ManageReply.REFUSED, Elevated.parseManageReply(InputServer.MANAGE_REFUSED))
+        assertEquals(Elevated.ManageReply.FAILED, Elevated.parseManageReply(InputServer.MANAGE_FAILED))
+        // The helper went away before answering.
+        assertEquals(Elevated.ManageReply.FAILED, Elevated.parseManageReply(null))
+        assertEquals(Elevated.ManageReply.FAILED, Elevated.parseManageReply("OKAY"))
+    }
+
+    @Test
+    fun aPcsRequestsForAppsAreNotGeneralCommands() {
+        assertFalse(InputServer.isAllowedCommand("pm disable-user --user 0 com.example.chat"))
+        assertFalse(InputServer.isAllowedCommand("pm clear --user 0 com.example.chat"))
+        assertFalse(InputServer.isAllowedCommand("am force-stop --user 0 com.example.chat"))
+        assertFalse(InputServer.isAllowedCommand("pm enable --user 0 com.example.chat"))
+    }
 }

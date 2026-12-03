@@ -1152,6 +1152,16 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[phone("mirror.apps.uninstall", ELEVATED), DeviceToggle("mirroring")],
         partial: None,
     },
+    // Looking after a phone's apps from the PC (#762): App info, force stop,
+    // clear storage, turn off and on. No app windows needed (Android Go).
+    // Clearing and turning off also wait for the phone's own switch, which
+    // the phone checks each time.
+    FeatureDef {
+        id: "mirroring.app_manage",
+        group: FeatureGroup::Mirroring,
+        requires: &[phone("mirror.apps.manage", ELEVATED), DeviceToggle("mirroring")],
+        partial: None,
+    },
     // Started from the phone (#398).
     FeatureDef {
         id: "mirroring.sound_from_phone",
@@ -1522,6 +1532,28 @@ mod tests {
             Some(locked(UpgradeAction::EnableDeviceToggle("notifications"), Effort::Instant))
         );
         assert_eq!(m.state("messages.sms"), Some(FeatureState::Available));
+    }
+
+    #[test]
+    fn app_management_needs_the_phones_offer_and_mirroring() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.push("mirror.apps.manage");
+        // Android 9, and no app windows (an Android Go phone): still there.
+        let phone = facts(DeviceKind::Phone, "android", "9", PowerLevel::Elevated, &caps);
+        let m = matrix(&phone);
+        assert_eq!(m.state("mirroring.app_manage"), Some(FeatureState::Available));
+        assert_ne!(m.state("mirroring.app_windows"), Some(FeatureState::Available));
+
+        let off = HashMap::from([("mirroring".to_owned(), false)]);
+        assert_eq!(
+            matrix_with(&phone, &pc(), &off).state("mirroring.app_manage"),
+            Some(locked(UpgradeAction::EnableDeviceToggle("mirroring"), Effort::Instant))
+        );
+
+        // A phone that doesn't offer it (before 0.1.7, or Elevated through the
+        // system service) gets nothing new.
+        let older = facts(DeviceKind::Phone, "android", "16", PowerLevel::Elevated, BASIC_PHONE);
+        assert_ne!(matrix(&older).state("mirroring.app_manage"), Some(FeatureState::Available));
     }
 
     #[test]

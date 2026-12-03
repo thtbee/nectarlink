@@ -305,8 +305,13 @@ class AppWindows(
             instance?.closeAll()
         }
 
-        /** The apps a PC may open in windows: launchable ones across owned profiles, by name, with small icons. */
-        fun list(context: Context): List<PhoneApp> {
+        /**
+         * The apps a PC may open in windows: launchable ones across owned
+         * profiles, by name, with small icons. With [withOff], also the main
+         * user's launchable apps that are turned off, marked `off`, for a PC
+         * that may turn them on again (#762).
+         */
+        fun list(context: Context, withOff: Boolean = false): List<PhoneApp> {
             val manager = context.packageManager
             val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             val found = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -328,6 +333,34 @@ class AppWindows(
                 val png = cachedIcon(info, manager, used)
                 mainByPkg[pkg] = label to png
                 apps += PhoneApp(pkg = pkg, label = label, icon = png, userId = null, profileKind = null)
+            }
+            if (withOff) {
+                // Components of a turned-off app count as off too: only whole apps
+                // turned off are added, not an app's own hidden entries.
+                val withDisabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    manager.queryIntentActivities(
+                        launcher,
+                        PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DISABLED_COMPONENTS.toLong()),
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    manager.queryIntentActivities(launcher, PackageManager.MATCH_DISABLED_COMPONENTS)
+                }
+                for (ri in withDisabled) {
+                    val info = ri.activityInfo
+                    val pkg = info.packageName
+                    if (info.applicationInfo?.enabled != false) continue
+                    if (pkg == context.packageName || !seen.add(pkg to 0)) continue
+                    val label = info.loadLabel(manager).toString().trim().ifEmpty { pkg }
+                    apps += PhoneApp(
+                        pkg = pkg,
+                        label = label,
+                        icon = cachedIcon(info, manager, used),
+                        userId = null,
+                        profileKind = null,
+                        off = true,
+                    )
+                }
             }
 
             var helperGen = 0L
