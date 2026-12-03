@@ -1463,7 +1463,12 @@
 <string name="banking_pick_title">Ứng dụng ngân hàng</string>
 <string name="banking_search">Tìm ứng dụng</string>
 <string name="banking_shortcut">Thêm lối tắt</string>
-<string name="banking_shortcut_hint">Nếu ứng dụng vẫn không mở, hãy mở từ lối tắt của ứng dụng: NectarLink sẽ tạm dừng trước rồi mới mở ứng dụng.</string>
+<string name="banking_shortcut_hint">Nhiều ứng dụng ngân hàng kiểm tra ngay khi khởi động, trước khi NectarLink kịp thấy chúng mở. Nếu một ứng dụng không chịu mở, hãy thêm lối tắt của nó và mở từ đó: NectarLink sẽ tạm dừng trước rồi mới mở ứng dụng.</string>
+<string name="banking_needs_background">Chạy trong nền đang tắt, nên NectarLink không thấy khi ứng dụng ngân hàng mở, và lối tắt sẽ mở ứng dụng mà không tạm dừng. Hãy bật nó trong Chạy nền &amp; pin.</string>
+<string name="banking_partly_paused">Đang tạm dừng, nhưng Android vẫn giữ một số cài đặt này bật, nên ứng dụng ngân hàng có thể vẫn phát hiện ra.</string>
+<string name="banking_not_paused">Android không cho NectarLink tắt các cài đặt này, nên ứng dụng ngân hàng vẫn thấy chúng. Hãy tự tắt Tùy chọn nhà phát triển và Assist trước khi mở ứng dụng.</string>
+<string name="banking_cant_change">Một số ứng dụng ngân hàng còn kiểm tra những thứ NectarLink không thể tắt, như root, Shizuku hoặc ứng dụng cài từ ngoài Cửa hàng Play.</string>
+<string name="banking_paused_shortcut">Nếu %1$s vẫn không mở, hãy thêm lối tắt của nó trong NectarLink ở mục Tạm dừng cho ứng dụng ngân hàng và mở từ đó.</string>
 <string name="banking_channel">Tạm dừng cho ứng dụng ngân hàng</string>
 <string name="banking_paused_title">Đã tạm dừng vì ứng dụng ngân hàng</string>
 <string name="banking_paused_text">Tùy chọn nhà phát triển, gỡ lỗi và dịch vụ trợ năng của NectarLink sẽ tắt cho đến khi bạn rời khỏi ứng dụng.</string>

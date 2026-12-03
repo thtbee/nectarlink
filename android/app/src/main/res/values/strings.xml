@@ -1540,7 +1540,12 @@
     <string name="banking_pick_title">Banking apps</string>
     <string name="banking_search">Search apps</string>
     <string name="banking_shortcut">Add shortcut</string>
-    <string name="banking_shortcut_hint">If an app still refuses to open, open it from its shortcut: NectarLink pauses first, then opens it.</string>
+    <string name="banking_shortcut_hint">Many banking apps check as they start, before NectarLink can see them open. If one refuses, add its shortcut and open it from there: NectarLink pauses first, then opens it.</string>
+    <string name="banking_needs_background">Run in the background is off, so NectarLink can\'t see a banking app open, and its shortcut opens it without pausing. Turn it on in Background &amp; battery.</string>
+    <string name="banking_partly_paused">Paused now, but Android kept some of these settings on, so a banking app may still notice them.</string>
+    <string name="banking_not_paused">Android didn\'t let NectarLink turn these settings off, so banking apps still see them. Turn off Developer options and Assist by hand before you open one.</string>
+    <string name="banking_cant_change">Some banking apps also check things NectarLink can\'t switch off, such as root, Shizuku or apps installed from outside the Play Store.</string>
+    <string name="banking_paused_shortcut">If %1$s still won\'t open, add its shortcut in NectarLink under Pause for banking apps and open it from there.</string>
     <string name="banking_channel">Pause for banking apps</string>
     <string name="banking_paused_title">Paused for a banking app</string>
     <string name="banking_paused_text">Developer options, debugging and NectarLink\'s accessibility service are off until you leave it.</string>

@@ -1538,7 +1538,12 @@
     <string name="banking_pick_title">Apps bancários</string>
     <string name="banking_search">Buscar apps</string>
     <string name="banking_shortcut">Adicionar atalho</string>
-    <string name="banking_shortcut_hint">Se um app ainda se recusar a abrir, abra pelo atalho dele: o NectarLink pausa primeiro e depois abre o app.</string>
+    <string name="banking_shortcut_hint">Muitos apps bancários fazem a verificação ao iniciar, antes que o NectarLink perceba que foram abertos. Se um se recusar a abrir, adicione o atalho dele e abra por ali: o NectarLink pausa primeiro e depois abre o app.</string>
+    <string name="banking_needs_background">Manter em segundo plano está desativado, então o NectarLink não percebe quando um app bancário abre, e o atalho dele abre o app sem pausar. Ative em Segundo plano e bateria.</string>
+    <string name="banking_partly_paused">Pausado agora, mas o Android manteve algumas dessas opções ativadas, então um app bancário ainda pode percebê-las.</string>
+    <string name="banking_not_paused">O Android não deixou o NectarLink desativar essas opções, então os apps bancários ainda as veem. Desative as Opções do desenvolvedor e o Assist manualmente antes de abrir um deles.</string>
+    <string name="banking_cant_change">Alguns apps bancários também verificam coisas que o NectarLink não consegue desativar, como root, Shizuku ou apps instalados fora da Play Store.</string>
+    <string name="banking_paused_shortcut">Se o %1$s ainda não abrir, adicione o atalho dele no NectarLink, em Pausar para apps bancários, e abra por ali.</string>
     <string name="banking_channel">Pausar para apps bancários</string>
     <string name="banking_paused_title">Pausado enquanto um app bancário está aberto</string>
     <string name="banking_paused_text">As Opções do desenvolvedor, a depuração e o serviço de Acessibilidade do NectarLink permanecem desativados até você sair do app bancário.</string>

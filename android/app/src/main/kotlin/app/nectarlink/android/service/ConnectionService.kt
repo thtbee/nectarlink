@@ -146,7 +146,7 @@ class ConnectionService : LifecycleService() {
                 val pkg = follow.poll()
                 if (screenWake.tryReceive().isSuccess || pkg == null) decider = PauseDecider()
                 when (decider.decide(pkg, BankingPause.apps(context), BankingPause.isPaused(context), System.currentTimeMillis())) {
-                    PauseDecider.Action.PAUSE -> BankingPause.pause(context)
+                    PauseDecider.Action.PAUSE -> BankingPause.pause(context, bank = pkg)
                     PauseDecider.Action.RESUME -> BankingPause.resume(context)
                     null -> {}
                 }

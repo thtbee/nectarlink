@@ -1529,7 +1529,12 @@
     <string name="banking_pick_title">銀行アプリ</string>
     <string name="banking_search">アプリを検索</string>
     <string name="banking_shortcut">ショートカットを追加</string>
-    <string name="banking_shortcut_hint">それでもアプリが開かない場合は、ショートカットから開いてください。NectarLinkが一旦一時停止してから開きます。</string>
+    <string name="banking_shortcut_hint">多くの銀行アプリは起動した時点でチェックするため、NectarLinkが起動を検知するより先に終わります。開かない場合は、ショートカットを追加してそこから開いてください。NectarLinkが先に一時停止してから開きます。</string>
+    <string name="banking_needs_background">「バックグラウンドで動作する」がオフのため、NectarLinkは銀行アプリが開いたことを検知できず、ショートカットからも一時停止せずに開きます。「バックグラウンドとバッテリー」でオンにしてください。</string>
+    <string name="banking_partly_paused">一時停止中ですが、Androidが一部の設定をオンのままにしたため、銀行アプリに検知される可能性があります。</string>
+    <string name="banking_not_paused">AndroidがNectarLinkにこれらの設定をオフにすることを許可しなかったため、銀行アプリからは引き続き見えます。銀行アプリを開く前に、開発者向けオプションとAssistを手動でオフにしてください。</string>
+    <string name="banking_cant_change">一部の銀行アプリは、root、Shizuku、Playストア以外からインストールされたアプリなど、NectarLinkがオフにできないものもチェックします。</string>
+    <string name="banking_paused_shortcut">それでも%1$sが開かない場合は、NectarLinkの「銀行アプリ用の一時停止」でショートカットを追加し、そこから開いてください。</string>
     <string name="banking_channel">銀行アプリ用の一時停止</string>
     <string name="banking_paused_title">銀行アプリで一時停止中</string>
     <string name="banking_paused_text">開発者向けオプション、デバッグ、およびNectarLinkのユーザー補助サービスは、銀行アプリを閉じるまでオフになっています。</string>
