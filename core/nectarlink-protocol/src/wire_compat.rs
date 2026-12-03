@@ -38,7 +38,7 @@ use crate::{
         PadState, PeerIdentity, PhoneToggleSet, PhoneToggleValue, Ping, RemoteInput, SlideAction,
         TouchAction, TouchGesture, mirror, mirror_input_envelope, toggle_ids, types,
     },
-    read_frame, read_video_packet, video_packet_header, write_frame,
+    read_frame, read_frame_buf, read_video_packet, video_packet_header, write_frame,
 };
 
 /// The envelope exactly as releases up to 0.1.6 encode and decode it. Frozen:
@@ -1724,6 +1724,65 @@ async fn frames_round_trip_at_the_size_limits() {
     let five = [0x80, 0x80, 0x80, 0x80, 0x00];
     assert!(matches!(decode_frame(&five), Err(ProtocolError::BadLength)));
     assert!(matches!(read_frame(&mut &five[..]).await, Err(ProtocolError::BadLength)));
+}
+
+#[tokio::test]
+async fn buffered_frames_match_read_frame_at_the_size_limits() {
+    let sizes =
+        [0usize, 1, 127, 128, 16_383, 16_384, 65_535, 65_536, 65_537, MAX_FRAME_LEN - 1, MAX_FRAME_LEN];
+    let payloads: Vec<Vec<u8>> = sizes.iter().enumerate().map(|(n, &len)| pattern(len, n)).collect();
+    let mut stream = Vec::new();
+    for payload in &payloads {
+        stream.extend_from_slice(&encode_frame(payload).unwrap());
+    }
+    // Buffers smaller than a prefix, and the sizes the session and streams use,
+    // over a stream that delivers 1,000 bytes or everything at a time.
+    for cap in [1usize, 2, 7, 16 * 1024, 64 * 1024] {
+        for step in [1000usize, usize::MAX] {
+            let mut reader = tokio::io::BufReader::with_capacity(cap, Trickle { data: &stream, step });
+            let mut scratch = Vec::new();
+            for payload in &payloads {
+                assert!(read_frame_buf(&mut reader, &mut scratch).await.unwrap(), "cap {cap} step {step}");
+                assert!(scratch == *payload, "cap {cap} step {step} len {}", payload.len());
+            }
+            assert!(!read_frame_buf(&mut reader, &mut scratch).await.unwrap(), "cap {cap} step {step}");
+        }
+    }
+
+    // Whatever read_frame refuses, read_frame_buf refuses the same way.
+    let mut cases = vec![
+        leb128(MAX_FRAME_LEN + 1),
+        vec![0xff, 0xff, 0xff, 0x7f],
+        vec![0x80, 0x80, 0x80, 0x80, 0x00],
+        vec![0x80, 0x80],
+        [leb128(MAX_FRAME_LEN), b"short".to_vec()].concat(),
+    ];
+    for payload in &payloads {
+        let framed = encode_frame(payload).unwrap();
+        let prefix = framed.len() - payload.len();
+        for cut in cut_points(framed.len(), prefix) {
+            cases.push(framed[..cut].to_vec());
+        }
+    }
+    for case in &cases {
+        let plain = read_frame(&mut Trickle { data: case, step: 4096 }).await;
+        for cap in [1usize, 16 * 1024] {
+            let mut reader = tokio::io::BufReader::with_capacity(cap, Trickle { data: case, step: 4096 });
+            let buffered = read_frame_buf(&mut reader, &mut Vec::new()).await;
+            let same = match (&plain, &buffered) {
+                (Ok(None), Ok(false))
+                | (Err(ProtocolError::Closed), Err(ProtocolError::Closed))
+                | (Err(ProtocolError::BadLength), Err(ProtocolError::BadLength)) => true,
+                (Err(ProtocolError::FrameTooLarge(a)), Err(ProtocolError::FrameTooLarge(b))) => a == b,
+                _ => false,
+            };
+            assert!(
+                same,
+                "{} bytes, cap {cap}: read_frame {plain:?}, read_frame_buf {buffered:?}",
+                case.len()
+            );
+        }
+    }
 }
 
 #[tokio::test]
