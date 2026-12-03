@@ -53,22 +53,23 @@ internal object AppCallRules {
     /**
      * Whether a call notification shows a ringing call: CallStyle says so,
      * or it rings over the lock screen (a full-screen intent), or one of its
-     * buttons is called Answer, or it has exactly two buttons and neither is
-     * an in-call one (Decline and Answer in a language the word lists don't
-     * have). In-call buttons are hang up, mute, speaker, hold and keypad, so a
-     * call under way with Mute and Speaker, or with a hang-up word, doesn't
-     * ring. A call with no such sign never looks like one that rang, and can't
-     * end as a missed call. [phase] decides on a running timer first.
+     * buttons is called Answer, or it has two or more buttons and none of
+     * them is an in-call one (Decline and Answer, or Decline, Message and
+     * Answer, in a language the word lists don't have). In-call buttons are
+     * hang up, mute, speaker, hold and keypad, so a call under way with Mute
+     * and Speaker, or with a listed hang-up word, doesn't ring. A call with
+     * no such sign never looks like one that rang, and can't end as a missed
+     * call. [phase] decides on a running timer first.
      *
-     * The two-button case is a guess: a connected call whose buttons are in
-     * words none of the lists have would still ring here. Such a call usually
-     * shows its timer, which [phase] takes as answered.
+     * Unknown words stay a guess: a connected call without a timer whose two
+     * or more buttons are all in words none of the lists have still rings
+     * here, as every call without CallStyle or a timer did before (#930).
      */
     fun ringing(callType: Int, fullScreen: Boolean, titles: List<String>): Boolean = when (callType) {
         CALL_TYPE_INCOMING, CALL_TYPE_SCREENING -> true
         CALL_TYPE_NONE -> fullScreen ||
             titles.any { matches(it, ANSWER) } ||
-            (titles.size == 2 && titles.none { matches(it, HANG_UP) || matches(it, IN_CALL) })
+            (titles.size >= 2 && titles.none { matches(it, HANG_UP) || matches(it, IN_CALL) })
         else -> false
     }
 

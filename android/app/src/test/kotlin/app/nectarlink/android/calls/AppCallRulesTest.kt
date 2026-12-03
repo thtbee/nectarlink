@@ -147,10 +147,15 @@ class AppCallRulesTest {
             "Legacy in call, French", "com.example.voip", "call",
             titles = listOf("Haut-parleur", "Raccrocher"), expected = CallPhase.ACTIVE,
         ),
-        // Three buttons and no Answer word: not guessed to be ringing.
+        // Decline, Message and Answer in words the lists don't have: rings, as it did before.
         Sample(
-            "Legacy in call, three unlisted buttons", "com.example.voip", "call",
-            titles = listOf("A", "B", "C"), expected = CallPhase.ACTIVE,
+            "Legacy ringing, three unlisted buttons", "com.example.voip", "call",
+            titles = listOf("Refuser", "Message", "Répondre"), expected = CallPhase.RINGING,
+        ),
+        // Three in-call buttons, one of them a listed hang-up word: under way.
+        Sample(
+            "Legacy in call, mute, speaker and end", "com.example.voip", "call",
+            titles = listOf("Mute", "Speaker", "End call"), expected = CallPhase.ACTIVE,
         ),
         // A call timer alone, no buttons.
         Sample("Legacy answered, timer only", "com.example.voip", "call", timer = true, expected = CallPhase.ACTIVE),
@@ -198,7 +203,7 @@ class AppCallRulesTest {
         assertTrue(AppCallRules.ringing(0, fullScreen = false, listOf("Decline", "Answer")))
         assertTrue(AppCallRules.ringing(0, fullScreen = false, listOf("Ablehnen", "Annehmen")))
         assertTrue(AppCallRules.ringing(0, fullScreen = false, listOf("拒绝", "接听")))
-        // Exactly two buttons, neither an in-call one, in any language.
+        // Two or more buttons, none of them an in-call one, in any language.
         assertTrue(AppCallRules.ringing(0, fullScreen = false, listOf("✕", "✓")))
         assertTrue(AppCallRules.ringing(0, fullScreen = false, listOf("Refuser", "Répondre")))
         // One button, or one that hangs up: an outgoing or answered call.
@@ -210,7 +215,8 @@ class AppCallRulesTest {
         assertFalse(AppCallRules.ringing(0, fullScreen = false, listOf("Hold", "Keypad")))
         assertFalse(AppCallRules.ringing(0, fullScreen = false, listOf("Wycisz", "Rozłącz")))
         assertFalse(AppCallRules.ringing(0, fullScreen = false, listOf("スピーカー", "通話終了")))
-        assertFalse(AppCallRules.ringing(0, fullScreen = false, listOf("✕", "✓", "✉")))
+        assertTrue(AppCallRules.ringing(0, fullScreen = false, listOf("✕", "✉", "✓")))
+        assertFalse(AppCallRules.ringing(0, fullScreen = false, listOf("✕", "Mute", "✓")))
         // An Answer word rings however many buttons there are.
         assertTrue(AppCallRules.ringing(0, fullScreen = false, listOf("Decline", "Message", "Answer")))
         assertFalse(AppCallRules.ringing(0, fullScreen = false, emptyList()))
