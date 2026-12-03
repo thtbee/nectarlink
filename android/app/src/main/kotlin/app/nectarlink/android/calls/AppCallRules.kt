@@ -53,13 +53,17 @@ internal object AppCallRules {
     /**
      * Whether a call notification shows a ringing call: CallStyle says so,
      * or it rings over the lock screen (a full-screen intent), or one of its
-     * buttons is called Answer. Buttons found only by where they sit don't
-     * count, so an outgoing call or one already answered never looks like
-     * one that rang, and can't end as a missed call.
+     * buttons is called Answer, or it has two or more buttons and none of
+     * them hangs up (Decline and Answer in a language the word lists don't
+     * have). A call with no such sign, such as an outgoing one with only Hang
+     * up, or Mute and Hang up, never looks like one that rang, and can't end
+     * as a missed call. [phase] decides on a running timer first.
      */
     fun ringing(callType: Int, fullScreen: Boolean, titles: List<String>): Boolean = when (callType) {
         CALL_TYPE_INCOMING, CALL_TYPE_SCREENING -> true
-        CALL_TYPE_NONE -> fullScreen || titles.any { matches(it, ANSWER) }
+        CALL_TYPE_NONE -> fullScreen ||
+            titles.any { matches(it, ANSWER) } ||
+            (titles.size >= 2 && titles.none { matches(it, HANG_UP) })
         else -> false
     }
 
@@ -82,6 +86,11 @@ internal object AppCallRules {
         "decline", "reject", "hang up", "end", "dismiss", "ignore", "rechazar", "colgar", "recusar",
         "desligar", "encerrar", "ablehnen", "auflegen", "beenden", "отклонить", "завершить", "сбросить",
         "reddet", "kapat", "từ chối", "kết thúc", "拒绝", "挂断", "结束",
+    )
+    /** The [END] words that end a call under way, not decline a ringing one. */
+    private val HANG_UP = listOf(
+        "hang up", "end", "colgar", "desligar", "encerrar", "auflegen", "beenden", "завершить",
+        "kapat", "kết thúc", "挂断", "结束",
     )
 
     /** Whole words, so "end" isn't found in "Send"; scripts without spaces (Chinese) by substring. */

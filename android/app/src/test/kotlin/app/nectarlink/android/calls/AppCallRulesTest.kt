@@ -104,6 +104,32 @@ class AppCallRulesTest {
             "Legacy ringing, answer button", "com.example.voip", "call",
             titles = listOf("Rechazar", "Contestar"), expected = CallPhase.RINGING,
         ),
+        // Decline and Answer in words the lists don't have: two buttons, none of them hangs up.
+        Sample(
+            "Legacy ringing, French", "com.example.voip", "call",
+            titles = listOf("Refuser", "Répondre"), expected = CallPhase.RINGING,
+        ),
+        Sample(
+            "Legacy ringing, German", "com.example.voip", "call",
+            titles = listOf("Ablehnen", "Annehmen"), expected = CallPhase.RINGING,
+        ),
+        Sample(
+            "Legacy ringing, German words not listed", "com.example.voip", "call",
+            titles = listOf("Abweisen", "Rangehen"), expected = CallPhase.RINGING,
+        ),
+        Sample(
+            "Legacy ringing, symbols", "com.example.voip", "call",
+            titles = listOf("✕", "✓"), expected = CallPhase.RINGING,
+        ),
+        // Outgoing with two buttons: one hangs up, so it didn't ring.
+        Sample(
+            "Legacy calling, mute and hang up", "com.example.voip", "call",
+            titles = listOf("Mute", "Hang up"), expected = CallPhase.ACTIVE,
+        ),
+        Sample(
+            "Legacy calling, German", "com.example.voip", "call",
+            titles = listOf("Stummschalten", "Auflegen"), expected = CallPhase.ACTIVE,
+        ),
         // A call timer alone, no buttons.
         Sample("Legacy answered, timer only", "com.example.voip", "call", timer = true, expected = CallPhase.ACTIVE),
         // Not calls.
@@ -125,10 +151,11 @@ class AppCallRulesTest {
 
     @Test
     fun `call notifications from samples`() {
-        for (s in samples) {
-            assertEquals(s.name, s.expected != null, isCall(s))
-            if (s.expected != null) assertEquals(s.name, s.expected, phase(s))
-        }
+        // Every sample that comes out wrong, by name, rather than the first.
+        val wrong = samples.filter { s ->
+            isCall(s) != (s.expected != null) || (s.expected != null && phase(s) != s.expected)
+        }.map { it.name }
+        assertEquals(emptyList<String>(), wrong)
     }
 
     @Test
@@ -149,9 +176,14 @@ class AppCallRulesTest {
         assertTrue(AppCallRules.ringing(0, fullScreen = false, listOf("Decline", "Answer")))
         assertTrue(AppCallRules.ringing(0, fullScreen = false, listOf("Ablehnen", "Annehmen")))
         assertTrue(AppCallRules.ringing(0, fullScreen = false, listOf("拒绝", "接听")))
-        // Buttons found only by where they sit aren't evidence.
-        assertFalse(AppCallRules.ringing(0, fullScreen = false, listOf("✕", "✓")))
+        // Two or more buttons, none of them hangs up, in any language.
+        assertTrue(AppCallRules.ringing(0, fullScreen = false, listOf("✕", "✓")))
+        assertTrue(AppCallRules.ringing(0, fullScreen = false, listOf("Refuser", "Répondre")))
+        // One button, or one that hangs up: an outgoing or answered call.
         assertFalse(AppCallRules.ringing(0, fullScreen = false, listOf("Hang up")))
+        assertFalse(AppCallRules.ringing(0, fullScreen = false, listOf("◼")))
+        assertFalse(AppCallRules.ringing(0, fullScreen = false, listOf("Mute", "End call")))
+        assertFalse(AppCallRules.ringing(0, fullScreen = false, listOf("静音", "挂断")))
         assertFalse(AppCallRules.ringing(0, fullScreen = false, emptyList()))
     }
 
