@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
+  taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
+  **Settings › General**; Left, Center and Right work there too. Thanks to
+  [@jed84](https://github.com/jed84) for asking
+  ([#472](https://github.com/thtbee/nectarlink/issues/472)).
 - **Pick Fluent's backdrop.** The Fluent theme can show Mica, Mica Alt (more of your wallpaper's
   color), Acrylic or no backdrop, under Settings, Appearance, as Windows 11 draws them for its own
   apps. Mica stays the default.

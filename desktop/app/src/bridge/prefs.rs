@@ -223,6 +223,8 @@ pub mod qobject {
         #[qproperty(bool, nectar_island_media)]
         /// Trigger Nectar Island for phone notifications.
         #[qproperty(bool, nectar_island_notifications)]
+        /// Which edge of the screen the Island sits on: "top" or "bottom" (#472).
+        #[qproperty(QString, nectar_island_edge, cxx_name = "nectarIslandEdge")]
         /// Where the Island sits: "left", "center" or "right" (#472).
         #[qproperty(QString, nectar_island_position, cxx_name = "nectarIslandPosition")]
         /// "dark", or "theme" to follow the app's look (#325).
@@ -612,6 +614,7 @@ pub struct PreferencesRust {
     nectar_island_transfers: bool,
     nectar_island_media: bool,
     nectar_island_notifications: bool,
+    nectar_island_edge: QString,
     nectar_island_position: QString,
     nectar_island_look: QString,
     nectar_island_pc_media: bool,
@@ -784,6 +787,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_nectar_island_transfers(settings.nectar_island_transfers);
         self.as_mut().set_nectar_island_media(settings.nectar_island_media);
         self.as_mut().set_nectar_island_notifications(settings.nectar_island_notifications);
+        self.as_mut().set_nectar_island_edge(QString::from(&settings.nectar_island_edge));
         self.as_mut().set_nectar_island_position(QString::from(&settings.nectar_island_position));
         self.as_mut().set_nectar_island_look(QString::from(&settings.nectar_island_look));
         self.as_mut().set_nectar_island_pc_media(settings.nectar_island_pc_media);
@@ -1266,6 +1270,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_nectar_island_transfers_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_media_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_notifications_changed(|p| p.save()).release();
+        self.as_mut().on_nectar_island_edge_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_position_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_look_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_pc_media_changed(|p| p.save()).release();
@@ -1945,6 +1950,7 @@ impl qobject::Preferences {
             nectar_island_transfers: p.nectar_island_transfers,
             nectar_island_media: p.nectar_island_media,
             nectar_island_notifications: p.nectar_island_notifications,
+            nectar_island_edge: crate::settings::normalize_island_edge(&String::from(&p.nectar_island_edge)),
             nectar_island_position: match String::from(&p.nectar_island_position).as_str() {
                 side @ ("left" | "right") => side.to_owned(),
                 _ => "center".to_owned(),
