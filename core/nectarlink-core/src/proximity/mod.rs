@@ -415,6 +415,14 @@ impl PcEntry {
         }
     }
 
+    /// "Allow once?" was answered yes: what it allows starts now, so the
+    /// next time away ends it, even if trusted sessions were already ended
+    /// for this time away.
+    fn allow_once(&mut self) {
+        self.allowed_once = true;
+        self.stopped = false;
+    }
+
     /// Judges again; says what to do about it.
     fn evaluate(&mut self, radio: Radio, now: u64) -> Outcome {
         let verdict = self.judge.verdict(self.inputs(radio), now);
@@ -810,7 +818,7 @@ pub(crate) async fn check(shared: &Arc<Shared>, session: &Session, what: Trusted
             if let Some(entry) = st.pcs.get_mut(&pc)
                 && entry.verdict.is_some_and(|v| v.state == State::Unknown)
             {
-                entry.allowed_once = true;
+                entry.allow_once();
                 return Ok(());
             }
             // It changed while the owner answered: judge by that instead.
@@ -902,24 +910,42 @@ async fn stop_trusted(shared: &Arc<Shared>, session: &Session) {
     let _ = crate::mic::stop(session).await;
 }
 
+/// Phone side: the timers the evaluator sleeps on. An entry's deadline only
+/// names times still ahead (one that passed would stay passed), so the
+/// deadlines armed last round say which entries ran out since.
+#[derive(Default)]
+struct Timers {
+    armed: HashMap<DeviceId, u64>,
+}
+
+impl Timers {
+    /// Adds the PCs whose timer ran out by `now` to `dirty`, arms each PC's
+    /// next deadline and returns the earliest.
+    fn due(&mut self, pcs: &HashMap<DeviceId, PcEntry>, now: u64, dirty: &mut Vec<DeviceId>) -> Option<u64> {
+        for (pc, at) in &self.armed {
+            if *at <= now && pcs.contains_key(pc) && !dirty.contains(pc) {
+                dirty.push(*pc);
+            }
+        }
+        self.armed = pcs.iter().filter_map(|(pc, e)| Some((*pc, e.deadline(now)?))).collect();
+        self.armed.values().min().copied()
+    }
+}
+
 /// Phone side: the task that judges each PC again when something changed or
 /// a timer ran out. One task, so verdicts go out in order.
 pub(crate) fn start(shared: &Arc<Shared>) {
     let weak = Arc::downgrade(shared);
     let cancel = shared.cancel.child_token();
     tokio::spawn(async move {
+        let mut timers = Timers::default();
         loop {
             let (dirty, deadline) = {
                 let Some(shared) = weak.upgrade() else { return };
                 let mut st = shared.proximity.lock();
                 let now = now_ms();
                 let mut dirty: Vec<DeviceId> = st.dirty.drain().collect();
-                for (pc, entry) in &st.pcs {
-                    if entry.deadline(now).is_some_and(|at| at <= now) && !dirty.contains(pc) {
-                        dirty.push(*pc);
-                    }
-                }
-                let deadline = st.pcs.values().filter_map(|e| e.deadline(now)).min();
+                let deadline = timers.due(&st.pcs, now, &mut dirty);
                 (dirty, deadline.map(|at| at.saturating_sub(now)))
             };
             if !dirty.is_empty() {
@@ -1353,6 +1379,47 @@ mod tests {
         e.judge.heard(-60, 61_000);
         e.evaluate(Radio::On, 61_000);
         assert!(!e.allowed_once);
+    }
+
+    #[test]
+    fn what_was_allowed_once_ends_when_the_phone_is_away() {
+        // Away from the start: ended at once, with nothing running yet.
+        let mut e = entry(Settings { control: true, ..Settings::default() });
+        e.judge.heard(-95, 0);
+        assert!(e.evaluate(Radio::On, 0).stop);
+        // Bluetooth off: can't tell; the owner allows a mirroring once.
+        assert!(!e.evaluate(Radio::Off, 31_000).stop);
+        e.allow_once();
+        assert!(!e.evaluate(Radio::Off, 90_000).stop, "allowed while it can't tell");
+        // Bluetooth back on, still out of range: away, so it ends.
+        e.judge.heard(-95, 91_000);
+        let out = e.evaluate(Radio::On, 121_000);
+        assert_eq!(out.emit.map(|v| v.state), Some(State::Away));
+        assert!(out.stop);
+        assert!(!e.allowed_once);
+    }
+
+    #[test]
+    fn a_timer_that_ran_out_judges_its_pc_again() {
+        // Heard once, then nothing (out of beacon range, still on Wi-Fi).
+        let mut e = entry(Settings { control: true, ..Settings::default() });
+        e.judge.heard(-60, 0);
+        assert_eq!(e.evaluate(Radio::On, 0).emit.unwrap().state, State::Near);
+        let pc = DeviceId([3; 32]);
+        let pcs = HashMap::from([(pc, e)]);
+        let mut timers = Timers::default();
+        let mut dirty = Vec::new();
+        let at = timers.due(&pcs, 0, &mut dirty).expect("a timer for the reading ageing out");
+        assert!(dirty.is_empty());
+        // Woken at that time, the entry no longer names it, but it's due.
+        assert!(pcs[&pc].deadline(at).is_none_or(|next| next > at));
+        timers.due(&pcs, at, &mut dirty);
+        assert_eq!(dirty, vec![pc]);
+        // A PC that's gone isn't judged.
+        let mut dirty = Vec::new();
+        let mut timers = Timers { armed: HashMap::from([(DeviceId([4; 32]), 10)]) };
+        timers.due(&pcs, 20, &mut dirty);
+        assert!(dirty.is_empty());
     }
 
     #[test]
