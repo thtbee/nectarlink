@@ -191,8 +191,28 @@ pub mod qobject {
         #[qproperty(QString, highlight_target)]
         type AppController = super::AppControllerRust;
 
+        /// Asks to quit, as every Quit does (the keyboard, Settings, the
+        /// palette, the tray, the Island, the macOS app menu): QML quits at
+        /// once when nothing live would stop, or asks first (`QuitFlow.qml`).
         #[qinvokable]
         fn quit_app(self: Pin<&mut AppController>);
+        /// Quits now: nothing live would stop, or the user said Quit anyway.
+        #[qinvokable]
+        fn quit_now(self: Pin<&mut AppController>);
+        /// What quitting would stop, as a JSON array of `quit::Live`.
+        #[qinvokable]
+        fn live_work(self: &AppController) -> QString;
+        /// Whether this desktop shows NectarLink's tray (or menu bar) icon,
+        /// so a closed window can keep running there.
+        #[qinvokable]
+        fn has_tray(self: &AppController) -> bool;
+        /// Whether NectarLink is on its way out: asked to quit, or the system
+        /// is ending the session.
+        #[qinvokable]
+        fn is_quitting(self: &AppController) -> bool;
+        /// The Island's right-click menu, at `(x, y)` in its window.
+        #[qinvokable]
+        fn show_island_menu(self: Pin<&mut AppController>, x: i32, y: i32);
 
         /// Enables or disables LocalSend LAN discovery and file sharing.
         #[qinvokable]
@@ -552,9 +572,13 @@ pub mod qobject {
         /// Show the main window (tray click, second launch).
         #[qsignal]
         fn activate_requested(self: Pin<&mut AppController>);
-        /// The user chose Quit in the tray.
+        /// Quit now: save the window's place and end the app.
         #[qsignal]
         fn quit_requested(self: Pin<&mut AppController>);
+        /// Something asked to quit ([`ask_to_quit`]); QML asks first if
+        /// something live would stop.
+        #[qsignal]
+        fn quit_asked(self: Pin<&mut AppController>);
         /// Show the Connection Doctor.
         #[qsignal]
         fn doctor_requested(self: Pin<&mut AppController>);
@@ -799,11 +823,43 @@ fn controller() -> Option<CxxQtThread<qobject::AppController>> {
     CONTROLLER.get()?.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-/// Asks the app to quit (from any thread), as Quit in the tray does.
+/// Quits the app (from any thread) without asking: for `--quit`, signals,
+/// the updater and the quit sheet's own Quit.
 pub fn request_quit() {
     QUIT_REQUESTED.store(true, Ordering::Release);
     if let Some(qt) = controller() {
         let _ = qt.queue(|object| object.quit_requested());
+    }
+}
+
+/// A native menu at `(x, y)` in the window whose object name is `owner` (at
+/// the pointer on Windows), on the GUI thread: the index of the item picked,
+/// if any. `None` is a separator. A native menu isn't clipped by a small
+/// window the way a QML one is.
+fn popup_menu_at(owner: &str, x: i32, y: i32, items: &[Option<String>]) -> Option<usize> {
+    #[cfg(windows)]
+    {
+        let _ = (owner, x, y);
+        crate::win::tray::popup_menu_at_cursor(items)
+    }
+    #[cfg(not(windows))]
+    {
+        let items: Vec<String> = items.iter().map(|i| i.clone().unwrap_or_default()).collect();
+        usize::try_from(super::native::ffi::popup_menu_at(owner, x, y, &items)).ok()
+    }
+}
+
+/// Asks to quit (from any thread), as the user's Quit does everywhere: it
+/// quits at once unless something live would stop, then the main window
+/// asks first. Before the controller is up there's nothing to ask about.
+pub fn ask_to_quit() {
+    match controller() {
+        Some(qt) => {
+            if qt.queue(|object| object.quit_asked()).is_err() {
+                request_quit();
+            }
+        }
+        None => request_quit(),
     }
 }
 
@@ -1373,7 +1429,7 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
         tray::TrayEvent::OpenLinkOnPhone => crate::links::open_copied_link_on_phone(),
         tray::TrayEvent::ToggleNotificationsPause => toggle_notifications_pause(),
         tray::TrayEvent::Quit => {
-            let _ = qt.queue(|object| object.quit_requested());
+            let _ = qt.queue(|object| object.quit_asked());
         }
         tray::TrayEvent::FindPhone => {
             let phone = core_host::host().hub.read(|s| {
@@ -1513,7 +1569,48 @@ fn ring_device(device: DeviceId, on: bool) {
 
 impl qobject::AppController {
     pub fn quit_app(self: Pin<&mut Self>) {
+        self.quit_asked();
+    }
+
+    pub fn quit_now(self: Pin<&mut Self>) {
         request_quit();
+    }
+
+    pub fn live_work(&self) -> QString {
+        QString::from(&crate::quit::gather_json(self.update_busy))
+    }
+
+    pub fn has_tray(&self) -> bool {
+        crate::quit::has_tray()
+    }
+
+    pub fn is_quitting(&self) -> bool {
+        is_quit_requested() || super::native::ffi::app_quit_in_progress()
+    }
+
+    pub fn show_island_menu(mut self: Pin<&mut Self>, x: i32, y: i32) {
+        let pause = if crate::notifications::paused() {
+            tr!("App", "Resume phone notifications")
+        } else {
+            tr!("App", "Pause phone notifications")
+        };
+        let items = [
+            Some(tr!("App", "Open NectarLink")),
+            Some(tr!("App", "Island settings")),
+            Some(pause),
+            None,
+            Some(tr!("App", "Quit NectarLink")),
+        ];
+        match popup_menu_at("nectarIsland", x, y, &items) {
+            Some(0) => self.activate_requested(),
+            Some(1) => {
+                self.as_mut().activate_requested();
+                self.trigger_highlight(&QString::from("settings:general:island"));
+            }
+            Some(2) => toggle_notifications_pause(),
+            Some(4) => self.quit_asked(),
+            _ => {}
+        }
     }
 
     fn refresh(mut self: Pin<&mut Self>) {

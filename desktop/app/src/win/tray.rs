@@ -982,6 +982,48 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
     }
 }
 
+/// A menu at the pointer, owned by the tray's hidden window (the Nectar
+/// Island's right-click menu): the index of the item picked, if any. `None`
+/// items are separators. On the GUI thread, which owns that window. The app
+/// that was in front gets the focus back afterwards: the Island never takes it.
+pub fn popup_menu_at_cursor(items: &[Option<String>]) -> Option<usize> {
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    if raw == 0 {
+        return None;
+    }
+    let hwnd = HWND(raw as *mut _);
+    let to_wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let labels: Vec<Option<Vec<u16>>> = items.iter().map(|i| i.as_deref().map(to_wide)).collect();
+    menus_follow_dark_mode();
+    // SAFETY: the menu and strings outlive TrackPopupMenuEx; the menu is
+    // destroyed afterwards. The app just took the user's click, so it may
+    // bring its window to the front, which is what makes the menu close when
+    // clicking elsewhere (as in `show_menu`).
+    let command = unsafe {
+        let mut at = POINT::default();
+        if GetCursorPos(&mut at).is_err() {
+            return None;
+        }
+        let Ok(menu): windows::core::Result<HMENU> = CreatePopupMenu() else { return None };
+        for (i, label) in labels.iter().enumerate() {
+            let _ = match label {
+                Some(text) => AppendMenuW(menu, MF_STRING, i + 1, PCWSTR(text.as_ptr())),
+                None => AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null()),
+            };
+        }
+        let before = GetForegroundWindow();
+        let _ = SetForegroundWindow(hwnd);
+        let command = TrackPopupMenuEx(menu, (TPM_RETURNCMD | TPM_RIGHTBUTTON).0, at.x, at.y, hwnd, None);
+        let _ = PostMessageW(Some(hwnd), WM_NULL, WPARAM(0), LPARAM(0));
+        let _ = DestroyMenu(menu);
+        if !before.0.is_null() && before != hwnd && GetForegroundWindow() == hwnd {
+            let _ = SetForegroundWindow(before);
+        }
+        command.0
+    };
+    usize::try_from(command).ok().and_then(|c| c.checked_sub(1))
+}
+
 unsafe extern "system" fn foreground_event_proc(
     _hook: HWINEVENTHOOK,
     _event: u32,

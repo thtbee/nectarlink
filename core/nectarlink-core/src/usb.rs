@@ -735,6 +735,7 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
                 }
             }
             track_cancel.cancel();
+            clear_wireless_adb(&node);
             drop(node);
             tracing::debug!("lost the adb watch; starting it again");
             if !wait_retry_or_poke(&cancel, &poke, ADB_RETRY_DELAY).await {
@@ -747,12 +748,56 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
     });
 }
 
+fn clear_wireless_adb(shared: &Shared) {
+    let removed: Vec<String> = shared
+        .wireless_adb_serials
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .drain()
+        .map(|(s, _)| s)
+        .collect();
+    for serial in removed {
+        crate::elevated_usb::stop_for_serial(shared, &serial);
+    }
+}
+
 fn reconcile_adb_devices(
     shared: &Arc<Shared>,
     adb_addr: SocketAddr,
     devices: &[nectarlink_adb::AdbDevice],
     active: &mut HashMap<String, CancellationToken>,
 ) {
+    let online_wireless: std::collections::HashSet<&str> = devices
+        .iter()
+        .filter(|d| {
+            d.is_online()
+                && nectarlink_adb::is_serial_allowed(&d.serial)
+                && nectarlink_adb::is_network_serial(&d.serial)
+        })
+        .map(|d| d.serial.as_str())
+        .collect();
+    let gone_wireless: Vec<String> = {
+        let mut wireless = shared.wireless_adb_serials.lock().unwrap_or_else(|e| e.into_inner());
+        let mut gone = Vec::new();
+        wireless.retain(|serial, _| {
+            let keep = online_wireless.contains(serial.as_str());
+            if !keep {
+                gone.push(serial.clone());
+            }
+            keep
+        });
+        for serial in &online_wireless {
+            if wireless.insert((*serial).to_owned(), adb_addr).is_none() {
+                tracing::info!(serial = %shown_serial(serial), "a wireless adb phone showed up in adb");
+            }
+        }
+        gone
+    };
+    for serial in gone_wireless {
+        tracing::info!(serial = %shown_serial(&serial), "a wireless adb phone is gone from adb");
+        crate::elevated_usb::stop_for_serial(shared, &serial);
+    }
+
     active.retain(|serial, token| {
         let still_online = devices
             .iter()
@@ -923,6 +968,23 @@ async fn run_port_worker(
     }
 }
 
+async fn prove_serial(
+    adb_addr: SocketAddr,
+    serial: &str,
+    pc: &DeviceId,
+    nonce: &str,
+    phone: DeviceId,
+) -> TunnelProof {
+    let shell = |command: String| async move {
+        let output = nectarlink_adb::shell_output(adb_addr, serial, &command, PROBE_OUTPUT_LIMIT);
+        tokio::time::timeout(PROBE_COMMAND_LIMIT, output).await.ok()?.ok()
+    };
+    tokio::time::timeout(PROBE_LIMIT, prove_tunnel(shell, pc, nonce, &phone)).await.unwrap_or_else(|_| {
+        tracing::debug!(serial = %shown_serial(serial), "an adb phone's probe took too long");
+        TunnelProof::NoAnswer
+    })
+}
+
 /// Asks the phone through adb to keep a fresh nonce for `pc`, before a tunnel to the
 /// listener that answered as `phone`. Returns what adb said and the nonce, which an older
 /// app has been given on the wake broadcast.
@@ -933,16 +995,7 @@ async fn pass_for(
     phone: DeviceId,
 ) -> (TunnelProof, String) {
     let nonce = new_nonce();
-    let shell = |command: String| async move {
-        let output = nectarlink_adb::shell_output(adb_addr, serial, &command, PROBE_OUTPUT_LIMIT);
-        tokio::time::timeout(PROBE_COMMAND_LIMIT, output).await.ok()?.ok()
-    };
-    let proof = tokio::time::timeout(PROBE_LIMIT, prove_tunnel(shell, pc, &nonce, &phone))
-        .await
-        .unwrap_or_else(|_| {
-            tracing::debug!(serial = %shown_serial(serial), "a USB phone's probe took too long");
-            TunnelProof::NoAnswer
-        });
+    let proof = prove_serial(adb_addr, serial, pc, &nonce, phone).await;
     match proof {
         TunnelProof::Vouched => {
             tracing::debug!(serial = %shown_serial(serial), peer = %phone.short(), "a USB phone keeps a tunnel nonce");
@@ -958,6 +1011,19 @@ async fn pass_for(
         }
     }
     (proof, nonce)
+}
+
+/// Checks via [`prove_tunnel`] that the adb device at `serial` is the paired `phone` running
+/// NectarLink's own `adbprobe` provider (strictly `TunnelProof::Vouched`), used before starting
+/// Elevated over wireless adb.
+pub(crate) async fn verify_adb_peer(
+    adb_addr: SocketAddr,
+    serial: &str,
+    pc: &DeviceId,
+    phone: DeviceId,
+) -> bool {
+    let nonce = new_nonce();
+    matches!(prove_serial(adb_addr, serial, pc, &nonce, phone).await, TunnelProof::Vouched)
 }
 
 /// What the next tunnel's hello carries after adb said `proof` about the listener that

@@ -139,3 +139,18 @@ rust::Vec<rust::String> linux_clipboard_read_files();
 bool linux_clipboard_write_text(rust::Str text, rust::Str html, rust::Str rtf, bool is_private);
 bool linux_clipboard_write_image_png(rust::Slice<const uint8_t> png);
 bool linux_clipboard_write_files(rust::Slice<const rust::String> paths);
+
+// Quitting (#814). Watches for Qt starting to end the app, and for the
+// session ending, so no window holds its close back then.
+void watch_app_quit();
+// Qt has started to end the app (QEvent::Quit or aboutToQuit).
+bool app_quit_in_progress();
+// The app is ending or the session is: NativeWindow ignores closeGuard.
+bool close_guard_suspended();
+// A native menu (an empty item is a separator) at (x, y) in the visible
+// top-level window named `owner`, or at the pointer without one. Returns the
+// index of the item picked, or -1. Blocks until it closes (Linux, macOS).
+int32_t popup_menu_at(rust::Str owner, int32_t x, int32_t y, rust::Slice<const rust::String> items);
+// macOS: the app menu's Quit (and Cmd+Q) goes through the app's own quit,
+// which asks first when something live would stop.
+void mac_install_app_menu(rust::Str quit_label);

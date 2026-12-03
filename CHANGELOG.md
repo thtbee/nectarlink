@@ -108,14 +108,28 @@ change things that need a step from you, and its notes say so.
   from the last 2 minutes into the field you're in, without the clipboard. Thanks to
   [@aihehye](https://github.com/aihehye) for the idea
   ([Discussion #744](https://github.com/thtbee/nectarlink/discussions/744)).
-- **Quit NectarLink on the phone.** **Quit** in the app's **More options** menu stops NectarLink
-  until you open it again, from its icon or by sharing something to it, so your PCs stop getting
-  its calls, messages and notifications. Thanks to [@w-rakeeb](https://github.com/w-rakeeb)
+- **Quit NectarLink, on the phone and on the PC.** On the phone, **Quit** in the app's
+  **More options** menu stops NectarLink until you open it again, from its icon or by sharing
+  something to it, so your PCs stop getting its calls, messages and notifications. On the PC,
+  quit from the foot of the Settings sidebar, the tray, a right-click on Nectar Island, the
+  Command Palette, or Ctrl+Q (Cmd+Q on a Mac). It only asks first when quitting would stop
+  something, like a file still sending, a call, screen sharing or the phone's webcam, and says
+  what. Thanks to [@w-rakeeb](https://github.com/w-rakeeb)
   ([#815](https://github.com/thtbee/nectarlink/pull/815),
   [#814](https://github.com/thtbee/nectarlink/issues/814)).
+- **Choose what closing the window does.** **When closing the window** in Settings › General keeps
+  NectarLink in the tray or quits it, and takes the place of the Stay in system tray switch with
+  the same setting. On a new install, the first close after pairing a phone asks which you want
+  ([#814](https://github.com/thtbee/nectarlink/issues/814)).
 
 ### Fixed
 
+- **Start Elevated over wireless `adb connect` while keeping Wi-Fi.** A paired phone connected
+  over Wi-Fi whose PC also reaches it with `adb connect` (such as `adb tcpip` on a home network)
+  can have its Elevated helper started through that adb connection without moving mirroring,
+  audio or file transfers off NectarLink's Wi-Fi session. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#944](https://github.com/thtbee/nectarlink/pull/944), [#877](https://github.com/thtbee/nectarlink/issues/877)).
 - **Linux: no crash when screen sharing ends.** Stopping a share of the PC's screen to the phone
   on Wayland could crash part of the app as it let go of the screen sharing session
   ([#933](https://github.com/thtbee/nectarlink/issues/933)).
@@ -290,6 +304,17 @@ change things that need a step from you, and its notes say so.
   readable.** An unfolded foldable or a landscape tablet drew a picture so wide that it squeezed
   the name and details beside it. Thanks to [@jed84](https://github.com/jed84)
   ([#917](https://github.com/thtbee/nectarlink/issues/917)).
+- **A browser using the microphone no longer shows as a call.** Firefox and the browsers built
+  on it, such as Fennec, show "Microphone is on" while a page uses the microphone or camera,
+  and the PC took that for an incoming call, then logged a missed call when it went away. A
+  call in another app now needs real signs of a call, such as ringing on the lock screen, call
+  buttons or a call timer, and one that never rang isn't logged as missed. Thanks to
+  [@boussaidii](https://github.com/boussaidii) ([#930](https://github.com/thtbee/nectarlink/issues/930)).
+- **Closing the window on a Linux desktop without a tray quits NectarLink.** On desktops that show
+  notifications but have no tray, closing the window used to leave NectarLink running with no
+  icon to bring it back ([#814](https://github.com/thtbee/nectarlink/issues/814)).
+- **Cmd+Q on a Mac quits the way the menu bar's Quit does,** asking first when something would
+  stop ([#814](https://github.com/thtbee/nectarlink/issues/814)).
 
 ## 0.1.6 (2026-12-02)
 

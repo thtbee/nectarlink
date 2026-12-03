@@ -349,6 +349,26 @@ Item {
             }
         }
 
+        function test_right_click_opens_the_menu_where_it_was_clicked() {
+            player("phone1", "spotify", "Phone Song")
+            try {
+                tryVerify(() => island.visible)
+                waitForRendering(island.contentItem)
+                const pill = root.findByObjectName(island.contentItem, "islandPill")
+                verify(pill !== null)
+                AppController.islandMenuAt = null
+                mouseClick(pill, pill.width / 2, pill.height / 2, Qt.RightButton)
+                verify(AppController.islandMenuAt !== null, "the menu opens")
+                const at = pill.mapToItem(island.contentItem, pill.width / 2, pill.height / 2)
+                compare(AppController.islandMenuAt.x, Math.round(at.x))
+                compare(AppController.islandMenuAt.y, Math.round(at.y))
+                compare(island.mode, "media", "it doesn't dismiss the media")
+                compare(activateSpy.count, 0, "nor open the app")
+            } finally {
+                mouseMove(island.contentItem, 0, 0)
+            }
+        }
+
         function test_dismissing_paused_media_hides_it_through_short_pause_until_window_runs_out() {
             island.pausedKeepMs = 80
             player("phone1", "spotify", "Paused Song")

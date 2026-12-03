@@ -40,10 +40,17 @@ class NativeWindow : public QQuickWindow
     // Windows draws with its software renderer (no working graphics driver):
     // every frame costs CPU, so motion and blur should stay off.
     Q_PROPERTY(bool softwareRendering READ softwareRendering NOTIFY softwareRenderingChanged)
+    // While set, a close (the close button, Alt+F4, the taskbar) is held back
+    // and `closeBlocked` lets QML decide: ask first, quit, or close after all
+    // (with the guard off). Never once the app or the session is ending, so
+    // logoff and shutdown aren't held up.
+    Q_PROPERTY(bool closeGuard READ closeGuard WRITE setCloseGuard NOTIFY closeGuardChanged)
 
 public:
     explicit NativeWindow(QWindow *parent = nullptr);
     bool softwareRendering() const { return m_softwareRendering; }
+    bool closeGuard() const { return m_closeGuard; }
+    void setCloseGuard(bool on);
 
     bool backdrop() const { return m_backdrop; }
     void setBackdrop(bool on);
@@ -89,6 +96,8 @@ signals:
     void maximizeStateChanged();
     void windowVisibilityChanged();
     void closeRequested();
+    void closeGuardChanged();
+    void closeBlocked();
     void softwareRenderingChanged();
 
 protected:
@@ -98,6 +107,7 @@ protected:
 private:
     void checkAdapter();
     bool m_softwareRendering = false;
+    bool m_closeGuard = false;
     bool m_adapterChecked = false;
     void applyFrame();
     long hitTest(int screenX, int screenY) const;

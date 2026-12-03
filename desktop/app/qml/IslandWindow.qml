@@ -12,6 +12,8 @@ import app.nectarlink
 //   3. Active media playback on Phone or PC (album art + scrolling song title + Play/Pause & Next)
 Window {
     id: islandWin
+    // The Island's right-click menu opens against this window (app_helpers.cpp).
+    objectName: "nectarIsland"
 
     // GNOME on Wayland lets no app keep its own window on top. The "PiP on top"
     // extension does it for windows titled like this, for those who have it.
@@ -754,6 +756,15 @@ Window {
                 gesturePolicy: TapHandler.ReleaseWithinBounds
                 enabled: islandWin.mode === "media"
                 onTapped: islandWin.dismissMedia()
+            }
+
+            // Right-click: a native menu (a QML one would be clipped by this
+            // small window), with Quit NectarLink last (#814).
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                gesturePolicy: TapHandler.ReleaseWithinBounds
+                onTapped: (eventPoint) => AppController.showIslandMenu(
+                    Math.round(eventPoint.scenePosition.x), Math.round(eventPoint.scenePosition.y))
             }
 
             // ================================================================

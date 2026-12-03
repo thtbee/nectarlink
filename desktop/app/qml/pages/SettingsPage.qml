@@ -26,7 +26,8 @@ Item {
     function collectRows(item, section, into) {
         if (!item) return
         if (typeof item.title === "string" && typeof item.description === "string" && item.title.length > 0)
-            into.push({ section: section, title: item.title, description: item.description, item: item })
+            into.push({ section: section, title: item.title, description: item.description, item: item,
+                        keywords: typeof item.searchKeywords === "string" ? item.searchKeywords : "" })
         const kids = item.children
         for (let i = 0; i < kids.length; i++)
             collectRows(kids[i], section, into)
@@ -45,8 +46,13 @@ Item {
         // Sections by name too, so "camera" finds Camera & Audio.
         for (let i = 0; i < categories.length; i++)
             rows.push({ section: categories[i].id, title: categories[i].title, description: categories[i].subtitle, item: null })
+        // Quit NectarLink, at the foot of the rail.
+        rows.push({ section: "quit", title: qsTr("Quit NectarLink"),
+                    description: qsTr("Stop running on this PC until you open it again"), item: null,
+                    keywords: "quit exit close stop shut down " + qsTr("quit exit close stop shut down") })
         const matches = (row) => {
-            const text = (row.title + " " + row.description + " " + sectionTitle(row.section)).toLowerCase()
+            const text = (row.title + " " + row.description + " " + (row.keywords || "") + " "
+                          + sectionTitle(row.section)).toLowerCase()
             return words.every(w => text.indexOf(w) >= 0)
         }
         const seen = {}
@@ -64,6 +70,10 @@ Item {
     function openResult(result) {
         searchQuery = ""
         searchInput.text = ""
+        if (result.section === "quit") {
+            page.focusQuit()
+            return
+        }
         currentSection = result.section
         pendingRow = result.item
         scrollToRow.restart()
@@ -200,9 +210,15 @@ Item {
         page.visitedSection = page.active ? page.currentSection : ""
     }
 
+    // Whether the desktop shows a tray icon: without one (stock GNOME),
+    // closing the window can only quit (#814). Checked again on each visit.
+    property bool trayAvailable: AppController.hasTray()
+
     onActiveChanged: {
         leaveSection()
         syncSectionSideEffects()
+        if (active)
+            trayAvailable = AppController.hasTray()
     }
     onCurrentSectionChanged: {
         leaveSection()
@@ -221,6 +237,9 @@ Item {
         if (active)
             syncSectionSideEffects()
         page.visitedSection = active ? currentSection : ""
+        // A link that opened Settings (settings:quit) before this page existed.
+        if (AppController.highlightTarget === "settings:quit")
+            Qt.callLater(page.focusQuit)
     }
     Component.onDestruction: {
         Webcam.setPreviewVisible("settings", false)
@@ -432,7 +451,7 @@ Item {
         x: Theme.contentPadding
         y: Theme.contentPadding
         width: 232
-        height: parent.height - Theme.contentPadding * 2
+        height: parent.height - Theme.contentPadding * 2 - quitFooter.height - 9
         contentHeight: railCol.height
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
@@ -556,6 +575,46 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    // ---- Quit, pinned at the foot of the rail (#814) ----
+    // The categories scroll above it; it's an action, not a category.
+    Rectangle {
+        visible: page.wideLayout
+        x: categoryRail.x
+        y: quitFooter.y - 5
+        width: categoryRail.width
+        height: 1
+        color: Theme.outlineVariant
+    }
+    Rectangle {
+        // On Hive and Glass the rail's footer sits on an opaque surface,
+        // not on the comb or the wallpaper.
+        visible: page.wideLayout && (Theme.hive || Theme.glass)
+        x: quitFooter.x
+        y: quitFooter.y
+        width: quitFooter.width
+        height: quitFooter.height
+        radius: quitFooter.radius
+        color: Theme.surface
+    }
+    QuitRow {
+        id: quitFooter
+        visible: page.wideLayout
+        x: categoryRail.x
+        y: parent.height - Theme.contentPadding - height
+        width: categoryRail.width
+    }
+
+    // Search and the settings:quit link find Quit NectarLink: focused and
+    // flashed, never quit.
+    function focusQuit() {
+        if (page.wideLayout) {
+            quitFooter.flash()
+        } else {
+            contentFlickable.contentY = Math.max(0, contentFlickable.contentHeight - contentFlickable.height)
+            quitFooterNarrow.flash()
         }
     }
 
@@ -772,7 +831,8 @@ Item {
                             color: resultMouse.containsMouse ? Theme.subtleFillSecondary : "transparent"
                             activeFocusOnTab: true
                             Accessible.role: Accessible.Button
-                            Accessible.name: modelData.title + ", " + page.sectionTitle(modelData.section)
+                            Accessible.name: modelData.section === "quit"
+                                ? modelData.title : modelData.title + ", " + page.sectionTitle(modelData.section)
                             Keys.onReturnPressed: page.openResult(modelData)
                             Keys.onSpacePressed: page.openResult(modelData)
                             Column {
@@ -789,9 +849,11 @@ Item {
                                     role: "caption"
                                     muted: true
                                     elide: Text.ElideRight
-                                    text: page.sectionTitle(resultRow.modelData.section)
-                                        + (resultRow.modelData.item && resultRow.modelData.description.length > 0
-                                           ? " · " + resultRow.modelData.description : "")
+                                    text: resultRow.modelData.section === "quit"
+                                        ? resultRow.modelData.description
+                                        : page.sectionTitle(resultRow.modelData.section)
+                                          + (resultRow.modelData.item && resultRow.modelData.description.length > 0
+                                             ? " · " + resultRow.modelData.description : "")
                                 }
                             }
                             MouseArea {
@@ -1404,22 +1466,22 @@ Item {
 
                         Divider { width: parent.width }
 
-                        // Row 1: Start with Windows | Stay in system tray
+                        // Row 1: Start with Windows | When closing the window
                         Item {
                             id: startupPairRow
                             width: parent.width
                             readonly property bool splitCols: width >= 460
                             readonly property real colWidth: splitCols ? Math.floor((width - 37) / 2) : width
                             implicitHeight: splitCols
-                                ? Math.max(startWinRow.implicitHeight, stayTrayRow.implicitHeight)
-                                : (startWinRow.implicitHeight + 1 + stayTrayRow.implicitHeight)
+                                ? Math.max(startWinRow.implicitHeight, closeChoiceRow.implicitHeight)
+                                : (startWinRow.implicitHeight + 1 + closeChoiceRow.implicitHeight)
 
                             ListRow {
                                 id: startWinRow
                                 x: 0
                                 y: startupPairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
                                 width: startupPairRow.colWidth
-                                iconPath: Icons.power
+                                iconPath: Icons.play
                                 title: Qt.platform.os === "windows" ? qsTr("Start with Windows") : qsTr("Start at login")
                                 description: qsTr("Launch in the tray when you sign in.")
                                 Toggle {
@@ -1444,21 +1506,14 @@ Item {
                                 width: parent.width
                             }
 
-                            ListRow {
-                                id: stayTrayRow
+                            CloseChoiceRow {
+                                id: closeChoiceRow
                                 x: startupPairRow.splitCols ? (parent.width - width) : 0
                                 y: startupPairRow.splitCols
                                     ? Math.round((parent.height - height) / 2)
                                     : (startWinRow.implicitHeight + 1)
                                 width: startupPairRow.colWidth
-                                iconPath: Icons.window
-                                title: qsTr("Stay in system tray")
-                                description: qsTr("Keep running when the window is closed.")
-                                Toggle {
-                                    label: qsTr("Stay in system tray")
-                                    checked: Preferences.closeToTray
-                                    onToggled: (on) => Preferences.closeToTray = on
-                                }
+                                trayAvailable: page.trayAvailable
                             }
                         }
 
@@ -5178,21 +5233,43 @@ Item {
                     }
                 }
             }
+
+            // Quit NectarLink after the last section in a narrow window, where
+            // there's no rail to pin it to (#814).
+            Column {
+                visible: !page.wideLayout
+                width: parent.width
+                spacing: 8
+                Divider { width: parent.width }
+                QuitRow {
+                    id: quitFooterNarrow
+                    width: parent.width
+                }
+            }
         }
     }
 
     Connections {
         target: AppController
-        function onHighlightTargetChanged() {
-            const tgt = AppController.highlightTarget
-            if (tgt.startsWith("settings:")) {
-                const parts = tgt.split(":")
-                if (parts.length > 1) {
-                    let sec = parts[1]
-                    if (sec === "camera") sec = "camera_audio"
-                    else if (sec === "clipboard") sec = "files_sync"
-                    else if (sec === "surfaces" || sec === "automation") sec = "shortcuts"
-                    page.currentSection = sec
+        function onHighlightTargetChanged() { page.applyHighlight(AppController.highlightTarget) }
+    }
+    // A settings:<section>[:<row>] link (the Features guide, the Island menu).
+    function applyHighlight(tgt) {
+        if (tgt.startsWith("settings:")) {
+            const parts = tgt.split(":")
+            if (parts[1] === "quit") {
+                page.focusQuit()
+                return
+            }
+            if (parts.length > 1) {
+                let sec = parts[1]
+                if (sec === "camera") sec = "camera_audio"
+                else if (sec === "clipboard") sec = "files_sync"
+                else if (sec === "surfaces" || sec === "automation") sec = "shortcuts"
+                page.currentSection = sec
+                if (sec === "general" && parts[2] === "on-close") {
+                    page.pendingRow = closeChoiceRow
+                    scrollToRow.restart()
                 }
             }
         }

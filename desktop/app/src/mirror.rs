@@ -3676,11 +3676,15 @@ Error type 3
         assert!(!thread.is_finished(), "it ended before the app quit");
         stopping.store(true, Ordering::Release);
         let started = Instant::now();
-        while !thread.is_finished() && started.elapsed() < Duration::from_secs(2) {
+        // It checks every STOP_CHECK (100 ms). The limit is generous so a busy CI
+        // runner can't fail it; a decoder that ignores the flag would hang past it.
+        while !thread.is_finished() && started.elapsed() < Duration::from_secs(10) {
             std::thread::sleep(Duration::from_millis(10));
         }
+        let took = started.elapsed();
+        assert!(thread.is_finished(), "it kept waiting after the app quit");
         assert_eq!(thread.join().unwrap(), 1);
-        assert!(started.elapsed() < Duration::from_secs(1));
+        assert!(took < Duration::from_secs(5), "it took {took:?} to notice the app quit");
         drop(queue);
     }
 

@@ -321,8 +321,13 @@ pub(crate) struct Shared {
     pub(crate) usb_peers: Arc<Mutex<HashMap<DeviceId, (SocketAddr, CancellationToken)>>>,
     /// The adb serial, adb server, and local UDP bridge port each USB-tunnelled phone is on.
     pub(crate) usb_serials: Mutex<HashMap<DeviceId, (String, SocketAddr, u16)>>,
-    /// Elevated helpers started over USB, by phone: they run until dropped.
-    pub(crate) usb_helpers: Mutex<HashMap<DeviceId, tokio::task::JoinHandle<()>>>,
+    /// Online wireless adb serials (`adb connect`, Wireless debugging) seen by the adb
+    /// watcher, paired with their adb server address. Used only to start Elevated without
+    /// opening a USB tunnel.
+    pub(crate) wireless_adb_serials: Mutex<HashMap<String, SocketAddr>>,
+    /// Elevated helpers started over adb (USB or wireless), by phone: each keeps the adb
+    /// serial it was started on so it stops when that adb connection ends.
+    pub(crate) usb_helpers: Mutex<HashMap<DeviceId, (String, tokio::task::JoinHandle<()>)>>,
     /// Peers whose USB tunnel this device accepted (a phone plugged into that PC).
     pub(crate) usb_inbound: Mutex<std::collections::HashSet<DeviceId>>,
     /// USB peers that are only paired by hand (Android emulators).
@@ -1344,10 +1349,14 @@ impl Shared {
                 lock(&self.usb_inbound).remove(&peer);
                 lock(&self.usb_manual_pair).remove(&peer);
                 let mut serials = lock(&self.usb_serials);
-                if serials.get(&peer).is_some_and(|(_, _, port)| *port == bridge_port) {
-                    serials.remove(&peer);
+                if serials.get(&peer).is_some_and(|(_, _, port)| *port == bridge_port)
+                    && let Some((removed_serial, _, _)) = serials.remove(&peer)
+                {
                     // The cable is out: a helper started over it has stopped with it.
-                    if let Some(helper) = lock(&self.usb_helpers).remove(&peer) {
+                    let mut helpers = lock(&self.usb_helpers);
+                    if helpers.get(&peer).is_some_and(|(s, _)| *s == removed_serial)
+                        && let Some((_, helper)) = helpers.remove(&peer)
+                    {
                         helper.abort();
                     }
                 }
@@ -2396,6 +2405,7 @@ impl Node {
             bt_bridge_ports: Arc::new(Mutex::new(std::collections::HashSet::new())),
             bt_listener_port: std::sync::atomic::AtomicU16::new(0),
             usb_serials: Mutex::new(HashMap::new()),
+            wireless_adb_serials: Mutex::new(HashMap::new()),
             usb_helpers: Mutex::new(HashMap::new()),
             usb_inbound: Mutex::new(std::collections::HashSet::new()),
             usb_manual_pair: Mutex::new(std::collections::HashSet::new()),

@@ -10462,6 +10462,197 @@ async fn elevated_over_usb_is_refused_without_a_usb_connection() {
     phone.node.shutdown().await;
 }
 
+struct MockAdbServer {
+    addr: std::net::SocketAddr,
+    commands: Arc<Mutex<Vec<String>>>,
+    devices_tx: tokio::sync::watch::Sender<String>,
+    helper_closed: Arc<tokio::sync::Notify>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl MockAdbServer {
+    async fn start(initial_devices: &str, probe_phone: nectarlink_core::DeviceId) -> Self {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        async fn read_frame(stream: &mut tokio::net::TcpStream) -> Option<String> {
+            let mut len_hex = [0u8; 4];
+            stream.read_exact(&mut len_hex).await.ok()?;
+            let len = usize::from_str_radix(std::str::from_utf8(&len_hex).ok()?, 16).ok()?;
+            let mut buf = vec![0u8; len];
+            stream.read_exact(&mut buf).await.ok()?;
+            String::from_utf8(buf).ok()
+        }
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let commands = Arc::new(Mutex::new(Vec::<String>::new()));
+        let commands_srv = commands.clone();
+        let (devices_tx, devices_rx) = tokio::sync::watch::channel(initial_devices.to_owned());
+        let helper_closed = Arc::new(tokio::sync::Notify::new());
+        let helper_closed_srv = helper_closed.clone();
+
+        let task = tokio::spawn(async move {
+            loop {
+                let Ok((mut socket, _)) = listener.accept().await else { break };
+                let commands = commands_srv.clone();
+                let mut rx = devices_rx.clone();
+                let helper_closed = helper_closed_srv.clone();
+                tokio::spawn(async move {
+                    let Some(cmd) = read_frame(&mut socket).await else { return };
+                    commands.lock().unwrap().push(cmd.clone());
+                    if cmd == "host:track-devices" {
+                        if socket.write_all(b"OKAY").await.is_err() {
+                            return;
+                        }
+                        loop {
+                            let body = rx.borrow_and_update().clone();
+                            let frame = format!("{:04x}{body}", body.len());
+                            if socket.write_all(frame.as_bytes()).await.is_err()
+                                || socket.flush().await.is_err()
+                            {
+                                return;
+                            }
+                            if rx.changed().await.is_err() {
+                                return;
+                            }
+                        }
+                    } else if cmd == "host:devices-l" {
+                        let body = rx.borrow().clone();
+                        let frame = format!("OKAY{:04x}{body}", body.len());
+                        let _ = socket.write_all(frame.as_bytes()).await;
+                    } else if cmd.starts_with("host:transport:") {
+                        if socket.write_all(b"OKAY").await.is_err() {
+                            return;
+                        }
+                        let Some(next) = read_frame(&mut socket).await else { return };
+                        commands.lock().unwrap().push(next.clone());
+                        if socket.write_all(b"OKAY").await.is_err() {
+                            return;
+                        }
+                        if let Some(shell_cmd) = next.strip_prefix("shell:") {
+                            if shell_cmd.starts_with("dumpsys package app.nectarlink") {
+                                let out = "[app.nectarlink.adbprobe]:\n  Provider{abc app.nectarlink/.usb.AdbProbeProvider}\n";
+                                let _ = socket.write_all(out.as_bytes()).await;
+                            } else if shell_cmd.starts_with("content query ") {
+                                let out = format!("Row: 0 phone={probe_phone}\n");
+                                let _ = socket.write_all(out.as_bytes()).await;
+                            } else if shell_cmd.contains("app_process /system/bin") {
+                                let _ = socket.write_all(b"ready 41234\n").await;
+                                let _ = socket.flush().await;
+                                let mut buf = [0u8; 64];
+                                while matches!(socket.read(&mut buf).await, Ok(n) if n > 0) {}
+                                helper_closed.notify_waiters();
+                                return;
+                            }
+                            let _ = socket.shutdown().await;
+                        }
+                    }
+                });
+            }
+        });
+        Self { addr, commands, devices_tx, helper_closed, task }
+    }
+}
+
+impl Drop for MockAdbServer {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+async fn start_pc_with_adb(adb_addr: std::net::SocketAddr) -> TestDevice {
+    init_logging();
+    let dir = tempfile::tempdir().unwrap();
+    let mut config = NodeConfig::new(dir.path(), info("pc-adb", DeviceKind::Desktop), "0.0.1-test");
+    config.private_clip_lifetime = Duration::from_millis(300);
+    config.lan_discovery = false;
+    config.away_mode = false;
+    config.key_protector = Some(Arc::new(PlainKeyProtector));
+    config.capabilities = vec!["media.control".into()];
+    config.adb_server = Some(adb_addr);
+    let platform = Arc::new(RecordingPlatform::default());
+    let node = Node::start(config, platform.clone()).await.expect("node starts");
+    let events = node.events();
+    TestDevice { node, events, platform, dir, name: "pc-adb" }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn elevated_starts_over_wireless_adb_without_opening_usb_tunnel() {
+    let mut phone = device("phone", DeviceKind::Phone).await;
+    let adb = MockAdbServer::start("192.168.1.40:5555\tdevice\n", phone.node.device_id()).await;
+    let mut pc = start_pc_with_adb(adb.addr).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+    let apk = "/data/app/~~a==/app.nectarlink-b==/base.apk".to_owned();
+    let token = "0123456789abcdef0123456789abcdef".to_owned();
+    let grants = vec!["pm grant app.nectarlink android.permission.WRITE_SECURE_SETTINGS".to_owned()];
+
+    // Wait until the adb watcher has registered the wireless serial from track-devices.
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let port = loop {
+        match phone.node.elevated_usb_start(pc_id, apk.clone(), token.clone(), grants.clone()).await {
+            Ok(port) => break port,
+            Err(Error::Unsupported) if tokio::time::Instant::now() < deadline => {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            other => panic!("unexpected result: {other:?}"),
+        }
+    };
+    assert_eq!(port, 41234);
+
+    let recorded = adb.commands.lock().unwrap().clone();
+    assert!(recorded.iter().any(|c| c == "host:transport:192.168.1.40:5555"));
+    assert!(recorded.iter().any(|c| c == &format!("shell:{}", grants[0])));
+    assert!(recorded.iter().any(|c| c.contains("app_process /system/bin")));
+    assert!(
+        !recorded.iter().any(|c| c.contains(":forward:")),
+        "wireless adb must not open USB forward: {recorded:?}"
+    );
+
+    // Removing the wireless adb device stops the held helper shell cleanly.
+    let closed = adb.helper_closed.notified();
+    adb.devices_tx.send(String::new()).unwrap();
+    tokio::time::timeout(WAIT, closed).await.expect("helper shell closed after wireless adb disconnect");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn elevated_over_wireless_adb_is_refused_when_probe_names_another_device() {
+    let mut phone = device("phone", DeviceKind::Phone).await;
+    let other = device("other-phone", DeviceKind::Phone).await;
+    let adb = MockAdbServer::start("192.168.1.40:5555\tdevice\n", other.node.device_id()).await;
+    let mut pc = start_pc_with_adb(adb.addr).await;
+    pair_qr(&mut pc, &mut phone).await;
+
+    let apk = "/data/app/~~a==/app.nectarlink-b==/base.apk";
+    let token = "0123456789abcdef0123456789abcdef";
+    let grants = vec!["pm grant app.nectarlink android.permission.WRITE_SECURE_SETTINGS".to_owned()];
+
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let recorded = loop {
+        let res = phone
+            .node
+            .elevated_usb_start(pc.node.device_id(), apk.into(), token.into(), grants.clone())
+            .await;
+        assert!(matches!(res, Err(Error::Unsupported)), "{res:?}");
+        let recorded = adb.commands.lock().unwrap().clone();
+        if recorded.iter().any(|c| c.starts_with("shell:content query ")) {
+            break recorded;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "wireless adb probe never ran: {recorded:?}");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    };
+
+    assert!(!recorded.iter().any(|c| c.starts_with("shell:pm grant")), "{recorded:?}");
+    assert!(!recorded.iter().any(|c| c.contains("app_process")), "{recorded:?}");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+    other.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn spoofed_usb_hello_is_not_trusted_without_matching_quic_identity() {
     use nectarlink_core::{ConnectionPath, DeviceId};

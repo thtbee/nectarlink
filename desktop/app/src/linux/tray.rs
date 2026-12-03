@@ -151,9 +151,11 @@ fn run_command_stdout(program: &str, args: &[&str]) -> Option<String> {
     (!text.is_empty()).then_some(text)
 }
 
-/// Returns `true` when a system tray host (Qt `QSystemTrayIcon` or D-Bus
-/// `org.kde.StatusNotifierWatcher` / `org.freedesktop.Notifications`)
-/// is available in the current desktop session.
+/// Returns `true` when the desktop shows tray icons: Qt sees a tray for
+/// `QSystemTrayIcon`, or a StatusNotifier watcher is on the session bus (KDE
+/// Plasma, GNOME with the AppIndicator extension, most other desktops).
+/// Stock GNOME has neither; a notification server alone isn't a tray, and
+/// there a closed window has nowhere to keep running (#814).
 pub fn is_tray_available() -> bool {
     if !has_desktop_session() {
         return false;
@@ -164,11 +166,7 @@ pub fn is_tray_available() -> bool {
     if let Ok(conn) = zbus::blocking::Connection::session()
         && let Ok(dbus) = zbus::blocking::fdo::DBusProxy::new(&conn)
     {
-        for name in [
-            "org.kde.StatusNotifierWatcher",
-            "org.freedesktop.StatusNotifierWatcher",
-            "org.freedesktop.Notifications",
-        ] {
+        for name in ["org.kde.StatusNotifierWatcher", "org.freedesktop.StatusNotifierWatcher"] {
             if let Ok(bus_name) = zbus::names::BusName::try_from(name)
                 && dbus.name_has_owner(bus_name).unwrap_or(false)
             {

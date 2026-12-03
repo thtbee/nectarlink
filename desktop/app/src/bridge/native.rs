@@ -48,6 +48,18 @@ pub mod ffi {
         fn add_app_icon_image(size: i32, rgba: &[u8]);
         fn apply_app_icon();
         fn keep_running_without_windows();
+        /// Watches for Qt ending the app and for the session ending, so no
+        /// window holds its close back then (#814). After the app is made.
+        fn watch_app_quit();
+        /// Qt has started to end the app (a quit event, from us or the system).
+        fn app_quit_in_progress() -> bool;
+        /// A native menu at `(x, y)` in the visible window named `owner` (an
+        /// empty item is a separator): the index picked, or -1. Linux, macOS.
+        #[allow(dead_code)]
+        fn popup_menu_at(owner: &str, x: i32, y: i32, items: &[String]) -> i32;
+        /// macOS: the app menu's Quit and Cmd+Q ask to quit like every other
+        /// Quit. Elsewhere it does nothing.
+        fn mac_install_app_menu(quit_label: &str);
         /// Asks the desktop's session manager not to start the app again at
         /// the next login: Start at login does that (Linux).
         fn stay_out_of_session_restore();
