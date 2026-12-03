@@ -150,8 +150,8 @@ Item {
                     id: searchIcon
                     x: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 16; height: 16
-                    path: Icons.search
+                    size: 18
+                    name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
                 TextInput {
@@ -291,8 +291,8 @@ Item {
                     spacing: 6
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 14; height: 14
-                        path: Icons.phone
+                        size: 16
+                        name: Icons.phone
                         color: deviceBtnLabel.color
                     }
                     Txt {
@@ -308,8 +308,8 @@ Item {
                     }
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 12; height: 12
-                        path: Icons.chevronDown
+                        size: 16
+                        name: Icons.chevronDown
                         color: deviceBtnLabel.color
                     }
                 }
@@ -389,8 +389,8 @@ Item {
             border.color: Theme.outlineVariant
             Icon {
                 anchors.centerIn: parent
-                width: 22; height: 22
-                path: Icons.history
+                size: 24
+                name: Icons.history
                 color: Theme.surfaceContentVariant
             }
         }
@@ -516,8 +516,8 @@ Item {
                         border.color: Theme.outlineVariant
                         Icon {
                             anchors.centerIn: parent
-                            width: 18; height: 18
-                            path: page.iconForRow(rowRoot.kind, rowRoot.title)
+                            size: 20
+                            name: page.iconForRow(rowRoot.kind, rowRoot.title)
                             color: Theme.primary
                         }
                     }
@@ -719,8 +719,8 @@ Item {
                     spacing: 8
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 14; height: 14
-                        path: Icons.phone
+                        size: 16
+                        name: Icons.phone
                         color: TimelineModel.deviceFilter === "" ? Theme.primary : Theme.surfaceContentVariant
                     }
                     Txt {
@@ -737,8 +737,8 @@ Item {
                     anchors.right: parent.right
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 14; height: 14
-                    path: Icons.check
+                    size: 16
+                    name: Icons.check
                     color: Theme.primary
                 }
                 HoverHandler { id: allDevHover; cursorShape: Qt.PointingHandCursor }
@@ -785,8 +785,8 @@ Item {
                         spacing: 8
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 14; height: 14
-                            path: kind === "desktop" || kind === "laptop" ? Icons.laptop : Icons.phone
+                            size: 16
+                            name: kind === "desktop" || kind === "laptop" ? Icons.laptop : Icons.phone
                             color: isCurrent ? Theme.primary : Theme.surfaceContentVariant
                         }
                         Txt {
@@ -803,8 +803,8 @@ Item {
                         anchors.right: parent.right
                         anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 14; height: 14
-                        path: Icons.check
+                        size: 16
+                        name: Icons.check
                         color: Theme.primary
                     }
                     HoverHandler { id: devOptHover; cursorShape: Qt.PointingHandCursor }

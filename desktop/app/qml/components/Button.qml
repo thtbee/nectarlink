@@ -9,6 +9,8 @@ FocusScope {
     id: button
     property string text
     property string iconPath
+    // The filled glyph (transport, or a toggle that's on).
+    property bool iconFilled: false
     property string variant: "fill"
     property string size: "md"
     property bool busy: false
@@ -152,8 +154,9 @@ FocusScope {
             Icon {
                 visible: button.iconPath.length > 0 && !button.busy
                 anchors.verticalCenter: parent.verticalCenter
-                width: button.small ? 16 : 18; height: width
-                path: button.iconPath
+                size: button.small ? Theme.iconXs : Theme.iconSm
+                name: button.iconPath
+                filled: button.iconFilled
                 color: button.foreground
             }
             Txt {

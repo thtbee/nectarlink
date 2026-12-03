@@ -352,9 +352,9 @@ Card {
                 Rectangle {
                     id: sourcePill
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 21
-                    width: card.sourceSwitch ? dualSourceRow.implicitWidth + 6 : singleSourceRow.implicitWidth + 10
-                    radius: 10.5
+                    height: 24
+                    width: card.sourceSwitch ? dualSourceRow.implicitWidth + 6 : singleSourceRow.implicitWidth + 12
+                    radius: 12
                     color: Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.12 : 0.08)
                     border.width: card.sourceSwitch ? 1 : 0
                     border.color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.28)
@@ -367,8 +367,8 @@ Card {
                         spacing: 4
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 11; height: 11
-                            path: card.isLocalPc ? Icons.desktop : Icons.phone
+                            size: 16
+                            name: card.isLocalPc ? Icons.desktop : Icons.phone
                             color: Theme.primary
                         }
                         Txt {
@@ -390,9 +390,9 @@ Card {
 
                         Rectangle {
                             id: phoneSeg
-                            height: 17
-                            width: phoneSegRow.implicitWidth + 10
-                            radius: 8.5
+                            height: 20
+                            width: phoneSegRow.implicitWidth + 12
+                            radius: 10
                             color: !card.isLocalPc ? Theme.primary : "transparent"
                             border.width: Theme.focusVisible(phoneSeg) ? 2 : 0
                             border.color: Theme.primary
@@ -412,11 +412,11 @@ Card {
                             Row {
                                 id: phoneSegRow
                                 anchors.centerIn: parent
-                                spacing: 3.5
+                                spacing: 4
                                 Icon {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: 10; height: 10
-                                    path: Icons.phone
+                                    size: Theme.iconXs
+                                    name: Icons.phone
                                     color: !card.isLocalPc ? Theme.primaryContent : Theme.surfaceContentVariant
                                 }
                                 Txt {
@@ -434,9 +434,9 @@ Card {
 
                         Rectangle {
                             id: pcSeg
-                            height: 17
-                            width: pcSegRow.implicitWidth + 10
-                            radius: 8.5
+                            height: 20
+                            width: pcSegRow.implicitWidth + 12
+                            radius: 10
                             color: card.isLocalPc ? Theme.primary : "transparent"
                             border.width: Theme.focusVisible(pcSeg) ? 2 : 0
                             border.color: Theme.primary
@@ -456,11 +456,11 @@ Card {
                             Row {
                                 id: pcSegRow
                                 anchors.centerIn: parent
-                                spacing: 3.5
+                                spacing: 4
                                 Icon {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: 10; height: 10
-                                    path: Icons.desktop
+                                    size: Theme.iconXs
+                                    name: Icons.desktop
                                     color: card.isLocalPc ? Theme.primaryContent : Theme.surfaceContentVariant
                                 }
                                 Txt {
@@ -498,8 +498,8 @@ Card {
                 IconButton {
                     objectName: "openSourceAppBtn"
                     visible: card.canOpenSourceApp
-                    width: 24; height: 24
-                    iconSize: 13
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
                     iconPath: Icons.openExternal
                     iconColor: Theme.surfaceContentVariant
                     label: card.openAppLabel
@@ -509,8 +509,8 @@ Card {
                 // Play on phone: this PC's player, on the phone (streamed, or in the service's app).
                 IconButton {
                     visible: card.isLocalPc && MediaList.playOnPhoneName !== ""
-                    width: 24; height: 24
-                    iconSize: 13
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
                     iconPath: Icons.phone
                     iconColor: Theme.surfaceContentVariant
                     label: qsTr("Play on %1").arg(MediaList.playOnPhoneName)
@@ -521,8 +521,8 @@ Card {
                 IconButton {
                     objectName: "artworkSyncBtn"
                     visible: !Theme.graphite && (!card.plain || Theme.isArtworkSeed)
-                    width: 24; height: 24
-                    iconSize: 13
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
                     tonal: Theme.isArtworkSeed
                     iconPath: Icons.colorSwatch
                     iconColor: Theme.isArtworkSeed ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
@@ -537,8 +537,8 @@ Card {
                 IconButton {
                     objectName: "playersListBtn"
                     visible: card.canList
-                    width: 24; height: 24
-                    iconSize: 13
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
                     tonal: card.listView
                     iconPath: Icons.listBullets
                     iconColor: card.listView ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
@@ -549,8 +549,8 @@ Card {
                 }
 
                 IconButton {
-                    width: 24; height: 24
-                    iconSize: 13
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
                     iconPath: card.expanded ? Icons.chevronUp : Icons.chevronDown
                     iconColor: Theme.surfaceContentVariant
                     label: card.expanded ? qsTr("Compact player") : qsTr("More controls")
@@ -742,10 +742,9 @@ Card {
 
                 Icon {
                     anchors.centerIn: parent
-                    width: card.expanded ? 24 : 18
-                    height: width
+                    size: card.expanded ? Theme.iconXl : Theme.iconMd
                     visible: !(card.art.length > 0 && artwork.status === Image.Ready)
-                    path: Icons.music
+                    name: Icons.music
                     color: Theme.secondaryContainerContent
                 }
                 RoundedImage {
@@ -838,8 +837,9 @@ Card {
 
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 28; height: 28
-                    iconSize: 14
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.skipPrevious
                     label: qsTr("Previous")
                     enabled: card.canPrevious
@@ -847,8 +847,10 @@ Card {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 34; height: 34
-                    iconSize: 16
+                    width: 40; height: 40
+                    iconSize: Theme.iconLg
+                    iconFilled: true
+                    iconOpticalX: card.playing ? 0 : 1
                     tonal: true
                     iconPath: card.playing ? Icons.pause : Icons.play
                     label: card.playing ? qsTr("Pause") : qsTr("Play")
@@ -857,8 +859,9 @@ Card {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 28; height: 28
-                    iconSize: 14
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.skipNext
                     label: qsTr("Next")
                     enabled: card.canNext
@@ -1022,8 +1025,9 @@ Card {
 
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 32; height: 32
-                    iconSize: 15
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.rewind10
                     label: qsTr("Rewind 10 seconds")
                     enabled: card.canSeek && card.duration > 0
@@ -1031,7 +1035,9 @@ Card {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 34; height: 34
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.skipPrevious
                     label: qsTr("Previous")
                     enabled: card.canPrevious
@@ -1040,7 +1046,10 @@ Card {
                 IconButton {
                     id: playPause
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 42; height: 42
+                    width: 40; height: 40
+                    iconSize: Theme.iconLg
+                    iconFilled: true
+                    iconOpticalX: card.playing ? 0 : 1
                     tonal: true
                     iconPath: card.playing ? Icons.pause : Icons.play
                     label: card.playing ? qsTr("Pause") : qsTr("Play")
@@ -1049,7 +1058,9 @@ Card {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 34; height: 34
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.skipNext
                     label: qsTr("Next")
                     enabled: card.canNext
@@ -1057,8 +1068,9 @@ Card {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 32; height: 32
-                    iconSize: 15
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.forward10
                     label: qsTr("Forward 10 seconds")
                     enabled: card.canSeek && card.duration > 0
@@ -1069,14 +1081,15 @@ Card {
             // Inline Volume slider + Phone Speaker audio routing pill
             Item {
                 width: parent.width
-                height: 26
+                height: 32
 
                 IconButton {
                     id: muteBtn
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 26; height: 26
-                    iconSize: 14
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
+                    iconFilled: card.currentMuted
                     iconPath: card.currentMuted ? Icons.soundOff : Icons.speaker
                     label: card.currentMuted ? qsTr("Unmute") : qsTr("Mute")
                     onClicked: card.send("mute", card.currentVolume)
@@ -1195,8 +1208,8 @@ Card {
                         spacing: 4
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 11; height: 11
-                            path: Preferences.streamPcAudioToPhone ? Icons.phone : Icons.speaker
+                            size: 16
+                            name: Preferences.streamPcAudioToPhone ? Icons.phone : Icons.speaker
                             color: Preferences.streamPcAudioToPhone ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
                         }
                         Txt {
@@ -1337,9 +1350,9 @@ Card {
                             color: rowArt.status === Image.Ready ? "transparent" : Theme.secondaryContainer
                             Icon {
                                 anchors.centerIn: parent
-                                width: 16; height: 16
+                                size: 18
                                 visible: rowArt.status !== Image.Ready
-                                path: Icons.music
+                                name: Icons.music
                                 color: Theme.secondaryContainerContent
                             }
                             RoundedImage {
@@ -1406,8 +1419,10 @@ Card {
                             anchors.right: parent.right
                             anchors.rightMargin: 4
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 30; height: 30
-                            iconSize: 14
+                            width: 32; height: 32
+                            iconSize: Theme.iconMd
+                            iconFilled: true
+                            iconOpticalX: otherRow.rowPlaying ? 0 : 1
                             tonal: true
                             iconPath: otherRow.rowPlaying ? Icons.pause : Icons.play
                             label: otherRow.rowPlaying ? qsTr("Pause %1").arg(otherRow.name) : qsTr("Play %1").arg(otherRow.name)

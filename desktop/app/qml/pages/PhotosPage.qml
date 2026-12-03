@@ -486,9 +486,8 @@ Item {
         visible: page.phoneOffline
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 40; height: 40
-            stroke: 1.5
-            path: Icons.photo
+            size: 40
+            name: Icons.photo
             color: Theme.surfaceContentVariant
         }
         Txt {
@@ -865,9 +864,8 @@ Item {
                 visible: Photos.count === 0 && Photos.status !== "loading" && Photos.status !== "ready"
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 34; height: 34
-                    stroke: 1.5
-                    path: Icons.photo
+                    size: 40
+                    name: Icons.photo
                     color: Theme.surfaceContentVariant
                 }
                 Txt {
@@ -918,9 +916,8 @@ Item {
                 visible: Photos.status === "ready" && Photos.count === 0
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 32; height: 32
-                    stroke: 1.5
-                    path: Icons.photo
+                    size: 40
+                    name: Icons.photo
                     color: Theme.surfaceContentVariant
                 }
                 Txt {
@@ -1073,10 +1070,8 @@ Item {
                     Icon {
                         anchors.centerIn: parent
                         visible: dayBanner.allSelected
-                        path: Icons.check
-                        width: 10
-                        height: 10
-                        stroke: 3
+                        name: Icons.check
+                        size: 12
                         color: Theme.primaryContent
                     }
                 }
@@ -1390,8 +1385,10 @@ Item {
                 Icon {
                     anchors.centerIn: parent
                     visible: !playOverlayBtn.busy
-                    width: 30; height: 30
-                    path: Icons.play
+                    size: 32
+                    name: Icons.play
+                    filled: true
+                    opticalX: 1
                     color: "#ffffff"
                 }
                 Spinner {
@@ -1481,8 +1478,8 @@ Item {
                     color: Theme.surfaceContainerHigh
                     Icon {
                         anchors.centerIn: parent
-                        width: 16; height: 16
-                        path: Icons.photo
+                        size: 18
+                        name: Icons.photo
                         color: Theme.surfaceContentVariant
                         visible: coverImg.status !== Image.Ready
                     }
@@ -1601,8 +1598,8 @@ Item {
 
             Icon {
                 anchors.centerIn: parent
-                width: 24; height: 24
-                path: tile.isVideo ? Icons.video : Icons.photo
+                size: 24
+                name: tile.isVideo ? Icons.video : Icons.photo
                 color: Theme.surfaceContentVariant
                 visible: thumbImg.status !== Image.Ready
             }
@@ -1664,8 +1661,10 @@ Item {
                 border.color: "#ffffff"
                 Icon {
                     anchors.centerIn: parent
-                    width: 16; height: 16
-                    path: Icons.play
+                    size: 18
+                    name: Icons.play
+                    filled: true
+                    opticalX: 1
                     color: "#ffffff"
                 }
             }
@@ -1714,8 +1713,8 @@ Item {
                 Icon {
                     anchors.centerIn: parent
                     visible: tile.selected
-                    width: 14; height: 14
-                    path: Icons.check
+                    size: 16
+                    name: Icons.check
                     color: Theme.primaryContent
                 }
                 MouseArea {

@@ -98,9 +98,8 @@ Item {
                 color: Theme.primaryContainer
                 Icon {
                     anchors.centerIn: parent
-                    width: 16
-                    height: 16
-                    path: Icons.messages
+                    size: 18
+                    name: Icons.messages
                     color: Theme.primaryContainerContent
                 }
             }

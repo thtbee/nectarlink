@@ -75,7 +75,7 @@ Item {
         color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
         border.width: Theme.graphite ? 1 : 0
         border.color: Theme.outlineVariant
-        Icon {
+        StrokeIcon {
             anchors.centerIn: parent
             width: 20
             height: 20
@@ -144,13 +144,13 @@ Item {
         }
     }
 
-    Icon {
+    StrokeIcon {
         id: chevron
         x: header.width - width - 12
         y: Math.round((header.height - height) / 2)
         width: 20
         height: 20
-        path: Icons.chevronDown
+        path: StrokeIcons.chevronDown
         color: Theme.surfaceContentVariant
         rotation: header.open ? 180 : 0
         Behavior on rotation { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
