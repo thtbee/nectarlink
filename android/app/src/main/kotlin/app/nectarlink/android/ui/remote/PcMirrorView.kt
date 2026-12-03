@@ -1993,7 +1993,7 @@ fun PcMirrorView(
 
                     // One-time hint the first time the user enters Mouse mode.
                     if (mouseActive) {
-                        AnimatedVisibility(
+                        androidx.compose.animation.AnimatedVisibility(
                             visible = showMouseHint,
                             enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180)),
                             exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(220)),
@@ -2042,7 +2042,7 @@ fun PcMirrorView(
                                 modifier = Modifier.align(Alignment.TopCenter),
                             )
                         }
-                        AnimatedVisibility(
+                        androidx.compose.animation.AnimatedVisibility(
                             visible = overlayVisible,
                             enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180)),
                             exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(220)),
