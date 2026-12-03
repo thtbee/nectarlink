@@ -46,6 +46,8 @@ pub mod qobject {
         #[qproperty(bool, amoled)]
         /// Mica behind the window.
         #[qproperty(bool, backdrop)]
+        /// Fluent's backdrop: "mica", "mica_alt", "acrylic" or "none".
+        #[qproperty(QString, fluent_backdrop, cxx_name = "fluentBackdrop")]
         /// Hive's comb breathes and pulses.
         #[qproperty(bool, comb_motion)]
         #[qproperty(bool, close_to_tray)]
@@ -518,6 +520,7 @@ pub struct PreferencesRust {
     color_mode: QString,
     amoled: bool,
     backdrop: bool,
+    fluent_backdrop: QString,
     comb_motion: bool,
     close_to_tray: bool,
     close_choice_made: bool,
@@ -667,6 +670,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         }));
         self.as_mut().set_amoled(settings.amoled);
         self.as_mut().set_backdrop(settings.backdrop);
+        self.as_mut().set_fluent_backdrop(QString::from(&settings.fluent_backdrop));
         self.as_mut().set_comb_motion(settings.comb_motion);
         self.as_mut().set_close_to_tray(settings.close_to_tray);
         self.as_mut().set_close_choice_made(settings.close_choice_made);
@@ -839,6 +843,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_color_mode_changed(|p| p.save()).release();
         self.as_mut().on_amoled_changed(|p| p.save()).release();
         self.as_mut().on_backdrop_changed(|p| p.save()).release();
+        self.as_mut().on_fluent_backdrop_changed(|p| p.save()).release();
         self.as_mut().on_comb_motion_changed(|p| p.save()).release();
         self.as_mut().on_media_time_changed(|p| p.save()).release();
         self.as_mut().on_media_view_changed(|p| p.save()).release();
@@ -1825,6 +1830,7 @@ impl qobject::Preferences {
             },
             amoled: p.amoled,
             backdrop: p.backdrop,
+            fluent_backdrop: crate::settings::normalize_fluent_backdrop(&String::from(&p.fluent_backdrop)),
             comb_motion: p.comb_motion,
             close_to_tray: p.close_to_tray,
             close_choice_made: p.close_choice_made,

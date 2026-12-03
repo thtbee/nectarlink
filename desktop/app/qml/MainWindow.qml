@@ -375,13 +375,15 @@ NativeWindow {
     // before it is removed.
     // Hive keeps its own fixed colors, so it never shows the wallpaper through.
     // Windows 10 has no backdrop: the window stays opaque there.
-    // Fluent is Mica's own theme, so it always asks for it.
+    // Fluent shows the backdrop picked for it (Mica unless changed), as WinUI apps do.
     readonly property bool wantBackdrop: Qt.platform.os === "windows" && systemBackdropSupported
-        && (Preferences.backdrop || Theme.glass || Theme.fluent) && !Theme.amoled && !Theme.hive
+        && (Theme.fluent ? Preferences.fluentBackdrop !== "none" : (Preferences.backdrop || Theme.glass))
+        && !Theme.amoled && !Theme.hive
     property bool micaApplied: false
     property bool micaVisible: false
     backdrop: micaApplied
-    acrylic: Theme.glass && !Theme.amoled
+    acrylic: (Theme.glass || (Theme.fluent && Preferences.fluentBackdrop === "acrylic")) && !Theme.amoled
+    micaAlt: Theme.fluent && Preferences.fluentBackdrop === "mica_alt"
     Timer {
         id: micaSettle
         interval: 220
@@ -454,7 +456,7 @@ NativeWindow {
         )
     Rectangle {
         anchors.fill: parent
-        // Fluent: Mica itself, as WinUI apps show it; its solid color without it.
+        // Fluent: the backdrop itself, as WinUI apps show it; its solid color without one.
         color: window.micaVisible && !Theme.amoled
             ? Qt.rgba(
                 window.windowSurface.r,

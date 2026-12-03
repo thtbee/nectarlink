@@ -8,6 +8,9 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Pick Fluent's backdrop.** The Fluent theme can show Mica, Mica Alt (more of your wallpaper's
+  color), Acrylic or no backdrop, under Settings, Appearance, as Windows 11 draws them for its own
+  apps. Mica stays the default.
 - **Settings by feature, on one page if you like.** Settings has 22 sections in three groups:
   your devices, the features (Calls, Messages, Notifications, Photos, Files, Clipboard, Screen,
   Camera, Sound and media, Control, and Lock, unlock and wake) and the app. Each feature has a card

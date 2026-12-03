@@ -197,6 +197,18 @@ fn default_island_look() -> String {
 /// The keys that type the newest one-time code, until the user picks others.
 pub const DEFAULT_TYPE_OTP_HOTKEY: &str = "Ctrl+Alt+O";
 
+/// The Fluent theme's backdrops, as Windows 11 draws them.
+pub const FLUENT_BACKDROPS: [&str; 4] = ["mica", "mica_alt", "acrylic", "none"];
+
+fn default_fluent_backdrop() -> String {
+    "mica".into()
+}
+
+/// One of [`FLUENT_BACKDROPS`]; anything else is Mica.
+pub fn normalize_fluent_backdrop(value: &str) -> String {
+    if FLUENT_BACKDROPS.contains(&value) { value.into() } else { default_fluent_backdrop() }
+}
+
 fn default_true() -> bool {
     true
 }
@@ -891,6 +903,10 @@ pub struct Settings {
     pub amoled: bool,
     /// Use the Windows 11 Mica backdrop.
     pub backdrop: bool,
+    /// The Fluent theme's backdrop on Windows 11: "mica", "mica_alt",
+    /// "acrylic" or "none" (the theme's solid colors).
+    #[serde(default = "default_fluent_backdrop")]
+    pub fluent_backdrop: String,
     /// Hive's comb breathes and pulses (it holds still when off, and with
     /// reduced motion or battery saver whatever this says).
     #[serde(default = "default_true", alias = "comb_motion")]
@@ -1380,6 +1396,7 @@ impl Default for Settings {
             color_mode: ColorMode::default(),
             amoled: false,
             backdrop: true,
+            fluent_backdrop: default_fluent_backdrop(),
             comb_motion: true,
             close_to_tray: default_close_to_tray(),
             close_choice_made: false,
@@ -1532,6 +1549,7 @@ impl Settings {
         if self.settings_layout_offer_done {
             self.settings_layout_offer = false;
         }
+        self.fluent_backdrop = normalize_fluent_backdrop(&self.fluent_backdrop);
         self.tray_left_click = normalize_tray_left_click(&self.tray_left_click);
         self.tray_middle_click = normalize_tray_middle_click(&self.tray_middle_click);
         self.tray_wheel = normalize_tray_wheel(&self.tray_wheel);
@@ -1740,6 +1758,18 @@ mod tests {
     }
 
     #[test]
+    fn fluent_backdrop_is_one_windows_draws() {
+        for kind in FLUENT_BACKDROPS {
+            assert_eq!(normalize_fluent_backdrop(kind), kind);
+        }
+        assert_eq!(normalize_fluent_backdrop("blur"), "mica");
+        let old: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(old.fluent_backdrop, "mica", "settings saved before the choice existed");
+        let odd = Settings { fluent_backdrop: "MICA".into(), ..Settings::default() }.sanitized();
+        assert_eq!(odd.fluent_backdrop, "mica");
+    }
+
+    #[test]
     fn every_theme_keeps_its_name() {
         for theme in [Theme::Bloom, Theme::Hive, Theme::Glass, Theme::Graphite, Theme::Fluent] {
             assert_eq!(Theme::parse(theme.name()), theme);
@@ -1836,6 +1866,7 @@ mod tests {
             color_mode: ColorMode::Dark,
             amoled: false,
             backdrop: false,
+            fluent_backdrop: "mica_alt".into(),
             comb_motion: false,
             close_to_tray: false,
             close_choice_made: true,
