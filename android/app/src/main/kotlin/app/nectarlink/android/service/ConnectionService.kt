@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 class ConnectionService : LifecycleService() {
     private var multicastLock: WifiManager.MulticastLock? = null
     private var screenReceiver: BroadcastReceiver? = null
-    /** False when [registerScreenWake] did not stick. The poll must not idle for 15s with no wake. */
+    /** False when [registerScreenWake] did not stick. The poll must not idle or wait for the screen with no wake. */
     @Volatile private var screenWakeRegistered = false
     /** One pending screen return is enough. A burst must not queue a spin. */
     private val screenWake = Channel<Unit>(Channel.CONFLATED)
@@ -119,6 +119,7 @@ class ConnectionService : LifecycleService() {
         }
         // Pause for banking apps: follow the app in front while it's set up.
         // Screen returns end the idle wait and start a fresh resume countdown.
+        // With the screen off and nothing paused, it only waits for the screen.
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
             val context = applicationContext
             val power = getSystemService(PowerManager::class.java)
@@ -154,7 +155,13 @@ class ConnectionService : LifecycleService() {
                     PauseDecider.Action.RESUME -> BankingPause.resume(context)
                     null -> {}
                 }
-                val wait = bankingPollWaitMs(power?.isInteractive != false, screenWakeRegistered, BANKING_POLL_MS, BANKING_IDLE_MS)
+                val wait = bankingPollWaitMs(
+                    screenInteractive = power?.isInteractive != false,
+                    wakeAvailable = screenWakeRegistered,
+                    paused = BankingPause.isPaused(context),
+                    pollMs = BANKING_POLL_MS,
+                    idleMs = BANKING_IDLE_MS,
+                )
                 if (awaitScreenWake(wait, screenWake)) decider = PauseDecider()
             }
         }
@@ -398,7 +405,7 @@ class ConnectionService : LifecycleService() {
         private const val UPDATE_WAKE_MS = 6L * 3600 * 1000
         /** How often to look at the app in front while the screen is on and Pause for banking apps is set up. */
         private const val BANKING_POLL_MS = 800L
-        /** Screen off while Pause for banking apps is active. */
+        /** Screen off while a banking pause is on, so the pause still ends after the screen goes off. */
         private const val BANKING_IDLE_MS = 15_000L
         /** Screen-on fallback while waiting for a missing banking-pause permission (e.g. `adb shell pm grant`). */
         private const val BANKING_READY_FALLBACK_MS = 180_000L
