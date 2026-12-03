@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MPL-2.0
 //! The TLS crypto every connection uses: the device link, the USB tunnel check
 //! and LocalSend. Key exchange offers the hybrid post-quantum group
 //! (X25519MLKEM768) first, so what's recorded today can't be decrypted later
