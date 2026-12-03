@@ -490,6 +490,7 @@ mod tests {
                 battery: None,
                 power: PowerLevel::Basic,
                 reconnect: true,
+                proximity: None,
             });
             state.matrices.insert(
                 id,

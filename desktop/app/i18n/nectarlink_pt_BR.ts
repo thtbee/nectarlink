@@ -4210,6 +4210,11 @@
         <source>The device&apos;s app doesn&apos;t support that yet.</source>
         <translation>O app do dispositivo ainda não suporta isso.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>The phone is away from this PC. Bring it closer and try again.</source>
+        <translation>O celular está longe deste PC. Aproxime-o e tente de novo.</translation>
+    </message>
 </context>
 <context>
     <name>FeaturesGuidePage</name>
@@ -6983,6 +6988,31 @@ O que precisa
         <source>See all notifications</source>
         <translation>Ver todas as notificações</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Notifications held while %1 is away</source>
+        <translation>Notificações retidas enquanto %1 está longe</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Can&apos;t tell: Bluetooth is off on %1</source>
+        <translation>Não dá para saber: o Bluetooth está desligado em %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Can&apos;t tell: %1 isn&apos;t allowed to find nearby devices</source>
+        <translation>Não dá para saber: %1 não tem permissão para encontrar dispositivos próximos</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Can&apos;t tell: this PC isn&apos;t sending its Bluetooth signal</source>
+        <translation>Não dá para saber: este PC não está enviando o sinal Bluetooth</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Can&apos;t tell if %1 is near</source>
+        <translation>Não dá para saber se %1 está perto</translation>
+    </message>
 </context>
 <context>
     <name>Hotspot</name>
@@ -8456,6 +8486,16 @@ O que precisa
         <location filename="rust_strings.h" line="583"/>
         <source>Wait for the screen to appear first</source>
         <translation>Espere a tela aparecer primeiro</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>Mirroring stopped because %1 moved away.</source>
+        <translation>O espelhamento parou porque %1 se afastou.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
+        <translation>%1 está longe deste PC. Aproxime-o para espelhar a tela.</translation>
     </message>
 </context>
 <context>
@@ -14361,6 +14401,71 @@ O que precisa
         <location filename="../qml/pages/SettingsPage.qml" line="3934"/>
         <source>Type latest code shortcut</source>
         <translation>Atalho para digitar o código mais recente</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>When phone moves away</source>
+        <translation>Quando o celular se afastar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>When phone comes back</source>
+        <translation>Quando o celular voltar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Mirroring and control: only while near</source>
+        <translation>Espelhamento e controle: só quando perto</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Set on %1. Mirroring, app windows, control from this PC and file browsing need it nearby.</source>
+        <translation>Definido em %1. Espelhamento, janelas de apps, controle por este PC e navegação de arquivos precisam dele por perto.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Ask on phone</source>
+        <translation>Perguntar no celular</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Don&apos;t receive while your phone is away</source>
+        <translation>Não receber enquanto o celular estiver longe</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Set on %1: On</source>
+        <translation>Definido em %1: Ativado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Set on %1: Off</source>
+        <translation>Definido em %1: Desativado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Change this in NectarLink on %1</source>
+        <translation>Mude isso no NectarLink em %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Signal from %1 now: %2 dBm</source>
+        <translation>Sinal de %1 agora: %2 dBm</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>This PC can&apos;t send a Bluetooth signal, so your phone can only check that it&apos;s on the same network.</source>
+        <translation>Este PC não consegue enviar sinal Bluetooth, então o celular só pode verificar se está na mesma rede.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Run actions when your phone connects, disconnects, moves away, or rings.</source>
+        <translation>Execute ações quando o celular conectar, desconectar, se afastar ou tocar.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Lock PC when phone moves away</source>
+        <translation>Bloquear o PC quando o celular se afastar</translation>
     </message>
 </context>
 <context>

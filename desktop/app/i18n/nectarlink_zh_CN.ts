@@ -4225,6 +4225,11 @@
         <source>The device&apos;s app doesn&apos;t support that yet.</source>
         <translation>设备上的应用尚不支持此功能。</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>The phone is away from this PC. Bring it closer and try again.</source>
+        <translation>手机离这台电脑太远。请靠近后重试。</translation>
+    </message>
 </context>
 <context>
     <name>FeaturesGuidePage</name>
@@ -6996,6 +7001,31 @@ What it needs
         <source>See all notifications</source>
         <translation>查看全部通知</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Notifications held while %1 is away</source>
+        <translation>%1 不在附近，通知已暂缓</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Can&apos;t tell: Bluetooth is off on %1</source>
+        <translation>无法判断：%1 的蓝牙已关闭</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Can&apos;t tell: %1 isn&apos;t allowed to find nearby devices</source>
+        <translation>无法判断：%1 无权查找附近的设备</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Can&apos;t tell: this PC isn&apos;t sending its Bluetooth signal</source>
+        <translation>无法判断：这台电脑没有发出蓝牙信号</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Can&apos;t tell if %1 is near</source>
+        <translation>无法判断 %1 是否在附近</translation>
+    </message>
 </context>
 <context>
     <name>Hotspot</name>
@@ -8463,6 +8493,16 @@ What it needs
         <location filename="rust_strings.h" line="583"/>
         <source>Wait for the screen to appear first</source>
         <translation>请等待画面出现</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>Mirroring stopped because %1 moved away.</source>
+        <translation>%1 已离开，镜像已停止。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
+        <translation>%1 离这台电脑太远。请靠近后再镜像其屏幕。</translation>
     </message>
 </context>
 <context>
@@ -14379,6 +14419,71 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="3934"/>
         <source>Type latest code shortcut</source>
         <translation>输入最新验证码的快捷键</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>When phone moves away</source>
+        <translation>手机离开时</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>When phone comes back</source>
+        <translation>手机回来时</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Mirroring and control: only while near</source>
+        <translation>镜像和控制：仅在附近时</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Set on %1. Mirroring, app windows, control from this PC and file browsing need it nearby.</source>
+        <translation>在 %1 上设置。镜像、应用窗口、从这台电脑控制和浏览文件都需要手机在附近。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Ask on phone</source>
+        <translation>在手机上询问</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Don&apos;t receive while your phone is away</source>
+        <translation>手机不在附近时不接收</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Set on %1: On</source>
+        <translation>在 %1 上设置：开</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Set on %1: Off</source>
+        <translation>在 %1 上设置：关</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Change this in NectarLink on %1</source>
+        <translation>请在 %1 上的 NectarLink 中更改</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Signal from %1 now: %2 dBm</source>
+        <translation>%1 当前信号：%2 dBm</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>This PC can&apos;t send a Bluetooth signal, so your phone can only check that it&apos;s on the same network.</source>
+        <translation>这台电脑无法发出蓝牙信号，因此手机只能检查是否在同一网络中。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Run actions when your phone connects, disconnects, moves away, or rings.</source>
+        <translation>在手机连接、断开、离开或响铃时运行操作。</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Lock PC when phone moves away</source>
+        <translation>手机离开时锁定电脑</translation>
     </message>
 </context>
 <context>

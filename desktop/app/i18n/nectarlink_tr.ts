@@ -4225,6 +4225,11 @@
         <source>The device&apos;s app doesn&apos;t support that yet.</source>
         <translation>Cihazdaki uygulama bunu henüz desteklemiyor.</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>The phone is away from this PC. Bring it closer and try again.</source>
+        <translation>Telefon bu bilgisayardan uzakta. Yaklaştırıp yeniden dene.</translation>
+    </message>
 </context>
 <context>
     <name>FeaturesGuidePage</name>
@@ -6996,6 +7001,31 @@ Neler gerekir
         <source>See all notifications</source>
         <translation>Tüm bildirimleri gör</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Notifications held while %1 is away</source>
+        <translation>%1 uzaktayken bildirimler bekletiliyor</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Can&apos;t tell: Bluetooth is off on %1</source>
+        <translation>Anlaşılamıyor: %1 cihazında Bluetooth kapalı</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Can&apos;t tell: %1 isn&apos;t allowed to find nearby devices</source>
+        <translation>Anlaşılamıyor: %1 yakındaki cihazları bulma iznine sahip değil</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Can&apos;t tell: this PC isn&apos;t sending its Bluetooth signal</source>
+        <translation>Anlaşılamıyor: Bu bilgisayar Bluetooth sinyali göndermiyor</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="1"/>
+        <source>Can&apos;t tell if %1 is near</source>
+        <translation>%1 cihazının yakında olup olmadığı anlaşılamıyor</translation>
+    </message>
 </context>
 <context>
     <name>Hotspot</name>
@@ -8459,6 +8489,16 @@ Neler gerekir
         <location filename="rust_strings.h" line="583"/>
         <source>Wait for the screen to appear first</source>
         <translation>Önce ekranın görünmesini bekleyin</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>Mirroring stopped because %1 moved away.</source>
+        <translation>%1 uzaklaştığı için yansıtma durdu.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1"/>
+        <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
+        <translation>%1 bu bilgisayardan uzakta. Ekranını yansıtmak için yaklaştır.</translation>
     </message>
 </context>
 <context>
@@ -14375,6 +14415,71 @@ Neler gerekir
         <location filename="../qml/pages/SettingsPage.qml" line="3934"/>
         <source>Type latest code shortcut</source>
         <translation>Son kodu yazma kısayolu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>When phone moves away</source>
+        <translation>Telefon uzaklaştığında</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>When phone comes back</source>
+        <translation>Telefon geri geldiğinde</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Mirroring and control: only while near</source>
+        <translation>Yansıtma ve kontrol: yalnızca yakındayken</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Set on %1. Mirroring, app windows, control from this PC and file browsing need it nearby.</source>
+        <translation>%1 üzerinde ayarlandı. Yansıtma, uygulama pencereleri, bu bilgisayardan kontrol ve dosyalara göz atma için yakında olması gerekir.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Ask on phone</source>
+        <translation>Telefonda sor</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Don&apos;t receive while your phone is away</source>
+        <translation>Telefon uzaktayken alma</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Set on %1: On</source>
+        <translation>%1 üzerinde ayarlandı: Açık</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Set on %1: Off</source>
+        <translation>%1 üzerinde ayarlandı: Kapalı</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Change this in NectarLink on %1</source>
+        <translation>Bunu %1 üzerindeki NectarLink&apos;te değiştir</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Signal from %1 now: %2 dBm</source>
+        <translation>%1 cihazından şu anki sinyal: %2 dBm</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>This PC can&apos;t send a Bluetooth signal, so your phone can only check that it&apos;s on the same network.</source>
+        <translation>Bu bilgisayar Bluetooth sinyali gönderemiyor, bu yüzden telefonun yalnızca aynı ağda olup olmadığını kontrol edebilir.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Run actions when your phone connects, disconnects, moves away, or rings.</source>
+        <translation>Telefon bağlandığında, bağlantısı kesildiğinde, uzaklaştığında veya çaldığında eylem çalıştır.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Lock PC when phone moves away</source>
+        <translation>Telefon uzaklaşınca bilgisayarı kilitle</translation>
     </message>
 </context>
 <context>

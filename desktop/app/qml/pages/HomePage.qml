@@ -534,6 +534,10 @@ Item {
         required property string accent
         required property string screen
         required property bool reconnect
+        // What the phone says about being near this PC (#862).
+        required property string proximity
+        required property string proximityReason
+        required property bool notifyHeldAway
 
         // Dropped files go to the device on screen (and Messages shows it).
         // Kept while the page is hidden.
@@ -1203,6 +1207,48 @@ Item {
                     // Inline undo bar after dismissing a notification or app group.
                     NotificationUndoBar {
                         width: parent.width
+                    }
+                    // The phone holds them while it's away (#862): say so, so
+                    // a quiet feed doesn't look broken.
+                    Rectangle {
+                        width: parent.width
+                        height: heldAway.height + 20
+                        visible: home.online && home.notifyHeldAway
+                        radius: Theme.radiusMd
+                        color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
+                        border.width: Theme.graphite ? 1 : 0
+                        border.color: Theme.outlineVariant
+                        Row {
+                            id: heldAway
+                            x: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 24
+                            spacing: 12
+                            Icon { anchors.verticalCenter: parent.verticalCenter; path: Icons.location; color: Theme.surfaceContentVariant }
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - 32
+                                spacing: 2
+                                Txt {
+                                    width: parent.width
+                                    role: "bodySmall"
+                                    wrapMode: Text.WordWrap
+                                    text: qsTr("Notifications held while %1 is away").arg(home.name)
+                                }
+                                Txt {
+                                    width: parent.width
+                                    visible: text.length > 0
+                                    role: "bodySmall"
+                                    muted: true
+                                    wrapMode: Text.WordWrap
+                                    text: home.proximity !== "unknown" ? ""
+                                        : home.proximityReason === "bt_off" ? qsTr("Can't tell: Bluetooth is off on %1").arg(home.name)
+                                        : home.proximityReason === "no_permission" ? qsTr("Can't tell: %1 isn't allowed to find nearby devices").arg(home.name)
+                                        : home.proximityReason === "pc_no_beacon" ? qsTr("Can't tell: this PC isn't sending its Bluetooth signal")
+                                        : qsTr("Can't tell if %1 is near").arg(home.name)
+                                }
+                            }
+                        }
                     }
                     // Ticks every minute so "5 min" ages without new events.
                     Timer {
