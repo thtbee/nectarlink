@@ -14,7 +14,7 @@ FocusScope {
     property bool activeHover: mouse.containsMouse
     signal clicked
 
-    implicitWidth: 76
+    implicitWidth: 84
     implicitHeight: 52
     activeFocusOnTab: true
 
@@ -117,10 +117,11 @@ FocusScope {
         count: item.badge
     }
     Txt {
+        objectName: "navLabel"
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: pill.bottom
         anchors.topMargin: 4
-        width: item.width
+        width: item.width - 8
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         text: item.text

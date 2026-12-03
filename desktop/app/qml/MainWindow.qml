@@ -717,7 +717,17 @@ NativeWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: mark.bottom
             anchors.topMargin: 16
-            spacing: 2
+            // Roomy vertical spacing when the window has height, tightening toward
+            // minWindow (600 px) so the rail never overlaps the pair button.
+            readonly property int itemCount: 9
+            readonly property int reservedBottom: DeviceList.count > 0 ? 86 : 0
+            readonly property int roomForGaps: Math.max(0, pairButton.y - y - 10 - itemCount * 52)
+            spacing: {
+                const withChip = Math.floor((roomForGaps - reservedBottom) / (itemCount - 1))
+                if (withChip >= 4)
+                    return Math.min(8, withChip)
+                return Math.max(2, Math.min(8, Math.floor(roomForGaps / (itemCount - 1))))
+            }
             NavItem {
                 iconPath: Icons.home
                 text: qsTr("Home")
