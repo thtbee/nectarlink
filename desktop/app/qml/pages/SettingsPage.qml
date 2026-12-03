@@ -3846,6 +3846,12 @@ Item {
                                     }
                                 }
                             }
+
+                            Divider { width: parent.width }
+
+                            MediaTrayRows {
+                                width: parent.width
+                            }
                         }
                     }
                 }

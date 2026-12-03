@@ -28,6 +28,13 @@ change things that need a step from you, and its notes say so.
   ([#476](https://github.com/thtbee/nectarlink/issues/476),
   [#900](https://github.com/thtbee/nectarlink/issues/900),
   [#913](https://github.com/thtbee/nectarlink/issues/913)).
+- **A tray icon just for what's playing, on Windows and Linux.** Turn on **Media tray icon** in
+  **Settings › General** for a second tray icon beside NectarLink's own. Its tooltip says what's
+  playing and where, on the phone or this PC, and the icon shows Play or Pause. Click it to play
+  or pause, middle-click for the next track, or right-click for **Previous**, **Play** or
+  **Pause**, **Next** and **Open Now playing**. It goes away when nothing plays, unless you turn
+  on **Keep it when nothing plays**. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#911](https://github.com/thtbee/nectarlink/issues/911)).
 - **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
   taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
   **Settings › General**; Left, Center and Right work there too. Thanks to
