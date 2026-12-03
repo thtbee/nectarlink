@@ -417,7 +417,7 @@ private fun MediaPage(
                 ) {
                     if (artwork != null) {
                         Image(
-                            artwork.asImageBitmap(),
+                            artwork,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.size(144.dp),
@@ -467,7 +467,7 @@ private fun MediaPage(
                 ) {
                     if (artwork != null) {
                         Image(
-                            artwork.asImageBitmap(),
+                            artwork,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.size(64.dp),

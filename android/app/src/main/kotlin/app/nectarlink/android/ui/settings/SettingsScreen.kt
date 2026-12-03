@@ -825,7 +825,7 @@ fun SettingsScreen(
                                     )
                                 }
                                 // Clearing and turning apps off from this PC (#762): off until the user says.
-                                val manageApps by app.nectarlink.android.mirror.AppManage.pcs(context).collectAsState()
+                                val manageApps by app.nectarlink.android.mirror.AppManage.pcs(context).collectAsStateWithLifecycle()
                                 val manageAppsTitle = stringResource(R.string.manage_apps_toggle)
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
