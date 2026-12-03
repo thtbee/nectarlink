@@ -117,6 +117,9 @@ strip = "symbols"
 inherits = "release"
 strip = "debuginfo"
 
-# iroh's mDNS with one fix, until upstream has it: third_party/iroh-mdns-address-lookup/NECTARLINK.md.
+# Patched copies, each until upstream has the fix; see NECTARLINK.md in each folder.
+# iroh: net reports reuse their relay connection instead of dialling every relay (#852).
+# iroh-mdns-address-lookup: mDNS on every LAN interface.
 [patch.crates-io]
+iroh = { path = "third_party/iroh" }
 iroh-mdns-address-lookup = { path = "third_party/iroh-mdns-address-lookup" }
