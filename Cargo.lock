@@ -5632,7 +5632,9 @@ name = "xtask"
 version = "0.1.6"
 dependencies = [
  "anyhow",
+ "miniz_oxide",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]

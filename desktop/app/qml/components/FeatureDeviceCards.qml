@@ -86,8 +86,8 @@ Column {
                     spacing: 12
                     bottomPadding: 4
                     Avatar {
-                        iconPath: card.role === "tablet" ? Icons.settingsTablet
-                            : card.role === "pc" ? Icons.settingsPc : Icons.settingsPhone
+                        strokeIconPath: card.role === "tablet" ? StrokeIcons.settingsTablet
+                            : card.role === "pc" ? StrokeIcons.settingsPc : StrokeIcons.settingsPhone
                         emphasized: card.online
                     }
                     Column {

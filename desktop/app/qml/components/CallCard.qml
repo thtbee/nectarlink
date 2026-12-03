@@ -49,6 +49,8 @@ Card {
             width: 44; height: 44
             tonal: !control.on
             iconPath: control.iconPath
+            // On (muted, held, sound here): the filled glyph.
+            iconFilled: control.on
             label: control.label
             iconColor: control.on ? (Theme.graphite ? Theme.surface : Theme.primaryContent)
                                   : Theme.secondaryContainerContent
@@ -290,8 +292,8 @@ Card {
                     }
                     Icon {
                         anchors.centerIn: parent
-                        width: 22; height: 22
-                        path: Icons.callEnd
+                        size: 24
+                        name: Icons.callEnd
                         color: Theme.errorContent
                     }
                 }

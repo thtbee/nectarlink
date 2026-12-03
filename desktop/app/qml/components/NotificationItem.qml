@@ -538,13 +538,13 @@ Item {
                 opacity: modelData.pending ? 0.55 : 1
                 Behavior on opacity { NumberAnimation { duration: Theme.fadeNormal } }
                 Icon {
-                    width: 14; height: 14
+                    size: 16
                     anchors.verticalCenter: parent.verticalCenter
-                    path: modelData.pending ? Icons.send : Icons.check
+                    name: modelData.pending ? Icons.send : Icons.check
                     color: Theme.primary
                 }
                 Txt {
-                    width: parent.width - 20
+                    width: parent.width - 22
                     role: "bodySmall"
                     muted: true
                     wrapMode: Text.Wrap
