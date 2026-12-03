@@ -25,7 +25,7 @@ You can send files or entire folders from your PC using any of these entry point
 1. **Drag and drop**: Drag files or folders onto the NectarLink main window, onto the slide-out `Shelf` edge panel (`Ctrl+Alt+S`), or onto an open `mirror` window.
 2. **Flick to send**: Drag a file toward the screen edge where your `Shelf` sits with a quick flick gesture. A 3-second **Undo** toast appears before the transfer begins.
 3. **Home screen button**: Click **Send files** on the PC Home screen and pick files or folders.
-4. **File Explorer `Send to` menu**: Right-click any file or folder in Windows File Explorer, choose **Send to**, and click your phone's name.
+4. **File Explorer `Send to` menu**: Right-click any file or folder in Windows File Explorer, choose **Send to**, and click your phone's name (or another paired PC's).
    Where NectarLink's package is registered (see [Limits](#limits) below), the menu's first level also has **Send to *your phone* with NectarLink**, or **Send with NectarLink** and a list of your phones when you have more than one, so on Windows 11 it's there without **Show more options**.
    On Linux, right-click files or folders and choose **Send to *your phone* (NectarLink)**: under **Scripts** in GNOME Files, and in the menu itself in Dolphin, Nemo, Thunar and Caja (Caja needs the `caja-actions` package).
 5. **Command Palette or CLI**: Press `Ctrl+Alt+Space` and choose **Send files to phone**, or run `nectarlink send <path>` in a terminal.
@@ -132,7 +132,7 @@ NectarLink includes a built-in LocalSend v2.1 client and server so you can excha
 
 ## What the Options Do
 
-- **File Explorer Send to** (**File manager Send to** on Linux; `Settings › Files` on PC, default: **On**): Adds paired phones to the right-click `Send to` menu in Windows File Explorer, and to the menu's first level where NectarLink's package is registered, or to the right-click menu of GNOME Files, Dolphin, Nemo, Thunar and Caja on Linux.
+- **File Explorer Send to** (**File manager Send to** on Linux; `Settings › Files` on PC, default: **On**): Adds paired phones and PCs to the right-click `Send to` menu in Windows File Explorer, and to the menu's first level where NectarLink's package is registered, or to the right-click menu of GNOME Files, Dolphin, Nemo, Thunar and Caja on Linux.
 - **Save received files in** (`Settings › Files` on PC, default: `Downloads\Nectarlink`): The folder files from your devices are saved in. **Choose folder** picks another one and **Reset to default** goes back. Mirror screenshots and recordings stay in `Downloads\Nectarlink`.
 - **Your PC in your pocket** (`Settings › Files` on PC, default: **Off**): Allows paired phones with storage permission to browse your PC's user folders (`Downloads`, `Documents`, `Desktop`, `Pictures`).
 - **LocalSend on local network** (`Settings › Files` on PC and `Settings › Features & Data › LocalSend` on Android, default: **Off**): Enables un-paired LAN file sharing with LocalSend devices.
