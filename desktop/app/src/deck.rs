@@ -22,6 +22,7 @@ use crate::{core_host, deck_images, links, state::Changes, win};
 
 const FILE_NAME: &str = "deck.json";
 /// How often Wi-Fi and Bluetooth are looked at for a change made on the PC.
+#[cfg(not(target_os = "macos"))]
 const RADIO_CHECK: Duration = Duration::from_secs(5);
 
 struct RuntimeState {
@@ -35,6 +36,7 @@ static DECK: Mutex<Option<RuntimeState>> = Mutex::new(None);
 static MEDIA_PLAYING: AtomicBool = AtomicBool::new(false);
 static HAS_MEDIA_SESSION: AtomicBool = AtomicBool::new(false);
 static PAGE_ACTIVE: AtomicBool = AtomicBool::new(false);
+static PAGE_WAKE: tokio::sync::Notify = tokio::sync::Notify::const_new();
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
@@ -75,6 +77,7 @@ pub fn broadcast_live_state() {
 pub fn set_page_active(active: bool) {
     let prev = PAGE_ACTIVE.swap(active, Ordering::Relaxed);
     if active && !prev {
+        PAGE_WAKE.notify_waiters();
         core_host::spawn(async {
             reload_from_disk_if_modified();
             refresh_live_state().await;
@@ -136,21 +139,40 @@ pub fn init(data_dir: &Path) {
         // Windows reports audio changes as they happen; the poll only
         // picks up edits to deck.json while the Deck page is open.
         win::audio::watch(|| core_host::spawn(refresh_live_state()));
-        // Wi-Fi and Bluetooth switched on the PC itself, now and then (#636).
+        // Wi-Fi and Bluetooth switched on the PC itself, now and then (#636):
+        // only while someone can see them (the Deck page, or a phone's Deck).
+        // macOS doesn't report the radios yet, so nothing to look at there.
+        #[cfg(not(target_os = "macos"))]
         core_host::spawn(async {
-            let mut every = tokio::time::interval(RADIO_CHECK);
             loop {
-                every.tick().await;
-                let Ok(now) = tokio::task::spawn_blocking(win::radios::read).await else { continue };
-                let known = lock(&DECK).as_ref().map(|rt| (rt.state.wifi, rt.state.bluetooth));
-                if known.is_some_and(|known| known != now) {
-                    refresh_live_state().await;
+                // Registered before the page is looked at: opening it meanwhile still wakes this.
+                let page_wake = PAGE_WAKE.notified();
+                tokio::pin!(page_wake);
+                page_wake.as_mut().enable();
+                if !PAGE_ACTIVE.load(Ordering::Relaxed) && !core_host::has_online_device() {
+                    tokio::select! {
+                        () = &mut page_wake => {}
+                        () = core_host::wait_for_online_device() => {}
+                    }
+                    continue;
+                }
+                // At once on the first pass, then every few seconds.
+                if let Ok(now) = tokio::task::spawn_blocking(win::radios::read).await {
+                    let known = lock(&DECK).as_ref().map(|rt| (rt.state.wifi, rt.state.bluetooth));
+                    if known.is_some_and(|known| known != now) {
+                        refresh_live_state().await;
+                    }
+                }
+                tokio::select! {
+                    () = tokio::time::sleep(RADIO_CHECK) => {}
+                    () = &mut page_wake => {}
                 }
             }
         });
-        let mut interval = tokio::time::interval(Duration::from_millis(1500));
+        // Edits to deck.json, while the Deck page is open; asleep while it's closed.
         loop {
-            interval.tick().await;
+            core_host::wait_until(&PAGE_WAKE, || PAGE_ACTIVE.load(Ordering::Relaxed)).await;
+            tokio::time::sleep(Duration::from_millis(1500)).await;
             if !PAGE_ACTIVE.load(Ordering::Relaxed) {
                 continue;
             }
