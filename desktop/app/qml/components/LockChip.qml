@@ -21,6 +21,7 @@ Rectangle {
         case "enableAddon": return qsTr("Add-on")
         case "enablePath": return qsTr("Connect over mobile data")
         case "enableToggle": return qsTr("Off")
+        case "allowOnPhone": return qsTr("Allow on phone")
         case "updateApp": return qsTr("Update app")
         default: return s.state === "unsupported" ? unsupportedLabel(s.reason || "") : ""
         }
@@ -66,14 +67,33 @@ Rectangle {
                 return qsTr("On your phone, open NectarLink and allow Modify system settings.")
             return qsTr("Open NectarLink on your phone and grant this permission in Settings.")
         case "enableAddon":
-            return qsTr("Open Settings › Camera & Audio to set up the NectarLink virtual camera add-on.")
+            return qsTr("Open Settings › Camera to set up the NectarLink virtual camera add-on.")
         case "enablePath":
-            return qsTr("Open Settings › Connection & About and turn on Connect over mobile data.")
+            return qsTr("Open Settings › Connection and turn on Connect over mobile data.")
         case "enableToggle":
-            return qsTr("This feature is turned off for this phone in Settings › Devices.")
+            return qsTr("This feature is turned off for this device. Its switch is in the feature's section of Settings.")
+        case "allowOnPhone":
+            return qsTr("The phone hasn't allowed this for this PC yet. Settings › Permissions can ask it.")
         default:
             return label
         }
+    }
+
+    // The section of Settings (#293) where a device's switch for this PC lives.
+    function sectionForToggle(toggle) {
+        switch (toggle) {
+        case "notifications": return "notifications"
+        case "messages": return "messages"
+        case "calls": case "call_audio": case "contacts": return "calls"
+        case "clipboard": case "clipboard_receive": return "clipboard"
+        case "photos": return "photos"
+        case "mirroring": case "pc_mirror": return "screen"
+        case "webcam": return "camera"
+        case "media": case "mic": return "sound"
+        case "toggles": case "remote_input": case "commands": return "control"
+        case "pc_actions": case "unlock": return "lock_wake"
+        }
+        return "files"
     }
 
     visible: label.length > 0
@@ -223,12 +243,17 @@ Rectangle {
         onClicked: {
             if (chip.lockKind === "enableAddon") {
                 helpTooltip.shown = false
-                AppController.triggerHighlight("settings:camera_audio")
+                AppController.triggerHighlight("settings:camera")
                 return
             }
             if (chip.lockKind === "enableToggle") {
                 helpTooltip.shown = false
-                AppController.triggerHighlight("settings:devices")
+                AppController.triggerHighlight("settings:" + chip.sectionForToggle((chip.feature || {}).target || ""))
+                return
+            }
+            if (chip.lockKind === "allowOnPhone") {
+                helpTooltip.shown = false
+                AppController.triggerHighlight("settings:permissions")
                 return
             }
             if (chip.lockKind === "enablePath") {

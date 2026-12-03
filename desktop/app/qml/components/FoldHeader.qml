@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import app.nectarlink
+
+// A section's header in the one-page Settings (#813): its icon, title and
+// subtitle, the New pill, a count and its problem chip, and a chevron. It
+// opens and folds the section under it. No card of its own (Bloom,
+// Graphite, Fluent), so the page isn't boxes in boxes; over Hive's comb
+// and Glass' backdrop it gets the card surface, so text never sits on them.
+Item {
+    id: header
+    property string iconPath
+    property string title
+    property string subtitle
+    property bool open: false
+    property bool isNew: false
+    // A count on the right (Devices), or "".
+    property string badgeText
+    // A problem chip: kind "need" or "limited", and its text; "" for none.
+    property string chipKind
+    property string chipText
+    signal toggled()
+
+    // Below this the chips go under the subtitle.
+    readonly property bool narrow: width < 560
+    readonly property bool framed: Theme.hive || Theme.glass
+    readonly property bool hasChips: isNew || badgeText.length > 0 || chipText.length > 0
+    readonly property bool hovered: mouse.containsMouse
+
+    implicitHeight: Math.max(58, texts.implicitHeight + (narrow && hasChips ? chips.implicitHeight + 6 : 0) + 20)
+    activeFocusOnTab: true
+
+    Accessible.role: Accessible.Button
+    Accessible.name: title
+    Accessible.description: chipText.length > 0 ? subtitle + ". " + chipText : subtitle
+    Accessible.expandable: true
+    Accessible.expanded: open
+    Accessible.onPressAction: header.toggled()
+
+    Keys.onPressed: (event) => {
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+            header.toggled()
+            event.accepted = true
+        } else if (event.key === Qt.Key_Right && !header.open) {
+            header.toggled()
+            event.accepted = true
+        } else if (event.key === Qt.Key_Left && header.open) {
+            header.toggled()
+            event.accepted = true
+        }
+    }
+
+    Rectangle {
+        id: surface
+        anchors.fill: parent
+        radius: Theme.radiusLg
+        color: Theme.fluent
+            ? (mouse.pressed ? Theme.subtleFillTertiary : (header.hovered ? Theme.subtleFillSecondary : (header.framed ? Theme.cardColor : "transparent")))
+            : (header.hovered || mouse.pressed
+                ? (header.framed ? Qt.tint(Theme.cardColor, Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.05))
+                                 : Theme.surfaceContainer)
+                : (header.framed ? Theme.cardColor : "transparent"))
+        border.width: Theme.focusVisible(header) ? 2 : (header.framed ? 1 : 0)
+        border.color: Theme.focusVisible(header) ? Theme.primary : Theme.cardBorder
+        Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
+    }
+
+    Rectangle {
+        id: tile
+        x: 12
+        y: Math.round(header.narrow && header.hasChips ? (texts.y + Math.min(texts.implicitHeight, 36) / 2 - height / 2) : (header.height - height) / 2)
+        width: 36
+        height: 36
+        radius: Theme.graphite ? Theme.radiusSm : 12
+        color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
+        border.width: Theme.graphite ? 1 : 0
+        border.color: Theme.outlineVariant
+        Icon {
+            anchors.centerIn: parent
+            width: 20
+            height: 20
+            path: header.iconPath
+            color: Theme.surfaceContentVariant
+        }
+    }
+
+    Column {
+        id: texts
+        x: tile.x + tile.width + 14
+        width: chevron.x - x - 14 - (header.narrow || !header.hasChips ? 0 : chips.implicitWidth + 14)
+        y: header.narrow && header.hasChips ? 10 : Math.round((header.height - implicitHeight) / 2)
+        spacing: 1
+        Txt {
+            width: parent.width
+            text: header.title
+            role: "title"
+            size: 15
+            weight: 600
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+        Txt {
+            visible: header.subtitle.length > 0
+            width: parent.width
+            text: header.subtitle
+            role: "bodySmall"
+            size: 12.5
+            muted: true
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+    }
+
+    Row {
+        id: chips
+        visible: header.hasChips
+        spacing: 6
+        x: header.narrow ? texts.x : chevron.x - 14 - implicitWidth
+        y: header.narrow ? texts.y + texts.implicitHeight + 6 : Math.round((header.height - height) / 2)
+        NewPill {
+            visible: header.isNew
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Rectangle {
+            visible: header.badgeText.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            height: 20
+            width: Math.max(20, badgeLabel.implicitWidth + 10)
+            radius: Theme.graphite ? Theme.radiusSm : 10
+            color: Theme.surfaceContainerHighest
+            Txt {
+                id: badgeLabel
+                anchors.centerIn: parent
+                role: "caption"
+                text: header.badgeText
+                color: Theme.surfaceContentVariant
+            }
+        }
+        StatusChip {
+            visible: header.chipText.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            kind: header.chipKind
+            text: header.chipText
+        }
+    }
+
+    Icon {
+        id: chevron
+        x: header.width - width - 12
+        y: Math.round((header.height - height) / 2)
+        width: 20
+        height: 20
+        path: Icons.chevronDown
+        color: Theme.surfaceContentVariant
+        rotation: header.open ? 180 : 0
+        Behavior on rotation { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+    }
+
+    // A line under a folded header; an open one has its cards under it.
+    Rectangle {
+        visible: !header.open && !header.framed
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: 1
+        color: Theme.outlineVariant
+    }
+
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Theme.controlCursor
+        onClicked: header.toggled()
+    }
+}

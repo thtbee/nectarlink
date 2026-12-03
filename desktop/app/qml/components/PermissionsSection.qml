@@ -1,0 +1,299 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import app.nectarlink
+
+// Settings › Permissions (#293): what each paired device allows, and what
+// this PC needs. A device's card has its power level, the Android
+// permissions it hasn't allowed, then its own switches for this PC that
+// are off, and everything allowed folded into one row. Read-only: those
+// are granted on the device, so each has Ask on phone. This PC's own
+// switches for each device are in the features, never here.
+Column {
+    id: section
+    property var logic
+    spacing: Theme.gutter
+
+    // The device's own switches for this PC that Permissions lists.
+    function allowKeysFor(role) {
+        return role === "pc" ? ["clipboard", "clipboard_receive"] : logic.allowKeys
+    }
+
+    Repeater {
+        model: section.logic ? section.logic.devices : []
+        delegate: Card {
+            id: card
+            required property var modelData
+            readonly property string deviceId: modelData.id
+            readonly property string deviceName: modelData.name
+            readonly property string role: modelData.role
+            readonly property bool online: modelData.online
+            readonly property var perms: section.logic.permissionsOf(deviceId)
+            readonly property bool canAsk: online && Boolean(perms.canAsk)
+            readonly property var missing: (perms.permissions || []).filter(p => !p.allowed)
+            readonly property var granted: (perms.permissions || []).filter(p => p.allowed)
+            readonly property var allowSet: perms.allows === null || perms.allows === undefined ? null : perms.allows
+            readonly property var notAllowed: allowSet === null ? []
+                : section.allowKeysFor(role).filter(k => allowSet.indexOf(k) < 0)
+            readonly property var allowed: allowSet === null ? []
+                : section.allowKeysFor(role).filter(k => allowSet.indexOf(k) >= 0)
+            property bool showAllowed: false
+            width: parent.width
+
+            Accessible.role: Accessible.Grouping
+            Accessible.name: deviceName
+
+            function askShown(what) {
+                return canAsk && !section.logic.wasAsked(deviceId, what)
+            }
+
+            function askNote(what) {
+                if (section.logic.wasAsked(deviceId, what))
+                    return qsTr("Sent. Finish on %1.").arg(deviceName)
+                if (online && !perms.canAsk)
+                    return qsTr("Open NectarLink on %1 to allow it.").arg(deviceName)
+                return ""
+            }
+
+            Column {
+                width: parent.width
+                spacing: 4
+
+                Row {
+                    width: parent.width
+                    spacing: 12
+                    bottomPadding: 4
+                    Avatar {
+                        iconPath: card.role === "tablet" ? Icons.settingsTablet
+                            : card.role === "pc" ? Icons.settingsPc : Icons.settingsPhone
+                        emphasized: card.online
+                    }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 48
+                        Txt { width: parent.width; text: card.deviceName; role: "title"; elide: Text.ElideRight }
+                        Row {
+                            spacing: 6
+                            StatusDot {
+                                anchors.verticalCenter: parent.verticalCenter
+                                online: card.online
+                            }
+                            Txt {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: card.online ? qsTr("Connected") : qsTr("Not connected")
+                                role: "bodySmall"
+                                muted: true
+                            }
+                        }
+                    }
+                }
+
+                // Power level: Basic is a choice, so it's never a problem here.
+                Column {
+                    visible: card.role !== "pc" && section.logic.powerName(card.perms.power || "").length > 0
+                    width: parent.width
+                    Divider { width: parent.width }
+                    ListRow {
+                        width: parent.width
+                        iconPath: Icons.settingsShield
+                        title: qsTr("Power level")
+                        description: section.logic.powerName(card.perms.power || "")
+                        reason: card.askNote("power")
+                        reasonMuted: true
+                        Button {
+                            objectName: "ask:power"
+                            visible: card.askShown("power")
+                            variant: "text"
+                            size: "sm"
+                            text: qsTr("Change on phone")
+                            onClicked: section.logic.ask(card.deviceId, "power")
+                        }
+                    }
+                }
+
+                Repeater {
+                    model: card.missing
+                    delegate: Column {
+                        id: missingRow
+                        required property var modelData
+                        width: parent.width
+                        Divider { width: parent.width }
+                        ListRow {
+                            objectName: "missing:" + missingRow.modelData.id
+                            width: parent.width
+                            iconPath: Icons.settingsWarning
+                            title: section.logic.permissionName(missingRow.modelData.id)
+                            description: qsTr("Not allowed on %1").arg(card.deviceName)
+                            reason: card.askNote("permission:" + missingRow.modelData.id)
+                            reasonMuted: true
+                            Button {
+                                objectName: "ask:permission:" + missingRow.modelData.id
+                                visible: card.askShown("permission:" + missingRow.modelData.id)
+                            variant: "text"
+                            size: "sm"
+                            text: section.logic.askLabel(card.role)
+                            onClicked: section.logic.ask(card.deviceId, "permission:" + missingRow.modelData.id)
+                        }
+                        }
+                    }
+                }
+
+                Column {
+                    visible: card.notAllowed.length > 0
+                    width: parent.width
+                    Divider { width: parent.width }
+                    Txt {
+                        width: parent.width
+                        topPadding: 10
+                        bottomPadding: 2
+                        role: "label"
+                        muted: true
+                        text: qsTr("Not allowed for this PC")
+                    }
+                    Repeater {
+                        model: card.notAllowed
+                        delegate: ListRow {
+                            id: offRow
+                            required property string modelData
+                            objectName: "off:" + modelData
+                            width: parent.width
+                            iconPath: Icons.settingsLock
+                            title: section.logic.allowName(modelData)
+                            description: qsTr("Off on %1").arg(card.deviceName)
+                            reason: card.askNote("allow:" + modelData)
+                            reasonMuted: true
+                            Button {
+                                objectName: "ask:allow:" + offRow.modelData
+                                visible: card.askShown("allow:" + offRow.modelData)
+                            variant: "text"
+                            size: "sm"
+                            text: section.logic.askLabel(card.role)
+                            onClicked: section.logic.ask(card.deviceId, "allow:" + offRow.modelData)
+                        }
+                        }
+                    }
+                }
+
+                // Everything allowed, folded into one row.
+                Column {
+                    readonly property int count: card.granted.length + card.allowed.length
+                    visible: count > 0
+                    width: parent.width
+                    Divider { width: parent.width }
+                    ListRow {
+                        id: allowedRow
+                        width: parent.width
+                        iconPath: Icons.check
+                        title: parent.count === 1 ? qsTr("1 more allowed") : qsTr("%1 more allowed").arg(parent.count)
+                        Button {
+                            variant: "text"
+                            size: "sm"
+                            text: card.showAllowed ? qsTr("Hide") : qsTr("Show")
+                            Accessible.name: card.showAllowed ? qsTr("Hide what's allowed") : qsTr("Show what's allowed")
+                            onClicked: card.showAllowed = !card.showAllowed
+                        }
+                    }
+                    Column {
+                        visible: card.showAllowed
+                        width: parent.width
+                        leftPadding: 34
+                        bottomPadding: 8
+                        spacing: 4
+                        Repeater {
+                            model: card.granted.map(p => section.logic.permissionName(p.id))
+                                .concat(card.allowed.map(k => section.logic.allowName(k)))
+                            delegate: Txt {
+                                required property string modelData
+                                width: parent.width - 34
+                                role: "bodySmall"
+                                muted: true
+                                wrapMode: Text.WordWrap
+                                text: modelData
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // This PC's own prerequisites.
+    Card {
+        id: pcCard
+        readonly property bool showCamera: Qt.platform.os === "windows"
+        readonly property bool showUnlock: Qt.platform.os === "windows" && AppController.unlockNeedsProgramFiles()
+        width: parent.width
+        Column {
+            width: parent.width
+            spacing: 4
+            Row {
+                width: parent.width
+                spacing: 12
+                bottomPadding: 4
+                Avatar { iconPath: Icons.settingsLaptop }
+                Txt {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 48
+                    text: qsTr("This PC")
+                    role: "title"
+                    elide: Text.ElideRight
+                }
+            }
+            Column {
+                visible: pcCard.showCamera
+                width: parent.width
+                Divider { width: parent.width }
+                ListRow {
+                    width: parent.width
+                    iconPath: Icons.settingsCamera
+                    title: qsTr("Virtual camera add-on")
+                    description: Webcam.addonRegistered
+                        ? qsTr("Registered for Zoom, Teams & Meet.")
+                        : qsTr("One-time setup (admin required) for Zoom, Teams & Meet.")
+                    Row {
+                        spacing: 12
+                        Spinner {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: Webcam.addonBusy
+                        }
+                        Button {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: !Webcam.addonRegistered
+                            variant: "tonal"
+                            size: "sm"
+                            enabled: !Webcam.addonBusy
+                            text: qsTr("Set up")
+                            onClicked: Webcam.setupAddon()
+                        }
+                        Txt {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: Webcam.addonRegistered
+                            role: "bodySmall"
+                            muted: true
+                            text: qsTr("Ready")
+                        }
+                    }
+                }
+            }
+            Column {
+                visible: pcCard.showUnlock
+                width: parent.width
+                Divider { width: parent.width }
+                ListRow {
+                    width: parent.width
+                    iconPath: Icons.settingsLock
+                    title: qsTr("Unlock this PC with the phone")
+                    description: qsTr("Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
+                }
+            }
+            Txt {
+                visible: !pcCard.showCamera && !pcCard.showUnlock
+                width: parent.width
+                topPadding: 4
+                role: "bodySmall"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: qsTr("Nothing to set up on this PC.")
+            }
+        }
+    }
+}

@@ -1,0 +1,294 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import app.nectarlink
+
+// What Settings shows about each feature on each device (#293), read from
+// the capability matrix the core computes (docs/architecture/capabilities.md)
+// so the device cards, the section chips and Permissions never disagree.
+// One per Settings page.
+Item {
+    id: logic
+    visible: false
+
+    // The paired devices, as { id, name, role, online }; role is "phone",
+    // "tablet" or "pc". Rebuilt when the device list changes.
+    property var devices: []
+    // Asks sent this run, by "<device>|<what>", so a device card says
+    // "Sent. Finish on Pixel 9." until what was asked for arrives.
+    property var asked: ({})
+    // Bumped by anything that changes what the matrix says.
+    readonly property int revision: AppController.capsRevision + (AppController.togglesRevision || 0)
+
+    // A device's role in a pair, from its kind, or its OS when the kind is unknown.
+    function roleOf(kind, os) {
+        if (kind === "phone") return "phone"
+        if (kind === "tablet") return "tablet"
+        if (kind === "desktop" || kind === "laptop") return "pc"
+        if (os === "android") return "phone"
+        if (os === "windows" || os === "macos" || os === "linux") return "pc"
+        return "phone"
+    }
+
+    function permissionName(id) {
+        switch (id) {
+        case "notification_access": return qsTr("Notification access")
+        case "dnd_access": return qsTr("Do not disturb access")
+        case "write_settings": return qsTr("Modify system settings")
+        case "sms": return qsTr("SMS")
+        case "phone": return qsTr("Phone")
+        case "contacts": return qsTr("Contacts")
+        case "photos": return qsTr("Photos and videos")
+        case "storage": return qsTr("Storage")
+        case "camera": return qsTr("Camera")
+        case "microphone": return qsTr("Microphone")
+        }
+        return id
+    }
+
+    function powerName(level) {
+        switch (level) {
+        case "elevated": return qsTr("Elevated")
+        case "assist": return qsTr("Assist")
+        case "basic": return qsTr("Basic")
+        }
+        return ""
+    }
+
+    // What the other device's own switch for this PC is called there.
+    function allowName(toggle) {
+        switch (toggle) {
+        case "storage":
+            return Qt.platform.os === "windows" ? qsTr("Browse this phone's storage in File Explorer")
+                : Qt.platform.os === "osx" ? qsTr("Browse this phone's storage in Finder")
+                : qsTr("Browse this phone's storage in the file manager")
+        case "remote_input": return qsTr("Let it control this device")
+        case "mic": return qsTr("Use this phone as a microphone")
+        case "unlock": return qsTr("Unlock this PC with your fingerprint")
+        case "clipboard": return qsTr("Share my clipboard with it")
+        case "clipboard_receive": return qsTr("Accept its clipboard")
+        case "links": return qsTr("Open its links here")
+        }
+        return ""
+    }
+    // The other device's switches Permissions lists, in this order.
+    readonly property var allowKeys: ["storage", "mic", "unlock", "clipboard", "clipboard_receive", "links"]
+
+    function askLabel(role) {
+        return role === "tablet" ? qsTr("Ask on tablet") : role === "pc" ? qsTr("Ask on PC") : qsTr("Ask on phone")
+    }
+
+    function deviceById(id) {
+        for (let i = 0; i < devices.length; i++)
+            if (devices[i].id === id) return devices[i]
+        return null
+    }
+
+    // The device's own switches for this PC and what it lets this PC do.
+    function permissionsOf(deviceId) {
+        void logic.revision
+        try { return JSON.parse(AppController.peerPermissions(deviceId) || "{}") } catch (e) { return ({}) }
+    }
+
+    function toggleOn(toggles, name) {
+        for (let i = 0; i < toggles.length; i++)
+            if (toggles[i].name === name) return Boolean(toggles[i].on)
+        return false
+    }
+
+    // What stands in the way of `feature` with a device, or null when
+    // nothing does (or only this PC's own switches, which are right there):
+    // { kind, text, ask, blocked }. kind: "permission" or "allow" (the device
+    // has to allow it), "power", "update", "path", "partial" (works with a
+    // limit; not blocked), "unsupported" (can't work on this pair).
+    // `ask` is what "Ask on phone" sends, or "". `feature` is a feature ID,
+    // or a list of them: the first that's blocked wins, then the first limit.
+    function blocker(deviceId, deviceName, feature) {
+        void logic.revision
+        if (!feature)
+            return null
+        // A list arrives as a JS array or, through a model, as a list
+        // Array.isArray doesn't recognise.
+        if (typeof feature !== "string") {
+            let limit = null
+            for (let i = 0; i < feature.length; i++) {
+                const b = blocker(deviceId, deviceName, feature[i])
+                if (b && b.blocked)
+                    return b
+                if (b && !limit)
+                    limit = b
+            }
+            return limit
+        }
+        const f = AppController.featureState(deviceId, feature) || {}
+        if (f.state === "unsupported")
+            return { kind: "unsupported", text: unsupportedText(f.reason, deviceName), ask: "", blocked: true }
+        if (f.state === "partial")
+            return { kind: "partial", text: limitText(f.limit, deviceName), ask: "", blocked: false }
+        if (f.state !== "locked")
+            return null
+        switch (f.action) {
+        case "grantPermission":
+            return { kind: "permission", text: qsTr("Needs %1 on %2").arg(permissionName(f.target)).arg(deviceName),
+                     ask: "permission:" + f.target, blocked: true }
+        case "allowOnPhone":
+            return { kind: "allow", text: qsTr("Waiting for %1 to allow this").arg(deviceName),
+                     ask: "allow:" + f.target, blocked: true }
+        case "raisePower":
+            return { kind: "power", text: qsTr("Needs %1 on %2").arg(powerName(f.target)).arg(deviceName),
+                     ask: "power", blocked: true }
+        case "updateApp":
+            return f.target === "desktop"
+                ? { kind: "unsupported", text: qsTr("Not on this PC yet."), ask: "", blocked: true }
+                : { kind: "update", text: qsTr("Needs a newer NectarLink on %1").arg(deviceName), ask: "", blocked: true }
+        case "enablePath":
+            return { kind: "path", text: qsTr("Needs Connect over mobile data, in Connection"), ask: "", blocked: true }
+        }
+        // This PC's own switches and the virtual camera add-on are on this
+        // screen already.
+        return null
+    }
+
+    function unsupportedText(reason, deviceName) {
+        const r = String(reason || "")
+        if (r.indexOf("android:") === 0)
+            return qsTr("Not on %1: needs Android %2").arg(deviceName).arg(r.slice(8))
+        if (r.indexOf("windows:") === 0)
+            return qsTr("Not on this PC: needs a newer Windows")
+        return qsTr("Not on %1").arg(deviceName)
+    }
+
+    function limitText(limit, deviceName) {
+        switch (limit) {
+        case "clipboard.limit.manual":
+            return qsTr("Copies on %1 come over when you share them. Automatic needs Elevated.").arg(deviceName)
+        case "mirroring.limit.audio_some_apps":
+            return qsTr("Sound from some apps only. All of it needs Elevated on %1.").arg(deviceName)
+        case "toggles.limit.silent":
+            return qsTr("Silent mode needs Do not disturb access on %1.").arg(deviceName)
+        }
+        return ""
+    }
+
+    // Whether a row applies to a device of this role.
+    function applies(row, role) {
+        return row.kinds !== undefined && row.kinds.indexOf(role) >= 0
+            && (row.platforms === undefined || row.platforms.indexOf(Qt.platform.os) >= 0)
+    }
+
+    function featureFor(row, role) {
+        return role === "pc" ? (row.pcFeature || "") : (row.feature || "")
+    }
+
+    // A section's problem for its header (#293): "need" when something
+    // switched on can't work on some device yet (a permission or a switch
+    // that device has to allow), "limited" when something switched on
+    // works with a limit. Opt-in rows that are off, and rows held back only
+    // by the power level, show none.
+    function sectionStatus(rows) {
+        void logic.revision
+        if (!rows || rows.length === 0)
+            return ({ kind: "", text: "" })
+        let need = false
+        let limited = false
+        for (let d = 0; d < devices.length; d++) {
+            const dev = devices[d]
+            let toggles = null
+            for (let r = 0; r < rows.length; r++) {
+                const row = rows[r]
+                if (!applies(row, dev.role) || !row.toggle)
+                    continue
+                const b = blocker(dev.id, dev.name, featureFor(row, dev.role))
+                if (!b)
+                    continue
+                if (toggles === null)
+                    toggles = AppController.deviceToggles(dev.id) || []
+                if (!toggleOn(toggles, row.toggle))
+                    continue
+                if (b.kind === "permission" || b.kind === "allow")
+                    need = true
+                else if (b.kind === "partial")
+                    limited = true
+            }
+        }
+        if (need) return ({ kind: "need", text: qsTr("Needs permission") })
+        if (limited) return ({ kind: "limited", text: qsTr("Limited") })
+        return ({ kind: "", text: "" })
+    }
+
+    // The Android permissions the paired devices haven't allowed, for the
+    // Permissions header ("2 to allow").
+    function missingPermissions() {
+        void logic.revision
+        let n = 0
+        for (let d = 0; d < devices.length; d++) {
+            if (devices[d].role === "pc")
+                continue
+            const perms = permissionsOf(devices[d].id).permissions || []
+            for (let i = 0; i < perms.length; i++)
+                if (!perms[i].allowed) n++
+        }
+        return n
+    }
+
+    function ask(deviceId, what) {
+        AppController.askPeer(deviceId, what)
+        const next = Object.assign({}, asked)
+        next[deviceId + "|" + what] = true
+        asked = next
+    }
+
+    function wasAsked(deviceId, what) {
+        return asked[deviceId + "|" + what] === true
+    }
+
+    // Where a link's section and row ("settings:<section>[:<row>]") live
+    // now, as { section, row }: sections and rows from before #813 open
+    // where those settings moved.
+    function resolveTarget(section, row) {
+        const sectionHomes = {
+            camera_audio: "camera", files_sync: "files", support: "help", report: "help",
+            surfaces: "shortcuts", automation: "shortcuts"
+        }
+        const rowHomes = {
+            island: "general", "sync-clipboard": "clipboard", passwords: "clipboard",
+            "toolbar-layout": "screen", "toolbar-beside": "screen", "frame-rate": "screen",
+            "mark-read-on-phone": "messages", "media-time": "sound", speaker: "sound", "ring-sound": "sound",
+            "own-name": "devices", battery: "notifications", "unlock-pc": "lock_wake", wol: "lock_wake",
+            "beside-this-pc": "control", webcam: "camera", calls: "calls", "photo-backup": "photos",
+            folder_sync: "files", recordings: "files", "received-folder": "files", report: "help",
+            palette: "shortcuts", shelf: "shortcuts"
+        }
+        let r = row || ""
+        if (section === "report" && r.length === 0)
+            r = "report"
+        const home = r.length > 0 && rowHomes[r] ? rowHomes[r] : (sectionHomes[section] || section)
+        return { section: home, row: r }
+    }
+
+    function rebuild() {
+        const list = []
+        for (let i = 0; i < seen.count; i++) {
+            const o = seen.objectAt(i)
+            if (o)
+                list.push({ id: o.deviceId, name: o.name, role: roleOf(o.kind, o.os), online: o.online })
+        }
+        devices = list
+    }
+
+    Instantiator {
+        id: seen
+        model: DeviceList
+        delegate: QtObject {
+            required property string deviceId
+            required property string name
+            required property string kind
+            required property string os
+            required property bool online
+            onNameChanged: Qt.callLater(logic.rebuild)
+            onOnlineChanged: Qt.callLater(logic.rebuild)
+            onKindChanged: Qt.callLater(logic.rebuild)
+        }
+        onObjectAdded: Qt.callLater(logic.rebuild)
+        onObjectRemoved: Qt.callLater(logic.rebuild)
+    }
+}
