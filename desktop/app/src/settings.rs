@@ -793,6 +793,23 @@ pub fn set_app_pinned(device: &str, pkg: &str, on: bool) {
     }
 }
 
+static HOME_LAYOUTS: std::sync::Mutex<Option<crate::home_layout::HomeLayouts>> = std::sync::Mutex::new(None);
+
+/// Every phone's Home layout (#476).
+pub fn home_layouts_all() -> crate::home_layout::HomeLayouts {
+    HOME_LAYOUTS.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default()
+}
+
+pub fn set_home_layouts_all(layouts: crate::home_layout::HomeLayouts) {
+    *HOME_LAYOUTS.lock().unwrap_or_else(|e| e.into_inner()) = Some(layouts);
+}
+
+/// Reads or changes the Home layouts in one go.
+pub fn with_home_layouts<R>(change: impl FnOnce(&mut crate::home_layout::HomeLayouts) -> R) -> R {
+    let mut lock = HOME_LAYOUTS.lock().unwrap_or_else(|e| e.into_inner());
+    change(lock.get_or_insert_default())
+}
+
 static KEEP_SCREEN_OFF: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
 static OWN_NAME: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
@@ -1151,6 +1168,11 @@ pub struct Settings {
     /// Apps pinned to the top of Apps (#477), by device ID: package names.
     #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty", alias = "pinned_apps")]
     pub pinned_apps: std::collections::HashMap<String, Vec<String>>,
+    /// Each phone's Home (#476), by device ID, and `default:phone` for the
+    /// phones without their own. A layout that can't be read falls back to
+    /// the default and is kept once, as `corrupt`.
+    #[serde(skip_serializing_if = "crate::home_layout::HomeLayouts::is_empty")]
+    pub home_layouts: crate::home_layout::HomeLayouts,
     /// Start when the user signs in. Unset until the user chooses: then an
     /// installed copy starts with Windows and a build run from its folder
     /// doesn't.
@@ -1518,6 +1540,7 @@ impl Default for Settings {
             keep_screen_off: Vec::new(),
             device_nicknames: std::collections::HashMap::new(),
             pinned_apps: std::collections::HashMap::new(),
+            home_layouts: crate::home_layout::HomeLayouts::default(),
             start_with_windows: None,
             recordings_folder: None,
             recordings_format: RecordingFormat::default(),
@@ -1700,6 +1723,7 @@ impl Settings {
         set_own_name(self.own_name.clone());
         set_device_nicknames(self.device_nicknames.clone());
         set_pinned_apps_all(self.pinned_apps.clone());
+        set_home_layouts_all(self.home_layouts.clone());
         set_window_geometry(
             self.window_screen.clone(),
             self.window_x,
@@ -2002,6 +2026,18 @@ mod tests {
                 "abc".to_owned(),
                 vec!["com.example.notes".to_owned()],
             )]),
+            home_layouts: {
+                let catalog = crate::home_layout::Catalog::phone();
+                let mut layouts = crate::home_layout::HomeLayouts::default();
+                let hidden = catalog
+                    .default
+                    .apply(&crate::home_layout::Op::Hide { card: "chat".into() }, &catalog)
+                    .unwrap();
+                layouts.set("abc", hidden);
+                layouts.set(crate::home_layout::DEFAULT_PHONE, catalog.default.clone());
+                layouts.corrupt = Some("{\"cards\":7}".into());
+                layouts
+            },
             start_with_windows: Some(true),
             recordings_folder: Some(PathBuf::from(r"C:\Recordings")),
             recordings_format: RecordingFormat::Flac,
@@ -2422,6 +2458,33 @@ mod tests {
         assert_eq!(s.seed, "ultraviolet");
         assert_eq!(s.color_mode, ColorMode::System);
         assert_eq!(s.recordings_format, RecordingFormat::M4a);
+
+        // 9. 0.1.7 (+ homeLayouts, #476): a layout that can't be read costs only
+        // itself, and a file from before has none (every phone gets the default).
+        let snap_home = r#"{
+            "theme": "bloom",
+            "homeLayouts": {
+                "0a0b": { "v": 1, "columns": 1, "cards": [
+                    { "id": "device", "lane": 0, "size": "s" },
+                    { "id": "notifications", "lane": 0, "size": "l", "wide": true }
+                ] },
+                "0c0d": { "v": 1, "cards": "broken" }
+            }
+        }"#;
+        fs::write(dir.path().join(FILE_NAME), snap_home).unwrap();
+        let s = Settings::load(dir.path());
+        assert_eq!(s.theme, Theme::Bloom);
+        let catalog = crate::home_layout::Catalog::phone();
+        let saved = s.home_layouts.get("0a0b", &catalog);
+        assert_eq!(saved.columns, 1);
+        assert_eq!(saved.card("device").unwrap().size, crate::home_layout::Size::S);
+        assert!(saved.card("notifications").unwrap().wide);
+        // The cards the file didn't have come back after their neighbors, with a New pill.
+        assert!(saved.card("chat").unwrap().fresh);
+        assert_eq!(saved.cards.len(), catalog.default.cards.len());
+        assert_eq!(s.home_layouts.get("0c0d", &catalog), catalog.default);
+        assert_eq!(s.home_layouts.corrupt.as_deref(), Some(r#"{"cards":"broken","v":1}"#));
+        assert!(Settings::default().home_layouts.is_empty());
     }
 
     #[test]

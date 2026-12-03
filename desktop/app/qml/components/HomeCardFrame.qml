@@ -1,0 +1,332 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtQuick.Shapes
+import app.nectarlink
+
+// One card on an arranged Home (#476): the surface, a header with the card's
+// title, its own actions and a "…" menu (shown on hover, on keyboard focus
+// inside the card, and on right-click anywhere on it), and in edit mode a
+// dashed outline with size, Wide and Hide controls. The card's content goes
+// inside. In edit mode the content stays live but takes no input, and the
+// card itself takes the keys (HomeLayoutController.handleKey).
+//
+// A HomeGrid places it: declare it as one of the grid's children.
+FocusScope {
+    id: frame
+    required property string cardId
+    property HomeLayoutController controller
+    property string title: controller ? controller.title(cardId) : ""
+    // The phone card: the hero colors.
+    property bool hero: false
+    // Whether the card can show at all right now (LocalSend: someone near).
+    property bool available: true
+    // Nothing to show right now (Now playing: nothing plays). With "Hide when
+    // nothing plays" on, it takes no space.
+    property bool idle: false
+    // What the faded card says in edit mode while it's not showing.
+    property string restingNote: ""
+    property int padding: 16
+    property alias headerActions: actionRow.data
+    default property alias content: body.data
+
+    readonly property var cardData: controller ? controller.card(cardId) : null
+    readonly property var spec: controller ? controller.spec(cardId) : ({ sizes: [], wide: false, hideable: false })
+    readonly property string size: cardData ? cardData.size : "m"
+    readonly property bool editing: controller ? controller.editing : false
+    readonly property bool picked: controller ? controller.picked === cardId : false
+    // Out of the way right now: takes no space outside edit mode.
+    readonly property bool resting: !available || (idle && cardData !== null && cardData.autoHide === true)
+    readonly property bool shown: cardData !== null && cardData.hidden !== true && (editing || !resting)
+    readonly property bool fresh: cardData !== null && cardData["new"] === true
+    readonly property color ink: hero ? Theme.heroContent : Theme.surfaceContent
+    // Where the grid puts it.
+    readonly property var slot: parent && parent.slots ? parent.slots[cardId] : undefined
+    readonly property bool menuOpen: controller !== null && controller.menuCard === cardId
+
+    onRestingChanged: if (controller) controller.setIdle(cardId, resting)
+    Component.onCompleted: if (controller) controller.setIdle(cardId, resting)
+
+    // The "…" menu at a point in the card.
+    function openMenu(x, y, fromKeyboard) {
+        if (controller)
+            controller.menuRequested(cardId, frame, x, y, fromKeyboard)
+    }
+
+    visible: shown
+    x: slot ? slot.x : 0
+    y: parent && parent.tops && parent.tops[cardId] !== undefined ? parent.tops[cardId] : 0
+    width: slot ? slot.w : (parent ? parent.width : 0)
+    implicitHeight: surface.implicitHeight
+    height: implicitHeight
+    z: picked ? 3 : (activeFocus ? 2 : 1)
+    opacity: editing && resting ? 0.6 : 1
+    scale: picked && !Theme.reduceMotion ? 1.02 : 1
+    activeFocusOnTab: editing && shown
+
+    Behavior on x {
+        enabled: frame.parent !== null && frame.parent.animating === true
+        SpringAnimation { spring: Theme.springStandard; damping: Theme.dampingStandard; epsilon: 0.25 }
+    }
+    Behavior on y {
+        enabled: frame.parent !== null && frame.parent.animating === true
+        SpringAnimation { spring: Theme.springStandard; damping: Theme.dampingStandard; epsilon: 0.25 }
+    }
+    Behavior on opacity {
+        NumberAnimation { duration: Theme.reduceMotion ? 120 : Theme.fadeFast; easing.type: Easing.OutCubic }
+    }
+    Behavior on scale {
+        enabled: !Theme.reduceMotion
+        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+    }
+
+    Accessible.role: Accessible.Grouping
+    Accessible.name: controller ? controller.accessibleName(cardId) : title
+    Accessible.focusable: editing
+
+    Keys.onPressed: (event) => {
+        if (!controller)
+            return
+        if (editing && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) && controller.picked.length === 0) {
+            if (frame.parent && frame.parent.focusNext) {
+                frame.parent.focusNext(cardId, event.key === Qt.Key_Tab && !(event.modifiers & Qt.ShiftModifier) ? 1 : -1)
+                event.accepted = true
+            }
+            return
+        }
+        event.accepted = controller.handleKey(cardId, event, frame)
+    }
+
+    Rectangle {
+        id: surface
+        width: parent.width
+        implicitHeight: column.implicitHeight + frame.padding * 2
+        height: parent.height
+        radius: frame.hero ? Theme.radiusXl : Theme.radiusLg
+        color: frame.hero ? Theme.heroColor : Theme.cardColor
+        border.width: frame.hero
+            ? ((Theme.graphite || Theme.amoled) && !Theme.glass ? 1 : 0)
+            : ((Theme.graphite || Theme.hive || Theme.fluent || Theme.ambientBlurActive || Theme.amoled) && !Theme.glass ? 1 : 0)
+        border.color: frame.hero ? Theme.outlineVariant : Theme.cardBorder
+        Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
+
+        GlassRim { radius: surface.radius }
+
+        // Right-click anywhere the content doesn't take it; a long press on touch.
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: (eventPoint) => frame.openMenu(eventPoint.position.x, eventPoint.position.y, false)
+        }
+    }
+
+    // Edit mode: a dashed outline (theme outline color, no dimming).
+    Shape {
+        anchors.fill: parent
+        visible: frame.editing && !frame.picked
+        ShapePath {
+            strokeColor: Theme.outline
+            strokeWidth: 1
+            strokeStyle: ShapePath.DashLine
+            dashPattern: [4, 3]
+            fillColor: "transparent"
+            PathRectangle {
+                x: 0.5
+                y: 0.5
+                width: frame.width - 1
+                height: frame.height - 1
+                radius: surface.radius
+            }
+        }
+    }
+
+    // Once, when Add cards puts it on Home.
+    function flash() {
+        flashAnimation.restart()
+    }
+    Rectangle {
+        id: flashRing
+        anchors.fill: parent
+        anchors.margins: -4
+        radius: surface.radius + 4
+        color: "transparent"
+        border.width: 2
+        border.color: Theme.primary
+        opacity: 0
+        visible: opacity > 0
+        NumberAnimation {
+            id: flashAnimation
+            target: flashRing
+            property: "opacity"
+            from: 1
+            to: 0
+            duration: Theme.reduceMotion ? 600 : 1100
+            easing.type: Easing.InQuad
+        }
+    }
+
+    // Keyboard focus, or picked up to move.
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -4
+        radius: surface.radius + 4
+        color: "transparent"
+        border.width: 2
+        border.color: Theme.primary
+        visible: frame.picked || (frame.editing && Theme.focusVisible(frame))
+    }
+
+    Column {
+        id: column
+        x: frame.padding
+        y: frame.padding
+        width: parent.width - frame.padding * 2
+        spacing: 10
+
+        Item {
+            id: header
+            width: parent.width
+            height: 32
+
+            Row {
+                id: titleRow
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, parent.width - actionRow.width - moreButton.width - 12)
+                spacing: 8
+                Txt {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, titleRow.width - (newPill.visible ? newPill.width + titleRow.spacing : 0))
+                    role: "label"
+                    muted: !frame.hero
+                    color: frame.hero ? frame.ink : Theme.surfaceContentVariant
+                    opacity: frame.hero ? 0.8 : 1
+                    elide: Text.ElideRight
+                    text: frame.title
+                }
+                NewPill {
+                    id: newPill
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: frame.fresh
+                }
+            }
+            Row {
+                id: actionRow
+                anchors.right: moreButton.left
+                anchors.rightMargin: 4
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                visible: !frame.editing
+                width: visible ? implicitWidth : 0
+            }
+            IconButton {
+                id: moreButton
+                objectName: "cardMenuButton"
+                anchors.right: parent.right
+                anchors.rightMargin: -6
+                anchors.verticalCenter: parent.verticalCenter
+                iconPath: Icons.more
+                iconColor: frame.hero ? frame.ink : Theme.surfaceContentVariant
+                label: qsTr("%1 options").arg(frame.title)
+                opacity: frame.editing || frame.menuOpen || hover.hovered || frame.activeFocus ? 1 : 0
+                Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120 } }
+                onClicked: {
+                    const at = moreButton.mapToItem(frame, 0, moreButton.height)
+                    frame.openMenu(at.x, at.y, false)
+                }
+            }
+            // Touch PCs: a long press on the header opens the menu; in edit
+            // mode a press on it picks the card for the keyboard.
+            TapHandler {
+                onLongPressed: {
+                    const at = header.mapToItem(frame, point.position.x, point.position.y)
+                    frame.openMenu(at.x, at.y, false)
+                }
+                onTapped: if (frame.editing) frame.forceActiveFocus(Qt.MouseFocusReason)
+            }
+        }
+
+        // Edit mode: the card's sizes, Wide and Hide.
+        Item {
+            id: editRow
+            width: parent.width
+            height: visible ? Math.max(sizes.height, wideChip.height, hideButton.height) : 0
+            visible: frame.editing
+            Row {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+                Segmented {
+                    id: sizes
+                    objectName: "cardSizes"
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: frame.spec.sizes !== undefined && frame.spec.sizes.length > 1
+                    options: (frame.spec.sizes || []).map(s => ({
+                        value: s,
+                        label: s === "s" ? qsTr("S", "card size") : s === "l" ? qsTr("L", "card size") : qsTr("M", "card size")
+                    }))
+                    value: frame.size
+                    onPicked: (v) => frame.controller.setSize(frame.cardId, v)
+                    Accessible.name: qsTr("Size")
+                }
+                Chip {
+                    id: wideChip
+                    objectName: "cardWide"
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: frame.spec.wide === true
+                    interactive: true
+                    selected: frame.cardData !== null && frame.cardData.wide === true
+                    iconPath: Icons.wide
+                    text: qsTr("Wide")
+                    Accessible.checkable: true
+                    Accessible.checked: selected
+                    onClicked: frame.controller.toggleWide(frame.cardId)
+                }
+            }
+            Button {
+                id: hideButton
+                objectName: "cardHide"
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                visible: frame.spec.hideable === true
+                variant: "text"
+                size: "sm"
+                iconPath: Icons.eyeOff
+                text: qsTr("Hide")
+                Accessible.name: qsTr("Hide %1").arg(frame.title)
+                onClicked: frame.controller.hide(frame.cardId)
+            }
+        }
+
+        Txt {
+            width: parent.width
+            visible: frame.editing && frame.resting && text.length > 0
+            role: "caption"
+            weight: 600
+            color: Theme.primary
+            wrapMode: Text.WordWrap
+            text: frame.restingNote
+        }
+
+        Item {
+            id: body
+            width: parent.width
+            height: childrenRect.height
+        }
+    }
+
+    // Edit mode: the content shows as it is and takes no input.
+    MouseArea {
+        z: 5
+        x: column.x
+        y: column.y + body.y
+        width: body.width
+        height: body.height
+        visible: frame.editing
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+        cursorShape: Qt.ArrowCursor
+        onPressed: frame.forceActiveFocus(Qt.MouseFocusReason)
+        onWheel: (wheel) => wheel.accepted = false
+    }
+
+    HoverHandler { id: hover }
+}

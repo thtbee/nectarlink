@@ -28,6 +28,14 @@ change things that need a step from you, and its notes say so.
   ([#476](https://github.com/thtbee/nectarlink/issues/476),
   [#900](https://github.com/thtbee/nectarlink/issues/900),
   [#913](https://github.com/thtbee/nectarlink/issues/913)).
+- **Arrange Home your way.** Each card on the PC's Home has a **…** menu (or right-click it) to
+  move it up, down or to another column, pick its size, make it wide, hide it, or choose what it
+  shows. **Customize** (or `Ctrl+E`) shows every card's sizes and a bar with Undo, Redo, Reset and
+  **Add cards**, which also lists what's on Home. Each phone keeps its own Home, and **Use for all
+  phones** shares one. Everything works from the keyboard and with a screen reader. Now playing is
+  its own card that steps aside while nothing plays, the camera tiles moved into Quick actions, and
+  calls and transfers stay at the top. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#476](https://github.com/thtbee/nectarlink/issues/476)).
 - **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
   taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
   **Settings › General**; Left, Center and Right work there too. Thanks to

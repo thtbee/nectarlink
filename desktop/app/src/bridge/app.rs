@@ -617,6 +617,10 @@ pub mod qobject {
         /// Open the Handoff document picker on the Home page.
         #[qsignal]
         fn handoff_file_picker_requested(self: Pin<&mut AppController>);
+        /// Start arranging the cards on Home (#476).
+        #[qsignal]
+        #[cxx_name = "customizeHomeRequested"]
+        fn customize_home_requested(self: Pin<&mut AppController>);
         /// Pointer left the tray icon while the flyout was opened on hover.
         #[qsignal]
         #[cxx_name = "mediaFlyoutHoverLeft"]
@@ -2053,6 +2057,11 @@ impl qobject::AppController {
             PaletteUiAction::OpenDoctor => {
                 self.run_doctor();
             }
+            PaletteUiAction::CustomizeHome => {
+                self.as_mut().set_current_page(QString::from("home"));
+                self.as_mut().activate_requested();
+                self.customize_home_requested();
+            }
             PaletteUiAction::OpenPairing | PaletteUiAction::OpenWalkthrough => {
                 self.as_mut().set_current_page(QString::from("home"));
                 self.activate_requested();
@@ -2218,8 +2227,9 @@ impl qobject::AppController {
     pub fn unpair(self: Pin<&mut Self>, device: &QString) {
         let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else { return };
         core_host::spawn(async move {
-            if let Err(e) = node.unpair(id).await {
-                show_message(describe(&e));
+            match node.unpair(id).await {
+                Ok(()) => forget_home_layout(&id.to_string()),
+                Err(e) => show_message(describe(&e)),
             }
         });
     }
@@ -4018,6 +4028,18 @@ fn release_home_summary() {
         s.watched = None;
         s.devices.clear();
     });
+}
+
+/// An unpaired phone's Home layout (#476) goes with it, here and on disk.
+fn forget_home_layout(device: &str) {
+    if crate::settings::with_home_layouts(|all| all.forget(device)) {
+        let forgotten = crate::settings::Settings::update(&core_host::host().data_dir, |s| {
+            s.home_layouts.forget(device);
+        });
+        if let Err(e) = forgotten {
+            tracing::warn!(error = %e, "can't forget an unpaired phone's Home layout");
+        }
+    }
 }
 
 fn home_summary_json(device: DeviceId) -> String {

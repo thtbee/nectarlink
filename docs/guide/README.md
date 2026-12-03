@@ -24,6 +24,7 @@ Separating task-oriented workflows from implementation internals keeps everyday 
 
 ### Everyday Features
 
+- [Home](home.md): The cards on the PC's Home, arranging them per phone (move, size, wide, hide, choose what they show), Add cards, undo, the keyboard and screen reader paths, and resetting every phone's Home.
 - [Notifications](notifications.md): Live notification feed, Windows popups, inline replies, action buttons, Live Updates and timers, one-time verification code detection, per-app mute rules, notification profiles, and forwarding PC notifications to your phone.
 - [Messages](messages.md): SMS and MMS conversations, Unified Conversations from chat apps (`MessagingStyle` and `RemoteInput`), image attachments, contact search, and one-time codes.
 - [Calls](calls.md): Incoming call banners on your PC, answering or declining calls, placing calls from the PC dialer or contacts, call history, `Elevated` in-call controls, and talking through the PC.

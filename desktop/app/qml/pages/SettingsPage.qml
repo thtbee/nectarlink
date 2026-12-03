@@ -12,6 +12,8 @@ import app.nectarlink
 Item {
     id: page
     property bool active: false
+    // "Reset Home on all devices" ran, and its Undo is still offered (#476).
+    property bool homeResetUndo: false
     // The section the sidebar shows, and the one a link or search opened last.
     property string currentSection: "devices"
     signal pairRequested
@@ -3627,6 +3629,40 @@ Item {
                                 Preferences.settingsLayout = v
                                 // Keep Appearance open and this row in view.
                                 Qt.callLater(() => page.showSection("appearance", settingsLayoutRow))
+                            }
+                        }
+                    }
+                }
+
+                // #476: every phone's Home back to the cards and order it came with.
+                Card {
+                    width: parent.width
+                    ListRow {
+                        width: parent.width
+                        iconPath: Icons.home
+                        title: qsTr("Home layout")
+                        description: page.homeResetUndo
+                            ? qsTr("Every phone's Home is back to the default.")
+                            : qsTr("Each phone's Home keeps the cards you arranged. Customize it from Home.")
+                        Row {
+                            spacing: 8
+                            Button {
+                                visible: page.homeResetUndo
+                                variant: "text"
+                                size: "sm"
+                                text: qsTr("Undo")
+                                Accessible.name: qsTr("Undo resetting Home")
+                                onClicked: {
+                                    Preferences.undoResetAllHomeLayouts()
+                                    page.homeResetUndo = false
+                                }
+                            }
+                            Button {
+                                visible: !page.homeResetUndo
+                                variant: "tonal"
+                                size: "sm"
+                                text: qsTr("Reset Home on all devices")
+                                onClicked: page.homeResetUndo = Preferences.resetAllHomeLayouts()
                             }
                         }
                     }

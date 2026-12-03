@@ -121,6 +121,12 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "countFor"]
         fn count_for(self: &NotificationList, device: &QString) -> i32;
+        /// Where `row` is among `device`'s notifications here (0 for its
+        /// newest; a folded group counts once), or -1 when it's another
+        /// device's: Home shows a device's first few (#476).
+        #[qinvokable]
+        #[cxx_name = "rankFor"]
+        fn rank_for(self: &NotificationList, device: &QString, row: i32) -> i32;
         /// Dismisses it here and on the phone.
         #[qinvokable]
         fn dismiss(self: &NotificationList, device: &QString, key: &QString);
@@ -598,6 +604,20 @@ impl qobject::NotificationList {
 
     pub fn count_for(&self, device: &QString) -> i32 {
         self.device_counts.get(&String::from(device)).copied().unwrap_or(0)
+    }
+
+    pub fn rank_for(&self, device: &QString, row: i32) -> i32 {
+        let (Ok(row), Ok(device)) = (usize::try_from(row), String::from(device).parse::<DeviceId>()) else {
+            return -1;
+        };
+        match self.rows.get(row) {
+            // A folded group takes one place.
+            Some(r) if r.view.device == device => self.rows[..row]
+                .iter()
+                .filter(|r| r.view.device == device && (r.group_index == 0 || r.group_expanded))
+                .count() as i32,
+            _ => -1,
+        }
     }
 
     pub fn dismiss(&self, device: &QString, key: &QString) {

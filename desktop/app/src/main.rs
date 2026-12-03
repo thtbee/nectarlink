@@ -31,6 +31,7 @@ mod doctor;
 mod feed;
 mod folder_sync;
 mod gamepad;
+mod home_layout;
 mod hotspot;
 mod i18n;
 mod icons;
