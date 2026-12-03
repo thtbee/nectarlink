@@ -12,6 +12,8 @@ mod id;
 pub mod messages;
 pub mod pairing;
 mod video;
+#[cfg(test)]
+mod wire_compat;
 
 pub use envelope::Envelope;
 pub use error::{ErrorCode, ProtocolError};
