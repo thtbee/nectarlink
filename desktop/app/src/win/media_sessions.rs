@@ -223,6 +223,8 @@ fn run(on_change: &OnChange) -> windows::core::Result<()> {
         let mut players = snapshot(&live, current.as_ref(), &mut art);
         timelines.steady(&mut players, Instant::now());
         let retry_soon = art.needs_retry(&players);
+        let any_playing = players.iter().any(|p| p.playing);
+        let has_sessions = !live.is_empty();
         let should_emit = match &last {
             None => true,
             Some((prev, prev_at)) => players_meaningfully_changed(prev, &players, prev_at.elapsed()),
@@ -231,8 +233,7 @@ fn run(on_change: &OnChange) -> windows::core::Result<()> {
             on_change(players.clone());
             last = Some((players, Instant::now()));
         }
-        // Wait for a change (or 400ms retry when a track's artwork stream is still loading, or 4s periodic rescan).
-        let wait = if retry_soon { Duration::from_millis(400) } else { Duration::from_secs(4) };
+        let wait = rescan_after(retry_soon, any_playing, has_sessions, crate::core_host::has_online_device());
         match changes.recv_timeout(wait) {
             Ok(()) => {
                 let deadline = Instant::now() + MAX_SETTLE;
@@ -245,6 +246,23 @@ fn run(on_change: &OnChange) -> windows::core::Result<()> {
             Err(mpsc::RecvTimeoutError::Timeout) => {}
             Err(mpsc::RecvTimeoutError::Disconnected) => return Ok(()),
         }
+    }
+}
+
+/// How long to wait for a change event before looking at the sessions again
+/// anyway: some players (browsers above all) don't report everything. Soon
+/// while a track's artwork is still loading; every 4 s while something plays
+/// or a phone is connected, as a newly opened player should show up in moments;
+/// rarely when nothing plays and no phone is there to show it to.
+fn rescan_after(retry_soon: bool, any_playing: bool, has_sessions: bool, phone_online: bool) -> Duration {
+    if retry_soon {
+        Duration::from_millis(400)
+    } else if any_playing || phone_online {
+        Duration::from_secs(4)
+    } else if has_sessions {
+        Duration::from_secs(30)
+    } else {
+        Duration::from_secs(60)
     }
 }
 
@@ -1049,6 +1067,19 @@ pub fn resume_after_call() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn players_are_looked_for_every_few_seconds_while_a_phone_is_connected() {
+        let secs = |d: Duration| d.as_secs_f32();
+        assert_eq!(rescan_after(true, false, false, false), Duration::from_millis(400));
+        // A phone shows the media centre: a new, paused or quiet player shows up in moments.
+        assert_eq!(secs(rescan_after(false, false, true, true)), 4.0);
+        assert_eq!(secs(rescan_after(false, false, false, true)), 4.0);
+        assert_eq!(secs(rescan_after(false, true, true, false)), 4.0);
+        // No phone and nothing playing: change events, and a rare look.
+        assert_eq!(secs(rescan_after(false, false, true, false)), 30.0);
+        assert_eq!(secs(rescan_after(false, false, false, false)), 60.0);
+    }
 
     #[test]
     fn nectarlinks_own_sessions_are_left_out() {
