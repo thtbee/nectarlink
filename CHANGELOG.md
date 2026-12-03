@@ -256,6 +256,12 @@ change things that need a step from you, and its notes say so.
   phone unlocked first. It now shows over the lock screen and turns the screen on. If a phone's
   lock screen still closes it, the phone asks to be unlocked and then shows the prompt again.
   Thanks to [@SKBotNL](https://github.com/SKBotNL) ([#929](https://github.com/thtbee/nectarlink/issues/929)).
+- **A prompt the phone closed by itself no longer counts as a "no".** Five refusals in 15
+  minutes pause Unlock with phone, and an unlock prompt the phone's lock screen or system took
+  away counted as one, so a few of them could pause it while nobody said no. Now only
+  **Cancel**, too many wrong fingers or no answer at all count. Over the lock screen the prompt
+  also names just the PC, and the account only once the phone is unlocked. Thanks to
+  [@SKBotNL](https://github.com/SKBotNL) ([#929](https://github.com/thtbee/nectarlink/issues/929)).
 - **No more "Allow wireless debugging on this network?" over and over.** On a Wi-Fi network
   Android hadn't been told to always allow, Elevated kept turning Wireless debugging back on, so
   the prompt came back a few seconds after each Cancel, even with Developer options off. Elevated

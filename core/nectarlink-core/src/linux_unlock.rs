@@ -240,6 +240,10 @@ async fn prompt(
             Ok(bytes)
         }
         Some(Ok(Ok(Err(refusal @ (KeyRefusal::Unsupported | KeyRefusal::KeyGone))))) => Err(refusal.reply()),
+        // The prompt closed without the owner's answer (the phone's system cancelled it,
+        // #929): not a refusal, so it isn't counted. The PC hears a decline, as from
+        // phones before.
+        Some(Ok(Ok(Err(KeyRefusal::Dismissed)))) => Err(KeyRefusal::Declined.reply()),
         _ => {
             failures.entry(session.peer).or_default().failed(Instant::now());
             Err(KeyRefusal::Declined.reply())

@@ -5553,6 +5553,10 @@ pub mod unlock {
     /// on the PC, which counted those prompts already. Phones before 0.1.7 send
     /// `DENIED` instead.
     pub const ERR_RESTING: &str = "UNLOCK_RESTING";
+    /// Error code for `unlock.request`: the prompt closed without the owner's
+    /// answer (the phone's system cancelled it, or its screen went away). Not a
+    /// decline: neither side counts it. Phones before 0.1.7 send `DENIED` instead.
+    pub const ERR_DISMISSED: &str = "UNLOCK_DISMISSED";
 
     // Messages a PC sends with `DENIED` when it refuses `unlock.from-phone`,
     // so a phone from 0.1.7 can say why. Phones before then show their one

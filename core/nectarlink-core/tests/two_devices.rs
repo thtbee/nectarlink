@@ -740,6 +740,7 @@ impl Platform for RecordingPlatform {
         self.unlock_asks.lock().unwrap().push(ask.clone());
         match *self.unlock_answer.lock().unwrap() {
             FakeKeystore::Declines => Err(nectarlink_core::unlock::KeyRefusal::Declined),
+            FakeKeystore::Dismissed => Err(nectarlink_core::unlock::KeyRefusal::Dismissed),
             _ => Ok(std::iter::once(0xAB).chain(key.iter().map(|b| b ^ FAKE_KEYSTORE_KEY)).collect()),
         }
     }
@@ -756,6 +757,7 @@ impl Platform for RecordingPlatform {
             FakeKeystore::Declines => Err(nectarlink_core::unlock::KeyRefusal::Declined),
             FakeKeystore::WrongKey => Ok(key.iter().map(|b| b ^ 1).collect()),
             FakeKeystore::KeyGone => Err(nectarlink_core::unlock::KeyRefusal::KeyGone),
+            FakeKeystore::Dismissed => Err(nectarlink_core::unlock::KeyRefusal::Dismissed),
         }
     }
     fn linux_unlock_enroll(
@@ -785,8 +787,10 @@ impl Platform for RecordingPlatform {
         use nectarlink_core::unlock::KeyRefusal;
         use ring::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair};
 
-        if matches!(*self.unlock_answer.lock().unwrap(), FakeKeystore::Declines) {
-            return Err(KeyRefusal::Declined);
+        match *self.unlock_answer.lock().unwrap() {
+            FakeKeystore::Declines => return Err(KeyRefusal::Declined),
+            FakeKeystore::Dismissed => return Err(KeyRefusal::Dismissed),
+            _ => {}
         }
         let keys = self.linux_unlock_keys.lock().unwrap();
         let pkcs8 = keys.get(&(*pc, uid)).ok_or(KeyRefusal::KeyGone)?;
@@ -995,6 +999,8 @@ enum FakeKeystore {
     /// Unwraps to the wrong key (as if the PC's copy were tampered with).
     WrongKey,
     KeyGone,
+    /// The prompt closed before the owner answered (the phone's system cancelled it).
+    Dismissed,
 }
 
 /// The stand-in's "hardware key": wrapping is XOR with it plus a marker.
@@ -5162,6 +5168,87 @@ async fn declined_unlock_prompts_count_toward_the_lockout() {
     assert!(pc.node.unlock_locked_out(), "the lock screen can say it's locked out");
     assert!(matches!(pc.node.unlock_password(phone_id, sid).await, Err(Error::Denied)), "locked out");
     assert_eq!(phone.platform.unlock_asks.lock().unwrap().len(), asked, "the phone isn't asked again");
+}
+
+/// A prompt the phone's system closed before its owner answered (#929: the lock
+/// screen took it away) is no refusal: neither the PC nor the phone counts it,
+/// so it never locks unlocking out, while a real no still does.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_prompt_the_phone_closed_by_itself_isnt_counted() {
+    use nectarlink_core::unlock::MAX_FAILURES;
+
+    let (pc, phone) = unlock_enrolled().await;
+    let phone_id = phone.node.device_id();
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Dismissed;
+    let asked = phone.platform.unlock_asks.lock().unwrap().len();
+    for _ in 0..=MAX_FAILURES {
+        let r = unlock_when_local(&pc, phone_id).await;
+        assert!(matches!(r, Err(Error::Declined)), "{:?}", r.err());
+    }
+    assert!(!pc.node.unlock_locked_out(), "no lockout on the PC");
+    assert_eq!(
+        phone.platform.unlock_asks.lock().unwrap().len(),
+        asked + MAX_FAILURES + 1,
+        "the phone asked its owner every time: it isn't resting either"
+    );
+
+    // The owner answers now: it unlocks.
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Works;
+    with_timeout("unlock after dismissed prompts", pc.node.unlock_password(phone_id, UNLOCK_SID))
+        .await
+        .unwrap();
+
+    // A real no still counts.
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Declines;
+    for _ in 0..MAX_FAILURES {
+        assert!(matches!(pc.node.unlock_password(phone_id, UNLOCK_SID).await, Err(Error::Denied)));
+    }
+    assert!(pc.node.unlock_locked_out());
+}
+
+/// The same for Linux, where the phone keeps the only count: prompts its system
+/// closed don't make it back off, refusals do.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_linux_prompt_the_phone_closed_by_itself_isnt_counted() {
+    use nectarlink_core::unlock::MAX_FAILURES;
+    use nectarlink_protocol::{
+        LinuxUnlockChallenge,
+        messages::linux_unlock::{CAP_KEY, CAP_PC},
+    };
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[CAP_PC]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[CAP_KEY]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    let challenge = LinuxUnlockChallenge { pc: pc_id, phone: phone_id, uid: 1000, nonce: [0x45; 32] };
+    with_timeout("Linux unlock enrollment", async {
+        loop {
+            match pc.node.linux_unlock_enroll(phone_id, challenge.uid, "bee").await {
+                Ok(_) => break,
+                Err(_) => tokio::time::sleep(Duration::from_millis(50)).await,
+            }
+        }
+    })
+    .await;
+
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Dismissed;
+    for i in 0..=MAX_FAILURES {
+        let challenge = LinuxUnlockChallenge { nonce: [i as u8; 32], ..challenge };
+        assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Denied)));
+    }
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Works;
+    let signed = with_timeout("signing after dismissed prompts", pc.node.linux_unlock_sign(challenge)).await;
+    assert!(signed.is_ok(), "the phone didn't back off: {:?}", signed.err());
+
+    // Refusals still make it back off, even once the owner would agree.
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Declines;
+    for _ in 0..MAX_FAILURES {
+        assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Denied)));
+    }
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Works;
+    assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Denied)), "backing off");
 }
 
 const UNLOCK_SID: &str = "S-1-5-21-1004336348-1177238915-682003330-1001";

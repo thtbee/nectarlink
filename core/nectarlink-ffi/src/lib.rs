@@ -2997,6 +2997,10 @@ pub enum UnlockRefusal {
     /// The key is gone (a fingerprint was added, or app data cleared).
     #[error("key gone")]
     KeyGone,
+    /// The prompt closed without the owner's answer: the system cancelled it,
+    /// or the screen went off or away. Not counted as a refusal (#929).
+    #[error("dismissed")]
+    Dismissed,
 }
 
 // An exception in the app's answer: declined, so nothing it keeps is undone.
@@ -3013,6 +3017,7 @@ impl From<UnlockRefusal> for core::unlock::KeyRefusal {
             UnlockRefusal::Declined => core::unlock::KeyRefusal::Declined,
             UnlockRefusal::Unsupported => core::unlock::KeyRefusal::Unsupported,
             UnlockRefusal::KeyGone => core::unlock::KeyRefusal::KeyGone,
+            UnlockRefusal::Dismissed => core::unlock::KeyRefusal::Dismissed,
         }
     }
 }

@@ -1206,6 +1206,9 @@ fn answer(user: &str, requested: Option<DeviceId>) -> (wire::Status, Vec<u8>) {
             // Not connected, or only away from this network: the next phone may be here.
             Ok(Err(Error::Offline)) => last = wire::Status::PhoneAway,
             Ok(Err(Error::NotFound)) => last = wire::Status::NotEnrolled,
+            // The phone's prompt closed without its owner's answer (#929): not a no, so
+            // the next phone may still answer; with none, it wasn't confirmed.
+            Ok(Err(Error::Declined)) => last = wire::Status::Declined,
             Ok(Err(Error::Denied)) if node.unlock_locked_out() => {
                 return (wire::Status::LockedOut, Vec::new());
             }

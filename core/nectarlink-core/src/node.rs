@@ -4737,9 +4737,10 @@ impl Node {
     /// key that doesn't open the password count toward it); `Unsupported`
     /// when unlocking is off on either side or the phone stopped asking for a
     /// while; `Offline` when either side doesn't see the connection as local;
-    /// `NotFound` when `user` isn't enrolled, the enrollment changed meanwhile,
-    /// or the phone's key is gone (enroll again). None but `Denied` and
-    /// `Timeout` count toward the lockout.
+    /// `Declined` when the phone's prompt closed without its owner's answer
+    /// (its system cancelled it, #929); `NotFound` when `user` isn't enrolled,
+    /// the enrollment changed meanwhile, or the phone's key is gone (enroll
+    /// again). None but `Denied` and `Timeout` count toward the lockout.
     pub async fn unlock_password(&self, phone: DeviceId, user: &str) -> Result<crate::unlock::Secret> {
         let session = self.connected(&phone)?;
         crate::unlock::password(&self.shared, &session, user).await
