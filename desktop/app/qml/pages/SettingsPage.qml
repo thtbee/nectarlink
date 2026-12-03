@@ -4698,7 +4698,6 @@ Item {
                             newKey: "api-notifications"
                             description: qsTr("Tools using the API can also read your phones' notifications and conversations. Apps you hide stay hidden.")
                             Toggle {
-                                anchors.verticalCenter: parent.verticalCenter
                                 label: qsTr("Notifications and messages")
                                 checked: Preferences.localApiPrivate
                                 onToggled: (on) => Preferences.localApiPrivate = on
