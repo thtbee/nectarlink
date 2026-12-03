@@ -430,6 +430,17 @@ On Android, tap **Settings** in the floating bottom dock. You can view all setti
 | **Media artwork color** *(Bloom and Glass)* | **Off** (default) | Tints the app to match the artwork of what is playing on the phone or a paired PC. Applies only while this is on. With nothing playing, the app uses the wallpaper or preset colors. |
 | **Colors from wallpaper** *(Android 12+)* | **On** (default) | Uses your wallpaper's colors and updates when the wallpaper changes. On Samsung phones with One UI's **Color palette** off, NectarLink reads the colors from the wallpaper itself. Paired PCs that select **My phone's colors** use the same seed. |
 | **Color swatches** | **Honey**, **Lavender**, **Ocean**, **Sage**, **Black** | Selects a preset accent color when **Media artwork color** and **Colors from wallpaper** are off. |
+| **Show Now playing on Home** | **On** (default) | Shows or hides the **Now playing** card on Home across your paired devices. When on, Now playing hides itself while nothing is playing unless you turn off **Hide when nothing plays** from its header menu. |
+| **Reset Home on all devices** | **Reset** button (with **Undo**) | Restores the default Home cards, sizes and order for every paired PC, phone or tablet. |
+
+#### Customizing Home on Android
+
+Each paired device keeps its own Home layout, while live banners, incoming requests, setup cards, the send queue and active transfers always stay in a fixed stack at the top.
+
+- **Device chips:** When two or more devices are paired, chips at the top of Home switch between them without losing each device's card order.
+- **Quick changes without edit mode:** Tap a card's header to fold or unfold it. Long-press a card's header to change its size (**S**, **M**, **L**), toggle **Hide when nothing plays** on **Now playing**, open **Choose what it shows** on **Control**, **Send** or **System & power**, **Hide from Home** (with **Undo**), or open **Edit Home**.
+- **Edit Home:** Tap the pencil button at the top of Home to reorder cards with up/down buttons, resize them, choose which actions appear inside a card, hide or add cards from **Add cards** (which also lists every card on Home with Move up, Move down and Hide), undo or redo up to 50 steps, reset to the default layout, or apply the layout to all paired PCs (when two or more PCs are paired). Tap **Done** or press Back when finished; an **Undo** bar lets you revert the whole edit session.
+- **TalkBack:** In normal mode every card offers **Hide from Home** and **Edit Home** custom actions. In edit mode each card announces its position and size and offers **Move up**, **Move down**, **Make smaller**, **Make larger**, **Choose what it shows** and **Hide from Home** actions.
 
 ### 2. PCs (`Devices`)
 
