@@ -482,6 +482,36 @@ pub fn current_user_name() -> String {
         .unwrap_or_default()
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LogonOutcome {
+    Success,
+    WrongPassword,
+    Unavailable,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PasswordVerdict {
+    Accepted,
+    Rejected,
+    Unknown,
+}
+
+/// What a set of logon attempts says about a password. A Microsoft account's
+/// password can be refused for a network logon yet accepted for an interactive
+/// one, so one `ERROR_LOGON_FAILURE` is not enough to call it wrong.
+fn password_verdict(outcomes: &[LogonOutcome]) -> PasswordVerdict {
+    let mut wrong = false;
+    let mut unavailable = false;
+    for outcome in outcomes {
+        match outcome {
+            LogonOutcome::Success => return PasswordVerdict::Accepted,
+            LogonOutcome::WrongPassword => wrong = true,
+            LogonOutcome::Unavailable => unavailable = true,
+        }
+    }
+    if wrong && !unavailable { PasswordVerdict::Rejected } else { PasswordVerdict::Unknown }
+}
+
 /// Checks `password` with Windows for the signed-in user. `Ok(false)` when
 /// it's wrong; `Err` when Windows couldn't say (the lock screen will).
 pub fn password_ok(password: &str) -> Result<bool, String> {
@@ -490,6 +520,7 @@ pub fn password_ok(password: &str) -> Result<bool, String> {
     let (domain, user) = (HSTRING::from(domain), HSTRING::from(user));
     let mut wide: Vec<u16> = password.encode_utf16().chain(std::iter::once(0)).collect();
     let mut last = String::new();
+    let mut outcomes = Vec::new();
     // A network check first (no session made); Microsoft accounts may only take
     // an interactive one.
     for kind in [LOGON32_LOGON_NETWORK, LOGON32_LOGON_INTERACTIVE] {
@@ -502,18 +533,24 @@ pub fn password_ok(password: &str) -> Result<bool, String> {
             Ok(()) => {
                 // SAFETY: a token LogonUserW returned.
                 let _ = unsafe { CloseHandle(token) };
-                wide.fill(0);
-                return Ok(true);
+                outcomes.push(LogonOutcome::Success);
+                break;
             }
             Err(e) if e.code() == ERROR_LOGON_FAILURE.to_hresult() => {
-                wide.fill(0);
-                return Ok(false);
+                outcomes.push(LogonOutcome::WrongPassword);
             }
-            Err(e) => last = e.message(),
+            Err(e) => {
+                last = e.message();
+                outcomes.push(LogonOutcome::Unavailable);
+            }
         }
     }
     wide.fill(0);
-    Err(last)
+    match password_verdict(&outcomes) {
+        PasswordVerdict::Accepted => Ok(true),
+        PasswordVerdict::Rejected => Ok(false),
+        PasswordVerdict::Unknown => Err(last),
+    }
 }
 
 // ---- The pipe the credential provider asks on ----
@@ -1170,6 +1207,16 @@ mod tests {
 
     // No test tries a wrong password: each failed check counts toward Windows'
     // account lockout on the PC running the tests.
+
+    #[test]
+    fn a_network_logon_refusal_does_not_end_the_password_check() {
+        use LogonOutcome::{Success, Unavailable, WrongPassword};
+        use PasswordVerdict::{Accepted, Rejected, Unknown};
+        assert_eq!(password_verdict(&[WrongPassword, Success]), Accepted);
+        assert_eq!(password_verdict(&[WrongPassword, WrongPassword]), Rejected);
+        assert_eq!(password_verdict(&[WrongPassword, Unavailable]), Unknown);
+        assert_eq!(password_verdict(&[Unavailable]), Unknown);
+    }
 
     const SID: &str = "S-1-5-21-1004336348-1177238915-682003330-1001";
     const LOGON: i64 = 134_090_000_000_000_000;
