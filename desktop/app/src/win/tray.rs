@@ -13,6 +13,7 @@ use std::{
         Mutex,
         atomic::{AtomicBool, AtomicIsize, Ordering},
     },
+    time::{Duration, Instant},
 };
 
 use windows::{
@@ -30,8 +31,8 @@ use windows::{
             Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
             HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
             Input::KeyboardAndMouse::{
-                HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_MOUSE, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT,
-                MOD_SHIFT, MOD_WIN, MOUSEEVENTF_MOVE, MOUSEINPUT, RegisterHotKey, SendInput,
+                GetDoubleClickTime, HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_MOUSE, MOD_ALT, MOD_CONTROL,
+                MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, MOUSEEVENTF_MOVE, MOUSEINPUT, RegisterHotKey, SendInput,
                 UnregisterHotKey,
             },
             Shell::{
@@ -61,13 +62,18 @@ use windows::{
 };
 
 use super::tray_hook;
+use crate::{
+    settings::TrayClickAction,
+    tray_clicks::{self, Click},
+};
 
 /// What the user or the system asked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayEvent {
     Open,
-    LeftClick,
-    MiddleClick,
+    /// A click on the icon asked for this (#914). Never `None` or `Menu`:
+    /// the tray shows its menu itself.
+    Click(TrayClickAction),
     HoverOpen,
     HoverClose,
     Wheel(i32),
@@ -123,6 +129,8 @@ pub(super) const WM_TRAY_WHEEL: u32 = WM_APP + 4;
 pub(super) const WM_FLYOUT_DISMISS: u32 = WM_APP + 5;
 const WM_PASTE_MSG: u32 = 0x0302;
 const TIMER_MOUSE_HOOK: usize = 1;
+/// A click waiting to see if it's the start of a double-click.
+const TIMER_CLICK: usize = 2;
 const HOTKEY_PHOTO_ID: i32 = 101;
 const HOTKEY_SCAN_ID: i32 = 102;
 const HOTKEY_PALETTE_ID: i32 = 103;
@@ -171,6 +179,7 @@ thread_local! {
     static FLYOUT_RECT: Cell<RECT> = Cell::new(RECT::default());
     static LAST_ANCHOR_PT: Cell<Option<POINT>> = const { Cell::new(None) };
     static TASKBAR_CREATED: Cell<u32> = const { Cell::new(0) };
+    static CLICKS: RefCell<tray_clicks::Dispatcher> = RefCell::new(tray_clicks::Dispatcher::default());
 }
 
 fn window_title(hwnd: HWND) -> String {
@@ -785,9 +794,11 @@ impl Drop for Tray {
         WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
         WHEEL_ACCUM.with(|a| a.set(0));
         tray_hook::stop();
+        CLICKS.with(|c| *c.borrow_mut() = tray_clicks::Dispatcher::default());
         let data = icon_data(self.hwnd);
-        // SAFETY: removing our own icon, hotkeys, event hook, and destroying our own window/icon.
+        // SAFETY: removing our own icon, hotkeys, event hook, timer, and destroying our own window/icon.
         unsafe {
+            let _ = KillTimer(Some(self.hwnd), TIMER_CLICK);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_PHOTO_ID);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_SCAN_ID);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_PALETTE_ID);
@@ -925,6 +936,62 @@ fn emit(event: TrayEvent) {
     });
 }
 
+/// The system's double-click time.
+fn double_click_time() -> Duration {
+    // SAFETY: GetDoubleClickTime has no preconditions.
+    Duration::from_millis(u64::from(unsafe { GetDoubleClickTime() }).max(1))
+}
+
+/// Runs what the dispatcher decided, and arms the timer for a waiting click.
+fn finish_click(hwnd: HWND, outcome: tray_clicks::Outcome) {
+    // SAFETY: `hwnd` is our tray window on this thread.
+    unsafe {
+        let _ = KillTimer(Some(hwnd), TIMER_CLICK);
+        if let Some(wait) = outcome.wait {
+            let ms = u32::try_from(wait.as_millis()).unwrap_or(u32::MAX).max(1);
+            let _ = SetTimer(Some(hwnd), TIMER_CLICK, ms, None);
+        }
+    }
+    for action in outcome.run {
+        run_click(hwnd, action);
+    }
+}
+
+/// Feeds a click on the icon to the dispatcher.
+fn on_click(hwnd: HWND, click: Click) {
+    let actions = tray_clicks::Actions::current();
+    let outcome = CLICKS.with(|c| c.borrow_mut().click(click, actions, double_click_time(), Instant::now()));
+    finish_click(hwnd, outcome);
+}
+
+fn run_click(hwnd: HWND, action: TrayClickAction) {
+    match action {
+        TrayClickAction::None => {}
+        TrayClickAction::Menu => {
+            let at = LAST_ANCHOR_PT.with(Cell::get).or_else(|| {
+                let mut cur = POINT::default();
+                // SAFETY: `cur` is a live POINT on the stack.
+                unsafe { GetCursorPos(&mut cur) }.ok().map(|()| cur)
+            });
+            if let Some(at) = at {
+                open_menu(hwnd, at);
+            }
+        }
+        action => emit(TrayEvent::Click(action)),
+    }
+}
+
+/// The icon's menu at `at`, closing an unactivated flyout first.
+fn open_menu(hwnd: HWND, at: POINT) {
+    if WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
+        WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
+        maybe_unhook_mouse(hwnd);
+        emit(TrayEvent::FlyoutDismiss);
+    }
+    let _ = refresh_icon_rect(hwnd, Some(at));
+    show_menu(hwnd, at.x, at.y);
+}
+
 fn show_menu(hwnd: HWND, x: i32, y: i32) {
     let Some(labels) = LABELS.with(|l| l.borrow().clone()) else { return };
     record_foreground_window();
@@ -1058,18 +1125,21 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 LAST_ANCHOR_PT.with(|p| p.set(Some(pt)));
             }
             match event {
-                NIN_SELECT | NIN_KEYSELECT => {
+                NIN_SELECT => {
                     let _ = refresh_icon_rect(hwnd, Some(pt));
-                    emit(TrayEvent::LeftClick);
+                    on_click(hwnd, Click::Left);
+                }
+                NIN_KEYSELECT => {
+                    let _ = refresh_icon_rect(hwnd, Some(pt));
+                    run_click(hwnd, tray_clicks::Actions::current().keyboard());
                 }
                 WM_LBUTTONDBLCLK => {
-                    if crate::settings::tray_left_click() == crate::settings::TrayLeftAction::Open {
-                        emit(TrayEvent::Open);
-                    }
+                    let _ = refresh_icon_rect(hwnd, Some(pt));
+                    on_click(hwnd, Click::Double);
                 }
                 WM_MBUTTONUP => {
                     let _ = refresh_icon_rect(hwnd, Some(pt));
-                    emit(TrayEvent::MiddleClick);
+                    on_click(hwnd, Click::Middle);
                 }
                 NIN_POPUPOPEN => {
                     if HOVER_FLYOUT.load(Ordering::Acquire) {
@@ -1098,15 +1168,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                         }
                     }
                 }
-                WM_CONTEXTMENU => {
-                    if WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
-                        WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
-                        maybe_unhook_mouse(hwnd);
-                        emit(TrayEvent::FlyoutDismiss);
-                    }
-                    let _ = refresh_icon_rect(hwnd, Some(pt));
-                    show_menu(hwnd, x, y);
-                }
+                WM_CONTEXTMENU => open_menu(hwnd, pt),
                 _ => {}
             }
             LRESULT(0)
@@ -1155,6 +1217,12 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             LRESULT(0)
         }
         WM_TIMER => {
+            if wparam.0 == TIMER_CLICK {
+                let actions = tray_clicks::Actions::current();
+                let outcome =
+                    CLICKS.with(|c| c.borrow_mut().timer(actions, double_click_time(), Instant::now()));
+                finish_click(hwnd, outcome);
+            }
             if wparam.0 == TIMER_MOUSE_HOOK {
                 let mut cur = POINT::default();
                 // SAFETY: `cur` is a live stack POINT.

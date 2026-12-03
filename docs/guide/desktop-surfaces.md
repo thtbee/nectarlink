@@ -12,7 +12,7 @@ Beyond the main window, NectarLink integrates into Windows 11 with fast, low-ove
 | :--- | :--- |
 | **`Shelf` edge panel (`Ctrl+Alt+S`)** | Windows 11 app running (window open or in the system tray). |
 | **`Nectar Island`** | Turn on **Nectar Island** in PC **Settings › General** (off by default). |
-| **Now playing from the tray icon** | Right-click the tray icon and pick **Now playing**. Left-click, middle-click, hover and the mouse wheel can be set up in PC **Settings › General**. |
+| **Now playing from the tray icon** | Right-click the tray icon and pick **Now playing**. Left-click, double-click, middle-click, hover and the mouse wheel can be set up in PC **Settings › General**. |
 | **`Timeline`** | Enabled by default on both Windows and Android (retains up to 5,000 items or 90 days by default). |
 | **`Command Palette` (`Ctrl+Alt+Space`)** | Windows 11 app running (window open or in the system tray). |
 | **Rich `Handoff` (links, maps, video timestamps, documents)** | `Standard` power level. **Files** toggle enabled in PC **Settings › Files**. |
@@ -161,8 +161,7 @@ Control what plays on your phone or this PC without opening the main window.
 3. On Windows, for something playing on this PC, click the artwork, the title or the open button to bring the app that plays it to the front (Spotify, a browser, a media player), or open it when it isn't running. The flyout closes. The card's own expand button shows more controls.
 4. Click outside it, switch to another window or press **Esc** to close it. Opened by hovering, or while a full-screen app runs, it doesn't take focus until you click it.
 5. In PC **Settings › General**, pick what the tray icon does:
-   - **Tray left-click**: open NectarLink (default) or Now playing.
-   - **Tray middle-click**: nothing (default), play or pause, or Now playing.
+   - **Tray left-click**, **Tray double-click** and **Tray middle-click**: open NectarLink, Now playing, the Shelf, Send files, the phone's screen, play or pause, or nothing, and on Windows the tray menu. By default a left-click and a double-click open NectarLink and a middle-click does nothing.
    - **Tray hover** (Windows): off (default) or Now playing after a short pause. It takes the place of the icon's tooltip.
    - **Tray mouse wheel** (Windows): nothing (default) or the volume of what's playing, the phone first when both play.
 
@@ -172,7 +171,7 @@ Control what plays on your phone or this PC without opening the main window.
 - **Command palette / File shelf / Take photo / Scan document shortcuts** (`Settings › Shortcuts and rules` on PC): Customizes the global Windows hotkeys (`Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, `Ctrl+Alt+D`), with a **Reset** button next to each.
 - **Trigger-action rules** (`Settings › Shortcuts and rules` on PC): Manages "When X, Do Y" automation rules.
 - **Cross-device timeline** (`Settings › Storage and privacy` on PC and `Settings › Features & Data › Data & storage` on Android, default: **90d**): Sets auto-purge retention (**30d**, **90d**, **1y**, or **All** up to 5,000 items) and provides a **Clear** button.
-- **Tray left-click / middle-click / hover / mouse wheel** (`Settings › General` on PC, defaults: **Open NectarLink**, **Nothing**, **Off**, **Nothing**): What the tray icon does besides its right-click menu.
+- **Tray left-click / double-click / middle-click / hover / mouse wheel** (`Settings › General` on PC, defaults: **Open NectarLink**, **Open NectarLink**, **Nothing**, **Off**, **Nothing**): What the tray icon does besides its right-click menu.
 - **Local automation API** (`Settings › Connection` on PC, default: **Off**, port `53320`): Starts or stops the localhost HTTP server and configures its TCP port (`1024` to `65535`).
 
 ## Data and Privacy

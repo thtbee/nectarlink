@@ -1402,21 +1402,12 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
         tray::TrayEvent::Open => {
             let _ = qt.queue(|object| object.activate_requested());
         }
-        tray::TrayEvent::LeftClick => match crate::settings::tray_left_click() {
-            crate::settings::TrayLeftAction::Open => {
-                let _ = qt.queue(|object| object.activate_requested());
-            }
-            crate::settings::TrayLeftAction::Flyout => {
-                let _ = qt.queue(|object| object.toggle_media_flyout());
-            }
-        },
-        tray::TrayEvent::MiddleClick => match crate::settings::tray_middle_click() {
-            crate::settings::TrayMiddleAction::None => {}
-            crate::settings::TrayMiddleAction::PlayPause => crate::media::toggle_play_pause_current(),
-            crate::settings::TrayMiddleAction::Flyout => {
-                let _ = qt.queue(|object| object.toggle_media_flyout());
-            }
-        },
+        #[cfg(not(target_os = "macos"))]
+        tray::TrayEvent::Click(action) => run_tray_click(qt, action),
+        #[cfg(target_os = "macos")]
+        tray::TrayEvent::LeftClick => run_tray_click(qt, crate::settings::tray_left_click()),
+        #[cfg(target_os = "macos")]
+        tray::TrayEvent::MiddleClick => run_tray_click(qt, crate::settings::tray_middle_click()),
         tray::TrayEvent::HoverOpen => {
             if crate::settings::tray_hover() == crate::settings::TrayHoverAction::Flyout {
                 let _ = qt.queue(|object| object.open_media_flyout(true));
@@ -1486,6 +1477,59 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
             let _ = qt.queue(|object| object.refresh_appearance());
         }
     }
+}
+
+/// Does what a click on the tray icon is set to do (#914). The menu is the
+/// tray's own to show, so it never gets here from Windows; elsewhere it does
+/// nothing.
+fn run_tray_click(qt: &CxxQtThread<qobject::AppController>, action: crate::settings::TrayClickAction) {
+    use crate::settings::TrayClickAction;
+    match action {
+        TrayClickAction::Open => {
+            let _ = qt.queue(|object| object.activate_requested());
+        }
+        TrayClickAction::Flyout => {
+            let _ = qt.queue(|object| object.toggle_media_flyout());
+        }
+        TrayClickAction::Shelf => {
+            let _ = qt.queue(|object| object.toggle_shelf());
+        }
+        TrayClickAction::SendFiles => dispatch_jump_task(qt, "send-files".to_owned()),
+        TrayClickAction::Mirror => {
+            let _ = qt.queue(|mut object| match screen_phone(object.current_device) {
+                Some(device) => crate::mirror::start(device),
+                // Home says why: no phone connected, or what its screen needs.
+                None => {
+                    let online = core_host::host()
+                        .hub
+                        .read(|s| s.devices.iter().any(|d| matches!(d.link, LinkState::Online { .. })));
+                    object.as_mut().set_current_page(QString::from("home"));
+                    object.as_mut().activate_requested();
+                    if !online {
+                        object.toast(QString::from(&tr!("App", "No paired phone is connected.")));
+                    }
+                }
+            });
+        }
+        TrayClickAction::PlayPause => crate::media::toggle_play_pause_current(),
+        TrayClickAction::Menu | TrayClickAction::None => {}
+    }
+}
+
+/// The phone whose screen a tray click shows: the one picked on Home if it's
+/// connected and can show it, else the first connected one that can.
+fn screen_phone(current_device_idx: i32) -> Option<DeviceId> {
+    core_host::host().hub.read(|s| {
+        let can_show = |d: &&crate::state::DeviceView| {
+            matches!(d.link, LinkState::Online { .. })
+                && !matches!(
+                    s.matrices.get(&d.id).and_then(|m| m.state("mirroring.view")),
+                    Some(FeatureState::Locked { .. } | FeatureState::Unsupported { .. })
+                )
+        };
+        let idx = current_device_idx.max(0) as usize;
+        s.devices.get(idx).filter(&can_show).or_else(|| s.devices.iter().find(&can_show)).map(|d| d.id)
+    })
 }
 
 /// Bumped per wallpaper refresh, so a slow, older one can't overwrite a
