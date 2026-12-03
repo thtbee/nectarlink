@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **A mouse pointer on the PC's screen on your phone.** In full screen, **Mouse** puts a pointer
+  on the picture: drag to move it, tap to click, hold then drag to select, two fingers to scroll
+  or zoom. Pinch now always zooms the picture. Thanks to
+  [@yiriyangguang](https://github.com/yiriyangguang) for the detailed ideas
+  ([#775](https://github.com/thtbee/nectarlink/issues/775)).
 - **Pick Fluent's backdrop.** The Fluent theme can show Mica, Mica Alt (more of your wallpaper's
   color), Acrylic or no backdrop, under Settings, Appearance, as Windows 11 draws them for its own
   apps. Mica stays the default.
@@ -173,6 +178,10 @@ change things that need a step from you, and its notes say so.
   in the photo viewer), the **Move to the phone's trash?** prompt now resets after 5 seconds or on
   Escape, and announces the confirmation step to screen readers
   ([#734](https://github.com/thtbee/nectarlink/issues/734)).
+- **The buttons on the PC's screen stop covering its bottom edge on the phone.** Tapping the
+  picture no longer brings them back; a small handle at the top edge does, and more phones get
+  them beside the picture. The keys row in full screen is slimmer and closes with the phone's
+  keyboard ([#775](https://github.com/thtbee/nectarlink/issues/775)).
 - **Talk through this PC says when a phone is too old for it.** Moving a call's sound to the PC
   needs Android 13. On an older phone the switch in **Settings › Calls** now says so, instead of
   looking on while it can't work
