@@ -11258,6 +11258,8 @@ async fn the_pc_broadcasts_for_a_local_phone_judging_by_its_beacon_only() {
     phone.node.set_proximity_settings(pc_id, notify_while_near()).unwrap();
     pc_hears_proximity(&mut pc, phone_id, "a limit on", |v| v.gates.notify).await;
     assert!(pc.node.beacon_frame().is_some(), "the phone listens for it");
+    // The PC's beacon secret reaches the phone in a message of its own.
+    until("the phone has the PC's beacon secret", || !phone.node.proximity_scan_targets().is_empty()).await;
     let targets = phone.node.proximity_scan_targets();
     assert_eq!(targets.len(), 1);
     assert_eq!(targets[0].pc, pc_id);
