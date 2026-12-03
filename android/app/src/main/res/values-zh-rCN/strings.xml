@@ -81,6 +81,8 @@
     <string name="control_title">使用电脑的鼠标和键盘</string>
     <string name="control_on">已开启：当手机屏幕显示在电脑上时，你可以从电脑上点按、滑动和输入。</string>
     <string name="control_off">在电脑显示本手机屏幕时，从电脑上点按、滑动和输入。请在无障碍设置中启用NectarLink。</string>
+    <string name="control_harmony_blocked">在 HarmonyOS 上不可用。HarmonyOS 不允许 Android 应用控制屏幕。</string>
+    <string name="elevated_harmony_unavailable">需要 Android 的无线调试，但 HarmonyOS 不向 Android 应用提供。</string>
     <string name="dnd_access_title">勿扰模式和静音模式</string>
     <string name="dnd_access_on">已开启：电脑可以开启或关闭勿扰模式，并将铃声设为静音。</string>
     <string name="dnd_access_off">允许电脑开启或关闭勿扰模式，并将铃声设为静音。</string>

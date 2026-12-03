@@ -1328,14 +1328,14 @@ internal fun PermissionsSetupCard(
                         }
                     }
                 }
-                if (!state.inputAccess &&
+                if (!state.inputAccess && !state.assistBlocked &&
                     !state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_INPUT_INJECTION)
                 ) {
                     SetupCard(
                         stringResource(R.string.control_title),
                         stringResource(R.string.control_off),
                     ) {
-                        runCatching { context.startActivity(InputService.settingsIntent()) }
+                        InputService.openSettings(context)
                     }
                 }
                 if (!state.smsAccess) {

@@ -5363,6 +5363,7 @@ fn describe_reason(reason: &UnsupportedReason) -> String {
             format!("needs Windows build {needs_build} or newer")
         }
         UnsupportedReason::NotOnThisDevice => "not available on this phone".into(),
+        UnsupportedReason::HarmonyOs => "HarmonyOS doesn't allow it on this phone".into(),
     }
 }
 

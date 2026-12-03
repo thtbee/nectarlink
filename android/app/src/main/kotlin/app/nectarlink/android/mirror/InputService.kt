@@ -560,6 +560,15 @@ class InputService : AccessibilityService() {
         /** Android's accessibility settings, where the user turns it on. */
         fun settingsIntent(): android.content.Intent =
             android.content.Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        /**
+         * Opens [settingsIntent]. On HarmonyOS the visit is noted, so coming
+         * back with it still off counts towards "the system won't run it" (#541).
+         */
+        fun openSettings(context: Context) {
+            app.nectarlink.android.core.HarmonyOs.noteSettingsOpened(context)
+            runCatching { context.startActivity(settingsIntent()) }
+        }
     }
 }
 

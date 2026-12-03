@@ -293,6 +293,11 @@ class CoreStateTest {
         val elevatedOn = CoreState(inputAccess = false, elevated = true)
             .reduce(Event.RemoteInputRequested("pc-1"))
         assertTrue(!elevatedOn.remoteInputRequested)
+
+        // HarmonyOS 5 and later (#541): nothing to turn on, so nothing asks.
+        val assistBlocked = CoreState(inputAccess = false, elevated = false, assistBlocked = true)
+            .reduce(Event.RemoteInputRequested("pc-1"))
+        assertTrue(!assistBlocked.remoteInputRequested)
     }
 
     @Test
