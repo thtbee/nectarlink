@@ -127,6 +127,18 @@ Item {
             setDevices([{ deviceId: "dev-1", name: "Pixel 9", kind: "phone" }])
             compare(phoneFilterRow.visible, false)
             compare(firstMeta.text.indexOf("Pixel 9"), -1)
+
+            // When the shell shows its top DevicePillBar, the page hides its own
+            // filter row while keeping deviceFilter active.
+            setDevices([
+                { deviceId: "dev-1", name: "Pixel 9", kind: "phone" },
+                { deviceId: "dev-2", name: "Galaxy Tab", kind: "tablet" }
+            ])
+            page.externalDeviceBar = true
+            compare(phoneFilterRow.visible, false)
+            page.deviceFilter = "dev-2"
+            compare(page.visibleRowCount, 1)
+            page.externalDeviceBar = false
         }
 
         function test_dismiss_button_copy_and_delete_key_emit_actions() {

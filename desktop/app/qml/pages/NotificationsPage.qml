@@ -10,6 +10,7 @@ Item {
     property string deviceId: ""
     property string deviceName: ""
     property string deviceFilter: ""
+    property bool externalDeviceBar: false
     property bool confirmClearAll: false
     // Overridable in QML tests; uses the Rust NotificationList singleton in the app.
     property var notificationModel: NotificationList
@@ -315,13 +316,13 @@ Item {
             }
         }
 
-        // Phone filter chips when more than one device is paired
+        // Phone filter chips when more than one device is paired (unless hosted in the shell bar).
         Flow {
             id: phoneFilterRow
             objectName: "phoneFilterRow"
             width: parent.width
             spacing: 8
-            visible: DeviceList.count > 1
+            visible: !page.externalDeviceBar && DeviceList.count > 1
 
             Chip {
                 objectName: "allPhonesChip"

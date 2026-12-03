@@ -149,6 +149,13 @@ change things that need a step from you, and its notes say so.
   running in the background) or **Cancel transfer**. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#962](https://github.com/thtbee/nectarlink/pull/962)).
+- **Switch phones from any page.** With more than one device paired, Home, Notifications,
+  Messages, Calls, Photos and Apps show the same row of device pills at the top, so you can
+  switch without going back to Home. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) and
+  [@jed84](https://github.com/jed84) for the idea
+  ([#913](https://github.com/thtbee/nectarlink/issues/913),
+  [#975](https://github.com/thtbee/nectarlink/pull/975)).
 - **Post-quantum encryption for connections.** The link between your devices and LocalSend
   transfers now agree their keys with X25519MLKEM768, which pairs the usual X25519 with the
   post-quantum ML-KEM, so traffic recorded today stays private even if a quantum computer can one
@@ -162,6 +169,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Talk through this PC says when a phone is too old for it.** Moving a call's sound to the PC
+  needs Android 13. On an older phone the switch in **Settings › Calls** now says so, instead of
+  looking on while it can't work
+  ([#970](https://github.com/thtbee/nectarlink/issues/970)).
 - **Sharing to the PC asks in the phone's own style.** Sharing text or a link to the PC, or
   checking a Linux unlock key, showed a dialog in Android's oldest look. It follows the phone's
   current style now, light or dark with the phone
@@ -194,6 +205,11 @@ change things that need a step from you, and its notes say so.
   and slides smoothly to the new position. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#961](https://github.com/thtbee/nectarlink/pull/961)).
+- **More room in the sidebar.** The sidebar is a little wider, so labels such as Notifications
+  no longer sit against the window's edge, and its pages spread out when the window is tall
+  enough. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#912](https://github.com/thtbee/nectarlink/issues/912),
+  [#973](https://github.com/thtbee/nectarlink/pull/973)).
 - **Start Elevated over wireless `adb connect` while keeping Wi-Fi.** A paired phone connected
   over Wi-Fi whose PC also reaches it with `adb connect` (such as `adb tcpip` on a home network)
   can have its Elevated helper started through that adb connection without moving mirroring,
