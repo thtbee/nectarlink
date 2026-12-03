@@ -494,6 +494,14 @@
     <string name="pc_mirror_sound_on_phone">Dźwięk na telefonie</string>
     <string name="pc_mirror_sound_on_phone_desc">Dźwięk komputera gra tutaj, tak jak przy Odtwórz na telefonie. Komputer się wycisza, jeśli tak ustawiono.</string>
     <string name="pc_mirror_viewport_desc">Ekran %1$s</string>
+    <string name="pc_mirror_viewport_desc_mouse">Ekran %1$s, tryb kursora myszy</string>
+    <string name="pc_mirror_show_controls">Pokaż sterowanie</string>
+    <string name="pc_mirror_mode_touch">Dotyk</string>
+    <string name="pc_mirror_mode_mouse">Mysz</string>
+    <string name="pc_mirror_mode_touch_desc">Sterowanie: dotyk. Dotknij, aby użyć kursora myszy</string>
+    <string name="pc_mirror_mode_mouse_desc">Sterowanie: kursor myszy. Dotknij, aby klikać bezpośrednio w miejscu dotyku</string>
+    <string name="pc_mirror_mouse_hint">Przeciągnij, aby przesunąć kursor. Dotknij, aby kliknąć, przytrzymaj i przeciągnij, aby zaznaczyć, dwoma palcami przewijaj lub powiększaj.</string>
+    <string name="pc_mirror_left_click">Kliknięcie lewym przyciskiem</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">Nagrywaj</string>
@@ -1742,7 +1750,17 @@
     <string name="media_center_on_phone">tym telefonie</string>
     <string name="media_center_page">%1$d z %2$d</string>
     <string name="media_center_phone_volume">Głośność telefonu</string>
-    <string name="media_center_output">Wybierz, gdzie grać</string>
+    <string name="media_plays_on">Odtwarzane na %1$s</string>
+    <string name="media_plays_on_desc">Odtwarzane na %1$s. Zmień, gdzie gra</string>
+    <string name="media_where_title">Gdzie odtwarzać</string>
+    <string name="media_where_this_phone">Ten telefon</string>
+    <string name="media_where_stream_pc_here">Odtwarzaj tu dźwięk z %1$s</string>
+    <string name="media_where_phone_speaker">Głośnik lub słuchawki</string>
+    <string name="media_where_other_outputs">Inne głośniki i słuchawki…</string>
+    <string name="media_where_phone_on_pc">Odtwarzaj dźwięk z tego telefonu na komputerze</string>
+    <string name="media_where_waiting">Oczekiwanie na %1$s…</string>
+    <string name="media_where_note_pc">To przenosi cały dźwięk z %1$s, nie tylko z tego odtwarzacza.</string>
+    <string name="media_where_note_phone">To przenosi cały dźwięk z tego telefonu, nie tylko z tej aplikacji.</string>
     <string name="pc_radio_wifi">Wi-Fi</string>
     <string name="pc_radio_bluetooth">Bluetooth</string>
     <string name="pc_radio_wifi_off_title">Wyłączyć Wi-Fi komputera %1$s?</string>

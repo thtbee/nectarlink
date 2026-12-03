@@ -484,6 +484,14 @@
     <string name="pc_mirror_sound_on_phone">Ses telefonda</string>
     <string name="pc_mirror_sound_on_phone_desc">Bilgisayarın sesi, Telefonda oynat gibi burada çalar. Bilgisayar böyle ayarlandıysa sesini kapatır.</string>
     <string name="pc_mirror_viewport_desc">%1$s ekranı</string>
+    <string name="pc_mirror_viewport_desc_mouse">%1$s ekranı, fare işaretçisi modu</string>
+    <string name="pc_mirror_show_controls">Kontrolleri göster</string>
+    <string name="pc_mirror_mode_touch">Dokunma</string>
+    <string name="pc_mirror_mode_mouse">Fare</string>
+    <string name="pc_mirror_mode_touch_desc">Kontrol: dokunma. Fare işaretçisi kullanmak için dokunun</string>
+    <string name="pc_mirror_mode_mouse_desc">Kontrol: fare işaretçisi. Tıkladığınız yere doğrudan dokunmak için dokunun</string>
+    <string name="pc_mirror_mouse_hint">İşaretçiyi taşımak için sürükleyin. Tıklamak için dokunun, seçmek için basılı tutup sürükleyin, kaydırmak veya yakınlaştırmak için iki parmak kullanın.</string>
+    <string name="pc_mirror_left_click">Sol tık</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">Kaydet</string>
@@ -1727,7 +1735,17 @@
     <string name="media_center_on_phone">bu telefon</string>
     <string name="media_center_page">%2$d içinden %1$d</string>
     <string name="media_center_phone_volume">Telefon ses düzeyi</string>
-    <string name="media_center_output">Nerede çalacağını seç</string>
+    <string name="media_plays_on">Çaldığı yer: %1$s</string>
+    <string name="media_plays_on_desc">Çaldığı yer: %1$s. Nerede çalacağını değiştir</string>
+    <string name="media_where_title">Nerede çalsın</string>
+    <string name="media_where_this_phone">Bu telefon</string>
+    <string name="media_where_stream_pc_here">%1$s sesini burada çal</string>
+    <string name="media_where_phone_speaker">Hoparlör veya kulaklık</string>
+    <string name="media_where_other_outputs">Diğer hoparlörler ve kulaklıklar…</string>
+    <string name="media_where_phone_on_pc">Bu telefonun sesini bilgisayarda çal</string>
+    <string name="media_where_waiting">%1$s bekleniyor…</string>
+    <string name="media_where_note_pc">Bu yalnızca bu oynatıcının değil, %1$s cihazının tüm sesini taşır.</string>
+    <string name="media_where_note_phone">Bu yalnızca bu uygulamanın değil, bu telefonun tüm sesini taşır.</string>
     <string name="pc_radio_wifi">Wi-Fi</string>
     <string name="pc_radio_bluetooth">Bluetooth</string>
     <string name="pc_radio_wifi_off_title">%1$s cihazının Wi-Fi\'ı kapatılsın mı?</string>

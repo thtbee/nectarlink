@@ -63,9 +63,11 @@ Switch to **Presentation** mode when giving a talk or slideshow:
 With **Share PC screen to phone** and **Remote mouse, keyboard & Deck** on for this phone, **Screen** shows your PC's screen on the phone and controls it:
 
 - Drag on the touchpad below the picture to move the cursor. Tap to click, and use two fingers to right-click or scroll.
-- **Keyboard** opens a box above the phone's keyboard. What you type goes to the PC as you type it, **Send** presses Enter, and the key beside it deletes.
+- In full screen, pick **Touch** to tap where you want to click, or **Mouse** to use a pointer: drag anywhere to move it, tap to click, hold then drag to select, and use two fingers to scroll, zoom the picture or right-click. **Left click** and **Right click** are beside the picture in Mouse mode. The **Touchpad** tab has Windows' three- and four-finger gestures.
+- The buttons stay out of the way: on most phones they sit beside the picture. Where there's no room, tap the small handle at the top edge to show them.
+- **Keyboard** opens a box above the phone's keyboard. What you type goes to the PC as you type it, **Send** presses Enter, and the key beside it deletes. In full screen, closing the phone's keyboard closes the box too.
 - The quality button changes the stream's resolution.
-- On a Windows PC with more than one screen, **Screen** goes to the next one. You can also swipe sideways on the picture with three fingers: left for the next screen, right for the one before. Let go before a quarter of the way to stay where you are. A small bar at the top of the picture shows one shape per screen, with the one on show lit. In touchpad mode, three fingers go to Windows, so use **Screen** there.
+- On a Windows PC with more than one screen, **Screen** goes to the next one. You can also swipe sideways on the picture with three fingers: left for the next screen, right for the one before. Let go before a quarter of the way to stay where you are. A small bar at the top of the picture shows one shape per screen, with the one on show lit.
 
 #### Gamepad
 
@@ -134,9 +136,9 @@ The pointer crosses the tablet's screen about as fast as it crosses a PC's. Both
 
 ### Now playing on the phone
 
-When more than one thing plays, or something plays on the phone itself, the phone's Home shows **Now playing**: every player on your PCs and on the phone, a page each to swipe through. Each has play and pause, previous and next, and the position in the track where the app allows seeking. A PC's player has that PC's volume and output; one on the phone has the phone's media volume and **Choose where it plays**, Android's own output switcher (its volume panel before Android 14). The phone's own players need notification access, as for showing them on the PC.
+When anything plays on your PCs or on the phone, the phone's Home shows **Now playing**: every player, a page each to swipe through, with play and pause, previous and next, and the position where the app allows seeking. **Plays on** opens **Where it plays**: for a PC's player, that PC's outputs or **This phone** (the PC's sound streamed to the phone); for the phone's own, **This phone**, Android's own switcher for headphones, Bluetooth and casting (Android 10 and later), or a PC that plays the phone's sound (it needs Screen mirroring on for this phone in the PC's **Settings › Devices**). Both move all of that device's sound, not one app's. The phone's own players need notification access, as for showing them on the PC.
 
-Tap the **Now playing** chevron to fold the card down to one row. To hide it completely, turn off **Show Now playing on Home** under **Settings › Appearance**. Both controls leave playback running, and the paired PC card keeps its own player.
+Tap the **Now playing** chevron to fold the card down to one row. To hide it completely, turn off **Show Now playing on Home** under **Settings › Appearance**. Both controls leave playback running.
 
 With **Volume buttons control your PC** on in the phone's Settings, the phone's volume buttons change a playing PC's volume, unless something plays on the phone itself. On Windows they press the PC's own volume keys, so Windows shows its volume pop-up as it would for a key on the PC. The volume slider on the phone sets the level without the pop-up. On Linux and macOS both set the level.
 

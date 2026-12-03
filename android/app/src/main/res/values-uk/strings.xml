@@ -494,6 +494,14 @@
     <string name="pc_mirror_sound_on_phone">Звук на телефоні</string>
     <string name="pc_mirror_sound_on_phone_desc">Звук ПК грає тут, як із «Відтворити на телефоні». ПК вимикає свій звук, якщо так налаштовано.</string>
     <string name="pc_mirror_viewport_desc">Екран %1$s</string>
+    <string name="pc_mirror_viewport_desc_mouse">Екран %1$s, режим вказівника миші</string>
+    <string name="pc_mirror_show_controls">Показати елементи керування</string>
+    <string name="pc_mirror_mode_touch">Дотик</string>
+    <string name="pc_mirror_mode_mouse">Миша</string>
+    <string name="pc_mirror_mode_touch_desc">Керування: дотик. Натисніть, щоб використовувати вказівник миші</string>
+    <string name="pc_mirror_mode_mouse_desc">Керування: вказівник миші. Натисніть, щоб торкатися прямо по екрану</string>
+    <string name="pc_mirror_mouse_hint">Проведіть, щоб рухати вказівник. Торкніться для клацання, утримуйте та ведіть для виділення, двома пальцями прокручуйте або масштабуйте.</string>
+    <string name="pc_mirror_left_click">Ліва кнопка</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">Запис</string>
@@ -1740,7 +1748,17 @@
     <string name="media_center_on_phone">цьому телефоні</string>
     <string name="media_center_page">%1$d з %2$d</string>
     <string name="media_center_phone_volume">Гучність телефона</string>
-    <string name="media_center_output">Вибрати, де грати</string>
+    <string name="media_plays_on">Грає на %1$s</string>
+    <string name="media_plays_on_desc">Грає на %1$s. Змінити, де відтворюється</string>
+    <string name="media_where_title">Де відтворюється</string>
+    <string name="media_where_this_phone">Цей телефон</string>
+    <string name="media_where_stream_pc_here">Передавати сюди звук %1$s</string>
+    <string name="media_where_phone_speaker">Динамік або навушники</string>
+    <string name="media_where_other_outputs">Інші динаміки та навушники…</string>
+    <string name="media_where_phone_on_pc">Відтворювати звук цього телефона на ПК</string>
+    <string name="media_where_waiting">Очікування %1$s…</string>
+    <string name="media_where_note_pc">Це перемкне весь звук %1$s, а не лише цього плеєра.</string>
+    <string name="media_where_note_phone">Це перемкне весь звук цього телефона, а не лише цього застосунку.</string>
     <string name="pc_radio_wifi">Wi-Fi</string>
     <string name="pc_radio_bluetooth">Bluetooth</string>
     <string name="pc_radio_wifi_off_title">Вимкнути Wi-Fi на %1$s?</string>

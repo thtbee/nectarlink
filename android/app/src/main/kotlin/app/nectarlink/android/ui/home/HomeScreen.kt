@@ -73,7 +73,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -795,8 +794,10 @@ fun HomeScreen(
                 )
             }
         }
-        // Everything that plays, on the PCs and here (#536). A single PC player
-        // is already on its PC's card, so this shows for two or more, or the phone's own.
+        // The paired devices: connected first, then PCs. Two or more swipe from
+        // one to the next instead of stacking down the page (#651).
+        val deviceCards = homeDeviceCards(state.devices, state.connectedOrder)
+        // Everything that plays, on the PCs and here (#536, #838).
         if (showNowPlaying) {
             item(key = "media_center", contentType = "media_center") {
                 val context = LocalContext.current
@@ -807,9 +808,19 @@ fun HomeScreen(
                     val entries = remember(pcPlayers, phonePlayers, state.devices) {
                         mediaEntries(pcPlayers, phonePlayers, state.devices.associate { it.id to it.deckState })
                     }
-                    if (entries.size > 1 || entries.any { it is MediaEntry.OnPhone }) {
+                    val soundOnPcId = if (mirrorSession.active && mirrorSession.soundOnly) mirrorSession.pcId else null
+                    val soundOnPcName = soundOnPcId?.let { state.nameOf(it) }
+                    val soundPcs = remember(deviceCards, soundOnPcId) {
+                        deviceCards
+                            .filter { !it.isAndroid && it.online }
+                            .map { PcSound(it.id, it.name, it.has("mirroring.sound_from_phone") || it.id == soundOnPcId) }
+                    }
+                    if (entries.isNotEmpty()) {
                         MediaCenterCard(
                             entries = entries,
+                            pcs = soundPcs,
+                            soundOnPcId = soundOnPcId,
+                            soundOnPcName = soundOnPcName,
                             onPcCommand = { pc, player, action, position ->
                                 if (action == app.nectarlink.core.MediaAction.SEEK && position != null) {
                                     core.pcMedia.seek(pc, player, position.toLong())
@@ -820,14 +831,13 @@ fun HomeScreen(
                             onPhoneCommand = { player, action, position -> core.phoneMedia.control(player, action, position) },
                             onSetPcAudio = onSetPcAudio,
                             onPickPcOutput = core::setPcAudioOutput,
+                            onPhoneSoundOnPc = onPhoneSoundOnPc,
+                            onStopSound = onStopMirror,
                         )
                     }
                 }
             }
         }
-        // The paired devices: connected first, then PCs. Two or more swipe from
-        // one to the next instead of stacking down the page (#651).
-        val deviceCards = homeDeviceCards(state.devices, state.connectedOrder)
         if (deviceCards.size > 1) {
             item(key = DEVICE_PAGER_KEY, contentType = "device_pager") {
                 DevicePager(devices = deviceCards) { device -> deviceCard(device) }
@@ -2025,19 +2035,12 @@ private fun PcCard(
                     }
                 }
 
-                // 3. What the PC plays, its volume and microphone, and the phone's sound on
+                // 3. The PC's volume, outputs and microphone, and the phone's sound on
                 // the PC. A section of its own: without a title it read as part of the one
                 // above it, all the more with that one folded (#770).
                 val deckState = device.deckState
-                val pcMedia = remember(context) {
-                    (context.applicationContext as? NectarlinkApplication)?.core?.pcMedia
-                }
-                val mediaSummary = pcMedia?.let { media ->
-                    val summaries by media.summaries.collectAsStateWithLifecycle()
-                    summaries[device.id]
-                }
                 val phoneSoundButton = device.has("mirroring.sound_from_phone") || soundOnPcNow
-                if (device.online && (mediaSummary != null || deckState != null || phoneSoundButton)) {
+                if (device.online && (deckState != null || phoneSoundButton)) {
                     FoldableSectionTitle(
                         title = stringResource(R.string.home_section_sound),
                         folded = HomeFolds.SOUND in folds,
@@ -2053,7 +2056,6 @@ private fun PcCard(
                     ) {
                         Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             PcAudioCardSection(
-                                mediaSummary = mediaSummary,
                                 pcId = device.id,
                                 pcName = device.name,
                                 deckState = deckState,
@@ -2246,57 +2248,8 @@ private fun PcCard(
     }
 }
 
-/**
- * Where the PC's player is, and a bar to move it (#399): ticks once a second
- * only while it plays and is on screen. Nothing for a player without a length.
- */
-@Composable
-private fun PcMediaSeekBar(pcMedia: app.nectarlink.android.media.PcMedia, pcId: String, playerId: String, ink: Color) {
-    val timelines by pcMedia.timelines.collectAsStateWithLifecycle()
-    val timeline = timelines["$pcId/$playerId"] ?: return
-    if (timeline.durationMs <= 0) return
-    var now by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
-    LaunchedEffect(timeline) {
-        now = android.os.SystemClock.elapsedRealtime()
-        while (timeline.playing) {
-            kotlinx.coroutines.delay(1_000)
-            now = android.os.SystemClock.elapsedRealtime()
-        }
-    }
-    var dragging by remember { mutableStateOf<Float?>(null) }
-    val position = dragging ?: timeline.positionAt(now).toFloat()
-    val seekLabel = stringResource(R.string.media_seek)
-    val labelColor = if (LocalHomeCardColors.current?.exact == true) ink else ink.copy(alpha = 0.78f)
-    Slider(
-        value = position.coerceIn(0f, timeline.durationMs.toFloat()),
-        onValueChange = { dragging = it },
-        onValueChangeFinished = {
-            dragging?.let { pcMedia.seek(pcId, playerId, it.toLong()) }
-            dragging = null
-        },
-        valueRange = 0f..timeline.durationMs.toFloat(),
-        enabled = timeline.canSeek,
-        modifier = Modifier.fillMaxWidth().height(28.dp).semantics { contentDescription = seekLabel },
-    )
-    Row(modifier = Modifier.fillMaxWidth()) {
-        Text(mediaClock(position.toLong()), style = MaterialTheme.typography.labelSmall, color = labelColor)
-        Spacer(Modifier.weight(1f))
-        Text(mediaClock(timeline.durationMs), style = MaterialTheme.typography.labelSmall, color = labelColor)
-    }
-}
-
-/** 3:07, or 1:02:07 past an hour. */
-private fun mediaClock(ms: Long): String {
-    val total = (ms / 1000).coerceAtLeast(0)
-    val h = total / 3600
-    val m = (total % 3600) / 60
-    val sec = total % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
-}
-
 @Composable
 private fun PcAudioCardSection(
-    mediaSummary: app.nectarlink.android.media.PcMedia.Summary?,
     pcId: String,
     pcName: String,
     deckState: DeckState?,
@@ -2306,15 +2259,12 @@ private fun PcAudioCardSection(
     micOn: Boolean = false,
     onToggleMic: (Boolean) -> Unit = {},
 ) {
+    if (deckState == null) return
     val context = LocalContext.current
     val cardColors = LocalHomeCardColors.current
     val fillInk = cardColors?.fillInk ?: ink
     val secondaryInk = if (cardColors?.exact == true) ink else ink.copy(alpha = 0.78f)
     val volumeInk = if (cardColors?.exact == true) ink else ink.copy(alpha = 0.85f)
-    val pcMedia = remember(context) {
-        (context.applicationContext as? NectarlinkApplication)?.core?.pcMedia
-    }
-    if (mediaSummary == null && deckState == null) return
 
     Column(
         modifier = Modifier
@@ -2326,102 +2276,6 @@ private fun PcAudioCardSection(
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (mediaSummary != null) {
-            // What the PC plays, with the same controls as the PC's Home (#399).
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .bentoWell(
-                        cornerRadius = 16.dp,
-                        fillColor = fillInk.copy(alpha = 0.10f),
-                    )
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    mediaSummary.artwork?.let { art ->
-                        androidx.compose.foundation.Image(
-                            bitmap = art.asImageBitmap(),
-                            contentDescription = null,
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = mediaSummary.title,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (mediaSummary.subtitle.isNotBlank()) {
-                            Text(
-                                text = mediaSummary.subtitle,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = secondaryInk,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                    if (mediaSummary.canPrevious) {
-                        IconButton(
-                            onClick = { pcMedia?.command(pcId, mediaSummary.playerId, app.nectarlink.core.MediaAction.PREVIOUS) },
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_skip_previous),
-                                contentDescription = stringResource(R.string.media_previous),
-                                tint = ink,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                    IconButton(
-                        onClick = {
-                            pcMedia?.command(
-                                pcId,
-                                mediaSummary.playerId,
-                                if (mediaSummary.playing) app.nectarlink.core.MediaAction.PAUSE
-                                else app.nectarlink.core.MediaAction.PLAY,
-                            )
-                        },
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(if (mediaSummary.playing) R.drawable.ic_pause else R.drawable.ic_play),
-                            contentDescription = stringResource(
-                                if (mediaSummary.playing) R.string.media_pause else R.string.media_play,
-                            ),
-                            tint = ink,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    if (mediaSummary.canNext) {
-                        IconButton(
-                            onClick = { pcMedia?.command(pcId, mediaSummary.playerId, app.nectarlink.core.MediaAction.NEXT) },
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_skip_next),
-                                contentDescription = stringResource(R.string.media_next),
-                                tint = ink,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                }
-                if (pcMedia != null) {
-                    PcMediaSeekBar(pcMedia, pcId, mediaSummary.playerId, ink)
-                }
-            }
-        }
-        if (deckState == null) return@Column
         var draggingVolume by remember { mutableStateOf<Float?>(null) }
         var lastSentVolume by remember { mutableStateOf(deckState.volume.toInt()) }
         if (draggingVolume == null) {

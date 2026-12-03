@@ -367,4 +367,21 @@ class RemoteMathTest {
         val zoom = PcZoom(scale = 2f, x = -0.5f, y = -0.25f)
         assertEquals(zoom, PcMirrorMath.pinch(zoom, zoomViewport, 1000f, 450f, factor = Float.NaN, panX = 0f, panY = 0f))
     }
+
+    @Test
+    fun fullScreenControlsLayoutSwitchesAtFiftySixAndSeventyTwoDp() {
+        assertEquals(FullScreenControlsLayout.Overlay, PcMirrorMath.fullScreenControlsLayout(0f))
+        assertEquals(FullScreenControlsLayout.Overlay, PcMirrorMath.fullScreenControlsLayout(55.9f))
+        assertEquals(FullScreenControlsLayout.Overlay, PcMirrorMath.fullScreenControlsLayout(Float.NaN))
+        assertEquals(FullScreenControlsLayout.IconRails, PcMirrorMath.fullScreenControlsLayout(56f))
+        assertEquals(FullScreenControlsLayout.IconRails, PcMirrorMath.fullScreenControlsLayout(66.7f))
+        assertEquals(FullScreenControlsLayout.IconRails, PcMirrorMath.fullScreenControlsLayout(71.9f))
+        assertEquals(FullScreenControlsLayout.LabelRails, PcMirrorMath.fullScreenControlsLayout(72f))
+        assertEquals(FullScreenControlsLayout.LabelRails, PcMirrorMath.fullScreenControlsLayout(120f))
+
+        // 2664x1236 phone at 3.5 density viewing a 16:9 PC gets ~66.7 dp side space -> IconRails.
+        val vp = PcMirrorMath.computeVideoViewport(2664f, 1236f, 16f / 9f)
+        val marginDp = vp.left / 3.5f
+        assertEquals(FullScreenControlsLayout.IconRails, PcMirrorMath.fullScreenControlsLayout(marginDp))
+    }
 }

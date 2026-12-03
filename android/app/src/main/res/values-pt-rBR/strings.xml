@@ -485,6 +485,14 @@
     <string name="pc_mirror_sound_on_phone">Som no celular</string>
     <string name="pc_mirror_sound_on_phone_desc">O som do PC toca aqui, como em Reproduzir no celular. O PC fica mudo se estiver configurado assim.</string>
     <string name="pc_mirror_viewport_desc">Tela %1$s</string>
+    <string name="pc_mirror_viewport_desc_mouse">Tela %1$s, modo ponteiro de mouse</string>
+    <string name="pc_mirror_show_controls">Mostrar controles</string>
+    <string name="pc_mirror_mode_touch">Toque</string>
+    <string name="pc_mirror_mode_mouse">Mouse</string>
+    <string name="pc_mirror_mode_touch_desc">Controle: toque. Toque para usar um ponteiro de mouse</string>
+    <string name="pc_mirror_mode_mouse_desc">Controle: ponteiro de mouse. Toque para tocar diretamente onde clicar</string>
+    <string name="pc_mirror_mouse_hint">Arraste para mover o ponteiro. Toque para clicar, segure e arraste para selecionar, dois dedos para rolar ou dar zoom.</string>
+    <string name="pc_mirror_left_click">Clique esquerdo</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">Gravar</string>
@@ -1728,7 +1736,17 @@
     <string name="media_center_on_phone">este celular</string>
     <string name="media_center_page">%1$d de %2$d</string>
     <string name="media_center_phone_volume">Volume do celular</string>
-    <string name="media_center_output">Escolher onde tocar</string>
+    <string name="media_plays_on">Tocando em %1$s</string>
+    <string name="media_plays_on_desc">Tocando em %1$s. Alterar onde toca</string>
+    <string name="media_where_title">Onde toca</string>
+    <string name="media_where_this_phone">Este celular</string>
+    <string name="media_where_stream_pc_here">Transmitir o som de %1$s para cá</string>
+    <string name="media_where_phone_speaker">Alto-falante ou fones de ouvido</string>
+    <string name="media_where_other_outputs">Outros alto-falantes e fones…</string>
+    <string name="media_where_phone_on_pc">Tocar o som deste celular no PC</string>
+    <string name="media_where_waiting">Aguardando %1$s…</string>
+    <string name="media_where_note_pc">Isso muda todo o som de %1$s, não apenas o deste reprodutor.</string>
+    <string name="media_where_note_phone">Isso muda todo o som deste celular, não apenas o deste aplicativo.</string>
     <string name="pc_radio_wifi">Wi-Fi</string>
     <string name="pc_radio_bluetooth">Bluetooth</string>
     <string name="pc_radio_wifi_off_title">Desligar o Wi-Fi de %1$s?</string>
