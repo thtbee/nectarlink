@@ -42,9 +42,9 @@ The `Shelf` is a lightweight edge panel on your PC that gives you instant drag-a
 
 ### 2. `Nectar Island`
 
-`Nectar Island` is an optional compact pill at the top or bottom of your primary monitor (top center by default) that surfaces live phone activity without covering your workspace in notification popups. On Linux with Wayland, the desktop decides where it opens, which on GNOME may not be the top of the screen; drag the pill to move it, and the `Shelf` by its header. On a Mac it lives in the menu bar instead (see [On a Mac](#on-a-mac-in-the-menu-bar)).
+`Nectar Island` is an optional compact pill at the top or bottom of your primary monitor (top center by default) that surfaces live phone activity without covering your workspace in notification popups. On Linux with Wayland, the desktop decides where it opens, which on GNOME may not be the top of the screen; drag the pill to move it, and the `Shelf` by its header. On a Mac it lives in the menu bar unless you pick the pill (see [On a Mac](#on-a-mac-in-the-menu-bar)).
 
-On a Mac, the floating pill sits just below the menu bar (or just above the Dock when set to **Bottom**), on every Space, and stays there when another app is in front and when NectarLink has no window open. It never covers the menu bar, a menu or the camera housing, even with the menu bar set to hide, and it doesn't show over a full-screen app. With **Alerts** on, a new phone notification shows in the pill instead of as a banner, so it never shows twice; while a call, a transfer or a song is on the pill, notifications come as banners as usual.
+On a Mac, with **Floating** picked under **Island style**, the pill sits just below the menu bar (or just above the Dock when set to **Bottom**), on every Space, and stays there when another app is in front and when NectarLink has no window open. It never covers the menu bar, a menu or the camera housing, even with the menu bar set to hide, and it doesn't show over a full-screen app. With **Alerts** on, a new phone notification shows in the pill instead of as a banner, so it never shows twice; while a call, a transfer or a song is on the pill, notifications come as banners as usual.
 
 To set it up:
 
@@ -72,6 +72,7 @@ On a Mac, `Nectar Island` lives in the menu bar, the way macOS shows its own Liv
 - Notifications stay notifications; the menu bar icon doesn't show them.
 - Right-click or Control-click the icon for its menu, which also has **Now playing**. With nothing live, a click opens the menu too.
 - To turn it off, switch off **Nectar Island** in **Settings › General**. **Island triggers** choose whether calls, transfers and media show.
+- For the floating pill instead, pick **Floating** under **Island style**, right below the switch. The menu bar icon then stays as it is, and the pill shows what's live, as described above. Pick **In the menu bar** to come back. If you turned the pill on before, it stays.
 
 ### 3. Cross-Device `Timeline`
 
@@ -179,6 +180,7 @@ Control what plays on your phone or this PC without opening the main window.
 ## What the Options Do
 
 - **Nectar Island** and **Island triggers** (`Settings › General` on PC, default: **Off**, on a Mac **On** in the menu bar): Enables the activity pill (on a Mac, the live status on the menu bar icon) and selects which triggers (`Calls`, `Transfers`, `Media`, `Alerts`) show. In the Mac's menu bar there's no `Alerts`: notifications stay banners.
+- **Island style** (`Settings › General` on a Mac, default: **In the menu bar**): The live status on the menu bar icon with the Island's card under it, or **Floating** for the pill below the menu bar.
 - **Command palette / File shelf / Take photo / Scan document shortcuts** (`Settings › Shortcuts and rules` on PC): Customizes the global Windows hotkeys (`Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, `Ctrl+Alt+D`), with a **Reset** button next to each.
 - **Trigger-action rules** (`Settings › Shortcuts and rules` on PC): Manages "When X, Do Y" automation rules.
 - **Cross-device timeline** (`Settings › Storage and privacy` on PC and `Settings › Features & Data › Data & storage` on Android, default: **90d**): Sets auto-purge retention (**30d**, **90d**, **1y**, or **All** up to 5,000 items) and provides a **Clear** button.

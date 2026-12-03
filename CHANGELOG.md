@@ -18,8 +18,9 @@ change things that need a step from you, and its notes say so.
   macOS shows its own Live Activities: NectarLink's icon shows a call's time, a transfer's
   percentage, or a small note while something plays, and a click opens the Island's card under
   it. A ringing call opens the card by itself, or rings as a notification when the icon can't be
-  seen. It's on by default; switch off **Nectar Island** in **Settings › General** to turn it off.
-  The icon's menu has **Now playing** now too.
+  seen. It's on by default; switch off **Nectar Island** in **Settings › General** to turn it off,
+  or pick **Floating** under **Island style** for the pill below the menu bar, which stays for
+  anyone who had it on. The icon's menu has **Now playing** now too.
 - **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
   taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
   **Settings › General**; Left, Center and Right work there too. Thanks to
