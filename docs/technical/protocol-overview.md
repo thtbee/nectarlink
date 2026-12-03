@@ -26,6 +26,7 @@ All 18 normative specification files live in [`docs/protocol/`](../protocol/v0.m
 | [`storage.md`](../protocol/storage.md) | `storage.v0` | Remote directory listing (`storage.list`), file download (`storage.read`), upload (`storage.write`), rename/move (`storage.rename`), mkdir (`storage.mkdir`), and delete (`storage.delete`) |
 | [`toggles.md`](../protocol/toggles.md) | `toggles.v0` | Live phone status telemetry (battery, Wi-Fi, Bluetooth, DND, ringer mode, flashlight, hotspot, cellular signal) and quick-toggle actions |
 | [`webcam.md`](../protocol/webcam.md) | `webcam.v0` | Phone-as-webcam video streaming into the Windows Media Foundation virtual camera (`nectarlink_vcam.dll`) with camera switching, resolution/FPS selection, and torch control |
+| [`proximity.md`](../protocol/proximity.md) | `proximity` | Whether the phone is near the PC: notifications held, trusted actions refused and clipboard sync paused while it's away, the beacon it judges by, and "When phone moves away" automations |
 
 ## Wire Framing (`core/nectarlink-protocol/src/frame.rs`)
 

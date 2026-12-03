@@ -5028,6 +5028,22 @@ fn print_event(node: &Node, event: &NodeEvent) {
         NodeEvent::DeckState { device, state } => {
             println!("{}: deck state {}", name(device), summarize_deck_state(state));
         }
+        NodeEvent::Proximity { device, view } => match view {
+            Some(v) => println!(
+                "{}: proximity {} ({}){}",
+                name(device),
+                v.state.as_str(),
+                v.reason.map_or("-", |r| r.as_str()),
+                if v.notifications_held() { ", notifications held" } else { "" }
+            ),
+            None => println!("{}: proximity cleared", name(device)),
+        },
+        NodeEvent::PhoneWalked { device, away } => {
+            println!("{}: {}", name(device), if *away { "moved away" } else { "came back" });
+        }
+        NodeEvent::ProximityAsked { pc } => {
+            println!("{}: asks to change what this phone limits while away", name(pc));
+        }
         NodeEvent::WakeInfoChanged { device, can_wake } => {
             let detail = node
                 .wake_info(*device)

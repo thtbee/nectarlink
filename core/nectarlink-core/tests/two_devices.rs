@@ -10744,3 +10744,291 @@ async fn the_beacon_is_for_paired_phones_that_ask_for_it() {
     with_timeout("unpair", pc.node.unpair(waker_id)).await.unwrap();
     assert_eq!(pc.node.beacon_frame(), None);
 }
+
+// ---- Proximity awareness (#862) ----
+
+/// The phone's verdict for `pc_id` as the PC hears it, the first matching `pick`.
+async fn pc_hears_proximity(
+    pc: &mut TestDevice,
+    phone_id: nectarlink_core::DeviceId,
+    what: &str,
+    mut pick: impl FnMut(&nectarlink_core::ProximityView) -> bool,
+) -> nectarlink_core::ProximityView {
+    wait_for(pc, what, |e| match e {
+        NodeEvent::Proximity { device, view: Some(view) } if *device == phone_id && pick(view) => {
+            Some(view.clone())
+        }
+        _ => None,
+    })
+    .await
+}
+
+/// Waits until the phone has `pc`'s beacon secret, and gives the frame the
+/// PC broadcasts now.
+async fn beacon_frame_heard(phone: &TestDevice, pc: &TestDevice) -> Vec<u8> {
+    let pc_id = pc.node.device_id();
+    for _ in 0..200 {
+        let frames = phone.node.peer_beacon_frames(pc_id);
+        if frames.len() == 3 {
+            return frames[1].to_vec();
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("the phone never got the PC's beacon secret");
+}
+
+fn notify_while_near() -> nectarlink_core::ProximitySettings {
+    nectarlink_core::ProximitySettings { notify: true, ..Default::default() }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn notifications_are_held_while_the_phone_is_away_and_the_holds_compose() {
+    use nectarlink_core::{ProximityReason, ProximityState};
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    grant_notification_access(&phone).await;
+    phone.node.notifications_reset(vec![note("a", "com.chat", "Sam", false)]).await;
+    wait_for(&mut pc, "first snapshot", |e| match e {
+        NodeEvent::NotificationsReset { device, items } if *device == phone_id && items.len() == 1 => {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    let frame = beacon_frame_heard(&phone, &pc).await;
+
+    // On, in the same room, and nothing heard yet: away, held.
+    phone.node.set_proximity_settings(pc_id, notify_while_near()).unwrap();
+    let view = pc_hears_proximity(&mut pc, phone_id, "held", |v| v.notifications_held()).await;
+    assert_eq!((view.state, view.reason), (ProximityState::Away, Some(ProximityReason::NotHeard)));
+    assert!(view.gates.notify && !view.gates.control);
+
+    phone.node.notification_posted(note("b", "com.chat", "Alex", false)).await;
+    // The PC's own hold, on and off: its catch-up asks the phone, which is
+    // still holding for being away, so nothing comes.
+    pc.node.hold_notifications(true).await;
+    pc.node.hold_notifications(false).await;
+    let quiet = tokio::time::timeout(Duration::from_millis(1500), async {
+        loop {
+            match pc.events.recv().await {
+                Ok(
+                    NodeEvent::NotificationPosted { device, .. }
+                    | NodeEvent::NotificationsReset { device, .. },
+                ) if device == phone_id => {
+                    return;
+                }
+                Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
+                Err(e) => panic!("events ended: {e}"),
+            }
+        }
+    })
+    .await;
+    assert!(quiet.is_err(), "notifications reached the PC while the phone was away");
+
+    // The beacon heard strongly: near, released, one snapshot with both.
+    assert_eq!(phone.node.proximity_heard(&frame, -60), Some(pc_id));
+    assert_eq!(phone.node.proximity_heard(b"NCTR\x02somebody", -40), None, "another PC's beacon");
+    wait_for(&mut pc, "catch-up", |e| match e {
+        NodeEvent::NotificationPosted { device, .. } if *device == phone_id => {
+            panic!("a notification came through as a pop-up rather than the catch-up")
+        }
+        NodeEvent::NotificationsReset { device, items } if *device == phone_id && items.len() == 2 => {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    let view = pc_hears_proximity(&mut pc, phone_id, "near", |v| v.state == ProximityState::Near).await;
+    assert_eq!(view.reason, Some(ProximityReason::Ble));
+    assert!(!view.notifications_held());
+
+    // Near, but the PC holds (locked): still nothing, until it lets go.
+    pc.node.hold_notifications(true).await;
+    with_timeout("ping", pc.node.run_notification_action(phone_id, "a".into(), "1".into(), None)).await.ok();
+    phone.node.notification_posted(note("c", "com.chat", "Kim", false)).await;
+    pc.node.hold_notifications(false).await;
+    wait_for(&mut pc, "catch-up after the PC's hold", |e| match e {
+        NodeEvent::NotificationPosted { device, .. } if *device == phone_id => panic!("posted while held"),
+        NodeEvent::NotificationsReset { device, items } if *device == phone_id && items.len() == 3 => {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_phone_says_why_it_cant_tell_and_the_pc_says_its_beacon_state() {
+    use nectarlink_core::{PcBeacon, ProximityLevel, ProximityReason, ProximityState};
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    pc.node.set_beacon_state(PcBeacon::CantAdvertise).await;
+    phone.node.set_proximity_settings(pc_id, notify_while_near()).unwrap();
+    let view = wait_for(&mut phone, "can't tell", |e| match e {
+        NodeEvent::Proximity { device, view: Some(v) }
+            if *device == pc_id && v.state == ProximityState::Unknown =>
+        {
+            Some(v.clone())
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(view.reason, Some(ProximityReason::PcNoBeacon));
+    assert_eq!(view.pc_beacon, Some(PcBeacon::CantAdvertise));
+    assert!(view.scanning, "it still listens, in case the PC's word is out of date");
+    let seen = pc_hears_proximity(&mut pc, phone_id, "unknown", |v| v.state == ProximityState::Unknown).await;
+    assert_eq!(seen.reason, Some(ProximityReason::PcNoBeacon));
+    assert!(seen.notifications_held(), "can't tell counts as away");
+
+    // Bluetooth off on the phone.
+    pc.node.set_beacon_state(PcBeacon::Broadcasting).await;
+    phone.node.set_proximity_radio(nectarlink_core::ProximityRadio::Off);
+    pc_hears_proximity(&mut pc, phone_id, "bt off", |v| v.reason == Some(ProximityReason::BtOff)).await;
+
+    // "I'm at <PC>".
+    phone.node.set_proximity_override(pc_id, true);
+    let seen = pc_hears_proximity(&mut pc, phone_id, "override", |v| v.state == ProximityState::Near).await;
+    assert_eq!(seen.reason, Some(ProximityReason::Override));
+    let own = phone.node.proximity(pc_id).unwrap();
+    assert!(own.override_until_ms.is_some());
+    phone.node.set_proximity_override(pc_id, false);
+    pc_hears_proximity(&mut pc, phone_id, "override ended", |v| v.state != ProximityState::Near).await;
+
+    // On the same network: no Bluetooth needed, so nothing to listen for.
+    let network =
+        nectarlink_core::ProximitySettings { level: ProximityLevel::Network, ..notify_while_near() };
+    phone.node.set_proximity_settings(pc_id, network).unwrap();
+    let seen = pc_hears_proximity(&mut pc, phone_id, "network", |v| v.state == ProximityState::Near).await;
+    assert_eq!((seen.level, seen.reason), (ProximityLevel::Network, Some(ProximityReason::Network)));
+    assert!(phone.node.proximity_scan_targets().is_empty());
+
+    // "Ask on phone" from the PC's read-only row.
+    assert!(pc.node.can_ask_proximity_on_phone(phone_id));
+    assert!(pc.node.ask_proximity_on_phone(phone_id).await);
+    wait_for(&mut phone, "asked on the phone", |e| match e {
+        NodeEvent::ProximityAsked { pc } if *pc == pc_id => Some(()),
+        _ => None,
+    })
+    .await;
+    // Only a PC asks.
+    assert!(!phone.node.ask_proximity_on_phone(pc_id).await);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_pc_broadcasts_for_a_local_phone_judging_by_its_beacon_only() {
+    use nectarlink_core::ProximityLevel;
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    assert_eq!(pc.node.beacon_frame(), None, "a new phone that doesn't ask to wake by it");
+
+    phone.node.set_proximity_settings(pc_id, notify_while_near()).unwrap();
+    pc_hears_proximity(&mut pc, phone_id, "a limit on", |v| v.gates.notify).await;
+    assert!(pc.node.beacon_frame().is_some(), "the phone listens for it");
+    let targets = phone.node.proximity_scan_targets();
+    assert_eq!(targets.len(), 1);
+    assert_eq!(targets[0].pc, pc_id);
+    assert_eq!(targets[0].frames.len(), 3);
+    assert!(targets[0].uuids.is_empty(), "this PC broadcasts manufacturer data");
+    assert!(pc.node.beacon_uuid().is_some(), "the phone recognises the UUID form a Mac would send too");
+
+    let network =
+        nectarlink_core::ProximitySettings { level: ProximityLevel::Network, ..notify_while_near() };
+    phone.node.set_proximity_settings(pc_id, network).unwrap();
+    pc_hears_proximity(&mut pc, phone_id, "network", |v| v.level == ProximityLevel::Network).await;
+    assert_eq!(pc.node.beacon_frame(), None, "the network level needs no beacon");
+
+    phone.node.set_proximity_settings(pc_id, nectarlink_core::ProximitySettings::default()).unwrap();
+    pc_hears_proximity(&mut pc, phone_id, "all off", |v| !v.gates.notify).await;
+    assert_eq!(pc.node.beacon_frame(), None, "no limit on");
+
+    // A PC with a "moves away" rule asks the phone to judge anyway.
+    pc.node.set_proximity_watch(true, None).await;
+    for _ in 0..200 {
+        if pc.node.beacon_frame().is_some() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert!(pc.node.beacon_frame().is_some());
+    for _ in 0..200 {
+        if !phone.node.proximity_scan_targets().is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert_eq!(phone.node.proximity_scan_targets().len(), 1, "the phone listens for the PC that asked");
+
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "the phone gone", |e| match e {
+        NodeEvent::Proximity { device, view: None } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(pc.node.beacon_frame(), None, "not for a phone that's gone");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn mirroring_needs_the_phone_near_and_stops_when_it_moves_away() {
+    use nectarlink_core::{ProximityLevel, ProximitySettings};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let options = nectarlink_core::MirrorStart {
+        max_size: 1280,
+        fps: 30,
+        bitrate: 4_000_000,
+        audio: false,
+        session: 0,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+        app_user: None,
+    };
+
+    let control_room = ProximitySettings { control: true, ..Default::default() };
+    phone.node.set_proximity_settings(pc_id, control_room).unwrap();
+    pc_hears_proximity(&mut pc, phone_id, "control limit", |v| v.gates.control).await;
+    let refused = with_timeout("refused", pc.node.mirror_start(phone_id, options.clone())).await;
+    assert!(matches!(refused, Err(Error::PhoneAway)), "{refused:?}");
+    // Find my phone always works.
+    with_timeout("ring", pc.node.ring(phone_id, true)).await.expect("ring while away");
+    with_timeout("ring off", pc.node.ring(phone_id, false)).await.expect("ring off");
+    assert_eq!(*phone.platform.rings.lock().unwrap(), vec![true, false]);
+
+    // Near (same network): it starts.
+    let control_network = ProximitySettings { level: ProximityLevel::Network, ..control_room };
+    phone.node.set_proximity_settings(pc_id, control_network).unwrap();
+    pc_hears_proximity(&mut pc, phone_id, "near", |v| v.state == nectarlink_core::ProximityState::Near).await;
+    with_timeout("start", pc.node.mirror_start(phone_id, options)).await.expect("starts while near");
+
+    // Away again: the phone says why by code, then stops with no reason
+    // text, and the PC's "moves away" rules run for a confirmed move.
+    phone.node.set_proximity_settings(pc_id, control_room).unwrap();
+    let (mut notice, mut stopped, mut walked) = (None, false, None);
+    wait_for(&mut pc, "notice, stop and move", |e| {
+        match e {
+            NodeEvent::MirrorEnded { .. } => panic!("a stop reason was sent"),
+            NodeEvent::MirrorNotice { device, session: 0, code } if *device == phone_id => {
+                notice = Some(code.clone());
+            }
+            NodeEvent::Mirroring { device, session: 0, on: false } if *device == phone_id => stopped = true,
+            NodeEvent::PhoneWalked { device, away } if *device == phone_id => walked = Some(*away),
+            _ => {}
+        }
+        (notice.is_some() && stopped && walked.is_some()).then_some(())
+    })
+    .await;
+    assert_eq!(notice.as_deref(), Some(nectarlink_core::proximity::NOTICE_PHONE_AWAY));
+    assert_eq!(walked, Some(true), "moved away");
+}

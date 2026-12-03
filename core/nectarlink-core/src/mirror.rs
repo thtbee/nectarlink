@@ -584,6 +584,19 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't share that")
             } else if options.app_user.is_some() && !shared.we_offer(mirror::APP_PROFILES) {
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't support app profiles")
+            } else if let Some(Err(refusal)) = if desktop {
+                None
+            } else {
+                let what = if options.sound_only {
+                    crate::proximity::Trusted::Sound
+                } else if options.app.is_some() {
+                    crate::proximity::Trusted::AppWindow
+                } else {
+                    crate::proximity::Trusted::Mirror
+                };
+                Some(crate::proximity::check(shared, session, what).await)
+            } {
+                refusal
             } else {
                 let requested_session = options.session;
                 match tokio::task::spawn_blocking(move || platform.mirror_requested(&peer, &options))
@@ -693,7 +706,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             let desktop = is_local_desktop(shared);
             let mirror_on =
                 if desktop { pc_mirror_allowed(shared, &peer) } else { shared.toggle_on(&peer, TOGGLE) };
-            let remote_input_on = !desktop || shared.toggle_on(&peer, crate::remote::TOGGLE);
+            // A phone takes the PC's taps and keys only while it's near (#862).
+            let remote_input_on = if desktop {
+                shared.toggle_on(&peer, crate::remote::TOGGLE)
+            } else {
+                shared.proximity_allows_now(&peer)
+            };
             let has_cap = shared.we_offer(needs);
             let allowed = mirror_on && remote_input_on && has_cap;
             if allowed && input.is_valid() {
@@ -833,6 +851,13 @@ fn pointer_taken(
         } else {
             Err((ErrorCode::Denied, "remote input is turned off for this device"))
         };
+    }
+    if !we_are_desktop(shared) && !shared.proximity_allows_now(peer) {
+        // The pointer crossing over is control from the PC (#862).
+        return Err((
+            ErrorCode::Other(crate::proximity::PHONE_AWAY.into()),
+            "this phone is away from the PC",
+        ));
     }
     if !shared.toggle_on(peer, TOGGLE) {
         return Err((ErrorCode::Denied, "mirroring is off for this device"));

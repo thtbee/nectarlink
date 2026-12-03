@@ -31,6 +31,7 @@ capability is missing.
 | `notify.hide` | Keeps the notifications of apps a PC hides, after `notify.hide` ([notifications](notifications.md)) | app update |
 | `chat.messages` | Takes notes in the chat between two devices ([chat](chat.md)) | app update |
 | `diag.report` | Answers `diag.ask` with its part of a problem report; shares its log only when its user taps Share ([problem reports](diag.md)) | app update |
+| `proximity` | Sends (phone) or follows (PC) whether the phone is near the PC ([proximity](proximity.md)) | app update |
 | `mirror.app_profiles` | Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and `app_user`, [mirroring](mirror.md)) | app update (phone also needs Elevated `mirror.virtual_display`) |
 
 > **LocalSend v2.1 LAN interop:** Unpaired LocalSend discovery and file transfer
@@ -86,6 +87,9 @@ capability is missing.
 | `camera.stream` | Streams a camera for webcam use ([webcam](webcam.md)) | camera permission |
 | `mic.stream` | Streams its microphone when its user agrees ([mic](mic.md)) | app update (asks for the microphone permission when first used) |
 | `media.watch` | Shows a PC's playback streamed to it (Play on phone, [media](media.md) §4) | app update |
+| `beacon.proximity` | Judges whether it's near a PC by the PC's Bluetooth beacon ([proximity](proximity.md) §4) | app update |
+| `beacon.uuid` | Recognises a PC's beacon sent as a rotating service UUID ([proximity](proximity.md) §5) | app update |
+| `proximity.ask` | Offers its "When you're away" settings when a PC asks ([proximity](proximity.md) §2.4) | app update |
 | `camera.capture` | Captures a photo or document scan on request ([Continuity Camera](v0.md#12-continuity-camera-cameracapture)) | camera permission |
 
 ## Desktop
@@ -116,6 +120,7 @@ capability is missing.
 | `mic.listen` | Takes a phone's microphone and plays it into an output ([mic](mic.md)) | app update |
 | `media.stream` | Streams a player's picture and sound to a phone that watches (Play on phone, [media](media.md) §4) | app update |
 | `addon.vcam` | The virtual camera add-on is installed ([webcam](webcam.md)) | installing the add-on |
+| `beacon.uuid` | Broadcasts its Bluetooth beacon as a rotating service UUID ([proximity](proximity.md) §5); macOS | app update |
 | `camera.continuity` | Requests and receives Continuity Camera photos and document scans ([Continuity Camera](v0.md#12-continuity-camera-cameracapture)) | app update |
 
 

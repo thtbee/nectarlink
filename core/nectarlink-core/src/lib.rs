@@ -41,6 +41,7 @@ mod pairing;
 pub mod palette;
 mod photos;
 pub mod play_on_phone;
+pub mod proximity;
 pub mod relays;
 pub mod remote;
 mod resync;
@@ -183,6 +184,11 @@ pub use palette::{
     extract_artwork_scheme_rgba, scheme_from_seed_rgb, scheme_json, seed_from_grid, seed_from_pixels,
 };
 pub use play_on_phone::PlayOnPhone;
+pub use proximity::{
+    Gates as ProximityGates, Level as ProximityLevel, PcBeacon, Radio as ProximityRadio,
+    Reason as ProximityReason, ScanTarget as ProximityScanTarget, Settings as ProximitySettings,
+    State as ProximityState, View as ProximityView,
+};
 pub use remote::{
     ButtonAction, INPUT_GAMEPAD, INPUT_GESTURES, INPUT_INJECT, KeyMod, MouseButton, PAD_DRIVER_MISSING,
     PadState, RemoteInput, SlideAction, TouchGesture, remote_keys,

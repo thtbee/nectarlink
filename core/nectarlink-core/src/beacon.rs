@@ -13,7 +13,14 @@
 //!
 //! The PC broadcasts only while it has a paired phone that asks for it
 //! ([`WAKE`]), or one from before this version ([`ROTATING`] missing), which
-//! may still rely on it. That second case is for one release only.
+//! may still rely on it (that second case is for one release only), or while
+//! a phone judging nearness by it is connected on this network
+//! (`crate::proximity`).
+//!
+//! A Mac can't put manufacturer data in an advert, only service UUIDs, so it
+//! carries the tag as a rotating 128-bit UUID instead ([`uuid`]): a keyed
+//! hash of the window with the UUIDv4 version and variant bits set, and no
+//! fixed part, so even the app isn't identifiable by it.
 
 use crate::{DeviceId, Result, node::Shared};
 use nectarlink_protocol::{Envelope, messages::DeviceKind};
@@ -35,6 +42,9 @@ pub const WAKE: &str = "beacon.wake";
 /// PC to phone: the beacon's secret. One way, no answer.
 pub(crate) const KEY_MSG: &str = "pc.beacon_key";
 const CONTEXT: &[u8] = b"nectarlink-beacon-v2";
+const UUID_CONTEXT: &[u8] = b"nectarlink-beacon-uuid-v2";
+/// Length of the UUID form.
+pub const UUID_LEN: usize = 16;
 
 /// Body of `pc.beacon_key`: the 32-byte secret in lowercase hex.
 #[derive(Serialize, Deserialize)]
@@ -81,6 +91,35 @@ pub fn frames_around(key: &[u8; 32], window: u64) -> Vec<[u8; FRAME_LEN]> {
     [window.saturating_sub(1), window, window.saturating_add(1)].into_iter().map(|w| frame(key, w)).collect()
 }
 
+/// The beacon as a service UUID for `window` under `key` (the form a Mac
+/// broadcasts), in the order the UUID is written: `BLAKE3-keyed(key,
+/// "nectarlink-beacon-uuid-v2" || u64_le(window))[0..16]` with the UUIDv4
+/// version and variant bits set.
+#[must_use]
+pub fn uuid(key: &[u8; 32], window: u64) -> [u8; UUID_LEN] {
+    let mut hasher = blake3::Hasher::new_keyed(key);
+    hasher.update(UUID_CONTEXT);
+    hasher.update(&window.to_le_bytes());
+    let mut out = [0u8; UUID_LEN];
+    out.copy_from_slice(&hasher.finalize().as_bytes()[..UUID_LEN]);
+    out[6] = (out[6] & 0x0f) | 0x40;
+    out[8] = (out[8] & 0x3f) | 0x80;
+    out
+}
+
+/// The UUIDs a phone looks for around `window`, as [`frames_around`].
+#[must_use]
+pub fn uuids_around(key: &[u8; 32], window: u64) -> Vec<[u8; UUID_LEN]> {
+    [window.saturating_sub(1), window, window.saturating_add(1)].into_iter().map(|w| uuid(key, w)).collect()
+}
+
+/// `uuid` written the usual way, `xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx`.
+#[must_use]
+pub fn uuid_string(uuid: &[u8; UUID_LEN]) -> String {
+    let hex: String = uuid.iter().map(|b| format!("{b:02x}")).collect();
+    format!("{}-{}-{}-{}-{}", &hex[..8], &hex[8..12], &hex[12..16], &hex[16..20], &hex[20..])
+}
+
 pub(crate) fn encode_key(key: &[u8; 32]) -> String {
     key.iter().map(|b| format!("{b:02x}")).collect()
 }
@@ -101,15 +140,25 @@ pub(crate) fn new_key() -> [u8; 32] {
 }
 
 /// Whether a PC should broadcast, from its paired devices as
-/// `(kind, capabilities)`: only for a phone that asks for it, or one from
-/// before rotating beacons that may still rely on it.
+/// `(kind, capabilities)`: for a phone that asks for it to wake, or one from
+/// before rotating beacons that may still rely on it, or when a connected
+/// phone judges nearness by it (`for_proximity`, worked out from the
+/// sessions by `Shared::proximity_beacon_wanted`). `uuid` is for the UUID
+/// form, which only phones offering `beacon.uuid` recognise.
 pub(crate) fn wanted<'a>(
     peers: impl IntoIterator<Item = (DeviceKind, &'a std::collections::BTreeSet<String>)>,
+    for_proximity: bool,
+    uuid: bool,
 ) -> bool {
-    peers.into_iter().any(|(kind, caps)| {
-        matches!(kind, DeviceKind::Phone | DeviceKind::Tablet)
-            && (caps.contains(WAKE) || !caps.contains(ROTATING))
-    })
+    for_proximity
+        || peers.into_iter().any(|(kind, caps)| {
+            matches!(kind, DeviceKind::Phone | DeviceKind::Tablet)
+                && if uuid {
+                    caps.contains(WAKE) && caps.contains(crate::proximity::BEACON_UUID_CAP)
+                } else {
+                    caps.contains(WAKE) || !caps.contains(ROTATING)
+                }
+        })
 }
 
 /// PC side: gives the beacon's secret to `session` if it's a phone that
@@ -131,7 +180,9 @@ pub(crate) fn receive_key(shared: &Shared, peer: &DeviceId, env: &Envelope) -> R
         tracing::debug!(peer = %peer.short(), "ignoring a malformed beacon key");
         return Ok(());
     };
-    shared.store.set_peer_beacon_key(peer, &key)
+    shared.store.set_peer_beacon_key(peer, &key)?;
+    shared.proximity.keys_changed();
+    Ok(())
 }
 
 #[cfg(test)]
@@ -175,14 +226,66 @@ mod tests {
         let new_off = caps(&[ROTATING]);
         let new_on = caps(&[ROTATING, WAKE]);
         let older = caps(&["clip.write"]);
-        assert!(!wanted([]), "nothing paired");
-        assert!(!wanted([(DeviceKind::Phone, &new_off)]));
-        assert!(wanted([(DeviceKind::Phone, &new_on)]));
-        assert!(wanted([(DeviceKind::Phone, &new_off), (DeviceKind::Tablet, &new_on)]));
-        assert!(wanted([(DeviceKind::Phone, &older)]), "an older phone may rely on it");
+        let wake = |peers: &[(DeviceKind, &BTreeSet<String>)]| {
+            wanted(peers.iter().map(|(k, c)| (*k, *c)), false, false)
+        };
+        assert!(!wake(&[]), "nothing paired");
+        assert!(!wake(&[(DeviceKind::Phone, &new_off)]));
+        assert!(wake(&[(DeviceKind::Phone, &new_on)]));
+        assert!(wake(&[(DeviceKind::Phone, &new_off), (DeviceKind::Tablet, &new_on)]));
+        assert!(wake(&[(DeviceKind::Phone, &older)]), "an older phone may rely on it");
         assert!(
-            !wanted([(DeviceKind::Desktop, &older), (DeviceKind::Laptop, &new_on)]),
+            !wake(&[(DeviceKind::Desktop, &older), (DeviceKind::Laptop, &new_on)]),
             "only phones wake by it"
         );
+        // A connected phone judging nearness by it, whatever "Wake" says.
+        assert!(wanted([(DeviceKind::Phone, &new_off)], true, false));
+        // The UUID form (macOS): only for phones that recognise it.
+        let uuid_on = caps(&[ROTATING, WAKE, crate::proximity::BEACON_UUID_CAP]);
+        assert!(!wanted([(DeviceKind::Phone, &new_on), (DeviceKind::Phone, &older)], false, true));
+        assert!(wanted([(DeviceKind::Phone, &uuid_on)], false, true));
+        assert!(wanted([(DeviceKind::Phone, &new_off)], true, true));
+    }
+
+    #[test]
+    fn the_uuid_form_rotates_carries_the_v4_bits_and_has_no_fixed_part() {
+        let key = [9u8; 32];
+        let a = uuid(&key, 100);
+        assert_eq!(a, uuid(&key, 100));
+        assert_ne!(a, uuid(&key, 101));
+        assert_ne!(a, uuid(&[8u8; 32], 100));
+        for w in 0..64 {
+            let u = uuid(&key, w);
+            assert_eq!(u[6] >> 4, 4, "version 4");
+            assert_eq!(u[8] >> 6, 0b10, "RFC 4122 variant");
+        }
+        // Apart from those bits, nothing stays the same across windows.
+        let firsts: BTreeSet<u8> = (0..64).map(|w| uuid(&key, w)[0]).collect();
+        assert!(firsts.len() > 16);
+        assert_eq!(uuids_around(&key, 50), vec![uuid(&key, 49), uuid(&key, 50), uuid(&key, 51)]);
+        let s = uuid_string(&a);
+        assert_eq!(s.len(), 36);
+        assert_eq!(&s[14..15], "4");
+        // Distinct from the manufacturer-data tag.
+        assert_ne!(&a[..8], &frame(&key, 100)[5..]);
+    }
+
+    #[test]
+    fn a_window_rollover_with_clocks_minutes_apart_still_matches() {
+        // The PC's clock runs 4 minutes ahead of the phone's: right at the
+        // phone's window boundary, the PC already broadcasts the next window.
+        let key = [5u8; 32];
+        for phone_secs in
+            [WINDOW_SECS * 10 - 1, WINDOW_SECS * 10, WINDOW_SECS * 10 + 1, WINDOW_SECS * 10 + 600]
+        {
+            for skew in [-240i64, 0, 240] {
+                let pc_secs = (phone_secs as i64 + skew) as u64;
+                let broadcast = frame(&key, window_at(pc_secs));
+                let around = frames_around(&key, window_at(phone_secs));
+                assert!(around.contains(&broadcast), "phone {phone_secs} skew {skew}");
+                let broadcast = uuid(&key, window_at(pc_secs));
+                assert!(uuids_around(&key, window_at(phone_secs)).contains(&broadcast));
+            }
+        }
     }
 }
