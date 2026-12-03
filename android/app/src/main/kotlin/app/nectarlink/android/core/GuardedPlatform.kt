@@ -198,6 +198,9 @@ internal class GuardedPlatform internal constructor(
 
     override fun micRequested(pcId: String): Boolean = guard("micRequested", false) { inner.micRequested(pcId) }
 
+    override fun proximityAllowOnce(pcId: String, pcName: String, what: String): Boolean =
+        guard("proximityAllowOnce", false) { inner.proximityAllowOnce(pcId, pcName, what) }
+
     override fun micStopRequested(pcId: String) = guard("micStopRequested", Unit) { inner.micStopRequested(pcId) }
 
     override fun callAudioRequested(pcId: String, callId: String): Boolean = guard("callAudioRequested", false) { inner.callAudioRequested(pcId, callId) }

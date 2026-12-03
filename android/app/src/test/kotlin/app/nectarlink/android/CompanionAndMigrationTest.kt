@@ -74,6 +74,15 @@ class CompanionAndMigrationTest {
     }
 
     @Test
+    fun `setting up a Mac also looks for its rotating beacon UUIDs`() {
+        val uuids = listOf("0f1e2d3c-4b5a-4987-a654-3210fedcba98", "11111111-2222-4333-8444-555555555555")
+        assertEquals(uuids.map(java.util.UUID::fromString), PcCompanion.associationUuids(uuids))
+        // Other PCs have none; anything malformed is left out, and a repeat counts once.
+        assertTrue(PcCompanion.associationUuids(emptyList()).isEmpty())
+        assertEquals(1, PcCompanion.associationUuids(listOf("not-a-uuid", uuids[0], uuids[0].uppercase())).size)
+    }
+
+    @Test
     fun `the phone asks for the beacon while setting up and once set up`() {
         assertTrue(PcCompanion.wantsBeacon(associated = true, setupUntilMs = 0, nowMs = 5_000))
         assertTrue(PcCompanion.wantsBeacon(associated = false, setupUntilMs = 10_000, nowMs = 5_000))
