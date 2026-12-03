@@ -1640,13 +1640,17 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         } finally {
             monitor?.setFast(false)
         }
+        // The switches stay editable while it listens: build on what they
+        // say now, not on what they said when it started.
+        val latest = _state.value.proximitySettings[pcId] ?: before
         if (median == null) {
-            if (listening != before) runCatching { currentNode.setProximitySettings(pcId, before) }
+            // The level it listened at was only for the core, never shown.
+            if (listening != before) runCatching { currentNode.setProximitySettings(pcId, latest) }
             return@withContext false
         }
         setProximitySettings(
             pcId,
-            before.copy(level = app.nectarlink.core.ProximityLevel.DESK, deskEnter = app.nectarlink.core.proximityDeskEnter(median)),
+            latest.copy(level = app.nectarlink.core.ProximityLevel.DESK, deskEnter = app.nectarlink.core.proximityDeskEnter(median)),
         )
         true
     }
