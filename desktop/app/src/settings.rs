@@ -1051,6 +1051,14 @@ pub struct Settings {
     /// The battery level that counts as low, in percent (default 15).
     #[serde(default = "default_battery_low_threshold", alias = "battery_low_threshold")]
     pub battery_low_threshold: u8,
+    /// How Settings is laid out (#813): "sidebar" (one section at a time,
+    /// the default) or "one_page" (every section as a header that opens in
+    /// place). Anything else reads as "sidebar".
+    pub settings_layout: String,
+    /// An update armed the one-time offer to try the one-page Settings.
+    pub settings_layout_offer: bool,
+    /// The offer was answered or dismissed (or this is a new install): never again.
+    pub settings_layout_offer_done: bool,
     /// How big the app draws, in percent of normal ([`UI_SCALES`]). Read when
     /// the app starts.
     #[serde(default = "default_ui_scale", alias = "ui_scale")]
@@ -1307,6 +1315,10 @@ pub struct Settings {
     pub clear_photo_thumbnails_on_disconnect: bool,
 }
 
+/// Settings layouts (#813).
+pub const SETTINGS_LAYOUT_SIDEBAR: &str = "sidebar";
+pub const SETTINGS_LAYOUT_ONE_PAGE: &str = "one_page";
+
 /// The ask to join Discord comes at most once in this long.
 pub const COMMUNITY_PROMPT_EVERY_SECS: u64 = 30 * 24 * 60 * 60;
 /// And stops for good after it was shown this many times.
@@ -1326,6 +1338,20 @@ impl Settings {
         }
         self.community_prompt_due = true;
         self.community_prompt_at = now_secs;
+        true
+    }
+
+    /// After an update, offer the one-page Settings once (#813), unless the
+    /// offer was answered already or it's on already. Whether anything changed.
+    pub fn offer_settings_layout_after_update(&mut self) -> bool {
+        if self.settings_layout_offer_done || self.settings_layout_offer {
+            return false;
+        }
+        if self.settings_layout == SETTINGS_LAYOUT_ONE_PAGE {
+            self.settings_layout_offer_done = true;
+            return true;
+        }
+        self.settings_layout_offer = true;
         true
     }
 
@@ -1397,6 +1423,9 @@ impl Default for Settings {
             phone_sound_buffer_ms: default_sound_buffer_ms(),
             phone_sound_volume: default_phone_sound_volume(),
             ui_scale: default_ui_scale(),
+            settings_layout: SETTINGS_LAYOUT_SIDEBAR.into(),
+            settings_layout_offer: false,
+            settings_layout_offer_done: false,
             keep_screen_off: Vec::new(),
             device_nicknames: std::collections::HashMap::new(),
             pinned_apps: std::collections::HashMap::new(),
@@ -1489,6 +1518,12 @@ impl Settings {
     pub fn sanitized(mut self) -> Self {
         if !UI_SCALES.contains(&self.ui_scale) {
             self.ui_scale = default_ui_scale();
+        }
+        if self.settings_layout != SETTINGS_LAYOUT_ONE_PAGE {
+            self.settings_layout = SETTINGS_LAYOUT_SIDEBAR.into();
+        }
+        if self.settings_layout_offer_done {
+            self.settings_layout_offer = false;
         }
         self.tray_left_click = normalize_tray_left_click(&self.tray_left_click);
         self.tray_middle_click = normalize_tray_middle_click(&self.tray_middle_click);
@@ -1926,6 +1961,9 @@ mod tests {
             hide_from_screen_capture: true,
             ring_sound: Some(PathBuf::from(r"C:\Sounds\bell.ogg")),
             clear_photo_thumbnails_on_disconnect: true,
+            settings_layout: SETTINGS_LAYOUT_ONE_PAGE.into(),
+            settings_layout_offer: false,
+            settings_layout_offer_done: true,
         };
         settings.save(dir.path()).unwrap();
         assert_eq!(Settings::load(dir.path()), settings);
@@ -2532,5 +2570,40 @@ mod tests {
         let custom = Settings { show_chat_apps_in_messages: false, ..Settings::default() };
         custom.save(dir.path()).unwrap();
         assert!(!Settings::load(dir.path()).show_chat_apps_in_messages);
+    }
+
+    #[test]
+    fn settings_layout_defaults_to_the_sidebar_and_reads_back() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(Settings::load(dir.path()).settings_layout, "sidebar", "a new install");
+        let s = Settings { settings_layout: "one_page".into(), ..Settings::default() };
+        s.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).settings_layout, "one_page");
+        let odd = Settings { settings_layout: "cards".into(), ..Settings::default() };
+        assert_eq!(odd.sanitized().settings_layout, "sidebar", "a value from a newer build");
+        // A file from before #813 has no such field.
+        std::fs::write(dir.path().join(FILE_NAME), r#"{"theme":"bloom"}"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).settings_layout, "sidebar");
+    }
+
+    #[test]
+    fn the_one_page_offer_comes_once_after_an_update() {
+        let mut s = Settings::default();
+        assert!(s.offer_settings_layout_after_update());
+        assert!(s.settings_layout_offer);
+        assert!(!s.offer_settings_layout_after_update(), "already armed");
+        // Answered: never again, through every later update.
+        s.settings_layout_offer = false;
+        s.settings_layout_offer_done = true;
+        assert!(!s.offer_settings_layout_after_update());
+        assert!(!s.settings_layout_offer);
+        // Already on one page: nothing to offer.
+        let mut on = Settings { settings_layout: "one_page".into(), ..Settings::default() };
+        assert!(on.offer_settings_layout_after_update());
+        assert!(!on.settings_layout_offer && on.settings_layout_offer_done);
+        // Done wins over a stale armed flag.
+        let stale =
+            Settings { settings_layout_offer: true, settings_layout_offer_done: true, ..Settings::default() };
+        assert!(!stale.sanitized().settings_layout_offer);
     }
 }
