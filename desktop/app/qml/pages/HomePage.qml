@@ -758,7 +758,7 @@ Item {
                         Row {
                             id: webcamHeaderLeft
                             anchors.left: parent.left
-                            anchors.right: webcamStopBtn.left
+                            anchors.right: webcamWindowBtn.left
                             anchors.rightMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 8
@@ -787,6 +787,16 @@ Item {
                                           : qsTr("Streaming from %1").arg(home.name)
                                 }
                             }
+                        }
+                        // The same picture in a window of its own (Discussion 941).
+                        IconButton {
+                            id: webcamWindowBtn
+                            anchors.right: webcamStopBtn.left
+                            anchors.rightMargin: 4
+                            anchors.verticalCenter: parent.verticalCenter
+                            iconPath: Icons.popOut
+                            label: qsTr("Open in a window")
+                            onClicked: Webcam.openWindow(home.deviceId)
                         }
                         Button {
                             id: webcamStopBtn
@@ -1832,6 +1842,9 @@ Item {
                     case "sendFiles": return Icons.folder
                     case "sendClipboard": return Preferences.clipboardHistory ? Icons.clipboardList : ""
                     case "continuity": return AppController.continuityCameraBusy ? Icons.close : Icons.scan
+                    // The camera in a window of its own (Discussion 941),
+                    // started if it isn't streaming yet.
+                    case "webcam": return Icons.popOut
                     }
                     return ""
                 }
@@ -1841,6 +1854,7 @@ Item {
                     case "sendFiles": return qsTr("Send a folder")
                     case "sendClipboard": return qsTr("Clipboard history")
                     case "continuity": return AppController.continuityCameraBusy ? qsTr("Cancel") : qsTr("Scan document")
+                    case "webcam": return qsTr("Open in a window")
                     }
                     return ""
                 }
@@ -1883,6 +1897,7 @@ Item {
                         else
                             AppController.startContinuityCamera("scan")
                         break
+                    case "webcam": Webcam.openWindow(home.deviceId); break
                     }
                 }
 

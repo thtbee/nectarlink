@@ -6,6 +6,7 @@ import QtQuick
 Item {
     property string stream
     property bool keepShape: false
+    property bool shapeTurned: false
     property bool fillsNearShape: false
     property string windowIcon
     property string windowAppId

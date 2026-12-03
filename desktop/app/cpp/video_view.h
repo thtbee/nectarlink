@@ -58,6 +58,9 @@ class VideoView : public QQuickItem, public QAbstractNativeEventFilter
     // While the user drags its edges, the window keeps the picture's shape
     // (on Windows; maximized and full screen are left alone).
     Q_PROPERTY(bool keepShape READ keepShape WRITE setKeepShape NOTIFY keepShapeChanged)
+    // The item is turned a quarter (90 or 270 degrees), so the shape the
+    // window keeps is the picture's on its side.
+    Q_PROPERTY(bool shapeTurned MEMBER m_shapeTurned NOTIFY shapeTurnedChanged)
     // The user holds an edge of the window: on from the moment it's grabbed,
     // before the size changes, off when it's let go. Windows only; elsewhere
     // never on.
@@ -113,6 +116,7 @@ signals:
     void watchChangesChanged();
     void fillsNearShapeChanged();
     void keepShapeChanged();
+    void shapeTurnedChanged();
     void sizingChanged();
     // An input method finished some text (an emoji, a word in Chinese...).
     void textCommitted(const QString &text);
@@ -146,6 +150,7 @@ private:
     bool m_changedSinceFrozen = false;
     bool m_watchChanges = false;
     bool m_keepShape = false;
+    bool m_shapeTurned = false;
     bool m_sizing = false;
     std::atomic_bool m_framePending{false};
 #ifdef _WIN32

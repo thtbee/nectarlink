@@ -228,6 +228,14 @@ change things that need a step from you, and its notes say so.
   [@Nillkerson](https://github.com/Nillkerson) for the idea
   ([#720](https://github.com/thtbee/nectarlink/issues/720),
   [#974](https://github.com/thtbee/nectarlink/pull/974)).
+- **The phone's camera in its own window.** **Open in a window** on the **Phone as webcam** tile,
+  or on the webcam card on Home, shows the camera in a window you can move, resize and keep on
+  top. It keeps the picture's shape as you resize it, turns it a quarter at a time and switches
+  between the front and back cameras. It shows the same picture the webcam sends, so a video call
+  keeps its camera while the window is open. If the camera wasn't on, the window starts it, and
+  closing the window stops it again. Thanks to [@jamsun](https://github.com/jamsun) for asking
+  ([Discussion #941](https://github.com/thtbee/nectarlink/discussions/941),
+  [#857](https://github.com/thtbee/nectarlink/issues/857)).
 - **Post-quantum encryption for connections.** The link between your devices and LocalSend
   transfers now agree their keys with X25519MLKEM768, which pairs the usual X25519 with the
   post-quantum ML-KEM, so traffic recorded today stays private even if a quantum computer can one

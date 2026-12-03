@@ -593,7 +593,8 @@ bool VideoView::nativeEventFilter(const QByteArray &eventType, void *message, qi
     const int frameW = (outer.right - outer.left) - client.right;
     const int frameH = (outer.bottom - outer.top) - client.bottom;
     RECT *r = reinterpret_cast<RECT *>(msg->lParam);
-    const double ratio = double(m_frameSize.width()) / m_frameSize.height();
+    const double ratio = m_shapeTurned ? double(m_frameSize.height()) / m_frameSize.width()
+                                       : double(m_frameSize.width()) / m_frameSize.height();
     const int w = qMax(1, int(r->right - r->left) - frameW);
     const int h = qMax(1, int(r->bottom - r->top) - frameH);
     switch (msg->wParam) {

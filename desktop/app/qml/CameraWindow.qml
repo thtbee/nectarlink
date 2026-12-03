@@ -1,0 +1,437 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtQuick.Window
+import app.nectarlink
+
+// The phone's camera in a window of its own (Discussion 941): the picture
+// the virtual webcam gets, in a frameless window that moves, resizes with
+// the picture's shape, turns and stays on top. It shares the webcam's
+// stream; closing it stops the camera only if this window started it.
+Window {
+    id: win
+
+    readonly property bool running: Webcam.phase === "streaming" || Webcam.phase === "asking"
+    readonly property bool streaming: Webcam.phase === "streaming"
+    readonly property string deviceName: Webcam.windowDeviceName
+    // Clockwise, in degrees. Only this window's picture turns, not the webcam's.
+    property int turn: 0
+    readonly property bool turned: turn === 90 || turn === 270
+    property bool onTop: true
+    readonly property bool minimized: visibility === Window.Minimized
+    // Pictures are only made for the window while it can show them.
+    readonly property bool previewWanted: streaming && visible && !minimized && visibility !== Window.Hidden
+
+    // The picture's shape as shown (width over height), 16:9 until the first one.
+    readonly property real shape: {
+        const f = video.frameSize
+        if (f.width <= 0 || f.height <= 0)
+            return turned ? 9 / 16 : 16 / 9
+        return turned ? f.height / f.width : f.width / f.height
+    }
+
+    title: deviceName.length > 0 ? qsTr("Camera · %1").arg(deviceName) : qsTr("Phone camera · NectarLink")
+    color: "black"
+    flags: Qt.Window | Qt.FramelessWindowHint | (onTop ? Qt.WindowStaysOnTopHint : 0)
+    // Room for the controls either way up.
+    minimumWidth: 180
+    minimumHeight: 180
+    width: 480
+    height: 320
+
+    // Placed from what was saved, or at the bottom right of the screen.
+    property bool placed: false
+    // A size being set here, not by the user.
+    property bool adjusting: false
+    property real lastWidth: 0
+    property real lastHeight: 0
+
+    readonly property real screenWidth: Screen.width > 0 ? Screen.width : 1920
+    readonly property real screenHeight: Screen.height > 0 ? Screen.height : 1080
+
+    WindowPlacement {
+        id: placement
+    }
+
+    function placeOnScreen(px, py, w, h) {
+        const spot = placement.spot(px, py, w, h, Qt.application.screens, Screen)
+        x = spot.x
+        y = spot.y
+    }
+
+    function setSize(w, h) {
+        adjusting = true
+        width = Math.max(minimumWidth, Math.round(w))
+        height = Math.max(minimumHeight, Math.round(h))
+        adjusting = false
+        lastWidth = width
+        lastHeight = height
+    }
+
+    // The window takes the picture's shape, keeping its long side and its
+    // middle, within the screen: after the first picture, a turn, or the
+    // phone or camera changing which way up it streams.
+    function fitShape() {
+        if (!placed || visibility !== Window.Windowed || video.sizing)
+            return
+        if (Math.abs(width / height / shape - 1) < 0.02)
+            return
+        const longSide = Math.max(width, height)
+        let w = shape >= 1 ? longSide : longSide * shape
+        let h = shape >= 1 ? longSide / shape : longSide
+        const scale = Math.min(1, screenWidth * 0.9 / w, screenHeight * 0.9 / h)
+        w *= scale
+        h *= scale
+        const middleX = x + width / 2
+        const middleY = y + height / 2
+        setSize(w, h)
+        placeOnScreen(Math.round(middleX - width / 2), Math.round(middleY - height / 2), width, height)
+        savePlace()
+    }
+    onShapeChanged: fitShape()
+
+    // A moment after a resize the picture's shape is put back: the side
+    // moved less follows the one moved more. On Windows the edges already
+    // keep the shape while they're dragged (VideoView.keepShape); this
+    // catches snapping and the other systems.
+    function followShape() {
+        if (visibility !== Window.Windowed || video.sizing)
+            return
+        if (Math.abs(width / height / shape - 1) >= 0.02) {
+            const byWidth = Math.abs(width - lastWidth) / Math.max(1, lastWidth)
+                          >= Math.abs(height - lastHeight) / Math.max(1, lastHeight)
+            if (byWidth)
+                setSize(width, width / shape)
+            else
+                setSize(height * shape, height)
+        } else {
+            lastWidth = width
+            lastHeight = height
+        }
+        savePlace()
+    }
+    Timer {
+        id: shapeTimer
+        interval: 250
+        onTriggered: win.followShape()
+    }
+    Timer {
+        id: moveTimer
+        interval: 400
+        onTriggered: win.savePlace()
+    }
+    // An edge let go after a pause mid-drag: the shape is checked then.
+    Connections {
+        target: video
+        function onSizingChanged() {
+            if (!video.sizing && win.placed)
+                shapeTimer.restart()
+        }
+    }
+    onWidthChanged: if (placed && !adjusting) shapeTimer.restart()
+    onHeightChanged: if (placed && !adjusting) shapeTimer.restart()
+    onXChanged: if (placed) moveTimer.restart()
+    onYChanged: if (placed) moveTimer.restart()
+    onTurnChanged: savePlace()
+    onOnTopChanged: savePlace()
+
+    function savePlace() {
+        if (!placed || visibility !== Window.Windowed)
+            return
+        Webcam.saveWindowPlace(x, y, width, height, onTop, turn)
+    }
+
+    function turnPicture() {
+        turn = (turn + 90) % 360
+    }
+
+    // Brought back when it's asked for again while it's open.
+    function bringToFront() {
+        if (minimized)
+            showNormal()
+        raise()
+        requestActivate()
+    }
+
+    // Edges and corners resize the window. Where the system can't take over
+    // (macOS), the drag is followed here, keeping the picture's shape.
+    function resizeFrom(edges, start, dx, dy) {
+        let w = start.width
+        let h = start.height
+        if (edges & Qt.LeftEdge)
+            w = start.width - dx
+        else if (edges & Qt.RightEdge)
+            w = start.width + dx
+        if (edges & Qt.TopEdge)
+            h = start.height - dy
+        else if (edges & Qt.BottomEdge)
+            h = start.height + dy
+        if (edges & (Qt.LeftEdge | Qt.RightEdge))
+            h = w / shape
+        else
+            w = h * shape
+        setSize(w, h)
+        x = edges & Qt.LeftEdge ? start.x + start.width - width : start.x
+        y = edges & Qt.TopEdge ? start.y + start.height - height : start.y
+    }
+
+    onPreviewWantedChanged: Webcam.setPreviewVisible("window", previewWanted)
+
+    Component.onCompleted: {
+        let saved = {}
+        try {
+            saved = JSON.parse(Webcam.windowPlace())
+        } catch (e) {}
+        onTop = saved.onTop !== false
+        turn = [0, 90, 180, 270].indexOf(saved.turn) >= 0 ? saved.turn : 0
+        if ((saved.width || 0) > 0 && (saved.height || 0) > 0) {
+            setSize(saved.width, saved.height)
+            placeOnScreen(saved.x || 0, saved.y || 0, width, height)
+        } else {
+            const w = Math.min(480, screenWidth * 0.4)
+            setSize(shape >= 1 ? w : w * shape, shape >= 1 ? w / shape : w)
+            placeOnScreen(Screen.virtualX + screenWidth - width - 32,
+                          Screen.virtualY + screenHeight - height - 96, width, height)
+        }
+        // Shown once it has its place, so it doesn't jump there.
+        visible = true
+        Webcam.setPreviewVisible("window", previewWanted)
+        Qt.callLater(() => {
+            win.placed = true
+            win.fitShape()
+        })
+    }
+    Component.onDestruction: Webcam.setPreviewVisible("window", false)
+
+    onClosing: {
+        savePlace()
+        Webcam.closeWindow()
+    }
+
+    Shortcut {
+        sequences: [StandardKey.Close]
+        onActivated: win.close()
+    }
+
+    Item {
+        id: content
+        anchors.fill: parent
+        focus: true
+        Keys.onPressed: (event) => {
+            if (event.key === Qt.Key_R && event.modifiers === Qt.ControlModifier) {
+                win.turnPicture()
+                event.accepted = true
+            }
+        }
+
+        HoverHandler {
+            id: windowHover
+        }
+
+        VideoView {
+            id: video
+            anchors.centerIn: parent
+            width: win.turned ? parent.height : parent.width
+            height: win.turned ? parent.width : parent.height
+            rotation: win.turn
+            stream: "webcam"
+            visible: win.streaming
+            keepShape: true
+            shapeTurned: win.turned
+        }
+
+        // Dragging the picture moves the window. Where the system can't
+        // take over, the point that was pressed stays under the pointer.
+        DragHandler {
+            target: null
+            property bool manual: false
+            onActiveChanged: manual = active && !win.startSystemMove()
+            onCentroidChanged: {
+                if (!manual || !active)
+                    return
+                win.x += centroid.scenePosition.x - centroid.scenePressPosition.x
+                win.y += centroid.scenePosition.y - centroid.scenePressPosition.y
+            }
+        }
+
+        // Starting, or nothing streaming: what's going on, and a way to start.
+        Column {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 32, 320)
+            spacing: 12
+            visible: !win.streaming
+
+            Spinner {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 28
+                height: 28
+                visible: Webcam.phase === "asking"
+                color: "white"
+            }
+            Icon {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 28
+                height: 28
+                visible: !win.running
+                path: Icons.video
+                color: Qt.rgba(1, 1, 1, 0.7)
+            }
+            Txt {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                maximumLineCount: 3
+                elide: Text.ElideRight
+                color: "white"
+                role: "body"
+                text: Webcam.phase === "asking"
+                      ? (Webcam.statusText.length > 0 ? Webcam.statusText : qsTr("Starting the camera…"))
+                      : Webcam.phase === "ended" && Webcam.statusText.length > 0
+                      ? Webcam.statusText
+                      : qsTr("The camera is off.")
+            }
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: !win.running
+                enabled: Webcam.windowDevice.length > 0
+                variant: "tonal"
+                size: "sm"
+                iconPath: Icons.video
+                text: qsTr("Start camera")
+                onClicked: Webcam.openWindow(Webcam.windowDevice)
+            }
+        }
+
+        // Shown for a moment when the window opens, then while the pointer is over it.
+        Timer {
+            id: wakeTimer
+            interval: 2500
+            running: true
+        }
+        readonly property bool controlsShown: windowHover.hovered || wakeTimer.running || !win.streaming
+            || switchBtn.activeFocus || turnBtn.activeFocus || pinBtn.activeFocus
+            || minimizeBtn.activeFocus || closeBtn.activeFocus
+
+        // The phone's name, top left.
+        Rectangle {
+            x: 10
+            y: 10
+            width: Math.min(nameText.implicitWidth + 24, Math.max(0, toolbar.x - 20))
+            height: 30
+            radius: 15
+            color: Qt.rgba(0, 0, 0, 0.68)
+            visible: win.deviceName.length > 0 && width > 48
+            opacity: content.controlsShown ? 1 : 0
+            Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
+            Txt {
+                id: nameText
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+                role: "caption"
+                color: "white"
+                text: win.deviceName
+            }
+        }
+
+        // Controls, top right.
+        Rectangle {
+            id: toolbar
+            x: Math.max(2, parent.width - width - 10)
+            y: 10
+            width: buttons.implicitWidth + 8
+            height: buttons.implicitHeight + 6
+            radius: 20
+            color: Qt.rgba(0, 0, 0, 0.68)
+            opacity: content.controlsShown ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
+
+            Row {
+                id: buttons
+                anchors.centerIn: parent
+
+                IconButton {
+                    id: switchBtn
+                    iconPath: Icons.switchCamera
+                    iconColor: "white"
+                    label: Webcam.camera === "front" ? qsTr("Use the back camera") : qsTr("Use the front camera")
+                    onClicked: Webcam.setCamera(Webcam.camera === "front" ? "back" : "front")
+                }
+                IconButton {
+                    id: turnBtn
+                    iconPath: Icons.turnRight
+                    iconColor: "white"
+                    label: qsTr("Turn the picture (Ctrl+R)")
+                    onClicked: win.turnPicture()
+                }
+                IconButton {
+                    id: pinBtn
+                    iconPath: Icons.pin
+                    iconColor: win.onTop ? Theme.primary : "white"
+                    label: win.onTop ? qsTr("Don't keep on top") : qsTr("Keep on top")
+                    onClicked: win.onTop = !win.onTop
+                }
+                IconButton {
+                    id: minimizeBtn
+                    // A borderless window can't be minimized on macOS.
+                    visible: Qt.platform.os !== "osx"
+                    iconPath: Icons.minimize
+                    iconColor: "white"
+                    label: qsTr("Minimize")
+                    onClicked: win.showMinimized()
+                }
+                IconButton {
+                    id: closeBtn
+                    iconPath: Icons.close
+                    iconColor: "white"
+                    label: Webcam.windowOwnsStream ? qsTr("Close and stop the camera") : qsTr("Close")
+                    onClicked: win.close()
+                }
+            }
+        }
+    }
+
+    // Edges and corners to resize by, over everything else.
+    component Edge: MouseArea {
+        required property int edges
+        property point pressedAt
+        property rect start
+        property bool manual: false
+        hoverEnabled: true
+        cursorShape: (edges === (Qt.LeftEdge | Qt.TopEdge) || edges === (Qt.RightEdge | Qt.BottomEdge))
+            ? Qt.SizeFDiagCursor
+            : (edges === (Qt.RightEdge | Qt.TopEdge) || edges === (Qt.LeftEdge | Qt.BottomEdge))
+            ? Qt.SizeBDiagCursor
+            : (edges & (Qt.LeftEdge | Qt.RightEdge)) ? Qt.SizeHorCursor : Qt.SizeVerCursor
+        onPressed: (mouse) => {
+            manual = !win.startSystemResize(edges)
+            if (manual) {
+                pressedAt = mapToGlobal(mouse.x, mouse.y)
+                start = Qt.rect(win.x, win.y, win.width, win.height)
+            }
+        }
+        onPositionChanged: (mouse) => {
+            if (!manual || !pressed)
+                return
+            const at = mapToGlobal(mouse.x, mouse.y)
+            win.resizeFrom(edges, start, at.x - pressedAt.x, at.y - pressedAt.y)
+        }
+        onReleased: {
+            if (manual)
+                win.savePlace()
+            manual = false
+        }
+        onCanceled: manual = false
+    }
+    readonly property int grip: 6
+    Edge { edges: Qt.LeftEdge; x: 0; y: win.grip; width: win.grip; height: parent.height - 2 * win.grip }
+    Edge { edges: Qt.RightEdge; x: parent.width - win.grip; y: win.grip; width: win.grip; height: parent.height - 2 * win.grip }
+    Edge { edges: Qt.TopEdge; x: win.grip; y: 0; width: parent.width - 2 * win.grip; height: win.grip }
+    Edge { edges: Qt.BottomEdge; x: win.grip; y: parent.height - win.grip; width: parent.width - 2 * win.grip; height: win.grip }
+    Edge { edges: Qt.LeftEdge | Qt.TopEdge; x: 0; y: 0; width: 2 * win.grip; height: 2 * win.grip }
+    Edge { edges: Qt.RightEdge | Qt.TopEdge; x: parent.width - 2 * win.grip; y: 0; width: 2 * win.grip; height: 2 * win.grip }
+    Edge { edges: Qt.LeftEdge | Qt.BottomEdge; x: 0; y: parent.height - 2 * win.grip; width: 2 * win.grip; height: 2 * win.grip }
+    Edge { edges: Qt.RightEdge | Qt.BottomEdge; x: parent.width - 2 * win.grip; y: parent.height - 2 * win.grip; width: 2 * win.grip; height: 2 * win.grip }
+}
