@@ -10,12 +10,15 @@ Item {
     property string iconPath
     // A solid icon (a brand mark) instead of a stroke one.
     property bool iconFilled: false
+    // Settings › Appearance's lighter, larger set: a 24 px glyph in a 24 px
+    // slot and a 16 px gap, wght 300 at opsz 24 (tokens.json icons.light).
+    property bool lightIcon: false
     // The icon's slot and the gap after it, and for a glyph its weight and
-    // optical size (0: the ramp rule). Settings › Appearance sets its own.
-    property real iconSize: 20
-    property real iconGap: 14
-    property real iconWeight: Theme.iconWeight
-    property real iconOpticalSize: 0
+    // optical size (0: the ramp rule).
+    property real iconSize: lightIcon ? Theme.iconLg : 20
+    property real iconGap: lightIcon ? 16 : 14
+    property real iconWeight: lightIcon ? Theme.iconLightWeight : Theme.iconWeight
+    property real iconOpticalSize: lightIcon ? Theme.iconLightOpticalSize : 0
     property string title
     property string description
     // Why the row can't be used yet (#293), in the warning color under the
