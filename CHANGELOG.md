@@ -227,6 +227,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The phone's sound starts at its chosen volume.** The PC now sends the saved volume before
+  asking the phone to start sound, so the phone's volume session no longer opens at 100% and
+  then jumps down ([#882](https://github.com/thtbee/nectarlink/issues/882)).
 - **The phone's sound on the PC no longer uses the network while nothing plays.** It sent raw
   sound all the time, about 1.6 Mbit/s even in silence. Now it sends only while there is sound.
   Thanks to randoom on Discord for spotting it.
