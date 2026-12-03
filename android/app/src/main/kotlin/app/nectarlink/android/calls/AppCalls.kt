@@ -68,11 +68,26 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
             sbn.packageName,
             n.category,
             callType(n),
-            ongoing || n.fullScreenIntent != null,
-            context.packageName,
-            dialers(),
+            fullScreen = fullScreen(n),
+            ongoing = ongoing,
+            actionCount = n.actions?.size ?: 0,
+            showsTimer = showsTimer(n),
+            own = context.packageName,
+            dialers = dialers(),
         )
     }
+
+    /**
+     * Whether [n] asked to ring over the lock screen. Android 14+ takes the
+     * full-screen intent away from an app without the permission and marks it
+     * with `Notification.FLAG_FSI_REQUESTED_BUT_DENIED` instead, read by value
+     * because the SDK hides it.
+     */
+    private fun fullScreen(n: Notification): Boolean =
+        n.fullScreenIntent != null || n.flags and FLAG_FSI_REQUESTED_BUT_DENIED != 0
+
+    private fun showsTimer(n: Notification): Boolean =
+        n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER, false) && n.`when` > 0L
 
     /**
      * A call notification was posted or updated. [caller] and [photo] are read
@@ -82,8 +97,9 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
     fun posted(sbn: StatusBarNotification, caller: String?, photo: () -> ByteArray?, app: String) {
         lastSeen[sbn.packageName] = android.os.SystemClock.elapsedRealtime()
         val n = sbn.notification
-        val showsTimer = n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER, false) && n.`when` > 0L
-        val phase = AppCallRules.phase(callType(n), showsTimer)
+        val callType = callType(n)
+        val titles = n.actions.orEmpty().map { it.title?.toString().orEmpty() }
+        val phase = AppCallRules.phase(callType, showsTimer(n), AppCallRules.ringing(callType, fullScreen(n), titles))
         endings.remove(sbn.packageName)?.let(main::removeCallbacks)
         val known = byPkg[sbn.packageName]
         if (known == null) {
@@ -208,6 +224,8 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
 
         private const val TAG = "AppCalls"
         private const val END_AFTER_MS = 1_500L
+        /** `Notification.FLAG_FSI_REQUESTED_BUT_DENIED` (Android 14), hidden in the SDK. */
+        private const val FLAG_FSI_REQUESTED_BUT_DENIED = 0x00004000
         /** `calls::MAX_TEXT_BYTES` in the protocol. */
         private const val MAX_TEXT_BYTES = 256
 

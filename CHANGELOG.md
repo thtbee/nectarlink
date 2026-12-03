@@ -278,6 +278,12 @@ change things that need a step from you, and its notes say so.
   readable.** An unfolded foldable or a landscape tablet drew a picture so wide that it squeezed
   the name and details beside it. Thanks to [@jed84](https://github.com/jed84)
   ([#917](https://github.com/thtbee/nectarlink/issues/917)).
+- **A browser using the microphone no longer shows as a call.** Firefox and the browsers built
+  on it, such as Fennec, show "Microphone is on" while a page uses the microphone or camera,
+  and the PC took that for an incoming call, then logged a missed call when it went away. A
+  call in another app now needs real signs of a call, such as ringing on the lock screen, call
+  buttons or a call timer, and one that never rang isn't logged as missed. Thanks to
+  [@boussaidii](https://github.com/boussaidii) ([#930](https://github.com/thtbee/nectarlink/issues/930)).
 
 ## 0.1.6 (2026-12-02)
 
