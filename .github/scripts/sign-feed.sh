@@ -24,7 +24,10 @@ case "${mode}" in
             echo "::error::build the signer in a step without FEED_SIGNING_KEY" >&2
             exit 1
         fi
-        (cd "${checkout}" && cargo build --quiet --locked --release -p nectarlink-feed-signature)
+        cd "${checkout}"
+        # The pinned compiler, installed if the runner doesn't have it.
+        rustup show active-toolchain || rustup toolchain install
+        cargo build --quiet --locked --release -p nectarlink-feed-signature
         ;;
     seal)
         feed="$(realpath "${3:?${usage}}")"

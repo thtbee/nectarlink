@@ -33,6 +33,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    permissions:
+      contents: write  # the feed
+      attestations: read  # the sums' build provenance
     steps:
       # All of it: signing the feed builds core/nectarlink-feed-signature.
       # The tags too, for the release's name as it was when it was tagged.
@@ -47,6 +50,19 @@ jobs:
             echo "::error::$TAG isn't a release tag"
             exit 1
           fi
+      - name: Check the sums came from the release workflow
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt --output SHA256SUMS.txt
+          # Releases made before the release workflow attested its sums.
+          case "$TAG" in
+            v0.1.6) echo "::warning::$TAG predates attested sums; signing its sums as published" ;;
+            *)
+              gh attestation verify SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
+                --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+                --source-ref "refs/tags/$TAG"
+              ;;
+          esac
       - name: Build the signer
         run: bash .github/scripts/sign-feed.sh build .
       - name: Write, sign and publish the feed
@@ -56,7 +72,7 @@ jobs:
           set -euo pipefail
           # The release's name ([workspace.metadata.release] in the tag's Cargo.toml), as in its title.
           name=$(git show "refs/tags/$TAG:Cargo.toml" | python3 -c 'import sys, tomllib; print(tomllib.load(sys.stdin.buffer)["workspace"]["metadata"]["release"]["name"])')
-          python3 .github/scripts/write-feed.py stable "$TAG" "$name" stable.json
+          python3 .github/scripts/write-feed.py --sums SHA256SUMS.txt stable "$TAG" "$name" stable.json
           bash .github/scripts/sign-feed.sh seal . stable.json stable.sig.json
           bash .github/scripts/publish-feed.sh stable stable.json stable.sig.json
       - name: Tell Discord

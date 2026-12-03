@@ -49,9 +49,10 @@ pub struct PublicKeys<'a> {
 }
 
 /// The keys feeds may be signed with. The release workflows sign with the
-/// first; the backup's secret is only kept offline, so if the first is lost or
-/// leaks, feeds move to the backup without waiting for an app update. Then a
-/// release pins a new backup and drops the old key.
+/// first; the backup's secret is only kept offline, so if the first is lost,
+/// feeds move to the backup without waiting for an app update. A key that
+/// leaks stays trusted by every install until a release that drops it
+/// reaches it, so then that release comes first, signed with the backup.
 pub const PINNED: &[PublicKeys<'static>] = &[
     PublicKeys {
         id: "2026-12",
