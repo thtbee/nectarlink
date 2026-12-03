@@ -276,8 +276,52 @@ struct UploadSession {
     last_progress: Instant,
     /// The last upload request or progress, for expiring idle sessions.
     last_activity: Instant,
-    /// The sender's address; only it may cancel the session.
+    /// The sender's address; only it may upload to or cancel the session.
     peer_ip: std::net::IpAddr,
+}
+
+enum UploadLookup {
+    NotFound,
+    Forbidden,
+    Found(usize, PathBuf, u64, Option<String>, CancellationToken, String),
+}
+
+impl UploadSession {
+    fn is_from_sender(&self, ip: IpAddr) -> bool {
+        self.peer_ip == ip.to_canonical()
+    }
+
+    fn claim_upload(&mut self, sender_ip: IpAddr, file_id: &str, token: &str) -> UploadLookup {
+        if !self.is_from_sender(sender_ip) {
+            return UploadLookup::Forbidden;
+        }
+        let cancel = self.cancel.clone();
+        let transfer_id = self.transfer.id.clone();
+        match self.files.iter_mut().enumerate().find(|(_, f)| f.file_id == file_id) {
+            None => UploadLookup::NotFound,
+            // Two uploads of one file at once would write the same part file.
+            Some((_, spec))
+                if ring::constant_time::verify_slices_are_equal(spec.token.as_bytes(), token.as_bytes())
+                    .is_err()
+                    || spec.uploaded
+                    || spec.uploading =>
+            {
+                UploadLookup::Forbidden
+            }
+            Some((idx, spec)) => {
+                self.last_activity = Instant::now();
+                spec.uploading = true;
+                UploadLookup::Found(
+                    idx,
+                    spec.part_path.clone(),
+                    spec.size,
+                    spec.sha256.clone(),
+                    cancel,
+                    transfer_id,
+                )
+            }
+        }
+    }
 }
 
 /// A listed peer, and when it was last heard from.
@@ -1175,7 +1219,7 @@ async fn handle_incoming_connection(
             handle_prepare_upload(&shared, &mut stream, &head, remote_addr, &cancel).await;
         }
         ("POST", "/api/localsend/v2/upload" | "/api/localsend/v1/upload") => {
-            handle_upload(&shared, &mut stream, &head, query).await;
+            handle_upload(&shared, &mut stream, &head, query, remote_addr).await;
         }
         ("POST", "/api/localsend/v2/cancel" | "/api/localsend/v1/cancel") => {
             handle_cancel(&shared, &mut stream, query, remote_addr).await;
@@ -1363,7 +1407,7 @@ async fn handle_prepare_upload(
         cancel: cancel.clone(),
         last_progress: Instant::now() - PROGRESS_EVERY,
         last_activity: Instant::now(),
-        peer_ip: remote_addr.ip(),
+        peer_ip: remote_addr.ip().to_canonical(),
     }));
     shared
         .localsend
@@ -1378,7 +1422,13 @@ async fn handle_prepare_upload(
     let _ = write_http_response(stream, 200, "OK", Some("application/json"), &resp_body).await;
 }
 
-async fn handle_upload(shared: &Arc<Shared>, stream: &mut ServerStream, head: &HttpHead, query: &str) {
+async fn handle_upload(
+    shared: &Arc<Shared>,
+    stream: &mut ServerStream,
+    head: &HttpHead,
+    query: &str,
+    remote_addr: SocketAddr,
+) {
     let params = parse_query(query);
     let (Some(session_id), Some(file_id), Some(token)) =
         (params.get("sessionId").cloned(), params.get("fileId").cloned(), params.get("token").cloned())
@@ -1395,36 +1445,11 @@ async fn handle_upload(shared: &Arc<Shared>, stream: &mut ServerStream, head: &H
         return;
     };
 
-    enum UploadLookup {
-        NotFound,
-        Forbidden,
-        Found(usize, PathBuf, u64, Option<String>, CancellationToken, String),
-    }
-
-    let lookup = {
-        let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());
-        guard.last_activity = Instant::now();
-        let cancel = guard.cancel.clone();
-        let transfer_id = guard.transfer.id.clone();
-        match guard.files.iter_mut().enumerate().find(|(_, f)| f.file_id == file_id) {
-            None => UploadLookup::NotFound,
-            // Two uploads of one file at once would write the same part file.
-            Some((_, spec)) if spec.token != token || spec.uploaded || spec.uploading => {
-                UploadLookup::Forbidden
-            }
-            Some((idx, spec)) => {
-                spec.uploading = true;
-                UploadLookup::Found(
-                    idx,
-                    spec.part_path.clone(),
-                    spec.size,
-                    spec.sha256.clone(),
-                    cancel,
-                    transfer_id,
-                )
-            }
-        }
-    };
+    let lookup = session_arc.lock().unwrap_or_else(|e| e.into_inner()).claim_upload(
+        remote_addr.ip(),
+        &file_id,
+        &token,
+    );
 
     let (spec_idx, part_path, expected_size, expected_sha256, cancel, transfer_id) = match lookup {
         UploadLookup::NotFound => {
@@ -1634,7 +1659,7 @@ async fn handle_cancel(
         // answer, so it doesn't learn which sessions exist.
         let from_sender = sessions
             .get(session_id)
-            .is_some_and(|s| s.lock().unwrap_or_else(|e| e.into_inner()).peer_ip == remote_addr.ip());
+            .is_some_and(|s| s.lock().unwrap_or_else(|e| e.into_inner()).is_from_sender(remote_addr.ip()));
         if from_sender { sessions.remove(session_id) } else { None }
     });
     if let Some(session_arc) = removed {
@@ -3098,5 +3123,98 @@ mod tests {
         assert_eq!(announce_interval(true), ANNOUNCE_INTERVAL);
         assert_eq!(announce_interval(false), ANNOUNCE_SCREEN_OFF);
         assert!(ANNOUNCE_SCREEN_OFF > ANNOUNCE_INTERVAL);
+    }
+
+    #[test]
+    fn upload_must_come_from_the_session_sender() {
+        let sender_v4 = Ipv4Addr::new(192, 168, 1, 20);
+        let sender_ip: IpAddr = sender_v4.into();
+        let other_ip: IpAddr = Ipv4Addr::new(192, 168, 1, 99).into();
+        let mapped_sender_ip: IpAddr = IpAddr::V6(sender_v4.to_ipv6_mapped());
+        let initial_activity =
+            Instant::now().checked_sub(Duration::from_secs(30)).unwrap_or_else(Instant::now);
+
+        let mut session = UploadSession {
+            transfer: Transfer {
+                id: "ls_test".into(),
+                device: DeviceId([1; 32]),
+                direction: Direction::Incoming,
+                names: vec!["photo.jpg".into()],
+                files: 1,
+                total: 12,
+                done: 0,
+                state: TransferState::Running,
+                recording: false,
+                markers: Vec::new(),
+                open_on_arrival: false,
+            },
+            peer_name: "Phone".into(),
+            staging_dir: PathBuf::from("staging"),
+            downloads_dir: PathBuf::from("downloads"),
+            files: vec![IncomingFileSpec {
+                file_id: "f1".into(),
+                token: "tok_expected123456".into(),
+                safe_name: "photo.jpg".into(),
+                folder: None,
+                size: 12,
+                sha256: None,
+                part_path: PathBuf::from("staging/0.part"),
+                uploaded: false,
+                uploading: false,
+            }],
+            folder_roots: HashMap::new(),
+            saved_items: Vec::new(),
+            cancel: CancellationToken::new(),
+            last_progress: initial_activity,
+            last_activity: initial_activity,
+            peer_ip: sender_ip,
+        };
+
+        assert!(session.is_from_sender(sender_ip));
+        assert!(session.is_from_sender(mapped_sender_ip));
+        assert!(!session.is_from_sender(other_ip));
+
+        // Another address is rejected even with the right file id and token,
+        // without marking the file busy or extending the idle timer.
+        assert!(matches!(
+            session.claim_upload(other_ip, "f1", "tok_expected123456"),
+            UploadLookup::Forbidden
+        ));
+        assert!(matches!(
+            session.claim_upload(other_ip, "missing", "tok_expected123456"),
+            UploadLookup::Forbidden
+        ));
+        assert!(!session.files[0].uploading);
+        assert_eq!(session.last_activity, initial_activity);
+
+        // The session's sender still needs a matching file id and token.
+        assert!(matches!(
+            session.claim_upload(sender_ip, "f1", "tok_wrong000000000"),
+            UploadLookup::Forbidden
+        ));
+        assert!(matches!(session.claim_upload(sender_ip, "f1", "short"), UploadLookup::Forbidden));
+        assert!(matches!(
+            session.claim_upload(sender_ip, "missing", "tok_expected123456"),
+            UploadLookup::NotFound
+        ));
+        assert!(!session.files[0].uploading);
+
+        // The session's sender (including the IPv4-mapped IPv6 form) claims the slot once.
+        assert!(matches!(
+            session.claim_upload(mapped_sender_ip, "f1", "tok_expected123456"),
+            UploadLookup::Found(0, _, 12, None, _, _)
+        ));
+        assert!(session.files[0].uploading);
+        assert!(matches!(
+            session.claim_upload(sender_ip, "f1", "tok_expected123456"),
+            UploadLookup::Forbidden
+        ));
+
+        session.files[0].uploading = false;
+        session.files[0].uploaded = true;
+        assert!(matches!(
+            session.claim_upload(sender_ip, "f1", "tok_expected123456"),
+            UploadLookup::Forbidden
+        ));
     }
 }
