@@ -4,6 +4,7 @@ package app.nectarlink.android.ui.home
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +53,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,6 +63,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.WakeState
@@ -367,7 +369,7 @@ private fun PcConnectionActionButtons(
 private data class CardActionTile(
     val id: String,
     val label: String,
-    val icon: ImageVector,
+    @DrawableRes val icon: Int,
     val enabled: Boolean,
     val primary: Boolean = false,
     val outlined: Boolean = false,
@@ -401,7 +403,7 @@ internal fun ControlCardBody(
             HomeCardItemIds.REMOTE -> CardActionTile(
                 id = id,
                 label = remoteLabel,
-                icon = RemotePcIcon,
+                icon = NectarIcons.Desktop,
                 enabled = device.online,
                 primary = true,
                 onClick = { onRemote(device.id) },
@@ -409,21 +411,21 @@ internal fun ControlCardBody(
             HomeCardItemIds.DECK -> CardActionTile(
                 id = id,
                 label = deckLabel,
-                icon = DeckGridIcon,
+                icon = NectarIcons.Dashboard,
                 enabled = device.online,
                 onClick = { onDeck(device.id) },
             )
             HomeCardItemIds.DESK -> CardActionTile(
                 id = id,
                 label = deskLabel,
-                icon = DeskClockIcon,
+                icon = NectarIcons.Schedule,
                 enabled = device.online,
                 onClick = { onDesk(device.id) },
             )
             HomeCardItemIds.WEBCAM -> CardActionTile(
                 id = id,
                 label = webcamLabel,
-                icon = CameraLensIcon,
+                icon = NectarIcons.Videocam,
                 enabled = device.online,
                 onClick = { onWebcam(device.id) },
             )
@@ -469,35 +471,35 @@ internal fun SendCardBody(
             HomeCardItemIds.SEND_FILES -> CardActionTile(
                 id = id,
                 label = filesLabel,
-                icon = SendArrowIcon,
+                icon = NectarIcons.Send,
                 enabled = if (device.online) device.has("files.send") else true,
                 onClick = { pickFiles.launch(arrayOf("*/*")) },
             )
             HomeCardItemIds.SEND_FOLDER -> CardActionTile(
                 id = id,
                 label = folderLabel,
-                icon = FolderIcon,
+                icon = NectarIcons.Folder,
                 enabled = if (device.online) device.has("files.send") else true,
                 onClick = { pickFolder.launch(null) },
             )
             HomeCardItemIds.SEND_CLIPBOARD -> CardActionTile(
                 id = id,
                 label = clipLabel,
-                icon = ClipboardIcon,
+                icon = NectarIcons.Clipboard,
                 enabled = if (device.online) device.usable("clipboard.auto_phone_to_pc") else true,
                 onClick = { context.startActivity(SendActivity.sendClipboardIntent(context, device.id)) },
             )
             HomeCardItemIds.BROWSE_PC_FILES -> CardActionTile(
                 id = id,
                 label = browseLabel,
-                icon = PcFolderIcon,
+                icon = NectarIcons.FolderOpen,
                 enabled = device.online,
                 onClick = { onBrowsePcFiles(device.id) },
             )
             HomeCardItemIds.CHAT -> CardActionTile(
                 id = id,
                 label = chatLabel,
-                icon = ChatBubbleIcon,
+                icon = NectarIcons.Chat,
                 enabled = true,
                 onClick = { onChat(device.id) },
             )
@@ -554,12 +556,12 @@ internal fun SoundCardBody(
                     modifier = Modifier.size(32.dp),
                 ) {
                     Icon(
-                        painter = painterResource(if (deckState.muted) R.drawable.ic_sound_off else R.drawable.ic_speaker),
+                        painter = painterResource(NectarIcons.forMute(deckState.muted)),
                         contentDescription = stringResource(
                             if (deckState.muted) R.string.pc_audio_unmute else R.string.pc_audio_mute,
                         ),
                         tint = ink,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(NectarIconSize.Md),
                     )
                 }
                 Slider(
@@ -678,14 +680,14 @@ internal fun SystemPowerCardBody(
             HomeCardItemIds.RECORD -> CardActionTile(
                 id = id,
                 label = recordLabel,
-                icon = MicIcon,
+                icon = NectarIcons.Mic,
                 enabled = device.online,
                 onClick = { onRecord(device.id) },
             )
             HomeCardItemIds.RING -> CardActionTile(
                 id = id,
                 label = ringLabel,
-                icon = BellIcon,
+                icon = NectarIcons.forRing(ringing),
                 enabled = device.online,
                 onClick = { onRing(device.id, !ringing) },
             )
@@ -693,7 +695,7 @@ internal fun SystemPowerCardBody(
                 CardActionTile(
                     id = id,
                     label = unlockLabel,
-                    icon = UnlockPadlockIcon,
+                    icon = NectarIcons.LockOpen,
                     enabled = device.online,
                     outlined = true,
                     onClick = { onUnlock(device.id) },
@@ -705,7 +707,7 @@ internal fun SystemPowerCardBody(
                 CardActionTile(
                     id = id,
                     label = lockLabel,
-                    icon = LockPadlockIcon,
+                    icon = NectarIcons.Lock,
                     enabled = device.online,
                     outlined = true,
                     onClick = { onPower(device.id, false) },
@@ -717,7 +719,7 @@ internal fun SystemPowerCardBody(
                 CardActionTile(
                     id = id,
                     label = sleepLabel,
-                    icon = SleepMoonIcon,
+                    icon = NectarIcons.DarkMode,
                     enabled = device.online,
                     outlined = true,
                     onClick = { onPower(device.id, true) },
@@ -729,7 +731,7 @@ internal fun SystemPowerCardBody(
                 CardActionTile(
                     id = id,
                     label = hibernateLabel,
-                    icon = SleepMoonIcon,
+                    icon = NectarIcons.DarkMode,
                     enabled = device.online,
                     outlined = true,
                     onClick = { onHibernate(device.id) },
@@ -741,7 +743,7 @@ internal fun SystemPowerCardBody(
                 CardActionTile(
                     id = id,
                     label = shutdownLabel,
-                    icon = PowerButtonIcon,
+                    icon = NectarIcons.Power,
                     enabled = device.online,
                     outlined = true,
                     onClick = { confirmPowerAction = R.string.action_shutdown_pc },
@@ -753,7 +755,7 @@ internal fun SystemPowerCardBody(
                 CardActionTile(
                     id = id,
                     label = restartLabel,
-                    icon = RestartLoopIcon,
+                    icon = NectarIcons.Restart,
                     enabled = device.online,
                     outlined = true,
                     onClick = { confirmPowerAction = R.string.action_restart_pc },
@@ -847,28 +849,28 @@ internal fun PeerDeviceCardBody(
             HomeCardItemIds.PEER_RING -> CardActionTile(
                 id = id,
                 label = ringLabel,
-                icon = BellIcon,
+                icon = NectarIcons.forRing(ringing),
                 enabled = device.online && device.has("pair.ring"),
                 onClick = { onRing(device.id, !ringing) },
             )
             HomeCardItemIds.PEER_SEND_FILES -> CardActionTile(
                 id = id,
                 label = filesLabel,
-                icon = SendArrowIcon,
+                icon = NectarIcons.Send,
                 enabled = !device.online || device.has("pair.files"),
                 onClick = { pickFiles.launch(arrayOf("*/*")) },
             )
             HomeCardItemIds.PEER_SEND_CLIPBOARD -> CardActionTile(
                 id = id,
                 label = clipLabel,
-                icon = ClipboardIcon,
+                icon = NectarIcons.Clipboard,
                 enabled = !device.online || device.has("pair.clipboard"),
                 onClick = { context.startActivity(SendActivity.sendClipboardIntent(context, device.id)) },
             )
             HomeCardItemIds.PEER_CHAT -> CardActionTile(
                 id = id,
                 label = chatLabel,
-                icon = ChatBubbleIcon,
+                icon = NectarIcons.Chat,
                 enabled = true,
                 onClick = { onChat(device.id) },
             )
@@ -876,7 +878,7 @@ internal fun PeerDeviceCardBody(
                 CardActionTile(
                     id = id,
                     label = controlLabel,
-                    icon = RemotePcIcon,
+                    icon = NectarIcons.Desktop,
                     enabled = device.online,
                     onClick = { onRemote(device.id) },
                 )
@@ -979,10 +981,10 @@ internal fun ClipboardCardBody(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
-                imageVector = ClipboardIcon,
+                painter = painterResource(NectarIcons.Clipboard),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(NectarIconSize.Md),
             )
             Text(
                 text = preview,
@@ -1070,10 +1072,10 @@ internal fun TimelineCardBody(
                 timelineTitle(entry)
             }
             val icon = when (entry.kind) {
-                TimelineKind.CLIP -> ClipboardIcon
-                TimelineKind.LINK -> LinkChainIcon
-                TimelineKind.MESSAGE -> ChatBubbleIcon
-                else -> SendArrowIcon
+                TimelineKind.CLIP -> NectarIcons.Clipboard
+                TimelineKind.LINK -> NectarIcons.Link
+                TimelineKind.MESSAGE -> NectarIcons.Chat
+                else -> NectarIcons.Send
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1081,10 +1083,10 @@ internal fun TimelineCardBody(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(
-                    imageVector = icon,
+                    painter = painterResource(icon),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(NectarIconSize.Md),
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -1139,10 +1141,10 @@ internal fun EmptyHomeCard(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
-            imageVector = DashboardGridIcon,
+            painter = painterResource(NectarIcons.Dashboard),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(32.dp),
+            modifier = Modifier.size(NectarIconSize.Xl),
         )
         Spacer(Modifier.height(2.dp))
         Text(
@@ -1165,7 +1167,7 @@ internal fun EmptyHomeCard(
                 Text(stringResource(R.string.home_reset))
             }
             Button(onClick = onAddCards) {
-                Icon(PlusActionIcon, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(painterResource(NectarIcons.Add), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.home_add_cards))
             }
@@ -1205,9 +1207,9 @@ private fun ActionTilesLayout(
                     modifier = Modifier.size(44.dp),
                 ) {
                     Icon(
-                        imageVector = tile.icon,
+                        painter = painterResource(tile.icon),
                         contentDescription = tile.label,
-                        modifier = Modifier.size(19.dp),
+                        modifier = Modifier.size(NectarIconSize.Md),
                     )
                 }
             }
@@ -1239,7 +1241,7 @@ private fun ActionTilesLayout(
                             onClick = tile.onClick,
                             modifier = btnModifier,
                         ) {
-                            Icon(imageVector = tile.icon, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(painter = painterResource(tile.icon), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
                             Spacer(Modifier.width(6.dp))
                             ButtonLabel(tile.label)
                         }
@@ -1249,7 +1251,7 @@ private fun ActionTilesLayout(
                             onClick = tile.onClick,
                             modifier = btnModifier,
                         ) {
-                            Icon(imageVector = tile.icon, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Icon(painter = painterResource(tile.icon), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
                             Spacer(Modifier.width(6.dp))
                             ButtonLabel(tile.label)
                         }
@@ -1260,7 +1262,7 @@ private fun ActionTilesLayout(
                             onClick = tile.onClick,
                             modifier = btnModifier,
                         ) {
-                            Icon(imageVector = tile.icon, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(painter = painterResource(tile.icon), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
                             Spacer(Modifier.width(6.dp))
                             ButtonLabel(tile.label)
                         }
