@@ -2418,11 +2418,18 @@ fn save_files(target: &Path, entries: &[FileEntry], parts: Vec<PathBuf>) -> std:
     Ok(saved)
 }
 
+#[cfg(any(target_os = "macos", test))]
+fn quarantine_value(unix_secs: u64) -> String {
+    format!("0081;{unix_secs:08x};NectarLink;")
+}
+
 /// Marks a received file as coming from another device, the way a browser
 /// marks a download: on Windows that's the Internet zone (Mark of the Web),
-/// so SmartScreen checks a program before it runs and Office opens a
-/// document in Protected View. Best effort: a drive without alternate data
-/// streams (FAT32, say) takes no mark.
+/// and on macOS that's the `com.apple.quarantine` extended attribute, so the
+/// OS checks a program before it runs and Office opens a document in Protected
+/// View. Best effort: a volume without alternate data streams or extended
+/// attributes (FAT32, say) takes no mark.
+#[cfg_attr(target_os = "macos", allow(unsafe_code))]
 pub(crate) fn mark_from_elsewhere(path: &Path) {
     #[cfg(windows)]
     {
@@ -2432,7 +2439,34 @@ pub(crate) fn mark_from_elsewhere(path: &Path) {
             tracing::debug!(error = %e, "can't mark a received file as from elsewhere");
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let Ok(c_path) = std::ffi::CString::new(path.as_os_str().as_bytes()) else {
+            return;
+        };
+        let secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let value = quarantine_value(secs);
+        // SAFETY: `c_path` and the attribute name are NUL-terminated, and `value` is valid for `value.len()` bytes.
+        let rc = unsafe {
+            libc::setxattr(
+                c_path.as_ptr(),
+                c"com.apple.quarantine".as_ptr(),
+                value.as_ptr().cast(),
+                value.len(),
+                0,
+                libc::XATTR_NOFOLLOW,
+            )
+        };
+        if rc != 0 {
+            let e = std::io::Error::last_os_error();
+            tracing::debug!(error = %e, "can't mark a received file as from elsewhere");
+        }
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = path;
 }
 
@@ -2605,6 +2639,40 @@ mod tests {
         let mut stream = file.into_os_string();
         stream.push(":Zone.Identifier");
         assert_eq!(std::fs::read_to_string(stream).unwrap(), "[ZoneTransfer]\r\nZoneId=3\r\n");
+    }
+
+    #[test]
+    fn macos_quarantine_value_matches_os_format() {
+        assert_eq!(quarantine_value(0x6543_2100), "0081;65432100;NectarLink;");
+        assert_eq!(quarantine_value(0), "0081;00000000;NectarLink;");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[allow(unsafe_code)]
+    #[test]
+    fn received_files_are_marked_with_quarantine_attribute() {
+        use std::os::unix::ffi::OsStrExt;
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("app.dmg");
+        std::fs::write(&file, b"test").unwrap();
+        mark_from_elsewhere(&file);
+        let c_path = std::ffi::CString::new(file.as_os_str().as_bytes()).unwrap();
+        let mut buf = [0u8; 128];
+        // SAFETY: `c_path` and attribute name are NUL-terminated and `buf` is writable.
+        let n = unsafe {
+            libc::getxattr(
+                c_path.as_ptr(),
+                c"com.apple.quarantine".as_ptr(),
+                buf.as_mut_ptr().cast(),
+                buf.len(),
+                0,
+                libc::XATTR_NOFOLLOW,
+            )
+        };
+        assert!(n > 0, "expected com.apple.quarantine xattr");
+        let text = std::str::from_utf8(&buf[..n as usize]).unwrap();
+        assert!(text.starts_with("0081;"), "got {text:?}");
+        assert!(text.ends_with(";NectarLink;"), "got {text:?}");
     }
 
     #[test]
