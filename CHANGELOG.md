@@ -236,6 +236,15 @@ change things that need a step from you, and its notes say so.
   open them there. It only comes out while a phone is connected, and never over fullscreen apps.
   Off by default. Thanks to [@aihehye](https://github.com/aihehye)
   ([#754](https://github.com/thtbee/nectarlink/pull/754)).
+- **Sharper icons on the PC.** The app's icons now come from one set, Material Symbols, drawn by
+  the system's own font renderer at the exact size your display needs, so they stay crisp at
+  125%, 150% or any other scale instead of turning soft or thin. Each size has its own place on
+  one scale, the selected page in the side rail and switched-on controls show a filled icon
+  instead of growing, play and skip are filled everywhere, Deck has an icon of its own, and the
+  buttons on Nectar Island and in the tray's Now playing are bigger targets. The tray icon is
+  drawn for the taskbar's own display scale and follows high contrast themes, and the .exe has
+  an icon for every size Windows asks for. On Linux, the packages bring the icon at every size
+  and put the one-color tray icon where panels look for it.
 
 ### Fixed
 

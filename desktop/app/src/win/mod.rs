@@ -62,6 +62,7 @@ pub mod wol;
 use windows::{
     Win32::{
         Foundation::ERROR_SUCCESS,
+        Graphics::Gdi::{COLOR_WINDOWTEXT, GetSysColor},
         System::{
             Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize},
             Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS},
@@ -70,8 +71,12 @@ use windows::{
                 RRF_RT_REG_SZ, RegGetValueW,
             },
         },
-        UI::WindowsAndMessaging::{
-            SPI_GETCLIENTAREAANIMATION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
+        UI::{
+            Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
+            WindowsAndMessaging::{
+                SPI_GETCLIENTAREAANIMATION, SPI_GETHIGHCONTRAST, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
+                SystemParametersInfoW,
+            },
         },
     },
     core::{BOOL, HSTRING},
@@ -229,6 +234,33 @@ pub fn taskbar_light() -> bool {
     ) == Some(1)
 }
 
+/// The text colour of the high contrast theme, as RGB, while one is on: the
+/// tray draws its one-colour glyph in it.
+pub fn high_contrast_ink() -> Option<[u8; 3]> {
+    let mut contrast =
+        HIGHCONTRASTW { cbSize: std::mem::size_of::<HIGHCONTRASTW>() as u32, ..Default::default() };
+    // SAFETY: SPI_GETHIGHCONTRAST fills the HIGHCONTRASTW whose size cbSize gives.
+    let ok = unsafe {
+        SystemParametersInfoW(
+            SPI_GETHIGHCONTRAST,
+            contrast.cbSize,
+            Some(std::ptr::from_mut(&mut contrast).cast()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+    }
+    .is_ok();
+    if !ok || !contrast.dwFlags.contains(HCF_HIGHCONTRASTON) {
+        return None;
+    }
+    // SAFETY: GetSysColor has no preconditions.
+    Some(colorref_rgb(unsafe { GetSysColor(COLOR_WINDOWTEXT) }))
+}
+
+/// A COLORREF (0x00BBGGRR) as RGB.
+fn colorref_rgb(color: u32) -> [u8; 3] {
+    [(color & 0xFF) as u8, ((color >> 8) & 0xFF) as u8, ((color >> 16) & 0xFF) as u8]
+}
+
 /// Whether the user turned off animations in Windows settings.
 pub fn reduce_motion() -> bool {
     let mut enabled = BOOL(1);
@@ -333,6 +365,12 @@ pub fn with_com<T>(f: impl FnOnce() -> T) -> T {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_colorref_is_blue_green_red() {
+        assert_eq!(colorref_rgb(0x00FF_8040), [0x40, 0x80, 0xFF]);
+        assert_eq!(colorref_rgb(0x00FF_FFFF), [0xFF, 0xFF, 0xFF]);
+    }
 
     #[test]
     fn the_accent_is_windows_dark1_in_light_mode_and_light2_in_dark() {

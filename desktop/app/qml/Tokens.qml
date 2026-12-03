@@ -5,6 +5,16 @@ import QtQuick
 
 QtObject {
     readonly property var data: ({
+      "brand": {
+        "markDark": "#FFB95F",
+        "markLight": "#8A5100"
+      },
+      "call": {
+        "accept": "#1E8E3E",
+        "end": "#D93025",
+        "onAccept": "#FFFFFF",
+        "onEnd": "#FFFFFF"
+      },
       "elevation": {
         "bloom": {
           "level0": "none",
@@ -18,9 +28,30 @@ QtObject {
         }
       },
       "icons": {
-        "set": "Material Symbols Rounded (Apache-2.0)",
-        "size": 20,
-        "stroke": "outlined, 400 weight; filled when selected"
+        "fill": {
+          "rest": 0,
+          "selected": 1
+        },
+        "grade": {
+          "dark": -25,
+          "light": 0
+        },
+        "license": "Apache-2.0",
+        "opticalSize": {
+          "max": 40,
+          "min": 20
+        },
+        "set": "Material Symbols Rounded",
+        "sizes": {
+          "2xl": 40,
+          "2xs": 12,
+          "lg": 24,
+          "md": 20,
+          "sm": 18,
+          "xl": 32,
+          "xs": 16
+        },
+        "weight": 400
       },
       "layout": {
         "desktop": {

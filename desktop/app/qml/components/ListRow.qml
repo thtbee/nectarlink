@@ -30,7 +30,7 @@ Item {
         ? texts.implicitHeight + trailingSlot.childrenRect.height + 34
         : Math.max(56, texts.implicitHeight + 20, trailingSlot.childrenRect.height + 16)
 
-    Icon {
+    StrokeIcon {
         id: icon
         visible: row.iconPath.length > 0
         anchors.left: parent.left

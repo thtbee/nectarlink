@@ -7,6 +7,9 @@ Rectangle {
     id: avatar
     property string name
     property string iconPath
+    // A stroke icon from StrokeIcons instead: Settings keeps its own set
+    // until the reworked one lands.
+    property string strokeIconPath
     // A picture (a file URL) over the initial, when it loads.
     property string photo
     property bool emphasized: false
@@ -26,15 +29,23 @@ Rectangle {
     readonly property color ink: Theme.graphite ? Theme.surfaceContent
                                : tinted ? Qt.hsla(hue, 0.55, Theme.dark ? 0.85 : 0.25, 1)
                                : (emphasized ? Theme.primaryContainerContent : Theme.surfaceContentVariant)
+    // Half the badge, on the size ramp (16, 18, 24, 32 for the usual badges).
     Icon {
         visible: avatar.iconPath.length > 0
         anchors.centerIn: parent
+        size: avatar.width * 0.5
+        name: avatar.iconPath
+        color: avatar.ink
+    }
+    StrokeIcon {
+        visible: avatar.strokeIconPath.length > 0 && avatar.iconPath.length === 0
+        anchors.centerIn: parent
         width: avatar.width * 0.5; height: width
-        path: avatar.iconPath
+        path: avatar.strokeIconPath
         color: avatar.ink
     }
     Txt {
-        visible: avatar.iconPath.length === 0
+        visible: avatar.iconPath.length === 0 && avatar.strokeIconPath.length === 0
         anchors.centerIn: parent
         text: avatar.name.length > 0 ? avatar.name.charAt(0).toUpperCase() : ""
         role: "label"

@@ -142,6 +142,7 @@ jobs:
         run: |
           cargo xtask tokens --check
           cargo xtask strings --check
+          cargo xtask icons --check
 
   # A skipped job counts as passed, but a skipped matrix job reports once, as
   # "Core (${{ matrix.os }})", so a "Core (<os>)" check main requires would
