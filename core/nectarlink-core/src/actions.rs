@@ -116,7 +116,18 @@ fn routable_unicast_ipv4(addr: SocketAddr) -> Option<Ipv4Addr> {
     }
 }
 
-fn wake_targets(info: &PcWakeInfo, last_addrs: &[SocketAddr], extra_targets: &[Ipv4Addr]) -> Vec<Ipv4Addr> {
+/// Where a wake goes, each address once: the PC's subnet broadcasts, its last
+/// addresses that `is_lan` accepts (unicast reaches a sleeping PC where a
+/// router drops broadcasts, #923), `255.255.255.255`, then `extra_targets`.
+/// Away from home the last addresses can be the PC's public or NAT one,
+/// where a magic packet would carry its MAC over the internet: `is_lan`
+/// keeps those out.
+fn wake_targets(
+    info: &PcWakeInfo,
+    last_addrs: &[SocketAddr],
+    extra_targets: &[Ipv4Addr],
+    is_lan: impl Fn(IpAddr) -> bool,
+) -> Vec<Ipv4Addr> {
     let mut targets = Vec::new();
     let mut push_unique = |ip: Ipv4Addr| {
         if !targets.contains(&ip) {
@@ -129,7 +140,9 @@ fn wake_targets(info: &PcWakeInfo, last_addrs: &[SocketAddr], extra_targets: &[I
         }
     }
     for &addr in last_addrs {
-        if let Some(ip) = routable_unicast_ipv4(addr) {
+        if let Some(ip) = routable_unicast_ipv4(addr)
+            && is_lan(IpAddr::V4(ip))
+        {
             push_unique(ip);
         }
     }
@@ -253,7 +266,8 @@ pub(crate) async fn wake(
         return Err(Error::Unsupported);
     }
 
-    let targets = wake_targets(&info, &record.last_addrs, extra_targets);
+    let targets =
+        wake_targets(&info, &record.last_addrs, extra_targets, |ip| shared.is_lan_peer_ip(peer, ip));
     let sock = tokio::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))
         .await
         .map_err(|e| Error::Network(format!("can't bind Wake-on-LAN UDP socket: {e}")))?;
@@ -735,7 +749,7 @@ mod tests {
             // Duplicate LAN IPv4 is deduplicated.
             SocketAddr::new(IpAddr::V4(Ipv4Addr::new(192, 168, 1, 42)), 47124),
         ];
-        let targets = wake_targets(&info, &last_addrs, &[Ipv4Addr::LOCALHOST]);
+        let targets = wake_targets(&info, &last_addrs, &[Ipv4Addr::LOCALHOST], |_| true);
         assert_eq!(
             targets,
             vec![
@@ -750,6 +764,30 @@ mod tests {
 
     /// The bound socket counts on its own: a VPN or mobile data refusing the
     /// default route doesn't make the wake fail when the Wi-Fi took it (#923).
+    /// Away from home the last address can be the PC's public or NAT one:
+    /// never a target, so the PC's MAC doesn't cross the internet.
+    #[test]
+    fn wake_targets_skip_addresses_off_the_lan() {
+        let info = PcWakeInfo { macs: vec!["00:00:5e:00:53:01".into()], broadcasts: Vec::new() };
+        let last_addrs: Vec<SocketAddr> = vec![
+            "203.0.113.7:47123".parse().unwrap(),
+            "192.168.1.42:47123".parse().unwrap(),
+            "[::ffff:198.51.100.9]:47123".parse().unwrap(),
+            "100.101.102.103:41641".parse().unwrap(),
+        ];
+        assert_eq!(
+            wake_targets(&info, &last_addrs, &[], crate::session::is_lan_ip),
+            vec![Ipv4Addr::new(192, 168, 1, 42), Ipv4Addr::new(100, 101, 102, 103), Ipv4Addr::BROADCAST]
+        );
+        // A network numbered from a public range counts when the device says it's on it.
+        let own = Ipv4Addr::new(198, 51, 100, 9);
+        assert_eq!(
+            wake_targets(&info, &last_addrs, &[], |ip| crate::session::is_lan_ip(ip)
+                || ip == IpAddr::V4(own)),
+            vec![Ipv4Addr::new(192, 168, 1, 42), own, Ipv4Addr::new(100, 101, 102, 103), Ipv4Addr::BROADCAST]
+        );
+    }
+
     #[tokio::test]
     async fn a_packet_counts_when_either_socket_sends_it() {
         let listener = tokio::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
