@@ -10,7 +10,7 @@
 use std::{
     sync::{Arc, Condvar, Mutex},
     thread::JoinHandle,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use nectarlink_core::{PcBeacon, beacon::UUID_LEN};
@@ -18,6 +18,39 @@ use nectarlink_core::{PcBeacon, beacon::UUID_LEN};
 /// How often the beacon is checked: whether a phone needs it, and the
 /// window's new UUID (every 15 minutes).
 const CHECK_EVERY: Duration = Duration::from_secs(5);
+
+/// The longest wait before asking macOS again for a beacon it failed to
+/// broadcast.
+const RETRY_AT_MOST: Duration = Duration::from_secs(60);
+
+/// When to ask macOS again for a beacon it failed to broadcast (a transient
+/// error from `startAdvertising` is never retried by macOS): 5 s after the
+/// failure is seen, then 10 s, 20 s, 40 s and every minute.
+#[derive(Default)]
+struct Retry {
+    tries: u32,
+    at: Option<Instant>,
+}
+
+impl Retry {
+    /// Whether to ask again now, while the beacon is wanted and can't be
+    /// broadcast. The first call only starts the wait.
+    fn due(&mut self, now: Instant) -> bool {
+        match self.at {
+            None => {
+                let wait = CHECK_EVERY.saturating_mul(1 << self.tries.min(4)).min(RETRY_AT_MOST);
+                self.at = Some(now + wait);
+                false
+            }
+            Some(at) if now >= at => {
+                self.tries = self.tries.saturating_add(1);
+                self.at = None;
+                true
+            }
+            Some(_) => false,
+        }
+    }
+}
 
 type Stop = Arc<(Mutex<bool>, Condvar)>;
 
@@ -58,11 +91,19 @@ pub fn start(node: nectarlink_core::Node) {
     let spawned = std::thread::Builder::new().name("ble-beacon".into()).spawn(move || {
         let mut shown = None;
         let mut reported = None;
+        let mut retry = Retry::default();
         loop {
             let uuid = node.beacon_uuid();
             if uuid != shown {
                 set(uuid);
                 shown = uuid;
+                retry = Retry::default();
+            } else if uuid.is_some() && reported == Some(PcBeacon::CantAdvertise) {
+                if retry.due(Instant::now()) {
+                    set(uuid);
+                }
+            } else {
+                retry = Retry::default();
             }
             // SAFETY: reads an atomic in the shim.
             if let Some(now) = state(unsafe { mac_beacon_state() })
@@ -111,5 +152,25 @@ mod tests {
         assert_eq!(state(4), Some(PcBeacon::BtOff));
         assert_eq!(state(5), Some(PcBeacon::CantAdvertise));
         assert_eq!(state(42), None);
+    }
+
+    #[test]
+    fn a_failed_broadcast_is_asked_for_again_less_and_less_often() {
+        let start = Instant::now();
+        let mut retry = Retry::default();
+        let mut now = start;
+        let mut waits = Vec::new();
+        for _ in 0..6 {
+            assert!(!retry.due(now), "the first look only starts the wait");
+            let asked = now;
+            loop {
+                now += Duration::from_secs(1);
+                if retry.due(now) {
+                    break;
+                }
+            }
+            waits.push((now - asked).as_secs());
+        }
+        assert_eq!(waits, vec![5, 10, 20, 40, 60, 60]);
     }
 }
