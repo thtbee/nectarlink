@@ -419,5 +419,30 @@ Item {
             NotificationList.count = 0
             compare(island.mode, "idle")
         }
+
+        // Relative luminance, for WCAG contrast.
+        function luminance(c) {
+            const ch = (v) => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+            return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b)
+        }
+
+        // A light app keeps the dark pill's accent readable: the dark
+        // variant's, not the deep light one.
+        function test_accent_shows_on_the_dark_pill_in_light_mode() {
+            verify(!Theme.dark)
+            Preferences.nectarIslandLook = "dark"
+            verify(!island.light)
+            compare(island.accent, Theme.primaryOnDark)
+            compare(island.accentContent, Theme.primaryContentOnDark)
+            const pill = luminance(Qt.rgba(0.05, 0.055, 0.075, 1))
+            const contrast = (luminance(island.accent) + 0.05) / (pill + 0.05)
+            verify(contrast >= 3, "accent on the pill: " + contrast.toFixed(2) + ":1")
+
+            Preferences.nectarIslandLook = "theme"
+            verify(island.light)
+            compare(island.accent, Theme.primary)
+            compare(island.accentContent, Theme.primaryContent)
+            Preferences.nectarIslandLook = "dark"
+        }
     }
 }

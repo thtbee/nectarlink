@@ -40,6 +40,10 @@ Window {
     // Always dark, or the app's own light or dark (#325).
     readonly property bool light: Preferences.nectarIslandLook === "theme" && !Theme.dark
     readonly property color ink: light ? Theme.surfaceContent : "#FFFFFF"
+    // The app's accent, or its dark-mode accent on the dark pill, so icons,
+    // rings and percentages still show when the app is light.
+    readonly property color accent: light ? Theme.primary : Theme.primaryOnDark
+    readonly property color accentContent: light ? Theme.primaryContent : Theme.primaryContentOnDark
     function wash(alpha) { return light ? Qt.rgba(0, 0, 0, alpha * 0.7) : Qt.rgba(1, 1, 1, alpha) }
 
     // ---- Track active media across all rows of MediaList (Phone + This PC) ----
@@ -688,7 +692,7 @@ Window {
             border.width: 1.5
             border.color: islandWin.mode === "call"
                 ? Qt.rgba(0.29, 0.87, 0.50, 0.32)
-                : Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.24)
+                : Qt.rgba(islandWin.accent.r, islandWin.accent.g, islandWin.accent.b, 0.24)
         }
 
         Rectangle {
@@ -792,13 +796,13 @@ Window {
                         anchors.fill: parent
                         radius: 8
                         visible: islandWin.mode === "media"
-                        color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.24)
+                        color: Qt.rgba(islandWin.accent.r, islandWin.accent.g, islandWin.accent.b, 0.24)
                         Icon {
                             anchors.centerIn: parent
                             width: 14; height: 14
                             visible: !(islandWin.mediaArt.length > 0 && compactArtImg.status === Image.Ready)
                             path: Icons.music
-                            color: Theme.primary
+                            color: islandWin.accent
                         }
                         RoundedImage {
                             id: compactArtImg
@@ -830,7 +834,7 @@ Window {
                                 }
                             }
                             ShapePath {
-                                strokeColor: islandWin.transferJustFinished ? islandWin.transferEndColor : Theme.primary
+                                strokeColor: islandWin.transferJustFinished ? islandWin.transferEndColor : islandWin.accent
                                 fillColor: "transparent"
                                 strokeWidth: 2.6
                                 capStyle: ShapePath.RoundCap
@@ -859,7 +863,7 @@ Window {
                         visible: islandWin.mode === "call" || islandWin.mode === "notification" || islandWin.mode === "waiting" || islandWin.mode === "ready"
                         color: islandWin.mode === "call"
                             ? Qt.rgba(0.29, 0.87, 0.50, 0.22)
-                            : Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22)
+                            : Qt.rgba(islandWin.accent.r, islandWin.accent.g, islandWin.accent.b, 0.22)
                         Icon {
                             anchors.centerIn: parent
                             visible: !(islandWin.mode === "notification" && appIcon14.status === Image.Ready)
@@ -870,7 +874,7 @@ Window {
                                 : (islandWin.mode === "notification"
                                     ? Icons.bell
                                     : (islandWin.mode === "waiting" ? Icons.send : Icons.phone))
-                            color: islandWin.mode === "call" ? "#4ADE80" : Theme.primary
+                            color: islandWin.mode === "call" ? "#4ADE80" : islandWin.accent
                         }
                         RoundedImage {
                             id: callPhoto14
@@ -943,7 +947,7 @@ Window {
                                 width: 2.2
                                 radius: 1.1
                                 anchors.bottom: parent.bottom
-                                color: Theme.primary
+                                color: islandWin.accent
                                 height: islandWin.mediaPlaying ? 8 : 3
                                 SequentialAnimation on height {
                                     running: islandWin.visible && !islandWin.expanded && islandWin.mediaPlaying && !Theme.reduceMotion
@@ -1014,7 +1018,7 @@ Window {
                         role: "caption"
                         size: 11
                         weight: Font.Bold
-                        color: Theme.primary
+                        color: islandWin.accent
                         text: Math.round(islandWin.activeTransferProgress * 100) + "%"
                     }
                 }
@@ -1100,13 +1104,13 @@ Window {
                         anchors.fill: parent
                         radius: 12
                         visible: islandWin.mode === "media"
-                        color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.24)
+                        color: Qt.rgba(islandWin.accent.r, islandWin.accent.g, islandWin.accent.b, 0.24)
                         Icon {
                             anchors.centerIn: parent
                             width: 22; height: 22
                             visible: !(islandWin.mediaArt.length > 0 && expArtImg.status === Image.Ready)
                             path: Icons.music
-                            color: Theme.primary
+                            color: islandWin.accent
                         }
                         RoundedImage {
                             id: expArtImg
@@ -1136,7 +1140,7 @@ Window {
                                 }
                             }
                             ShapePath {
-                                strokeColor: islandWin.transferJustFinished ? islandWin.transferEndColor : Theme.primary
+                                strokeColor: islandWin.transferJustFinished ? islandWin.transferEndColor : islandWin.accent
                                 fillColor: "transparent"
                                 strokeWidth: 3.4
                                 capStyle: ShapePath.RoundCap
@@ -1166,7 +1170,7 @@ Window {
                         visible: islandWin.mode === "call" || islandWin.mode === "notification" || islandWin.mode === "waiting" || islandWin.mode === "ready"
                         color: islandWin.mode === "call"
                             ? Qt.rgba(0.29, 0.87, 0.50, 0.22)
-                            : Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22)
+                            : Qt.rgba(islandWin.accent.r, islandWin.accent.g, islandWin.accent.b, 0.22)
                         Icon {
                             anchors.centerIn: parent
                             visible: !(islandWin.mode === "notification" && appIcon22.status === Image.Ready)
@@ -1177,7 +1181,7 @@ Window {
                                 : (islandWin.mode === "notification"
                                     ? Icons.bell
                                     : (islandWin.mode === "waiting" ? Icons.send : Icons.phone))
-                            color: islandWin.mode === "call" ? "#4ADE80" : Theme.primary
+                            color: islandWin.mode === "call" ? "#4ADE80" : islandWin.accent
                         }
                         RoundedImage {
                             id: callPhoto22
@@ -1237,7 +1241,7 @@ Window {
                         Rectangle {
                             height: parent.height
                             radius: parent.radius
-                            color: islandWin.mode === "transfer" && islandWin.transferJustFinished ? islandWin.transferEndColor : Theme.primary
+                            color: islandWin.mode === "transfer" && islandWin.transferJustFinished ? islandWin.transferEndColor : islandWin.accent
                             width: {
                                 if (islandWin.mode === "transfer")
                                     return parent.width * (islandWin.transferJustFinished ? 1.0 : Math.max(0.04, islandWin.activeTransferProgress))
@@ -1356,12 +1360,12 @@ Window {
                         visible: islandWin.mode === "media"
                         width: 34; height: 34; radius: 17
                         anchors.verticalCenter: parent.verticalCenter
-                        color: Theme.primary
+                        color: islandWin.accent
                         Icon {
                             anchors.centerIn: parent
                             width: 15; height: 15
                             path: islandWin.mediaPlaying ? Icons.pause : Icons.play
-                            color: Theme.primaryContent
+                            color: islandWin.accentContent
                         }
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
                         TapHandler {

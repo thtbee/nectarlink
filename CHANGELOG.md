@@ -138,6 +138,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Nectar Island is readable with a light app theme.** With the app in light mode, the dark
+  Island drew its icons, progress rings and percentages in the light theme's deep accent, which
+  barely showed on the dark pill. It uses the dark theme's accent now. To have the Island turn
+  light with the app, set **Settings › General › Island look** to **Like the app**.
 - **Start Elevated over wireless `adb connect` while keeping Wi-Fi.** A paired phone connected
   over Wi-Fi whose PC also reaches it with `adb connect` (such as `adb tcpip` on a home network)
   can have its Elevated helper started through that adb connection without moving mirroring,

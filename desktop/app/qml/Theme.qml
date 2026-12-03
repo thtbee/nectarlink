@@ -132,6 +132,16 @@ QtObject {
     // ---- Color roles ----
     readonly property color primary: fluent && systemAccent ? systemAccent[dark ? "dark" : "light"] : palette.primary
     readonly property color primaryContent: palette.onPrimary
+    // The accent as the dark variant draws it, for surfaces that stay dark
+    // in light mode (the Island's pill): the light variant's deep accent
+    // barely shows on near-black.
+    readonly property var darkPalette: hive
+        ? Tokens.data.themes.hive.variants.comb
+        : (graphite
+            ? Tokens.data.themes.graphite.variants.slate
+            : (fluent ? Tokens.data.themes.fluent.variants.dark : seedColors.dark))
+    readonly property color primaryOnDark: fluent && systemAccent ? systemAccent.dark : darkPalette.primary
+    readonly property color primaryContentOnDark: darkPalette.onPrimary
     // Fluent: a light wash of the accent, so it follows the system accent too.
     readonly property color primaryContainer: fluent
         ? Qt.tint(palette.surfaceContainer, Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.18 : 0.12))
