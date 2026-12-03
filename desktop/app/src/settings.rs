@@ -393,6 +393,10 @@ fn normalize_webcam_camera(cam: &str) -> String {
 
 static CLIPBOARD_AUTO_COPY_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static NECTAR_ISLAND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The Island shows calls (its Calls trigger).
+static NECTAR_ISLAND_CALLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+/// On a Mac, the Island in the menu bar (`Settings::menu_bar_status`).
+static MENU_BAR_STATUS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static STREAM_PC_AUDIO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static SHARE_PC_STORAGE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static FORWARD_PC_NOTIFICATIONS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -571,6 +575,27 @@ pub fn nectar_island() -> bool {
 
 pub fn set_nectar_island(on: bool) {
     NECTAR_ISLAND.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether the Island shows calls. Only a Mac asks (one surface per call).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn nectar_island_calls() -> bool {
+    NECTAR_ISLAND_CALLS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_nectar_island_calls(on: bool) {
+    NECTAR_ISLAND_CALLS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether the Island lives in the Mac's menu bar (unless the floating pill
+/// is on). Only a Mac asks.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn menu_bar_status() -> bool {
+    MENU_BAR_STATUS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_menu_bar_status(on: bool) {
+    MENU_BAR_STATUS.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
 #[allow(dead_code)]
@@ -1719,6 +1744,8 @@ impl Settings {
             self.obs_password.clone(),
         );
         set_nectar_island(self.nectar_island);
+        set_nectar_island_calls(self.nectar_island_calls);
+        set_menu_bar_status(self.menu_bar_status);
         set_automation_rules(self.automation_rules.clone());
         set_pc_audio_phones(self.pc_audio_phones.clone());
         set_stream_pc_audio_to_phone(self.stream_pc_audio_to_phone);

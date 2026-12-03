@@ -28,6 +28,12 @@ change things that need a step from you, and its notes say so.
   ([#476](https://github.com/thtbee/nectarlink/issues/476),
   [#900](https://github.com/thtbee/nectarlink/issues/900),
   [#913](https://github.com/thtbee/nectarlink/issues/913)).
+- **Mac notifications with buttons.** Notifications on a Mac come through macOS's own
+  notification center now: a call rings with **Answer** and **Decline**, messages have **Reply**
+  and the phone app's buttons, progress updates in place, and what the phone clears goes from the
+  Mac too. They follow Focus. If macOS was told not to allow them, Home says so, and **Turn on**
+  opens the setting. While Nectar Island shows a call where you can see it, it doesn't ring as a
+  notification as well.
 - **Nectar Island in the Mac's menu bar.** On a Mac the Island lives in the menu bar, the way
   macOS shows its own Live Activities: NectarLink's icon shows a call's time, a transfer's
   percentage, or a small note while something plays, and a click opens the Island's card under

@@ -26,6 +26,8 @@ The **Calls** page on your PC lets you see incoming phone calls with caller ID, 
    - Click **Decline** to send the caller to voicemail.
    - Click **Silence** to mute the ringer without declining the call.
 
+   On a Mac these are on the call's notification too (hover it; macOS may put them under **Options**). While `Nectar Island` shows the call where you can see it, its card under the menu bar icon or the floating pill, there's no notification as well; in full screen, or with the menu bar icon out of sight, the notification rings.
+
 ### Controlling an Active Call
 
 While a call is active on your phone, the call bar on your PC shows the live call timer and provides controls based on your phone's power level:
