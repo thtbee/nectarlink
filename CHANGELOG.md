@@ -169,6 +169,12 @@ change things that need a step from you, and its notes say so.
 - **No black box around Nectar Island.** On some Windows PCs the clear space around the pill
   showed as a black rectangle. The Island's window is now cut to the pill itself, so nothing
   around it can show.
+- **Changing Nectar Island's position no longer clips the pill.** Switching **Island position**
+  between Left, Center and Right while the pill was showing widened it to its expanded size while
+  keeping the collapsed clip region, cutting off one end until hovered. The pill now keeps its size
+  and slides smoothly to the new position. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#961](https://github.com/thtbee/nectarlink/pull/961)).
 - **Start Elevated over wireless `adb connect` while keeping Wi-Fi.** A paired phone connected
   over Wi-Fi whose PC also reaches it with `adb connect` (such as `adb tcpip` on a home network)
   can have its Elevated helper started through that adb connection without moving mirroring,
