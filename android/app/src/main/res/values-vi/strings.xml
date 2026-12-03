@@ -476,6 +476,14 @@
 <string name="pc_mirror_sound_on_phone">Âm thanh trên điện thoại</string>
 <string name="pc_mirror_sound_on_phone_desc">Âm thanh của PC phát tại đây, giống Phát trên điện thoại. PC sẽ tắt tiếng nếu được cài đặt như vậy.</string>
 <string name="pc_mirror_viewport_desc">Màn hình %1$s</string>
+<string name="pc_mirror_viewport_desc_mouse">Màn hình %1$s, chế độ con trỏ chuột</string>
+<string name="pc_mirror_show_controls">Hiện điều khiển</string>
+<string name="pc_mirror_mode_touch">Chạm</string>
+<string name="pc_mirror_mode_mouse">Chuột</string>
+<string name="pc_mirror_mode_touch_desc">Điều khiển: chạm. Nhấn để dùng con trỏ chuột</string>
+<string name="pc_mirror_mode_mouse_desc">Điều khiển: con trỏ chuột. Nhấn để chạm trực tiếp vào nơi bấm</string>
+<string name="pc_mirror_mouse_hint">Kéo để di chuyển con trỏ. Chạm để bấm, giữ rồi kéo để chọn, dùng hai ngón tay để cuộn hoặc thu phóng.</string>
+<string name="pc_mirror_left_click">Chuột trái</string>
 <!-- Voice recorder to PC -->
 <string name="action_record_pc">Ghi âm</string>
 <string name="channel_recorder">Ghi âm giọng nói</string>

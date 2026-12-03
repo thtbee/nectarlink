@@ -489,6 +489,14 @@
     <string name="pc_mirror_sound_on_phone">Sonido en el teléfono</string>
     <string name="pc_mirror_sound_on_phone_desc">El sonido del PC se reproduce aquí, como con Reproducir en el teléfono. El PC se silencia si está configurado para ello.</string>
     <string name="pc_mirror_viewport_desc">Pantalla de %1$s</string>
+    <string name="pc_mirror_viewport_desc_mouse">Pantalla de %1$s, modo puntero de ratón</string>
+    <string name="pc_mirror_show_controls">Mostrar controles</string>
+    <string name="pc_mirror_mode_touch">Táctil</string>
+    <string name="pc_mirror_mode_mouse">Ratón</string>
+    <string name="pc_mirror_mode_touch_desc">Control: táctil. Toca para usar un puntero de ratón</string>
+    <string name="pc_mirror_mode_mouse_desc">Control: puntero de ratón. Toca para pulsar directamente donde haces clic</string>
+    <string name="pc_mirror_mouse_hint">Arrastra para mover el puntero. Toca para hacer clic, mantén pulsado y arrastra para seleccionar, dos dedos para desplazarte o hacer zoom.</string>
+    <string name="pc_mirror_left_click">Clic izquierdo</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">Grabar</string>

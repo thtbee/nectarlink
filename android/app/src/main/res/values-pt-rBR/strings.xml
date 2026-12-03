@@ -483,6 +483,14 @@
     <string name="pc_mirror_sound_on_phone">Som no celular</string>
     <string name="pc_mirror_sound_on_phone_desc">O som do PC toca aqui, como em Reproduzir no celular. O PC fica mudo se estiver configurado assim.</string>
     <string name="pc_mirror_viewport_desc">Tela %1$s</string>
+    <string name="pc_mirror_viewport_desc_mouse">Tela %1$s, modo ponteiro de mouse</string>
+    <string name="pc_mirror_show_controls">Mostrar controles</string>
+    <string name="pc_mirror_mode_touch">Toque</string>
+    <string name="pc_mirror_mode_mouse">Mouse</string>
+    <string name="pc_mirror_mode_touch_desc">Controle: toque. Toque para usar um ponteiro de mouse</string>
+    <string name="pc_mirror_mode_mouse_desc">Controle: ponteiro de mouse. Toque para tocar diretamente onde clicar</string>
+    <string name="pc_mirror_mouse_hint">Arraste para mover o ponteiro. Toque para clicar, segure e arraste para selecionar, dois dedos para rolar ou dar zoom.</string>
+    <string name="pc_mirror_left_click">Clique esquerdo</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">Gravar</string>

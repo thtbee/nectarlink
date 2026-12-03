@@ -489,6 +489,14 @@
     <string name="pc_mirror_sound_on_phone">Sound on phone</string>
     <string name="pc_mirror_sound_on_phone_desc">The PC\'s sound plays here, as with Play on phone. The PC mutes itself if it\'s set to mute while a phone watches.</string>
     <string name="pc_mirror_viewport_desc">%1$s screen</string>
+    <string name="pc_mirror_viewport_desc_mouse">%1$s screen, mouse pointer mode</string>
+    <string name="pc_mirror_show_controls">Show controls</string>
+    <string name="pc_mirror_mode_touch">Touch</string>
+    <string name="pc_mirror_mode_mouse">Mouse</string>
+    <string name="pc_mirror_mode_touch_desc">Control: touch. Tap to use a mouse pointer</string>
+    <string name="pc_mirror_mode_mouse_desc">Control: mouse pointer. Tap to touch where you click</string>
+    <string name="pc_mirror_mouse_hint">Drag to move the pointer. Tap to click, hold then drag to select, two fingers to scroll or zoom.</string>
+    <string name="pc_mirror_left_click">Left click</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">Record</string>

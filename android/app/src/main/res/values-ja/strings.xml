@@ -477,6 +477,14 @@
     <string name="pc_mirror_sound_on_phone">スマートフォンで音を再生</string>
     <string name="pc_mirror_sound_on_phone_desc">「スマートフォンで再生」と同じく、PCの音をここで再生します。PC側でミュートする設定なら、PCは消音されます。</string>
     <string name="pc_mirror_viewport_desc">%1$s の画面</string>
+    <string name="pc_mirror_viewport_desc_mouse">%1$s の画面、マウスポインターモード</string>
+    <string name="pc_mirror_show_controls">コントロールを表示</string>
+    <string name="pc_mirror_mode_touch">タッチ</string>
+    <string name="pc_mirror_mode_mouse">マウス</string>
+    <string name="pc_mirror_mode_touch_desc">操作: タッチ。タップするとマウスポインターを使えます</string>
+    <string name="pc_mirror_mode_mouse_desc">操作: マウスポインター。タップすると直接タッチしてクリックできます</string>
+    <string name="pc_mirror_mouse_hint">ドラッグでポインターを移動。タップでクリック、長押ししてドラッグで選択、2本指でスクロールや拡大・縮小。</string>
+    <string name="pc_mirror_left_click">左クリック</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">録音</string>

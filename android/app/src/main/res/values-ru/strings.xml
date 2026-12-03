@@ -479,6 +479,14 @@
     <string name="pc_mirror_sound_on_phone">Звук на телефоне</string>
     <string name="pc_mirror_sound_on_phone_desc">Звук ПК играет здесь, как при «Смотреть на телефоне». ПК выключает свой звук, если так настроено.</string>
     <string name="pc_mirror_viewport_desc">Экран %1$s</string>
+    <string name="pc_mirror_viewport_desc_mouse">Экран %1$s, режим указателя мыши</string>
+    <string name="pc_mirror_show_controls">Показать панель управления</string>
+    <string name="pc_mirror_mode_touch">Касание</string>
+    <string name="pc_mirror_mode_mouse">Мышь</string>
+    <string name="pc_mirror_mode_touch_desc">Управление: касание. Нажмите, чтобы переключиться на указатель мыши</string>
+    <string name="pc_mirror_mode_mouse_desc">Управление: указатель мыши. Нажмите, чтобы нажимать прямо по экрану</string>
+    <string name="pc_mirror_mouse_hint">Проведите, чтобы переместить указатель. Коснитесь для щелчка, удерживайте и ведите для выделения, двумя пальцами прокручивайте или масштабируйте.</string>
+    <string name="pc_mirror_left_click">Левый щелчок</string>
     <string name="action_record_pc">Запись</string>
     <string name="channel_recorder">Диктофон</string>
     <string name="channel_mic">Микрофон для ПК</string>
