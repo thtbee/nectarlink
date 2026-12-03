@@ -78,6 +78,14 @@ Item {
             NotificationList.latestApp = ""
             NotificationList.latestTitle = ""
             Preferences.nectarIslandPosition = "center"
+            Preferences.nectarIslandStepAside = true
+            AppController.islandAwareForTest = false
+            AppController.islandCoverForTest = 0
+            AppController.pointerInsideForTest = false
+            island.cover = 0
+            island.claimed = false
+            island.peeking = false
+            island.peekMs = 3000
             island.dismissedTransfers = ({})
             island.allTransfersDismissed = false
             island.recomputeTransfer()
@@ -343,6 +351,105 @@ Item {
             } finally {
                 ring(false)
             }
+        }
+
+        // A window under it (#949): the tests stand in for Windows saying so.
+        function underAWindow() {
+            AppController.islandAwareForTest = true
+            AppController.islandCoverForTest = 1
+            player("phone", "spotify", "Song")
+            island.recomputeMedia()
+            tryVerify(() => island.visible)
+            tryCompare(island, "cover", 1)
+        }
+
+        function passesClicks() {
+            return (island.flags & Qt.WindowTransparentForInput) !== 0
+        }
+
+        function test_with_a_window_under_it_it_goes_small_and_lets_clicks_through() {
+            underAWindow()
+            verify(island.small)
+            verify(passesClicks(), "the window's buttons under it still take clicks")
+            const pill = root.findByObjectName(island.contentItem, "islandPill")
+            compare(pill.width, island.smallPill.width)
+            compare(pill.height, island.smallPill.height)
+            AppController.islandCoverForTest = 0
+            tryCompare(island, "small", false)
+            verify(!passesClicks(), "with nothing under it, it takes clicks again")
+            compare(pill.width, island.closedPill.width)
+        }
+
+        function test_resting_the_pointer_on_it_makes_it_whole_until_the_pointer_leaves() {
+            underAWindow()
+            AppController.pointerInsideForTest = true
+            tryCompare(island, "claimed", true, 2000)
+            verify(!island.small)
+            verify(!passesClicks(), "claimed, it takes clicks")
+            AppController.pointerInsideForTest = false
+            tryCompare(island, "claimed", false, 2000)
+            verify(island.small)
+            verify(passesClicks())
+        }
+
+        function test_a_quick_pass_over_it_doesnt_claim_it() {
+            underAWindow()
+            AppController.pointerInsideForTest = true
+            wait(150)
+            AppController.pointerInsideForTest = false
+            wait(500)
+            verify(!island.claimed, "passing over it on the way to the window's buttons")
+            verify(passesClicks())
+        }
+
+        function test_a_new_song_shows_it_whole_for_a_moment_still_letting_clicks_through() {
+            underAWindow()
+            island.peekMs = 300
+            verify(island.small)
+            MediaList.setProperty(0, "title", "Next Song")
+            island.recomputeMedia()
+            compare(island.peeking, true)
+            verify(!island.small)
+            verify(passesClicks(), "showing, not in the way")
+            tryCompare(island, "small", true, 2000)
+        }
+
+        function test_a_ringing_call_always_shows_whole_and_takes_clicks() {
+            underAWindow()
+            ring(true)
+            try {
+                verify(!island.small)
+                verify(island.expanded)
+                verify(!passesClicks(), "Answer and Hang up must work")
+            } finally {
+                ring(false)
+            }
+        }
+
+        function test_a_full_screen_app_hides_it_but_not_a_call() {
+            underAWindow()
+            AppController.islandCoverForTest = 2
+            tryCompare(island, "visible", false)
+            ring(true)
+            try {
+                tryCompare(island, "visible", true)
+            } finally {
+                ring(false)
+            }
+            AppController.islandCoverForTest = 0
+            tryCompare(island, "visible", true)
+        }
+
+        function test_turned_off_or_unsupported_it_stays_as_it_was() {
+            underAWindow()
+            Preferences.nectarIslandStepAside = false
+            tryCompare(island, "small", false)
+            verify(!passesClicks())
+            Preferences.nectarIslandStepAside = true
+            tryCompare(island, "small", true)
+            AppController.islandAwareForTest = false
+            tryCompare(island, "small", false)
+            compare(island.cover, 0, "nothing asks what's under it")
         }
 
         function test_the_banner_goes_away() {

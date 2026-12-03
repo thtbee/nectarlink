@@ -18,9 +18,10 @@ Window {
     // GNOME on Wayland lets no app keep its own window on top. The "PiP on top"
     // extension does it for windows titled like this, for those who have it.
     title: onWayland ? qsTr("Nectar Island") + " - PiP" : qsTr("Nectar Island")
-    // Clicks pass through while it's waiting with nothing to show (see keptForMinutes).
+    // Clicks pass through while it's waiting with nothing to show (see keptForMinutes),
+    // and while it makes way for a window under it (see yielding).
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
-        | (hasActivity ? 0 : Qt.WindowTransparentForInput)
+        | (hasActivity && !yielding ? 0 : Qt.WindowTransparentForInput)
     color: "transparent"
 
     readonly property int availW: Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1920
@@ -473,7 +474,7 @@ Window {
         interval: 10 * 60 * 1000
         onTriggered: islandWin.keptForMinutes = false
     }
-    visible: Preferences.nectarIsland && (hasActivity || keptForMinutes)
+    visible: Preferences.nectarIsland && (hasActivity || keptForMinutes) && !behindFullScreen
 
     onVisibleChanged: {
         if (!visible) {
@@ -508,11 +509,111 @@ Window {
         function onNectarIslandPcMediaChanged() { islandWin.recomputeMedia() }
     }
 
-    readonly property bool expanded: pillHover.hovered || (Preferences.nectarIslandCalls && PhoneCall.active && PhoneCall.ringing)
+    // ---- Keeping out of the way (#949) ----
+    // Like the Dynamic Island, it never stands between you and your work. With an
+    // app window under it, the pill shrinks to a small one and lets clicks through,
+    // so the buttons at the top of that window still work. Resting the pointer on
+    // it for a moment makes it whole and clickable until the pointer leaves. A new
+    // call, song, transfer or notification shows it whole for a few seconds, still
+    // letting clicks through. In front of a full-screen app it hides, except for a
+    // call. Windows only: elsewhere nothing reports what's under it.
+    readonly property bool stepAside: Preferences.nectarIslandStepAside && AppController.islandAware()
+    // What's under the closed pill: 0 nothing, 1 an app window, 2 a full-screen app.
+    property int cover: 0
+    // The pointer rested on it: whole and clickable until the pointer leaves.
+    property bool claimed: false
+    // Showing something new for a moment.
+    property bool peeking: false
+    property int peekMs: 3000
+    readonly property bool ringing: Preferences.nectarIslandCalls && PhoneCall.active && PhoneCall.ringing
+    readonly property bool behindFullScreen: stepAside && cover === 2 && mode !== "call"
+    readonly property bool yielding: stepAside && cover === 1 && !claimed && !ringing
+    readonly property bool small: yielding && !peeking
+    onCoverChanged: if (cover !== 1) claimed = false
+
+    // How long the pointer has rested on the yielding pill, or been away from a
+    // claimed one, in milliseconds.
+    property int restedMs: 0
+    property int awayMs: 0
+    readonly property int restToClaimMs: 300
+    readonly property int awayToYieldMs: 500
+
+    Timer {
+        id: lookAroundTimer
+        interval: 120
+        repeat: true
+        triggeredOnStart: true
+        // Not tied to `visible`: hidden behind a full-screen app, it still has to
+        // notice when that app goes.
+        running: islandWin.stepAside && Preferences.nectarIsland
+            && (islandWin.hasActivity || islandWin.keptForMinutes)
+        onRunningChanged: if (!running) islandWin.cover = 0
+        onTriggered: islandWin.lookAround()
+    }
+
+    // A rect in this window, in logical pixels, on the screen in physical ones.
+    function onScreen(r) {
+        return Qt.rect(Math.round((x + r.x) * dpr), Math.round((y + r.y) * dpr),
+                       Math.round(r.width * dpr), Math.round(r.height * dpr))
+    }
+
+    function pointerIn(r, margin) {
+        const a = onScreen(r)
+        const m = Math.round(margin * dpr)
+        return AppController.pointerInside(a.x - m, a.y - m, a.width + 2 * m, a.height + 2 * m)
+    }
+
+    function lookAround() {
+        // Asked about the closed pill's place whatever size it is now, so the
+        // answer doesn't change as it shrinks.
+        const area = onScreen(pillInputRect(position, width, height, false))
+        cover = AppController.islandCover(area.x, area.y, area.width, area.height)
+        const step = lookAroundTimer.interval
+        if (yielding) {
+            awayMs = 0
+            restedMs = pointerIn(pillCut, 0) ? restedMs + step : 0
+            if (restedMs >= restToClaimMs) {
+                restedMs = 0
+                claimed = true
+            }
+        } else if (claimed) {
+            restedMs = 0
+            // The open pill's place and a little more, so a quick move to its
+            // buttons doesn't let go of it.
+            awayMs = pointerIn(pillInputRect(position, width, height, true), 12) ? 0 : awayMs + step
+            if (awayMs >= awayToYieldMs) {
+                awayMs = 0
+                claimed = false
+            }
+        } else {
+            restedMs = 0
+            awayMs = 0
+        }
+    }
+
+    function peek() {
+        if (!stepAside || cover !== 1)
+            return
+        peeking = true
+        peekTimer.restart()
+    }
+    Timer {
+        id: peekTimer
+        interval: islandWin.peekMs
+        onTriggered: islandWin.peeking = false
+    }
+    onModeChanged: if (mode !== "idle") peek()
+    onMediaTitleChanged: if (mode === "media" && mediaTitle.length > 0) peek()
+    onTransferJustFinishedChanged: if (transferJustFinished) peek()
+    onNotificationToastActiveChanged: if (notificationToastActive) peek()
+
+    readonly property bool expanded: pillHover.hovered || ringing
     readonly property size closedPill: Qt.size(340, 40)
     readonly property size openPill: Qt.size(380, 88)
-    readonly property real pillWidth: expanded ? openPill.width : closedPill.width
-    readonly property real pillHeight: expanded ? openPill.height : closedPill.height
+    // Small while it makes way: what's on, without the words and buttons.
+    readonly property size smallPill: Qt.size(124, 30)
+    readonly property real pillWidth: expanded ? openPill.width : (small ? smallPill.width : closedPill.width)
+    readonly property real pillHeight: expanded ? openPill.height : (small ? smallPill.height : closedPill.height)
     width: 400
     height: 104
     x: position === "left" ? areaX + 6
@@ -1030,7 +1131,7 @@ Window {
 
                     // Quick Play/Pause button right in the compact pill
                     Rectangle {
-                        visible: islandWin.mode === "media"
+                        visible: islandWin.mode === "media" && !islandWin.small
                         width: 24; height: 24
                         radius: 12
                         anchors.verticalCenter: parent.verticalCenter
@@ -1054,7 +1155,7 @@ Window {
 
                     // Quick Next Track button right in the compact pill
                     Rectangle {
-                        visible: islandWin.mode === "media" && islandWin.mediaCanNext
+                        visible: islandWin.mode === "media" && islandWin.mediaCanNext && !islandWin.small
                         width: 24; height: 24
                         radius: 12
                         anchors.verticalCenter: parent.verticalCenter
@@ -1093,6 +1194,10 @@ Window {
                     anchors.verticalCenter: parent.verticalCenter
                     height: 24
                     clip: true
+                    // No words in the small pill, only what's on.
+                    opacity: islandWin.small ? 0 : 1
+                    visible: opacity > 0
+                    Behavior on opacity { NumberAnimation { duration: 120 } }
 
                     readonly property bool shouldMarquee: compactTitleMetrics.width > compactTitleClip.width
                         && islandWin.visible && !islandWin.expanded && !Theme.reduceMotion

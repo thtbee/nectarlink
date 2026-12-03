@@ -54,7 +54,9 @@ To set it up:
    - **Transfers** (on by default): Live file transfer progress bars and `Waiting to send` count.
    - **Media** (on by default): Now-playing track artwork, title, and transport controls.
    - **Alerts** (off by default): Phone notifications, one-time verification codes, active timers/Live Updates, and incoming voice recordings.
-3. Hover over or click `Nectar Island` to expand its interactive controls, or let it collapse back into a minimal pill when idle. `Nectar Island` automatically hides itself when you are running a full-screen game or video, or when Windows Do Not Disturb is active.
+3. Hover over or click `Nectar Island` to expand its interactive controls, or let it collapse back into a minimal pill when idle.
+
+On Windows, `Nectar Island` keeps out of the way, like the Dynamic Island on a phone. When a window sits under it, the pill gets small, showing only what's on (the album art, a transfer's progress, a call's time), and clicks go straight through it to the window, so the buttons at the top of that window keep working. To use the Island, rest the pointer on it for a moment: it comes back whole and stays until the pointer leaves. A new song, call, transfer or notification shows it whole for a few seconds, still letting clicks through. In front of a full-screen game, video or presentation it hides, except for calls. Turn this off with **Keep out of the way** in **Settings › General**.
 
 To put the media pill away without pausing playback, hover it and click **×**, or middle-click the pill. That session stays hidden from Nectar Island through short pauses, until it closes or pauses for more than five minutes, or a different player starts; calls, transfers, and notifications still show.
 

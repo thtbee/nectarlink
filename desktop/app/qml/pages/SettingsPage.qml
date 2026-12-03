@@ -3871,6 +3871,23 @@ Item {
                                 }
                             }
 
+                            Divider { width: parent.width; visible: islandStepAsideRow.visible }
+
+                            // #949: like the Dynamic Island, never in the way. Only
+                            // Windows can tell the Island what's under it.
+                            ListRow {
+                                id: islandStepAsideRow
+                                visible: AppController.islandAware()
+                                width: parent.width
+                                title: qsTr("Keep out of the way")
+                                description: qsTr("With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.")
+                                Toggle {
+                                    label: qsTr("Keep out of the way")
+                                    checked: Preferences.nectarIslandStepAside
+                                    onToggled: (on) => Preferences.nectarIslandStepAside = on
+                                }
+                            }
+
                             Divider { width: parent.width }
 
                             // #325: dark always, or light when the app is.
