@@ -8988,6 +8988,21 @@ Nó cần gì
         <source>Add recipient</source>
         <translation>Thêm người nhận</translation>
     </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="103"/>
+        <source>SMS</source>
+        <translation>SMS</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="688"/>
+        <source>Mark all as read</source>
+        <translation>Đánh dấu tất cả là đã đọc</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="689"/>
+        <source>Mark all %1 as read</source>
+        <translation>Đánh dấu tất cả %1 là đã đọc</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>

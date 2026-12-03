@@ -9045,6 +9045,21 @@ Wymagania
         <source>Add recipient</source>
         <translation>Dodaj odbiorcę</translation>
     </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="103"/>
+        <source>SMS</source>
+        <translation>SMS</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="688"/>
+        <source>Mark all as read</source>
+        <translation>Oznacz wszystko jako przeczytane</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="689"/>
+        <source>Mark all %1 as read</source>
+        <translation>Oznacz wszystkie z %1 jako przeczytane</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>

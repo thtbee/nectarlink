@@ -9001,6 +9001,21 @@ Qué necesitas
         <source>Add recipient</source>
         <translation>Añadir destinatario</translation>
     </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="103"/>
+        <source>SMS</source>
+        <translation>SMS</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="688"/>
+        <source>Mark all as read</source>
+        <translation>Marcar todo como leído</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="689"/>
+        <source>Mark all %1 as read</source>
+        <translation>Marcar todos los de %1 como leídos</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>
