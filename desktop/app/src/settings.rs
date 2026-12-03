@@ -2246,8 +2246,10 @@ mod tests {
         assert!(!s.pause_media_on_call);
 
         // 8. Empty `{}` object and unknown legacy enum values (`"theme": "sepia"`, `"accent": "ultraviolet"`)
+        // A settings file, even an empty one, is an existing install: the
+        // first close doesn't ask (#814).
         fs::write(dir.path().join(FILE_NAME), "{}").unwrap();
-        assert_eq!(Settings::load(dir.path()), Settings::default());
+        assert_eq!(Settings::load(dir.path()), Settings { close_choice_made: true, ..Settings::default() });
 
         let unknown_enums = r#"{
             "theme": "sepia",

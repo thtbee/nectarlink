@@ -16,17 +16,31 @@ use crate::core_host;
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Live {
     /// Files still going to a device, or coming from one.
-    Sending { device: String, files: usize },
-    Receiving { device: String, files: usize },
+    Sending {
+        device: String,
+        files: usize,
+    },
+    Receiving {
+        device: String,
+        files: usize,
+    },
     /// A phone call's sound on this PC's speakers and microphone.
     CallAudio,
     /// A phone watching this PC's screen.
-    SharingScreen { device: String },
+    SharingScreen {
+        device: String,
+    },
     /// A phone's screen (or its apps) open on this PC, recorded or not.
-    Mirroring { device: String },
-    Recording { device: String },
+    Mirroring {
+        device: String,
+    },
+    Recording {
+        device: String,
+    },
     /// A phone's camera in use as this PC's webcam.
-    Webcam { device: String },
+    Webcam {
+        device: String,
+    },
     /// An update downloading or installing.
     Update,
 }
@@ -64,7 +78,10 @@ pub fn live_transfers<'a>(
 
 /// Phone screens open on this PC, one entry per phone: a recording one says
 /// so, since quitting ends the recording too.
-pub fn live_mirrors(windows: impl IntoIterator<Item = (DeviceId, bool)>, name_of: impl Fn(&DeviceId) -> String) -> Vec<Live> {
+pub fn live_mirrors(
+    windows: impl IntoIterator<Item = (DeviceId, bool)>,
+    name_of: impl Fn(&DeviceId) -> String,
+) -> Vec<Live> {
     let mut phones: Vec<(DeviceId, bool)> = Vec::new();
     for (device, recording) in windows {
         match phones.iter_mut().find(|(id, _)| *id == device) {
@@ -101,7 +118,10 @@ pub fn gather(update_busy: bool) -> Vec<Live> {
     let hub = &core_host::host().hub;
     let name_of = |id: &DeviceId| hub.read(|s| s.name_of(id)).unwrap_or_else(|| id.short());
 
-    let mut live = live_transfers(&hub.read(|s| s.transfers.iter().map(|t| t.transfer.clone()).collect::<Vec<_>>()), name_of);
+    let mut live = live_transfers(
+        &hub.read(|s| s.transfers.iter().map(|t| t.transfer.clone()).collect::<Vec<_>>()),
+        name_of,
+    );
     if matches!(crate::call_audio::phase(), crate::call_audio::Phase::Live(_)) {
         live.push(Live::CallAudio);
     }
@@ -139,7 +159,13 @@ mod tests {
         if *id == device(1) { "Pixel 9".into() } else { "Galaxy".into() }
     }
 
-    fn transfer(id: &str, dev: DeviceId, direction: Direction, files: usize, state: TransferState) -> Transfer {
+    fn transfer(
+        id: &str,
+        dev: DeviceId,
+        direction: Direction,
+        files: usize,
+        state: TransferState,
+    ) -> Transfer {
         Transfer {
             id: id.into(),
             device: dev,
@@ -187,7 +213,10 @@ mod tests {
     #[test]
     fn a_transfer_counts_at_least_one_file() {
         let transfers = [transfer("a", device(1), Direction::Outgoing, 0, TransferState::Running)];
-        assert_eq!(live_transfers(&transfers, name), vec![Live::Sending { device: "Pixel 9".into(), files: 1 }]);
+        assert_eq!(
+            live_transfers(&transfers, name),
+            vec![Live::Sending { device: "Pixel 9".into(), files: 1 }]
+        );
     }
 
     #[test]
