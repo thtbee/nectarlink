@@ -65,8 +65,7 @@ change things that need a step from you, and its notes say so.
   to come without sound. Turn on **Sound on phone** under the picture and the PC's sound plays on
   the phone too, the way Play on phone sends it, until you leave the screen view. The PC mutes
   its own speakers meanwhile if **Mute this PC while a phone watches** is on there, as it does for
-  Play on phone. Off by default and remembered; the PC needs this version too
-  ([#903](https://github.com/thtbee/nectarlink/issues/903)).
+  Play on phone. Off by default and remembered; the PC needs this version too.
 - **One-time codes don't linger, and a shortcut types the latest one.** A code copied
   automatically now comes off the PC's clipboard after 45 seconds, unless you copied something
   else since; turn off **Clear copied codes** to keep it. On Windows, turn on **Type latest code**
