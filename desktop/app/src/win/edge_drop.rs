@@ -47,15 +47,16 @@ use windows::{
             },
             WindowsAndMessaging::{
                 CW_USEDEFAULT, CallNextHookEx, CreateWindowExW, DefWindowProcW, DestroyWindow, GW_HWNDNEXT,
-                GWL_EXSTYLE, GetClassNameW, GetDesktopWindow, GetForegroundWindow, GetMessageW,
+                GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetDesktopWindow, GetForegroundWindow, GetMessageW,
                 GetShellWindow, GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
-                GetWindowThreadProcessId, HHOOK, HWND_TOPMOST, IsIconic, KillTimer, LWA_ALPHA, MSG,
+                GetWindowThreadProcessId, HHOOK, HWND_TOPMOST, IsIconic, IsZoomed, KillTimer, LWA_ALPHA, MSG,
                 MSLLHOOKSTRUCT, PostMessageW, PostThreadMessageW, RegisterClassExW, SW_HIDE,
                 SW_SHOWNOACTIVATE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
                 SetLayeredWindowAttributes, SetTimer, SetWindowLongW, SetWindowPos, SetWindowsHookExW,
                 ShowWindow, UnhookWindowsHookEx, WH_MOUSE_LL, WM_APP, WM_LBUTTONDOWN, WM_LBUTTONUP,
-                WM_MOUSEMOVE, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED,
-                WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
+                WM_MOUSEMOVE, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_TIMER, WNDCLASSEXW, WS_CAPTION,
+                WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
+                WS_POPUP, WS_THICKFRAME,
             },
         },
     },
@@ -737,7 +738,18 @@ fn covers_monitor(window: RECT, monitor: RECT) -> bool {
         && window.bottom >= monitor.bottom
 }
 
-fn foreground_covers_monitor(monitor: RECT) -> bool {
+/// Whether the foreground window, with this rect, maximized state and style, is
+/// fullscreen on `monitor`. A maximized window with a frame isn't: its rect
+/// reaches past every edge by the invisible resize borders, so on a monitor whose
+/// work area is the whole screen (no taskbar there, or an auto-hiding one) it
+/// covers the monitor too. A maximized window without a frame (a borderless game,
+/// a browser in fullscreen) still counts.
+fn counts_as_fullscreen(window: RECT, monitor: RECT, maximized: bool, style: u32) -> bool {
+    let framed = (style & WS_CAPTION.0) == WS_CAPTION.0 || (style & WS_THICKFRAME.0) != 0;
+    covers_monitor(window, monitor) && !(maximized && framed)
+}
+
+fn foreground_is_fullscreen(monitor: RECT) -> bool {
     // SAFETY: these functions query window-manager state and write to local buffers.
     unsafe {
         let hwnd = GetForegroundWindow();
@@ -754,7 +766,11 @@ fn foreground_covers_monitor(monitor: RECT) -> bool {
             return false;
         }
         let mut rect = RECT::default();
-        GetWindowRect(hwnd, &mut rect).is_ok() && covers_monitor(rect, monitor)
+        if GetWindowRect(hwnd, &mut rect).is_err() {
+            return false;
+        }
+        let style = GetWindowLongW(hwnd, GWL_STYLE) as u32;
+        counts_as_fullscreen(rect, monitor, IsZoomed(hwnd).as_bool(), style)
     }
 }
 
@@ -779,7 +795,7 @@ fn arm_trigger(hwnd: HWND, _cursor_y: i32) {
         bottom: MON_BOTTOM.load(Ordering::Relaxed),
     };
     if matches!(notification_state, Ok(QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_BUSY))
-        || foreground_covers_monitor(monitor)
+        || foreground_is_fullscreen(monitor)
     {
         // Leave `ARMED` true until button-up or watchdog so holding a button in a fullscreen
         // app does not re-check `SHQueryUserNotificationState` on every mouse move or monitor change.
@@ -1305,6 +1321,25 @@ mod tests {
         assert!(covers_monitor(rect(-2568, -128, 8, 1328), monitor));
         assert!(!covers_monitor(rect(-2560, -120, 0, 1280), monitor));
         assert!(!covers_monitor(rect(0, 0, 1920, 1080), monitor));
+    }
+
+    #[test]
+    fn a_maximized_window_is_not_fullscreen_on_a_monitor_without_a_taskbar() {
+        // A second monitor with no taskbar: the work area is the whole screen, and a
+        // maximized window's rect runs 8 px past every edge.
+        let monitor = rect(1920, 0, 4480, 1440);
+        let maximized = rect(1912, -8, 4488, 1448);
+        let normal_window = (WS_CAPTION | WS_THICKFRAME).0;
+        assert!(!counts_as_fullscreen(maximized, monitor, true, normal_window));
+        assert!(!counts_as_fullscreen(maximized, monitor, true, WS_THICKFRAME.0));
+        assert!(!counts_as_fullscreen(maximized, monitor, true, WS_CAPTION.0));
+        // Borderless fullscreen: a popup sized to the monitor, maximized or not.
+        assert!(counts_as_fullscreen(monitor, monitor, false, WS_POPUP.0));
+        assert!(counts_as_fullscreen(monitor, monitor, true, WS_POPUP.0));
+        // A framed window the user stretched over the whole monitor still covers it.
+        assert!(counts_as_fullscreen(maximized, monitor, false, normal_window));
+        // A smaller window never counts.
+        assert!(!counts_as_fullscreen(rect(1920, 0, 3200, 1440), monitor, false, WS_POPUP.0));
     }
 
     #[test]
