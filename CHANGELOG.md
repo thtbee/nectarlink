@@ -8,6 +8,10 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Mark all conversations as read in Messages.** A **Mark all as read** button beside Refresh in
+  Messages clears unread counts on this computer (scoped to the selected app filter when viewing
+  All, SMS, or a specific messaging app) and updates unread badges
+  ([#986](https://github.com/thtbee/nectarlink/issues/986)).
 - **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
   taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
   **Settings › General**; Left, Center and Right work there too. Thanks to

@@ -8737,6 +8737,21 @@ Kebutuhannya
         <source>Add recipient</source>
         <translation>Tambah penerima</translation>
     </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="103"/>
+        <source>SMS</source>
+        <translation>SMS</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="688"/>
+        <source>Mark all as read</source>
+        <translation>Tandai semua sudah dibaca</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="689"/>
+        <source>Mark all %1 as read</source>
+        <translation>Tandai semua %1 sudah dibaca</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>

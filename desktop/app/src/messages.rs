@@ -898,6 +898,124 @@ fn is_shown(device: DeviceId) -> bool {
     shown
 }
 
+fn filter_matches_sms(app_filter: &str) -> bool {
+    let f = app_filter.trim();
+    f.is_empty() || f == "sms"
+}
+
+fn filter_matches_chat(app_filter: &str, app: &str) -> bool {
+    let f = app_filter.trim();
+    f.is_empty() || (f != "sms" && app == f)
+}
+
+/// Applies a mark-all-read pass to `s` for conversations matching `app_filter`:
+/// updates `s.seen` for SMS, zeroes unread counts on matching visible chat
+/// threads, and returns `(seen_changed, clear_local_ids, sms_to_mark_phone, chat_to_mark_read)`.
+fn mark_all_read_in_state(
+    s: &mut State,
+    hidden: &[String],
+    app_filter: &str,
+) -> (bool, Vec<String>, Vec<(String, i64)>, Vec<String>) {
+    let mut seen_changed = false;
+    let mut clear_local_ids = Vec::new();
+    let mut sms_to_mark_phone = Vec::new();
+    let mut chat_to_mark_read = Vec::new();
+
+    if filter_matches_sms(app_filter) {
+        for t in &s.threads {
+            clear_local_ids.push(t.id.clone());
+            if s.seen.get(&t.id).is_none_or(|seen| *seen < t.date) {
+                s.seen.insert(t.id.clone(), t.date);
+                seen_changed = true;
+            }
+            if t.unread > 0 {
+                sms_to_mark_phone.push((t.id.clone(), t.date));
+            }
+        }
+    }
+
+    for ct in &mut s.chat_threads {
+        if !hidden.contains(&ct.app) && chat_app_visible(&ct.app) && filter_matches_chat(app_filter, &ct.app)
+        {
+            clear_local_ids.push(ct.thread_id.clone());
+            if ct.unread > 0 {
+                chat_to_mark_read.push(ct.thread_id.clone());
+                ct.unread = 0;
+            }
+        }
+    }
+
+    (seen_changed, clear_local_ids, sms_to_mark_phone, chat_to_mark_read)
+}
+
+/// Marks conversations shown on `device` (scoped to `app_filter`: `""` for all,
+/// `"sms"` for SMS, or a package name) read here, updates badges, and forwards
+/// chat-app read resets (plus SMS read asks when `mark_read_on_phone` is on).
+pub fn mark_all_read(device: DeviceId, app_filter: &str) {
+    if !is_shown(device) {
+        return;
+    }
+    let hidden = core_host::try_host().map(|host| host.hub.read(AppState::hidden_apps)).unwrap_or_default();
+    let (seen_to_save, clear_local_ids, sms_to_mark_phone, chat_to_mark_read) = state(|s| {
+        let (seen_changed, clear_ids, sms_phone, chat_ids) = mark_all_read_in_state(s, &hidden, app_filter);
+        (seen_changed.then(|| s.seen.clone()), clear_ids, sms_phone, chat_ids)
+    });
+    if let Some(seen) = seen_to_save {
+        save_seen(device, &seen);
+    }
+    if !clear_local_ids.is_empty() {
+        messages_local::update(device, |l| {
+            for id in &clear_local_ids {
+                l.clear_unread(id);
+            }
+        });
+    }
+    if let Some(node) = core_host::node() {
+        for thread_id in &chat_to_mark_read {
+            node.mark_chat_thread_read(device, thread_id);
+        }
+        if MARK_READ_ON_PHONE.load(Ordering::Relaxed) && !sms_to_mark_phone.is_empty() {
+            let to_ask: Vec<(String, i64)> = {
+                let mut guard = MARKED.lock().unwrap_or_else(|e| e.into_inner());
+                let set = guard.get_or_insert_default();
+                sms_to_mark_phone
+                    .into_iter()
+                    .filter(|(thread, date)| set.insert((device, thread.clone(), *date)))
+                    .collect()
+            };
+            if !to_ask.is_empty() {
+                core_host::spawn(async move {
+                    for (thread, date) in to_ask {
+                        match node.sms_mark_read(device, thread.clone()).await {
+                            Ok(()) => {
+                                state(|s| {
+                                    if s.device == Some(device)
+                                        && let Some(t) = s.threads.iter_mut().find(|t| t.id == thread)
+                                    {
+                                        t.unread = 0;
+                                    }
+                                });
+                                changed();
+                            }
+                            Err(e) => {
+                                tracing::info!(device = %device.short(), error = %e, "the phone didn't mark a conversation read");
+                                if !matches!(e, nectarlink_core::Error::Unsupported) {
+                                    MARKED
+                                        .lock()
+                                        .unwrap_or_else(|e| e.into_inner())
+                                        .get_or_insert_default()
+                                        .remove(&(device, thread, date));
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+    }
+    managed(device);
+}
+
 /// Marks `device`'s conversations unread, until they're opened. Only on this PC.
 pub fn mark_threads_unread(device: DeviceId, ids: Vec<String>) {
     if !is_shown(device) {
@@ -2919,6 +3037,68 @@ mod tests {
         assert_eq!(sms_only.available_apps.as_array().unwrap().len(), 2);
 
         set_show_chat_apps(true);
+        state(|s| *s = State::default());
+    }
+
+    #[test]
+    fn mark_all_read_respects_active_app_filter_and_hidden_apps() {
+        let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+        let device = DeviceId([13; 32]);
+        let make_chat = |thread_id: &str, app: &str, unread: u32| ChatThreadRecord {
+            peer: device,
+            thread_id: thread_id.into(),
+            app: app.into(),
+            app_name: app.into(),
+            notification_key: thread_id.into(),
+            reply_action_id: None,
+            title: thread_id.into(),
+            is_group: false,
+            snippet: "hi".into(),
+            last_sender: None,
+            updated_ms: 200,
+            unread,
+            active: true,
+            avatar: None,
+            app_icon: None,
+        };
+        let mut s = State {
+            device: Some(device),
+            threads: vec![SmsThread { unread: 2, ..sms_thread("t1", "Sam", "+1555", "hi", 150) }],
+            chat_threads: vec![
+                make_chat("chat:com.whatsapp:1", "com.whatsapp", 3),
+                make_chat("chat:org.telegram.messenger:1", "org.telegram.messenger", 4),
+            ],
+            ..State::default()
+        };
+
+        assert!(filter_matches_sms(""));
+        assert!(filter_matches_sms(" sms "));
+        assert!(!filter_matches_sms("com.whatsapp"));
+        assert!(filter_matches_chat("", "com.whatsapp"));
+        assert!(!filter_matches_chat("sms", "com.whatsapp"));
+        assert!(filter_matches_chat("com.whatsapp", "com.whatsapp"));
+        assert!(!filter_matches_chat("com.whatsapp", "org.telegram.messenger"));
+
+        // Filter to WhatsApp: only WhatsApp chat is cleared; SMS and Telegram remain untouched.
+        let hidden = vec!["org.telegram.messenger".to_owned()];
+        let (seen_changed, clear_ids, sms_phone, chat_ids) =
+            mark_all_read_in_state(&mut s, &hidden, "com.whatsapp");
+        assert!(!seen_changed);
+        assert_eq!(clear_ids, ["chat:com.whatsapp:1"]);
+        assert!(sms_phone.is_empty());
+        assert_eq!(chat_ids, ["chat:com.whatsapp:1"]);
+        assert_eq!(s.chat_threads[0].unread, 0);
+        assert_eq!(s.chat_threads[1].unread, 4);
+        assert!(!s.seen.contains_key("t1"));
+
+        // Filter to "sms": SMS seen timestamp advances, hidden Telegram stays unread.
+        let (seen_changed, clear_ids, sms_phone, chat_ids) = mark_all_read_in_state(&mut s, &hidden, "sms");
+        assert!(seen_changed);
+        assert_eq!(clear_ids, ["t1"]);
+        assert_eq!(sms_phone, [("t1".to_owned(), 150)]);
+        assert!(chat_ids.is_empty());
+        assert_eq!(s.seen.get("t1").copied(), Some(150));
+
         state(|s| *s = State::default());
     }
 }
