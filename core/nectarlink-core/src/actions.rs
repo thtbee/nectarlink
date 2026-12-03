@@ -168,7 +168,7 @@ where
         return Err(Error::Network("no wake packets sent".into()));
     }
     let bursts = bursts.max(1);
-    let mut sent = 0usize;
+    let (mut sent, mut failed) = (0usize, 0usize);
     let mut last_err: Option<std::io::Error> = None;
     for burst in 0..bursts {
         if burst > 0 && !interval.is_zero() {
@@ -180,14 +180,23 @@ where
                     match send_one(pkt, SocketAddrV4::new(ip, port)).await {
                         Ok(_) => sent += 1,
                         Err(e) => {
+                            failed += 1;
+                            tracing::debug!(%ip, port, error = %e, "Wake-on-LAN UDP send failed");
                             last_err = Some(e);
-                            tracing::debug!(%ip, port, "Wake-on-LAN UDP send failed");
                         }
                     }
                 }
             }
         }
     }
+    // Counts only: no addresses or MACs in the log (protocol v0 §11).
+    tracing::info!(
+        targets = targets.len(),
+        sent,
+        failed,
+        error = last_err.as_ref().map(|e| format!("{:?}", e.kind())).unwrap_or_default(),
+        "Wake-on-LAN sent"
+    );
     if sent == 0 {
         let reason = last_err.map_or_else(|| "no wake packets sent".to_owned(), |e| e.to_string());
         return Err(Error::Network(reason));
@@ -271,10 +280,14 @@ pub(crate) async fn wake(
     let sock = tokio::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))
         .await
         .map_err(|e| Error::Network(format!("can't bind Wake-on-LAN UDP socket: {e}")))?;
-    let _ = sock.set_broadcast(true);
+    if let Err(e) = sock.set_broadcast(true) {
+        tracing::info!(error = %e, "the Wake-on-LAN socket can't broadcast");
+    }
     let bound = network.and_then(|handle| match socket_on_network(handle) {
         Ok(socket) => {
-            let _ = socket.set_broadcast(true);
+            if let Err(e) = socket.set_broadcast(true) {
+                tracing::info!(error = %e, "the Wake-on-LAN socket on the Wi-Fi network can't broadcast");
+            }
             Some(socket)
         }
         Err(e) => {
