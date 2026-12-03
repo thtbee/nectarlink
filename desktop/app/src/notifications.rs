@@ -183,8 +183,8 @@ fn copy_otp_as(code: &str, automatically: bool) {
     if trimmed.is_empty() {
         return;
     }
-    if crate::win::clipboard::write_private(trimmed).is_ok() {
-        crate::otp::copied(trimmed, automatically);
+    if let Ok(mark) = crate::win::clipboard::write_secret(trimmed) {
+        crate::otp::copied(trimmed, automatically, mark);
         crate::bridge::app::show_message(tr!("Notifications", "Code copied"));
     }
 }

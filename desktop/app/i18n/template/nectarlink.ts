@@ -13853,8 +13853,13 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="1936"/>
-        <source>Take a code copied automatically off the clipboard after 45 seconds, unless you copied something else since.</source>
+        <location filename="../../qml/pages/SettingsPage.qml" line="1937"/>
+        <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="1938"/>
+        <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -43,6 +43,36 @@ struct Selection {
     current: Option<Offer>,
     /// What we offer while ours is the clipboard.
     source: Option<(ExtDataControlSourceV1, Contents)>,
+    /// Which of our copies is still the clipboard.
+    owned: Ownership,
+}
+
+/// Which of our copies is still the clipboard, so a one-time code comes off it
+/// only while nothing was copied over it: the compositor cancels our source the
+/// moment another app copies, whatever that app copied.
+#[derive(Default)]
+struct Ownership {
+    held: Option<u64>,
+    last: u64,
+}
+
+impl Ownership {
+    /// We put a new copy on the clipboard: its mark.
+    fn took(&mut self) -> u64 {
+        self.last += 1;
+        self.held = Some(self.last);
+        self.last
+    }
+
+    /// Another copy replaced ours.
+    fn lost(&mut self) {
+        self.held = None;
+    }
+
+    /// Whether the copy `mark` stands for is still the clipboard.
+    fn holds(&self, mark: u64) -> bool {
+        self.held == Some(mark)
+    }
 }
 
 struct Shared {
@@ -182,20 +212,45 @@ fn read_with_timeout(mut reader: std::io::PipeReader) -> Option<Vec<u8>> {
 
 /// Makes `contents`, as (type, data) pairs, the clipboard.
 pub fn write(contents: Vec<(String, Vec<u8>)>) -> bool {
-    let Some(shared) = ACTIVE.get() else {
-        return false;
-    };
+    write_owned(contents).is_some()
+}
+
+/// [`write`], giving a mark of this copy for [`clear_if_owned`].
+pub fn write_owned(contents: Vec<(String, Vec<u8>)>) -> Option<u64> {
+    let shared = ACTIVE.get()?;
     let source = shared.manager.create_data_source(&shared.queue, ());
     for (mime, _) in &contents {
         source.offer(mime.clone());
     }
-    {
+    let mark = {
         let mut selection = shared.selection();
         if let Some((old, _)) = selection.source.replace((source.clone(), Arc::new(contents))) {
             old.destroy();
         }
-    }
+        selection.owned.took()
+    };
     shared.device.set_selection(Some(&source));
+    shared.conn.flush().is_ok().then_some(mark)
+}
+
+/// Empties the clipboard if it's still our copy that `mark` ([`write_owned`])
+/// stands for: nothing was copied since, by anyone.
+pub fn clear_if_owned(mark: u64) -> bool {
+    let Some(shared) = ACTIVE.get() else {
+        return false;
+    };
+    {
+        let mut selection = shared.selection();
+        if !selection.owned.holds(mark) {
+            return false;
+        }
+        let Some((source, _)) = selection.source.take() else {
+            return false;
+        };
+        selection.owned.lost();
+        shared.device.set_selection(None);
+        source.destroy();
+    }
     shared.conn.flush().is_ok()
 }
 
@@ -325,11 +380,37 @@ impl Dispatch<ExtDataControlSourceV1, ()> for Handler {
                 state.with_selection(|s| {
                     if s.source.as_ref().is_some_and(|(ours, _)| ours == source) {
                         s.source = None;
+                        s.owned.lost();
                     }
                 });
                 source.destroy();
             }
             _ => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn our_copy_is_ours_until_another_replaces_it() {
+        let mut owned = Ownership::default();
+        let code = owned.took();
+        assert!(owned.holds(code), "nothing copied since: cleared");
+        // Another app copies anything, the same code included: the compositor
+        // cancels our source.
+        owned.lost();
+        assert!(!owned.holds(code), "the other copy stays");
+    }
+
+    #[test]
+    fn a_later_copy_of_ours_isnt_cleared_for_an_earlier_one() {
+        let mut owned = Ownership::default();
+        let first = owned.took();
+        let second = owned.took();
+        assert!(!owned.holds(first));
+        assert!(owned.holds(second));
     }
 }

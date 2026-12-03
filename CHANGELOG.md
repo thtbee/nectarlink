@@ -67,8 +67,9 @@ change things that need a step from you, and its notes say so.
   its own speakers meanwhile if **Mute this PC while a phone watches** is on there, as it does for
   Play on phone. Off by default and remembered; the PC needs this version too.
 - **One-time codes don't linger, and a shortcut types the latest one.** A code copied
-  automatically now comes off the PC's clipboard after 45 seconds, unless you copied something
-  else since; turn off **Clear copied codes** to keep it. On Windows, turn on **Type latest code**
+  automatically now comes off the PC's clipboard after 45 seconds, unless anything was copied
+  since; turn off **Clear copied codes** to keep it. On Linux that needs a Wayland desktop such
+  as KDE Plasma or Sway. On Windows, turn on **Type latest code**
   under **Shortcuts & Rules** (`Ctrl+Alt+O`, or keys of your own) and it types the newest code
   from the last 2 minutes into the field you're in, without the clipboard. Thanks to
   [@aihehye](https://github.com/aihehye) for the idea

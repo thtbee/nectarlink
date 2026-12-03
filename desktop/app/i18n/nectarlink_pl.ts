@@ -14292,9 +14292,14 @@ Wymagania
         <translation>Czyść skopiowane kody</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1936"/>
-        <source>Take a code copied automatically off the clipboard after 45 seconds, unless you copied something else since.</source>
-        <translation>Usuń automatycznie skopiowany kod ze schowka po 45 sekundach, chyba że w międzyczasie skopiujesz coś innego.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="1937"/>
+        <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.</source>
+        <translation>Usuń automatycznie skopiowany kod ze schowka po 45 sekundach, chyba że w międzyczasie coś zostanie skopiowane. W Linuksie wymaga to pulpitu Wayland, który pozwala aplikacjom korzystać ze schowka w tle, np. KDE Plasma lub Sway; w innych kod zostaje.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1938"/>
+        <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since.</source>
+        <translation>Usuń automatycznie skopiowany kod ze schowka po 45 sekundach, chyba że w międzyczasie coś zostanie skopiowane.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3883"/>

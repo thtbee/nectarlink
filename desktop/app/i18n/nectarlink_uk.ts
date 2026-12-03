@@ -14181,9 +14181,14 @@ What it needs
         <translation>Видаляти скопійовані коди</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1936"/>
-        <source>Take a code copied automatically off the clipboard after 45 seconds, unless you copied something else since.</source>
-        <translation>Прибирати автоматично скопійований код із буфера обміну через 45 секунд, якщо ви відтоді не скопіювали щось інше.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="1937"/>
+        <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.</source>
+        <translation>Прибирати автоматично скопійований код із буфера обміну через 45 секунд, якщо відтоді нічого не копіювалося. У Linux для цього потрібна стільниця Wayland, яка дозволяє застосункам працювати з буфером обміну у фоні, як-от KDE Plasma чи Sway; в інших код лишається.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1938"/>
+        <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since.</source>
+        <translation>Прибирати автоматично скопійований код із буфера обміну через 45 секунд, якщо відтоді нічого не копіювалося.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3883"/>

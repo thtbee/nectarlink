@@ -48,7 +48,7 @@ When an incoming notification or SMS contains a 4-to-8-digit one-time verificati
 </p>
 
 1. NectarLink extracts the verification code locally on your device and adds a prominent **Copy code (`123456`)** button to both the Windows notification popup and the notification card on Home.
-2. If you turn on **Copy one-time codes** in **Settings › General**, NectarLink copies the verification code to your PC clipboard automatically as soon as it arrives and shows a brief confirmation banner so you can press `Ctrl+V` straight into your browser. After 45 seconds the code comes off the clipboard again, unless you copied something else meanwhile; turn off **Clear copied codes** to keep it there.
+2. If you turn on **Copy one-time codes** in **Settings › General**, NectarLink copies the verification code to your PC clipboard automatically as soon as it arrives and shows a brief confirmation banner so you can press `Ctrl+V` straight into your browser. After 45 seconds the code comes off the clipboard again, unless anything was copied meanwhile, the same code included; turn off **Clear copied codes** to keep it there.
    - On Windows, the **Type latest code** shortcut (**Settings › Shortcuts & Rules**, off by default) types the newest code from the last 2 minutes straight into the field you're in, without using the clipboard at all.
 3. One-time verification codes are never written to your clipboard history or `Timeline`, and copying an OTP on your PC never loops it back to the phone.
 
@@ -83,7 +83,7 @@ All notification settings live in **Settings › Notifications** (and **Settings
   - **No pop-ups**: Suppresses Windows popup toasts for that app while keeping its notifications visible inside the NectarLink feed.
   - **Hide**: Completely blocks notifications from that app on your PC. The phone keeps them to itself: they aren't sent to this PC at all, nor are that app's chats.
 - **Copy one-time codes** (`Settings › General`, default: **Off**): Automatically copies detected verification codes from incoming notifications and SMS messages to the PC clipboard.
-- **Clear copied codes** (`Settings › General`, default: **On**): Takes an automatically copied code off the clipboard after 45 seconds, if it's still the code there.
+- **Clear copied codes** (`Settings › General`, default: **On**): Takes an automatically copied code off the clipboard after 45 seconds, if nothing was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.
 - **Type latest code** (`Settings › Shortcuts & Rules`, default: **Off**, Windows): A shortcut that types the newest code from the last 2 minutes into the focused field.
 - **Notification history** (`Settings › Storage & Privacy`, default: **On**): Keeps dismissed phone notifications on the PC. Includes a one-click **Clear** button.
 - **Keep notification history for** (`Settings › Storage & Privacy`, default: **1 day**): 1 day, 3 days, 1 week or 30 days. Up to 300 alerts a day are kept, at most 3,000.

@@ -76,23 +76,23 @@ fn fresh(latest: Option<&(String, Instant)>, now: Instant) -> Option<String> {
 }
 
 /// This PC put `code` on the clipboard; `automatically` when no one asked.
+/// `mark` stands for this copy (`clipboard::write_secret`), where the
+/// clipboard can tell it from a later one.
 /// A code copied automatically comes off again after [`CLEAR_AFTER`], if the
-/// setting is on and the clipboard still holds it and nothing else was copied
-/// meanwhile.
-pub fn copied(code: &str, automatically: bool) {
+/// setting is on and nothing was copied since, not even the same code again.
+/// Without a mark it stays: text alone can't tell our copy from the user's.
+pub fn copied(code: &str, automatically: bool, mark: Option<u64>) {
     let copy = COPIES.fetch_add(1, Ordering::AcqRel) + 1;
-    if !automatically || !CLEAR_COPIED.load(Ordering::Relaxed) {
+    let Some(mark) = mark.filter(|_| automatically && CLEAR_COPIED.load(Ordering::Relaxed)) else {
         return;
-    }
+    };
     let code = code.to_owned();
     crate::core_host::spawn(async move {
         tokio::time::sleep(CLEAR_AFTER).await;
         if !still_ours(copy, COPIES.load(Ordering::Acquire), CLEAR_COPIED.load(Ordering::Relaxed)) {
             return;
         }
-        // Emptied only while it still holds this very code: anything copied
-        // since, by the user or another app, stays.
-        let _ = tokio::task::spawn_blocking(move || crate::win::clipboard::clear_private(&code)).await;
+        let _ = tokio::task::spawn_blocking(move || crate::win::clipboard::clear_secret(&code, mark)).await;
     });
 }
 

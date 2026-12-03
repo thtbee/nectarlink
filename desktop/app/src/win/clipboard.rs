@@ -317,6 +317,62 @@ pub fn clear_private(text: &str) {
     }
 }
 
+/// Puts a one-time code on the clipboard as [`write_private`] does, and gives
+/// the clipboard's sequence number for this copy, for [`clear_secret`].
+pub fn write_secret(text: &str) -> Result<Option<u64>, String> {
+    write_private(text)?;
+    // SAFETY: no preconditions.
+    Ok(Some(u64::from(unsafe { GetClipboardSequenceNumber() })))
+}
+
+/// Empties the clipboard if it still holds the copy of `text` that `mark`
+/// ([`write_secret`]) stands for: nothing was copied since, by anyone, not
+/// even the same text again. The clipboard stays open from the check to the
+/// emptying, so no copy can land in between.
+pub fn clear_secret(text: &str, mark: u64) {
+    let Some(mut open) = Opened::open(window()) else { return };
+    clear_if_unchanged(&mut open, text, mark);
+}
+
+/// The clipboard while it's open on this thread: no other app can copy to it
+/// until it's closed.
+trait HeldClipboard {
+    /// The clipboard's sequence number, which moves with every copy.
+    fn sequence(&self) -> u64;
+    fn text(&self) -> Option<String>;
+    fn empty(&mut self) -> bool;
+}
+
+impl HeldClipboard for Opened {
+    fn sequence(&self) -> u64 {
+        // SAFETY: no preconditions.
+        u64::from(unsafe { GetClipboardSequenceNumber() })
+    }
+
+    fn text(&self) -> Option<String> {
+        read_unicode_text()
+    }
+
+    fn empty(&mut self) -> bool {
+        // SAFETY: the clipboard is open on this thread while `self` lives.
+        match unsafe { EmptyClipboard() } {
+            Ok(()) => true,
+            Err(error) => {
+                tracing::warn!(%error, "can't clear a code from the clipboard");
+                false
+            }
+        }
+    }
+}
+
+/// [`clear_secret`]'s check and emptying, on a held clipboard: emptied only
+/// while its sequence number is still `mark` and it still holds `text`.
+fn clear_if_unchanged(clipboard: &mut impl HeldClipboard, text: &str, mark: u64) -> bool {
+    clipboard.sequence() == mark
+        && clipboard.text().is_some_and(|now| now.replace("\r\n", "\n") == text.replace("\r\n", "\n"))
+        && clipboard.empty()
+}
+
 /// The text a password manager marked private, for sending it when the user
 /// allows that.
 pub fn read_private_text() -> Option<String> {
@@ -889,6 +945,65 @@ pub fn write_files(paths: &[PathBuf]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A clipboard held open, as [`clear_secret`] holds the real one.
+    struct FakeClipboard {
+        sequence: u64,
+        text: Option<String>,
+        emptied: bool,
+    }
+
+    impl FakeClipboard {
+        /// Our automatic copy of `code`, at sequence number `sequence`.
+        fn with_our_copy(code: &str, sequence: u64) -> Self {
+            Self { sequence, text: Some(code.to_owned()), emptied: false }
+        }
+
+        /// Another app copies `text`, which moves the sequence number.
+        fn copied_elsewhere(&mut self, text: &str) {
+            self.sequence += 1;
+            self.text = Some(text.to_owned());
+        }
+    }
+
+    impl HeldClipboard for FakeClipboard {
+        fn sequence(&self) -> u64 {
+            self.sequence
+        }
+        fn text(&self) -> Option<String> {
+            self.text.clone()
+        }
+        fn empty(&mut self) -> bool {
+            self.text = None;
+            self.emptied = true;
+            true
+        }
+    }
+
+    #[test]
+    fn a_code_nothing_was_copied_over_is_cleared() {
+        let mut clipboard = FakeClipboard::with_our_copy("482913", 7);
+        assert!(clear_if_unchanged(&mut clipboard, "482913", 7));
+        assert!(clipboard.emptied);
+    }
+
+    #[test]
+    fn a_copy_made_since_stays() {
+        let mut clipboard = FakeClipboard::with_our_copy("482913", 7);
+        clipboard.copied_elsewhere("meeting notes");
+        assert!(!clear_if_unchanged(&mut clipboard, "482913", 7));
+        assert!(!clipboard.emptied);
+        assert_eq!(clipboard.text.as_deref(), Some("meeting notes"));
+    }
+
+    #[test]
+    fn the_same_code_copied_again_elsewhere_stays() {
+        let mut clipboard = FakeClipboard::with_our_copy("482913", 7);
+        // The user copies the same digits again from the SMS app.
+        clipboard.copied_elsewhere("482913");
+        assert!(!clear_if_unchanged(&mut clipboard, "482913", 7));
+        assert!(!clipboard.emptied, "the user's own copy of the code stays");
+    }
 
     #[test]
     fn cf_html_and_rtf_round_trip() {
