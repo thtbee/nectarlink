@@ -607,6 +607,16 @@ fn initialize_allocator(
     }
 }
 
+/// Cached rendered idle placeholder in the stream's negotiated pixel format,
+/// avoiding 30 fps CPU font/logo rasterization and BGRX->NV12 conversion while idle.
+struct IdlePlaceholderCache {
+    width: u32,
+    height: u32,
+    subtype: GUID,
+    phone_name: String,
+    data: Vec<u8>,
+}
+
 struct StreamInner {
     state: MF_STREAM_STATE,
     shutdown: bool,
@@ -624,6 +634,7 @@ struct StreamInner {
     last_sample_time: i64,
     bgrx_scratch: Vec<u8>,
     nv12_scratch: Vec<u8>,
+    idle_cache: Option<IdlePlaceholderCache>,
 }
 
 #[implement(IMFMediaStream2, IMFMediaStream, IMFMediaEventGenerator)]
@@ -677,6 +688,7 @@ impl VcamMediaStream {
                     last_sample_time: 0,
                     bgrx_scratch: Vec::new(),
                     nv12_scratch: Vec::new(),
+                    idle_cache: None,
                 }),
             }
             .into();
@@ -754,6 +766,14 @@ impl VcamMediaStream {
             return Err(MF_E_SHUTDOWN.into());
         }
         guard.state = MF_STREAM_STATE_STOPPED;
+        // Nothing from this run carries over to the next: no idle card, no
+        // live frame (a restarted phone stream starts from its own frames).
+        guard.idle_cache = None;
+        guard.bgrx_scratch = Vec::new();
+        guard.nv12_scratch = Vec::new();
+        if let Some(mapping) = guard.mapping.as_ref() {
+            mapping.forget_last_frame();
+        }
         if guard.owns_allocator {
             guard.sample_allocator = None;
             guard.d3d_manager = None;
@@ -964,11 +984,40 @@ impl IMFMediaStream_Impl for VcamMediaStream_Impl {
                 } else {
                     false
                 };
+                let mut use_idle_cache = false;
                 if !gpu_rgb {
-                    if let Some(mapping) = guard.mapping.clone() {
-                        mapping.read_bgrx(width, height, &mut guard.bgrx_scratch[..bgrx_len]);
-                    } else {
-                        render_placeholder_bgrx(&mut guard.bgrx_scratch[..bgrx_len], width, height, "");
+                    let live = inner
+                        .mapping
+                        .as_ref()
+                        .and_then(|m| m.read_live_bgrx(width, height, &mut inner.bgrx_scratch[..bgrx_len]))
+                        .is_some();
+                    if !live {
+                        let phone_name =
+                            inner.mapping.as_ref().map(|m| m.load_phone_name()).unwrap_or_default();
+                        let cache_hit = inner.idle_cache.as_ref().is_some_and(|c| {
+                            c.width == width
+                                && c.height == height
+                                && c.subtype == subtype
+                                && c.phone_name == phone_name
+                                && c.data.len() == out_bytes
+                        });
+                        if !cache_hit {
+                            render_placeholder_bgrx(
+                                &mut inner.bgrx_scratch[..bgrx_len],
+                                width,
+                                height,
+                                &phone_name,
+                            );
+                            let mut data = vec![0u8; out_bytes];
+                            if subtype == MFVideoFormat_NV12 {
+                                bgrx_to_nv12(&inner.bgrx_scratch[..bgrx_len], width, height, &mut data);
+                            } else {
+                                data.copy_from_slice(&inner.bgrx_scratch[..bgrx_len]);
+                            }
+                            inner.idle_cache =
+                                Some(IdlePlaceholderCache { width, height, subtype, phone_name, data });
+                        }
+                        use_idle_cache = true;
                     }
                 }
                 if (buffer.GetMaxLength()? as usize) < out_bytes {
@@ -989,14 +1038,19 @@ impl IMFMediaStream_Impl for VcamMediaStream_Impl {
                             &mut buffer_length,
                         )?;
 
-                        let inner: &mut StreamInner = &mut guard;
-                        let write_result = write_locked_2d_buffer(
-                            subtype,
-                            (width, height),
-                            Locked2DBuffer { scanline0, pitch, buffer_start, buffer_length },
-                            &inner.bgrx_scratch[..bgrx_len],
-                            &mut inner.nv12_scratch,
-                        );
+                        let locked = Locked2DBuffer { scanline0, pitch, buffer_start, buffer_length };
+                        let write_result = if use_idle_cache {
+                            let cached = inner.idle_cache.as_ref().map(|c| c.data.as_slice()).unwrap_or(&[]);
+                            write_preconverted_2d_buffer(subtype, (width, height), locked, cached)
+                        } else {
+                            write_locked_2d_buffer(
+                                subtype,
+                                (width, height),
+                                locked,
+                                &inner.bgrx_scratch[..bgrx_len],
+                                &mut inner.nv12_scratch,
+                            )
+                        };
                         let unlock_result = buffer2d.Unlock2D();
                         write_result?;
                         unlock_result?;
@@ -1005,10 +1059,13 @@ impl IMFMediaStream_Impl for VcamMediaStream_Impl {
                         let mut ptr = std::ptr::null_mut();
                         buffer.Lock(&mut ptr, None, None)?;
                         let dst = std::slice::from_raw_parts_mut(ptr, out_bytes);
-                        if subtype == MFVideoFormat_NV12 {
-                            bgrx_to_nv12(&guard.bgrx_scratch[..bgrx_len], width, height, dst);
+                        if use_idle_cache {
+                            let cached = inner.idle_cache.as_ref().map(|c| c.data.as_slice()).unwrap_or(&[]);
+                            dst.copy_from_slice(&cached[..out_bytes]);
+                        } else if subtype == MFVideoFormat_NV12 {
+                            bgrx_to_nv12(&inner.bgrx_scratch[..bgrx_len], width, height, dst);
                         } else {
-                            dst.copy_from_slice(&guard.bgrx_scratch[..bgrx_len]);
+                            dst.copy_from_slice(&inner.bgrx_scratch[..bgrx_len]);
                         }
                         buffer.Unlock()?;
                         buffer.SetCurrentLength(out_bytes as u32)?;
@@ -1043,6 +1100,29 @@ unsafe fn write_locked_2d_buffer(
     bgrx_src: &[u8],
     nv12_scratch: &mut Vec<u8>,
 ) -> windows::core::Result<()> {
+    let h = height as usize;
+    let out_bytes =
+        if subtype == MFVideoFormat_NV12 { (width as usize) * h * 3 / 2 } else { (width as usize) * h * 4 };
+    if subtype == MFVideoFormat_NV12 {
+        if locked.pitch < 0 || !height.is_multiple_of(2) {
+            return Err(E_INVALIDARG.into());
+        }
+        if nv12_scratch.len() < out_bytes {
+            nv12_scratch.resize(out_bytes, 0);
+        }
+        bgrx_to_nv12(bgrx_src, width, height, &mut nv12_scratch[..out_bytes]);
+        unsafe { write_preconverted_2d_buffer(subtype, (width, height), locked, &nv12_scratch[..out_bytes]) }
+    } else {
+        unsafe { write_preconverted_2d_buffer(subtype, (width, height), locked, bgrx_src) }
+    }
+}
+
+unsafe fn write_preconverted_2d_buffer(
+    subtype: GUID,
+    (width, height): (u32, u32),
+    locked: Locked2DBuffer,
+    src: &[u8],
+) -> windows::core::Result<()> {
     let Locked2DBuffer { scanline0, pitch, buffer_start, buffer_length } = locked;
     let stride = pitch.unsigned_abs() as usize;
     let row_bytes = if subtype == MFVideoFormat_NV12 { width as usize } else { width as usize * 4 };
@@ -1052,14 +1132,11 @@ unsafe fn write_locked_2d_buffer(
     }
     let out_bytes =
         if subtype == MFVideoFormat_NV12 { (width as usize) * h * 3 / 2 } else { (width as usize) * h * 4 };
-    if subtype == MFVideoFormat_NV12 {
-        if pitch < 0 || !height.is_multiple_of(2) {
-            return Err(E_INVALIDARG.into());
-        }
-        if nv12_scratch.len() < out_bytes {
-            nv12_scratch.resize(out_bytes, 0);
-        }
-        bgrx_to_nv12(bgrx_src, width, height, &mut nv12_scratch[..out_bytes]);
+    if src.len() < out_bytes {
+        return Err(E_INVALIDARG.into());
+    }
+    if subtype == MFVideoFormat_NV12 && (pitch < 0 || !height.is_multiple_of(2)) {
+        return Err(E_INVALIDARG.into());
     }
     let plane_bytes = stride.checked_mul(h).ok_or_else(|| windows::core::Error::from(E_INVALIDARG))?;
     let required_length = if subtype == MFVideoFormat_NV12 {
@@ -1092,13 +1169,8 @@ unsafe fn write_locked_2d_buffer(
     unsafe {
         for row in 0..h {
             let dst_row = if pitch > 0 { scanline0.add(row * stride) } else { scanline0.sub(row * stride) };
-            if subtype == MFVideoFormat_NV12 {
-                let src_row = &nv12_scratch[row * width as usize..row * width as usize + row_bytes];
-                std::ptr::copy_nonoverlapping(src_row.as_ptr(), dst_row, row_bytes);
-            } else {
-                let src_row = &bgrx_src[row * row_bytes..(row + 1) * row_bytes];
-                std::ptr::copy_nonoverlapping(src_row.as_ptr(), dst_row, row_bytes);
-            }
+            let src_row = &src[row * row_bytes..(row + 1) * row_bytes];
+            std::ptr::copy_nonoverlapping(src_row.as_ptr(), dst_row, row_bytes);
         }
 
         if subtype == MFVideoFormat_NV12 {
@@ -1106,8 +1178,7 @@ unsafe fn write_locked_2d_buffer(
             let source_uv = width as usize * h;
             for row in 0..(h / 2) {
                 let dst_row = uv_plane.add(row * stride);
-                let src_row =
-                    &nv12_scratch[source_uv + row * width as usize..source_uv + (row + 1) * width as usize];
+                let src_row = &src[source_uv + row * width as usize..source_uv + (row + 1) * width as usize];
                 std::ptr::copy_nonoverlapping(src_row.as_ptr(), dst_row, width as usize);
             }
         }
