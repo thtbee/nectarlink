@@ -11,6 +11,13 @@ Item {
     property bool iconFilled: false
     property string title
     property string description
+    // Why the row can't be used yet (#293), in the warning color under the
+    // description; or, with reasonMuted, a quiet note (a limit, or a pair
+    // the row can't work on).
+    property string reason
+    property bool reasonMuted: false
+    // Title and description at 0.62 while the row is blocked: still legible.
+    property bool dimmed: false
     property bool stackBelow: false
     // A key from new_settings.rs: a "New" pill by the title while it's unseen (#656).
     property string newKey
@@ -47,6 +54,7 @@ Item {
                 id: titleText
                 width: Math.min(implicitWidth, parent.width - (newPill.visible ? newPill.width + 8 : 0))
                 text: row.title
+                opacity: row.dimmed ? 0.62 : 1
                 role: "title"
                 size: 14
                 wrapMode: Text.WordWrap
@@ -64,8 +72,18 @@ Item {
             visible: row.description.length > 0
             width: parent.width
             text: row.description
+            opacity: row.dimmed ? 0.62 : 1
             role: "bodySmall"
             muted: true
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+        Txt {
+            visible: row.reason.length > 0
+            width: parent.width
+            text: row.reason
+            role: "bodySmall"
+            color: row.reasonMuted ? Theme.surfaceContentVariant : Theme.warning
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
         }
