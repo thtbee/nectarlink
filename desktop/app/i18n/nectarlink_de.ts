@@ -9102,6 +9102,21 @@ Voraussetzungen
         <source>Add recipient</source>
         <translation>Empfänger hinzufügen</translation>
     </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="103"/>
+        <source>SMS</source>
+        <translation>SMS</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="688"/>
+        <source>Mark all as read</source>
+        <translation>Alle als gelesen markieren</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="689"/>
+        <source>Mark all %1 as read</source>
+        <translation>Alle %1 als gelesen markieren</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>

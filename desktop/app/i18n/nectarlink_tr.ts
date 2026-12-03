@@ -9083,6 +9083,21 @@ Neler gerekir
         <source>Add recipient</source>
         <translation>Alıcı ekle</translation>
     </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="103"/>
+        <source>SMS</source>
+        <translation>SMS</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="688"/>
+        <source>Mark all as read</source>
+        <translation>Tümünü okundu olarak işaretle</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="689"/>
+        <source>Mark all %1 as read</source>
+        <translation>Tüm %1 iletilerini okundu olarak işaretle</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>

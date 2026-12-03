@@ -9083,6 +9083,21 @@ O que precisa
         <source>Add recipient</source>
         <translation>Adicionar destinatário</translation>
     </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="103"/>
+        <source>SMS</source>
+        <translation>SMS</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="688"/>
+        <source>Mark all as read</source>
+        <translation>Marcar tudo como lido</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/MessagesPage.qml" line="689"/>
+        <source>Mark all %1 as read</source>
+        <translation>Marcar tudo de %1 como lido</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>
