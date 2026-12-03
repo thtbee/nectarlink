@@ -59,6 +59,7 @@ const QML: &[&str] = &[
     "qml/components/NotificationUndoBar.qml",
     "qml/components/NowPlaying.qml",
     "qml/components/NowPlayingSelection.qml",
+    "qml/components/OpenLinkSheet.qml",
     "qml/components/PhoneFront.qml",
     "qml/components/PhoneInstallPane.qml",
     "qml/components/PhonePickerSheet.qml",

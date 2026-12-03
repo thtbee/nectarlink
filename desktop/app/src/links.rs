@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Links and power between this PC and paired phones
-//! (docs/protocol/actions.md): links a phone shares (web URLs, YouTube/video
-//! links with playback timestamps, and `geo:` / map locations) open in the
-//! PC's browser; a copied link, video, or address can be handed off to the
-//! phone from the tray or Command Palette; a phone can lock this PC or put it
-//! to sleep.
+//! Links and power between this PC and paired devices
+//! (docs/protocol/actions.md): links a phone or another PC shares (web URLs,
+//! YouTube/video links with playback timestamps, and `geo:` / map locations)
+//! open in the PC's browser; a copied link, video, or address can be handed
+//! off to the phone from the tray or Command Palette, or to another PC from
+//! its page on Home (#731); a phone can lock this PC or put it to sleep.
 
 use crate::i18n::tr;
 use nectarlink_core::{
@@ -98,6 +98,27 @@ pub fn is_handoff_text(text: &str) -> bool {
     handoff_from_text(text).is_some()
 }
 
+/// The link or street address on the clipboard, to fill in where the user
+/// is about to send one, else `None`. A clip marked private (a password
+/// manager) is never read out.
+pub fn copied_handoff_text() -> Option<String> {
+    let Clip::Text { text, .. } = clipboard::read() else { return None };
+    handoff_text(&text)
+}
+
+/// The link in `text` (its first web or `geo:` link), or `text` itself,
+/// trimmed, when it's a street address; `None` for anything else.
+fn handoff_text(text: &str) -> Option<String> {
+    let text = text.trim();
+    if text.is_empty() || text.len() > 4096 {
+        return None;
+    }
+    if let Some(link) = extract_handoff_link(text) {
+        return Some(link.url);
+    }
+    classify_clip(text).filter(|s| s.kind == ClipKind::StreetAddress).map(|_| text.to_owned())
+}
+
 /// Extracts a rich [`HandoffLink`] from the current Windows clipboard (supporting
 /// `http://`/`https://` links, YouTube/video links with timestamps, `geo:` URIs,
 /// map links, and copied street addresses).
@@ -171,9 +192,10 @@ pub fn open_copied_link_on_phone() {
     send(phone, name, handoff);
 }
 
-/// Opens `url` (or a street address / link snippet) on `phone`, showing a Windows toast notification with the outcome.
-pub fn send_to(phone: DeviceId, url: String) {
-    let name = core_host::host().hub.read(|s| s.name_of(&phone)).unwrap_or_else(|| tr!("App", "your phone"));
+/// Opens `url` (or a street address / link snippet) on `device`, a phone or
+/// another PC, showing a toast notification with the outcome.
+pub fn send_to(device: DeviceId, url: String) {
+    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
     let handoff = handoff_from_text(&url).unwrap_or(HandoffLink {
         kind: HandoffKind::WebLink,
         label: url.clone(),
@@ -181,13 +203,17 @@ pub fn send_to(phone: DeviceId, url: String) {
         timestamp_secs: None,
         map_query: None,
     });
-    send(phone, name, handoff);
+    send(device, name, handoff);
 }
 
-fn send(phone: DeviceId, name: String, handoff: HandoffLink) {
+fn send(device: DeviceId, name: String, handoff: HandoffLink) {
     let Some(node) = core_host::node() else { return };
+    // Another PC opens it in its browser right away (#731); a phone shows a
+    // notification to tap.
+    let to_pc = core_host::host().hub.read(|s| s.device(&device).is_some_and(|d| d.is_pc()));
     core_host::spawn(async move {
         let body = match handoff.kind {
+            _ if to_pc => tr!("Links", "It opened in the browser there."),
             HandoffKind::MapLocation => {
                 tr!("Links", "%1: tap the notification on your phone to open in Maps.", handoff.label)
             }
@@ -196,9 +222,9 @@ fn send(phone: DeviceId, name: String, handoff: HandoffLink) {
             }
             _ => tr!("Links", "Tap the notification on your phone to open it."),
         };
-        match node.open_link(phone, handoff.url).await {
+        match node.open_link(device, handoff.url).await {
             Ok(()) => {
-                if !crate::bridge::app::show_offline_queued_toast(phone, None) {
+                if !crate::bridge::app::show_offline_queued_toast(device, None) {
                     notice(&tr!("Links", "Sent to %1", name), &body);
                 }
             }
@@ -223,5 +249,19 @@ mod tests {
         assert_eq!(as_link("see https://example.com"), None);
         assert_eq!(as_link("javascript:alert(1)"), None);
         assert_eq!(as_link("https://a.com b"), None);
+    }
+
+    #[test]
+    fn only_a_handoff_link_fills_in_the_copied_link() {
+        assert_eq!(handoff_text("  https://example.com/a \n").as_deref(), Some("https://example.com/a"));
+        assert_eq!(
+            handoff_text("Look at https://example.com/b today").as_deref(),
+            Some("https://example.com/b")
+        );
+        assert_eq!(handoff_text("geo:37.7749,-122.4194").as_deref(), Some("geo:37.7749,-122.4194"));
+        assert_eq!(handoff_text("just some words"), None);
+        assert_eq!(handoff_text("javascript:alert(1)"), None);
+        assert_eq!(handoff_text(""), None);
+        assert_eq!(handoff_text(&format!("https://example.com/{}", "a".repeat(5000))), None);
     }
 }
