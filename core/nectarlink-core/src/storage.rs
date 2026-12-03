@@ -193,6 +193,13 @@ fn check_phone_allowed(
         }
         return Err((ErrorCode::Denied, "storage access is turned off for this device".into()));
     }
+    // "Mirroring and control only while I'm near" covers browsing (#862).
+    if serves_phone_storage(shared) && !shared.proximity_allows_now(peer) {
+        return Err((
+            ErrorCode::Other(crate::proximity::PHONE_AWAY.into()),
+            "this phone is away from the PC".into(),
+        ));
+    }
     if shared.session(peer).is_some_and(|s| s.path() == crate::ConnectionPath::Relay)
         && !shared.toggle_on(peer, REMOTE_FILES_TOGGLE)
     {
@@ -265,6 +272,16 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     return Ok(true);
                 }
             };
+            // Opening a folder may ask "Allow once?" while the phone can't tell
+            // if it's near; what follows goes by that answer.
+            if serves_phone_storage(shared)
+                && shared.toggle_on(&peer, TOGGLE)
+                && let Err(refusal) =
+                    crate::proximity::check(shared, session, crate::proximity::Trusted::Storage).await
+            {
+                session.send(refusal.reply_to(env.id)).await?;
+                return Ok(true);
+            }
             if let Err((code, msg)) = check_phone_allowed(shared, &peer, STORAGE_READ) {
                 session.send(Envelope::error(code, msg).reply_to(env.id)).await?;
                 return Ok(true);

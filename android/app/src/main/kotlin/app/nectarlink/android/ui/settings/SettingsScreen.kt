@@ -164,6 +164,9 @@ fun SettingsScreen(
     onQuitApp: () -> Unit = {},
     highlightTarget: GuideHighlightTarget? = null,
     onHighlightConsumed: () -> Unit = {},
+    /** A PC whose "When you're away" section to scroll to (its "Ask on phone", #862). */
+    proximityFocusPc: String? = null,
+    onProximityFocused: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var confirmUnpair by remember { mutableStateOf<Device?>(null) }
@@ -219,6 +222,14 @@ fun SettingsScreen(
         runCatching { listState.animateScrollToItem(indexInCat) }
         delay(2200)
         if (pulsingSectionKey == section) pulsingSectionKey = null
+    }
+
+    androidx.compose.runtime.LaunchedEffect(proximityFocusPc) {
+        if (proximityFocusPc == null) return@LaunchedEffect
+        activeCategory = "devices"
+        delay(60)
+        // The PCs; that PC's section then brings itself into view.
+        runCatching { listState.animateScrollToItem(1) }
     }
 
     androidx.compose.runtime.LaunchedEffect(highlightTarget) {
@@ -796,6 +807,13 @@ fun SettingsScreen(
                                         modifier = Modifier.semantics { contentDescription = mirrorAskTitle },
                                     )
                                 }
+                                ProximitySection(
+                                    device = device,
+                                    settings = state.proximitySettings[device.id] ?: app.nectarlink.android.proximity.PROXIMITY_OFF,
+                                    view = state.proximity[device.id],
+                                    focused = proximityFocusPc == device.id,
+                                    onFocused = onProximityFocused,
+                                )
                             }
                             val linksTitle = stringResource(R.string.links_device_toggle)
                             val linksCore = (context.applicationContext as app.nectarlink.android.NectarlinkApplication).core
@@ -1717,6 +1735,7 @@ private fun CompanionWakeAccess(
                     pcName = primaryPc?.name ?: "PC",
                     pcDeviceId = primaryPc?.id,
                     beaconFrames = primaryPc?.let { core.peerBeaconFrames(it.id) }.orEmpty(),
+                    beaconUuids = primaryPc?.let { core.peerBeaconUuids(it.id) }.orEmpty(),
                     onResult = { onAccessChanged() },
                     onLauncherFallback = { sender ->
                         runCatching {

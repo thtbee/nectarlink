@@ -240,6 +240,7 @@ fn receivers() -> Vec<DeviceId> {
         s.devices
             .iter()
             .filter(|d| matches!(d.link, LinkState::Online { .. }))
+            .filter(|d| !d.clipboard_paused_away())
             .filter(|d| {
                 s.matrices.get(&d.id).is_some_and(|m| {
                     m.state("clipboard.pc_to_phone") == Some(FeatureState::Available)

@@ -166,6 +166,20 @@ const ROLES: &[&str] = &[
     "accent",
     "screen",
     "reconnect",
+    // What the phone says about being near this PC (#862): "near", "away",
+    // "unknown", or "" when it hasn't said.
+    "proximity",
+    // Why, when it can't tell ("bt_off", "no_permission", "pc_no_beacon").
+    "proximityReason",
+    // Whether this PC's notifications are held while the phone is away.
+    "notifyHeldAway",
+    // The phone's limits for this PC: notifications, mirroring and control.
+    "awayNotify",
+    "awayControl",
+    // How near counts: "room", "network" or "desk".
+    "proximityLevel",
+    // The phone's signal while Settings measures "At the desk", or -999.
+    "proximityRssi",
 ];
 const USER_ROLE: i32 = 0x0100;
 
@@ -230,6 +244,19 @@ fn role_value(device: &Row, role: &str) -> QVariant {
             text(&device.info.accent.map(|argb| format!("#{:06X}", argb & 0x00FF_FFFF)).unwrap_or_default())
         }
         "screen" => text(&device.screen_json),
+        "proximity" => text(device.proximity.as_ref().map_or("", |p| p.state.as_str())),
+        "proximityReason" => {
+            text(device.proximity.as_ref().and_then(|p| p.reason).map_or("", |r| r.as_str()))
+        }
+        "notifyHeldAway" => {
+            QVariant::from(&device.proximity.as_ref().is_some_and(|p| p.notifications_held()))
+        }
+        "awayNotify" => QVariant::from(&device.proximity.as_ref().is_some_and(|p| p.gates.notify)),
+        "awayControl" => QVariant::from(&device.proximity.as_ref().is_some_and(|p| p.gates.control)),
+        "proximityLevel" => text(device.proximity.as_ref().map_or("", |p| p.level.as_str())),
+        "proximityRssi" => {
+            QVariant::from(&device.proximity.as_ref().and_then(|p| p.rssi_dbm).map_or(-999, i32::from))
+        }
         _ => QVariant::default(),
     }
 }
@@ -349,6 +376,7 @@ mod tests {
             battery: None,
             power: PowerLevel::Basic,
             reconnect: true,
+            proximity: None,
         }
     }
 

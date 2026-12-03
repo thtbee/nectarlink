@@ -20,6 +20,8 @@ either device opens a web link on the other.
 | `task.notify` | both | Sends or shows watched PC task notifications (`task.notify`) |
 | `beacon.rotating` | phone | Takes the PC's beacon secret (`pc.beacon_key`) and recognises its rotating Bluetooth beacon |
 | `beacon.wake` | phone | Wants the PC's Bluetooth beacon ("Wake when PC is nearby" is set up, or for a few minutes while it's being set up) |
+| `beacon.proximity` | phone | Judges whether it's near the PC by the beacon ([proximity](proximity.md)) |
+| `beacon.uuid` | both | The beacon as a rotating service UUID (§2.3a) |
 
 Senders check the other device's capabilities first and don't send a
 request it doesn't offer.
@@ -142,9 +144,14 @@ the window before, the current window and the next one.
 
 The PC broadcasts only while a paired phone offers `beacon.wake`, or a paired
 phone doesn't offer `beacon.rotating` (an older app, which may still rely on
-the beacon; this second case is for one release). Earlier PCs broadcast
+the beacon; this second case is for one release), or a connected phone judges
+whether it's near by it ([proximity](proximity.md) §4). Earlier PCs broadcast
 `NCTR\x01` and the first 8 bytes of their device ID; phones still look for
 that from a PC that never sent `pc.beacon_key`, also for one release.
+
+A PC that can't put manufacturer data in an advert (macOS) offers
+`beacon.uuid` and broadcasts the beacon as a 128-bit service UUID instead,
+for phones that offer `beacon.uuid` too ([proximity](proximity.md) §5).
 
 ### 2.4 `task.notify` ("Ping me when it's done")
 

@@ -185,7 +185,18 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         }
         types::PHONE_TOGGLE_SET => {
             let req: PhoneToggleSet = env.body()?;
-            let reply = run_set(shared, &peer, req).await;
+            // `pc_active` only quiets this phone; anything else changes its
+            // settings, which "only while I'm near" covers (#862).
+            let near = if req.id != toggle_ids::PC_ACTIVE && req.is_valid() && shared.toggle_on(&peer, TOGGLE)
+            {
+                crate::proximity::check(shared, session, crate::proximity::Trusted::PhoneToggle).await
+            } else {
+                Ok(())
+            };
+            let reply = match near {
+                Ok(()) => run_set(shared, &peer, req).await,
+                Err(refusal) => refusal,
+            };
             session.send(reply.reply_to(env.id)).await?;
         }
         _ => return Ok(false),

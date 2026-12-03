@@ -48,6 +48,32 @@ class CoreStateTest {
     }
 
     @Test
+    fun proximityVerdictsAreKeptPerPcAndDropped() {
+        val view = app.nectarlink.core.ProximityView(
+            state = "near",
+            reason = "ble",
+            level = app.nectarlink.core.ProximityLevel.ROOM,
+            notify = true,
+            control = false,
+            clipboard = false,
+            overrideUntilMs = null,
+            rssiDbm = (-60).toShort(),
+            pcBeacon = "broadcasting",
+            scanning = true,
+            notificationsHeld = false,
+        )
+        var state = CoreState().reduce(Event.DeviceAdded(pc("a", "Desk", 10)))
+        state = state.reduce(Event.Proximity("a", view))
+        assertEquals(view, state.proximity["a"])
+        state = state.reduce(Event.Proximity("a", null))
+        assertNull("no longer judged", state.proximity["a"])
+        state = state.reduce(Event.Proximity("a", view))
+            .withProximitySettings("a", app.nectarlink.android.proximity.PROXIMITY_OFF.copy(notify = true))
+        state = state.reduce(Event.DeviceRemoved("a"))
+        assertTrue(state.proximity.isEmpty() && state.proximitySettings.isEmpty())
+    }
+
+    @Test
     fun stopReconnectingIsShownPerPcAndCleared() {
         var state = CoreState().reduce(Event.DeviceAdded(pc("a", "Desk", 10)))
         assertTrue("on unless turned off", state.device("a")!!.reconnect)

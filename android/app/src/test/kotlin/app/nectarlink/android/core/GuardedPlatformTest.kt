@@ -203,7 +203,12 @@ class GuardedPlatformTest {
         assertFalse(guarded.setClipboard("hello"))
         assertEquals(emptyList<Any>(), guarded.photoAlbums())
         guarded.linuxUnlockForget("pc", null)
+        // "Allow once?" that fails to ask refuses (#862).
+        assertFalse(guarded.proximityAllowOnce("pc", "Desk", "mirror"))
 
-        assertEquals(listOf("startRinging", "setClipboard", "photoAlbums", "linuxUnlockForget"), recorded)
+        assertEquals(
+            listOf("startRinging", "setClipboard", "photoAlbums", "linuxUnlockForget", "proximityAllowOnce"),
+            recorded,
+        )
     }
 }

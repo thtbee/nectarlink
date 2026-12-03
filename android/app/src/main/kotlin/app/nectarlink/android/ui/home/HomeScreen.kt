@@ -282,6 +282,8 @@ fun HomeScreen(
     val reducedMotion = LocalReducedMotion.current
     val isGlass = LocalGlassTheme.current
     val anyModalOpen = browseFilesPcId != null || showClipboardHistory || showTimeline
+    // "Allow once?" while this phone can't tell if it's near the PC asking (#862).
+    val proximityAsks by app.nectarlink.android.proximity.ProximityPrompts.asks.collectAsStateWithLifecycle()
 
     LaunchedEffect(highlightTarget) {
         val target = highlightTarget ?: return@LaunchedEffect
@@ -327,6 +329,7 @@ fun HomeScreen(
                 if (state.webcamRequest != null) add("webcam_request")
                 if (state.micRequestFrom?.takeIf { it != micStreamingTo } != null) add("mic_request")
                 if (state.storageRequestedFrom != null) add("storage_request")
+                proximityAsks.forEach { add("proximity_ask_${it.id}") }
                 if (crashCard != null) add("crash_card")
                 add("update_card")
                 if (!backgroundServiceEnabled) add("background_connection_off")
@@ -702,6 +705,38 @@ fun HomeScreen(
                                 }
                             }) { Text(stringResource(R.string.action_allow)) }
                             OutlinedButton(onClick = onDismissStorageRequest) {
+                                Text(stringResource(R.string.action_not_now))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        proximityAsks.forEach { ask ->
+            val question = app.nectarlink.android.proximity.allowOnceText(ask.what) ?: return@forEach
+            item(key = "proximity_ask_${ask.id}", contentType = "request") {
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                        Text(
+                            ask.pcName,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            stringResource(question, ask.pcName),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { app.nectarlink.android.proximity.ProximityPrompts.answer(ask.id, true) }) {
+                                Text(stringResource(R.string.proximity_allow_once))
+                            }
+                            OutlinedButton(onClick = { app.nectarlink.android.proximity.ProximityPrompts.answer(ask.id, false) }) {
                                 Text(stringResource(R.string.action_not_now))
                             }
                         }
