@@ -137,6 +137,7 @@ fun SettingsScreen(
     onSetSuggestClipboardActions: (Boolean) -> Unit = {},
     showNowPlaying: Boolean,
     onShowNowPlaying: (Boolean) -> Unit,
+    onResetHomeAll: () -> Unit = {},
     volumeKeysControlPc: Boolean = true,
     onSetVolumeKeysControlPc: (Boolean) -> Unit = {},
     pcSoundBufferMs: Int = 40,
@@ -427,6 +428,23 @@ fun SettingsScreen(
                             colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
                             modifier = Modifier.semantics { contentDescription = nowPlayingTitle },
                         )
+                    }
+                    SettingRowDivider()
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(
+                                stringResource(R.string.settings_reset_home_all),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                stringResource(R.string.settings_reset_home_all_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        OutlinedButton(onClick = onResetHomeAll) {
+                            Text(stringResource(R.string.home_reset))
+                        }
                     }
                     if (AppLanguage.supported) {
                         // System and English, plus the language picked from the list (or More).

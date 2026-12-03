@@ -8,6 +8,20 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Arrange Home on Android.** On the phone, the PC card now splits into **PC**, **Control**,
+  **Send**, **Sound** and **System & power** cards alongside **Now playing**, **LocalSend**,
+  **Clipboard history** and **Timeline**, with device chips at the top when two or more devices
+  are paired. Live banners, requests, setup prompts, the send queue and transfers stay in a fixed
+  stack above the cards. Tap the pencil button to open **Edit Home**, or long-press any card's
+  header to resize (**S** / **M** / **L**), hide (with **Undo**), choose which buttons appear on
+  **Control**, **Send** or **System & power**, or toggle **Hide when nothing plays** on **Now
+  playing** (on by default). **Add cards** also works as a full list editor, every device keeps
+  its own layout with **Use for all PCs** when two or more PCs are paired, and **Settings ›
+  Appearance › Reset Home on all devices** restores the defaults with **Undo**. Full TalkBack
+  custom actions cover moving, resizing, choosing and hiding cards
+  ([#476](https://github.com/thtbee/nectarlink/issues/476),
+  [#900](https://github.com/thtbee/nectarlink/issues/900),
+  [#913](https://github.com/thtbee/nectarlink/issues/913)).
 - **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
   taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
   **Settings › General**; Left, Center and Right work there too. Thanks to
