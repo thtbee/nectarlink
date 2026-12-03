@@ -16,6 +16,10 @@ TestCase {
     Txt { id: label; role: "label"; text: "Label" }
     Txt { id: code; role: "code"; text: "123456" }
 
+    // The app's own Figtree, so the test never depends on what fonts this
+    // machine has (the offscreen platform may list none).
+    FontLoader { id: figtree; source: Qt.resolvedUrl("../../../../assets/fonts/Figtree.ttf") }
+
     // Like the Island: a fixed size, and its own way of drawing text.
     Window {
         id: fixedWindow
@@ -112,10 +116,9 @@ TestCase {
     }
 
     function test_an_installed_font_is_used() {
-        // A family Qt has here: the bundled Figtree, or any installed one.
-        const families = Qt.fontFamilies().filter((f) => f !== "Space Mono" && f !== "Instrument Serif")
-        verify(families.length > 0)
-        const family = families.indexOf("Figtree") >= 0 ? "Figtree" : families[0]
+        tryCompare(figtree, "status", FontLoader.Ready)
+        const family = figtree.name
+        verify(Qt.fontFamilies().indexOf(family) >= 0)
         Preferences.theme = "graphite"
         Preferences.fontFamily = family
         compare(Theme.pickedFont, family)
