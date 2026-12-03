@@ -11,8 +11,8 @@ Beyond the main window, NectarLink integrates into Windows 11 with fast, low-ove
 | Feature | Requirements |
 | :--- | :--- |
 | **`Shelf` edge panel (`Ctrl+Alt+S`)** | Windows 11 app running (window open or in the system tray). |
-| **`Nectar Island`** | Turn on **Nectar Island** in PC **Settings › General** (off by default). |
-| **Now playing from the tray icon** | Right-click the tray icon and pick **Now playing**. Left-click, middle-click, hover and the mouse wheel can be set up in PC **Settings › General**. |
+| **`Nectar Island`** | Turn on **Nectar Island** in PC **Settings › General** (off by default; on a Mac it's on, in the menu bar). |
+| **Now playing from the tray icon** | Right-click the tray icon and pick **Now playing** (on a Mac, click the menu bar icon). Left-click, middle-click, hover and the mouse wheel can be set up in PC **Settings › General**. |
 | **`Timeline`** | Enabled by default on both Windows and Android (retains up to 5,000 items or 90 days by default). |
 | **`Command Palette` (`Ctrl+Alt+Space`)** | Windows 11 app running (window open or in the system tray). |
 | **Rich `Handoff` (links, maps, video timestamps, documents)** | `Standard` power level. **Files** toggle enabled in PC **Settings › Files**. |
@@ -42,9 +42,9 @@ The `Shelf` is a lightweight edge panel on your PC that gives you instant drag-a
 
 ### 2. `Nectar Island`
 
-`Nectar Island` is an optional compact pill at the top or bottom of your primary monitor (top center by default) that surfaces live phone activity without covering your workspace in notification popups. On Linux with Wayland, the desktop decides where it opens, which on GNOME may not be the top of the screen; drag the pill to move it, and the `Shelf` by its header.
+`Nectar Island` is an optional compact pill at the top or bottom of your primary monitor (top center by default) that surfaces live phone activity without covering your workspace in notification popups. On Linux with Wayland, the desktop decides where it opens, which on GNOME may not be the top of the screen; drag the pill to move it, and the `Shelf` by its header. On a Mac it lives in the menu bar instead (see [On a Mac](#on-a-mac-in-the-menu-bar)).
 
-On macOS the pill sits just below the menu bar (or just above the Dock when set to **Bottom**), on every Space, and stays there when another app is in front and when NectarLink has no window open. It never covers the menu bar, a menu or the camera housing, even with the menu bar set to hide, and it doesn't show over a full-screen app. With **Alerts** on, a new phone notification shows in the pill instead of as a banner, so it never shows twice; while a call, a transfer or a song is on the pill, notifications come as banners as usual.
+On a Mac, the floating pill sits just below the menu bar (or just above the Dock when set to **Bottom**), on every Space, and stays there when another app is in front and when NectarLink has no window open. It never covers the menu bar, a menu or the camera housing, even with the menu bar set to hide, and it doesn't show over a full-screen app. With **Alerts** on, a new phone notification shows in the pill instead of as a banner, so it never shows twice; while a call, a transfer or a song is on the pill, notifications come as banners as usual.
 
 To set it up:
 
@@ -62,6 +62,16 @@ On Windows, `Nectar Island` keeps out of the way, like the Dynamic Island on a p
 To put the media pill away without pausing playback, hover it and click **×**, or middle-click the pill. That session stays hidden from Nectar Island through short pauses, until it closes or pauses for more than five minutes, or a different player starts; calls, transfers, and notifications still show.
 
 Clicking **×** on an expanded transfer pill opens a menu to either **Hide from Island** (keeping the transfer running) or **Cancel transfer**.
+
+#### On a Mac: in the menu bar
+
+On a Mac, `Nectar Island` lives in the menu bar, the way macOS shows its own Live Activities, and it's on by default. NectarLink's menu bar icon shows what's live: a phone and the call's time (with the caller's name when there's room), a transfer's percentage, or a small note while something plays. Nothing more; with nothing live it's the usual icon.
+
+- Click the icon while something is live to open the Island's card under it, with **Answer** and **Hang up**, the transfer's progress, or the player's controls. Click the icon again, or anywhere outside NectarLink, to close it. Opening it doesn't bring NectarLink to the front.
+- A ringing call opens the card by itself. When the icon can't be seen (behind the camera housing on a full menu bar, hidden in the menu bar settings, behind a full-screen app, or with the menu bar set to hide), the call rings as a notification instead.
+- Notifications stay notifications; the menu bar icon doesn't show them.
+- Right-click or Control-click the icon for its menu, which also has **Now playing**. With nothing live, a click opens the menu too.
+- To turn it off, switch off **Nectar Island** in **Settings › General**. **Island triggers** choose whether calls, transfers and media show.
 
 ### 3. Cross-Device `Timeline`
 
@@ -156,7 +166,7 @@ For power users who use **PowerToys Command Palette**, **AutoHotkey**, **Raycast
 
 Control what plays on your phone or this PC without opening the main window.
 
-1. Right-click the tray icon and pick **Now playing**. A small flyout opens beside the icon, on the screen and taskbar edge that hold the tray.
+1. Right-click the tray icon and pick **Now playing** (on a Mac, click the menu bar icon, or Control-click it while something is live). A small flyout opens beside the icon, on the screen and taskbar edge that hold the tray.
 2. It shows the same card as Home: title, artist or app, artwork, previous, play or pause, next, and the seek bar, volume and player switcher when the player has them.
 3. On Windows, for something playing on this PC, click the artwork, the title or the open button to bring the app that plays it to the front (Spotify, a browser, a media player), or open it when it isn't running. The flyout closes. The card's own expand button shows more controls.
 4. Click outside it, switch to another window or press **Esc** to close it. Opened by hovering, or while a full-screen app runs, it doesn't take focus until you click it.
@@ -168,7 +178,7 @@ Control what plays on your phone or this PC without opening the main window.
 
 ## What the Options Do
 
-- **Nectar Island** and **Island triggers** (`Settings › General` on PC, default: **Off**): Enables the top-of-screen activity pill and selects which triggers (`Calls`, `Transfers`, `Media`, `Alerts`) expand it.
+- **Nectar Island** and **Island triggers** (`Settings › General` on PC, default: **Off**, on a Mac **On** in the menu bar): Enables the activity pill (on a Mac, the live status on the menu bar icon) and selects which triggers (`Calls`, `Transfers`, `Media`, `Alerts`) show. In the Mac's menu bar there's no `Alerts`: notifications stay banners.
 - **Command palette / File shelf / Take photo / Scan document shortcuts** (`Settings › Shortcuts and rules` on PC): Customizes the global Windows hotkeys (`Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, `Ctrl+Alt+D`), with a **Reset** button next to each.
 - **Trigger-action rules** (`Settings › Shortcuts and rules` on PC): Manages "When X, Do Y" automation rules.
 - **Cross-device timeline** (`Settings › Storage and privacy` on PC and `Settings › Features & Data › Data & storage` on Android, default: **90d**): Sets auto-purge retention (**30d**, **90d**, **1y**, or **All** up to 5,000 items) and provides a **Clear** button.

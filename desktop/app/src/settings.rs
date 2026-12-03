@@ -1259,6 +1259,12 @@ pub struct Settings {
     /// while a window is under it, hidden behind full-screen apps.
     #[serde(default = "default_true", alias = "nectar_island_step_aside")]
     pub nectar_island_step_aside: bool,
+    /// On a Mac, Nectar Island in the menu bar: NectarLink's menu bar item
+    /// shows what's live (a call's time, a transfer's percentage, a badge for
+    /// media) and opens the Island's card under it. On by default; the
+    /// floating pill (`nectar_island`) takes its place while that's on.
+    #[serde(default = "default_true", alias = "menu_bar_status")]
+    pub menu_bar_status: bool,
     /// Configured "When X, Do Y" automation rules.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "automation_rules")]
     pub automation_rules: Vec<crate::automations::AutomationRule>,
@@ -1513,6 +1519,7 @@ impl Default for Settings {
             nectar_island_look: default_island_look(),
             nectar_island_pc_media: false,
             nectar_island_step_aside: true,
+            menu_bar_status: true,
             automation_rules: Vec::new(),
             stream_pc_audio_to_phone: false,
             pc_audio_phones: Vec::new(),
@@ -1985,6 +1992,7 @@ mod tests {
             nectar_island_look: "theme".into(),
             nectar_island_pc_media: true,
             nectar_island_step_aside: false,
+            menu_bar_status: false,
             automation_rules: Vec::new(),
             stream_pc_audio_to_phone: true,
             pc_audio_phones: vec!["phone".into()],
@@ -2044,6 +2052,20 @@ mod tests {
         settings.save(dir.path()).unwrap();
         let loaded = Settings::load(dir.path());
         assert!(loaded.clear_photo_thumbnails_on_disconnect);
+    }
+
+    #[test]
+    fn the_menu_bar_island_is_on_by_default_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(Settings::default().menu_bar_status);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "nectarIsland": true }"#).unwrap();
+        let older = Settings::load(dir.path());
+        assert!(older.menu_bar_status, "a file from before it existed");
+        assert!(older.nectar_island, "the floating pill someone chose stays");
+
+        let settings = Settings { menu_bar_status: false, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        assert!(!Settings::load(dir.path()).menu_bar_status);
     }
 
     #[test]

@@ -110,6 +110,21 @@ fn left_to_island(
     takes_alerts && posted_new.is_some_and(|(d, k)| *d == device && k == key)
 }
 
+/// Whether the floating pill can be seen where it is. On a Mac it isn't over
+/// full-screen apps, so it counts as seen only while the menu bar is on
+/// screen, which NectarLink's menu bar item tells (with the item hidden or
+/// behind the camera housing that can't be told, so the banner shows too).
+fn pill_in_sight() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        crate::win::tray::item_in_sight()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        true
+    }
+}
+
 pub fn set_hold_when_locked(on: bool) {
     HOLD_WHEN_LOCKED.store(on, Ordering::Relaxed);
 }
@@ -520,7 +535,8 @@ fn show(device: DeviceId, n: &Notification) {
         return;
     }
     let posted_new = POSTED_NEW.lock().unwrap_or_else(|e| e.into_inner()).take();
-    if left_to_island(ISLAND_TAKES_ALERTS.load(Ordering::Relaxed), posted_new.as_ref(), device, &n.key) {
+    let takes_alerts = ISLAND_TAKES_ALERTS.load(Ordering::Relaxed) && pill_in_sight();
+    if left_to_island(takes_alerts, posted_new.as_ref(), device, &n.key) {
         return;
     }
     let progress = live_toast_progress(n);

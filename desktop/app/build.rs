@@ -512,6 +512,7 @@ fn main() {
         build_macos_contacts();
         build_macos_share();
         build_macos_window();
+        build_macos_status_item();
         build_macos_beacon();
         println!("cargo:rustc-link-lib=framework=AppKit");
         println!("cargo:rustc-link-lib=framework=CoreGraphics");
@@ -574,6 +575,15 @@ fn build_macos_window() {
         .flag("-fobjc-arc")
         .flag("-std=c++17")
         .compile("nectarlink_mac_window");
+}
+
+fn build_macos_status_item() {
+    println!("cargo::rerun-if-changed=cpp/mac_status_item.mm");
+    cc::Build::new()
+        .file("cpp/mac_status_item.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_status_item");
 }
 
 fn build_macos_beacon() {

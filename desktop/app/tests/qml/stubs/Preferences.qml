@@ -40,6 +40,7 @@ QtObject {
     property bool nectarIslandPcMedia: false
     property bool nectarIslandNotifications: true
     property bool nectarIslandTransfers: true
+    property bool menuBarStatus: true
     property string trayLeftClick: "open"
     property string trayMiddleClick: "none"
     property string trayWheel: "none"

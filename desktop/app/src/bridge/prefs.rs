@@ -233,6 +233,8 @@ pub mod qobject {
         #[qproperty(bool, nectar_island_pc_media, cxx_name = "nectarIslandPcMedia")]
         /// The Island keeps out of the way of windows under it (#949).
         #[qproperty(bool, nectar_island_step_aside, cxx_name = "nectarIslandStepAside")]
+        /// On a Mac, the Island in the menu bar (on unless the floating pill is).
+        #[qproperty(bool, menu_bar_status, cxx_name = "menuBarStatus")]
         /// Stream PC system audio to the connected phone via WASAPI loopback.
         #[qproperty(bool, stream_pc_audio_to_phone)]
         /// Share PC user folders (Downloads, Documents, Desktop, Pictures) with phones.
@@ -619,6 +621,7 @@ pub struct PreferencesRust {
     nectar_island_look: QString,
     nectar_island_pc_media: bool,
     nectar_island_step_aside: bool,
+    menu_bar_status: bool,
     stream_pc_audio_to_phone: bool,
     share_pc_storage: bool,
     forward_pc_notifications_to_phone: bool,
@@ -792,6 +795,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_nectar_island_look(QString::from(&settings.nectar_island_look));
         self.as_mut().set_nectar_island_pc_media(settings.nectar_island_pc_media);
         self.as_mut().set_nectar_island_step_aside(settings.nectar_island_step_aside);
+        self.as_mut().set_menu_bar_status(settings.menu_bar_status);
         self.as_mut().set_stream_pc_audio_to_phone(settings.stream_pc_audio_to_phone);
         self.as_mut().set_share_pc_storage(settings.share_pc_storage);
         self.as_mut().set_forward_pc_notifications_to_phone(settings.forward_pc_notifications_to_phone);
@@ -1275,6 +1279,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_nectar_island_look_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_pc_media_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_step_aside_changed(|p| p.save()).release();
+        self.as_mut().on_menu_bar_status_changed(|p| p.save()).release();
         self.as_mut()
             .on_stream_pc_audio_to_phone_changed(|p| {
                 crate::settings::set_stream_pc_audio_to_phone(p.stream_pc_audio_to_phone);
@@ -1959,6 +1964,7 @@ impl qobject::Preferences {
                 .to_owned(),
             nectar_island_pc_media: p.nectar_island_pc_media,
             nectar_island_step_aside: p.nectar_island_step_aside,
+            menu_bar_status: p.menu_bar_status,
             automation_rules: crate::settings::automation_rules(),
             stream_pc_audio_to_phone: p.stream_pc_audio_to_phone,
             pc_audio_phones: crate::settings::pc_audio_phones(),
