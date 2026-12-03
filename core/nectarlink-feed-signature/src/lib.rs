@@ -1,0 +1,379 @@
+// SPDX-License-Identifier: MPL-2.0
+//! Signed update feeds.
+//!
+//! Each channel's feed (`desktop/app/src/feed.rs`) lists the files of the
+//! newest build with their SHA-256, so whoever can change the feed decides
+//! what the apps install. The release workflows therefore also publish the
+//! feed signed, as `<channel>.sig.json` beside it:
+//!
+//! ```json
+//! { "v": 1, "key": "2026-12", "feed": "<the feed's exact text>",
+//!   "ed25519": "<base64>", "ml_dsa_65": "<base64>" }
+//! ```
+//!
+//! Both signatures cover the same message (see [`message`]) and both must
+//! hold against a key built into the app ([`PINNED`]): Ed25519 is the
+//! long-proven one, ML-DSA-65 (FIPS 204) the one a quantum computer can't
+//! forge. Feed and signatures travel in one file, so a cache can never pair
+//! a new feed with an old signature.
+//!
+//! The private key never touches the apps or the repository: it's a GitHub
+//! secret the workflows read (see the `nectarlink-feed-signature` tool).
+
+use std::fmt;
+
+use aws_lc_rs::{
+    rand::{SecureRandom, SystemRandom},
+    signature::{self, Ed25519KeyPair, KeyPair, ML_DSA_65_SIGNING, PqdsaKeyPair, UnparsedPublicKey},
+};
+use data_encoding::BASE64;
+use serde::{Deserialize, Serialize};
+
+/// The envelope format this version writes and reads.
+pub const FORMAT: u32 = 1;
+/// A signed feed is a few KB; anything near this is not one.
+pub const MAX_ENVELOPE: usize = 64 * 1024;
+/// Keeps these signatures from meaning anything anywhere else.
+const CONTEXT: &[u8] = b"nectarlink-update-feed-v1";
+const SECRET_PREFIX: &str = "nectarlink-feed-key-v1";
+const SEED: usize = 32;
+
+/// A signing key's public halves, base64.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PublicKeys<'a> {
+    /// Names the key in an envelope, so a new key can join before the old
+    /// one is retired.
+    pub id: &'a str,
+    pub ed25519: &'a str,
+    pub ml_dsa_65: &'a str,
+}
+
+/// The keys the release workflows sign with. More than one only while a key
+/// is being replaced.
+pub const PINNED: &[PublicKeys<'static>] = &[];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Error {
+    /// Not a signed feed this version reads.
+    Malformed(&'static str),
+    /// Signed with a key this app doesn't know.
+    UnknownKey(String),
+    /// A signature doesn't hold: the feed was changed or forged.
+    BadSignature,
+    /// A key (pinned or secret) isn't one.
+    Key(&'static str),
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Malformed(what) => write!(f, "not a signed feed: {what}"),
+            Self::UnknownKey(id) => write!(f, "signed with an unknown key ({id})"),
+            Self::BadSignature => f.write_str("the feed's signature doesn't match"),
+            Self::Key(what) => write!(f, "bad key: {what}"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+#[derive(Serialize, Deserialize)]
+struct Envelope {
+    v: u32,
+    key: String,
+    feed: String,
+    ed25519: String,
+    ml_dsa_65: String,
+}
+
+/// What both signatures cover: the context, the key's name and the feed.
+fn message(key: &str, feed: &str) -> Vec<u8> {
+    let mut message = Vec::with_capacity(CONTEXT.len() + key.len() + feed.len() + 2);
+    message.extend_from_slice(CONTEXT);
+    message.push(0);
+    message.extend_from_slice(key.as_bytes());
+    message.push(0);
+    message.extend_from_slice(feed.as_bytes());
+    message
+}
+
+fn is_key_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 32 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+}
+
+/// The feed inside a signed envelope, once both signatures hold against a
+/// [`PINNED`] key.
+pub fn open(envelope: &[u8]) -> Result<String, Error> {
+    open_with(envelope, PINNED)
+}
+
+/// [`open`], against `keys`.
+pub fn open_with(envelope: &[u8], keys: &[PublicKeys<'_>]) -> Result<String, Error> {
+    if envelope.len() > MAX_ENVELOPE {
+        return Err(Error::Malformed("too large"));
+    }
+    let envelope: Envelope = serde_json::from_slice(envelope).map_err(|_| Error::Malformed("not JSON"))?;
+    if envelope.v != FORMAT {
+        return Err(Error::Malformed("an unknown format"));
+    }
+    let key = keys.iter().find(|k| k.id == envelope.key).ok_or_else(|| {
+        Error::UnknownKey(envelope.key.chars().filter(|c| !c.is_control()).take(32).collect())
+    })?;
+    let ed25519 =
+        BASE64.decode(envelope.ed25519.as_bytes()).map_err(|_| Error::Malformed("Ed25519 signature"))?;
+    let ml_dsa_65 =
+        BASE64.decode(envelope.ml_dsa_65.as_bytes()).map_err(|_| Error::Malformed("ML-DSA-65 signature"))?;
+    let ed25519_key = BASE64.decode(key.ed25519.as_bytes()).map_err(|_| Error::Key("Ed25519 public key"))?;
+    let ml_dsa_65_key =
+        BASE64.decode(key.ml_dsa_65.as_bytes()).map_err(|_| Error::Key("ML-DSA-65 public key"))?;
+    let message = message(&envelope.key, &envelope.feed);
+    UnparsedPublicKey::new(&signature::ED25519, &ed25519_key)
+        .verify(&message, &ed25519)
+        .map_err(|_| Error::BadSignature)?;
+    UnparsedPublicKey::new(&signature::ML_DSA_65, &ml_dsa_65_key)
+        .verify(&message, &ml_dsa_65)
+        .map_err(|_| Error::BadSignature)?;
+    Ok(envelope.feed)
+}
+
+/// A signing key: two 32-byte seeds, one per algorithm, kept as a single
+/// line of text (`nectarlink-feed-key-v1:<id>:<base64>`).
+pub struct SigningKey {
+    id: String,
+    ed25519: Ed25519KeyPair,
+    ml_dsa_65: PqdsaKeyPair,
+}
+
+impl fmt::Debug for SigningKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SigningKey").field("id", &self.id).finish_non_exhaustive()
+    }
+}
+
+impl SigningKey {
+    /// A new key named `id`, and its secret line. The line is the only copy.
+    pub fn generate(id: &str) -> Result<(Self, String), Error> {
+        if !is_key_id(id) {
+            return Err(Error::Key("the name takes letters, digits and dashes, up to 32"));
+        }
+        let mut seeds = [0u8; 2 * SEED];
+        SystemRandom::new().fill(&mut seeds).map_err(|_| Error::Key("no randomness"))?;
+        let line = format!("{SECRET_PREFIX}:{id}:{}", BASE64.encode(&seeds));
+        let key = Self::from_seeds(id, &seeds);
+        seeds.fill(0);
+        Ok((key?, line))
+    }
+
+    /// The key in a secret line.
+    pub fn parse(line: &str) -> Result<Self, Error> {
+        let mut parts = line.trim().splitn(3, ':');
+        let (Some(SECRET_PREFIX), Some(id), Some(seeds)) = (parts.next(), parts.next(), parts.next()) else {
+            return Err(Error::Key("not a NectarLink feed key"));
+        };
+        if !is_key_id(id) {
+            return Err(Error::Key("a key name"));
+        }
+        let mut seeds = BASE64.decode(seeds.as_bytes()).map_err(|_| Error::Key("the seeds' encoding"))?;
+        let key = if seeds.len() == 2 * SEED {
+            Self::from_seeds(id, &seeds)
+        } else {
+            Err(Error::Key("the seeds' length"))
+        };
+        seeds.fill(0);
+        key
+    }
+
+    fn from_seeds(id: &str, seeds: &[u8]) -> Result<Self, Error> {
+        let (ed25519, ml_dsa_65) = seeds.split_at(SEED);
+        Ok(Self {
+            id: id.to_owned(),
+            ed25519: Ed25519KeyPair::from_seed_unchecked(ed25519).map_err(|_| Error::Key("Ed25519 seed"))?,
+            ml_dsa_65: PqdsaKeyPair::from_seed(&ML_DSA_65_SIGNING, ml_dsa_65)
+                .map_err(|_| Error::Key("ML-DSA-65 seed"))?,
+        })
+    }
+
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// The public halves, base64, for [`PINNED`].
+    pub fn public_keys(&self) -> (String, String) {
+        (
+            BASE64.encode(self.ed25519.public_key().as_ref()),
+            BASE64.encode(self.ml_dsa_65.public_key().as_ref()),
+        )
+    }
+
+    /// `feed`, signed: the envelope to publish as `<channel>.sig.json`.
+    pub fn seal(&self, feed: &str) -> Result<String, Error> {
+        let message = message(&self.id, feed);
+        let ed25519 = self.ed25519.sign(&message);
+        let mut ml_dsa_65 = vec![0u8; ML_DSA_65_SIGNING.signature_len()];
+        let len = self
+            .ml_dsa_65
+            .sign(&message, &mut ml_dsa_65)
+            .map_err(|_| Error::Key("ML-DSA-65 signing failed"))?;
+        ml_dsa_65.truncate(len);
+        let envelope = Envelope {
+            v: FORMAT,
+            key: self.id.clone(),
+            feed: feed.to_owned(),
+            ed25519: BASE64.encode(ed25519.as_ref()),
+            ml_dsa_65: BASE64.encode(&ml_dsa_65),
+        };
+        let mut text =
+            serde_json::to_string_pretty(&envelope).map_err(|_| Error::Malformed("unserializable"))?;
+        text.push('\n');
+        if text.len() > MAX_ENVELOPE {
+            return Err(Error::Malformed("too large"));
+        }
+        Ok(text)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FEED: &str = "{\"schema\":1,\"channel\":\"nightly\",\"version\":\"0.1.7-nightly.1\"}\n";
+
+    fn key(id: &str) -> (SigningKey, String, String) {
+        let (key, _) = SigningKey::generate(id).unwrap();
+        let (ed, ml) = key.public_keys();
+        (key, ed, ml)
+    }
+
+    fn rewrite(envelope: &str, field: &str, value: serde_json::Value) -> Vec<u8> {
+        let mut json: serde_json::Value = serde_json::from_str(envelope).unwrap();
+        json[field] = value;
+        serde_json::to_vec(&json).unwrap()
+    }
+
+    #[test]
+    fn a_sealed_feed_opens_to_its_exact_text() {
+        let (key, ed, ml) = key("2026-12");
+        let keys = [PublicKeys { id: "2026-12", ed25519: &ed, ml_dsa_65: &ml }];
+        let envelope = key.seal(FEED).unwrap();
+        assert_eq!(open_with(envelope.as_bytes(), &keys).unwrap(), FEED);
+        assert!(envelope.len() < 16 * 1024, "{} bytes", envelope.len());
+    }
+
+    #[test]
+    fn a_changed_feed_or_signature_is_refused() {
+        let (key, ed, ml) = key("k1");
+        let keys = [PublicKeys { id: "k1", ed25519: &ed, ml_dsa_65: &ml }];
+        let envelope = key.seal(FEED).unwrap();
+        let changed = rewrite(&envelope, "feed", FEED.replace("nightly.1", "nightly.9").into());
+        assert_eq!(open_with(&changed, &keys), Err(Error::BadSignature));
+
+        // Each signature counts on its own: the other one holding isn't enough.
+        let (other, _, _) = self::key("k1");
+        let forged = other.seal(FEED).unwrap();
+        let forged: serde_json::Value = serde_json::from_str(&forged).unwrap();
+        for field in ["ed25519", "ml_dsa_65"] {
+            let swapped = rewrite(&envelope, field, forged[field].clone());
+            assert_eq!(open_with(&swapped, &keys), Err(Error::BadSignature), "{field}");
+        }
+    }
+
+    #[test]
+    fn only_a_pinned_key_opens_it() {
+        let (key, ed, ml) = key("old");
+        let (_, other_ed, other_ml) = self::key("new");
+        let envelope = key.seal(FEED).unwrap();
+        assert_eq!(
+            open_with(
+                envelope.as_bytes(),
+                &[PublicKeys { id: "new", ed25519: &other_ed, ml_dsa_65: &other_ml }]
+            ),
+            Err(Error::UnknownKey("old".into()))
+        );
+        // The right name with another key's halves.
+        assert_eq!(
+            open_with(
+                envelope.as_bytes(),
+                &[PublicKeys { id: "old", ed25519: &other_ed, ml_dsa_65: &other_ml }]
+            ),
+            Err(Error::BadSignature)
+        );
+        // While a key is replaced, both are pinned.
+        let both = [
+            PublicKeys { id: "new", ed25519: &other_ed, ml_dsa_65: &other_ml },
+            PublicKeys { id: "old", ed25519: &ed, ml_dsa_65: &ml },
+        ];
+        assert_eq!(open_with(envelope.as_bytes(), &both).unwrap(), FEED);
+        // The name is signed too: relabelling the envelope breaks it.
+        let relabelled = rewrite(&envelope, "key", "new".into());
+        assert_eq!(open_with(&relabelled, &both), Err(Error::BadSignature));
+    }
+
+    #[test]
+    fn what_isnt_a_signed_feed_is_refused() {
+        let (key, ed, ml) = key("k");
+        let keys = [PublicKeys { id: "k", ed25519: &ed, ml_dsa_65: &ml }];
+        assert!(matches!(open_with(FEED.as_bytes(), &keys), Err(Error::Malformed(_))));
+        assert!(matches!(open_with(b"", &keys), Err(Error::Malformed(_))));
+        assert!(matches!(open_with(&vec![b' '; MAX_ENVELOPE + 1], &keys), Err(Error::Malformed(_))));
+        let envelope = key.seal(FEED).unwrap();
+        assert!(matches!(open_with(&rewrite(&envelope, "v", 2.into()), &keys), Err(Error::Malformed(_))));
+        assert!(matches!(
+            open_with(&rewrite(&envelope, "ml_dsa_65", "%%".into()), &keys),
+            Err(Error::Malformed(_))
+        ));
+        // No pinned keys: nothing opens.
+        assert!(matches!(open_with(envelope.as_bytes(), &[]), Err(Error::UnknownKey(_))));
+    }
+
+    #[test]
+    fn a_secret_line_round_trips_and_never_shows() {
+        let (key, line) = SigningKey::generate("2026-12").unwrap();
+        assert!(line.starts_with("nectarlink-feed-key-v1:2026-12:"));
+        let again = SigningKey::parse(&format!("  {line}\n")).unwrap();
+        assert_eq!(again.id(), "2026-12");
+        assert_eq!(again.public_keys(), key.public_keys());
+        let seeds = line.rsplit(':').next().unwrap();
+        assert!(!format!("{again:?}").contains(seeds));
+
+        for bad in [
+            "",
+            "nectarlink-feed-key-v1:2026-12",
+            "nectarlink-feed-key-v2:2026-12:AAAA",
+            "nectarlink-feed-key-v1:bad id:AAAA",
+            "nectarlink-feed-key-v1:k:AAAA",
+            "nectarlink-feed-key-v1:k:%%%%",
+        ] {
+            let error = SigningKey::parse(bad).unwrap_err();
+            assert!(matches!(error, Error::Key(_)), "{bad}: {error}");
+        }
+        assert!(SigningKey::generate("has space").is_err());
+        assert!(SigningKey::generate("").is_err());
+    }
+
+    #[test]
+    fn the_public_keys_have_the_algorithms_sizes() {
+        let (_, ed, ml) = key("k");
+        assert_eq!(BASE64.decode(ed.as_bytes()).unwrap().len(), 32);
+        assert_eq!(BASE64.decode(ml.as_bytes()).unwrap().len(), 1952);
+    }
+
+    // Without a pinned key the apps refuse every feed, so no build could ever
+    // update itself again.
+    #[test]
+    fn a_key_is_pinned() {
+        assert!(!PINNED.is_empty(), "pin the release key: nectarlink-feed-signature new-key");
+    }
+
+    #[test]
+    fn pinned_keys_are_well_formed() {
+        for key in PINNED {
+            assert!(is_key_id(key.id), "{}", key.id);
+            assert_eq!(BASE64.decode(key.ed25519.as_bytes()).unwrap().len(), 32, "{}", key.id);
+            assert_eq!(BASE64.decode(key.ml_dsa_65.as_bytes()).unwrap().len(), 1952, "{}", key.id);
+        }
+        let mut ids: Vec<_> = PINNED.iter().map(|k| k.id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), PINNED.len(), "key names are unique");
+    }
+}

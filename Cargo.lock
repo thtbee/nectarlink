@@ -2624,6 +2624,7 @@ dependencies = [
  "nectarlink-actions",
  "nectarlink-adb",
  "nectarlink-core",
+ "nectarlink-feed-signature",
  "nectarlink-protocol",
  "nectarlink-vcam",
  "percent-encoding",
@@ -2650,11 +2651,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "nectarlink-feed-signature"
+version = "0.1.6"
+dependencies = [
+ "aws-lc-rs",
+ "data-encoding",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "nectarlink-ffi"
 version = "0.1.6"
 dependencies = [
  "jni-sys 0.4.1",
  "nectarlink-core",
+ "nectarlink-feed-signature",
  "paranoid-android",
  "thiserror 2.0.21",
  "tokio",
