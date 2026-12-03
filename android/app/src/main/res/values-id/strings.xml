@@ -240,6 +240,7 @@
     <string name="update_up_to_date_version">NectarLink %1$s sudah yang terbaru.</string>
     <string name="update_current_version">Anda memakai NectarLink %1$s.</string>
     <string name="update_check_failed">Tidak dapat memeriksa pembaruan. Periksa koneksi internet Anda.</string>
+    <string name="update_unverified">Tidak dapat memeriksa pembaruan: daftar pembaruan tidak ditandatangani oleh NectarLink. Coba lagi nanti.</string>
     <string name="settings_remote">Kendali PC Anda</string>
     <string name="settings_volume_keys_control_pc">Tombol volume mengendalikan PC Anda</string>
     <string name="settings_volume_keys_control_pc_hint">Saat PC Anda memutar musik atau video, tombol volume ponsel mengubah volume PC.</string>

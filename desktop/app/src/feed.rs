@@ -6,6 +6,11 @@
 //!
 //! A feed only ever points at this repository's release downloads, and
 //! lists each file's SHA-256, which the updaters check before installing.
+//! The apps read it signed, from `<channel>.sig.json`, and only once its
+//! Ed25519 and ML-DSA-65 signatures hold against the keys built into the app
+//! (`nectarlink-feed-signature`): whoever changes the feed without the key
+//! changes nothing. The plain `<channel>.json` beside it is for 0.1.6 and
+//! older.
 //!
 //! ```json
 //! { "schema": 1, "channel": "nightly", "version": "0.1.5-nightly.7",
@@ -18,6 +23,7 @@
 
 use std::{collections::HashMap, sync::Mutex};
 
+use nectarlink_feed_signature::{self as signature, PublicKeys};
 use serde::Deserialize;
 
 use crate::{
@@ -25,14 +31,12 @@ use crate::{
     win::http::{self, Fresh},
 };
 
-/// Where the feeds are: `<FEEDS><channel>.json`.
+/// Where the feeds are: `<FEEDS><channel>.sig.json`.
 const FEEDS: &str = "https://raw.githubusercontent.com/thtbee/nectarlink/channels/";
 /// The only place a feed's files may come from.
 pub const RELEASE_DOWNLOADS: &str = "https://github.com/thtbee/nectarlink/releases/download/";
 /// Release notes live on the repository's own pages.
 const NOTES: &str = "https://github.com/thtbee/nectarlink/";
-/// A feed is a few hundred bytes; anything near this is not one.
-const MAX_FEED: usize = 64 * 1024;
 const SCHEMA: u32 = 1;
 
 /// A channel's newest build.
@@ -102,17 +106,23 @@ fn validated(mut feed: Feed, channel: Channel) -> Result<Feed, String> {
     Ok(feed)
 }
 
+/// The feed in a signed envelope, once its signatures hold against `keys`.
+fn read_signed(body: &[u8], channel: Channel, keys: &[PublicKeys<'_>]) -> Result<Feed, String> {
+    let text = signature::open_with(body, keys).map_err(|e| format!("feed: {e}"))?;
+    let feed: Feed = serde_json::from_str(&text).map_err(|e| format!("feed: {e}"))?;
+    validated(feed, channel)
+}
+
 /// The channel's feed. `Ok(None)`: none is published (yet). Errors are
-/// network trouble or a feed that isn't one.
+/// network trouble or a feed that isn't one, or isn't signed.
 pub fn fetch(channel: Channel) -> Result<Option<Feed>, String> {
-    let url = format!("{FEEDS}{}.json", channel.as_str());
+    let url = format!("{FEEDS}{}.sig.json", channel.as_str());
     let cached =
         CACHE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|c| c.get(&channel).cloned());
-    match http::get_fresh(&url, MAX_FEED, cached.as_ref().map(|(etag, _)| etag.as_str())) {
+    match http::get_fresh(&url, signature::MAX_ENVELOPE, cached.as_ref().map(|(etag, _)| etag.as_str())) {
         Ok(Fresh::NotModified) => Ok(cached.map(|(_, feed)| feed)),
         Ok(Fresh::Changed { body, etag }) => {
-            let feed: Feed = serde_json::from_slice(&body).map_err(|e| format!("feed: {e}"))?;
-            let feed = validated(feed, channel)?;
+            let feed = read_signed(&body, channel, signature::PINNED)?;
             let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
             let cache = cache.get_or_insert_default();
             match etag {
@@ -182,6 +192,23 @@ mod tests {
         let checked = validated(f, Channel::Nightly).unwrap();
         assert_eq!(checked.files.len(), 1);
         assert!(checked.notes.starts_with(NOTES));
+    }
+
+    #[test]
+    fn only_a_feed_signed_with_a_pinned_key_is_read() {
+        let json = r#"{"schema":1,"channel":"stable","version":"0.1.7","notes":"https://github.com/thtbee/nectarlink/releases/tag/v0.1.7","files":[]}"#;
+        let (key, _) = signature::SigningKey::generate("test").unwrap();
+        let (ed25519, ml_dsa_65) = key.public_keys();
+        let keys = [PublicKeys { id: "test", ed25519: &ed25519, ml_dsa_65: &ml_dsa_65 }];
+        let signed = key.seal(json).unwrap();
+        assert_eq!(read_signed(signed.as_bytes(), Channel::Stable, &keys).unwrap().version, "0.1.7");
+        // Signed, but for the other channel: the feed's own checks still run.
+        assert!(read_signed(signed.as_bytes(), Channel::Nightly, &keys).is_err());
+        // The plain feed, a changed one, or one no pinned key signed: refused.
+        assert!(read_signed(json.as_bytes(), Channel::Stable, &keys).is_err());
+        let changed = signed.replace("0.1.7", "0.1.8");
+        assert!(read_signed(changed.as_bytes(), Channel::Stable, &keys).is_err());
+        assert!(read_signed(signed.as_bytes(), Channel::Stable, &[]).is_err());
     }
 
     #[test]

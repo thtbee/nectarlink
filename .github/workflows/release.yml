@@ -53,6 +53,8 @@ jobs:
     name: Draft the release
     permissions:
       contents: write  # the release and the feed
+      id-token: write  # the sums' build provenance
+      attestations: write
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -67,6 +69,17 @@ jobs:
             Cargo.toml
             CHANGELOG.md
             .github/scripts
+      - name: Sum the files
+        run: |
+          cd files
+          sha256sum *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.apk install.sh > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      # Proof that these sums came from this workflow, for the tag: Channels
+      # checks it before signing the stable feed, so files swapped into the
+      # release later never get signed.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: files/SHA256SUMS.txt
       - name: Draft it
         env:
           GH_TOKEN: ${{ github.token }}
@@ -75,8 +88,6 @@ jobs:
           name=$(awk '/^\[workspace.metadata.release\]/{f=1;next} /^\[/{f=0} f && /^name = /{print $3}' source/Cargo.toml | tr -d '"')
           title="NectarLink ${GITHUB_REF_NAME#v}${name:+ $name}"
           cd files
-          sha256sum *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.apk install.sh > SHA256SUMS.txt
-          cat SHA256SUMS.txt
           # The notes: a summary paragraph (the one under this version's heading in
           # CHANGELOG.md, or written from its section), then the section in a part
           # that opens on a click. GitHub's generated notes when there's no section.

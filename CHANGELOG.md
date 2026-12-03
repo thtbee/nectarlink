@@ -151,6 +151,11 @@ change things that need a step from you, and its notes say so.
   post-quantum ML-KEM, so traffic recorded today stays private even if a quantum computer can one
   day break X25519. A device on 0.1.6 or older, or another LocalSend app without it, still
   connects as before.
+- **Signed updates.** The feed that tells the apps which build to install is now signed with
+  Ed25519 and the post-quantum ML-DSA-65, and the PC and phone apps check both signatures
+  against a key built into them before they trust it. Without that key, nobody can point your
+  updates at another build, even someone who got into the project's GitHub releases. A feed
+  whose signature doesn't hold shows as a failed check, never as "up to date".
 
 ### Fixed
 

@@ -1443,6 +1443,14 @@ pub fn bluetooth_service_uuid() -> String {
     core::bluetooth::SERVICE_UUID.to_owned()
 }
 
+/// The update feed inside a signed envelope (`<channel>.sig.json`), or `None`
+/// unless its Ed25519 and ML-DSA-65 signatures hold against the keys built
+/// into the app.
+#[uniffi::export]
+pub fn open_signed_feed(envelope: Vec<u8>) -> Option<String> {
+    nectarlink_feed_signature::open(&envelope).ok()
+}
+
 #[uniffi::export]
 impl MirrorStream {
     /// Hands over a packet without waiting (a config packet waits for room).

@@ -28,27 +28,56 @@ jobs:
     # Releases only; nightlies point the nightly feed themselves.
     if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ubuntu-latest
+    # Holds FEED_SIGNING_KEY, for main and release tags only.
+    environment: feed-signing
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    permissions:
+      contents: write  # the feed
+      attestations: read  # the sums' build provenance
     steps:
+      # All of it: signing the feed builds core/nectarlink-feed-signature.
+      # The tags too, for the release's name as it was when it was tagged.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main
-          sparse-checkout: |
-            Cargo.toml
-            .github/scripts
-      - name: Write and publish the feed
+          fetch-depth: 0
+      - name: Check the tag
         run: |
           set -euo pipefail
           if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::$TAG isn't a release tag"
             exit 1
           fi
-          # The release's name ([workspace.metadata.release] in Cargo.toml), as in its title.
-          name=$(awk '/^\[workspace.metadata.release\]/{f=1;next} /^\[/{f=0} f && /^name = /{print $3}' Cargo.toml | tr -d '"')
-          python3 .github/scripts/write-feed.py stable "$TAG" "$name" stable.json
-          bash .github/scripts/publish-feed.sh stable stable.json
+      - name: Check the sums came from the release workflow
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt --output SHA256SUMS.txt
+          # Releases made before the release workflow attested its sums: only
+          # the exact sums file it published (checked against its run's log).
+          case "$TAG" in
+            v0.1.6)
+              echo "3907e2268d3669016b2beb62d6fb17ed30c678349be824138376c6684911d1a5  SHA256SUMS.txt" | sha256sum -c -
+              ;;
+            *)
+              gh attestation verify SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" \
+                --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+                --source-ref "refs/tags/$TAG"
+              ;;
+          esac
+      - name: Build the signer
+        run: bash .github/scripts/sign-feed.sh build .
+      - name: Write, sign and publish the feed
+        env:
+          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          # The release's name ([workspace.metadata.release] in the tag's Cargo.toml), as in its title.
+          name=$(git show "refs/tags/$TAG:Cargo.toml" | python3 -c 'import sys, tomllib; print(tomllib.load(sys.stdin.buffer)["workspace"]["metadata"]["release"]["name"])')
+          python3 .github/scripts/write-feed.py --sums SHA256SUMS.txt stable "$TAG" "$name" stable.json
+          bash .github/scripts/sign-feed.sh seal . stable.json stable.sig.json
+          bash .github/scripts/publish-feed.sh stable stable.json stable.sig.json
       - name: Tell Discord
         # Once, when it's published; pointing the feed again posts nothing.
         if: github.event_name == 'release'
