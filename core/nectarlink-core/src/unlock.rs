@@ -333,7 +333,7 @@ fn not_allowed(shared: &Shared, session: &Session) -> Envelope {
 /// Whether `session` runs over the USB cable or a direct path to an address on this
 /// network (`Shared::is_unlock_local_ip`). Never a relay, a tailnet or an internet
 /// address, even with away mode on, and not while no path is selected.
-fn on_local_network(shared: &Shared, session: &Session) -> bool {
+pub(crate) fn on_local_network(shared: &Shared, session: &Session) -> bool {
     if session.path() == ConnectionPath::Usb {
         return true;
     }

@@ -144,6 +144,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(ErrorCode::BadMessage, "invalid webcam options")
             } else if !shared.we_offer(webcam::STREAM) {
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't stream a camera")
+            } else if let Err(refusal) =
+                crate::proximity::check(shared, session, crate::proximity::Trusted::Camera).await
+            {
+                refusal
             } else {
                 match tokio::task::spawn_blocking(move || platform.webcam_requested(&peer, &options))
                     .await

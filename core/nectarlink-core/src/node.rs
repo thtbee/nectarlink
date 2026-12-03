@@ -110,6 +110,15 @@ const BASE_CAPABILITIES: &[&str] = &[
     nectarlink_protocol::messages::chat::CAP,
 ];
 
+/// Offered by every phone and tablet: proximity awareness (#862), judged by
+/// the PC's beacon in either form.
+const PHONE_PROXIMITY: &[&str] = &[
+    crate::proximity::CAP,
+    crate::proximity::BEACON_CAP,
+    crate::proximity::BEACON_UUID_CAP,
+    crate::proximity::ASK_CAP,
+];
+
 /// This device's mutable description, sent to peers.
 #[derive(Debug, Clone)]
 pub(crate) struct LocalState {
@@ -128,8 +137,11 @@ impl LocalState {
         if matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet) {
             // Takes a PC's beacon secret (`crate::beacon`).
             caps.push(crate::beacon::ROTATING.to_owned());
+            // Judges nearness by it, in either form (`crate::proximity`).
+            caps.extend(PHONE_PROXIMITY.iter().map(|c| (*c).to_owned()));
         } else {
             caps.push(nectarlink_protocol::messages::continuity_camera::RECEIVE.to_owned());
+            caps.push(crate::proximity::CAP.to_owned());
         }
         for cap in &self.extra_capabilities {
             if !caps.contains(cap) {
@@ -147,8 +159,10 @@ impl LocalState {
         BASE_CAPABILITIES.contains(&cap)
             || (cap == nectarlink_protocol::messages::continuity_camera::RECEIVE
                 && !matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
-            || (cap == crate::beacon::ROTATING
+            || ((cap == crate::beacon::ROTATING || PHONE_PROXIMITY.contains(&cap))
                 && matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
+            || (cap == crate::proximity::CAP
+                && !matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet))
             || self.extra_capabilities.iter().any(|c| c == cap)
             || (self.adb && cap == nectarlink_protocol::messages::elevated::USB)
     }
@@ -251,6 +265,9 @@ pub(crate) struct Shared {
     pub(crate) wake_info: crate::actions::CurrentWakeInfo,
     /// This PC's beacon secret once read or made (`crate::beacon`).
     beacon_key: Mutex<Option<[u8; 32]>>,
+    /// Proximity awareness (#862): the phone's verdicts and gates, the PC's
+    /// reports from phones (`crate::proximity`).
+    pub(crate) proximity: crate::proximity::Hub,
     /// Active watched tasks on this PC (`task.notify`, `docs/protocol/actions.md`).
     pub(crate) tasks: crate::actions::ActiveTasks,
     /// This PC's Deck layout and live state, and connected PCs' Decks (docs/protocol/deck.md).
@@ -795,6 +812,7 @@ impl Shared {
             };
             if before.as_ref().map(route) != Some(route(&link)) {
                 self.relay_scope.notify_one();
+                self.proximity_link_changed(peer);
             }
             self.emit(NodeEvent::LinkChanged { device: peer, link });
         }
@@ -1780,6 +1798,8 @@ impl Shared {
         }
         self.emit(NodeEvent::PeerPowerChanged { device: peer, power: remote.power.effective() });
         self.refresh_capabilities(&peer);
+        // Before anything goes out on it: notifications held while away stay held.
+        self.prime_proximity(&session);
         self.publish_online(&session);
         // Only now: nothing the peer sends is handled before it's online here.
         session.start();
@@ -1812,6 +1832,7 @@ impl Shared {
             shared.send_toggles_state(&s).await;
             crate::actions::send_wake_info(&shared, &s).await;
             crate::beacon::send_key(&shared, &s).await;
+            shared.send_proximity_hello(&s).await;
             crate::actions::send_active_tasks(&shared, &s).await;
             shared.send_deck(&s).await;
             shared.send_update_hints(&s).await;
@@ -1831,6 +1852,7 @@ impl Shared {
             lock(&self.storage).remove_peer(&ended.peer);
             self.toggles.remove_peer(&ended.peer);
             self.deck.remove_peer(&ended.peer);
+            self.proximity_session_ended(&ended.peer);
             if paired {
                 // Why, as QUIC tells it: timed out, closed by the other side...
                 let reason = ended.conn.close_reason().map(|r| r.to_string()).unwrap_or_default();
@@ -2346,6 +2368,7 @@ impl Node {
             toggles: Default::default(),
             wake_info: Default::default(),
             beacon_key: Mutex::new(None),
+            proximity: Default::default(),
             tasks: Default::default(),
             deck: Default::default(),
             mirror_stops: Mutex::new(HashMap::new()),
@@ -2429,6 +2452,7 @@ impl Node {
         }
         run_queue_coordinator(Arc::downgrade(&shared), shared.cancel.child_token());
         watch_relay_scope(&shared);
+        crate::proximity::start(&shared);
         tracing::info!(device = %id.short(), lan = config.lan_discovery, away = config.away_mode, "node started");
         Ok(Node { shared, router: Arc::new(router) })
     }
@@ -4608,11 +4632,123 @@ impl Node {
     /// [`crate::beacon::WINDOW_SECS`]; call again at least that often.
     pub fn beacon_frame(&self) -> Option<[u8; crate::beacon::FRAME_LEN]> {
         let peers = self.shared.store.list_peers().ok()?;
-        if !crate::beacon::wanted(peers.iter().map(|p| (p.info.kind, &p.caps))) {
+        let for_proximity = self.shared.proximity_beacon_wanted(false);
+        if !crate::beacon::wanted(peers.iter().map(|p| (p.info.kind, &p.caps)), for_proximity, false) {
             return None;
         }
         let key = self.shared.beacon_key().ok()?;
         Some(crate::beacon::frame(&key, crate::beacon::current_window()))
+    }
+
+    /// PC side: the beacon as a service UUID, for a PC that can't broadcast
+    /// manufacturer data (macOS), or `None` when no paired phone that
+    /// recognises that form needs it. Like [`Node::beacon_frame`], it changes
+    /// every [`crate::beacon::WINDOW_SECS`].
+    pub fn beacon_uuid(&self) -> Option<[u8; crate::beacon::UUID_LEN]> {
+        let peers = self.shared.store.list_peers().ok()?;
+        let for_proximity = self.shared.proximity_beacon_wanted(true);
+        if !crate::beacon::wanted(peers.iter().map(|p| (p.info.kind, &p.caps)), for_proximity, true) {
+            return None;
+        }
+        let key = self.shared.beacon_key().ok()?;
+        Some(crate::beacon::uuid(&key, crate::beacon::current_window()))
+    }
+
+    /// Phone side: the service UUIDs `pc`'s beacon may show around now, for
+    /// a PC that broadcasts that form (macOS); empty until `pc` has given its
+    /// secret, or when it doesn't offer that form.
+    pub fn peer_beacon_uuids(&self, pc: DeviceId) -> Vec<[u8; crate::beacon::UUID_LEN]> {
+        if !self.shared.offers(&pc, crate::proximity::BEACON_UUID_CAP).unwrap_or(false) {
+            return Vec::new();
+        }
+        match self.shared.store.peer_beacon_key(&pc) {
+            Ok(Some(key)) => crate::beacon::uuids_around(&key, crate::beacon::current_window()),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Phone side: this phone's proximity settings for PC `pc` (#862).
+    pub fn proximity_settings(&self, pc: DeviceId) -> crate::proximity::Settings {
+        self.shared.proximity_settings(&pc)
+    }
+
+    /// Phone side: changes this phone's proximity settings for PC `pc`. The
+    /// PC hears the new limits with the next verdict.
+    pub fn set_proximity_settings(&self, pc: DeviceId, settings: crate::proximity::Settings) -> Result<()> {
+        if !self.shared.store.is_paired(&pc)? {
+            return Err(Error::NotPaired);
+        }
+        self.shared.set_proximity_settings(pc, settings)
+    }
+
+    /// Phone side: whether this phone can listen for beacons (Bluetooth on,
+    /// Nearby devices allowed, Android 12 or newer).
+    pub fn set_proximity_radio(&self, radio: crate::proximity::Radio) {
+        self.shared.set_proximity_radio(radio);
+    }
+
+    /// Phone side: "I'm at <PC>": counts as near PC `pc` for an hour, or
+    /// cancels that.
+    pub fn set_proximity_override(&self, pc: DeviceId, on: bool) {
+        self.shared.set_proximity_override(pc, on);
+    }
+
+    /// Phone side: the app's scanner heard a beacon: the manufacturer data
+    /// for company `0xFFFF` (13 bytes), or a 16-byte service UUID, at `rssi`
+    /// dBm. Returns the paired PC it belongs to, if any.
+    pub fn proximity_heard(&self, data: &[u8], rssi: i16) -> Option<DeviceId> {
+        self.shared.proximity_heard(data, rssi)
+    }
+
+    /// Phone side: the PCs to listen for now, with the frames and UUIDs to
+    /// filter on. It changes with each [`NodeEvent::Proximity`] and every
+    /// [`crate::beacon::WINDOW_SECS`].
+    pub fn proximity_scan_targets(&self) -> Vec<crate::proximity::ScanTarget> {
+        self.shared.proximity_scan_targets()
+    }
+
+    /// Proximity with `peer`: on a phone, its verdict for PC `peer`; on a PC,
+    /// what phone `peer` last said while connected.
+    pub fn proximity(&self, peer: DeviceId) -> Option<crate::proximity::View> {
+        self.shared.proximity_view(&peer).or_else(|| self.shared.proximity_report(&peer))
+    }
+
+    /// Phone side: the smoothed reading of PC `pc`'s beacon now, for
+    /// "Measure where I sit" ([`crate::proximity::Thresholds::desk`]).
+    pub fn proximity_median(&self, pc: DeviceId) -> Option<i16> {
+        self.shared.proximity_median(&pc)
+    }
+
+    /// Whether automatic clipboard sync with `peer` is paused because the
+    /// phone is away from the PC ("Clipboard sync only while I'm near").
+    /// Sending it yourself still works.
+    pub fn proximity_pauses_clipboard(&self, peer: DeviceId) -> bool {
+        self.shared.proximity_pauses_clipboard(&peer)
+    }
+
+    /// PC side: whether this PC can broadcast its beacon, for phones that
+    /// judge nearness by it (`pc.beacon_state`).
+    pub async fn set_beacon_state(&self, beacon: crate::proximity::PcBeacon) {
+        self.shared.set_own_beacon(beacon).await;
+    }
+
+    /// PC side: whether `phone` can show its proximity settings when asked
+    /// ("Ask on phone"), while it's connected.
+    pub fn can_ask_proximity_on_phone(&self, phone: DeviceId) -> bool {
+        self.shared.offers(&phone, crate::proximity::ASK_CAP).unwrap_or(false)
+    }
+
+    /// PC side: asks `phone` to show its limits for this PC. False when it
+    /// can't (not connected, or a version without it).
+    pub async fn ask_proximity_on_phone(&self, phone: DeviceId) -> bool {
+        self.shared.ask_proximity_on_phone(&phone).await
+    }
+
+    /// PC side: whether this PC has a "When phone moves away" or "When phone
+    /// comes back" rule, and which phone its Settings show the reading of
+    /// ("At the desk"), so phones judge nearness even with their limits off.
+    pub async fn set_proximity_watch(&self, walk_away: bool, calibrating: Option<DeviceId>) {
+        self.shared.set_proximity_watch(walk_away, calibrating).await;
     }
 
     /// Phone side: the frames `pc`'s beacon may show around now, to look for

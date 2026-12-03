@@ -729,6 +729,17 @@ pub enum Event {
         id: String,
         toggles: PhoneToggles,
     },
+    /// Proximity awareness (#862): this phone's verdict for PC `id` changed,
+    /// or what it listens for. `None` when it stops judging that PC.
+    Proximity {
+        id: String,
+        view: Option<ProximityView>,
+    },
+    /// PC `id` asked to change this phone's limits for it ("Ask on phone"):
+    /// offer its "When you're away" settings.
+    ProximityAsked {
+        id: String,
+    },
     /// A paired PC's stored Wake-on-LAN addresses changed (phones only).
     WakeInfoChanged {
         id: String,
@@ -1018,6 +1029,151 @@ impl From<core::ClipSuggestion> for ClipSuggestion {
     fn from(s: core::ClipSuggestion) -> Self {
         ClipSuggestion { kind: s.kind.into(), action_label: s.action_label().into(), target: s.target }
     }
+}
+
+/// How near counts for proximity awareness (#862).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum ProximityLevel {
+    /// "In the same room": the PC's beacon heard strongly enough.
+    Room,
+    /// "On the same network": no Bluetooth needed.
+    Network,
+    /// "At the desk": the strength "Measure where I sit" measured.
+    Desk,
+}
+
+impl From<core::ProximityLevel> for ProximityLevel {
+    fn from(level: core::ProximityLevel) -> Self {
+        match level {
+            core::ProximityLevel::Room => ProximityLevel::Room,
+            core::ProximityLevel::Network => ProximityLevel::Network,
+            core::ProximityLevel::Desk => ProximityLevel::Desk,
+        }
+    }
+}
+
+impl From<ProximityLevel> for core::ProximityLevel {
+    fn from(level: ProximityLevel) -> Self {
+        match level {
+            ProximityLevel::Room => core::ProximityLevel::Room,
+            ProximityLevel::Network => core::ProximityLevel::Network,
+            ProximityLevel::Desk => core::ProximityLevel::Desk,
+        }
+    }
+}
+
+/// Whether this phone can listen for its PCs' beacons.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum ProximityRadio {
+    On,
+    Off,
+    /// Nearby devices isn't allowed, or Android is older than 12.
+    NoPermission,
+}
+
+/// What this phone limits while it's away from one PC, and how near counts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct ProximitySettings {
+    /// "Hide notifications while I'm away".
+    pub notify: bool,
+    /// "Mirroring and control only while I'm near".
+    pub control: bool,
+    /// "Clipboard sync only while I'm near".
+    pub clipboard: bool,
+    pub level: ProximityLevel,
+    /// "At the desk": the level "Measure where I sit" set, in dBm.
+    pub desk_enter: Option<i16>,
+}
+
+impl From<core::ProximitySettings> for ProximitySettings {
+    fn from(s: core::ProximitySettings) -> Self {
+        Self {
+            notify: s.notify,
+            control: s.control,
+            clipboard: s.clipboard,
+            level: s.level.into(),
+            desk_enter: s.desk_enter,
+        }
+    }
+}
+
+impl From<ProximitySettings> for core::ProximitySettings {
+    fn from(s: ProximitySettings) -> Self {
+        Self {
+            notify: s.notify,
+            control: s.control,
+            clipboard: s.clipboard,
+            level: s.level.into(),
+            desk_enter: s.desk_enter,
+        }
+    }
+}
+
+/// This phone's verdict for one PC (or, on a PC, what a phone said).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ProximityView {
+    /// `"near"`, `"away"` or `"unknown"` ("can't tell").
+    pub state: String,
+    /// `"usb"`, `"ble"`, `"network"`, `"relay"`, `"not_heard"`, `"far"`,
+    /// `"bt_off"`, `"no_permission"`, `"pc_no_beacon"` or `"override"`.
+    pub reason: Option<String>,
+    pub level: ProximityLevel,
+    pub notify: bool,
+    pub control: bool,
+    pub clipboard: bool,
+    /// Unix milliseconds "I'm at <PC>" lasts until, while it does.
+    pub override_until_ms: Option<u64>,
+    /// The smoothed reading of the PC's beacon while listening, in dBm.
+    pub rssi_dbm: Option<i16>,
+    /// What the PC said about its beacon: `"ready"`, `"broadcasting"`,
+    /// `"no_adapter"`, `"bt_off"` or `"cant_advertise"`.
+    pub pc_beacon: Option<String>,
+    /// Whether this phone listens for that PC's beacon now.
+    pub scanning: bool,
+    /// Whether that PC's notifications are held for this phone being away.
+    pub notifications_held: bool,
+}
+
+impl From<core::ProximityView> for ProximityView {
+    fn from(v: core::ProximityView) -> Self {
+        Self {
+            notifications_held: v.notifications_held(),
+            state: v.state.as_str().to_owned(),
+            reason: v.reason.map(|r| r.as_str().to_owned()),
+            level: v.level.into(),
+            notify: v.gates.notify,
+            control: v.gates.control,
+            clipboard: v.gates.clipboard,
+            override_until_ms: v.override_until_ms,
+            rssi_dbm: v.rssi_dbm,
+            pc_beacon: v.pc_beacon.map(|b| b.as_str().to_owned()),
+            scanning: v.scanning,
+        }
+    }
+}
+
+/// A PC whose beacon this phone should listen for, and what to filter on.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ProximityScanTarget {
+    pub pc_id: String,
+    /// Manufacturer data for company `0xFFFF`, 13 bytes each.
+    pub frames: Vec<Vec<u8>>,
+    /// Service UUIDs (`xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx`), for a PC that
+    /// broadcasts that form (macOS).
+    pub uuids: Vec<String>,
+}
+
+/// "At the desk": the enter level for a median reading measured where the
+/// user sits (`clamp(median - 6, -85, -55)`).
+#[uniffi::export]
+pub fn proximity_desk_enter(median_dbm: i16) -> i16 {
+    core::proximity::Thresholds::desk(median_dbm).enter
+}
+
+/// How long "Measure where I sit" listens, in milliseconds.
+#[uniffi::export]
+pub fn proximity_calibration_ms() -> u64 {
+    core::proximity::tuning::CALIBRATION_MS
 }
 
 /// This phone's quick settings state (docs/protocol/toggles.md).
@@ -2077,7 +2233,7 @@ impl From<core::Error> for NectarlinkError {
         match e {
             core::Error::NotPaired => NectarlinkError::NotPaired,
             core::Error::Offline => NectarlinkError::Offline,
-            core::Error::Denied => NectarlinkError::Denied,
+            core::Error::Denied | core::Error::PhoneAway => NectarlinkError::Denied,
             core::Error::Declined => NectarlinkError::Declined,
             core::Error::Timeout => NectarlinkError::Timeout,
             core::Error::VersionTooOld { side } => {
@@ -2727,6 +2883,12 @@ impl Event {
             NodeEvent::WakeInfoChanged { device, can_wake } => {
                 Event::WakeInfoChanged { id: device.to_string(), can_wake }
             }
+            NodeEvent::Proximity { device, view } => {
+                Event::Proximity { id: device.to_string(), view: view.map(Into::into) }
+            }
+            // A PC's "moves away" rules: nothing for a phone.
+            NodeEvent::PhoneWalked { .. } => return None,
+            NodeEvent::ProximityAsked { pc } => Event::ProximityAsked { id: pc.to_string() },
             NodeEvent::ReconnectChanged { device, on } => {
                 Event::ReconnectChanged { id: device.to_string(), on }
             }
@@ -3053,6 +3215,12 @@ pub trait Platform: Send + Sync {
     fn mic_requested(&self, pc_id: String) -> bool;
     /// The PC stopped listening to this phone's microphone: stop recording.
     fn mic_stop_requested(&self, pc_id: String);
+    /// PC `pc_id` asks for something "Mirroring and control only while I'm
+    /// near" covers while this phone can't tell if it's near: ask "Allow
+    /// once?" and block until answered (`what`: `mirror`, `app_window`,
+    /// `sound`, `camera`, `microphone`, `storage`, `photo_delete`,
+    /// `phone_toggle`). False refuses.
+    fn proximity_allow_once(&self, pc_id: String, pc_name: String, what: String) -> bool;
     /// A PC asked for call `call_id`'s sound (`call.audio.start`): get ready
     /// to carry it, then stream with `call_audio_open`. False refuses.
     fn call_audio_requested(&self, pc_id: String, call_id: String) -> bool;
@@ -3408,6 +3576,9 @@ impl core::Platform for PlatformAdapter {
     }
     fn mic_stop_requested(&self, peer: &DeviceId) {
         self.0.mic_stop_requested(peer.to_string());
+    }
+    fn proximity_allow_once(&self, pc: &DeviceId, pc_name: &str, what: &str) -> bool {
+        self.0.proximity_allow_once(pc.to_string(), pc_name.to_owned(), what.to_owned())
     }
     fn call_audio_requested(&self, peer: &DeviceId, call_id: &str) -> Result<(), String> {
         if self.0.call_audio_requested(peer.to_string(), call_id.to_owned()) {
@@ -4207,6 +4378,74 @@ impl NectarlinkNode {
     /// given its beacon secret (an older PC never does).
     pub fn peer_beacon_frames(&self, id: String) -> Result<Vec<Vec<u8>>> {
         Ok(self.node.peer_beacon_frames(parse_id(&id)?).into_iter().map(|f| f.to_vec()).collect())
+    }
+
+    /// The beacon UUIDs paired PC `id` may broadcast around now, for a PC
+    /// that sends that form (macOS). Empty otherwise.
+    pub fn peer_beacon_uuids(&self, id: String) -> Result<Vec<String>> {
+        Ok(self.node.peer_beacon_uuids(parse_id(&id)?).iter().map(core::beacon::uuid_string).collect())
+    }
+
+    /// This phone's proximity settings for PC `id` (#862).
+    pub fn proximity_settings(&self, id: String) -> Result<ProximitySettings> {
+        Ok(self.node.proximity_settings(parse_id(&id)?).into())
+    }
+
+    /// Changes this phone's proximity settings for PC `id`.
+    pub fn set_proximity_settings(&self, id: String, settings: ProximitySettings) -> Result<()> {
+        Ok(self.node.set_proximity_settings(parse_id(&id)?, settings.into())?)
+    }
+
+    /// Whether this phone can listen for beacons now.
+    pub fn set_proximity_radio(&self, radio: ProximityRadio) {
+        self.node.set_proximity_radio(match radio {
+            ProximityRadio::On => core::ProximityRadio::On,
+            ProximityRadio::Off => core::ProximityRadio::Off,
+            ProximityRadio::NoPermission => core::ProximityRadio::NoPermission,
+        });
+    }
+
+    /// "I'm at <PC>" for PC `id`: near for an hour, or cancelled.
+    pub fn set_proximity_override(&self, id: String, on: bool) -> Result<()> {
+        self.node.set_proximity_override(parse_id(&id)?, on);
+        Ok(())
+    }
+
+    /// The scanner heard `data` (manufacturer data for company `0xFFFF`, or
+    /// a service UUID's 16 bytes) at `rssi_dbm`. Returns the PC's ID if it's
+    /// one of this phone's PCs.
+    pub fn proximity_heard(&self, data: Vec<u8>, rssi_dbm: i16) -> Option<String> {
+        self.node.proximity_heard(&data, rssi_dbm).map(|id| id.to_string())
+    }
+
+    /// The PCs to listen for now. Ask again on each `Event::Proximity` and
+    /// at every 15-minute window.
+    pub fn proximity_scan_targets(&self) -> Vec<ProximityScanTarget> {
+        self.node
+            .proximity_scan_targets()
+            .into_iter()
+            .map(|t| ProximityScanTarget {
+                pc_id: t.pc.to_string(),
+                frames: t.frames.iter().map(|f| f.to_vec()).collect(),
+                uuids: t.uuids.iter().map(core::beacon::uuid_string).collect(),
+            })
+            .collect()
+    }
+
+    /// This phone's verdict for PC `id`, once it has one.
+    pub fn proximity(&self, id: String) -> Result<Option<ProximityView>> {
+        Ok(self.node.proximity(parse_id(&id)?).map(Into::into))
+    }
+
+    /// The smoothed reading of PC `id`'s beacon now, for "Measure where I sit".
+    pub fn proximity_median(&self, id: String) -> Result<Option<i16>> {
+        Ok(self.node.proximity_median(parse_id(&id)?))
+    }
+
+    /// Whether automatic clipboard sync with PC `id` is paused because this
+    /// phone is away from it.
+    pub fn proximity_pauses_clipboard(&self, id: String) -> Result<bool> {
+        Ok(self.node.proximity_pauses_clipboard(parse_id(&id)?))
     }
 
     /// Dismisses a paired phone's or tablet's notification there, after it

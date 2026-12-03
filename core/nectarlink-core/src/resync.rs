@@ -33,6 +33,9 @@ pub(crate) struct LatestState {
     rings: HashMap<DeviceId, bool>,
     remote_rings: HashMap<DeviceId, bool>,
     pairing: Option<(PairingEvent, Instant)>,
+    /// Each device's proximity, so a PC that fell behind still says its
+    /// notifications are held (#862).
+    proximity: HashMap<DeviceId, crate::proximity::View>,
 }
 
 impl LatestState {
@@ -57,9 +60,18 @@ impl LatestState {
                 self.remote_rings.insert(*device, *on);
             }
             NodeEvent::Pairing(p) => self.pairing = Some((p.clone(), Instant::now())),
+            NodeEvent::Proximity { device, view } => match view {
+                Some(view) => {
+                    self.proximity.insert(*device, view.clone());
+                }
+                None => {
+                    self.proximity.remove(device);
+                }
+            },
             NodeEvent::DeviceRemoved(device) => {
                 self.rings.remove(device);
                 self.remote_rings.remove(device);
+                self.proximity.remove(device);
             }
             _ => {}
         }
@@ -71,6 +83,11 @@ impl LatestState {
         out.extend(self.rings.iter().map(|(device, on)| NodeEvent::Ring { device: *device, on: *on }));
         out.extend(
             self.remote_rings.iter().map(|(device, on)| NodeEvent::RemoteRing { device: *device, on: *on }),
+        );
+        out.extend(
+            self.proximity
+                .iter()
+                .map(|(device, view)| NodeEvent::Proximity { device: *device, view: Some(view.clone()) }),
         );
         if let Some((p, at)) = &self.pairing
             && (!matches!(p, PairingEvent::SasCode { .. }) || at.elapsed() < SAS_FRESH)
@@ -87,6 +104,7 @@ enum Key {
     Ring(DeviceId),
     RemoteRing(DeviceId),
     Pairing,
+    Proximity(DeviceId),
 }
 
 fn key(event: &NodeEvent) -> Option<Key> {
@@ -95,6 +113,7 @@ fn key(event: &NodeEvent) -> Option<Key> {
         NodeEvent::Ring { device, .. } => Key::Ring(*device),
         NodeEvent::RemoteRing { device, .. } => Key::RemoteRing(*device),
         NodeEvent::Pairing(_) => Key::Pairing,
+        NodeEvent::Proximity { device, .. } => Key::Proximity(*device),
         _ => return None,
     })
 }
