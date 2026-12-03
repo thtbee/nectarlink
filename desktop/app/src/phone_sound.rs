@@ -280,6 +280,15 @@ fn start(device: DeviceId, name: String, quiet: bool) {
             app_user: None,
             window: None,
         };
+        // The phone creates its remote volume session when the stream starts.
+        // Tell it the saved level first, in the same ordered control stream,
+        // so that session never comes up at the 100% default (#882).
+        let level = crate::settings::phone_sound_volume();
+        if let Err(e) = node.mirror_volume(device, level).await
+            && !matches!(e, Error::Unsupported)
+        {
+            tracing::debug!(error = %e, "couldn't tell the phone its sound volume");
+        }
         if let Err(e) = node.mirror_start(device, options).await {
             *remote = None;
             if !update_current(session, None) {
