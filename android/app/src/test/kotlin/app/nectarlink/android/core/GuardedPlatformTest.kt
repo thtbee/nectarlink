@@ -41,7 +41,7 @@ class GuardedPlatformTest {
             override fun storageOpenRead(path: String): StorageReadFile = throw error
             override fun storageWrite(path: String, stagedPath: String, modified: Long?): StorageWriteDone = throw error
             override fun storageMkdir(path: String): Unit = throw error
-            override fun storageRename(from: String, to: String): Unit = throw error
+            override fun storageRename(from: String, to: String, replace: Boolean): Unit = throw error
             override fun storageDelete(path: String, confirmed: Boolean): Unit = throw error
         }
     }
@@ -115,7 +115,7 @@ class GuardedPlatformTest {
         assertTrue(runCatching { guarded.storageOpenRead("a.txt") }.exceptionOrNull() is StorageFailure.Failed)
         assertTrue(runCatching { guarded.storageWrite("a.txt", "/tmp/a", null) }.exceptionOrNull() is StorageFailure.Failed)
         assertTrue(runCatching { guarded.storageMkdir("dir") }.exceptionOrNull() is StorageFailure.Failed)
-        assertTrue(runCatching { guarded.storageRename("a", "b") }.exceptionOrNull() is StorageFailure.Failed)
+        assertTrue(runCatching { guarded.storageRename("a", "b", false) }.exceptionOrNull() is StorageFailure.Failed)
         assertTrue(runCatching { guarded.storageDelete("a", false) }.exceptionOrNull() is StorageFailure.Failed)
 
         assertEquals(
@@ -136,7 +136,7 @@ class GuardedPlatformTest {
             runCatching { guarded.storageOpenRead("a.txt") }.exceptionOrNull(),
             runCatching { guarded.storageWrite("a.txt", "/tmp/a", null) }.exceptionOrNull(),
             runCatching { guarded.storageMkdir("dir") }.exceptionOrNull(),
-            runCatching { guarded.storageRename("a", "b") }.exceptionOrNull(),
+            runCatching { guarded.storageRename("a", "b", false) }.exceptionOrNull(),
             runCatching { guarded.storageDelete("a", false) }.exceptionOrNull(),
         )
 

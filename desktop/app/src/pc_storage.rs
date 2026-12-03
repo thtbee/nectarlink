@@ -136,7 +136,7 @@ impl PcStorage {
         FolderStorage::new(root_path).mkdir(rest)
     }
 
-    pub fn rename(&self, from: &str, to: &str) -> Result<(), StorageError> {
+    pub fn rename(&self, from: &str, to: &str, replace: bool) -> Result<(), StorageError> {
         let Some((from_root, from_rest)) = self.split_virtual_path(from)? else {
             return Err(StorageError::Denied);
         };
@@ -146,7 +146,7 @@ impl PcStorage {
         if from_rest.is_empty() || to_rest.is_empty() || from_root != to_root {
             return Err(StorageError::Denied);
         }
-        FolderStorage::new(from_root).rename(from_rest, to_rest)
+        FolderStorage::new(from_root).rename(from_rest, to_rest, replace)
     }
 
     pub fn delete(&self, path: &str, confirmed: bool) -> Result<(), StorageError> {
@@ -195,8 +195,8 @@ pub fn storage_mkdir(path: &str) -> Result<(), StorageError> {
     ensure_enabled()?.mkdir(path)
 }
 
-pub fn storage_rename(from: &str, to: &str) -> Result<(), StorageError> {
-    ensure_enabled()?.rename(from, to)
+pub fn storage_rename(from: &str, to: &str, replace: bool) -> Result<(), StorageError> {
+    ensure_enabled()?.rename(from, to, replace)
 }
 
 pub fn storage_delete(path: &str, confirmed: bool) -> Result<(), StorageError> {

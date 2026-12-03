@@ -49,7 +49,7 @@ phone's shared storage root:
 t = "storage.list"      id = n   b = { path: text, offset?: uint }
 t = "storage.entries"   re = n   b = { entries: [ StorageEntry, ... ], more?: bool }
 t = "storage.mkdir"     id = n   b = { path: text }
-t = "storage.rename"    id = n   b = { from: text, to: text }
+t = "storage.rename"    id = n   b = { from: text, to: text, replace?: bool }
 t = "storage.delete"    id = n   b = { path: text, confirmed?: bool }
 t = "storage.changed"            b = { path: text }
 ```
@@ -87,6 +87,12 @@ Succeeds if `path` already exists as a directory.
 ### 3.3 `storage.rename`
 
 Renames or moves `from` to `to` within the shared storage root.
+
+Anything already at `to` refuses the rename, unless `replace` is true and both
+`from` and `to` are files: then the file at `to` is replaced, as a rename on a
+disk does. A safe save (write a copy beside the file, then rename it over the
+file) relies on it. A folder at `to` always refuses. A device from before
+`replace` (0.1.6 and earlier) ignores it and refuses.
 
 ### 3.4 `storage.delete`
 

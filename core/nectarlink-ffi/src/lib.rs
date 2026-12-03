@@ -3343,7 +3343,9 @@ pub trait Platform: Send + Sync {
     /// A PC asked to create a folder at `path` in this phone's storage.
     fn storage_mkdir(&self, path: String) -> Result<(), StorageFailure>;
     /// A PC asked to rename or move `from` to `to` in this phone's storage.
-    fn storage_rename(&self, from: String, to: String) -> Result<(), StorageFailure>;
+    /// With `replace`, a file already at `to` is replaced (never a folder);
+    /// without it, anything at `to` refuses the rename.
+    fn storage_rename(&self, from: String, to: String, replace: bool) -> Result<(), StorageFailure>;
     /// A PC asked to delete `path` in this phone's storage (`confirmed`: the
     /// PC user confirmed permanent deletion if trash isn't available).
     fn storage_delete(&self, path: String, confirmed: bool) -> Result<(), StorageFailure>;
@@ -3941,8 +3943,8 @@ impl core::Platform for PlatformAdapter {
     fn storage_mkdir(&self, path: &str) -> Result<(), core::StorageError> {
         Ok(self.0.storage_mkdir(path.to_owned())?)
     }
-    fn storage_rename(&self, from: &str, to: &str) -> Result<(), core::StorageError> {
-        Ok(self.0.storage_rename(from.to_owned(), to.to_owned())?)
+    fn storage_rename(&self, from: &str, to: &str, replace: bool) -> Result<(), core::StorageError> {
+        Ok(self.0.storage_rename(from.to_owned(), to.to_owned(), replace)?)
     }
     fn storage_delete(&self, path: &str, confirmed: bool) -> Result<(), core::StorageError> {
         Ok(self.0.storage_delete(path.to_owned(), confirmed)?)

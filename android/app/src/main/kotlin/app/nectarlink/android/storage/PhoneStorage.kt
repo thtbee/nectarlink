@@ -183,8 +183,13 @@ class PhoneStorage(
         mkdirSaf(folders, path)
     }
 
-    /** Renames or moves `from` to `to` (`storage.rename`). */
-    fun rename(from: String, to: String) {
+    /**
+     * Renames or moves `from` to `to` (`storage.rename`). With [replace], a file
+     * already at `to` is replaced by a file, as a rename on a disk does (a safe
+     * save's last step, #948); a folder at `to`, or anything without [replace],
+     * refuses it.
+     */
+    fun rename(from: String, to: String, replace: Boolean = false) {
         if (!isValidPath(from) || !isValidPath(to)) {
             throw StorageFailure.Invalid("invalid rename path")
         }
@@ -210,9 +215,13 @@ class PhoneStorage(
             if (!isInsideRoot(canonRoot, blocked, canonParent)) {
                 throw StorageFailure.Denied()
             }
-            // Never replace another file (renameTo would); a change of letter case only is fine.
+            // Replace another file only when asked, and only a file with a file
+            // (renameTo would replace anything); a change of letter case only is fine.
             if ((dst.exists() || isSymlink(dst)) && !src.absolutePath.equals(dst.absolutePath, ignoreCase = true)) {
-                throw StorageFailure.Failed("a file or folder with that name already exists")
+                val fileOverFile = src.isFile && dst.isFile && !isSymlink(dst)
+                if (!(replace && fileOverFile)) {
+                    throw StorageFailure.Failed("a file or folder with that name already exists")
+                }
             }
             if (!src.renameTo(dst)) {
                 throw StorageFailure.Failed("rename failed")
@@ -227,7 +236,7 @@ class PhoneStorage(
         }
         val folders = safFolders(context)
         if (folders.isEmpty()) throw StorageFailure.Unsupported()
-        renameSaf(folders, from, to)
+        renameSaf(folders, from, to, replace)
     }
 
     /**
@@ -565,7 +574,7 @@ class PhoneStorage(
         ensureSafDir(folder.uri, sub)
     }
 
-    private fun renameSaf(folders: List<SafFolder>, from: String, to: String) {
+    private fun renameSaf(folders: List<SafFolder>, from: String, to: String, replace: Boolean) {
         val (srcFolder, srcSub) = splitSafPath(folders, from)
         val (dstFolder, dstSub) = splitSafPath(folders, to)
         if (srcFolder.uri != dstFolder.uri || srcSub.isEmpty() || dstSub.isEmpty()) {
@@ -576,6 +585,23 @@ class PhoneStorage(
         }
         val docId = resolveSafDocId(srcFolder.uri, srcSub)
         val docUri = DocumentsContract.buildDocumentUriUsingTree(srcFolder.uri, docId)
+        // A shared folder can't rename over a file: with [replace], a file at
+        // `to` goes first, never a folder. Names ignore case there, so `to` may
+        // find the file being renamed itself, which stays.
+        if (replace) {
+            val parentId = resolveSafDocId(dstFolder.uri, dstSub.dropLast(1))
+            val existing = findChildSafDoc(dstFolder.uri, parentId, dstSub.last())
+            if (existing != null && existing.docId != docId) {
+                val moving = findChildSafDoc(srcFolder.uri, parentId, srcSub.last())
+                if (existing.isDir || moving == null || moving.isDir) {
+                    throw StorageFailure.Failed("a file or folder with that name already exists")
+                }
+                val existingUri = DocumentsContract.buildDocumentUriUsingTree(dstFolder.uri, existing.docId)
+                if (!DocumentsContract.deleteDocument(context.contentResolver, existingUri)) {
+                    throw StorageFailure.Failed("SAF delete failed")
+                }
+            }
+        }
         DocumentsContract.renameDocument(context.contentResolver, docUri, dstSub.last())
             ?: throw StorageFailure.Failed("SAF rename failed")
     }

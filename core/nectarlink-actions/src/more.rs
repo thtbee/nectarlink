@@ -527,7 +527,7 @@ handler!(storage_mkdir, StoragePathArgs, |ctx, a| {
 handler!(storage_rename, StorageRenameArgs, |ctx, a| {
     let from = phone_path(&a.from, false)?;
     let to = phone_path(&a.to, false)?;
-    ctx.node()?.storage_rename(ctx.device()?, from, to).await?;
+    ctx.node()?.storage_rename(ctx.device()?, from, to, false).await?;
     Ok(ok())
 });
 

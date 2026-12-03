@@ -1306,7 +1306,9 @@ mod imp {
             };
             let (status, leaving) = match new_rel {
                 Some(new_rel) if !old_rel.is_empty() && !new_rel.is_empty() => {
-                    let status = match node.storage_rename(root.device, &old_rel, &new_rel).await {
+                    // Never replacing: a phone file this folder hasn't listed yet
+                    // must not be overwritten unseen.
+                    let status = match node.storage_rename(root.device, &old_rel, &new_rel, false).await {
                         Ok(()) => STATUS_SUCCESS,
                         Err(nectarlink_core::Error::Offline) => STATUS_CLOUD_NETWORK_UNAVAILABLE,
                         Err(nectarlink_core::Error::Denied) => STATUS_ACCESS_DENIED,

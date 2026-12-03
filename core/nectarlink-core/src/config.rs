@@ -727,7 +727,9 @@ pub trait Platform: Send + Sync + 'static {
     }
 
     /// Rename or move `from` to `to` in this phone's shared storage (`storage.rename`).
-    fn storage_rename(&self, _from: &str, _to: &str) -> Result<(), crate::StorageError> {
+    /// With `replace`, a file already at `to` is replaced; without it, or with a
+    /// folder there, the rename fails.
+    fn storage_rename(&self, _from: &str, _to: &str, _replace: bool) -> Result<(), crate::StorageError> {
         Err(crate::StorageError::Unsupported)
     }
 

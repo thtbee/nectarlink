@@ -5355,14 +5355,17 @@ impl Node {
     }
 
     /// Renames or moves `from` to `to` on a connected phone (`storage.rename`).
+    /// With `replace`, a file already at `to` is replaced, as a rename on a
+    /// disk does; a phone from before 0.1.7 refuses that rename instead.
     pub async fn storage_rename(
         &self,
         peer: DeviceId,
         from: impl Into<String>,
         to: impl Into<String>,
+        replace: bool,
     ) -> Result<()> {
         let session = self.connected(&peer)?;
-        crate::storage::rename(&self.shared, &session, from.into(), to.into()).await
+        crate::storage::rename(&self.shared, &session, from.into(), to.into(), replace).await
     }
 
     /// Deletes `path` on a connected phone (`storage.delete`).

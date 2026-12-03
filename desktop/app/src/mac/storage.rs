@@ -1187,11 +1187,14 @@ fn handle_move(
     let Some(node) = core_host::node() else {
         return send_empty_status(stream, "503 Service Unavailable");
     };
+    // WebDAV replaces what's at the destination unless told `Overwrite: F`
+    // (RFC 4918 10.6); an app's safe save on the mount relies on it (#948).
+    let replace = !req.headers.get("overwrite").is_some_and(|v| v.trim().eq_ignore_ascii_case("f"));
     let old_owned = rel.to_owned();
     let new_owned = dest_rel.clone();
     let res = core_host::host()
         .runtime
-        .block_on(async move { node.storage_rename(device, &old_owned, &new_owned).await });
+        .block_on(async move { node.storage_rename(device, &old_owned, &new_owned, replace).await });
     match res {
         Ok(()) => {
             let mut c = lock(cache);
