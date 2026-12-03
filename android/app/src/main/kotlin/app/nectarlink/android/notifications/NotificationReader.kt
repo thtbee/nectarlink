@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
@@ -49,11 +50,12 @@ internal class NotificationReader(private val context: Context) {
         val n = sbn.notification
         val live = extractLive(n)
         if (!shouldMirror(sbn, live)) return null
-        val content = content(n) ?: return null
+        val messaging = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
+        val content = content(n, messaging) ?: return null
         val silent = isSilent(sbn, ranking) ||
             (update && (n.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0 || live != null))
         val whenMs = if (live?.chronometer == true && n.`when` > 0L) n.`when` else sbn.postTime
-        val conversation = extractConversation(sbn, n, content.title)
+        val conversation = extractConversation(sbn, n, content.title, messaging)
         return Mirrored(
             key = sbn.key,
             app = sbn.packageName,
@@ -67,7 +69,7 @@ internal class NotificationReader(private val context: Context) {
             // Android won't let a listener dismiss these, so a PC's Clear all leaves them.
             ongoing = !sbn.isClearable,
             icon = icon(sbn.packageName),
-            image = image(sbn.key, postingUid(sbn), n, content.title, content.text),
+            image = image(sbn.key, postingUid(sbn), n, content.title, content.text, messaging),
             live = live,
             conversation = conversation,
         )
@@ -161,9 +163,8 @@ internal class NotificationReader(private val context: Context) {
     private data class Content(val title: String?, val text: String?, val sub: String?)
 
     /** Title and text, from a conversation's last message when there is one. */
-    private fun content(n: Notification): Content? {
+    private fun content(n: Notification, conversation: NotificationCompat.MessagingStyle?): Content? {
         val extras = n.extras
-        val conversation = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
         val last = conversation?.messages?.lastOrNull()
         if (conversation != null && last != null) {
             val sender = last.person?.name?.toString()
@@ -199,8 +200,15 @@ internal class NotificationReader(private val context: Context) {
      * the last image in a conversation. `null` when there's none or it
      * can't be read (images in messages often aren't shared with listeners).
      */
-    private fun image(key: String, postingUid: Int, n: Notification, title: String?, text: String?): ByteArray? = runCatching {
-        val source = pictureSource(n, postingUid) ?: return null
+    private fun image(
+        key: String,
+        postingUid: Int,
+        n: Notification,
+        title: String?,
+        text: String?,
+        messaging: NotificationCompat.MessagingStyle?,
+    ): ByteArray? = runCatching {
+        val source = pictureSource(n, postingUid, messaging) ?: return null
         // Apps reuse a key for new posts (X does), and a bitmap's size and
         // generation ID can repeat, so the post's text is part of the key too:
         // an update to the same post reuses its picture, a new post never does.
@@ -264,7 +272,11 @@ internal class NotificationReader(private val context: Context) {
         }
     }
 
-    private fun pictureSource(n: Notification, postingUid: Int): Picture? {
+    private fun pictureSource(
+        n: Notification,
+        postingUid: Int,
+        messaging: NotificationCompat.MessagingStyle?,
+    ): Picture? {
         val extras = n.extras
         val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             extras.getParcelable(Notification.EXTRA_PICTURE, Bitmap::class.java)
@@ -286,7 +298,7 @@ internal class NotificationReader(private val context: Context) {
                 return Picture("icon:${icon.hashCode()}", null) { icon.loadDrawable(context)?.toBitmap() }
             }
         }
-        val message = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
+        val message = messaging
             ?.messages
             ?.lastOrNull { it.dataMimeType?.startsWith("image/") == true && it.dataUri != null }
         val uri = message?.dataUri ?: return null
@@ -338,10 +350,17 @@ internal class NotificationReader(private val context: Context) {
 
     /** The app's icon as a small PNG (the core sends it once per PC). */
     private fun icon(pkg: String): ByteArray? = icons.get(pkg) ?: runCatching {
-        val bitmap = packages.getApplicationIcon(pkg).toBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
-        ByteArrayOutputStream().use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-            out.toByteArray()
+        val drawable = packages.getApplicationIcon(pkg)
+        val bitmap = drawable.toBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
+        try {
+            ByteArrayOutputStream().use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                out.toByteArray()
+            }
+        } finally {
+            if (drawable !is BitmapDrawable || drawable.bitmap !== bitmap) {
+                bitmap.recycle()
+            }
         }
     }.getOrNull()?.takeIf { it.size <= MAX_ICON_BYTES }?.also { icons.put(pkg, it) }
 
@@ -356,8 +375,9 @@ internal class NotificationReader(private val context: Context) {
         sbn: StatusBarNotification,
         n: Notification,
         fallbackTitle: String?,
+        messaging: NotificationCompat.MessagingStyle?,
     ): NotificationConversation? = runCatching {
-        val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n) ?: return null
+        val style = messaging ?: return null
         val isGroup = style.isGroupConversation
         val userName = style.user.name?.toString()?.trim()
         val userKey = style.user.key

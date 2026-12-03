@@ -58,6 +58,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -172,25 +175,27 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     var attempt by remember { mutableIntStateOf(0) }
     val latestPad by rememberUpdatedState(pad)
 
-    // Plug the controller in, and keep asking while the PC hasn't allowed it yet.
-    LaunchedEffect(device.id, device.online, attempt) {
+    // Plug the controller in, and keep asking while visible and the PC hasn't allowed it yet.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(device.id, device.online, attempt, lifecycle) {
         if (!device.online) {
             access = Core.PadAccess.Offline
             return@LaunchedEffect
         }
-        access = null
-        var result = core.remotePadPlugIn(device.id, latestPad)
-        while (result == Core.PadAccess.Denied && device.online) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            access = null
+            var result = core.remotePadPlugIn(device.id, latestPad)
+            while (result == Core.PadAccess.Denied && device.online) {
+                access = result
+                delay(1_500)
+                result = core.remotePadPlugIn(device.id, latestPad)
+            }
             access = result
-            delay(1_500)
-            result = core.remotePadPlugIn(device.id, latestPad)
         }
-        access = result
     }
     // Only while the controller is on screen: after Home or with the screen off, the
     // PC's controller is unplugged and nothing more is sent; coming back plugs it in again.
-    val lifecycleState by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-        .currentStateFlow.collectAsState()
+    val lifecycleState by lifecycle.currentStateFlow.collectAsState()
     val onScreen = lifecycleState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
     val allowed = access == Core.PadAccess.Allowed && onScreen
     val sending by rememberUpdatedState(allowed)

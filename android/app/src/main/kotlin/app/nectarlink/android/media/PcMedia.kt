@@ -51,7 +51,7 @@ import kotlinx.coroutines.launch
  */
 class PcMedia(
     context: Context,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     private val onSeedColorChanged: () -> Unit = {},
     private val setPcAudio: (pc: String, volume: Int?, muted: Boolean?, keys: Boolean) -> Unit = { _, _, _, _ -> },
     private val send: (pc: String, player: String, action: MediaAction, position: ULong?) -> Unit,
@@ -168,13 +168,17 @@ class PcMedia(
         val decoded = list.mapNotNull { player ->
             val key = player.artKey ?: return@mapNotNull null
             val bytes = player.art ?: return@mapNotNull null
+            val cacheKey = "$pc/$key"
+            if (synchronized(art) { art.containsKey(cacheKey) }) return@mapNotNull null
             val bmp = decodeArtwork(bytes) ?: return@mapNotNull null
-            "$pc/$key" to (bmp to extractArtworkSeedColor(bmp, "$pc/$key"))
+            cacheKey to (bmp to extractArtworkSeedColor(bmp, cacheKey))
         }
         main.post {
             names[pc] = pcName
-            for ((cacheKey, entry) in decoded) {
-                art[cacheKey] = entry
+            synchronized(art) {
+                for ((cacheKey, entry) in decoded) {
+                    art[cacheKey] = entry
+                }
             }
             if (list.isEmpty()) players.remove(pc) else players[pc] = list
             _playing.value = players.flatMap { (id, all) -> all.map { "$id/${it.id}" to it.playing } }.toMap()
@@ -198,7 +202,7 @@ class PcMedia(
                         pcName = names[id].orEmpty(),
                         // Without the artwork bytes: decoded once above.
                         player = p.copy(art = null),
-                        artwork = p.artKey?.let { art["$id/$it"]?.first },
+                        artwork = p.artKey?.let { synchronized(art) { art["$id/$it"]?.first } },
                         atElapsedMs = now,
                     )
                 }
@@ -268,7 +272,7 @@ class PcMedia(
             title = cleanTitle,
             subtitle = subtitleLine,
             playing = player.playing,
-            artwork = player.artKey?.let { art["$pc/$it"]?.first },
+            artwork = player.artKey?.let { synchronized(art) { art["$pc/$it"]?.first } },
             // An empty list is a PC that doesn't say: offer both, as before.
             canPrevious = player.actions.isEmpty() || MediaAction.PREVIOUS in player.actions,
             canNext = player.actions.isEmpty() || MediaAction.NEXT in player.actions,
@@ -281,7 +285,9 @@ class PcMedia(
         val nextSummaries = preferred.mapValues { (pc, player) -> summary(pc, player) }
         if (_summaries.value != nextSummaries) {
             _summaries.value = nextSummaries
-            app.nectarlink.android.widget.Widgets.refreshAll(context)
+            scope.launch(Dispatchers.IO) {
+                app.nectarlink.android.widget.Widgets.refreshAll(context)
+            }
         }
 
         val first = preferred.entries.firstOrNull { it.value.playing } ?: preferred.entries.firstOrNull()
@@ -293,7 +299,7 @@ class PcMedia(
             it.setSessionActivity(openApp())
             session = it
         }
-        val nextSeed = player.artKey?.let { art["$pc/$it"]?.second }
+        val nextSeed = player.artKey?.let { synchronized(art) { art["$pc/$it"]?.second } }
         if (activeSeedColor != nextSeed) {
             activeSeedColor = nextSeed
             onSeedColorChanged()

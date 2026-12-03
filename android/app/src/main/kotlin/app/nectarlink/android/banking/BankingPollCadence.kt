@@ -9,9 +9,20 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** A long screen-off wait needs a registered receiver that can end it. */
-internal fun bankingPollWaitMs(screenInteractive: Boolean, wakeAvailable: Boolean, pollMs: Long, idleMs: Long): Long =
-    if (screenInteractive || !wakeAvailable) pollMs else idleMs
+/**
+ * How long to wait before the next foreground-app poll, or `null` to suspend
+ * purely on [awaitScreenWake] with zero timer wakeups while the screen is off.
+ *
+ * Keeps polling on [pollMs] while the screen is on, when screen-wake broadcasts
+ * are unavailable, or while a banking pause still needs to finish its screen-off
+ * resume countdown ([keepPollingWhileOff]).
+ */
+internal fun bankingPollWaitMs(
+    screenInteractive: Boolean,
+    wakeAvailable: Boolean,
+    pollMs: Long,
+    keepPollingWhileOff: Boolean = false,
+): Long? = if (screenInteractive || !wakeAvailable || keepPollingWhileOff) pollMs else null
 
 /**
  * Screen-on permission waits fall back to a long timeout (e.g. for `adb shell pm grant`),
@@ -21,8 +32,13 @@ internal fun bankingReadyTimeoutMs(screenInteractive: Boolean, wakeAvailable: Bo
     if (screenInteractive || !wakeAvailable) fallbackMs else null
 
 /** Returns true when a screen return ended the wait. */
-internal suspend fun awaitScreenWake(waitMs: Long, wake: Channel<Unit>): Boolean =
-    withTimeoutOrNull(waitMs) { wake.receive(); true } ?: false
+internal suspend fun awaitScreenWake(waitMs: Long?, wake: Channel<Unit>): Boolean =
+    if (waitMs == null) {
+        wake.receive()
+        true
+    } else {
+        withTimeoutOrNull(waitMs) { wake.receive(); true } ?: false
+    }
 
 /**
  * Suspends until any wake source fires (or [timeoutMs] elapses when non-null),

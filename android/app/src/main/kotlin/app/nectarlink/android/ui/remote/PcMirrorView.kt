@@ -81,7 +81,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -151,6 +150,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -566,8 +567,27 @@ fun PcMirrorView(
     onStatus: (Core.RemoteAccess) -> Unit = {},
 ) {
     val context = LocalContext.current
-    val pc = core.state.collectAsState().value.devices.firstOrNull { it.id == pcId }
-    val gestures = pc?.has("input.gestures") == true
+    val initialPcInfo = remember(core, pcId) {
+        val dev = core.state.value.device(pcId)
+        Triple(
+            dev?.has("input.gestures") == true,
+            dev?.has(PcViewerSound.CAPABILITY) == true,
+            dev?.online == true,
+        )
+    }
+    val pcInfo by remember(core, pcId) {
+        core.state
+            .map { s ->
+                val dev = s.device(pcId)
+                Triple(
+                    dev?.has("input.gestures") == true,
+                    dev?.has(PcViewerSound.CAPABILITY) == true,
+                    dev?.online == true,
+                )
+            }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialPcInfo)
+    val (gestures, pcSendsSound, pcOnline) = pcInfo
     val view = LocalView.current
     val configuration = LocalConfiguration.current
     val reducedMotion = LocalReducedMotion.current
@@ -583,7 +603,6 @@ fun PcMirrorView(
     // Video looks its best at 1080p; the PC's desktop starts at 720p.
     var highQuality by rememberSaveable { mutableStateOf(watch != null) }
     // Sound on phone: the PC's sound with its screen, from a PC that sends it.
-    val pcSendsSound = pc?.has(PcViewerSound.CAPABILITY) == true
     val soundOffered = PcViewerSound.offered(watching = watch != null, pcSends = pcSendsSound)
     var soundOn by remember { mutableStateOf(PcViewerSound.isOn(context)) }
     val withSound = PcViewerSound.asks(soundOn, watching = watch != null, pcSends = pcSendsSound)
@@ -621,7 +640,7 @@ fun PcMirrorView(
         }
     }
     val session = viewingSession
-    val canView = session != null && (watch != null || pc?.online == true)
+    val canView = session != null && (watch != null || pcOnline)
     var requestTick by remember(pcId) { mutableIntStateOf(0) }
     // A return from the background, a reconnect, or Try again starts without a selection.
     val attempt = remember(core, pcId, watch, session, canView, requestTick) { Any() }
@@ -989,9 +1008,9 @@ fun PcMirrorView(
                         }
                     }
 
+                    val bufferInfo = MediaCodec.BufferInfo()
                     fun drainOutputs(renderedLocal: java.util.concurrent.atomic.AtomicBoolean): Boolean {
                         var newlyRendered = false
-                        val bufferInfo = MediaCodec.BufferInfo()
                         synchronized(codecLock) {
                             while (targetSurface.isValid) {
                                 val outIdx = created.dequeueOutputBuffer(bufferInfo, 0L)

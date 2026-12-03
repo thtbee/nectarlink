@@ -138,7 +138,10 @@ internal fun BankingPauseAccess() {
             val canPin = remember { OpenWithPauseActivity.canPin(context) }
             // The shortcut is what works for apps that check as they start, so it comes first.
             if (canPin) Text(stringResource(R.string.banking_shortcut_hint), style = MaterialTheme.typography.bodyMedium)
-            for (app in remember(chosen) { describe(context, chosen) }) {
+            val chosenApps by produceState<List<Choosable>>(initialValue = emptyList(), chosen) {
+                value = withContext(Dispatchers.Default) { describe(context, chosen) }
+            }
+            for (app in chosenApps) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     AppIcon(app.icon)
                     Text(
@@ -185,7 +188,11 @@ private fun AppPicker(initial: Set<String>, onDone: (Set<String>) -> Unit, onCan
     }
     var selected by remember { mutableStateOf(initial) }
     var query by remember { mutableStateOf("") }
-    val shown = apps.orEmpty().filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }
+    val shown = remember(apps, query) {
+        val trimmed = query.trim()
+        val list = apps.orEmpty()
+        if (trimmed.isEmpty()) list else list.filter { it.label.contains(trimmed, ignoreCase = true) }
+    }
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.banking_pick_title)) },

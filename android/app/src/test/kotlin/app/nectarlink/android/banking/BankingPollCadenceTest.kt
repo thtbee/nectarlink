@@ -17,14 +17,13 @@ import org.junit.Test
 
 class BankingPollCadenceTest {
     private val pollMs = 800L
-    private val idleMs = 15_000L
 
     @Test
-    fun screenOffIdlesWithAReceiverAndScreenReturnEndsTheWait() = runBlocking {
-        assertEquals(idleMs, bankingPollWaitMs(false, true, pollMs, idleMs))
-        assertEquals(pollMs, bankingPollWaitMs(true, true, pollMs, idleMs))
+    fun screenOffSuspendsWithAReceiverAndScreenReturnEndsTheWait() = runBlocking {
+        assertNull(bankingPollWaitMs(screenInteractive = false, wakeAvailable = true, pollMs = pollMs))
+        assertEquals(pollMs, bankingPollWaitMs(screenInteractive = true, wakeAvailable = true, pollMs = pollMs))
         val wake = Channel<Unit>(Channel.CONFLATED)
-        val waiting = async(start = CoroutineStart.UNDISPATCHED) { awaitScreenWake(idleMs, wake) }
+        val waiting = async(start = CoroutineStart.UNDISPATCHED) { awaitScreenWake(null, wake) }
         assertFalse(waiting.isCompleted)
         wake.trySend(Unit)
         assertTrue(waiting.await())
@@ -32,9 +31,24 @@ class BankingPollCadenceTest {
     }
 
     @Test
+    fun screenOffKeepsShortPollOnlyWhileBankingResumeCountdownIsPending() = runBlocking {
+        assertEquals(
+            pollMs,
+            bankingPollWaitMs(screenInteractive = false, wakeAvailable = true, pollMs = pollMs, keepPollingWhileOff = true),
+        )
+        assertNull(
+            bankingPollWaitMs(screenInteractive = false, wakeAvailable = true, pollMs = pollMs, keepPollingWhileOff = false),
+        )
+        // Buffered screen-on event wakes an indefinite wait immediately without losing the signal.
+        val wake = Channel<Unit>(Channel.CONFLATED)
+        wake.trySend(Unit)
+        assertTrue(withTimeout(1_000L) { awaitScreenWake(null, wake) })
+    }
+
+    @Test
     fun receiverFailureKeepsTheShortPollAndTimeoutDoesNotReportAWake() = runBlocking {
-        assertEquals(pollMs, bankingPollWaitMs(false, false, pollMs, idleMs))
-        assertEquals(pollMs, bankingPollWaitMs(true, false, pollMs, idleMs))
+        assertEquals(pollMs, bankingPollWaitMs(screenInteractive = false, wakeAvailable = false, pollMs = pollMs))
+        assertEquals(pollMs, bankingPollWaitMs(screenInteractive = true, wakeAvailable = false, pollMs = pollMs))
         assertFalse(awaitScreenWake(1L, Channel(Channel.CONFLATED)))
     }
 

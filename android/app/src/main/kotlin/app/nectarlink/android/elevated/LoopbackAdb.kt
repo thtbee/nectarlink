@@ -17,6 +17,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
@@ -57,19 +58,31 @@ internal object LoopbackAdb {
     }
 
     /**
-     * Runs [attempt] on every port at once, each on its own thread, and tells
-     * if one succeeded within [timeoutMs]. Attempts that never return are left behind.
+     * Runs [attempt] on every port at once, each on its own daemon thread, and tells
+     * if one succeeded within [timeoutMs]. Interrupts any remaining threads on
+     * completion, timeout, or cancellation so timed-out probes do not linger.
      */
     suspend fun anySucceeds(ports: List<Int>, timeoutMs: Long, attempt: (Int) -> Boolean): Boolean {
+        if (ports.isEmpty()) return false
         val result = CompletableDeferred<Boolean>()
         val left = AtomicInteger(ports.size)
+        val finished = AtomicBoolean(false)
+        val workers = ArrayList<Thread>(ports.size)
         for (port in ports) {
-            thread(isDaemon = true, name = "adb-pair") {
-                if (attempt(port)) result.complete(true)
+            workers += thread(isDaemon = true, name = "adb-pair-$port") {
+                val ok = !finished.get() && runCatching { attempt(port) }.getOrDefault(false)
+                if (ok) result.complete(true)
                 else if (left.decrementAndGet() == 0) result.complete(false)
             }
         }
-        return withTimeoutOrNull(timeoutMs) { result.await() } ?: false
+        return try {
+            withTimeoutOrNull(timeoutMs) { result.await() } ?: false
+        } finally {
+            finished.set(true)
+            for (worker in workers) {
+                if (worker.isAlive) worker.interrupt()
+            }
+        }
     }
 
     /**
@@ -126,7 +139,7 @@ internal object LoopbackAdb {
             socket.connect(InetSocketAddress(HOST, port), ANSWER_MS)
             socket.soTimeout = ANSWER_MS
             socket.getOutputStream().apply {
-                write(hello())
+                write(HELLO_BYTES)
                 flush()
             }
             val header = ByteArray(HEADER_BYTES)
@@ -141,6 +154,8 @@ internal object LoopbackAdb {
     private const val A_STLS = 0x534c5453
     private const val VERSION = 0x01000001
     private const val MAX_DATA = 256 * 1024
+
+    private val HELLO_BYTES: ByteArray by lazy { hello() }
 
     /** adb's CNXN message (`host::`), as a client sends it first. */
     internal fun hello(): ByteArray {
@@ -163,6 +178,6 @@ internal object LoopbackAdb {
         val fields = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
         val command = fields.getInt(0)
         val magic = fields.getInt(20)
-        return command in setOf(A_STLS, A_AUTH, A_CNXN) && magic == command.inv()
+        return (command == A_STLS || command == A_AUTH || command == A_CNXN) && magic == command.inv()
     }
 }

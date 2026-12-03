@@ -90,8 +90,47 @@ class LoopbackAdbTest {
 
     @Test
     fun `pairing gives up when no port answers in time`() = runBlocking {
+        val interrupted = java.util.concurrent.CountDownLatch(1)
         val never = java.util.concurrent.CountDownLatch(1)
-        assertFalse(LoopbackAdb.anySucceeds(listOf(1), 100) { never.await(); true })
-        never.countDown()
+        assertFalse(
+            LoopbackAdb.anySucceeds(listOf(1), 100) {
+                try {
+                    never.await()
+                    true
+                } catch (_: InterruptedException) {
+                    interrupted.countDown()
+                    false
+                }
+            },
+        )
+        assertTrue(interrupted.await(2, java.util.concurrent.TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun `early pairing win interrupts slower candidate threads`() = runBlocking {
+        val interrupted = java.util.concurrent.CountDownLatch(1)
+        val never = java.util.concurrent.CountDownLatch(1)
+        val paired = LoopbackAdb.anySucceeds(listOf(1, 2), 5_000) { port ->
+            if (port == 1) {
+                try {
+                    never.await()
+                    false
+                } catch (_: InterruptedException) {
+                    interrupted.countDown()
+                    false
+                }
+            } else {
+                true
+            }
+        }
+        assertTrue(paired)
+        assertTrue(interrupted.await(2, java.util.concurrent.TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun `empty candidate port list returns false immediately`() = runBlocking {
+        val started = System.currentTimeMillis()
+        assertFalse(LoopbackAdb.anySucceeds(emptyList(), 5_000) { true })
+        assertTrue(System.currentTimeMillis() - started < 1_000)
     }
 }

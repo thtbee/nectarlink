@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 class ConnectionService : LifecycleService() {
     private var multicastLock: WifiManager.MulticastLock? = null
     private var screenReceiver: BroadcastReceiver? = null
-    /** False when [registerScreenWake] did not stick. The poll must not idle for 15s with no wake. */
+    /** False when [registerScreenWake] did not stick. The poll must not suspend without a wake receiver. */
     @Volatile private var screenWakeRegistered = false
     /** One pending screen return is enough. A burst must not queue a spin. */
     private val screenWake = Channel<Unit>(Channel.CONFLATED)
@@ -118,17 +118,20 @@ class ConnectionService : LifecycleService() {
             }
         }
         // Pause for banking apps: follow the app in front while it's set up.
-        // Screen returns end the idle wait and start a fresh resume countdown.
+        // Screen off suspends polling completely once not paused (or after a failed
+        // screen-off resume attempt), resuming immediately on screen return.
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
             val context = applicationContext
             val power = getSystemService(PowerManager::class.java)
             var decider = PauseDecider()
             var foreground: BankingPause.Foreground? = null
+            var resumeFailedWhileOff = false
             while (true) {
                 if (BankingPause.apps(context).isEmpty()) {
-                    // Nothing chosen: wait for a choice rather than look every 15 s.
+                    // Nothing chosen: wait for a choice rather than polling.
                     foreground = null
                     decider = PauseDecider()
+                    resumeFailedWhileOff = false
                     BankingPause.awaitAppsChange(context)
                     continue
                 }
@@ -138,6 +141,7 @@ class ConnectionService : LifecycleService() {
                     // with a long screen-on fallback for PC `adb shell pm grant`.
                     foreground = null
                     decider = PauseDecider()
+                    resumeFailedWhileOff = false
                     val timeoutMs = bankingReadyTimeoutMs(
                         power?.isInteractive != false,
                         screenWakeRegistered,
@@ -148,14 +152,39 @@ class ConnectionService : LifecycleService() {
                 }
                 val follow = foreground ?: BankingPause.Foreground(context).also { foreground = it }
                 val pkg = follow.poll()
-                if (screenWake.tryReceive().isSuccess || pkg == null) decider = PauseDecider()
-                when (decider.decide(pkg, BankingPause.apps(context), BankingPause.isPaused(context), System.currentTimeMillis())) {
-                    PauseDecider.Action.PAUSE -> BankingPause.pause(context, bank = pkg)
-                    PauseDecider.Action.RESUME -> BankingPause.resume(context)
+                val interactiveBefore = power?.isInteractive != false
+                if (interactiveBefore) resumeFailedWhileOff = false
+                if (screenWake.tryReceive().isSuccess || pkg == null) {
+                    decider = PauseDecider()
+                    resumeFailedWhileOff = false
+                }
+                val pausedBefore = BankingPause.isPaused(context)
+                when (decider.decide(pkg, BankingPause.apps(context), pausedBefore, System.currentTimeMillis())) {
+                    PauseDecider.Action.PAUSE -> {
+                        BankingPause.pause(context, bank = pkg)
+                        resumeFailedWhileOff = false
+                    }
+                    PauseDecider.Action.RESUME -> {
+                        BankingPause.resume(context)
+                        if (!interactiveBefore && BankingPause.isPaused(context)) {
+                            resumeFailedWhileOff = true
+                        }
+                    }
                     null -> {}
                 }
-                val wait = bankingPollWaitMs(power?.isInteractive != false, screenWakeRegistered, BANKING_POLL_MS, BANKING_IDLE_MS)
-                if (awaitScreenWake(wait, screenWake)) decider = PauseDecider()
+                val interactiveAfter = power?.isInteractive != false
+                if (interactiveAfter) resumeFailedWhileOff = false
+                val keepPollingWhileOff = BankingPause.isPaused(context) && !resumeFailedWhileOff
+                val wait = bankingPollWaitMs(
+                    screenInteractive = interactiveAfter,
+                    wakeAvailable = screenWakeRegistered,
+                    pollMs = BANKING_POLL_MS,
+                    keepPollingWhileOff = keepPollingWhileOff,
+                )
+                if (awaitScreenWake(wait, screenWake)) {
+                    decider = PauseDecider()
+                    resumeFailedWhileOff = false
+                }
             }
         }
         lifecycleScope.launch {
@@ -398,8 +427,6 @@ class ConnectionService : LifecycleService() {
         private const val UPDATE_WAKE_MS = 6L * 3600 * 1000
         /** How often to look at the app in front while the screen is on and Pause for banking apps is set up. */
         private const val BANKING_POLL_MS = 800L
-        /** Screen off while Pause for banking apps is active. */
-        private const val BANKING_IDLE_MS = 15_000L
         /** Screen-on fallback while waiting for a missing banking-pause permission (e.g. `adb shell pm grant`). */
         private const val BANKING_READY_FALLBACK_MS = 180_000L
         private const val ONGOING_ID = 1

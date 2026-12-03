@@ -125,7 +125,10 @@ import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.recorder.RecorderSession
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.ui.WhatsNewButton
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
@@ -426,6 +429,10 @@ fun HomeScreen(
                 )
             }
         }
+    }
+
+    val deviceCards = remember(state.devices, state.connectedOrder) {
+        homeDeviceCards(state.devices, state.connectedOrder)
     }
 
     LazyColumn(
@@ -827,7 +834,6 @@ fun HomeScreen(
         }
         // The paired devices: connected first, then PCs. Two or more swipe from
         // one to the next instead of stacking down the page (#651).
-        val deviceCards = homeDeviceCards(state.devices, state.connectedOrder)
         if (deviceCards.size > 1) {
             item(key = DEVICE_PAGER_KEY, contentType = "device_pager") {
                 DevicePager(devices = deviceCards) { device -> deviceCard(device) }
@@ -2255,12 +2261,16 @@ private fun PcMediaSeekBar(pcMedia: app.nectarlink.android.media.PcMedia, pcId: 
     val timelines by pcMedia.timelines.collectAsStateWithLifecycle()
     val timeline = timelines["$pcId/$playerId"] ?: return
     if (timeline.durationMs <= 0) return
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var now by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
-    LaunchedEffect(timeline) {
+    LaunchedEffect(timeline, lifecycle) {
         now = android.os.SystemClock.elapsedRealtime()
-        while (timeline.playing) {
-            kotlinx.coroutines.delay(1_000)
-            now = android.os.SystemClock.elapsedRealtime()
+        if (!timeline.playing) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (timeline.playing) {
+                now = android.os.SystemClock.elapsedRealtime()
+                kotlinx.coroutines.delay(1_000)
+            }
         }
     }
     var dragging by remember { mutableStateOf<Float?>(null) }
@@ -2344,8 +2354,9 @@ private fun PcAudioCardSection(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     mediaSummary.artwork?.let { art ->
+                        val artBitmap = remember(art) { art.asImageBitmap() }
                         androidx.compose.foundation.Image(
-                            bitmap = art.asImageBitmap(),
+                            bitmap = artBitmap,
                             contentDescription = null,
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                             modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),

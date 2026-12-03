@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.os.Build
@@ -39,12 +38,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -58,6 +59,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.media.ACTION_STREAM_DEVICES_CHANGED
 import app.nectarlink.android.media.ACTION_VOLUME_CHANGED
@@ -67,7 +71,9 @@ import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.core.DeckState
 import app.nectarlink.core.MediaAction
 import app.nectarlink.core.MediaPlayer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
  * One place for everything that plays (#536): every PC's players and this
@@ -220,10 +226,20 @@ private fun MediaPage(
     modifier: Modifier = Modifier,
 ) {
     val player = entry.player
-    val artwork: Bitmap? = when (entry) {
-        is MediaEntry.OnPc -> entry.pc.artwork
-        is MediaEntry.OnPhone -> remember(player.artKey) {
-            player.art?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() }
+    val artwork: ImageBitmap? = when (entry) {
+        is MediaEntry.OnPc -> remember(entry.pc.artwork) { entry.pc.artwork?.asImageBitmap() }
+        is MediaEntry.OnPhone -> {
+            val decoded by produceState<ImageBitmap?>(initialValue = null, player.artKey, player.art != null) {
+                val bytes = player.art
+                value = if (bytes == null) {
+                    null
+                } else {
+                    withContext(Dispatchers.Default) {
+                        runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
+                    }
+                }
+            }
+            decoded
         }
     }
     val where = when (entry) {
@@ -241,7 +257,7 @@ private fun MediaPage(
             ) {
                 if (artwork != null) {
                     Image(
-                        artwork.asImageBitmap(),
+                        artwork,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.size(64.dp),
@@ -315,11 +331,16 @@ private fun MediaPage(
 @Composable
 private fun Position(player: MediaPlayer, atElapsedMs: Long, onSeek: (Long) -> Unit) {
     val duration = player.duration?.toLong()?.takeIf { it > 0 } ?: return
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(player.playing, atElapsedMs) {
-        while (player.playing) {
-            now = SystemClock.elapsedRealtime()
-            delay(500)
+    LaunchedEffect(player.playing, atElapsedMs, lifecycle) {
+        now = SystemClock.elapsedRealtime()
+        if (!player.playing) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (player.playing) {
+                now = SystemClock.elapsedRealtime()
+                delay(500)
+            }
         }
     }
     val base = player.position?.toLong() ?: 0L
