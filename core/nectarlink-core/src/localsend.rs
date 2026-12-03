@@ -2656,7 +2656,7 @@ fn der_bit_string(bytes: &[u8]) -> Vec<u8> {
 }
 
 fn build_server_tls_config(identity: &LocalSendIdentity) -> Result<ServerConfig> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = crate::tls::provider();
     let cert = CertificateDer::from(identity.cert_der.clone());
     let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(identity.key_pkcs8.clone()));
     ServerConfig::builder_with_provider(provider)
@@ -2668,7 +2668,7 @@ fn build_server_tls_config(identity: &LocalSendIdentity) -> Result<ServerConfig>
 }
 
 fn build_client_tls_config() -> Result<ClientConfig> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = crate::tls::provider();
     let verifier = Arc::new(LocalSendCertVerifier(provider.clone()));
     let config = ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
@@ -2762,6 +2762,50 @@ mod tests {
         client_tls.read_exact(&mut reply).await.unwrap();
         assert_eq!(&reply, b"pong");
         server_task.await.unwrap();
+    }
+
+    /// The key exchange a client with `client` gets from our server.
+    async fn negotiated_group(client: ClientConfig) -> rustls::NamedGroup {
+        let id = generate_self_signed_identity().unwrap();
+        let acceptor = TlsAcceptor::from(Arc::new(build_server_tls_config(&id).unwrap()));
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (tcp, _) = listener.accept().await.unwrap();
+            let mut tls = acceptor.accept(tcp).await.unwrap();
+            tls.write_all(b"k").await.unwrap();
+            tls.flush().await.unwrap();
+        });
+        let tcp = TcpStream::connect(addr).await.unwrap();
+        let mut tls = TlsConnector::from(Arc::new(client))
+            .connect(ServerName::try_from("localsend.org").unwrap(), tcp)
+            .await
+            .unwrap();
+        let mut byte = [0u8; 1];
+        tls.read_exact(&mut byte).await.unwrap();
+        server.await.unwrap();
+        tls.get_ref().1.negotiated_key_exchange_group().unwrap().name()
+    }
+
+    // Two NectarLinks agree on the hybrid post-quantum key exchange; another
+    // LocalSend app without it still connects with a classical one.
+    #[tokio::test]
+    async fn localsend_prefers_the_hybrid_key_exchange_and_falls_back() {
+        assert_eq!(
+            negotiated_group(build_client_tls_config().unwrap()).await,
+            rustls::NamedGroup::X25519MLKEM768
+        );
+
+        let mut classical = rustls::crypto::aws_lc_rs::default_provider();
+        classical.kx_groups = vec![rustls::crypto::aws_lc_rs::kx_group::X25519];
+        let classical = Arc::new(classical);
+        let client = ClientConfig::builder_with_provider(classical.clone())
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .dangerous()
+            .with_custom_certificate_verifier(Arc::new(LocalSendCertVerifier(classical)))
+            .with_no_client_auth();
+        assert_eq!(negotiated_group(client).await, rustls::NamedGroup::X25519);
     }
 
     #[test]

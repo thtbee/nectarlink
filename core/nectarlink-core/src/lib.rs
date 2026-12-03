@@ -51,6 +51,7 @@ mod sms;
 pub mod storage;
 mod store;
 pub mod timeline;
+mod tls;
 pub mod toggles;
 mod transfer;
 pub mod unlock;

@@ -135,6 +135,11 @@ change things that need a step from you, and its notes say so.
   NectarLink in the tray or quits it, and takes the place of the Stay in system tray switch with
   the same setting. On a new install, the first close after pairing a phone asks which you want
   ([#814](https://github.com/thtbee/nectarlink/issues/814)).
+- **Post-quantum encryption for connections.** The link between your devices and LocalSend
+  transfers now agree their keys with X25519MLKEM768, which pairs the usual X25519 with the
+  post-quantum ML-KEM, so traffic recorded today stays private even if a quantum computer can one
+  day break X25519. A device on 0.1.6 or older, or another LocalSend app without it, still
+  connects as before.
 
 ### Fixed
 
