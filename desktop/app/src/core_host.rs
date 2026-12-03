@@ -621,6 +621,17 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     if matches!(event, nectarlink_core::NodeEvent::LinkChanged { link: LinkState::Online { .. }, .. }) {
         notify_online_waiters();
     }
+    if matches!(
+        event,
+        nectarlink_core::NodeEvent::LinkChanged { .. }
+            | nectarlink_core::NodeEvent::DeviceAdded(_)
+            | nectarlink_core::NodeEvent::DeviceRemoved(_)
+            | nectarlink_core::NodeEvent::Capabilities(_)
+            | nectarlink_core::NodeEvent::PeerPowerChanged { .. }
+            | nectarlink_core::NodeEvent::Proximity { .. }
+    ) {
+        crate::win::ble_beacon::wake();
+    }
     crate::media::on_event(event);
     crate::notifications::update_toasts(event);
     crate::clipboard::on_event(event);

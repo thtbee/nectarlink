@@ -1479,6 +1479,7 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
         tray::TrayEvent::Resumed => {
             tracing::info!("resumed from sleep; reconnecting");
             crate::pc_battery::wake();
+            crate::win::ble_beacon::wake();
             if let Some(node) = core_host::node() {
                 core_host::spawn(async move { node.network_changed().await });
             }
