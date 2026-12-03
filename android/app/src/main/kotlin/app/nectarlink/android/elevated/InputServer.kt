@@ -41,8 +41,10 @@ import kotlin.concurrent.thread
  *
  * A first line of `A` streams the phone's sound instead, `CALL` carries the
  * call in progress both ways, `CALLCHECK` says whether this phone lets it
- * (see [CallAudio]), and `APPS` lists launchable apps in secondary user profiles
- * (cloned/twin/work users).
+ * (see [CallAudio]), `APPS` lists launchable apps in secondary user profiles
+ * (cloned/twin/work users), and `MANAGE action package` does one thing a PC
+ * asked to one of the main user's apps and answers how it went (see
+ * [manageAnswer], #762).
  */
 /**
  * Compiles NectarLink ahead of time from its startup profile, as Android does
@@ -66,6 +68,14 @@ object InputServer {
     internal const val MAX_LINE_CHARS = 256 * 1024
     internal const val MAX_APP_USER = 100_000
     private const val MAX_CLIENTS = 16
+    /** How long one `MANAGE` command may take before the helper gives up on it. */
+    private const val MANAGE_TIMEOUT_MS = 15_000L
+    /** What the helper reads of a `MANAGE` command's output, at most. */
+    private const val MANAGE_OUTPUT_CHARS = 8 * 1024
+    /** The answers to a `MANAGE` line: done and checked; refused (no command for it); tried and didn't work. */
+    internal const val MANAGE_DONE = "OK"
+    internal const val MANAGE_REFUSED = "NO"
+    internal const val MANAGE_FAILED = "FAIL"
     // The installed package, so a build with an applicationIdSuffix (".dev")
     // grants itself and gets the attach broadcast, not the release app.
     private const val PKG = app.nectarlink.android.BuildConfig.APPLICATION_ID
@@ -159,6 +169,53 @@ object InputServer {
         }
         return false
     }
+
+    /**
+     * The answer to [request], `MANAGE <action> <package>` (#762): the command
+     * for it (the app checked the PC may ask; the helper checks again that it
+     * is one it may run), run through [run], which gives its exit code and
+     * output, or null when it didn't finish.
+     */
+    internal fun manageAnswer(request: String, run: (List<String>) -> Pair<Int, String>?): String {
+        val parts = request.split(' ')
+        if (parts.size != 3 || parts[0] != "MANAGE") return MANAGE_REFUSED
+        val action = parts[1]
+        val command = app.nectarlink.services.client.NectarlinkServiceContract.appManageCommand(action, parts[2])
+            ?: return MANAGE_REFUSED
+        val (exitCode, output) = run(command) ?: return MANAGE_FAILED
+        return if (app.nectarlink.services.client.NectarlinkServiceContract.appManageSucceeded(action, exitCode, output)) {
+            MANAGE_DONE
+        } else {
+            MANAGE_FAILED
+        }
+    }
+
+    /** Runs [command] (arguments, no shell) and gives its exit code and output, or null if it didn't end in time. */
+    private fun runForResult(command: List<String>): Pair<Int, String>? = runCatching {
+        val proc = ProcessBuilder(command).redirectErrorStream(true).start()
+        var output = ""
+        val reader = thread(isDaemon = true, name = "manage-output") {
+            output = runCatching {
+                proc.inputStream.bufferedReader().use { r ->
+                    // All of it is read, so the command never waits on a full pipe; the start is kept.
+                    val buf = CharArray(1024)
+                    val text = StringBuilder()
+                    while (true) {
+                        val n = r.read(buf)
+                        if (n < 0) break
+                        if (text.length < MANAGE_OUTPUT_CHARS) text.append(buf, 0, minOf(n, MANAGE_OUTPUT_CHARS - text.length))
+                    }
+                    text.toString()
+                }
+            }.getOrDefault("")
+        }
+        if (!proc.waitFor(MANAGE_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+            proc.destroy()
+            return@runCatching null
+        }
+        reader.join(1_000)
+        proc.exitValue() to output
+    }.getOrNull()
 
     private val smsReadLock = Any()
 
@@ -591,6 +648,15 @@ object InputServer {
             if (first == "APPS" || (first != null && first.startsWith("APPS "))) {
                 val ownerId = first.removePrefix("APPS").trim().toIntOrNull()?.takeIf { it in 0..MAX_APP_USER } ?: 0
                 return listSecondaryApps(client.getOutputStream(), ownerId)
+            }
+            // Its own connection, so a slow `pm` never holds up input.
+            if (first != null && first.startsWith("MANAGE ")) {
+                val answer = manageAnswer(first, ::runForResult)
+                client.getOutputStream().apply {
+                    write("$answer\n".toByteArray(Charsets.UTF_8))
+                    flush()
+                }
+                return
             }
             val writer = java.io.OutputStreamWriter(client.getOutputStream(), Charsets.UTF_8)
             controlOut = writer

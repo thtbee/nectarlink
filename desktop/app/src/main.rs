@@ -176,7 +176,10 @@ impl Platform for DesktopPlatform {
         win::clipboard::write_image(mime, bytes)
     }
     #[cfg(windows)]
-    fn unlock_from_phone(&self, phone: nectarlink_core::DeviceId) -> bool {
+    fn unlock_from_phone(
+        &self,
+        phone: nectarlink_core::DeviceId,
+    ) -> Result<(), nectarlink_core::unlock::FromPhoneRefusal> {
         win::unlock::request_from_phone(phone)
     }
 
@@ -727,7 +730,8 @@ fn run_setup_window(mode: setup::Mode) -> ExitCode {
         app.as_mut().set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
     }
     // Before any QML loads, so every string is right on the first pass.
-    i18n::install("");
+    let language = i18n::install("");
+    i18n::apply_text_rendering("auto", &language);
     bridge::native::ffi::load_bundled_fonts();
     for (size, rgba) in app_icons() {
         bridge::native::ffi::add_app_icon_image(size, &rgba);
@@ -1086,7 +1090,9 @@ fn main() -> ExitCode {
         app.as_mut().set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
     }
     // Before any QML loads, so every string is right on the first pass.
-    i18n::install(&settings.language);
+    let language = i18n::install(&settings.language);
+    // Before any window, so what doesn't follow the setting live still matches it.
+    i18n::apply_text_rendering(&settings.text_rendering, &language);
     // In the app's language, so after it's installed. It takes a moment and
     // nothing waits for it: the Jump List is the shell's.
     let jump_list_data_dir = options.data_dir.clone();

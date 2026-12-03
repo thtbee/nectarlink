@@ -23,12 +23,12 @@ use std::time::{Duration, Instant};
 
 use iroh::endpoint::{RecvStream, SendStream, VarInt};
 use nectarlink_protocol::{
-    DeviceId, Envelope, ErrorCode, PacketKind,
+    DeviceId, Envelope, ErrorCode, MAX_FRAME_LEN, PacketKind,
     messages::{
-        MirrorAudioConfig, MirrorConfig, MirrorDisplay, MirrorDisplays, MirrorInput, MirrorNotice,
-        MirrorPower, MirrorResize, MirrorRotate, MirrorSession, MirrorSound, MirrorStart, MirrorStop,
-        MirrorVolume, MirrorWindow, MirrorWindows, PhoneApp, PhoneApps, PointerAt, PointerEdge, PointerEnter,
-        PointerMove, PointerScreen, StreamHeader, mirror, types,
+        AppManage, AppsQuery, MirrorAudioConfig, MirrorConfig, MirrorDisplay, MirrorDisplays, MirrorInput,
+        MirrorNotice, MirrorPower, MirrorResize, MirrorRotate, MirrorSession, MirrorSound, MirrorStart,
+        MirrorStop, MirrorVolume, MirrorWindow, MirrorWindows, PhoneApp, PhoneApps, PointerAt, PointerEdge,
+        PointerEnter, PointerMove, PointerScreen, StreamHeader, app_manage, mirror, types,
     },
     read_video_packet, video_packet_header, write_frame,
 };
@@ -68,6 +68,66 @@ const TRIP_MEMORY: Duration = Duration::from_secs(10);
 /// Icons in a `mirror.apps` answer, at most, in bytes: the rest go without
 /// (the answer stays well inside a frame).
 const ICONS_BUDGET: usize = 768 * 1024;
+/// Room a `mirror.apps` answer leaves in its frame, for the envelope around
+/// it: [`fit_apps`] drops icons, then apps, until the rest fits.
+const APPS_FRAME_MARGIN: usize = 16 * 1024;
+/// How long a PC waits for a phone to do something to one of its apps: it
+/// checks the result before it answers.
+pub(crate) const APP_MANAGE_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// Why a phone didn't do what a PC asked of one of its apps
+/// (`mirror.apps.manage`, #762), as its platform says.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum AppManageRefusal {
+    /// The phone's "Manage apps from this PC" switch is off for that PC.
+    #[error("Manage apps from this PC is off on the phone")]
+    SwitchOff,
+    /// The phone never does that to this app.
+    #[error("the phone doesn't do this to that app")]
+    Protected,
+    /// Not on this phone, or not on its Android.
+    #[error("the phone can't do this")]
+    Unsupported,
+    /// It tried and it didn't work. The reason is for logs and never names
+    /// the app.
+    #[error("it didn't work: {0}")]
+    Failed(String),
+}
+
+/// Why a PC's `mirror.apps.manage` didn't happen: the phone's own reasons,
+/// which the PC tells its user, or any other error.
+#[derive(Debug, thiserror::Error)]
+pub enum AppManageError {
+    /// "Manage apps from this PC" is off on the phone.
+    #[error("Manage apps from this PC is off on the phone")]
+    SwitchOff,
+    /// The phone never does that to this app.
+    #[error("the phone doesn't do this to that app")]
+    Protected,
+    #[error(transparent)]
+    Other(#[from] Error),
+}
+
+impl AppManageError {
+    /// The phone's answer, read: its own refusals by code, anything else as
+    /// any other request's would be.
+    pub(crate) fn from_reply(reply: &Envelope) -> std::result::Result<(), Self> {
+        match reply.expect(types::OK) {
+            Ok(()) => Ok(()),
+            Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Other(code), .. })
+                if code == app_manage::SWITCH_OFF =>
+            {
+                Err(Self::SwitchOff)
+            }
+            Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Other(code), .. })
+                if code == app_manage::PROTECTED =>
+            {
+                Err(Self::Protected)
+            }
+            Err(e) => Err(Self::Other(e.into())),
+        }
+    }
+}
 
 /// What the PC's app gets of a mirroring stream. Called from the core's
 /// threads; must return quickly (hand the work to a thread of its own).
@@ -349,15 +409,26 @@ pub(crate) async fn pointer_leave(session: &Session) -> Result<()> {
 /// measures it.
 const POINTER_ENTER_TIMEOUT: Duration = Duration::from_secs(6);
 
-/// The apps a phone can open in windows of their own, by name.
-pub(crate) async fn apps(shared: &Shared, session: &Session) -> Result<Vec<PhoneApp>> {
+/// The apps a phone can open in windows of their own, by name. With
+/// `with_off`, from a phone that looks after its apps for a PC, also the ones
+/// turned off on it (`off`), which only turn on again (#762).
+pub(crate) async fn apps(shared: &Shared, session: &Session, with_off: bool) -> Result<Vec<PhoneApp>> {
     if !shared.toggle_on(&session.peer, TOGGLE) {
         return Err(Error::Denied);
     }
-    let env = Envelope::empty(types::MIRROR_APPS);
+    let with_off = with_off && peer_offers(shared, &session.peer, mirror::APP_MANAGE);
+    // Phones before 0.1.7 ignore the body; the same goes without one.
+    let env = if with_off {
+        Envelope::new(types::MIRROR_APPS, &AppsQuery { off: true })?
+    } else {
+        Envelope::empty(types::MIRROR_APPS)
+    };
     let PhoneApps { mut apps } =
         session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::MIRROR_APPS)?;
     sanitize_apps(&mut apps);
+    if !with_off {
+        apps.retain(|a| !a.off);
+    }
     if !peer_offers(shared, &session.peer, mirror::APP_PROFILES) {
         apps.retain(|a| a.user_id.is_none());
     }
@@ -832,6 +903,44 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             };
             session.send(reply.reply_to(env.id)).await?;
         }
+        types::MIRROR_APP_MANAGE => {
+            let request: AppManage = env.body()?;
+            let reply = if !shared.toggle_on(&peer, TOGGLE) {
+                Envelope::error(ErrorCode::Denied, "mirroring is off for this device")
+            } else if !shared.we_offer(mirror::APP_MANAGE) {
+                Envelope::error(ErrorCode::Unsupported, "this phone doesn't look after its apps for a PC")
+            } else if !request.is_valid() {
+                Envelope::error(ErrorCode::BadMessage, "not an app")
+            } else if !app_manage::is_action(&request.action) {
+                Envelope::error(ErrorCode::Unsupported, "this phone doesn't do that to its apps")
+            } else {
+                let AppManage { pkg, action } = request;
+                // The action goes in logs; the app never does.
+                let logged = action.clone();
+                match tokio::task::spawn_blocking(move || platform.app_manage_requested(&peer, &pkg, &action))
+                    .await
+                    .unwrap_or_else(|e| Err(AppManageRefusal::Failed(e.to_string())))
+                {
+                    Ok(()) => Envelope::empty(types::OK),
+                    Err(AppManageRefusal::SwitchOff) => Envelope::error(
+                        ErrorCode::Other(app_manage::SWITCH_OFF.into()),
+                        "Manage apps from this PC is off on the phone",
+                    ),
+                    Err(AppManageRefusal::Protected) => Envelope::error(
+                        ErrorCode::Other(app_manage::PROTECTED.into()),
+                        "the phone doesn't do this to that app",
+                    ),
+                    Err(AppManageRefusal::Unsupported) => {
+                        Envelope::error(ErrorCode::Unsupported, "the phone can't do this")
+                    }
+                    Err(AppManageRefusal::Failed(reason)) => {
+                        tracing::info!(action = %logged, reason, "a PC's request for an app didn't work");
+                        Envelope::error(ErrorCode::Internal, "the phone couldn't do it")
+                    }
+                }
+            };
+            session.send(reply.reply_to(env.id)).await?;
+        }
         types::POINTER_ENTER => {
             let enter: PointerEnter = env.body()?;
             let reply = if let Err((code, why)) = pointer_taken(shared, &peer, true) {
@@ -877,19 +986,27 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             tokio::task::spawn_blocking(move || platform.pointer_leave(&peer));
         }
         types::MIRROR_APPS => {
+            // A phone that looks after its apps lists them for a PC even
+            // where it can't open them in windows (Android Go, #762).
+            let manages = shared.we_offer(mirror::APP_MANAGE);
             let reply = if !shared.toggle_on(&peer, TOGGLE) {
                 Envelope::error(ErrorCode::Denied, "mirroring is off for this device")
-            } else if !shared.we_offer(mirror::VIRTUAL_DISPLAY) {
+            } else if !shared.we_offer(mirror::VIRTUAL_DISPLAY) && !manages {
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't open apps in windows")
             } else {
                 let peer_profiles = peer_offers(shared, &peer, mirror::APP_PROFILES);
-                match tokio::task::spawn_blocking(move || platform.phone_apps())
+                // Turned-off apps only for a PC that asked: older ones would offer to open them.
+                let with_off = manages && env.body::<AppsQuery>().unwrap_or_default().off;
+                match tokio::task::spawn_blocking(move || platform.phone_apps(with_off))
                     .await
                     .unwrap_or_else(|e| Err(e.to_string()))
                 {
                     Ok(mut apps) => {
                         if !peer_profiles {
                             apps.retain(|a| a.user_id.is_none() || a.user_id == Some(0));
+                        }
+                        if !with_off {
+                            apps.retain(|a| !a.off);
                         }
                         Envelope::new(types::MIRROR_APPS, &PhoneApps { apps: fit_apps(apps) })?
                     }
@@ -960,14 +1077,17 @@ fn sanitize_apps(apps: &mut Vec<PhoneApp>) {
         if a.user_id.is_none() || !a.profile_kind.as_deref().is_some_and(mirror::is_profile_kind) {
             a.profile_kind = None;
         }
+        // Turned off is for the main user's apps only (#762).
         nectarlink_protocol::messages::is_package_name(&a.pkg)
             && a.user_id.is_none_or(|u| (1..=mirror::MAX_APP_USER).contains(&u))
+            && !(a.off && a.user_id.is_some())
             && seen.insert((a.pkg.clone(), a.user_id))
     });
 }
 
 /// Apps within the limits: at most [`mirror::MAX_APPS`], icons small and
-/// within [`ICONS_BUDGET`] all together.
+/// within [`ICONS_BUDGET`] all together, and the whole answer inside one
+/// frame ([`MAX_FRAME_LEN`]): icons go first, last ones first, then apps.
 fn fit_apps(mut apps: Vec<PhoneApp>) -> Vec<PhoneApp> {
     sanitize_apps(&mut apps);
     apps.truncate(mirror::MAX_APPS);
@@ -979,7 +1099,39 @@ fn fit_apps(mut apps: Vec<PhoneApp>) -> Vec<PhoneApp> {
             _ => app.icon = None,
         }
     }
-    apps
+    let limit = MAX_FRAME_LEN - APPS_FRAME_MARGIN;
+    loop {
+        let size = answer_size(&apps);
+        if size <= limit || apps.is_empty() {
+            return apps;
+        }
+        let mut over = size - limit;
+        let mut dropped = false;
+        for app in apps.iter_mut().rev() {
+            if over == 0 {
+                break;
+            }
+            if let Some(icon) = app.icon.take() {
+                over = over.saturating_sub(icon.len());
+                dropped = true;
+            }
+        }
+        if !dropped {
+            // No icons left: names alone, fewer of them. Can't happen
+            // within MAX_APPS, but the frame's limit holds regardless.
+            let keep = apps.len().saturating_mul(limit) / size.max(1);
+            apps.truncate(keep.min(apps.len().saturating_sub(1)));
+        }
+    }
+}
+
+/// The bytes a `mirror.apps` answer with `apps` takes on the wire.
+fn answer_size(apps: &[PhoneApp]) -> usize {
+    #[derive(serde::Serialize)]
+    struct Answer<'a> {
+        apps: &'a [PhoneApp],
+    }
+    Envelope::new(types::MIRROR_APPS, &Answer { apps }).map_or(usize::MAX, |env| env.to_cbor().len())
 }
 
 /// What became of a packet handed to [`MirrorStream::send`].
@@ -1589,5 +1741,67 @@ mod tests {
         // Drain the queue so the Config send finishes.
         packets.recv().await;
         assert_eq!(config_send.await.unwrap(), MirrorSend::Queued);
+    }
+
+    fn app(pkg: &str, label: &str, icon: usize) -> PhoneApp {
+        PhoneApp {
+            pkg: pkg.into(),
+            label: label.into(),
+            icon: (icon > 0).then(|| vec![7; icon]),
+            user_id: None,
+            profile_kind: None,
+            off: false,
+        }
+    }
+
+    #[test]
+    fn the_apps_answer_always_fits_in_a_frame() {
+        // As big as an answer gets: every app at the most it may say.
+        let label = "\u{1F600}".repeat(100);
+        let apps: Vec<PhoneApp> = (0..mirror::MAX_APPS)
+            .map(|i| app(&format!("com.{}.a{i}", "x".repeat(240)), &label, mirror::MAX_ICON_BYTES))
+            .collect();
+        let fitted = fit_apps(apps);
+        assert_eq!(fitted.len(), mirror::MAX_APPS, "names stay; icons go");
+        let env = Envelope::new(types::MIRROR_APPS, &PhoneApps { apps: fitted.clone() }).unwrap();
+        assert!(env.to_cbor().len() <= MAX_FRAME_LEN - APPS_FRAME_MARGIN, "{}", env.to_cbor().len());
+        assert!(fitted.iter().any(|a| a.icon.is_some()), "as many icons as fit");
+        // The first apps keep theirs; the last ones lose them first.
+        let first_without = fitted.iter().position(|a| a.icon.is_none()).unwrap();
+        assert!(fitted[first_without..].iter().all(|a| a.icon.is_none()));
+
+        // A usual phone's list goes as it is.
+        let usual: Vec<PhoneApp> = (0..120).map(|i| app(&format!("com.example.a{i}"), "App", 4096)).collect();
+        assert_eq!(fit_apps(usual.clone()), usual);
+    }
+
+    #[test]
+    fn only_main_user_apps_can_be_off() {
+        let work = |a: PhoneApp| PhoneApp { user_id: Some(10), profile_kind: Some("work".into()), ..a };
+        let mut apps = vec![
+            PhoneApp { off: true, ..app("com.example.chat", "Chat", 0) },
+            work(PhoneApp { off: true, ..app("com.example.chat", "Chat", 0) }),
+            work(app("com.example.mail", "Mail", 0)),
+        ];
+        sanitize_apps(&mut apps);
+        let kept: Vec<_> = apps.iter().map(|a| (a.pkg.as_str(), a.user_id, a.off)).collect();
+        assert_eq!(kept, [("com.example.chat", None, true), ("com.example.mail", Some(10), false)]);
+    }
+
+    #[test]
+    fn a_phones_refusals_reach_the_pc_as_themselves() {
+        let ok = Envelope::empty(types::OK);
+        assert!(AppManageError::from_reply(&ok).is_ok());
+        let off = Envelope::error(ErrorCode::Other(app_manage::SWITCH_OFF.into()), "off");
+        assert!(matches!(AppManageError::from_reply(&off), Err(AppManageError::SwitchOff)));
+        let protected = Envelope::error(ErrorCode::Other(app_manage::PROTECTED.into()), "no");
+        assert!(matches!(AppManageError::from_reply(&protected), Err(AppManageError::Protected)));
+        let denied = Envelope::error(ErrorCode::Denied, "mirroring is off");
+        assert!(matches!(AppManageError::from_reply(&denied), Err(AppManageError::Other(Error::Denied))));
+        let unsupported = Envelope::error(ErrorCode::Unsupported, "no");
+        assert!(matches!(
+            AppManageError::from_reply(&unsupported),
+            Err(AppManageError::Other(Error::Unsupported))
+        ));
     }
 }

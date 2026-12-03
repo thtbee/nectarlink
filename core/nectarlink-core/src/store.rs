@@ -722,7 +722,7 @@ pub struct UnlockEntry {
 }
 
 /// A paired device as stored on disk.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct PeerRecord {
     pub id: DeviceId,
     pub info: DeviceInfo,

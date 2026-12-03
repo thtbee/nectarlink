@@ -657,6 +657,46 @@ fn default_ui_scale() -> u16 {
     100
 }
 
+/// Text sizes Settings offers (#733), in percent, on top of App size:
+/// Default, Large and Larger.
+pub const TEXT_SIZES: [u16; 3] = [100, 112, 125];
+
+/// Nectar Island's sizes (#785), in percent, on top of App size: Small,
+/// Normal and Large.
+pub const ISLAND_SIZES: [u16; 3] = [85, 100, 125];
+
+fn default_percent() -> u16 {
+    100
+}
+
+/// How text is drawn (#785): `auto` (the system's renderer for Chinese and
+/// Japanese on Windows, Qt's otherwise), `sharp` (the system's, lined up
+/// with the pixels) or `smooth` (Qt's, exact shapes).
+pub const TEXT_RENDERINGS: [&str; 3] = ["auto", "sharp", "smooth"];
+
+fn default_text_rendering() -> String {
+    "auto".into()
+}
+
+/// One of [`TEXT_RENDERINGS`]; anything else is `auto`.
+pub fn normalize_text_rendering(value: &str) -> String {
+    if TEXT_RENDERINGS.contains(&value) { value.into() } else { default_text_rendering() }
+}
+
+/// The longest font family name kept: real ones are far shorter.
+const MAX_FONT_FAMILY_CHARS: usize = 200;
+
+/// The font setting (#733): "" for the theme's own, "system", or a
+/// family name, trimmed. A name too long or with control characters to be a
+/// real family is the theme's font.
+pub fn normalize_font_family(value: &str) -> String {
+    let value = value.trim();
+    if value.chars().count() > MAX_FONT_FAMILY_CHARS || value.chars().any(char::is_control) {
+        return String::new();
+    }
+    value.to_owned()
+}
+
 fn default_battery_full_threshold() -> u8 {
     100
 }
@@ -1113,6 +1153,14 @@ pub struct Settings {
     /// the app starts.
     #[serde(default = "default_ui_scale", alias = "ui_scale")]
     pub ui_scale: u16,
+    /// How big text draws, in percent ([`TEXT_SIZES`]), on top of `ui_scale`.
+    #[serde(default = "default_percent")]
+    pub text_size: u16,
+    /// The app's font: "" for the theme's, "system", or a family name.
+    pub font_family: String,
+    /// How text is drawn: one of [`TEXT_RENDERINGS`].
+    #[serde(default = "default_text_rendering")]
+    pub text_rendering: String,
     /// The phones whose screen stays off for mirroring and app windows, by device ID.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "keep_screen_off")]
     pub keep_screen_off: Vec<String>,
@@ -1282,6 +1330,9 @@ pub struct Settings {
     /// while a window is under it, hidden behind full-screen apps.
     #[serde(default = "default_true", alias = "nectar_island_step_aside")]
     pub nectar_island_step_aside: bool,
+    /// How big the Island draws, in percent ([`ISLAND_SIZES`]), on top of `ui_scale`.
+    #[serde(default = "default_percent")]
+    pub nectar_island_size: u16,
     /// Configured "When X, Do Y" automation rules.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "automation_rules")]
     pub automation_rules: Vec<crate::automations::AutomationRule>,
@@ -1483,6 +1534,9 @@ impl Default for Settings {
             phone_sound_buffer_ms: default_sound_buffer_ms(),
             phone_sound_volume: default_phone_sound_volume(),
             ui_scale: default_ui_scale(),
+            text_size: default_percent(),
+            font_family: String::new(),
+            text_rendering: default_text_rendering(),
             settings_layout: SETTINGS_LAYOUT_SIDEBAR.into(),
             settings_layout_offer: false,
             settings_layout_offer_done: false,
@@ -1538,6 +1592,7 @@ impl Default for Settings {
             nectar_island_look: default_island_look(),
             nectar_island_pc_media: false,
             nectar_island_step_aside: true,
+            nectar_island_size: default_percent(),
             automation_rules: Vec::new(),
             stream_pc_audio_to_phone: false,
             pc_audio_phones: Vec::new(),
@@ -1583,6 +1638,14 @@ impl Settings {
         if !UI_SCALES.contains(&self.ui_scale) {
             self.ui_scale = default_ui_scale();
         }
+        if !TEXT_SIZES.contains(&self.text_size) {
+            self.text_size = default_percent();
+        }
+        if !ISLAND_SIZES.contains(&self.nectar_island_size) {
+            self.nectar_island_size = default_percent();
+        }
+        self.font_family = normalize_font_family(&self.font_family);
+        self.text_rendering = normalize_text_rendering(&self.text_rendering);
         if self.settings_layout != SETTINGS_LAYOUT_ONE_PAGE {
             self.settings_layout = SETTINGS_LAYOUT_SIDEBAR.into();
         }
@@ -1972,6 +2035,9 @@ mod tests {
             phone_sound_buffer_ms: 200,
             phone_sound_volume: 60,
             ui_scale: 125,
+            text_size: 112,
+            font_family: "Microsoft YaHei UI".into(),
+            text_rendering: "sharp".into(),
             keep_screen_off: vec!["abc".to_owned()],
             device_nicknames: std::collections::HashMap::from([("abc".to_owned(), "Work phone".to_owned())]),
             pinned_apps: std::collections::HashMap::from([(
@@ -2027,6 +2093,7 @@ mod tests {
             nectar_island_look: "theme".into(),
             nectar_island_pc_media: true,
             nectar_island_step_aside: false,
+            nectar_island_size: 125,
             automation_rules: Vec::new(),
             stream_pc_audio_to_phone: true,
             pc_audio_phones: vec!["phone".into()],
@@ -2464,6 +2531,50 @@ mod tests {
         }
         fs::write(dir.path().join(FILE_NAME), "{}").unwrap();
         assert_eq!(Settings::load(dir.path()).ui_scale, 100);
+    }
+
+    #[test]
+    fn only_offered_text_and_island_sizes_are_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), "{}").unwrap();
+        let old = Settings::load(dir.path());
+        assert_eq!((old.text_size, old.nectar_island_size), (100, 100), "a file from before the choices");
+        for (saved, loaded) in [(100, 100), (112, 112), (125, 125), (110, 100), (333, 100), (0, 100)] {
+            fs::write(dir.path().join(FILE_NAME), format!(r#"{{ "textSize": {saved} }}"#)).unwrap();
+            assert_eq!(Settings::load(dir.path()).text_size, loaded, "text size {saved}");
+        }
+        for (saved, loaded) in [(85, 85), (100, 100), (125, 125), (150, 100), (0, 100)] {
+            fs::write(dir.path().join(FILE_NAME), format!(r#"{{ "nectarIslandSize": {saved} }}"#)).unwrap();
+            assert_eq!(Settings::load(dir.path()).nectar_island_size, loaded, "island size {saved}");
+        }
+    }
+
+    #[test]
+    fn text_drawing_is_one_of_the_three() {
+        for kind in TEXT_RENDERINGS {
+            assert_eq!(normalize_text_rendering(kind), kind);
+        }
+        assert_eq!(normalize_text_rendering("bogus"), "auto");
+        assert_eq!(normalize_text_rendering("Sharp"), "auto");
+        let old: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(old.text_rendering, "auto", "settings saved before the choice existed");
+        let odd = Settings { text_rendering: "native".into(), ..Settings::default() }.sanitized();
+        assert_eq!(odd.text_rendering, "auto");
+    }
+
+    #[test]
+    fn a_font_family_is_kept_trimmed_unless_it_cant_be_one() {
+        assert_eq!(Settings::default().font_family, "", "the theme's font");
+        assert_eq!(normalize_font_family(""), "");
+        assert_eq!(normalize_font_family("system"), "system");
+        assert_eq!(normalize_font_family("  Noto Sans SC "), "Noto Sans SC");
+        assert_eq!(normalize_font_family("微软雅黑"), "微软雅黑");
+        assert_eq!(normalize_font_family(&"a".repeat(200)), "a".repeat(200));
+        assert_eq!(normalize_font_family(&"a".repeat(201)), "", "too long for a family name");
+        assert_eq!(normalize_font_family("Arial\nBold"), "", "control characters");
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), r#"{ "fontFamily": "  Segoe UI  " }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).font_family, "Segoe UI");
     }
 
     #[test]

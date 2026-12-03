@@ -143,6 +143,7 @@ fun SettingsScreen(
     onSetSuggestClipboardActions: (Boolean) -> Unit = {},
     showNowPlaying: Boolean,
     onShowNowPlaying: (Boolean) -> Unit,
+    onResetHomeAll: () -> Unit = {},
     volumeKeysControlPc: Boolean = true,
     onSetVolumeKeysControlPc: (Boolean) -> Unit = {},
     pcSoundBufferMs: Int = 40,
@@ -433,6 +434,23 @@ fun SettingsScreen(
                             colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
                             modifier = Modifier.semantics { contentDescription = nowPlayingTitle },
                         )
+                    }
+                    SettingRowDivider()
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(
+                                stringResource(R.string.settings_reset_home_all),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                stringResource(R.string.settings_reset_home_all_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        OutlinedButton(onClick = onResetHomeAll) {
+                            Text(stringResource(R.string.home_reset))
+                        }
                     }
                     if (AppLanguage.supported) {
                         // System and English, plus the language picked from the list (or More).
@@ -811,6 +829,25 @@ fun SettingsScreen(
                                         onCheckedChange = { on -> app.nectarlink.android.mirror.MirrorAsk.set(context, device.id, on) },
                                         colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
                                         modifier = Modifier.semantics { contentDescription = mirrorAskTitle },
+                                    )
+                                }
+                                // Clearing and turning apps off from this PC (#762): off until the user says.
+                                val manageApps by app.nectarlink.android.mirror.AppManage.pcs(context).collectAsState()
+                                val manageAppsTitle = stringResource(R.string.manage_apps_toggle)
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                        Text(manageAppsTitle, style = MaterialTheme.typography.bodyMedium)
+                                        Text(
+                                            stringResource(R.string.manage_apps_hint),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Switch(
+                                        checked = device.id in manageApps,
+                                        onCheckedChange = { on -> app.nectarlink.android.mirror.AppManage.set(context, device.id, on) },
+                                        colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                                        modifier = Modifier.semantics { contentDescription = manageAppsTitle },
                                     )
                                 }
                                 ProximitySection(

@@ -95,11 +95,6 @@ pub fn install(chosen: &str) -> String {
     let language = effective(chosen);
     let language = language.as_str();
     tracing::info!(chosen, language, "app language");
-    // Qt's own text drawing doesn't snap to pixels the way Windows does,
-    // which shows most on small Chinese and Japanese characters (#460).
-    if cfg!(windows) && uses_native_text(language) {
-        crate::bridge::native::ffi::use_native_text_rendering();
-    }
     if let Some(exe) = exe_dir() {
         let dir = select_translation_dir(&exe);
         let installed = crate::bridge::native::ffi::install_translator(&dir.to_string_lossy(), language);
@@ -208,6 +203,32 @@ fn uses_native_text(language: &str) -> bool {
     language.starts_with("zh") || language.starts_with("ja")
 }
 
+/// Whether text is drawn by the system's renderer (hinted to whole pixels)
+/// rather than Qt's, for the Text setting `choice` (#785) with the app in
+/// `language` on `os` (`std::env::consts::OS`). Automatic keeps what the app
+/// always did: Qt's own drawing doesn't snap to pixels the way Windows does,
+/// which shows most on small Chinese and Japanese characters (#460). macOS
+/// has no choice: Qt's drawing there already is the system's look.
+pub fn native_text(choice: &str, language: &str, os: &str) -> bool {
+    match choice {
+        "sharp" => os != "macos",
+        "smooth" => false,
+        _ => os == "windows" && uses_native_text(language),
+    }
+}
+
+/// [`native_text`] on this OS.
+pub fn native_text_here(choice: &str, language: &str) -> bool {
+    native_text(choice, language, std::env::consts::OS)
+}
+
+/// Makes `choice` (see [`native_text`]) the text drawing for windows and
+/// items made from now on. Items that bind `Theme.textRenderType` follow at
+/// once; this covers the rest. Call on the Qt thread.
+pub fn apply_text_rendering(choice: &str, language: &str) {
+    crate::bridge::native::ffi::set_text_render_type(native_text_here(choice, language));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -219,6 +240,32 @@ mod tests {
         }
         for language in ["", "en", "de", "ru", "vi", "pt_BR"] {
             assert!(!uses_native_text(language), "{language}");
+        }
+    }
+
+    #[test]
+    fn automatic_text_drawing_is_sharp_only_for_chinese_and_japanese_on_windows() {
+        assert!(native_text("auto", "zh_CN", "windows"));
+        assert!(native_text("auto", "zh_TW", "windows"));
+        assert!(native_text("auto", "ja", "windows"));
+        assert!(!native_text("auto", "de", "windows"));
+        assert!(!native_text("auto", "en", "windows"));
+        assert!(!native_text("auto", "zh_CN", "linux"));
+        assert!(!native_text("auto", "ja", "macos"));
+        // A value from a newer build reads as Automatic.
+        assert!(native_text("bogus", "zh_CN", "windows"));
+        assert!(!native_text("bogus", "en", "windows"));
+    }
+
+    #[test]
+    fn sharp_and_smooth_override_the_language() {
+        for language in ["en", "zh_CN", "ja", "ru"] {
+            assert!(native_text("sharp", language, "windows"), "{language}");
+            assert!(native_text("sharp", language, "linux"), "{language}");
+            assert!(!native_text("sharp", language, "macos"), "{language}");
+            for os in ["windows", "linux", "macos"] {
+                assert!(!native_text("smooth", language, os), "{language} on {os}");
+            }
         }
     }
 

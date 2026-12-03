@@ -236,9 +236,10 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no clipboard".into())
     }
 
-    /// Requests a fresh biometric prompt for an already locked, signed-in session.
-    fn unlock_from_phone(&self, _phone: crate::DeviceId) -> bool {
-        false
+    /// Requests a fresh biometric prompt for an already locked, signed-in
+    /// session. `Err` says which check failed, for the phone to show.
+    fn unlock_from_phone(&self, _phone: crate::DeviceId) -> Result<(), crate::unlock::FromPhoneRefusal> {
+        Err(crate::unlock::FromPhoneRefusal::NotReady)
     }
 
     /// Lock or sleep this PC (a paired phone asked). Runs after the phone
@@ -360,6 +361,20 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device doesn't uninstall apps".into())
     }
 
+    /// A paired PC asked to do `action` (one of
+    /// `nectarlink_protocol::messages::app_manage::ACTIONS`) to `pkg`, an app
+    /// of the phone's main user (`mirror.apps.manage`, #762). The core has
+    /// checked the PC may mirror and the message; the phone checks its own
+    /// switch and the apps it protects. `Ok` once it's done.
+    fn app_manage_requested(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _pkg: &str,
+        _action: &str,
+    ) -> Result<(), crate::AppManageRefusal> {
+        Err(crate::AppManageRefusal::Unsupported)
+    }
+
     /// A paired phone asked this PC to play its sound (`mirror.listen.ask`, #398).
     fn phone_sound_asked(&self, _peer: &nectarlink_protocol::DeviceId) {}
 
@@ -431,8 +446,10 @@ pub trait Platform: Send + Sync + 'static {
     }
 
     /// The apps a PC may open in windows of their own (launchable ones),
-    /// with small PNG icons (a PC asked).
-    fn phone_apps(&self) -> Result<Vec<crate::PhoneApp>, String> {
+    /// with small PNG icons (a PC asked). With `with_off`, also the launchable
+    /// apps the user turned off, marked `off`, for a PC that may turn them on
+    /// again (#762).
+    fn phone_apps(&self, _with_off: bool) -> Result<Vec<crate::PhoneApp>, String> {
         Err("this device doesn't open apps in windows".into())
     }
 

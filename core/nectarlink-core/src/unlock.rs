@@ -301,6 +301,10 @@ pub enum KeyRefusal {
     /// cleared): the PC must enroll again.
     #[error("the phone's key is gone; turn unlocking on again")]
     KeyGone,
+    /// The prompt closed without the owner's answer: the phone's system
+    /// cancelled it, or its screen went away. Not a no, so not counted (#929).
+    #[error("the phone's prompt closed without an answer")]
+    Dismissed,
 }
 
 impl KeyRefusal {
@@ -309,8 +313,129 @@ impl KeyRefusal {
             KeyRefusal::Declined => Envelope::error(ErrorCode::Denied, "declined"),
             KeyRefusal::Unsupported => Envelope::error(ErrorCode::Unsupported, "no strong biometric"),
             KeyRefusal::KeyGone => Envelope::error(ErrorCode::NotFound, "key gone"),
+            KeyRefusal::Dismissed => {
+                Envelope::error(ErrorCode::Other(unlock::ERR_DISMISSED.into()), "closed without an answer")
+            }
         }
     }
+}
+
+/// PC side: why the platform won't start an unlock a phone asked for
+/// (`unlock.from-phone`). Each is only reported; none loosens a check.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum FromPhoneRefusal {
+    /// This PC can't unlock with a phone right now: its unlock service isn't
+    /// running, or it can't tell which session is its own.
+    #[error("not ready")]
+    NotReady,
+    /// The session isn't locked, so there's nothing to unlock.
+    #[error("not locked")]
+    NotLocked,
+    /// Nobody has typed the password since NectarLink started here (ADR 0009:
+    /// a restart always asks for the real password first).
+    #[error("password first")]
+    PasswordFirst,
+    /// The signed-in user isn't set up to unlock with this phone.
+    #[error("not enrolled")]
+    NotEnrolled,
+    /// A request from a phone is already waiting on the lock screen.
+    #[error("busy")]
+    Busy,
+}
+
+/// Phone side: why a PC won't start an unlock this phone asked for, or why
+/// this phone didn't ask. Carried by [`Error::PcUnlockRefused`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum PcUnlockRefusal {
+    /// Unlocking is off for the other device, here or on the PC.
+    #[error("unlocking is off")]
+    Off,
+    /// Not on the same network (or the USB cable) as the PC.
+    #[error("not on the same network")]
+    Away,
+    /// The PC's session isn't locked.
+    #[error("the PC isn't locked")]
+    NotLocked,
+    /// The PC needs its password typed once since NectarLink started there.
+    #[error("the PC needs its password first")]
+    PasswordFirst,
+    /// The account on the PC isn't set up to unlock with this phone.
+    #[error("not set up for this phone")]
+    NotEnrolled,
+    /// The PC can't unlock with a phone right now.
+    #[error("the PC isn't ready to unlock")]
+    NotReady,
+    /// The PC is already waiting on an unlock from a phone.
+    #[error("the PC is already unlocking")]
+    Busy,
+}
+
+impl PcUnlockRefusal {
+    /// The message a PC sends with `DENIED` for this refusal.
+    pub fn wire(self) -> &'static str {
+        match self {
+            PcUnlockRefusal::Off => unlock::FROM_PHONE_OFF,
+            PcUnlockRefusal::Away => unlock::FROM_PHONE_AWAY,
+            PcUnlockRefusal::NotLocked => unlock::FROM_PHONE_NOT_LOCKED,
+            PcUnlockRefusal::PasswordFirst => unlock::FROM_PHONE_PASSWORD_FIRST,
+            PcUnlockRefusal::NotEnrolled => unlock::FROM_PHONE_NOT_ENROLLED,
+            PcUnlockRefusal::NotReady => unlock::FROM_PHONE_NOT_READY,
+            PcUnlockRefusal::Busy => unlock::FROM_PHONE_BUSY,
+        }
+    }
+
+    /// The refusal a PC's `DENIED` message names, if it's one of ours. Exact
+    /// match only: anything else (a PC before 0.1.7) stays a plain denial.
+    pub fn from_wire(msg: &str) -> Option<PcUnlockRefusal> {
+        [
+            PcUnlockRefusal::Off,
+            PcUnlockRefusal::Away,
+            PcUnlockRefusal::NotLocked,
+            PcUnlockRefusal::PasswordFirst,
+            PcUnlockRefusal::NotEnrolled,
+            PcUnlockRefusal::NotReady,
+            PcUnlockRefusal::Busy,
+        ]
+        .into_iter()
+        .find(|r| r.wire() == msg)
+    }
+}
+
+impl From<FromPhoneRefusal> for PcUnlockRefusal {
+    fn from(refusal: FromPhoneRefusal) -> Self {
+        match refusal {
+            FromPhoneRefusal::NotReady => PcUnlockRefusal::NotReady,
+            FromPhoneRefusal::NotLocked => PcUnlockRefusal::NotLocked,
+            FromPhoneRefusal::PasswordFirst => PcUnlockRefusal::PasswordFirst,
+            FromPhoneRefusal::NotEnrolled => PcUnlockRefusal::NotEnrolled,
+            FromPhoneRefusal::Busy => PcUnlockRefusal::Busy,
+        }
+    }
+}
+
+/// Why unlocking may not happen over `session` right now, if it may not: the
+/// toggle is off here for the other device ([`PcUnlockRefusal::Off`]), or the
+/// two aren't on the same network ([`PcUnlockRefusal::Away`]).
+fn not_allowed_because(shared: &Shared, session: &Session) -> Option<PcUnlockRefusal> {
+    if !shared.toggle_on(&session.peer, TOGGLE) {
+        Some(PcUnlockRefusal::Off)
+    } else if !on_local_network(shared, session) {
+        Some(PcUnlockRefusal::Away)
+    } else {
+        None
+    }
+}
+
+/// Phone side: what the PC's error answer to `unlock.from-phone` means here.
+/// `DENIED` with one of our messages says why; any other `DENIED` (a PC before
+/// 0.1.7) stays [`Error::Denied`].
+fn from_phone_refusal(error: ProtocolError) -> Error {
+    if let ProtocolError::Remote { code: ErrorCode::Denied, msg } = &error
+        && let Some(refusal) = PcUnlockRefusal::from_wire(msg)
+    {
+        return Error::PcUnlockRefused(refusal);
+    }
+    error.into()
 }
 
 /// Whether unlocking may happen over `session`: the toggle is on here for the
@@ -388,6 +513,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                             enrolled(shared, &session.peer, FORGET_UNLOCK, &user);
                             Envelope::new(types::UNLOCK_WRAPPED, &UnlockWrapped { wrapped })?
                         }
+                        // Nothing counts enrollments: a closed prompt reads as not agreed,
+                        // to PCs of every version alike.
+                        Ok(Ok(Err(KeyRefusal::Dismissed))) => KeyRefusal::Declined.reply(),
                         Ok(Ok(Err(refusal))) => refusal.reply(),
                         _ => KeyRefusal::Declined.reply(),
                     }
@@ -438,6 +566,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                             counted.failed(Instant::now());
                             KeyRefusal::Declined.reply()
                         }
+                        // Closed without the owner's answer (#929), unsupported or gone: no
+                        // prompt the owner turned down, so not counted here or on the PC.
                         Ok(Ok(Err(refusal))) => refusal.reply(),
                         _ => KeyRefusal::Declined.reply(),
                     }
@@ -448,10 +578,24 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         types::UNLOCK_FROM_PHONE => {
             if env.b.is_some() {
                 Envelope::error(ErrorCode::BadMessage, "invalid unlock.from-phone")
-            } else if !allowed(shared, session) || !shared.platform.unlock_from_phone(session.peer) {
-                Envelope::error(ErrorCode::Denied, "unlock needs an enrolled phone and a locked session")
             } else {
-                Envelope::empty(types::UNLOCK_FROM_PHONE)
+                // Still DENIED, so phones before 0.1.7 show what they always did;
+                // the message says which check failed.
+                let started = match not_allowed_because(shared, session) {
+                    Some(refusal) => Err(refusal),
+                    None => shared.platform.unlock_from_phone(session.peer).map_err(PcUnlockRefusal::from),
+                };
+                match started {
+                    Ok(()) => Envelope::empty(types::UNLOCK_FROM_PHONE),
+                    Err(refusal) => {
+                        tracing::info!(
+                            peer = %session.peer.short(),
+                            reason = refusal.wire(),
+                            "refused an unlock the phone asked for"
+                        );
+                        Envelope::error(ErrorCode::Denied, refusal.wire())
+                    }
+                }
             }
         }
         // Either side: the other one turned it off.
@@ -478,16 +622,19 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
     Ok(true)
 }
 
+/// Phone side: asks the PC to start a fresh biometric prompt. A refusal, here
+/// or on a PC from 0.1.7, says why ([`Error::PcUnlockRefused`]); an older PC's
+/// refusal is [`Error::Denied`].
 pub(crate) async fn request_from_phone(shared: &Shared, session: &Session) -> Result<()> {
-    if !allowed(shared, session) {
-        return Err(Error::Denied);
+    if let Some(refusal) = not_allowed_because(shared, session) {
+        return Err(Error::PcUnlockRefused(refusal));
     }
     if !shared.offers(&session.peer, FROM_PHONE).unwrap_or(false) {
         return Err(Error::Unsupported);
     }
     let reply =
         session.request(Envelope::empty(types::UNLOCK_FROM_PHONE), crate::session::REQUEST_TIMEOUT).await?;
-    Ok(reply.expect(types::UNLOCK_FROM_PHONE)?)
+    reply.expect(types::UNLOCK_FROM_PHONE).map_err(from_phone_refusal)
 }
 
 /// PC side: enrolls `user` to unlock with `phone`. The phone's owner agrees
@@ -574,7 +721,8 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
             // The request is used up; a key that's gone means enrolling again. A
             // declined or unanswered prompt counts toward the lockout, so the lock
             // screen can't keep asking the phone's owner. A phone with unlocking
-            // off, away or resting said nothing about the owner: not counted.
+            // off, away or resting, or whose prompt closed without an answer, said
+            // nothing about the owner: not counted.
             let now = Instant::now();
             let mut requests = lock(&shared.unlock_requests);
             let _ = requests.answer(&id, session.peer, now);
@@ -626,9 +774,10 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
 
 /// What a phone's error answer to `unlock.request` means here. Only the owner's
 /// no stays [`Error::Denied`], which counts toward the lockout; unlocking off
-/// on the phone and the phone resting are [`Error::Unsupported`], and a phone
-/// that doesn't see the connection as local is [`Error::Offline`]. Then the PC
-/// goes on to its other phones.
+/// on the phone and the phone resting are [`Error::Unsupported`], a phone
+/// that doesn't see the connection as local is [`Error::Offline`], and a
+/// prompt that closed without the owner's answer is [`Error::Declined`]. Then
+/// the PC goes on to its other phones.
 fn refusal(error: ProtocolError) -> Error {
     if let ProtocolError::Remote { code, msg } = &error {
         match code {
@@ -637,6 +786,7 @@ fn refusal(error: ProtocolError) -> Error {
             ErrorCode::Denied if msg == OFF || msg == RESTING => return Error::Unsupported,
             ErrorCode::Other(code) if code == unlock::ERR_AWAY => return Error::Offline,
             ErrorCode::Other(code) if code == unlock::ERR_RESTING => return Error::Unsupported,
+            ErrorCode::Other(code) if code == unlock::ERR_DISMISSED => return Error::Declined,
             _ => {}
         }
     }
@@ -843,6 +993,9 @@ mod tests {
         assert!(matches!(away, Error::Offline) && !counted(&away));
         let resting = refusal(remote(ErrorCode::Other(unlock::ERR_RESTING.into()), RESTING));
         assert!(matches!(resting, Error::Unsupported) && !counted(&resting));
+        // The phone's system closed the prompt before its owner answered (#929).
+        let dismissed = refusal(remote(ErrorCode::Other(unlock::ERR_DISMISSED.into()), "closed"));
+        assert!(matches!(dismissed, Error::Declined) && !counted(&dismissed));
         assert!(matches!(refusal(remote(ErrorCode::NotFound, "key gone")), Error::NotFound));
 
         // An unknown code isn't counted.
@@ -870,6 +1023,94 @@ mod tests {
             unlock::ERR_RESTING.parse::<ErrorCode>().unwrap(),
             ErrorCode::Other("UNLOCK_RESTING".into())
         );
+        assert_eq!(
+            unlock::ERR_DISMISSED.parse::<ErrorCode>().unwrap(),
+            ErrorCode::Other("UNLOCK_DISMISSED".into())
+        );
+    }
+
+    #[test]
+    fn a_dismissed_prompt_goes_out_as_its_own_code_and_reads_back_uncounted() {
+        let reply = KeyRefusal::Dismissed.reply();
+        let Err(error) = reply.expect(types::UNLOCK_RELEASE) else { panic!("an error reply") };
+        let ProtocolError::Remote { code, .. } = &error else { panic!("a remote error: {error:?}") };
+        assert_eq!(*code, ErrorCode::Other(unlock::ERR_DISMISSED.into()));
+        assert!(matches!(refusal(error), Error::Declined));
+        // A real no keeps its code, which the PC counts.
+        let Err(error) = KeyRefusal::Declined.reply().expect(types::UNLOCK_RELEASE) else {
+            panic!("an error reply")
+        };
+        assert!(matches!(refusal(error), Error::Denied));
+    }
+
+    const PC_REFUSALS: [PcUnlockRefusal; 7] = [
+        PcUnlockRefusal::Off,
+        PcUnlockRefusal::Away,
+        PcUnlockRefusal::NotLocked,
+        PcUnlockRefusal::PasswordFirst,
+        PcUnlockRefusal::NotEnrolled,
+        PcUnlockRefusal::NotReady,
+        PcUnlockRefusal::Busy,
+    ];
+
+    #[test]
+    fn a_from_phone_refusal_round_trips_through_its_message() {
+        for refusal in PC_REFUSALS {
+            assert_eq!(PcUnlockRefusal::from_wire(refusal.wire()), Some(refusal), "{refusal:?}");
+            let error = from_phone_refusal(remote(ErrorCode::Denied, refusal.wire()));
+            assert!(matches!(error, Error::PcUnlockRefused(r) if r == refusal), "{error:?}");
+        }
+        let messages: std::collections::HashSet<_> = PC_REFUSALS.iter().map(|r| r.wire()).collect();
+        assert_eq!(messages.len(), PC_REFUSALS.len(), "each reason has its own message");
+    }
+
+    #[test]
+    fn the_from_phone_messages_are_frozen() {
+        // Phones match these exactly; changing one turns its reason back into
+        // a plain denial on every phone already out there.
+        assert_eq!(PcUnlockRefusal::Off.wire(), "from-phone: off");
+        assert_eq!(PcUnlockRefusal::Away.wire(), "from-phone: away");
+        assert_eq!(PcUnlockRefusal::NotLocked.wire(), "from-phone: not locked");
+        assert_eq!(PcUnlockRefusal::PasswordFirst.wire(), "from-phone: password first");
+        assert_eq!(PcUnlockRefusal::NotEnrolled.wire(), "from-phone: not enrolled");
+        assert_eq!(PcUnlockRefusal::NotReady.wire(), "from-phone: not ready");
+        assert_eq!(PcUnlockRefusal::Busy.wire(), "from-phone: busy");
+    }
+
+    #[test]
+    fn an_older_pcs_or_unknown_from_phone_refusal_stays_denied() {
+        // What PCs before 0.1.7 send.
+        let old = from_phone_refusal(remote(
+            ErrorCode::Denied,
+            "unlock needs an enrolled phone and a locked session",
+        ));
+        assert!(matches!(old, Error::Denied), "{old:?}");
+        for msg in ["", "from-phone: something new", "from-phone: busy ", "From-phone: busy", OFF] {
+            assert!(matches!(from_phone_refusal(remote(ErrorCode::Denied, msg)), Error::Denied), "{msg:?}");
+        }
+        // Only with DENIED: the same message under another code means what that code means.
+        assert!(matches!(
+            from_phone_refusal(remote(ErrorCode::Unsupported, unlock::FROM_PHONE_BUSY)),
+            Error::Unsupported
+        ));
+        assert!(matches!(
+            from_phone_refusal(remote(ErrorCode::BadMessage, unlock::FROM_PHONE_OFF)),
+            Error::Protocol(_)
+        ));
+    }
+
+    #[test]
+    fn each_platform_refusal_keeps_its_reason() {
+        let pairs = [
+            (FromPhoneRefusal::NotReady, PcUnlockRefusal::NotReady),
+            (FromPhoneRefusal::NotLocked, PcUnlockRefusal::NotLocked),
+            (FromPhoneRefusal::PasswordFirst, PcUnlockRefusal::PasswordFirst),
+            (FromPhoneRefusal::NotEnrolled, PcUnlockRefusal::NotEnrolled),
+            (FromPhoneRefusal::Busy, PcUnlockRefusal::Busy),
+        ];
+        for (platform, phone) in pairs {
+            assert_eq!(PcUnlockRefusal::from(platform), phone);
+        }
     }
 
     #[test]

@@ -19,6 +19,13 @@ QtObject {
     property int communityPromptCount: 0
     property bool quietWhenLocked: false
     property int uiScale: 100
+    property int textSize: 100
+    property string fontFamily: ""
+    property string textRendering: "auto"
+    property bool defaultNativeText: false
+    property string systemFont: "Stub System Font"
+    property var stubFontFamilies: []
+    function fontFamilies() { return JSON.stringify(stubFontFamilies) }
     property bool combMotion: false
     property string fluentBackdrop: "mica"
     property string seed: ""
@@ -40,6 +47,7 @@ QtObject {
     property bool nectarIslandPcMedia: false
     property bool nectarIslandNotifications: true
     property bool nectarIslandTransfers: true
+    property int nectarIslandSize: 100
     property string trayLeftClick: "open"
     property string trayMiddleClick: "none"
     property string trayWheel: "none"
@@ -47,6 +55,17 @@ QtObject {
     property string newSettings: "[]"
     property var seenSections: []
     function markNewSettingsSeen(section) { seenSections = seenSections.concat([section]) }
+    // Apps pinned to the top of the Apps page (#477), by device.
+    property int pinsRevision: 0
+    property var pins: ({})
+    function pinnedApps(device) { return JSON.stringify(pins[device] || []) }
+    function setAppPinned(device, key, on) {
+        const next = Object.assign({}, pins)
+        const list = (next[device] || []).filter(k => k !== key)
+        next[device] = on ? list.concat([key]) : list
+        pins = next
+        pinsRevision++
+    }
     property string settingsLayout: "sidebar"
     property bool settingsLayoutOffer: false
     property var layoutAnswers: []

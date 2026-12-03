@@ -4,6 +4,7 @@
 
 #include <QtCore/QBuffer>
 #include <QtCore/QByteArray>
+#include <QtCore/QCollator>
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDateTime>
 #include <QtCore/QDir>
@@ -35,6 +36,7 @@
 #include <QtQml/QQmlApplicationEngine>
 #include <QtQml/QQmlEngine>
 #include <QtQuick/QQuickWindow>
+#include <algorithm>
 #include <atomic>
 
 #ifdef _WIN32
@@ -314,9 +316,10 @@ void set_ui_scale(int32_t percent)
         qputenv("QT_SCALE_FACTOR", QByteArray::number(percent / 100.0));
 }
 
-void use_native_text_rendering()
+void set_text_render_type(bool native)
 {
-    QQuickWindow::setTextRenderType(QQuickWindow::NativeTextRendering);
+    QQuickWindow::setTextRenderType(native ? QQuickWindow::NativeTextRendering
+                                           : QQuickWindow::QtTextRendering);
 }
 
 void prepare_qt_for_ui_check()
@@ -390,6 +393,66 @@ int32_t load_bundled_fonts()
             ++loaded;
     }
     return loaded;
+}
+
+rust::String system_ui_font()
+{
+    return rust::String(QFontDatabase::systemFont(QFontDatabase::GeneralFont).family().toStdString());
+}
+
+rust::Vec<rust::String> ui_font_families(rust::Str language)
+{
+    const QLocale locale(QString::fromUtf8(language.data(), static_cast<qsizetype>(language.size())));
+    QFontDatabase::WritingSystem letters = QFontDatabase::Latin;
+    switch (locale.language()) {
+    case QLocale::Chinese:
+        letters = locale.script() == QLocale::TraditionalHanScript ? QFontDatabase::TraditionalChinese
+                                                                    : QFontDatabase::SimplifiedChinese;
+        break;
+    case QLocale::Japanese:
+        letters = QFontDatabase::Japanese;
+        break;
+    case QLocale::Korean:
+        letters = QFontDatabase::Korean;
+        break;
+    case QLocale::Russian:
+    case QLocale::Ukrainian:
+        letters = QFontDatabase::Cyrillic;
+        break;
+    case QLocale::Vietnamese:
+        letters = QFontDatabase::Vietnamese;
+        break;
+    default:
+        break;
+    }
+    // The app's own codes and Graphite's headings: not fonts for everything.
+    // Figtree stays, so Fluent can pick it.
+    static const QStringList bundled{QStringLiteral("Space Mono"), QStringLiteral("Instrument Serif")};
+    // Icon fonts that claim letters they only have a few of.
+    static const QStringList icons{QStringLiteral("Segoe Fluent Icons"), QStringLiteral("Segoe MDL2 Assets"),
+                                   QStringLiteral("HoloLens MDL2 Assets"), QStringLiteral("Segoe UI Emoji"),
+                                   QStringLiteral("Segoe UI Symbol"), QStringLiteral("Marlett"),
+                                   QStringLiteral("Webdings")};
+    QStringList names;
+    for (const QString &family : QFontDatabase::families(letters)) {
+        // "@" names are Windows' sideways CJK fonts; "." names macOS's own.
+        if (family.startsWith(QLatin1Char('@')) || family.startsWith(QLatin1Char('.'))
+            || QFontDatabase::isPrivateFamily(family) || bundled.contains(family) || icons.contains(family)
+            || family.startsWith(QLatin1String("Wingdings"))
+            || QFontDatabase::writingSystems(family).contains(QFontDatabase::Symbol))
+            continue;
+        names.append(family);
+    }
+    QCollator collator(locale);
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+    collator.setNumericMode(true);
+    std::sort(names.begin(), names.end(),
+              [&collator](const QString &a, const QString &b) { return collator.compare(a, b) < 0; });
+    rust::Vec<rust::String> out;
+    out.reserve(static_cast<size_t>(names.size()));
+    for (const QString &name : names)
+        out.push_back(rust::String(name.toStdString()));
+    return out;
 }
 
 void trim_memory_caches()

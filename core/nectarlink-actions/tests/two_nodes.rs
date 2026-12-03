@@ -12,12 +12,12 @@ use std::{
 
 use nectarlink_actions::{
     Access, ActionHost, Caller, Code, ConfirmRequest, Decision, Gateway, Grant, Scope, Store, Switches,
-    host::BoxFuture,
+    deck::DeckTile, host::BoxFuture,
 };
 use nectarlink_core::{
-    DeviceId, DeviceInfo, DeviceKind, FolderStorage, LinkState, MediaPlayer, Node, NodeConfig, NodeEvent,
-    Notification, PhoneToggleValue, PhoneToggles, PhotoAlbum, PhotoItem, PhotoThumb, PlainKeyProtector,
-    Platform, StorageEntry, StorageError, StorageReadFile, StorageWriteDone,
+    DeckAction, DeviceId, DeviceInfo, DeviceKind, FolderStorage, LinkState, MediaPlayer, Node, NodeConfig,
+    NodeEvent, Notification, PhoneToggleValue, PhoneToggles, PhotoAlbum, PhotoItem, PhotoThumb,
+    PlainKeyProtector, Platform, StorageEntry, StorageError, StorageReadFile, StorageWriteDone,
 };
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -88,15 +88,26 @@ impl Platform for Phone {
     }
 }
 
-/// Approves everything and saves into a temp folder.
+/// Approves everything, saves into a temp folder and has one Deck tile,
+/// which runs a command.
 #[derive(Debug)]
 struct Host {
     save: PathBuf,
+    asked: Mutex<Vec<ConfirmRequest>>,
+    pressed: Mutex<Vec<String>>,
+}
+
+impl Host {
+    fn new(save: PathBuf) -> Host {
+        Host { save, asked: Mutex::new(Vec::new()), pressed: Mutex::new(Vec::new()) }
+    }
 }
 
 impl ActionHost for Host {
-    fn confirm(&self, _request: ConfirmRequest, _expires_s: u64) -> BoxFuture<Decision> {
-        Box::pin(async { Decision::Allow })
+    fn confirm(&self, request: ConfirmRequest, _expires_s: u64) -> BoxFuture<Decision> {
+        self.asked.lock().unwrap().push(request);
+        // "Always allow" where it's offered, to show when it isn't kept.
+        Box::pin(async { Decision::AllowAlways })
     }
     fn notifications(&self) -> Vec<(DeviceId, Notification)> {
         Vec::new()
@@ -121,6 +132,16 @@ impl ActionHost for Host {
     }
     fn save_dir(&self) -> Option<PathBuf> {
         Some(self.save.clone())
+    }
+    fn deck_tile(&self, tile: &str) -> Option<DeckTile> {
+        (tile == "backup").then(|| DeckTile {
+            label: "Back up".into(),
+            action: DeckAction::RunCommand { command: "backup.bat".into() },
+        })
+    }
+    fn deck_run(&self, tile: &str) -> Result<(), String> {
+        self.pressed.lock().unwrap().push(tile.to_owned());
+        Ok(())
     }
 }
 
@@ -221,7 +242,7 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
         .map(|s| Grant::new(s, Access::Write))
         .collect();
     let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
-    let gw = Gateway::new(Arc::new(Host { save: save.path().to_path_buf() }), store);
+    let gw = Gateway::new(Arc::new(Host::new(save.path().to_path_buf())), store);
     gw.set_switches(Switches { enabled: true, read_only: false });
     gw.set_node(Some(Arc::new(pc.clone())));
     let caller = Caller { token, channel: "cli".into() };
@@ -333,7 +354,7 @@ async fn searching_notification_history_cannot_find_a_hidden_code() {
     let store = Arc::new(Store::in_memory().unwrap());
     let grants: BTreeSet<Grant> = [Grant::new(Scope::Notifications, Access::Read)].into_iter().collect();
     let (_client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
-    let gw = Gateway::new(Arc::new(Host { save: dir.path().to_path_buf() }), store);
+    let gw = Gateway::new(Arc::new(Host::new(dir.path().to_path_buf())), store);
     gw.set_switches(Switches { enabled: true, read_only: false });
     gw.set_node(Some(Arc::new(pc.clone())));
     let caller = Caller { token, channel: "cli".into() };
@@ -349,4 +370,74 @@ async fn searching_notification_history_cannot_find_a_hidden_code() {
         assert_eq!(found(probe).await, 0, "{probe} found a hidden code");
     }
     pc.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn agent_command_tile_always_asks_and_follows_the_commands_switch() {
+    let (phone_dir, pc_dir) = (TempDir::new().unwrap(), TempDir::new().unwrap());
+    let phone = Node::start(
+        config(&phone_dir, "Test Phone", DeviceKind::Phone),
+        Arc::new(nectarlink_core::NoopPlatform),
+    )
+    .await
+    .unwrap();
+    let pc =
+        Node::start(config(&pc_dir, "Test PC", DeviceKind::Desktop), Arc::new(nectarlink_core::NoopPlatform))
+            .await
+            .unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> = [Grant::new(Scope::Deck, Access::Write)].into_iter().collect();
+    let (client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let host = Arc::new(Host::new(pc_dir.path().to_path_buf()));
+    let gw = Gateway::new(host.clone(), store.clone());
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+    let press = || {
+        let (gw, caller) = (&gw, &caller);
+        async move { gw.invoke(caller, "deck.run", json!({ "tile": "backup" })).await }
+    };
+
+    // Deck commands are off for every device until the user turns them on,
+    // as for a phone pressing the tile.
+    let off = press().await.unwrap_err();
+    assert_eq!(off.code, Code::Denied);
+    assert!(host.asked.lock().unwrap().is_empty(), "refused before asking");
+
+    pc.set_device_toggle(phone.device_id(), nectarlink_core::DECK_COMMANDS_TOGGLE, true).unwrap();
+    press().await.unwrap();
+    press().await.unwrap();
+    {
+        let asked = host.asked.lock().unwrap();
+        assert_eq!(asked.len(), 2, "asked every time, though the user chose \"Always allow\"");
+        assert!(asked.iter().all(|r| !r.can_remember));
+        assert_eq!(
+            asked[0].details,
+            [
+                ("Tile".to_owned(), "Back up".to_owned()),
+                ("Does".to_owned(), "Runs a command".to_owned()),
+                ("Command".to_owned(), "backup.bat".to_owned()),
+            ]
+        );
+    }
+    assert_eq!(*host.pressed.lock().unwrap(), ["backup", "backup"]);
+
+    // An agent that may use no device with the switch on may not.
+    let mut limited = store.client(&client.id).unwrap().unwrap();
+    limited.devices = Some(BTreeSet::new());
+    store.update_client(&limited).unwrap();
+    assert_eq!(press().await.unwrap_err().code, Code::Denied);
+    assert_eq!(host.pressed.lock().unwrap().len(), 2);
+
+    pc.shutdown().await;
+    phone.shutdown().await;
 }

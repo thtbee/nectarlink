@@ -136,7 +136,8 @@ Item {
                         anchors.fill: parent
                         verticalAlignment: TextInput.AlignVCenter
                         font.family: Theme.fontUi
-                        font.pixelSize: 15
+                        font.pixelSize: Theme.textPx(15)
+                        renderType: Theme.textRenderType
                         color: Theme.surfaceContent
                         selectionColor: Theme.primaryContainer
                         selectedTextColor: Theme.primaryContainerContent

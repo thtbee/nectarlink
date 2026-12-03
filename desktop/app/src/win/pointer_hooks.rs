@@ -190,59 +190,71 @@ fn hook_thread(ready: mpsc::SyncSender<Option<u32>>) {
 }
 
 unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code == HC_ACTION as i32 {
-        // SAFETY: for HC_ACTION, lparam points at an MSLLHOOKSTRUCT.
-        let info = unsafe { &*(lparam.0 as *const MSLLHOOKSTRUCT) };
-        let msg = wparam.0 as u32;
-        if ON_PHONE.load(Ordering::Acquire) {
-            match msg {
-                WM_MOUSEMOVE => {
-                    let (px, py) = (PARK_X.load(Ordering::Relaxed), PARK_Y.load(Ordering::Relaxed));
-                    queue(Event::Delta(info.pt.x - px, info.pt.y - py));
-                }
-                WM_LBUTTONDOWN => queue(Event::Button(1, true)),
-                WM_LBUTTONUP => queue(Event::Button(1, false)),
-                WM_RBUTTONDOWN => queue(Event::Button(2, true)),
-                WM_RBUTTONUP => queue(Event::Button(2, false)),
-                WM_MBUTTONDOWN => queue(Event::Button(4, true)),
-                WM_MBUTTONUP => queue(Event::Button(4, false)),
-                WM_MOUSEWHEEL => {
-                    let delta = i32::from((info.mouseData >> 16) as i16);
-                    let mut rest = WHEEL_REST.load(Ordering::Relaxed);
-                    let notches = pointer_flow::wheel_notches(&mut rest, delta);
-                    WHEEL_REST.store(rest, Ordering::Relaxed);
-                    if notches != 0 {
-                        queue(Event::Wheel(notches.clamp(-127, 127) as i8));
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if code == HC_ACTION as i32 {
+            // SAFETY: for HC_ACTION, lparam points at an MSLLHOOKSTRUCT.
+            let info = unsafe { &*(lparam.0 as *const MSLLHOOKSTRUCT) };
+            let msg = wparam.0 as u32;
+            if ON_PHONE.load(Ordering::Acquire) {
+                match msg {
+                    WM_MOUSEMOVE => {
+                        let (px, py) = (PARK_X.load(Ordering::Relaxed), PARK_Y.load(Ordering::Relaxed));
+                        queue(Event::Delta(info.pt.x - px, info.pt.y - py));
                     }
+                    WM_LBUTTONDOWN => queue(Event::Button(1, true)),
+                    WM_LBUTTONUP => queue(Event::Button(1, false)),
+                    WM_RBUTTONDOWN => queue(Event::Button(2, true)),
+                    WM_RBUTTONUP => queue(Event::Button(2, false)),
+                    WM_MBUTTONDOWN => queue(Event::Button(4, true)),
+                    WM_MBUTTONUP => queue(Event::Button(4, false)),
+                    WM_MOUSEWHEEL => {
+                        let delta = i32::from((info.mouseData >> 16) as i16);
+                        let mut rest = WHEEL_REST.load(Ordering::Relaxed);
+                        let notches = pointer_flow::wheel_notches(&mut rest, delta);
+                        WHEEL_REST.store(rest, Ordering::Relaxed);
+                        if notches != 0 {
+                            queue(Event::Wheel(notches.clamp(-127, 127) as i8));
+                        }
+                    }
+                    WM_XBUTTONDOWN if (info.mouseData >> 16) & 1 != 0 => queue(Event::BackButton),
+                    WM_XBUTTONUP | WM_XBUTTONDOWN => {}
+                    _ => {}
                 }
-                WM_XBUTTONDOWN if (info.mouseData >> 16) & 1 != 0 => queue(Event::BackButton),
-                WM_XBUTTONUP | WM_XBUTTONDOWN => {}
-                _ => {}
+                // Swallowed: the cursor stays put and nothing on the PC sees it.
+                return LRESULT(1);
             }
-            // Swallowed: the cursor stays put and nothing on the PC sees it.
-            return LRESULT(1);
+            if msg == WM_MOUSEMOVE {
+                queue(Event::Moved(info.pt.x, info.pt.y));
+            }
         }
-        if msg == WM_MOUSEMOVE {
-            queue(Event::Moved(info.pt.x, info.pt.y));
-        }
-    }
-    // SAFETY: passing the event on, as every hook must.
-    unsafe { CallNextHookEx(None, code, wparam, lparam) }
+        // SAFETY: passing the event on, as every hook must.
+        unsafe { CallNextHookEx(None, code, wparam, lparam) }
+    }))
+    .unwrap_or_else(|_| {
+        // SAFETY: passing the event on if the hook body panicked.
+        unsafe { CallNextHookEx(None, code, wparam, lparam) }
+    })
 }
 
 unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code == HC_ACTION as i32 && ON_PHONE.load(Ordering::Acquire) {
-        // SAFETY: for HC_ACTION, lparam points at a KBDLLHOOKSTRUCT.
-        let info = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
-        let down = matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
-        let up = matches!(wparam.0 as u32, WM_KEYUP | WM_SYSKEYUP);
-        if down || up {
-            queue(Event::Key { code: info.vkCode as u16, scan: info.scanCode as u16, down });
-            return LRESULT(1);
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if code == HC_ACTION as i32 && ON_PHONE.load(Ordering::Acquire) {
+            // SAFETY: for HC_ACTION, lparam points at a KBDLLHOOKSTRUCT.
+            let info = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
+            let down = matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
+            let up = matches!(wparam.0 as u32, WM_KEYUP | WM_SYSKEYUP);
+            if down || up {
+                queue(Event::Key { code: info.vkCode as u16, scan: info.scanCode as u16, down });
+                return LRESULT(1);
+            }
         }
-    }
-    // SAFETY: passing the event on.
-    unsafe { CallNextHookEx(None, code, wparam, lparam) }
+        // SAFETY: passing the event on.
+        unsafe { CallNextHookEx(None, code, wparam, lparam) }
+    }))
+    .unwrap_or_else(|_| {
+        // SAFETY: passing the event on if the hook body panicked.
+        unsafe { CallNextHookEx(None, code, wparam, lparam) }
+    })
 }
 
 /// The PC's screens together.

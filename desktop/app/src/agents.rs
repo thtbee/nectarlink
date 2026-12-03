@@ -16,7 +16,10 @@ use std::{
 
 use nectarlink_actions::{
     ActionDef, ActionError, ActionHost, Caller, Client, Code, ConfirmRequest, Decision, Gateway, Grant,
-    Store, Switches, host::BoxFuture, store::label_ok,
+    Store, Switches,
+    deck::{DeckTile, TileEffects},
+    host::BoxFuture,
+    store::label_ok,
 };
 use nectarlink_core::{DeviceId, MediaPlayer, NodeEvent, Notification, PowerAction};
 use serde_json::{Value, json};
@@ -507,10 +510,18 @@ impl ActionHost for DesktopHost {
             .collect()
     }
 
+    fn deck_tile(&self, tile: &str) -> Option<DeckTile> {
+        crate::deck::current_tile(tile).map(|t| DeckTile { label: t.label, action: t.action })
+    }
+
+    fn deck_tile_details(&self, tile: &DeckTile) -> Vec<(String, String)> {
+        tile_details(tile)
+    }
+
     fn deck_run(&self, tile: &str) -> Result<(), String> {
-        let config = crate::deck::config();
-        let found = config
-            .tile(tile)
+        // The gateway has checked the tile and asked the user as it needed;
+        // a restart is refused here too, whatever reached this far.
+        let found = crate::deck::current_tile(tile)
             .ok_or_else(|| "There's no Deck tile with that id. See deck_tiles.".to_owned())?;
         agent_may_run(&found.action)?;
         crate::deck::execute_tile(tile)
@@ -658,27 +669,77 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 
 /// Agents can't restart the PC ([`ActionHost::pc_power`] above), and a Deck
-/// tile mustn't get around that. Macros and toggles never hold a restart
-/// ([`nectarlink_core::DeckAction::fits_in_macro`]).
+/// tile mustn't get around that, not even from inside a hand-edited macro.
 fn agent_may_run(action: &nectarlink_core::DeckAction) -> Result<(), String> {
-    match action {
-        nectarlink_core::DeckAction::RestartPc => Err("PC restart is unavailable to agents".into()),
-        _ => Ok(()),
+    if TileEffects::of(action).restarts {
+        return Err("PC restart is unavailable to agents".into());
     }
+    Ok(())
+}
+
+/// The confirmation window's lines for an agent pressing `tile`, in the
+/// app's language: [`nectarlink_actions::deck::details`], translated.
+fn tile_details(tile: &DeckTile) -> Vec<(String, String)> {
+    let effects = TileEffects::of(&tile.action);
+    let does = if effects.shuts_down {
+        Some(crate::i18n::tr!("Agents", "Shuts down the PC"))
+    } else if effects.runs_command && matches!(tile.action, nectarlink_core::DeckAction::RunCommand { .. }) {
+        Some(crate::i18n::tr!("Agents", "Runs a command"))
+    } else if effects.runs_command {
+        Some(crate::i18n::tr!("Agents", "Runs steps that include a command"))
+    } else {
+        None
+    };
+    let mut lines =
+        vec![(crate::i18n::tr!("Agents", "Tile"), nectarlink_actions::deck::shown_label(&tile.label))];
+    if let Some(does) = does {
+        lines.push((crate::i18n::tr!("Agents", "Does"), does));
+    }
+    if let Some(commands) = nectarlink_actions::deck::shown_commands(&tile.action) {
+        lines.push((crate::i18n::tr!("Agents", "Command"), commands));
+    }
+    lines
 }
 
 #[cfg(test)]
 mod tests {
-    use nectarlink_core::DeckAction;
+    use nectarlink_actions::deck::DeckTile;
+    use nectarlink_core::{DeckAction, MacroStep};
 
-    use super::agent_may_run;
+    use super::{agent_may_run, tile_details};
 
     #[test]
     fn agents_cant_restart_the_pc_through_a_deck_tile() {
         assert!(agent_may_run(&DeckAction::RestartPc).is_err());
         assert!(agent_may_run(&DeckAction::MediaPlayPause).is_ok());
-        assert!(agent_may_run(&DeckAction::ShutDownPc).is_ok(), "agents may shut it down, as with pc.power");
-        // A macro or toggle can't hold a restart in the first place.
+        // The gateway asks every time and checks pc.power before a shut down.
+        assert!(agent_may_run(&DeckAction::ShutDownPc).is_ok());
+        // A macro or toggle can't hold a restart in the first place, and one
+        // that somehow does is still refused.
         assert!(!DeckAction::RestartPc.fits_in_macro());
+        let odd = DeckAction::Macro { steps: vec![MacroStep { action: DeckAction::RestartPc, delay_ms: 0 }] };
+        assert!(agent_may_run(&odd).is_err());
+    }
+
+    #[test]
+    fn the_confirmation_names_the_tile_and_what_it_does() {
+        // With no translation loaded the app's lines are the gateway's own.
+        for tile in [
+            DeckTile {
+                label: "Back up".into(),
+                action: DeckAction::RunCommand { command: "backup.bat".into() },
+            },
+            DeckTile { label: "Night".into(), action: DeckAction::ShutDownPc },
+            DeckTile {
+                label: "VPN".into(),
+                action: DeckAction::Toggle {
+                    on: Box::new(DeckAction::RunCommand { command: "vpn up".into() }),
+                    off: Box::new(DeckAction::MicMute),
+                },
+            },
+            DeckTile { label: "Play".into(), action: DeckAction::MediaPlayPause },
+        ] {
+            assert_eq!(tile_details(&tile), nectarlink_actions::deck::details(&tile), "{}", tile.label);
+        }
     }
 }

@@ -39,8 +39,6 @@ pub struct ScreenRect {
     pub h: f32,
 }
 
-impl Eq for ScreenRect {}
-
 #[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
 pub struct ScreenCorners {
     pub tl: f32,
@@ -48,8 +46,6 @@ pub struct ScreenCorners {
     pub br: f32,
     pub bl: f32,
 }
-
-impl Eq for ScreenCorners {}
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct ScreenShape {
@@ -64,9 +60,7 @@ pub struct ScreenShape {
     pub cutout_path: Option<String>,
 }
 
-impl Eq for ScreenShape {}
-
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct DeviceInfo {
     pub name: String,
     pub kind: DeviceKind,
@@ -131,7 +125,7 @@ pub enum Link {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct PairedDevice {
     /// The device ID (z-base-32).
     pub id: String,
@@ -585,7 +579,7 @@ pub struct DeviceToggle {
 }
 
 /// Everything the UI needs to know about, as it happens.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum Event {
     DeviceAdded {
         device: PairedDevice,
@@ -1539,6 +1533,10 @@ pub struct PhoneApp {
     pub user_id: Option<u32>,
     /// Secondary profile kind (`"work"` or `"clone"`), or `None` for the main user.
     pub profile_kind: Option<String>,
+    /// Turned off on the phone (main user only): listed only when the PC
+    /// asked for these, to turn them on again (#762).
+    #[uniffi(default = false)]
+    pub off: bool,
 }
 
 impl std::fmt::Debug for PhoneApp {
@@ -1547,8 +1545,25 @@ impl std::fmt::Debug for PhoneApp {
             .field("pkg", &self.pkg)
             .field("user_id", &self.user_id)
             .field("profile_kind", &self.profile_kind)
+            .field("off", &self.off)
             .finish_non_exhaustive()
     }
+}
+
+/// How a PC's request for one of the phone's apps went
+/// (`app_manage_requested`, #762).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum AppManageResult {
+    /// Done, and checked.
+    Done,
+    /// The phone's "Manage apps from this PC" switch is off for that PC.
+    SwitchOff,
+    /// The phone never does that to this app.
+    Protected,
+    /// Not on this phone, or not on its Android.
+    Unsupported,
+    /// It tried and it didn't work.
+    Failed,
 }
 
 /// The bytes of a config packet for 16-bit PCM sound.
@@ -2241,6 +2256,44 @@ pub enum NectarlinkError {
     Storage { reason: String },
     #[error("internal error: {reason}")]
     Internal { reason: String },
+    /// The PC won't start an unlock this phone asked for, or this phone
+    /// didn't ask (#981). A PC before 0.1.7 gives [`NectarlinkError::Denied`].
+    #[error("can't unlock the PC: {reason:?}")]
+    PcUnlockRefused { reason: PcUnlockRefusal },
+}
+
+/// Why "Unlock PC" didn't start, for the phone to say.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PcUnlockRefusal {
+    /// Unlocking is off for the other device, here or on the PC.
+    Off,
+    /// Not on the same network (or the USB cable) as the PC.
+    Away,
+    /// The PC isn't locked.
+    NotLocked,
+    /// The PC needs its password typed once since NectarLink started there.
+    PasswordFirst,
+    /// The account on the PC isn't set up to unlock with this phone.
+    NotEnrolled,
+    /// The PC can't unlock with a phone right now.
+    NotReady,
+    /// The PC is already waiting on an unlock from a phone.
+    Busy,
+}
+
+impl From<core::unlock::PcUnlockRefusal> for PcUnlockRefusal {
+    fn from(reason: core::unlock::PcUnlockRefusal) -> Self {
+        use nectarlink_core::unlock::PcUnlockRefusal as R;
+        match reason {
+            R::Off => PcUnlockRefusal::Off,
+            R::Away => PcUnlockRefusal::Away,
+            R::NotLocked => PcUnlockRefusal::NotLocked,
+            R::PasswordFirst => PcUnlockRefusal::PasswordFirst,
+            R::NotEnrolled => PcUnlockRefusal::NotEnrolled,
+            R::NotReady => PcUnlockRefusal::NotReady,
+            R::Busy => PcUnlockRefusal::Busy,
+        }
+    }
 }
 
 // An exception in the app's answer (the key protector's): an error the core
@@ -2273,6 +2326,9 @@ impl From<core::Error> for NectarlinkError {
             core::Error::Io(e) => NectarlinkError::Storage { reason: e.to_string() },
             core::Error::Protocol(reason) | core::Error::Internal(reason) => {
                 NectarlinkError::Internal { reason }
+            }
+            core::Error::PcUnlockRefused(reason) => {
+                NectarlinkError::PcUnlockRefused { reason: reason.into() }
             }
         }
     }
@@ -2971,6 +3027,10 @@ pub enum UnlockRefusal {
     /// The key is gone (a fingerprint was added, or app data cleared).
     #[error("key gone")]
     KeyGone,
+    /// The prompt closed without the owner's answer: the system cancelled it,
+    /// or the screen went off or away. Not counted as a refusal (#929).
+    #[error("dismissed")]
+    Dismissed,
 }
 
 // An exception in the app's answer: declined, so nothing it keeps is undone.
@@ -2987,6 +3047,7 @@ impl From<UnlockRefusal> for core::unlock::KeyRefusal {
             UnlockRefusal::Declined => core::unlock::KeyRefusal::Declined,
             UnlockRefusal::Unsupported => core::unlock::KeyRefusal::Unsupported,
             UnlockRefusal::KeyGone => core::unlock::KeyRefusal::KeyGone,
+            UnlockRefusal::Dismissed => core::unlock::KeyRefusal::Dismissed,
         }
     }
 }
@@ -3199,6 +3260,11 @@ pub trait Platform: Send + Sync {
     fn mirror_requested(&self, pc_id: String, options: MirrorOptions) -> bool;
     /// A PC asked to uninstall `pkg` (D349): true once it's gone.
     fn app_uninstall_requested(&self, pc_id: String, pkg: String) -> bool;
+    /// A PC asked to do `action` (`info`, `force_stop`, `clear_data`, `off`
+    /// or `on`) to `pkg`, an app of this phone's main user (#762). The core
+    /// checked the PC may mirror; check the per-PC switch and the apps the
+    /// phone protects, do it, and check it's done. Never log `pkg`.
+    fn app_manage_requested(&self, pc_id: String, pkg: String, action: String) -> AppManageResult;
     /// The PC stopped watching the screen (session 0) or an app window.
     fn mirror_stop_requested(&self, pc_id: String, session: u32);
     /// The PC needs a keyframe.
@@ -3259,8 +3325,9 @@ pub trait Platform: Send + Sync {
     fn camera_capture_requested(&self, pc_id: String, request_id: String, mode: String) -> bool;
     /// The PC cancelled an in-flight Continuity Camera capture request.
     fn camera_capture_cancelled(&self, pc_id: String, request_id: String);
-    /// A PC asked for the apps it may open in windows (launchable ones).
-    fn phone_apps(&self) -> Vec<PhoneApp>;
+    /// A PC asked for the apps it may open in windows (launchable ones);
+    /// with `with_off`, also the launchable ones turned off, marked `off`.
+    fn phone_apps(&self, with_off: bool) -> Vec<PhoneApp>;
     /// A PC asked for the latest conversations, newest first.
     fn sms_threads(&self, limit: u32) -> Vec<SmsThread>;
     /// A PC asked for a conversation's messages before `before` (Unix ms;
@@ -3524,6 +3591,22 @@ impl core::Platform for PlatformAdapter {
             Err("the phone couldn't uninstall it".into())
         }
     }
+    fn app_manage_requested(
+        &self,
+        peer: &DeviceId,
+        pkg: &str,
+        action: &str,
+    ) -> Result<(), core::AppManageRefusal> {
+        match self.0.app_manage_requested(peer.to_string(), pkg.to_owned(), action.to_owned()) {
+            AppManageResult::Done => Ok(()),
+            AppManageResult::SwitchOff => Err(core::AppManageRefusal::SwitchOff),
+            AppManageResult::Protected => Err(core::AppManageRefusal::Protected),
+            AppManageResult::Unsupported => Err(core::AppManageRefusal::Unsupported),
+            AppManageResult::Failed => {
+                Err(core::AppManageRefusal::Failed("the phone said it didn't work".into()))
+            }
+        }
+    }
     fn mirror_requested(&self, peer: &DeviceId, options: &core::MirrorStart) -> Result<(), String> {
         let options = MirrorOptions {
             max_size: options.max_size,
@@ -3649,10 +3732,10 @@ impl core::Platform for PlatformAdapter {
     fn camera_capture_cancelled(&self, peer: &DeviceId, request_id: &str) {
         self.0.camera_capture_cancelled(peer.to_string(), request_id.to_owned());
     }
-    fn phone_apps(&self) -> Result<Vec<core::PhoneApp>, String> {
+    fn phone_apps(&self, with_off: bool) -> Result<Vec<core::PhoneApp>, String> {
         Ok(self
             .0
-            .phone_apps()
+            .phone_apps(with_off)
             .into_iter()
             .map(|a| core::PhoneApp {
                 pkg: a.pkg,
@@ -3660,6 +3743,7 @@ impl core::Platform for PlatformAdapter {
                 icon: a.icon,
                 user_id: a.user_id.filter(|&u| u > 0),
                 profile_kind: a.profile_kind,
+                off: with_off && a.off,
             })
             .collect())
     }
@@ -6741,6 +6825,12 @@ mod tests {
             NectarlinkError::from(core::Error::Internal("x".into())),
             NectarlinkError::Internal { reason } if reason == "x"
         ));
+        assert_eq!(
+            NectarlinkError::from(core::Error::PcUnlockRefused(core::unlock::PcUnlockRefusal::PasswordFirst)),
+            NectarlinkError::PcUnlockRefused { reason: PcUnlockRefusal::PasswordFirst }
+        );
+        // A PC before 0.1.7 still reads as a plain denial.
+        assert_eq!(NectarlinkError::from(core::Error::Denied), NectarlinkError::Denied);
     }
 
     // Every error a foreign trait returns must take an unexpected exception

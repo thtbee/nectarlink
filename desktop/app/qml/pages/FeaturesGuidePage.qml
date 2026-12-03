@@ -716,7 +716,8 @@ Item {
                         Layout.fillWidth: true
                         color: Theme.surfaceContent
                         font.family: Theme.fontUi
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.textPx(13)
+                        renderType: Theme.textRenderType
                         selectByMouse: true
                         clip: true
                         Accessible.name: qsTr("Search features guide")

@@ -2401,7 +2401,9 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 10
                     color: Theme.surfaceContent
-                    font.pixelSize: 14
+                    font.family: Theme.fontUi
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
                     selectByMouse: true
                     clip: true
                     onAccepted: nicknameSheet.saveNickname()
@@ -2488,7 +2490,8 @@ Item {
                     anchors.rightMargin: 16
                     anchors.verticalCenter: parent.verticalCenter
                     font.family: Theme.fontUi
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
                     color: Theme.surfaceContent
                     selectionColor: Theme.primaryContainer
                     selectedTextColor: Theme.primaryContainerContent
@@ -2618,7 +2621,8 @@ Item {
                     anchors.rightMargin: 16
                     anchors.verticalCenter: parent.verticalCenter
                     font.family: Theme.fontUi
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
                     color: Theme.surfaceContent
                     selectionColor: Theme.primaryContainer
                     selectedTextColor: Theme.primaryContainerContent

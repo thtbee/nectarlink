@@ -4113,7 +4113,37 @@ impl Node {
 
     pub async fn mirror_apps(&self, peer: DeviceId) -> Result<Vec<crate::PhoneApp>> {
         let session = self.connected(&peer)?;
-        crate::mirror::apps(&self.shared, &session).await
+        crate::mirror::apps(&self.shared, &session, false).await
+    }
+
+    /// Like [`mirror_apps`](Self::mirror_apps), with the apps turned off on
+    /// the phone too (`off`), from a phone that looks after its apps for this
+    /// PC (#762); from others, the same list.
+    pub async fn mirror_apps_with_off(&self, peer: DeviceId) -> Result<Vec<crate::PhoneApp>> {
+        let session = self.connected(&peer)?;
+        crate::mirror::apps(&self.shared, &session, true).await
+    }
+
+    /// Asks a phone to do `action` (one of [`crate::app_manage::ACTIONS`]) to
+    /// one of its apps, `pkg` (#762). `Ok` once the phone checked it's done;
+    /// the phone's own refusals come back as themselves.
+    pub async fn manage_phone_app(
+        &self,
+        phone: DeviceId,
+        pkg: String,
+        action: &str,
+    ) -> std::result::Result<(), crate::AppManageError> {
+        let session = self.connected(&phone)?;
+        if !self.shared.offers(&phone, nectarlink_protocol::messages::mirror::APP_MANAGE)? {
+            return Err(Error::Unsupported.into());
+        }
+        let body = nectarlink_protocol::messages::AppManage { pkg, action: action.to_owned() };
+        if !body.is_valid() || !crate::app_manage::is_action(action) {
+            return Err(Error::Protocol("not an app or not an action".into()).into());
+        }
+        let env = Envelope::new(types::MIRROR_APP_MANAGE, &body).map_err(Error::from)?;
+        let reply = session.request(env, crate::mirror::APP_MANAGE_TIMEOUT).await?;
+        crate::AppManageError::from_reply(&reply)
     }
 
     /// The PC's mouse goes over to `peer` at `edge`, `y` (0 to 1) of the way
@@ -4751,9 +4781,10 @@ impl Node {
     /// key that doesn't open the password count toward it); `Unsupported`
     /// when unlocking is off on either side or the phone stopped asking for a
     /// while; `Offline` when either side doesn't see the connection as local;
-    /// `NotFound` when `user` isn't enrolled, the enrollment changed meanwhile,
-    /// or the phone's key is gone (enroll again). None but `Denied` and
-    /// `Timeout` count toward the lockout.
+    /// `Declined` when the phone's prompt closed without its owner's answer
+    /// (its system cancelled it, #929); `NotFound` when `user` isn't enrolled,
+    /// the enrollment changed meanwhile, or the phone's key is gone (enroll
+    /// again). None but `Denied` and `Timeout` count toward the lockout.
     pub async fn unlock_password(&self, phone: DeviceId, user: &str) -> Result<crate::unlock::Secret> {
         let session = self.connected(&phone)?;
         crate::unlock::password(&self.shared, &session, user).await

@@ -155,6 +155,17 @@ pub mod qobject {
         #[qproperty(i32, pins_revision, cxx_name = "pinsRevision")]
         /// How big the app draws, in percent. Takes effect after a restart.
         #[qproperty(i32, ui_scale)]
+        /// How big text draws, in percent, on top of `ui_scale` (#733): 100, 112 or 125.
+        #[qproperty(i32, text_size, cxx_name = "textSize")]
+        /// The app's font (#733): "" for the theme's, "system", or a family name.
+        #[qproperty(QString, font_family, cxx_name = "fontFamily")]
+        /// How text is drawn (#785): "auto", "sharp" or "smooth".
+        #[qproperty(QString, text_rendering, cxx_name = "textRendering")]
+        /// Whether Automatic draws text with the system's renderer, for the
+        /// language the app shows, on this OS. Set by the app.
+        #[qproperty(bool, default_native_text, cxx_name = "defaultNativeText")]
+        /// The family of the system's UI font. Set by the app.
+        #[qproperty(QString, system_font, cxx_name = "systemFont")]
         /// Folder where voice recordings from phones are saved.
         #[qproperty(QString, recordings_folder)]
         /// Whether `recordings_folder` is the default (`Documents\Nectarlink Recordings`).
@@ -235,6 +246,8 @@ pub mod qobject {
         #[qproperty(bool, nectar_island_pc_media, cxx_name = "nectarIslandPcMedia")]
         /// The Island keeps out of the way of windows under it (#949).
         #[qproperty(bool, nectar_island_step_aside, cxx_name = "nectarIslandStepAside")]
+        /// How big the Island draws, in percent, on top of `ui_scale` (#785): 85, 100 or 125.
+        #[qproperty(i32, nectar_island_size, cxx_name = "nectarIslandSize")]
         /// Stream PC system audio to the connected phone via WASAPI loopback.
         #[qproperty(bool, stream_pc_audio_to_phone)]
         /// Share PC user folders (Downloads, Documents, Desktop, Pictures) with phones.
@@ -307,6 +320,11 @@ pub mod qobject {
         /// `{ code, name }`, each named in its own language.
         #[qinvokable]
         fn languages(self: &Preferences) -> QString;
+        /// The installed fonts with the letters for the language the app
+        /// shows, as a JSON array of family names, sorted (#733).
+        #[qinvokable]
+        #[cxx_name = "fontFamilies"]
+        fn font_families(self: &Preferences) -> QString;
         /// The user looked at `section`: its new settings lose their pill (#656).
         #[qinvokable]
         #[cxx_name = "markNewSettingsSeen"]
@@ -581,6 +599,11 @@ pub struct PreferencesRust {
     phone_sound_buffer_ms: i32,
     pins_revision: i32,
     ui_scale: i32,
+    text_size: i32,
+    font_family: QString,
+    text_rendering: QString,
+    default_native_text: bool,
+    system_font: QString,
     recordings_folder: QString,
     recordings_folder_is_default: bool,
     recordings_format: QString,
@@ -623,6 +646,7 @@ pub struct PreferencesRust {
     nectar_island_look: QString,
     nectar_island_pc_media: bool,
     nectar_island_step_aside: bool,
+    nectar_island_size: i32,
     stream_pc_audio_to_phone: bool,
     share_pc_storage: bool,
     forward_pc_notifications_to_phone: bool,
@@ -712,7 +736,9 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_pc_screen_fps(crate::settings::sane_pc_screen_fps(settings.pc_screen_fps));
         self.as_mut().set_own_name(QString::from(&settings.own_name));
         self.as_mut().set_language(QString::from(&settings.language));
-        self.as_mut().set_ui_language(QString::from(&crate::i18n::effective(&settings.language)));
+        let shown = crate::i18n::effective(&settings.language);
+        self.as_mut().set_default_native_text(crate::i18n::native_text_here("auto", &shown));
+        self.as_mut().set_ui_language(QString::from(&shown));
         self.as_mut().set_media_time(QString::from(&settings.media_time));
         self.as_mut().set_media_view(QString::from(&settings.media_view));
         self.as_mut().set_media_solid_colour(settings.media_solid_colour);
@@ -751,6 +777,10 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_battery_low_threshold(i32::from(settings.battery_low_threshold));
         self.as_mut().set_phone_sound_buffer_ms(i32::from(settings.phone_sound_buffer_ms));
         self.as_mut().set_ui_scale(i32::from(settings.ui_scale));
+        self.as_mut().set_text_size(i32::from(settings.text_size));
+        self.as_mut().set_font_family(QString::from(&settings.font_family));
+        self.as_mut().set_text_rendering(QString::from(&settings.text_rendering));
+        self.as_mut().set_system_font(QString::from(&crate::bridge::native::ffi::system_ui_font()));
         let start_effective = crate::startup::effective(settings.start_with_windows);
         self.as_mut().set_start_with_windows(start_effective);
         self.as_mut().set_start_at_login(start_effective);
@@ -800,6 +830,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_nectar_island_look(QString::from(&settings.nectar_island_look));
         self.as_mut().set_nectar_island_pc_media(settings.nectar_island_pc_media);
         self.as_mut().set_nectar_island_step_aside(settings.nectar_island_step_aside);
+        self.as_mut().set_nectar_island_size(i32::from(settings.nectar_island_size));
         self.as_mut().set_stream_pc_audio_to_phone(settings.stream_pc_audio_to_phone);
         self.as_mut().set_share_pc_storage(settings.share_pc_storage);
         self.as_mut().set_forward_pc_notifications_to_phone(settings.forward_pc_notifications_to_phone);
@@ -965,6 +996,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_language_changed(|mut p| {
                 let shown = crate::i18n::install(&String::from(&p.language));
+                crate::i18n::apply_text_rendering(&String::from(&p.text_rendering), &shown);
+                p.as_mut().set_default_native_text(crate::i18n::native_text_here("auto", &shown));
                 p.as_mut().set_ui_language(QString::from(&shown));
                 p.save();
             })
@@ -1091,6 +1124,17 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
         self.as_mut().on_ui_scale_changed(|p| p.save()).release();
+        self.as_mut().on_text_size_changed(|p| p.save()).release();
+        self.as_mut().on_font_family_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_text_rendering_changed(|p| {
+                crate::i18n::apply_text_rendering(
+                    &String::from(&p.text_rendering),
+                    &String::from(&p.ui_language),
+                );
+                p.save();
+            })
+            .release();
         self.as_mut()
             .on_start_with_windows_changed(|mut p| {
                 let on = p.start_with_windows;
@@ -1295,6 +1339,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_nectar_island_look_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_pc_media_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_step_aside_changed(|p| p.save()).release();
+        self.as_mut().on_nectar_island_size_changed(|p| p.save()).release();
         self.as_mut()
             .on_stream_pc_audio_to_phone_changed(|p| {
                 crate::settings::set_stream_pc_audio_to_phone(p.stream_pc_audio_to_phone);
@@ -1427,6 +1472,11 @@ impl qobject::Preferences {
 
     pub fn languages(&self) -> QString {
         QString::from(&crate::i18n::languages_json())
+    }
+
+    pub fn font_families(&self) -> QString {
+        let families = crate::bridge::native::ffi::ui_font_families(&String::from(&self.rust().ui_language));
+        QString::from(&serde_json::to_string(&families).unwrap_or_else(|_| "[]".into()))
     }
 
     pub fn mark_new_settings_seen(mut self: Pin<&mut Self>, section: &QString) {
@@ -1924,6 +1974,9 @@ impl qobject::Preferences {
             phone_sound_buffer_ms: p.phone_sound_buffer_ms.clamp(20, 500) as u16,
             phone_sound_volume: crate::settings::phone_sound_volume(),
             ui_scale: u16::try_from(p.ui_scale).unwrap_or(100),
+            text_size: u16::try_from(p.text_size).unwrap_or(100),
+            font_family: crate::settings::normalize_font_family(&String::from(&p.font_family)),
+            text_rendering: crate::settings::normalize_text_rendering(&String::from(&p.text_rendering)),
             keep_screen_off: crate::settings::keep_screen_off_phones(),
             device_nicknames: crate::settings::device_nicknames(),
             pinned_apps: crate::settings::pinned_apps_all(),
@@ -1981,6 +2034,7 @@ impl qobject::Preferences {
                 .to_owned(),
             nectar_island_pc_media: p.nectar_island_pc_media,
             nectar_island_step_aside: p.nectar_island_step_aside,
+            nectar_island_size: u16::try_from(p.nectar_island_size).unwrap_or(100),
             automation_rules: crate::settings::automation_rules(),
             stream_pc_audio_to_phone: p.stream_pc_audio_to_phone,
             pc_audio_phones: crate::settings::pc_audio_phones(),

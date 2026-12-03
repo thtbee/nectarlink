@@ -2,7 +2,7 @@
 //! The gateway's checks, with a fake host and actions that need no node.
 
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeSet, HashMap},
     sync::{Arc, Mutex},
     time::Duration,
 };
@@ -10,10 +10,11 @@ use std::{
 use nectarlink_actions::{
     Access, ActionDef, ActionHost, Caller, Code, ConfirmRequest, ConfirmRule, Decision, Gateway, Grant, Risk,
     Scope, Store, Switches, Toolset,
+    deck::DeckTile,
     def::{RateClass, Target},
     host::BoxFuture,
 };
-use nectarlink_core::DeviceId;
+use nectarlink_core::{DeckAction, DeviceId};
 use nectarlink_protocol::messages::{MediaPlayer, Notification};
 use serde_json::{Value, json};
 
@@ -25,6 +26,10 @@ struct FakeHost {
     silent: bool,
     /// Answers only after this long.
     delay: Duration,
+    /// This PC's Deck, by tile id.
+    tiles: Mutex<HashMap<String, DeckTile>>,
+    /// The tiles pressed, in order.
+    pressed: Mutex<Vec<String>>,
 }
 
 impl ActionHost for FakeHost {
@@ -60,6 +65,13 @@ impl ActionHost for FakeHost {
     }
     fn calls(&self) -> Vec<(DeviceId, Value)> {
         Vec::new()
+    }
+    fn deck_tile(&self, tile: &str) -> Option<DeckTile> {
+        self.tiles.lock().unwrap().get(tile).cloned()
+    }
+    fn deck_run(&self, tile: &str) -> Result<(), String> {
+        self.pressed.lock().unwrap().push(tile.to_owned());
+        Ok(())
     }
 }
 
@@ -118,11 +130,32 @@ struct Setup {
 }
 
 fn setup(host: FakeHost, grants: &[(Scope, Access)]) -> Setup {
+    setup_with(host, grants, TEST_ACTIONS)
+}
+
+/// With the real actions and a Deck of a plain tile, a shut-down tile, a
+/// restart tile and a command tile.
+fn deck_setup(host: FakeHost, grants: &[(Scope, Access)]) -> Setup {
+    {
+        let mut tiles = host.tiles.lock().unwrap();
+        for (id, label, action) in [
+            ("play", "Play", DeckAction::MediaPlayPause),
+            ("night", "Night", DeckAction::ShutDownPc),
+            ("restart", "Restart", DeckAction::RestartPc),
+            ("backup", "Back up", DeckAction::RunCommand { command: "backup.bat".into() }),
+        ] {
+            tiles.insert(id.into(), DeckTile { label: label.into(), action });
+        }
+    }
+    setup_with(host, grants, nectarlink_actions::registry::all())
+}
+
+fn setup_with(host: FakeHost, grants: &[(Scope, Access)], actions: &'static [ActionDef]) -> Setup {
     let store = Arc::new(Store::in_memory().unwrap());
     let grants: BTreeSet<Grant> = grants.iter().map(|(s, a)| Grant::new(*s, *a)).collect();
     let (client, token) = store.create_client("test-agent", "Test agent", "cli", &grants).unwrap();
     let host = Arc::new(host);
-    let gw = Gateway::with_actions(host.clone(), store, TEST_ACTIONS);
+    let gw = Gateway::with_actions(host.clone(), store, actions);
     gw.set_switches(Switches { enabled: true, read_only: false });
     Setup { gw, host, caller: Caller { token, channel: "cli".into() }, client_id: client.id }
 }
@@ -295,4 +328,131 @@ async fn an_optional_device_is_only_looked_up_when_named() {
     assert!(s.gw.invoke(&s.caller, "t.maybe_device", json!({ "device": " " })).await.is_ok());
     // A device named must be found first, and the app isn't ready here.
     assert_eq!(code(&s, "t.maybe_device", json!({ "device": "Pixel" })).await, Code::AppNotReady);
+}
+
+fn pairs(lines: &[(&str, &str)]) -> Vec<(String, String)> {
+    lines.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect()
+}
+
+async fn press(s: &Setup, tile: &str) -> Result<Value, nectarlink_actions::ActionError> {
+    s.gw.invoke(&s.caller, "deck.run", json!({ "tile": tile })).await
+}
+
+#[tokio::test]
+async fn agent_plain_tile_is_remembered_after_allow_always() {
+    let host = FakeHost::default();
+    host.answers.lock().unwrap().push(Decision::AllowAlways);
+    let s = deck_setup(host, &[(Scope::Deck, Access::Write)]);
+    press(&s, "play").await.unwrap();
+    press(&s, "play").await.unwrap();
+    let asked = s.host.asked.lock().unwrap();
+    assert_eq!(asked.len(), 1, "not asked again");
+    assert!(asked[0].can_remember);
+    assert_eq!(asked[0].details, pairs(&[("Tile", "Play")]), "the window names the tile, not its id");
+    assert_eq!(*s.host.pressed.lock().unwrap(), ["play", "play"]);
+}
+
+#[tokio::test]
+async fn agent_shut_down_tile_needs_pc_power() {
+    let s = deck_setup(FakeHost::default(), &[(Scope::Deck, Access::Write)]);
+    let err = press(&s, "night").await.unwrap_err();
+    assert_eq!(err.code, Code::ScopeDenied);
+    assert_eq!(err.details.unwrap()["scope"], "pc_actions:write");
+    assert!(s.host.asked.lock().unwrap().is_empty(), "refused before asking");
+    assert!(s.host.pressed.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn agent_shut_down_tile_always_asks() {
+    let host = FakeHost::default();
+    // Popped from the end: "Always allow" for the plain tile, then for the
+    // shut-down tile (as an older window might send), then once, then no.
+    host.answers.lock().unwrap().extend([
+        Decision::Deny,
+        Decision::Allow,
+        Decision::AllowAlways,
+        Decision::AllowAlways,
+    ]);
+    let s = deck_setup(host, &[(Scope::Deck, Access::Write), (Scope::PcActions, Access::Write)]);
+    press(&s, "play").await.unwrap();
+    press(&s, "night").await.unwrap();
+    press(&s, "night").await.unwrap();
+    assert_eq!(press(&s, "night").await.unwrap_err().code, Code::ConfirmDenied);
+    let asked = s.host.asked.lock().unwrap();
+    assert_eq!(asked.len(), 4, "the shut-down tile asked every time");
+    for request in &asked[1..] {
+        assert!(!request.can_remember);
+        assert_eq!(request.details, pairs(&[("Tile", "Night"), ("Does", "Shuts down the PC")]));
+    }
+    assert_eq!(*s.host.pressed.lock().unwrap(), ["play", "night", "night"]);
+    // Only the plain tile's approval was kept.
+    let client = s.gw.store().client(&s.client_id).unwrap().unwrap();
+    assert!(client.remembered.contains("deck.run"));
+}
+
+#[tokio::test]
+async fn agent_restart_tile_is_refused_without_asking() {
+    let s =
+        deck_setup(FakeHost::default(), &[(Scope::Deck, Access::Write), (Scope::PcActions, Access::Write)]);
+    assert_eq!(press(&s, "restart").await.unwrap_err().code, Code::Unsupported);
+    assert!(s.host.asked.lock().unwrap().is_empty());
+    assert!(s.host.pressed.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn agent_command_tile_needs_the_commands_switch_checked() {
+    // The commands switch is per device and needs the app's node; without
+    // it, a command tile is refused before anyone is asked.
+    let host = FakeHost::default();
+    host.answers.lock().unwrap().push(Decision::AllowAlways);
+    let s = deck_setup(host, &[(Scope::Deck, Access::Write)]);
+    press(&s, "play").await.unwrap();
+    assert_eq!(press(&s, "backup").await.unwrap_err().code, Code::AppNotReady);
+    assert_eq!(s.host.asked.lock().unwrap().len(), 1);
+    assert_eq!(*s.host.pressed.lock().unwrap(), ["play"]);
+}
+
+#[tokio::test]
+async fn agent_unknown_tile_is_not_found_before_asking() {
+    let s = deck_setup(FakeHost::default(), &[(Scope::Deck, Access::Write)]);
+    assert_eq!(press(&s, "nope").await.unwrap_err().code, Code::NotFound);
+    assert!(s.host.asked.lock().unwrap().is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn agent_tile_changed_while_asking_does_not_run() {
+    let host = FakeHost {
+        answers: Mutex::new(vec![Decision::Allow]),
+        delay: Duration::from_secs(5),
+        ..Default::default()
+    };
+    let s = deck_setup(host, &[(Scope::Deck, Access::Write), (Scope::PcActions, Access::Write)]);
+    let edit = async {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        s.host
+            .tiles
+            .lock()
+            .unwrap()
+            .insert("play".into(), DeckTile { label: "Play".into(), action: DeckAction::ShutDownPc });
+    };
+    let (out, ()) = tokio::join!(press(&s, "play"), edit);
+    assert_eq!(out.unwrap_err().code, Code::InvalidArguments);
+    assert!(s.host.pressed.lock().unwrap().is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn agent_pending_approval_covers_the_tile_as_shown() {
+    let host = FakeHost { silent: true, ..Default::default() };
+    let s = deck_setup(host, &[(Scope::Deck, Access::Write)]);
+    let err = press(&s, "play").await.unwrap_err();
+    assert_eq!(err.code, Code::ConfirmationPending);
+    let id = err.details.unwrap()["confirmation_id"].as_str().unwrap().to_owned();
+    s.host
+        .tiles
+        .lock()
+        .unwrap()
+        .insert("play".into(), DeckTile { label: "Pause".into(), action: DeckAction::MediaPlayPause });
+    let err = s.gw.invoke(&s.caller, "deck.run", json!({ "tile": "play", "confirmation_id": id })).await;
+    assert_eq!(err.unwrap_err().code, Code::InvalidArguments);
+    assert!(s.host.pressed.lock().unwrap().is_empty());
 }

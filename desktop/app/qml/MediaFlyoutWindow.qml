@@ -9,6 +9,8 @@ import app.nectarlink
 // unactivated until clicked, so it never takes focus by itself.
 Window {
     id: flyoutWin
+    // Its size is fixed: its text keeps the design size whatever Text size says (#733).
+    readonly property bool fixedText: true
 
     title: qsTr("NectarLink Now playing")
     property bool initialNoActivate: false

@@ -11,7 +11,7 @@
 //!   discovers and sends files to LocalSend peers on the network.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, VecDeque},
     fs,
     io::ErrorKind,
     net::{IpAddr, Ipv4Addr, SocketAddr, SocketAddrV4},
@@ -108,6 +108,17 @@ fn announce_interval(screen_interactive: bool) -> Duration {
 
 /// Register callbacks to announcing peers in flight at once; announces beyond that get none.
 const MAX_REGISTER_CALLBACKS: usize = 8;
+/// Lowest port a LocalSend register callback will connect to.
+const MIN_CALLBACK_PORT: u16 = 1024;
+/// Link-local metadata address, never contacted by a multicast callback.
+const LINK_LOCAL_METADATA_V4: Ipv4Addr = Ipv4Addr::new(169, 254, 169, 254);
+/// Minimum time between register callbacks to the same `(ip, port)`.
+const REGISTER_CALLBACK_COOLDOWN: Duration = Duration::from_secs(3);
+/// Sliding window and ceiling for all register callbacks combined.
+const REGISTER_CALLBACK_WINDOW: Duration = Duration::from_secs(10);
+const MAX_REGISTER_CALLBACKS_PER_WINDOW: usize = 16;
+/// Most callback destinations tracked at once; expired and oldest entries make room.
+const MAX_CALLBACK_TRACKED: usize = 256;
 
 /// A LocalSend device discovered on the local network.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -276,8 +287,57 @@ struct UploadSession {
     last_progress: Instant,
     /// The last upload request or progress, for expiring idle sessions.
     last_activity: Instant,
-    /// The sender's address; only it may cancel the session.
+    /// The sender's address; only it may upload to or cancel the session.
     peer_ip: std::net::IpAddr,
+}
+
+enum UploadLookup {
+    NotFound,
+    Forbidden,
+    Found(usize, PathBuf, u64, Option<String>, CancellationToken, String),
+}
+
+/// Compares two upload tokens in time that doesn't depend on where they differ.
+fn tokens_match(expected: &str, given: &str) -> bool {
+    let (a, b) = (expected.as_bytes(), given.as_bytes());
+    let mut diff = a.len() ^ b.len();
+    for i in 0..a.len().max(b.len()) {
+        diff |= usize::from(a.get(i).copied().unwrap_or(0) ^ b.get(i).copied().unwrap_or(0));
+    }
+    diff == 0
+}
+
+impl UploadSession {
+    fn is_from_sender(&self, ip: IpAddr) -> bool {
+        self.peer_ip == ip.to_canonical()
+    }
+
+    fn claim_upload(&mut self, sender_ip: IpAddr, file_id: &str, token: &str) -> UploadLookup {
+        if !self.is_from_sender(sender_ip) {
+            return UploadLookup::Forbidden;
+        }
+        let cancel = self.cancel.clone();
+        let transfer_id = self.transfer.id.clone();
+        match self.files.iter_mut().enumerate().find(|(_, f)| f.file_id == file_id) {
+            None => UploadLookup::NotFound,
+            // Two uploads of one file at once would write the same part file.
+            Some((_, spec)) if !tokens_match(&spec.token, token) || spec.uploaded || spec.uploading => {
+                UploadLookup::Forbidden
+            }
+            Some((idx, spec)) => {
+                self.last_activity = Instant::now();
+                spec.uploading = true;
+                UploadLookup::Found(
+                    idx,
+                    spec.part_path.clone(),
+                    spec.size,
+                    spec.sha256.clone(),
+                    cancel,
+                    transfer_id,
+                )
+            }
+        }
+    }
 }
 
 /// A listed peer, and when it was last heard from.
@@ -353,7 +413,100 @@ pub(crate) struct LocalSendState {
     /// Who has transfers waiting for the user's answer.
     approval_sources: Arc<SourceLimit>,
     register_callbacks: Arc<tokio::sync::Semaphore>,
+    callback_limiter: Mutex<RegisterCallbackLimiter>,
     sessions: Mutex<HashMap<String, Arc<Mutex<UploadSession>>>>,
+}
+
+#[derive(Debug, Default)]
+struct RegisterCallbackLimiter {
+    recent_targets: HashMap<(IpAddr, u16), Instant>,
+    recent_calls: VecDeque<Instant>,
+}
+
+impl RegisterCallbackLimiter {
+    fn try_allow(&mut self, ip: IpAddr, port: u16, now: Instant) -> bool {
+        while self
+            .recent_calls
+            .front()
+            .is_some_and(|t| now.saturating_duration_since(*t) >= REGISTER_CALLBACK_WINDOW)
+        {
+            self.recent_calls.pop_front();
+        }
+        if self.recent_calls.len() >= MAX_REGISTER_CALLBACKS_PER_WINDOW {
+            return false;
+        }
+        let key = (ip.to_canonical(), port);
+        if self
+            .recent_targets
+            .get(&key)
+            .is_some_and(|last| now.saturating_duration_since(*last) < REGISTER_CALLBACK_COOLDOWN)
+        {
+            return false;
+        }
+        if !self.recent_targets.contains_key(&key) && self.recent_targets.len() >= MAX_CALLBACK_TRACKED {
+            self.recent_targets
+                .retain(|_, last| now.saturating_duration_since(*last) < REGISTER_CALLBACK_COOLDOWN);
+            if self.recent_targets.len() >= MAX_CALLBACK_TRACKED
+                && let Some(oldest) =
+                    self.recent_targets.iter().min_by_key(|(_, last)| **last).map(|(k, _)| *k)
+            {
+                self.recent_targets.remove(&oldest);
+            }
+        }
+        self.recent_targets.insert(key, now);
+        self.recent_calls.push_back(now);
+        true
+    }
+
+    fn clear(&mut self) {
+        self.recent_targets.clear();
+        self.recent_calls.clear();
+    }
+}
+
+/// Whether a multicast announce from `ip` asking for callbacks on `port`
+/// points to a local peer we should contact.
+fn is_allowed_callback_target(ip: IpAddr, port: u16, own_nets: &[netdev::ipnet::IpNet]) -> bool {
+    if port < MIN_CALLBACK_PORT {
+        return false;
+    }
+    let ip = ip.to_canonical();
+    match ip {
+        IpAddr::V4(v4) => {
+            if v4.is_loopback()
+                || v4.is_unspecified()
+                || v4.is_multicast()
+                || v4.is_broadcast()
+                || v4 == LINK_LOCAL_METADATA_V4
+            {
+                return false;
+            }
+        }
+        IpAddr::V6(v6) => {
+            if v6.is_loopback() || v6.is_unspecified() || v6.is_multicast() {
+                return false;
+            }
+        }
+    }
+    if own_nets.is_empty() {
+        return match ip {
+            IpAddr::V4(v4) => v4.is_private(),
+            IpAddr::V6(v6) => v6.is_unicast_link_local() || v6.is_unique_local(),
+        };
+    }
+    own_nets.iter().any(|net| match (net, ip) {
+        (netdev::ipnet::IpNet::V4(n), IpAddr::V4(v4)) => {
+            let min_prefix = if n.addr().is_private() { 8 } else { 16 };
+            !n.addr().is_loopback()
+                && n.prefix_len() >= min_prefix
+                && n.contains(&v4)
+                && (n.prefix_len() >= 31 || (v4 != n.network() && v4 != n.broadcast()))
+        }
+        (netdev::ipnet::IpNet::V6(n), IpAddr::V6(v6)) => {
+            !n.addr().is_loopback() && n.prefix_len() >= 48 && n.contains(&v6)
+        }
+        _ => false,
+    })
 }
 
 impl std::fmt::Debug for LocalSendState {
@@ -415,6 +568,7 @@ impl LocalSendState {
             pending_approvals: Mutex::new(HashMap::new()),
             approval_sources: Arc::default(),
             register_callbacks: Arc::new(tokio::sync::Semaphore::new(MAX_REGISTER_CALLBACKS)),
+            callback_limiter: Mutex::new(RegisterCallbackLimiter::default()),
             sessions: Mutex::new(HashMap::new()),
         })
     }
@@ -707,6 +861,7 @@ impl LocalSendState {
         }
         self.receiving.store(false, Ordering::SeqCst);
         self.peers.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        self.callback_limiter.lock().unwrap_or_else(|e| e.into_inner()).clear();
         for (_, tx) in self.pending_approvals.lock().unwrap_or_else(|e| e.into_inner()).drain() {
             let _ = tx.send(false);
         }
@@ -896,7 +1051,8 @@ async fn handle_udp_packet(shared: &Arc<Shared>, data: &[u8], src: SocketAddr) {
     if dto.fingerprint == shared.localsend.identity.fingerprint || dto.alias.trim().is_empty() {
         return;
     }
-    let ip = match src.ip() {
+    let src_ip = src.ip().to_canonical();
+    let ip = match src_ip {
         IpAddr::V4(v4) => v4.to_string(),
         IpAddr::V6(v6) => v6.to_string(),
     };
@@ -913,14 +1069,28 @@ async fn handle_udp_packet(shared: &Arc<Shared>, data: &[u8], src: SocketAddr) {
         port,
         protocol: protocol.clone(),
     };
+    let peer_id = peer.id;
     let fingerprint = peer.fingerprint.clone();
     shared.localsend.upsert_peer(shared, peer);
 
+    // Don't call back over HTTP to a peer already known to speak HTTPS.
+    if protocol == "http" && shared.localsend.peer(&peer_id).is_some_and(|p| p.protocol == "https") {
+        return;
+    }
+
     let is_announce = dto.announce.or(dto.announcement).unwrap_or(false);
-    // A flood of announces mustn't open a connection for each one.
+    // Only call back to peers on a local interface subnet using an unprivileged
+    // port, with per-target and overall rate limits so announce bursts don't
+    // open excessive outbound connections.
     if is_announce
         && shared.localsend.receiving()
+        && is_allowed_callback_target(src_ip, port, &shared.own_networks())
         && let Ok(slot) = shared.localsend.register_callbacks.clone().try_acquire_owned()
+        && shared.localsend.callback_limiter.lock().unwrap_or_else(|e| e.into_inner()).try_allow(
+            src_ip,
+            port,
+            Instant::now(),
+        )
     {
         let shared = shared.clone();
         tokio::spawn(async move {
@@ -1175,7 +1345,7 @@ async fn handle_incoming_connection(
             handle_prepare_upload(&shared, &mut stream, &head, remote_addr, &cancel).await;
         }
         ("POST", "/api/localsend/v2/upload" | "/api/localsend/v1/upload") => {
-            handle_upload(&shared, &mut stream, &head, query).await;
+            handle_upload(&shared, &mut stream, &head, query, remote_addr).await;
         }
         ("POST", "/api/localsend/v2/cancel" | "/api/localsend/v1/cancel") => {
             handle_cancel(&shared, &mut stream, query, remote_addr).await;
@@ -1363,7 +1533,7 @@ async fn handle_prepare_upload(
         cancel: cancel.clone(),
         last_progress: Instant::now() - PROGRESS_EVERY,
         last_activity: Instant::now(),
-        peer_ip: remote_addr.ip(),
+        peer_ip: remote_addr.ip().to_canonical(),
     }));
     shared
         .localsend
@@ -1378,7 +1548,13 @@ async fn handle_prepare_upload(
     let _ = write_http_response(stream, 200, "OK", Some("application/json"), &resp_body).await;
 }
 
-async fn handle_upload(shared: &Arc<Shared>, stream: &mut ServerStream, head: &HttpHead, query: &str) {
+async fn handle_upload(
+    shared: &Arc<Shared>,
+    stream: &mut ServerStream,
+    head: &HttpHead,
+    query: &str,
+    remote_addr: SocketAddr,
+) {
     let params = parse_query(query);
     let (Some(session_id), Some(file_id), Some(token)) =
         (params.get("sessionId").cloned(), params.get("fileId").cloned(), params.get("token").cloned())
@@ -1395,36 +1571,11 @@ async fn handle_upload(shared: &Arc<Shared>, stream: &mut ServerStream, head: &H
         return;
     };
 
-    enum UploadLookup {
-        NotFound,
-        Forbidden,
-        Found(usize, PathBuf, u64, Option<String>, CancellationToken, String),
-    }
-
-    let lookup = {
-        let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());
-        guard.last_activity = Instant::now();
-        let cancel = guard.cancel.clone();
-        let transfer_id = guard.transfer.id.clone();
-        match guard.files.iter_mut().enumerate().find(|(_, f)| f.file_id == file_id) {
-            None => UploadLookup::NotFound,
-            // Two uploads of one file at once would write the same part file.
-            Some((_, spec)) if spec.token != token || spec.uploaded || spec.uploading => {
-                UploadLookup::Forbidden
-            }
-            Some((idx, spec)) => {
-                spec.uploading = true;
-                UploadLookup::Found(
-                    idx,
-                    spec.part_path.clone(),
-                    spec.size,
-                    spec.sha256.clone(),
-                    cancel,
-                    transfer_id,
-                )
-            }
-        }
-    };
+    let lookup = session_arc.lock().unwrap_or_else(|e| e.into_inner()).claim_upload(
+        remote_addr.ip(),
+        &file_id,
+        &token,
+    );
 
     let (spec_idx, part_path, expected_size, expected_sha256, cancel, transfer_id) = match lookup {
         UploadLookup::NotFound => {
@@ -1634,7 +1785,7 @@ async fn handle_cancel(
         // answer, so it doesn't learn which sessions exist.
         let from_sender = sessions
             .get(session_id)
-            .is_some_and(|s| s.lock().unwrap_or_else(|e| e.into_inner()).peer_ip == remote_addr.ip());
+            .is_some_and(|s| s.lock().unwrap_or_else(|e| e.into_inner()).is_from_sender(remote_addr.ip()));
         if from_sender { sessions.remove(session_id) } else { None }
     });
     if let Some(session_arc) = removed {
@@ -3098,5 +3249,205 @@ mod tests {
         assert_eq!(announce_interval(true), ANNOUNCE_INTERVAL);
         assert_eq!(announce_interval(false), ANNOUNCE_SCREEN_OFF);
         assert!(ANNOUNCE_SCREEN_OFF > ANNOUNCE_INTERVAL);
+    }
+
+    #[test]
+    fn upload_tokens_match_only_when_equal() {
+        assert!(tokens_match("abc123", "abc123"));
+        assert!(!tokens_match("abc123", "abc124"));
+        assert!(!tokens_match("abc123", "abc12"));
+        assert!(!tokens_match("abc123", ""));
+        assert!(tokens_match("", ""));
+    }
+
+    #[test]
+    fn upload_must_come_from_the_session_sender() {
+        let sender_v4 = Ipv4Addr::new(192, 168, 1, 20);
+        let sender_ip: IpAddr = sender_v4.into();
+        let other_ip: IpAddr = Ipv4Addr::new(192, 168, 1, 99).into();
+        let mapped_sender_ip: IpAddr = IpAddr::V6(sender_v4.to_ipv6_mapped());
+        let initial_activity =
+            Instant::now().checked_sub(Duration::from_secs(30)).unwrap_or_else(Instant::now);
+
+        let mut session = UploadSession {
+            transfer: Transfer {
+                id: "ls_test".into(),
+                device: DeviceId([1; 32]),
+                direction: Direction::Incoming,
+                names: vec!["photo.jpg".into()],
+                files: 1,
+                total: 12,
+                done: 0,
+                state: TransferState::Running,
+                recording: false,
+                markers: Vec::new(),
+                open_on_arrival: false,
+            },
+            peer_name: "Phone".into(),
+            staging_dir: PathBuf::from("staging"),
+            downloads_dir: PathBuf::from("downloads"),
+            files: vec![IncomingFileSpec {
+                file_id: "f1".into(),
+                token: "tok_expected123456".into(),
+                safe_name: "photo.jpg".into(),
+                folder: None,
+                size: 12,
+                sha256: None,
+                part_path: PathBuf::from("staging/0.part"),
+                uploaded: false,
+                uploading: false,
+            }],
+            folder_roots: HashMap::new(),
+            saved_items: Vec::new(),
+            cancel: CancellationToken::new(),
+            last_progress: initial_activity,
+            last_activity: initial_activity,
+            peer_ip: sender_ip,
+        };
+
+        assert!(session.is_from_sender(sender_ip));
+        assert!(session.is_from_sender(mapped_sender_ip));
+        assert!(!session.is_from_sender(other_ip));
+
+        // Another address is rejected even with the right file id and token,
+        // without marking the file busy or extending the idle timer.
+        assert!(matches!(
+            session.claim_upload(other_ip, "f1", "tok_expected123456"),
+            UploadLookup::Forbidden
+        ));
+        assert!(matches!(
+            session.claim_upload(other_ip, "missing", "tok_expected123456"),
+            UploadLookup::Forbidden
+        ));
+        assert!(!session.files[0].uploading);
+        assert_eq!(session.last_activity, initial_activity);
+
+        // The session's sender still needs a matching file id and token.
+        assert!(matches!(
+            session.claim_upload(sender_ip, "f1", "tok_wrong000000000"),
+            UploadLookup::Forbidden
+        ));
+        assert!(matches!(session.claim_upload(sender_ip, "f1", "short"), UploadLookup::Forbidden));
+        assert!(matches!(
+            session.claim_upload(sender_ip, "missing", "tok_expected123456"),
+            UploadLookup::NotFound
+        ));
+        assert!(!session.files[0].uploading);
+
+        // The session's sender (including the IPv4-mapped IPv6 form) claims the slot once.
+        assert!(matches!(
+            session.claim_upload(mapped_sender_ip, "f1", "tok_expected123456"),
+            UploadLookup::Found(0, _, 12, None, _, _)
+        ));
+        assert!(session.files[0].uploading);
+        assert!(matches!(
+            session.claim_upload(sender_ip, "f1", "tok_expected123456"),
+            UploadLookup::Forbidden
+        ));
+
+        session.files[0].uploading = false;
+        session.files[0].uploaded = true;
+        assert!(matches!(
+            session.claim_upload(sender_ip, "f1", "tok_expected123456"),
+            UploadLookup::Forbidden
+        ));
+    }
+
+    #[test]
+    fn register_callback_only_targets_local_unprivileged_peers() {
+        let ip = |s: &str| -> IpAddr { s.parse().unwrap() };
+        let net = |s: &str| -> netdev::ipnet::IpNet { s.parse().unwrap() };
+        let own = vec![
+            net("192.168.1.10/24"),
+            net("10.0.0.5/8"),
+            net("134.136.22.5/22"),
+            net("2401:4900:1c3a:7d10::1/64"),
+        ];
+
+        assert!(is_allowed_callback_target(ip("192.168.1.42"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(is_allowed_callback_target(ip("10.5.6.7"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(is_allowed_callback_target(ip("::ffff:192.168.1.42"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(is_allowed_callback_target(ip("134.136.22.88"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(is_allowed_callback_target(ip("2401:4900:1c3a:7d10::2"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(is_allowed_callback_target(ip("192.168.1.42"), MIN_CALLBACK_PORT, &own));
+
+        // Privileged ports are refused.
+        assert!(!is_allowed_callback_target(ip("192.168.1.42"), 0, &own));
+        assert!(!is_allowed_callback_target(ip("192.168.1.42"), 80, &own));
+        assert!(!is_allowed_callback_target(ip("192.168.1.42"), 443, &own));
+        assert!(!is_allowed_callback_target(ip("192.168.1.42"), MIN_CALLBACK_PORT - 1, &own));
+
+        // Loopback, unspecified, multicast, broadcast, network, metadata, and off-subnet hosts are refused.
+        assert!(!is_allowed_callback_target(ip("127.0.0.1"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("::1"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("0.0.0.0"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("::"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("224.0.0.167"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("ff02::1"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("255.255.255.255"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("192.168.1.255"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("192.168.1.0"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(
+            ip("169.254.169.254"),
+            LOCALSEND_DEFAULT_PORT,
+            &[net("169.254.0.1/16")]
+        ));
+        assert!(!is_allowed_callback_target(ip("8.8.8.8"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("192.168.2.42"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("134.136.24.88"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("2401:4900:1c3a:7d11::2"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("8.8.8.8"), LOCALSEND_DEFAULT_PORT, &[net("8.0.0.1/8")]));
+
+        // When interface enumeration is empty, private IPv4 and local IPv6 remain allowed.
+        assert!(is_allowed_callback_target(ip("192.168.1.42"), LOCALSEND_DEFAULT_PORT, &[]));
+        assert!(is_allowed_callback_target(ip("10.1.2.3"), LOCALSEND_DEFAULT_PORT, &[]));
+        assert!(is_allowed_callback_target(ip("fe80::1"), LOCALSEND_DEFAULT_PORT, &[]));
+        assert!(is_allowed_callback_target(ip("fd00::1"), LOCALSEND_DEFAULT_PORT, &[]));
+        assert!(!is_allowed_callback_target(ip("8.8.8.8"), LOCALSEND_DEFAULT_PORT, &[]));
+        assert!(!is_allowed_callback_target(ip("127.0.0.1"), LOCALSEND_DEFAULT_PORT, &[]));
+        assert!(!is_allowed_callback_target(ip("169.254.169.254"), LOCALSEND_DEFAULT_PORT, &[]));
+        assert!(!is_allowed_callback_target(ip("169.254.1.2"), LOCALSEND_DEFAULT_PORT, &[]));
+        assert!(!is_allowed_callback_target(ip("2001:4860:4860::8888"), LOCALSEND_DEFAULT_PORT, &[]));
+    }
+
+    #[test]
+    fn register_callback_limiter_enforces_cooldown_and_window() {
+        let start = Instant::now();
+        let mut limiter = RegisterCallbackLimiter::default();
+        let peer_v4 = Ipv4Addr::new(192, 168, 1, 2);
+        let peer_ip: IpAddr = peer_v4.into();
+        let mapped_ip: IpAddr = IpAddr::V6(peer_v4.to_ipv6_mapped());
+
+        // Per-destination cooldown blocks rapid repeats (including IPv4-mapped form).
+        assert!(limiter.try_allow(peer_ip, LOCALSEND_DEFAULT_PORT, start));
+        assert!(!limiter.try_allow(peer_ip, LOCALSEND_DEFAULT_PORT, start + Duration::from_secs(1)));
+        assert!(!limiter.try_allow(mapped_ip, LOCALSEND_DEFAULT_PORT, start + Duration::from_secs(2)));
+        assert!(limiter.try_allow(peer_ip, LOCALSEND_DEFAULT_PORT, start + REGISTER_CALLBACK_COOLDOWN));
+
+        // Sliding window caps total callbacks across distinct destinations.
+        limiter.clear();
+        for i in 0..MAX_REGISTER_CALLBACKS_PER_WINDOW {
+            let ip: IpAddr = Ipv4Addr::new(192, 168, 1, (10 + i) as u8).into();
+            assert!(limiter.try_allow(ip, LOCALSEND_DEFAULT_PORT, start + Duration::from_millis(i as u64)));
+        }
+        assert!(!limiter.try_allow(
+            Ipv4Addr::new(192, 168, 1, 200).into(),
+            LOCALSEND_DEFAULT_PORT,
+            start + Duration::from_secs(1)
+        ));
+        assert!(limiter.try_allow(
+            Ipv4Addr::new(192, 168, 1, 200).into(),
+            LOCALSEND_DEFAULT_PORT,
+            start + REGISTER_CALLBACK_WINDOW
+        ));
+
+        // Tracked targets stay bounded even across many distinct destinations.
+        limiter.clear();
+        for i in 0..MAX_CALLBACK_TRACKED {
+            let ip: IpAddr = Ipv4Addr::new(10, 0, (i / 256) as u8, (i % 256) as u8).into();
+            limiter.recent_targets.insert((ip, LOCALSEND_DEFAULT_PORT), start);
+        }
+        assert!(limiter.try_allow(Ipv4Addr::new(10, 1, 0, 1).into(), LOCALSEND_DEFAULT_PORT, start));
+        assert!(limiter.recent_targets.len() <= MAX_CALLBACK_TRACKED);
     }
 }

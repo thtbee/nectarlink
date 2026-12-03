@@ -285,7 +285,7 @@ static ACTIONS: &[ActionDef] = &[
         TS::Deck, S::Deck, Read, Risk::Low, C::Never, R::Read, T::None,
         tainted: true, idem: true, open: false, m::NoArgs, m::deck_tiles),
     action!("deck.run", "Press a Deck tile",
-        "Runs one of the user's Deck tiles on this PC, as pressing it on the phone would.",
+        "Runs one of the user's Deck tiles on this PC, as pressing it on the phone would. The user approves tiles that run a command or shut the PC down in NectarLink every time.",
         TS::Deck, S::Deck, Write, Risk::Medium, C::FirstUse, R::Write, T::None,
         tainted: false, idem: false, open: false, m::TileArgs, m::deck_run),
     // ---- more ----
@@ -357,6 +357,17 @@ mod tests {
                 assert_eq!(a.confirm, ConfirmRule::Never, "{} is a read", a.id);
             }
         }
+    }
+
+    #[test]
+    fn deck_tiles_are_checked_against_what_pc_power_needs() {
+        // The gateway looks at each tile `deck.run` presses, and a shut-down
+        // tile needs the permission `pc.power` itself needs.
+        let run = all().iter().find(|a| a.id == "deck.run").expect("deck.run");
+        assert_eq!(run.confirm, ConfirmRule::FirstUse);
+        let power = all().iter().find(|a| a.id == "pc.power").expect("pc.power");
+        assert_eq!(power.grant(), crate::gateway::POWER_GRANT);
+        assert_eq!(power.confirm, ConfirmRule::Always);
     }
 
     #[test]

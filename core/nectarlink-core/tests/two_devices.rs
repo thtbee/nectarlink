@@ -96,6 +96,8 @@ struct RecordingPlatform {
     unlock_answer: Mutex<FakeKeystore>,
     unlock_forgotten: Mutex<Vec<(nectarlink_core::DeviceId, Option<String>)>>,
     unlock_initiator: Mutex<Option<nectarlink_core::DeviceId>>,
+    /// Why the PC refuses an unlock a phone asks for, whichever phone asks.
+    unlock_from_phone_refusal: Mutex<Option<nectarlink_core::unlock::FromPhoneRefusal>>,
     linux_unlock_asks: Mutex<Vec<nectarlink_core::linux_unlock::Ask>>,
     linux_unlock_keys: Mutex<std::collections::HashMap<(nectarlink_core::DeviceId, u32), Vec<u8>>>,
     linux_enrollment_pause: Mutex<Option<LinuxUnlockPause>>,
@@ -363,7 +365,24 @@ impl Platform for RecordingPlatform {
     fn pointer_leave(&self, _peer: &nectarlink_core::DeviceId) {
         self.mirror_asks.lock().unwrap().push("pointer out".into());
     }
-    fn phone_apps(&self) -> Result<Vec<nectarlink_core::PhoneApp>, String> {
+    fn app_manage_requested(
+        &self,
+        _peer: &nectarlink_core::DeviceId,
+        pkg: &str,
+        action: &str,
+    ) -> Result<(), nectarlink_core::AppManageRefusal> {
+        use nectarlink_core::AppManageRefusal;
+        self.mirror_asks.lock().unwrap().push(format!("manage {action} {pkg}"));
+        match pkg {
+            "com.android.systemui" => Err(AppManageRefusal::Protected),
+            "com.example.locked" if nectarlink_core::app_manage::needs_switch(action) => {
+                Err(AppManageRefusal::SwitchOff)
+            }
+            "com.example.broken" => Err(AppManageRefusal::Failed("exit 1".into())),
+            _ => Ok(()),
+        }
+    }
+    fn phone_apps(&self, _with_off: bool) -> Result<Vec<nectarlink_core::PhoneApp>, String> {
         let app = |pkg: &str, label: &str, icon: usize, user_id: Option<u32>, kind: Option<&str>| {
             nectarlink_core::PhoneApp {
                 pkg: pkg.into(),
@@ -371,9 +390,16 @@ impl Platform for RecordingPlatform {
                 icon: Some(vec![1; icon]),
                 user_id,
                 profile_kind: kind.map(str::to_owned),
+                off: false,
             }
         };
+        let off = |a: nectarlink_core::PhoneApp| nectarlink_core::PhoneApp { off: true, ..a };
+        // Turned-off apps whether or not they were asked for: the core sends
+        // them only to a PC that asked.
         Ok(vec![
+            off(app("com.example.radio", "Radio", 100, None, None)),
+            // Off is for the main user's apps only: never offered.
+            off(app("com.example.radio", "Radio", 100, Some(10), Some("work"))),
             app("com.example.notes", "notes", 100, None, None),
             app("com.example.chat", "Chat", 100, None, None),
             app("com.example.chat", "Chat", 100, Some(10), Some("work")),
@@ -729,8 +755,18 @@ impl Platform for RecordingPlatform {
         self.phone_toggles.lock().unwrap().push((id.to_owned(), value.clone()));
         Ok(())
     }
-    fn unlock_from_phone(&self, phone: nectarlink_core::DeviceId) -> bool {
-        *self.unlock_initiator.lock().unwrap() == Some(phone)
+    fn unlock_from_phone(
+        &self,
+        phone: nectarlink_core::DeviceId,
+    ) -> Result<(), nectarlink_core::unlock::FromPhoneRefusal> {
+        if let Some(refusal) = *self.unlock_from_phone_refusal.lock().unwrap() {
+            return Err(refusal);
+        }
+        if *self.unlock_initiator.lock().unwrap() == Some(phone) {
+            Ok(())
+        } else {
+            Err(nectarlink_core::unlock::FromPhoneRefusal::NotEnrolled)
+        }
     }
     fn unlock_wrap(
         &self,
@@ -741,6 +777,7 @@ impl Platform for RecordingPlatform {
         self.unlock_asks.lock().unwrap().push(ask.clone());
         match *self.unlock_answer.lock().unwrap() {
             FakeKeystore::Declines => Err(nectarlink_core::unlock::KeyRefusal::Declined),
+            FakeKeystore::Dismissed => Err(nectarlink_core::unlock::KeyRefusal::Dismissed),
             _ => Ok(std::iter::once(0xAB).chain(key.iter().map(|b| b ^ FAKE_KEYSTORE_KEY)).collect()),
         }
     }
@@ -757,6 +794,7 @@ impl Platform for RecordingPlatform {
             FakeKeystore::Declines => Err(nectarlink_core::unlock::KeyRefusal::Declined),
             FakeKeystore::WrongKey => Ok(key.iter().map(|b| b ^ 1).collect()),
             FakeKeystore::KeyGone => Err(nectarlink_core::unlock::KeyRefusal::KeyGone),
+            FakeKeystore::Dismissed => Err(nectarlink_core::unlock::KeyRefusal::Dismissed),
         }
     }
     fn linux_unlock_enroll(
@@ -786,8 +824,10 @@ impl Platform for RecordingPlatform {
         use nectarlink_core::unlock::KeyRefusal;
         use ring::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair};
 
-        if matches!(*self.unlock_answer.lock().unwrap(), FakeKeystore::Declines) {
-            return Err(KeyRefusal::Declined);
+        match *self.unlock_answer.lock().unwrap() {
+            FakeKeystore::Declines => return Err(KeyRefusal::Declined),
+            FakeKeystore::Dismissed => return Err(KeyRefusal::Dismissed),
+            _ => {}
         }
         let keys = self.linux_unlock_keys.lock().unwrap();
         let pkcs8 = keys.get(&(*pc, uid)).ok_or(KeyRefusal::KeyGone)?;
@@ -996,6 +1036,8 @@ enum FakeKeystore {
     /// Unwraps to the wrong key (as if the PC's copy were tampered with).
     WrongKey,
     KeyGone,
+    /// The prompt closed before the owner answered (the phone's system cancelled it).
+    Dismissed,
 }
 
 /// The stand-in's "hardware key": wrapping is XOR with it plus a marker.
@@ -3502,6 +3544,101 @@ async fn the_pcs_mouse_goes_over_to_a_phone_that_takes_it() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_pc_looks_after_the_phones_apps() {
+    use nectarlink_core::{AppManageError, app_manage};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let manage =
+        |pkg: &'static str, action: &'static str| pc.node.manage_phone_app(phone_id, pkg.into(), action);
+
+    // A phone that doesn't offer it (before 0.1.7): nothing reaches it.
+    assert!(matches!(
+        manage("com.example.chat", app_manage::FORCE_STOP).await,
+        Err(AppManageError::Other(Error::Unsupported))
+    ));
+
+    // Elevated, without app windows (an Android Go phone): its apps still list.
+    phone
+        .node
+        .update_power(
+            PowerLevel::Elevated,
+            vec![nectarlink_core::MIRROR_CAPTURE.into(), nectarlink_core::MIRROR_APP_MANAGE.into()],
+        )
+        .await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_MANAGE) {
+        assert!(tokio::time::Instant::now() < deadline, "phone never offered mirror.apps.manage");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+
+    // Turned-off apps only for a PC that asks for them.
+    let apps = with_timeout("apps", pc.node.mirror_apps(phone_id)).await.unwrap();
+    assert!(apps.iter().all(|a| !a.off), "{apps:?}");
+    assert!(!apps.iter().any(|a| a.pkg == "com.example.radio"));
+    let apps = with_timeout("apps with off", pc.node.mirror_apps_with_off(phone_id)).await.unwrap();
+    let off: Vec<_> = apps.iter().filter(|a| a.off).map(|a| (a.pkg.as_str(), a.user_id)).collect();
+    assert_eq!(off, [("com.example.radio", None)], "main user only");
+
+    // Each action reaches the phone and comes back done.
+    for action in app_manage::ACTIONS {
+        with_timeout(action, manage("com.example.chat", action)).await.unwrap();
+    }
+    let asks = phone.platform.mirror_asks.lock().unwrap().clone();
+    for action in app_manage::ACTIONS {
+        let wanted = format!("manage {action} com.example.chat");
+        assert!(asks.contains(&wanted), "{wanted}: {asks:?}");
+    }
+
+    // The phone's own refusals reach the PC as themselves.
+    assert!(matches!(manage("com.example.locked", app_manage::OFF).await, Err(AppManageError::SwitchOff)));
+    with_timeout("stop without the switch", manage("com.example.locked", app_manage::FORCE_STOP))
+        .await
+        .unwrap();
+    assert!(matches!(
+        manage("com.android.systemui", app_manage::FORCE_STOP).await,
+        Err(AppManageError::Protected)
+    ));
+    assert!(matches!(
+        manage("com.example.broken", app_manage::CLEAR_DATA).await,
+        Err(AppManageError::Other(Error::Protocol(_)))
+    ));
+
+    // Bad packages and unknown actions never leave the PC.
+    assert!(matches!(
+        manage("not a package", app_manage::OFF).await,
+        Err(AppManageError::Other(Error::Protocol(_)))
+    ));
+    assert!(matches!(
+        manage("com.example.chat", "remove").await,
+        Err(AppManageError::Other(Error::Protocol(_)))
+    ));
+    assert!(
+        !phone
+            .platform
+            .mirror_asks
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|a| a.contains("not a package") || a.contains("remove"))
+    );
+
+    // Mirroring off for that PC on the phone: refused before the phone's platform hears of it.
+    // Turning mirroring off also stops any mirror session, so count only app requests.
+    let manage_asks =
+        || phone.platform.mirror_asks.lock().unwrap().iter().filter(|a| a.starts_with("manage ")).count();
+    phone.node.set_device_toggle(pc_id, "mirroring", false).unwrap();
+    let before = manage_asks();
+    assert!(matches!(
+        manage("com.example.chat", app_manage::INFO).await,
+        Err(AppManageError::Other(Error::Denied))
+    ));
+    assert!(matches!(pc.node.mirror_apps_with_off(phone_id).await, Err(Error::Denied)));
+    assert_eq!(manage_asks(), before);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn phone_apps_open_in_windows_of_their_own() {
     use nectarlink_core::{MirrorInput, MirrorSend, PacketKind};
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
@@ -4983,27 +5120,64 @@ async fn linux_unlock_over_a_usb_only_session() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn phone_initiated_unlock_requires_both_toggles_and_pc_acceptance() {
-    use nectarlink_core::unlock::{FROM_PHONE, KEY, PC, TOGGLE};
+    use nectarlink_core::unlock::{FROM_PHONE, KEY, PC, PcUnlockRefusal, TOGGLE};
 
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PC, FROM_PHONE]).await;
     let mut phone = device_with("Pixel", DeviceKind::Phone, &[KEY]).await;
     pair_qr(&mut pc, &mut phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
     let request = || phone.node.unlock_from_phone(pc_id);
+    let refused = |r: Result<(), Error>| match r {
+        Err(Error::PcUnlockRefused(reason)) => reason,
+        other => panic!("expected a refusal with a reason, got {other:?}"),
+    };
 
-    assert!(matches!(request().await, Err(Error::Denied)));
+    // Off on the phone: it doesn't ask.
+    assert_eq!(refused(request().await), PcUnlockRefusal::Off);
     phone.node.set_device_toggle(pc_id, TOGGLE, true).unwrap();
-    assert!(matches!(request().await, Err(Error::Denied)));
+    // Off on the PC: it says so.
+    assert_eq!(refused(request().await), PcUnlockRefusal::Off);
 
     pc.node.set_device_toggle(phone_id, TOGGLE, true).unwrap();
-    assert!(matches!(request().await, Err(Error::Denied)), "the PC platform refused the request");
+    assert_eq!(refused(request().await), PcUnlockRefusal::NotEnrolled, "the PC platform refused the request");
 
     *pc.platform.unlock_initiator.lock().unwrap() = Some(phone_id);
     request().await.unwrap();
     assert!(phone.platform.unlock_asks.lock().unwrap().is_empty(), "the request itself starts no biometric");
 
     pc.node.set_device_toggle(phone_id, TOGGLE, false).unwrap();
-    assert!(matches!(request().await, Err(Error::Denied)));
+    assert_eq!(refused(request().await), PcUnlockRefusal::Off);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_hears_why_its_pc_wont_unlock() {
+    use nectarlink_core::unlock::{FROM_PHONE, FromPhoneRefusal, KEY, PC, PcUnlockRefusal, TOGGLE};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PC, FROM_PHONE]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[KEY]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, TOGGLE, true).unwrap();
+    phone.node.set_device_toggle(pc_id, TOGGLE, true).unwrap();
+    *pc.platform.unlock_initiator.lock().unwrap() = Some(phone_id);
+
+    for (platform, phone_sees) in [
+        (FromPhoneRefusal::NotReady, PcUnlockRefusal::NotReady),
+        (FromPhoneRefusal::NotLocked, PcUnlockRefusal::NotLocked),
+        (FromPhoneRefusal::PasswordFirst, PcUnlockRefusal::PasswordFirst),
+        (FromPhoneRefusal::NotEnrolled, PcUnlockRefusal::NotEnrolled),
+        (FromPhoneRefusal::Busy, PcUnlockRefusal::Busy),
+    ] {
+        *pc.platform.unlock_from_phone_refusal.lock().unwrap() = Some(platform);
+        match phone.node.unlock_from_phone(pc_id).await {
+            Err(Error::PcUnlockRefused(reason)) => assert_eq!(reason, phone_sees, "{platform:?}"),
+            other => panic!("{platform:?}: expected {phone_sees:?}, got {other:?}"),
+        }
+    }
+
+    // Reported only: with nothing refusing, the same request goes through.
+    *pc.platform.unlock_from_phone_refusal.lock().unwrap() = None;
+    phone.node.unlock_from_phone(pc_id).await.unwrap();
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -5130,6 +5304,87 @@ async fn declined_unlock_prompts_count_toward_the_lockout() {
     assert!(pc.node.unlock_locked_out(), "the lock screen can say it's locked out");
     assert!(matches!(pc.node.unlock_password(phone_id, sid).await, Err(Error::Denied)), "locked out");
     assert_eq!(phone.platform.unlock_asks.lock().unwrap().len(), asked, "the phone isn't asked again");
+}
+
+/// A prompt the phone's system closed before its owner answered (#929: the lock
+/// screen took it away) is no refusal: neither the PC nor the phone counts it,
+/// so it never locks unlocking out, while a real no still does.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_prompt_the_phone_closed_by_itself_isnt_counted() {
+    use nectarlink_core::unlock::MAX_FAILURES;
+
+    let (pc, phone) = unlock_enrolled().await;
+    let phone_id = phone.node.device_id();
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Dismissed;
+    let asked = phone.platform.unlock_asks.lock().unwrap().len();
+    for _ in 0..=MAX_FAILURES {
+        let r = unlock_when_local(&pc, phone_id).await;
+        assert!(matches!(r, Err(Error::Declined)), "{:?}", r.err());
+    }
+    assert!(!pc.node.unlock_locked_out(), "no lockout on the PC");
+    assert_eq!(
+        phone.platform.unlock_asks.lock().unwrap().len(),
+        asked + MAX_FAILURES + 1,
+        "the phone asked its owner every time: it isn't resting either"
+    );
+
+    // The owner answers now: it unlocks.
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Works;
+    with_timeout("unlock after dismissed prompts", pc.node.unlock_password(phone_id, UNLOCK_SID))
+        .await
+        .unwrap();
+
+    // A real no still counts.
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Declines;
+    for _ in 0..MAX_FAILURES {
+        assert!(matches!(pc.node.unlock_password(phone_id, UNLOCK_SID).await, Err(Error::Denied)));
+    }
+    assert!(pc.node.unlock_locked_out());
+}
+
+/// The same for Linux, where the phone keeps the only count: prompts its system
+/// closed don't make it back off, refusals do.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_linux_prompt_the_phone_closed_by_itself_isnt_counted() {
+    use nectarlink_core::unlock::MAX_FAILURES;
+    use nectarlink_protocol::{
+        LinuxUnlockChallenge,
+        messages::linux_unlock::{CAP_KEY, CAP_PC},
+    };
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[CAP_PC]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[CAP_KEY]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    let challenge = LinuxUnlockChallenge { pc: pc_id, phone: phone_id, uid: 1000, nonce: [0x45; 32] };
+    with_timeout("Linux unlock enrollment", async {
+        loop {
+            match pc.node.linux_unlock_enroll(phone_id, challenge.uid, "bee").await {
+                Ok(_) => break,
+                Err(_) => tokio::time::sleep(Duration::from_millis(50)).await,
+            }
+        }
+    })
+    .await;
+
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Dismissed;
+    for i in 0..=MAX_FAILURES {
+        let challenge = LinuxUnlockChallenge { nonce: [i as u8; 32], ..challenge };
+        assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Denied)));
+    }
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Works;
+    let signed = with_timeout("signing after dismissed prompts", pc.node.linux_unlock_sign(challenge)).await;
+    assert!(signed.is_ok(), "the phone didn't back off: {:?}", signed.err());
+
+    // Refusals still make it back off, even once the owner would agree.
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Declines;
+    for _ in 0..MAX_FAILURES {
+        assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Denied)));
+    }
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Works;
+    assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Denied)), "backing off");
 }
 
 const UNLOCK_SID: &str = "S-1-5-21-1004336348-1177238915-682003330-1001";

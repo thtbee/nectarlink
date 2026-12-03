@@ -109,7 +109,7 @@ pub enum CoreStatus {
 }
 
 /// A paired device as the UI shows it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct DeviceView {
     pub id: DeviceId,
     pub info: DeviceInfo,

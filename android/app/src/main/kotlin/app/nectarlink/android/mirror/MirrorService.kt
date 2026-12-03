@@ -68,7 +68,7 @@ class MirrorService : Service() {
     private var elevatedDisplayListener: android.hardware.display.DisplayManager.DisplayListener? = null
     private var sound: SoundCapture? = null
     private var audioDeviceCallback: AudioDeviceCallback? = null
-    private var pcId: String? = null
+    @Volatile private var pcId: String? = null
     private var stayAwake: Boolean = false
     private var screenOff: Boolean = false
     private var soundOnly: Boolean = false
@@ -265,9 +265,9 @@ class MirrorService : Service() {
                     curW = nw
                     curH = nh
                     val sock = elevatedSocket ?: return
-                    Thread {
+                    scope.launch {
                         sock.resize(nw, nh, ndpi)
-                    }.start()
+                    }
                 }
             }
             override fun onDisplayAdded(displayId: Int) {}

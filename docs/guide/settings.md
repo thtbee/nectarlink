@@ -280,13 +280,16 @@ Per paired device:
 
 ### 15. Appearance
 
-Theme, mode, size and layout.
+Theme, mode, size, font and layout.
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
 | **Theme** | `Hive`, `Bloom` (default), `Glass`, `Graphite`, `Fluent` | Selects the visual style. **Hive** is honey on charcoal (dark) or warm wax (light), with a living honeycomb behind the whole window that grows from the logo, breathes, and sends soft pulses of light; its colors are fixed, so the color options below are hidden. **Bloom** uses soft, tinted Material You surfaces. **Glass** renders translucent cards over the Windows backdrop, each with a lit glass rim: a specular edge from the top left, a softer reflection at the bottom right, and a faint inner glow. **Graphite** uses high-contrast monochrome ink-on-paper surfaces. **Fluent** looks like Windows 11's own apps: Mica behind everything, Segoe UI Variable, Windows' controls and your Windows accent color, so the color options below are hidden. Its backdrop is Mica unless you pick another under **Backdrop** (on Windows 10 and Linux it uses solid colors). |
 | **Mode** | `System` (default), `Light`, `Dark` | Follows Windows 11's system light/dark mode or locks NectarLink to Light or Dark. |
-| **App size** | **100%** | Makes text and everything else bigger, from the next start. |
+| **App size** | `100%` (default), `110%`, `125%`, `150%` | Makes everything bigger, text included, from the next start. It adds to the system's own display scaling. |
+| **Text size** | `Default`, `Large`, `Larger` | Makes text bigger without changing the rest, on top of App size. Nectar Island, the Now playing flyout and mirroring windows keep their size. |
+| **Font** | `Theme` (default), `System`, or another installed font | The theme's own font, the system's UI font, or any font on this PC that has the letters for the app's language, such as Microsoft YaHei UI or Noto Sans SC. A picked font replaces Graphite's serif headings and mono labels too; codes keep their mono font. If the picked font is removed from the PC, the theme's font is used again. |
+| **Text** *(Windows and Linux)* | `Automatic` (default), `Sharp`, `Smooth` | How text is drawn. **Sharp** uses the system's own renderer, which lines letters up with the screen's pixels. **Smooth** keeps their exact shapes. **Automatic** uses Sharp for Chinese and Japanese on Windows and Smooth otherwise. |
 | **Settings layout** | **Sidebar** | **Sidebar** shows one section at a time. **One page** lists every section, and each opens where it is. A narrow window always shows one page. |
 | **Color** *(shown in Bloom and Glass)* | **Wallpaper** (default), **Honey**, **Lavender**, **Ocean**, **Sage**, **Black**, **Media artwork**, or **Phone color pills** | Picks the accent seed color. **Wallpaper** extracts colors from your desktop wallpaper. **Media artwork** dynamically adapts the app's palette to the album art of whatever song is currently playing. **Phone color pills** sync live with each paired phone's Material You wallpaper palette. |
 | **Pure black (AMOLED)** | **Off** (default) | Shown inline as an **AMOLED** pill when the **Black** color swatch is selected in Bloom/Glass, or as a dedicated row in **Graphite Dark**. Replaces dark gray backgrounds with pure `#000000` black for OLED monitors. |
@@ -318,6 +321,7 @@ Language, startup, the tray and Nectar Island.
 | **Island edge** *(Windows, macOS and Linux X11, shown when Nectar Island is On)* | **Top** | Places `Nectar Island` along the **Top** of the screen, or at the **Bottom** just above the taskbar, Dock or panel. On Wayland, drag the pill instead. |
 | **Island position** *(Windows, macOS and Linux X11, shown when Nectar Island is On)* | **Center** | Where the pill sits along that edge: **Left**, **Center** or **Right**. |
 | **Keep out of the way** *(Windows, shown when Nectar Island is On)* | **On** | With a window under it, the pill gets small and clicks go through to the window; rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls. |
+| **Island size** *(shown when Nectar Island is On)* | `Small`, `Normal` (default), `Large` | How big the Island is, on top of App size. |
 
 **Quit NectarLink** sits at the foot of the sidebar, or after the last section on one page. It asks first only when quitting would stop something, such as a file still sending, a call or screen sharing, and says what. `Ctrl+Q` (`Cmd+Q` on a Mac), the tray menu, a right-click on Nectar Island and the Command Palette quit the same way.
 
@@ -426,6 +430,17 @@ On Android, tap **Settings** in the floating bottom dock. You can view all setti
 | **Media artwork color** *(Bloom and Glass)* | **Off** (default) | Tints the app to match the artwork of what is playing on the phone or a paired PC. Applies only while this is on. With nothing playing, the app uses the wallpaper or preset colors. |
 | **Colors from wallpaper** *(Android 12+)* | **On** (default) | Uses your wallpaper's colors and updates when the wallpaper changes. On Samsung phones with One UI's **Color palette** off, NectarLink reads the colors from the wallpaper itself. Paired PCs that select **My phone's colors** use the same seed. |
 | **Color swatches** | **Honey**, **Lavender**, **Ocean**, **Sage**, **Black** | Selects a preset accent color when **Media artwork color** and **Colors from wallpaper** are off. |
+| **Show Now playing on Home** | **On** (default) | Shows or hides the **Now playing** card on Home across your paired devices. When on, Now playing hides itself while nothing is playing unless you turn off **Hide when nothing plays** from its header menu. |
+| **Reset Home on all devices** | **Reset** button (with **Undo**) | Restores the default Home cards, sizes and order for every paired PC, phone or tablet. |
+
+#### Customizing Home on Android
+
+Each paired device keeps its own Home layout, while live banners, incoming requests, setup cards, the send queue and active transfers always stay in a fixed stack at the top.
+
+- **Device chips:** When two or more devices are paired, chips at the top of Home switch between them without losing each device's card order.
+- **Quick changes without edit mode:** Tap a card's header to fold or unfold it. Long-press a card's header to change its size (**S**, **M**, **L**), toggle **Hide when nothing plays** on **Now playing**, open **Choose what it shows** on **Control**, **Send** or **System & power**, **Hide from Home** (with **Undo**), or open **Edit Home**.
+- **Edit Home:** Tap the pencil button at the top of Home to reorder cards with up/down buttons, resize them, choose which actions appear inside a card, hide or add cards from **Add cards** (which also lists every card on Home with Move up, Move down and Hide), undo or redo up to 50 steps, reset to the default layout, or apply the layout to all paired PCs (when two or more PCs are paired). Tap **Done** or press Back when finished; an **Undo** bar lets you revert the whole edit session.
+- **TalkBack:** In normal mode every card offers **Hide from Home** and **Edit Home** custom actions. In edit mode each card announces its position and size and offers **Move up**, **Move down**, **Make smaller**, **Make larger**, **Choose what it shows** and **Hide from Home** actions.
 
 ### 2. PCs (`Devices`)
 

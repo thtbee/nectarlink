@@ -277,6 +277,13 @@ pub fn config() -> DeckConfig {
     lock(&DECK).as_ref().map(|rt| rt.config.clone()).unwrap_or_else(DeckConfig::default_deck)
 }
 
+/// One tile as it is now, deck.json edits included, for checking what it
+/// does just before it runs.
+pub fn current_tile(tile_id: &str) -> Option<DeckTileConfig> {
+    reload_from_disk_if_modified();
+    lock(&DECK).as_ref().and_then(|rt| rt.config.tile(tile_id).cloned())
+}
+
 /// Returns the current [`DeckState`].
 pub fn state() -> DeckState {
     lock(&DECK).as_ref().map(|rt| rt.state.clone()).unwrap_or_else(sample_live_state)

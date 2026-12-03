@@ -225,6 +225,9 @@ pub struct App {
     pub user_id: Option<u32>,
     /// Secondary profile kind (`"work"` or `"clone"`), or `None` for main user.
     pub profile_kind: Option<String>,
+    /// Turned off on the phone: it only turns on again (#762). Never saved,
+    /// and never offered to open.
+    pub off: bool,
 }
 
 impl App {
@@ -1870,9 +1873,16 @@ pub fn load_apps(device: DeviceId) {
     });
     core_host::host().hub.changed(Changes::MIRROR);
     let Some(node) = core_host::node() else { return };
+    // Turned-off apps too where the PC may turn them on again (#762).
+    let with_off = core_host::host().hub.read(|s| {
+        s.matrices.get(&device).and_then(|m| m.state("mirroring.app_manage"))
+            == Some(nectarlink_core::FeatureState::Available)
+    });
     core_host::spawn(async move {
         let started = Instant::now();
-        let loaded = match node.mirror_apps(device).await {
+        let listed =
+            if with_off { node.mirror_apps_with_off(device).await } else { node.mirror_apps(device).await };
+        let loaded = match listed {
             Ok(apps) => {
                 let apps = tokio::task::spawn_blocking(move || {
                     let mut apps: Vec<App> = apps
@@ -1885,6 +1895,7 @@ pub fn load_apps(device: DeviceId) {
                                 icon: a.icon.and_then(|png| crate::icons::save(&data_dir, &key, &png).ok()),
                                 pkg: a.pkg,
                                 label: a.label,
+                                off: a.off && user_id.is_none(),
                                 user_id,
                                 profile_kind,
                             }
@@ -1896,8 +1907,10 @@ pub fn load_apps(device: DeviceId) {
                 })
                 .await
                 .unwrap_or_default();
+                // Counts only: which apps a phone has is its user's business.
                 tracing::info!(
                     apps = apps.len(),
+                    off = apps.iter().filter(|a| a.off).count(),
                     ms = started.elapsed().as_millis() as u64,
                     "loaded a phone's apps"
                 );
@@ -1982,16 +1995,20 @@ fn saved_apps(data_dir: &Path, device: &DeviceId) -> Option<Vec<App>> {
                 label: a.label,
                 user_id,
                 profile_kind,
+                off: false,
             })
         })
         .collect();
     (!apps.is_empty()).then_some(apps)
 }
 
+/// Keeps the apps that open for the next run; turned-off ones live only as
+/// long as the list on screen (#762).
 fn save_apps(data_dir: &Path, device: &DeviceId, apps: &[App]) {
     let path = saved_apps_path(data_dir, device);
     let saved: Vec<SavedApp> = apps
         .iter()
+        .filter(|a| !a.off)
         .map(|a| SavedApp {
             pkg: a.pkg.clone(),
             label: a.label.clone(),
@@ -2029,9 +2046,13 @@ pub fn palette_apps(device: DeviceId) -> Vec<(String, String, Option<String>)> {
         load_apps(device);
     }
 
-    let ready_list = match current {
-        Some(Apps::Ready(list)) => list,
-        _ => Vec::new(),
+    // Turned-off apps don't open (#762).
+    let (ready_list, off_keys): (Vec<App>, std::collections::HashSet<String>) = match current {
+        Some(Apps::Ready(list)) => {
+            let off = list.iter().filter(|a| a.off).map(App::key).collect();
+            (list.into_iter().filter(|a| !a.off).collect(), off)
+        }
+        _ => (Vec::new(), std::collections::HashSet::new()),
     };
 
     let mut seen = std::collections::HashSet::new();
@@ -2039,7 +2060,7 @@ pub fn palette_apps(device: DeviceId) -> Vec<(String, String, Option<String>)> {
 
     for key in &recent {
         let key_trim = key.trim();
-        if key_trim.is_empty() {
+        if key_trim.is_empty() || off_keys.contains(key_trim) {
             continue;
         }
         let raw_pkg = nectarlink_core::parse_app_key(key_trim).map_or(key_trim, |(pkg, _)| pkg);
@@ -2116,6 +2137,15 @@ fn dropped_paths(urls: &QStringList) -> Vec<PathBuf> {
         .filter_map(|url| QUrl::from(url).to_local_file())
         .map(|path| PathBuf::from(String::from(&path)))
         .filter(|path| path.is_absolute() && (path.is_file() || path.is_dir()))
+        .collect()
+}
+
+/// The Android apps (.apk files) among dropped or picked files, which a
+/// phone offers to install (#442, #762); anything else is left out.
+pub fn apk_paths(urls: &QStringList) -> Vec<PathBuf> {
+    dropped_paths(urls)
+        .into_iter()
+        .filter(|path| path.is_file() && path.extension().is_some_and(|e| e.eq_ignore_ascii_case("apk")))
         .collect()
 }
 
@@ -3453,9 +3483,9 @@ Error type 3
     }
 
     use super::{
-        App, GamepadState, LEFT_THUMB_DEADZONE, RIGHT_THUMB_DEADZONE, TRIGGER_THRESHOLD, dropped_paths,
-        merge_recent_apps, normalize_gamepad_state, save_apps, saved_apps, saved_apps_path, saved_label,
-        sort_apps,
+        App, GamepadState, LEFT_THUMB_DEADZONE, RIGHT_THUMB_DEADZONE, TRIGGER_THRESHOLD, apk_paths,
+        dropped_paths, merge_recent_apps, normalize_gamepad_state, save_apps, saved_apps, saved_apps_path,
+        saved_label, sort_apps,
     };
 
     #[test]
@@ -3538,6 +3568,34 @@ Error type 3
     }
 
     #[test]
+    fn only_apps_go_to_the_phones_installer() {
+        use cxx_qt_lib::{QList, QString, QStringList, QUrl};
+
+        let dir = tempfile::tempdir().unwrap();
+        let app = dir.path().join("Some App 2.1.apk");
+        let shouty = dir.path().join("OTHER.APK");
+        let photo = dir.path().join("photo.jpg");
+        let folder = dir.path().join("folder.apk");
+        std::fs::write(&app, b"PK").unwrap();
+        std::fs::write(&shouty, b"PK").unwrap();
+        std::fs::write(&photo, b"jpg").unwrap();
+        std::fs::create_dir(&folder).unwrap();
+        let file_url = |path: &std::path::Path| {
+            QUrl::from_local_file(&QString::from(path.to_str().unwrap())).to_qstring()
+        };
+        let mut urls = QList::<QString>::default();
+        for path in [&photo, &app, &folder, &shouty] {
+            urls.append(file_url(path));
+        }
+        urls.append(file_url(&dir.path().join("missing.apk")));
+        assert_eq!(apk_paths(&QStringList::from(&urls)), [app, shouty]);
+
+        let mut only_photo = QList::<QString>::default();
+        only_photo.append(file_url(&photo));
+        assert!(apk_paths(&QStringList::from(&only_photo)).is_empty());
+    }
+
+    #[test]
     fn a_phones_apps_sort_by_name_with_chinese_names_by_pinyin() {
         let app = |label: &str, user_id: Option<u32>| App {
             pkg: format!("org.example.{}", label.len()),
@@ -3545,6 +3603,7 @@ Error type 3
             icon: None,
             user_id,
             profile_kind: None,
+            off: false,
         };
         // In the phone's code point order.
         let mut apps = vec![
@@ -3591,6 +3650,7 @@ Error type 3
                 icon: Some(icon.clone()),
                 user_id: None,
                 profile_kind: None,
+                off: false,
             },
             App {
                 pkg: "org.example.maps".into(),
@@ -3598,6 +3658,7 @@ Error type 3
                 icon: Some(clone_icon.clone()),
                 user_id: Some(999),
                 profile_kind: Some("clone".into()),
+                off: false,
             },
             App {
                 pkg: "org.example.notes".into(),
@@ -3605,9 +3666,19 @@ Error type 3
                 icon: None,
                 user_id: None,
                 profile_kind: None,
+                off: false,
             },
         ];
-        save_apps(dir.path(), &phone, &apps);
+        // A turned-off app shows while the list is on screen, and is never saved (#762).
+        let radio = App {
+            pkg: "org.example.radio".into(),
+            label: "Radio".into(),
+            icon: None,
+            user_id: None,
+            profile_kind: None,
+            off: true,
+        };
+        save_apps(dir.path(), &phone, &[apps.clone(), vec![radio]].concat());
         assert_eq!(saved_apps(dir.path(), &phone), Some(apps));
         assert_eq!(saved_label(dir.path(), &phone, "org.example.maps.999").as_deref(), Some("Maps"));
 

@@ -22,6 +22,7 @@ import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.mirror.AppManage
 import app.nectarlink.android.mirror.AppWindows
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.mirror.MirrorRequest
@@ -191,6 +192,13 @@ internal class PhonePlatform(
         return false
     }
 
+    /**
+     * A PC asked to do [action] to [pkg] (#762): through the Elevated helper,
+     * after the per-PC switch and the apps the phone protects ([AppManage]).
+     */
+    override fun appManageRequested(pcId: String, pkg: String, action: String): app.nectarlink.core.AppManageResult =
+        AppManage.run(context, pcId, pkg, action)
+
     override fun mirrorRequested(pcId: String, options: MirrorOptions): Boolean =
         if (options.app != null) {
             appWindows.open(pcId, options)
@@ -337,10 +345,11 @@ internal class PhonePlatform(
             UnlockPrompts.keyRefused(context, pcName)
             throw UnlockRefusal.Unsupported()
         }
-        val authorized = UnlockPrompts.ask(context, pcName, userName, enroll = true, cipher, ENROLL_WAIT_MS)
-        if (authorized == null) {
+        val authorized = try {
+            UnlockPrompts.ask(context, pcName, userName, enroll = true, cipher, ENROLL_WAIT_MS)
+        } catch (refusal: UnlockRefusal) {
             UnlockKeys.forget(pc, user)
-            throw UnlockRefusal.Declined()
+            throw refusal
         }
         return runCatching { UnlockKeys.wrapped(authorized, authorized.doFinal(key)) }
             .getOrElse { throw UnlockRefusal.Declined() }
@@ -353,8 +362,8 @@ internal class PhonePlatform(
         } catch (_: UnlockKeys.KeyGone) {
             throw UnlockRefusal.KeyGone()
         }
+        // Declined, or Dismissed when the prompt closed without an answer (#929).
         val authorized = UnlockPrompts.ask(context, pcName, userName, enroll = false, cipher, UNLOCK_WAIT_MS)
-            ?: throw UnlockRefusal.Declined()
         // A key that doesn't decrypt it (a changed copy on the PC) gives nothing back.
         return runCatching { authorized.doFinal(UnlockKeys.ciphertext(wrapped)) }
             .getOrElse { throw UnlockRefusal.KeyGone() }
@@ -422,7 +431,7 @@ internal class PhonePlatform(
         mainHandler.post { ContinuityCameraRequests.cancelFromPc(context, pcId, requestId) }
     }
 
-    override fun phoneApps(): List<PhoneApp> = AppWindows.list(context)
+    override fun phoneApps(withOff: Boolean): List<PhoneApp> = AppWindows.list(context, withOff)
 
     override fun smsThreads(limit: UInt): List<SmsThread> = sms().threads(limit.toInt())
 

@@ -8,6 +8,20 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Arrange Home on Android.** On the phone, the PC card now splits into **PC**, **Control**,
+  **Send**, **Sound** and **System & power** cards alongside **Now playing**, **LocalSend**,
+  **Clipboard history** and **Timeline**, with device chips at the top when two or more devices
+  are paired. Live banners, requests, setup prompts, the send queue and transfers stay in a fixed
+  stack above the cards. Tap the pencil button to open **Edit Home**, or long-press any card's
+  header to resize (**S** / **M** / **L**), hide (with **Undo**), choose which buttons appear on
+  **Control**, **Send** or **System & power**, or toggle **Hide when nothing plays** on **Now
+  playing** (on by default). **Add cards** also works as a full list editor, every device keeps
+  its own layout with **Use for all PCs** when two or more PCs are paired, and **Settings ›
+  Appearance › Reset Home on all devices** restores the defaults with **Undo**. Full TalkBack
+  custom actions cover moving, resizing, choosing and hiding cards
+  ([#476](https://github.com/thtbee/nectarlink/issues/476),
+  [#900](https://github.com/thtbee/nectarlink/issues/900),
+  [#913](https://github.com/thtbee/nectarlink/issues/913)).
 - **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
   taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
   **Settings › General**; Left, Center and Right work there too. Thanks to
@@ -24,6 +38,26 @@ change things that need a step from you, and its notes say so.
   or zoom. Pinch now always zooms the picture. Thanks to
   [@yiriyangguang](https://github.com/yiriyangguang) for the detailed ideas
   ([#775](https://github.com/thtbee/nectarlink/issues/775)).
+- **Look after your phone's apps from the PC.** With Elevated, right-click an app in **Apps** to
+  open its App info on the phone, force stop it, clear its storage, or turn it off and on again.
+  Clearing and turning apps off or on also needs **Manage apps from this PC** on the phone, off by
+  default, and both ask again before anything is lost. Turned-off apps show faded so you can turn
+  them on later. Apps the phone needs, such as System UI, the home screen and the keyboard, are
+  left alone. It works on Android Go phones too, which can't open apps in windows, and dropping
+  `.apk` files on **Apps** sends them to the phone to install. Thanks to
+  [@mdziczkowski](https://github.com/mdziczkowski)
+  ([#762](https://github.com/thtbee/nectarlink/issues/762)).
+- **Pick the app's font.** **Settings › Appearance › Font** uses the theme's font, the system's, or
+  any font on the PC that has your language's letters, such as Microsoft YaHei UI or Noto Sans SC.
+  **Text** (Windows and Linux) chooses between sharp text lined up with the screen's pixels and
+  smooth text with exact letter shapes. Thanks to [@Lusty1455](https://github.com/Lusty1455) and
+  [@jcfun](https://github.com/jcfun)
+  ([#733](https://github.com/thtbee/nectarlink/issues/733), [#785](https://github.com/thtbee/nectarlink/issues/785)).
+- **Bigger text on its own.** **Settings › Appearance › Text size** makes text larger without making
+  the rest of the app bigger, on top of App size
+  ([#733](https://github.com/thtbee/nectarlink/issues/733), [#785](https://github.com/thtbee/nectarlink/issues/785)).
+- **Island size.** Nectar Island can be smaller or larger than the rest of the app, under
+  **Settings › General**, Nectar Island ([#785](https://github.com/thtbee/nectarlink/issues/785)).
 - **Pick Fluent's backdrop.** The Fluent theme can show Mica, Mica Alt (more of your wallpaper's
   color), Acrylic or no backdrop, under Settings, Appearance, as Windows 11 draws them for its own
   apps. Mica stays the default.
@@ -256,6 +290,12 @@ change things that need a step from you, and its notes say so.
   phone unlocked first. It now shows over the lock screen and turns the screen on. If a phone's
   lock screen still closes it, the phone asks to be unlocked and then shows the prompt again.
   Thanks to [@SKBotNL](https://github.com/SKBotNL) ([#929](https://github.com/thtbee/nectarlink/issues/929)).
+- **A prompt the phone closed by itself no longer counts as a "no".** Five refusals in 15
+  minutes pause Unlock with phone, and an unlock prompt the phone's lock screen or system took
+  away counted as one, so a few of them could pause it while nobody said no. Now only
+  **Cancel**, too many wrong fingers or no answer at all count. Over the lock screen the prompt
+  also names just the PC, and the account only once the phone is unlocked. Thanks to
+  [@SKBotNL](https://github.com/SKBotNL) ([#929](https://github.com/thtbee/nectarlink/issues/929)).
 - **No more "Allow wireless debugging on this network?" over and over.** On a Wi-Fi network
   Android hadn't been told to always allow, Elevated kept turning Wireless debugging back on, so
   the prompt came back a few seconds after each Cancel, even with Developer options off. Elevated
@@ -314,6 +354,13 @@ change things that need a step from you, and its notes say so.
 - **Turning off Unlock with phone reaches the other device later.** Turning it off on the phone,
   or on the PC, or removing a user from it, now reaches the other one the next time they connect,
   so the lock screen stops asking a phone that can't unlock it any more.
+- **Unlock PC on the phone says why it didn't work.** Tapping **Unlock PC** always said to lock
+  the PC and connect to the same network, whatever stopped it. Now the phone says what it was:
+  unlocking is off, the phone isn't on the PC's network, the PC isn't locked, the PC needs your
+  password once since NectarLink started there, the account isn't set up for this phone, or an
+  unlock is already on its way. The PC's reasons need 0.1.7 on the PC too. Thanks to
+  [@Vonarian](https://github.com/Vonarian)
+  ([#981](https://github.com/thtbee/nectarlink/issues/981)).
 - **Typing a password from the PC types the password.** Without `Elevated`, typing into a
   password box on a mirrored phone could put the box's dots in it instead of what you typed, so
   the sign-in failed. In a password box that already holds text you didn't type from the PC,

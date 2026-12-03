@@ -161,7 +161,9 @@ Column {
                     anchors.fill: parent
                     anchors.margins: 10
                     color: Theme.surfaceContent
-                    font.pixelSize: 14
+                    font.family: Theme.fontUi
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
                     maximumLength: 60
                     selectByMouse: true
                     clip: true

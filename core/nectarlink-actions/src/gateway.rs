@@ -18,6 +18,7 @@ use sha2::{Digest, Sha256};
 use tokio::sync::watch;
 
 use crate::{
+    deck::TileEffects,
     def::{Access, ActionDef, ConfirmRule, Grant, Scope, Target},
     error::{ActionError, Code},
     events::EventLog,
@@ -37,6 +38,21 @@ const RUN_TIMEOUT: Duration = Duration::from_secs(60);
 /// Denials in this window pause the client.
 const DENIAL_WINDOW: Duration = Duration::from_secs(600);
 const DENIALS_TO_PAUSE: usize = 3;
+
+/// The action that presses a Deck tile, which the gateway checks tile by tile.
+const DECK_RUN: &str = "deck.run";
+
+/// The permission `pc.power` needs, which a tile that shuts the PC down needs too.
+pub const POWER_GRANT: Grant = Grant { scope: Scope::PcActions, access: Access::Write };
+
+/// What a call needs beyond its action's own rule, from what it acts on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Review {
+    /// Ask every time, whatever the action's rule and "Always allow" say.
+    always_ask: bool,
+    /// Shown in the confirmation window instead of the raw arguments.
+    details: Vec<(String, String)>,
+}
 
 /// Who is calling, and over what.
 #[derive(Debug, Clone)]
@@ -312,7 +328,18 @@ impl Gateway {
             )
             .details(json!({ "retry_after_ms": wait.as_millis() as u64 })));
         }
-        record.confirm = self.confirm(client, def, &args, device_name.as_deref(), confirmation_id).await?;
+        let review = self.review(client, def, &args, node.as_deref())?;
+        record.confirm = self
+            .confirm(client, def, &args, review.as_ref(), device_name.as_deref(), confirmation_id)
+            .await?;
+        // The user may have edited the tile while the window was open: what
+        // runs must still be what they approved.
+        if review.is_some() && self.review(client, def, &args, node.as_deref())? != review {
+            return Err(ActionError::new(
+                Code::InvalidArguments,
+                "The tile changed while waiting for the user. Ask again.",
+            ));
+        }
         let ctx = Ctx {
             node,
             host: self.host.clone(),
@@ -328,21 +355,83 @@ impl Gateway {
         Ok(wrap(def, out))
     }
 
+    /// Looks at what the call acts on, for actions whose risk depends on
+    /// it. Today that is `deck.run`: a tile that runs a command or shuts the
+    /// PC down is asked about every time and needs what doing that directly
+    /// needs, and agents can't press a tile that restarts the PC.
+    fn review(
+        &self,
+        client: &Client,
+        def: &ActionDef,
+        args: &Value,
+        node: Option<&Node>,
+    ) -> Result<Option<Review>, ActionError> {
+        if def.id != DECK_RUN {
+            return Ok(None);
+        }
+        let id = args.get("tile").and_then(Value::as_str).unwrap_or_default();
+        let tile = self.host.deck_tile(id).ok_or_else(|| {
+            ActionError::new(Code::NotFound, "There's no Deck tile with that id. See deck_tiles.")
+        })?;
+        let effects = TileEffects::of(&tile.action);
+        if effects.restarts {
+            return Err(ActionError::new(
+                Code::Unsupported,
+                "Agents can't press a tile that restarts the PC.",
+            )
+            .user_action("Press it yourself on the phone or on this PC's Deck."));
+        }
+        if effects.shuts_down && !client.holds(POWER_GRANT) {
+            return Err(ActionError::new(
+                Code::ScopeDenied,
+                format!(
+                    "This tile shuts down the PC, and this agent doesn't have the {} permission.",
+                    POWER_GRANT.to_text()
+                ),
+            )
+            .user_action(format!(
+                "In NectarLink, Settings > AI agents, give this agent {} if you want it to do this.",
+                POWER_GRANT.to_text()
+            ))
+            .details(json!({ "scope": POWER_GRANT.to_text() })));
+        }
+        if effects.runs_command {
+            let node =
+                node.ok_or_else(|| ActionError::new(Code::AppNotReady, "NectarLink is still starting."))?;
+            if !on_for_any_device(node, client, nectarlink_core::DECK_COMMANDS_TOGGLE)? {
+                return Err(ActionError::new(
+                    Code::Denied,
+                    "Deck commands are turned off for every device this agent may use.",
+                )
+                .user_action(
+                    "Turn on Deck commands for a device in NectarLink's device permissions if you want agents to press tiles that run commands.",
+                ));
+            }
+        }
+        Ok(Some(Review { always_ask: effects.always_ask(), details: self.host.deck_tile_details(&tile) }))
+    }
+
     /// Asks the user when the rule says so. Returns how it was confirmed.
     async fn confirm(
         &self,
         client: &Client,
         def: &'static ActionDef,
         args: &Value,
+        review: Option<&Review>,
         device: Option<&str>,
         confirmation_id: Option<String>,
     ) -> Result<&'static str, ActionError> {
-        match def.confirm {
+        let rule = if review.is_some_and(|r| r.always_ask) { ConfirmRule::Always } else { def.confirm };
+        match rule {
             ConfirmRule::Never => return Ok("none"),
             ConfirmRule::FirstUse if client.remembered.contains(def.id) => return Ok("remembered"),
             _ => {}
         }
-        let hash = args_hash(def.id, args);
+        // An approval covers what the window showed, not only the arguments.
+        let hash = match review {
+            Some(r) => args_hash(def.id, &json!({ "args": args, "shown": r.details })),
+            None => args_hash(def.id, args),
+        };
         let mut decision = match confirmation_id {
             Some(id) => {
                 let pending = lock(&self.pending);
@@ -367,8 +456,8 @@ impl Gateway {
                     action: def.id.to_owned(),
                     title: def.title.to_owned(),
                     device: device.map(str::to_owned),
-                    details: details(args),
-                    can_remember: def.confirm == ConfirmRule::FirstUse,
+                    details: review.map_or_else(|| details(args), |r| r.details.clone()),
+                    can_remember: rule == ConfirmRule::FirstUse,
                 };
                 let (tx, rx) = watch::channel(None);
                 let answer = self.host.confirm(request, CONFIRM_EXPIRES_S);
@@ -413,7 +502,7 @@ impl Gateway {
                 match answer {
                     Decision::Allow => Ok("pc"),
                     Decision::AllowAlways => {
-                        if def.confirm == ConfirmRule::FirstUse
+                        if rule == ConfirmRule::FirstUse
                             && let Ok(Some(mut c)) = self.store.client(&client.id)
                         {
                             c.remembered.insert(def.id.to_owned());
@@ -587,6 +676,16 @@ fn check_toggle(node: &Node, device: DeviceId, scope: Scope) -> Result<(), Actio
         .user_action(format!("Turn on {toggle} for this device in NectarLink's device permissions.")));
     }
     Ok(())
+}
+
+/// Whether the device permission `toggle` is on for at least one paired
+/// device the client may use.
+fn on_for_any_device(node: &Node, client: &Client, toggle: &str) -> Result<bool, ActionError> {
+    let devices = node.paired_devices().map_err(ActionError::from)?;
+    Ok(devices
+        .iter()
+        .filter(|d| client.devices.as_ref().is_none_or(|set| set.contains(&d.id.to_string())))
+        .any(|d| node.device_toggles(d.id).is_ok_and(|t| t.iter().any(|(name, on)| *name == toggle && *on))))
 }
 
 /// Adds the untrusted notice to outputs that carry outside text.

@@ -24,6 +24,10 @@ pub enum Error {
     /// control only while I'm near", #862).
     #[error("the phone is away from this PC")]
     PhoneAway,
+    /// The PC won't start an unlock this phone asked for, or this phone
+    /// didn't ask: the reason says which check failed (#981).
+    #[error("can't unlock the PC: {0}")]
+    PcUnlockRefused(crate::unlock::PcUnlockRefusal),
     #[error("the operation timed out")]
     Timeout,
     #[error("the {side:?} app is too old for this connection")]

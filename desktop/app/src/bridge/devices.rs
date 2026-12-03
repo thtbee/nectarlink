@@ -103,7 +103,7 @@ pub mod qobject {
     impl cxx_qt::Initialize for DeviceList {}
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 struct Row {
     device: DeviceView,
     screen_json: String,

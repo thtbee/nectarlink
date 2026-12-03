@@ -954,19 +954,50 @@ private fun App(
                     androidx.compose.runtime.derivedStateOf { state.devices.count { it.online } }
                 }
                 val pairedCount = state.devices.size
+                var homeEditing by remember { mutableStateOf(false) }
+                val undoSnackbarScope = rememberCoroutineScope()
+                val showUndoSnackbar: (String, String, () -> Unit) -> Unit = remember(snackbar, undoSnackbarScope) {
+                    { message, actionLabel, onUndo ->
+                        undoSnackbarScope.launch {
+                            snackbar.currentSnackbarData?.dismiss()
+                            val res = snackbar.showSnackbar(
+                                message = message,
+                                actionLabel = actionLabel,
+                                duration = androidx.compose.material3.SnackbarDuration.Short,
+                            )
+                            if (res == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                                onUndo()
+                            }
+                        }
+                    }
+                }
                 Scaffold(
                     containerColor = androidx.compose.ui.graphics.Color.Transparent,
                     snackbarHost = { SnackbarHost(snackbar) },
                     bottomBar = {
-                        FloatingBottomPillDock(
-                            selectedTab = tab,
-                            onSelectTab = { tab = it },
-                            onlineCount = onlineCount,
-                            pairedCount = pairedCount,
-                            isGlass = isGlass,
-                            reducedMotion = reducedMotion,
-                            backdrop = glassBackdrop,
-                        )
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = !(tab == Tab.Home && homeEditing),
+                            enter = if (reducedMotion) {
+                                EnterTransition.None
+                            } else {
+                                fadeIn(tween(180)) + androidx.compose.animation.slideInVertically { it }
+                            },
+                            exit = if (reducedMotion) {
+                                ExitTransition.None
+                            } else {
+                                fadeOut(tween(140)) + androidx.compose.animation.slideOutVertically { it }
+                            },
+                        ) {
+                            FloatingBottomPillDock(
+                                selectedTab = tab,
+                                onSelectTab = { tab = it },
+                                onlineCount = onlineCount,
+                                pairedCount = pairedCount,
+                                isGlass = isGlass,
+                                reducedMotion = reducedMotion,
+                                backdrop = glassBackdrop,
+                            )
+                        }
                     },
                 ) { padding ->
                     val context = LocalContext.current
@@ -1203,6 +1234,8 @@ private fun App(
                                     },
                                     highlightTarget = pendingHighlightTarget,
                                     onHighlightConsumed = { pendingHighlightTarget = null },
+                                    onEditingChange = { homeEditing = it },
+                                    onShowUndoSnackbar = showUndoSnackbar,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
@@ -1215,6 +1248,17 @@ private fun App(
                                         onDismiss = { relaySettingsOpen = false },
                                     )
                                 }
+                                val resetAllMessage = stringResource(R.string.settings_reset_home_all_snackbar)
+                                val homeUndoLabel = stringResource(R.string.home_undo)
+                                val knownDeviceKinds = remember(state.devices) {
+                                    state.devices.map { dev ->
+                                        dev.id to if (dev.isAndroid) {
+                                            app.nectarlink.android.ui.home.HomeDeviceKind.PEER
+                                        } else {
+                                            app.nectarlink.android.ui.home.HomeDeviceKind.PC
+                                        }
+                                    }
+                                }
                                 SettingsScreen(
                                     state = state,
                                     appearance = appearance,
@@ -1225,7 +1269,10 @@ private fun App(
                                     onScreenResolution = preferences::updateScreenResolution,
                                     screenFrameRate = screenFrameRate,
                                     onScreenFrameRate = preferences::updateScreenFrameRate,
-                                    onUnpair = core::unpair,
+                                    onUnpair = { id ->
+                                        app.nectarlink.android.ui.home.HomeLayoutStore.removeDevice(context, id)
+                                        core.unpair(id)
+                                    },
                                     onPairNew = { pairing = true },
                                     onAccessChanged = core::refreshNotificationAccess,
                                     updater = (context.applicationContext as NectarlinkApplication).updater,
@@ -1242,7 +1289,31 @@ private fun App(
                                     suggestClipboardActions = suggestClipboardActions,
                                     onSetSuggestClipboardActions = preferences::updateSuggestClipboardActions,
                                     showNowPlaying = showNowPlaying,
-                                    onShowNowPlaying = preferences::updateShowNowPlaying,
+                                    onShowNowPlaying = { enabled ->
+                                        preferences.updateShowNowPlaying(enabled)
+                                        app.nectarlink.android.ui.home.HomeLayoutStore.setNowPlayingHidden(
+                                            context = context,
+                                            hidden = !enabled,
+                                            knownDevices = knownDeviceKinds,
+                                        )
+                                    },
+                                    onResetHomeAll = {
+                                        val snap = app.nectarlink.android.ui.home.HomeLayoutStore.resetAll(
+                                            context = context,
+                                            knownDevices = knownDeviceKinds,
+                                        )
+                                        preferences.updateShowNowPlaying(true)
+                                        showUndoSnackbar(resetAllMessage, homeUndoLabel) {
+                                            app.nectarlink.android.ui.home.HomeLayoutStore.restore(
+                                                context = context,
+                                                snapshot = snap,
+                                                knownDevices = knownDeviceKinds,
+                                            )
+                                            preferences.updateShowNowPlaying(
+                                                app.nectarlink.android.ui.home.HomeLayoutStore.isNowPlayingShown(context),
+                                            )
+                                        }
+                                    },
                                     volumeKeysControlPc = volumeKeysControlPc,
                                     onSetVolumeKeysControlPc = preferences::updateVolumeKeysControlPc,
                                     pcSoundBufferMs = pcSoundBufferMs,
