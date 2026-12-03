@@ -26,12 +26,15 @@ blake3.workspace = true
 bytes.workspace = true
 data-encoding.workspace = true
 ring = "0.17"
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+# aws-lc-rs for the hybrid post-quantum key exchange (X25519MLKEM768), which
+# ring doesn't have; prefer-post-quantum puts it first for iroh's relay and DNS
+# clients too, which take rustls' default provider.
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
 rustls-pki-types = "1.15"
 sha2.workspace = true
 socket2 = "0.6"
 tokio.workspace = true
-tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12"] }
 tokio-util.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true

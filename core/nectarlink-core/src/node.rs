@@ -2006,6 +2006,7 @@ impl Shared {
             return;
         };
         let Ok(builder) = Endpoint::builder(presets::Minimal)
+            .crypto_provider(crate::tls::provider())
             .secret_key(self.secret.clone())
             .relay_mode(RelayMode::Disabled)
             .portmapper_config(PortmapperConfig::Disabled)
@@ -5900,6 +5901,8 @@ async fn bind_endpoint(
         .congestion_controller_factory(controller)
         .build();
     let mut builder = Endpoint::builder(presets::Minimal)
+        // Hybrid post-quantum key exchange first (src/tls.rs).
+        .crypto_provider(crate::tls::provider())
         .secret_key(secret)
         .alpns(vec![ALPN_SESSION.to_vec(), ALPN_PAIR.to_vec()])
         // Keep a relay transport even in LAN mode, so it can be enabled later.
