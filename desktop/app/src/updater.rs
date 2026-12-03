@@ -60,6 +60,8 @@ const STABLE_EVERY: Duration = Duration::from_secs(12 * 3600);
 /// A check asked for early (a phone heard of a new build, the channel
 /// changed) waits at least this long after the last one.
 const MIN_BETWEEN: Duration = Duration::from_secs(5 * 60);
+/// The most an installer may be, downloaded or copied. The biggest file a
+/// release ships is under 100 MB (Windows' installers are about 45 MB).
 const MAX_INSTALLER: u64 = 400 * 1024 * 1024;
 /// How the folders the update service downloads into start.
 const SERVICE_DIR_PREFIX: &str = "nectarlink-update-";
@@ -82,6 +84,8 @@ pub struct Update {
     installer_name: String,
     /// The installer's SHA-256, from the signed feed.
     sha256: String,
+    /// The installer's size in bytes, from the signed feed; 0 when it doesn't say.
+    size: u64,
 }
 
 impl Update {
@@ -529,6 +533,7 @@ fn feed_update_for(found: &feed::Feed, current: &str, suffixes: &[&str]) -> Opti
         installer_url: file.url.clone(),
         installer_name: file.name.clone(),
         sha256: file.sha256.clone(),
+        size: file.size,
     })
 }
 
@@ -1327,15 +1332,40 @@ fn is_plain_file(file: &std::fs::File) -> std::io::Result<bool> {
     Ok(meta.is_file() && !meta.file_type().is_symlink())
 }
 
-/// Copies the app's download at `from` into a new file at `to`. On failure
-/// nothing is left at `to`.
-fn copy_installer(from: &Path, to: &Path) -> std::io::Result<()> {
-    let mut source = open_staged(from)?;
+/// How many bytes the installer may have: the size the signed feed gives,
+/// when it gives one, and never more than [`MAX_INSTALLER`].
+fn installer_limit(feed_size: u64) -> u64 {
+    if feed_size > 0 { feed_size.min(MAX_INSTALLER) } else { MAX_INSTALLER }
+}
+
+/// Whether a file of `len` bytes may be the installer: exactly the size the
+/// signed feed gives, when it gives one, and never more than [`MAX_INSTALLER`].
+fn installer_size_fits(len: u64, feed_size: u64) -> bool {
+    len <= MAX_INSTALLER && (feed_size == 0 || len == feed_size)
+}
+
+/// Copies the app's download at `from` into a new file at `to`, for the
+/// update service: only when its size fits the installer's
+/// ([`installer_size_fits`]), and never more bytes than that, in case it
+/// grows meanwhile. On failure nothing is left at `to`.
+fn copy_installer(from: &Path, to: &Path, feed_size: u64) -> std::io::Result<()> {
+    use std::io::Read;
+    let source = open_staged(from)?;
     if !is_plain_file(&source)? {
         return Err(std::io::Error::other("not a regular file"));
     }
+    let len = source.metadata()?.len();
+    if !installer_size_fits(len, feed_size) {
+        return Err(std::io::Error::other(format!("{len} bytes isn't the installer's size")));
+    }
+    let limit = installer_limit(feed_size);
     let mut out = std::fs::OpenOptions::new().write(true).create_new(true).open(to)?;
-    let copied = std::io::copy(&mut source, &mut out).and_then(|_| out.sync_all());
+    let copied = std::io::copy(&mut source.take(limit + 1), &mut out).and_then(|copied| {
+        if copied > limit {
+            return Err(std::io::Error::other("it grew while being copied"));
+        }
+        out.sync_all()
+    });
     drop(out);
     if copied.is_err() {
         let _ = std::fs::remove_file(to);
@@ -1364,7 +1394,7 @@ fn download_verified(update: &Update, dir: &Path) -> Result<Verified, String> {
     // Copied first and checked after, so what's checked is what runs.
     let staged = staging_dir().join(&update.installer_name);
     if is_regular_file(&staged) {
-        match copy_installer(&staged, &path) {
+        match copy_installer(&staged, &path, update.size) {
             Ok(()) => match open_checked(&path, &update.sha256) {
                 Ok(held) => return Ok(Verified { path, _held: held }),
                 Err(_) => {
@@ -1374,7 +1404,7 @@ fn download_verified(update: &Update, dir: &Path) -> Result<Verified, String> {
             Err(e) => tracing::info!(error = %e, "the app's download wasn't copied; downloading again"),
         }
     }
-    if let Err(e) = http::download(&update.installer_url, &path, MAX_INSTALLER, |_, _| {}) {
+    if let Err(e) = http::download(&update.installer_url, &path, installer_limit(update.size), |_, _| {}) {
         let _ = std::fs::remove_file(&path);
         return Err(e);
     }
@@ -1967,6 +1997,7 @@ mod tests {
             installer_url: format!("{RELEASE_DOWNLOADS}v{version}/Nectarlink-{version}-x64-setup.exe"),
             installer_name: format!("Nectarlink-{version}-x64-setup.exe"),
             sha256: "a".repeat(64),
+            size: 0,
         }
     }
 
@@ -2112,15 +2143,15 @@ mod tests {
         let staged = dir.path().join("staged.exe");
         std::fs::write(&staged, "hello").unwrap();
         let copy = dir.path().join("copy.exe");
-        copy_installer(&staged, &copy).unwrap();
+        copy_installer(&staged, &copy, 5).unwrap();
         assert_eq!(std::fs::read(&copy).unwrap(), b"hello");
         // Something already there is neither used nor replaced.
         std::fs::write(&copy, "already here").unwrap();
-        assert!(copy_installer(&staged, &copy).is_err());
+        assert!(copy_installer(&staged, &copy, 5).is_err());
         assert_eq!(std::fs::read(&copy).unwrap(), b"already here");
         // A folder isn't copied.
         let other = dir.path().join("other.exe");
-        assert!(copy_installer(dir.path(), &other).is_err());
+        assert!(copy_installer(dir.path(), &other, 0).is_err());
         assert!(!other.exists());
     }
 
@@ -2133,8 +2164,48 @@ mod tests {
         let link = dir.path().join("link.exe");
         std::os::unix::fs::symlink(&real, &link).unwrap();
         let copy = dir.path().join("copy.exe");
-        assert!(copy_installer(&link, &copy).is_err());
+        assert!(copy_installer(&link, &copy, 5).is_err());
         assert!(!copy.exists());
         assert!(open_checked(&link, HELLO_SHA256).is_err());
+    }
+
+    #[test]
+    fn the_installer_may_only_be_the_size_the_feed_gives() {
+        const MB: u64 = 1024 * 1024;
+        assert!(installer_size_fits(45 * MB, 45 * MB));
+        assert!(!installer_size_fits(45 * MB + 1, 45 * MB));
+        assert!(!installer_size_fits(45 * MB - 1, 45 * MB));
+        // A feed without sizes: anything up to the most an installer may be.
+        assert!(installer_size_fits(45 * MB, 0));
+        assert!(installer_size_fits(MAX_INSTALLER, 0));
+        assert!(!installer_size_fits(MAX_INSTALLER + 1, 0));
+        // Never more than that, whatever the feed says.
+        assert!(!installer_size_fits(MAX_INSTALLER + 1, MAX_INSTALLER + 1));
+        assert_eq!(installer_limit(45 * MB), 45 * MB);
+        assert_eq!(installer_limit(0), MAX_INSTALLER);
+        assert_eq!(installer_limit(u64::MAX), MAX_INSTALLER);
+    }
+
+    #[test]
+    fn a_download_of_the_wrong_size_is_not_copied() {
+        let dir = tempfile::tempdir().unwrap();
+        let staged = dir.path().join("staged.exe");
+        std::fs::write(&staged, "hello, and then some").unwrap();
+        let copy = dir.path().join("copy.exe");
+        assert!(copy_installer(&staged, &copy, 5).is_err());
+        assert!(!copy.exists(), "nothing is left behind");
+        // Sparse: large on paper, nothing written.
+        let sparse = dir.path().join("sparse.exe");
+        std::fs::File::create(&sparse).unwrap().set_len(MAX_INSTALLER + 1).unwrap();
+        assert!(copy_installer(&sparse, &copy, 0).is_err());
+        assert!(!copy.exists());
+    }
+
+    #[test]
+    fn the_feeds_size_reaches_the_update() {
+        let mut found = feed9();
+        found.files[0].size = 47_240_305;
+        let update = feed_update_for(&found, "0.0.1", &["-x64-setup.exe"]).unwrap();
+        assert_eq!(update.size, 47_240_305);
     }
 }
