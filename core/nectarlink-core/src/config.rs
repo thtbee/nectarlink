@@ -491,6 +491,21 @@ pub trait Platform: Send + Sync + 'static {
         self.send_sms_with_attachments(to, body, attachments)
     }
 
+    /// One group text (MMS) to everyone in `to`, so their replies go to the
+    /// group (#720; offered as `sms.group`), on the SIM `sim` (an id from
+    /// [`sms_sims`](Self::sms_sims)) or the default. Checked like
+    /// [`send_sms_with_attachments`](Self::send_sms_with_attachments), with
+    /// at least two numbers.
+    fn send_group_sms(
+        &self,
+        _to: &[String],
+        _body: &str,
+        _attachments: &[crate::SmsAttachment],
+        _sim: Option<&str>,
+    ) -> Result<(), String> {
+        Err("group texts aren't supported on this device".into())
+    }
+
     /// Marks the received texts of the conversation `thread` read in the
     /// phone's own messages (a PC asked; offered as `sms.mark_read`).
     fn sms_mark_read(&self, _thread: &str) -> Result<(), String> {

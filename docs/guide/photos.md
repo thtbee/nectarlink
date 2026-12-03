@@ -54,7 +54,7 @@ You do not need to click Save before using a photo in another Windows program:
 1. Select one or more photos or videos as above.
 2. Click **Delete**, then click **Move to the phone's trash?** to confirm.
 
-Or delete the one open in the viewer with its **Delete** button or the `Delete` key, which asks the same way.
+Or delete the one open in the viewer with its **Delete** button or the `Delete` key, which asks the same way. If you don't confirm within 5 seconds, or press `Escape`, the button resets.
 
 They go to the phone's trash, where you can still restore them, and leave your PC's view. This needs Android 11 or newer and **All files access** for NectarLink, since otherwise Android asks on the phone for each batch.
 

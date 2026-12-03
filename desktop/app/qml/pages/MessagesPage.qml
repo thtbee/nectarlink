@@ -15,6 +15,84 @@ Item {
     property string deviceName
     // Writing to someone new (no conversation open).
     property bool composing: false
+    // Recipients chosen for a new text ({ name, number }); `toField` holds the
+    // recipient currently being typed.
+    property var composeRecipients: []
+    // A text goes to one person, or to up to 20 as one group text when the
+    // phone can send those (sms::MAX_RECIPIENTS in the protocol).
+    readonly property int groupLimit: 20
+    readonly property int recipientLimit: Messages.canGroup ? groupLimit : 1
+    readonly property bool canAddRecipient: composeRecipients.length < recipientLimit
+
+    function hasRecipient(number) {
+        const clean = (number || "").trim()
+        return clean.length > 0 && composeRecipients.some(r => r.number === clean)
+    }
+
+    function addRecipient(number, name) {
+        const raw = (number || "").split(/[,;]/)
+        let added = false
+        let next = composeRecipients.slice()
+        const single = raw.filter(p => p.trim().length > 0).length === 1
+        const label = single ? (name || "").trim() : ""
+        for (let i = 0; i < raw.length; i++) {
+            const n = raw[i].trim()
+            if (n.length === 0 || next.some(r => r.number === n))
+                continue
+            if (next.length >= recipientLimit)
+                break
+            next.push({ name: label, number: n })
+            added = true
+        }
+        if (added)
+            composeRecipients = next
+        return added
+    }
+
+    function removeRecipient(index) {
+        if (index < 0 || index >= composeRecipients.length)
+            return
+        const next = composeRecipients.slice()
+        next.splice(index, 1)
+        composeRecipients = next
+    }
+
+    function commitRecipientInput() {
+        const q = toField.text.trim()
+        if (q.length === 0)
+            return false
+        const match = !/\d/.test(q) && recipientMatches.length > 0 ? recipientMatches[0] : null
+        const added = match ? addRecipient(match.number, match.name) : addRecipient(q, "")
+        // Clear it once it is a chip; when the list is full, keep what was typed.
+        if (added || hasRecipient(match ? match.number : q))
+            toField.text = ""
+        return added
+    }
+
+    function allComposeNumbers() {
+        const out = []
+        for (let i = 0; i < composeRecipients.length; i++) {
+            const n = composeRecipients[i].number
+            if (n.length > 0 && out.indexOf(n) < 0)
+                out.push(n)
+        }
+        const q = toField.text.trim()
+        if (q.length > 0) {
+            if (!/\d/.test(q) && recipientMatches.length > 0) {
+                const n = recipientMatches[0].number
+                if (n.length > 0 && out.indexOf(n) < 0)
+                    out.push(n)
+            } else {
+                const parts = q.split(/[,;]/)
+                for (let i = 0; i < parts.length; i++) {
+                    const p = parts[i].trim()
+                    if (p.length > 0 && out.indexOf(p) < 0)
+                        out.push(p)
+                }
+            }
+        }
+        return out
+    }
 
     readonly property var threads: { try { return JSON.parse(Messages.threads) } catch (e) { return [] } }
     readonly property var messages: { try { return JSON.parse(Messages.messages) } catch (e) { return [] } }
@@ -75,6 +153,7 @@ Item {
     readonly property string recipientQuery: toField.text.trim()
     readonly property var recipientMatches: {
         if (!composing || recipientQuery.length === 0) return []
+        const chosen = composeRecipients
         const out = []
         const queryDigits = recipientQuery.replace(/\D/g, "")
         for (let i = 0; i < contacts.length && out.length < 6; i++) {
@@ -83,8 +162,8 @@ Item {
             for (let j = 0; j < nums.length && out.length < 6; j++) {
                 const num = nums[j].number || ""
                 const label = nums[j].label || ""
-                // Don't show a suggestion if its number is already selected verbatim.
-                if (num === toField.text.trim()) continue
+                // Don't show a suggestion if its number is already selected.
+                if (page.hasRecipient(num) || num === toField.text.trim()) continue
                 // Digits typed as "06 12" or "+33 6 12" find "+33 6 12 34 56 78".
                 const numDigits = num.replace(/\D/g, "")
                 const digitsMatch = queryDigits.length >= 3
@@ -152,6 +231,7 @@ Item {
     function closeChat() {
         Messages.closeThread()
         composing = false
+        composeRecipients = []
         toField.text = ""
     }
 
@@ -324,7 +404,15 @@ Item {
     function applyComposeTarget() {
         if (Messages.composeTo.length > 0) {
             composing = true
-            toField.text = Messages.composeTo
+            composeRecipients = []
+            toField.text = ""
+            const parts = Messages.composeTo.split(/[,;]/).map(s => s.trim()).filter(s => s.length > 0)
+            if (parts.length === 1)
+                addRecipient(parts[0], Messages.composeName)
+            else {
+                for (let i = 0; i < parts.length; i++)
+                    addRecipient(parts[i], "")
+            }
             // A first message that didn't go out comes back to the box.
             const unsentKey = deviceId + "|to:" + Messages.composeTo
             const unsent = Messages.draft(unsentKey)
@@ -336,6 +424,7 @@ Item {
             Qt.callLater(() => composer.focusText())
         } else if (Messages.thread.length > 0) {
             composing = false
+            composeRecipients = []
         }
     }
 
@@ -357,6 +446,7 @@ Item {
             page.resetMessages()
             if (Messages.thread.length > 0) {
                 page.composing = false
+                page.composeRecipients = []
                 Qt.callLater(() => composer.focusText())
             }
         }
@@ -446,7 +536,7 @@ Item {
     }
     Shortcut {
         sequences: [StandardKey.Paste]
-        enabled: page.active && (!!page.openThread || page.composing) && !composer.isChat && !composer.groupSms && !input.activeFocus
+        enabled: page.active && (!!page.openThread || page.composing) && !composer.isChat && !composer.groupBlocked && !input.activeFocus
         onActivated: {
             if (Messages.pasteClipboardImage()) {
                 composer.focusText()
@@ -456,10 +546,11 @@ Item {
     function startNew() {
         Messages.closeThread()
         composing = true
+        composeRecipients = []
         toField.text = ""
         toField.forceActiveFocus()
     }
-    onDeviceIdChanged: { dropPending(true); composing = false; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
+    onDeviceIdChanged: { dropPending(true); composing = false; composeRecipients = []; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
 
     // What was typed in each conversation, so text written for one is never
     // sent to another and comes back when you return to it. Kept by the app,
@@ -779,7 +870,7 @@ Item {
         DropArea {
             id: mmsDropArea
             anchors.fill: parent
-            enabled: (!!page.openThread || page.composing) && !composer.isChat && !composer.groupSms
+            enabled: (!!page.openThread || page.composing) && !composer.isChat && !composer.groupBlocked
             onDropped: (drop) => {
                 if (drop.hasUrls && drop.urls.length > 0) {
                     if (Messages.attachFile(drop.urls[0].toString())) {
@@ -835,7 +926,7 @@ Item {
             id: chatHeader
             visible: !!page.openThread || page.composing
             width: parent.width
-            height: 64
+            height: page.composing ? Math.max(64, composeHeaderRow.implicitHeight + 24) : 64
             IconButton {
                 id: backButton
                 anchors.left: parent.left
@@ -972,39 +1063,164 @@ Item {
                     onClicked: page.askDelete("messages", msgSel.inOrder(page.messageOrder))
                 }
             }
-            // New message: who to.
-            Row {
+            // New message: who to (one or more recipients).
+            Item {
+                id: composeHeaderRow
                 anchors.left: backButton.right
                 anchors.leftMargin: 8
                 anchors.right: parent.right
-                anchors.rightMargin: 24
+                anchors.rightMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 12
+                height: implicitHeight
+                implicitHeight: Math.max(36, Math.max(composeToLabel.implicitHeight, composeHeaderFlow.implicitHeight, addRecipientButton.height))
                 visible: page.composing
-                Txt { anchors.verticalCenter: parent.verticalCenter; text: qsTr("To"); role: "title" }
-                TextInput {
-                    id: toField
+                Txt {
+                    id: composeToLabel
+                    anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 40
-                    font.family: Theme.fontUi
-                    font.pixelSize: 15
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primaryContainer
-                    selectedTextColor: Theme.primaryContainerContent
-                    clip: true
-                    Accessible.name: qsTr("Name or phone number")
-                    Keys.onReturnPressed: {
-                        if (page.recipientMatches.length > 0 && !/\d/.test(toField.text)) {
-                            toField.text = page.recipientMatches[0].number
+                    text: qsTr("To")
+                    role: "title"
+                }
+                Flow {
+                    id: composeHeaderFlow
+                    objectName: "composeRecipientsFlow"
+                    anchors.left: composeToLabel.right
+                    anchors.leftMargin: 12
+                    anchors.right: addRecipientButton.left
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+
+                    Repeater {
+                        model: page.composeRecipients
+                        delegate: Rectangle {
+                            id: rcChip
+                            required property int index
+                            required property var modelData
+                            readonly property string labelText: modelData.name && modelData.name.length > 0
+                                ? modelData.name : modelData.number
+                            objectName: "recipientChip_" + index
+                            height: 28
+                            width: composeHeaderFlow.width > 0
+                                ? Math.min(composeHeaderFlow.width, rcLabel.implicitWidth + 38)
+                                : rcLabel.implicitWidth + 38
+                            radius: 14
+                            color: Theme.secondaryContainer
+                            border.width: Theme.graphite || Theme.glass ? 1 : 0
+                            border.color: Theme.outlineVariant
+                            Txt {
+                                id: rcLabel
+                                anchors.left: parent.left
+                                anchors.leftMargin: 10
+                                anchors.right: rcRemove.left
+                                anchors.rightMargin: 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                role: "label"
+                                elide: Text.ElideRight
+                                color: Theme.secondaryContainerContent
+                                text: rcChip.labelText
+                            }
+                            Item {
+                                id: rcRemove
+                                objectName: "removeRecipientBtn_" + rcChip.index
+                                anchors.right: parent.right
+                                anchors.rightMargin: 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 18; height: 18
+                                activeFocusOnTab: true
+                                Accessible.role: Accessible.Button
+                                Accessible.name: qsTr("Remove %1").arg(rcChip.labelText)
+                                Accessible.onPressAction: page.removeRecipient(rcChip.index)
+                                Icon {
+                                    anchors.centerIn: parent
+                                    width: 11; height: 11
+                                    path: Icons.close
+                                    color: rcRemoveMouse.containsMouse
+                                        ? Theme.secondaryContainerContent
+                                        : Theme.surfaceContentVariant
+                                }
+                                MouseArea {
+                                    id: rcRemoveMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: page.removeRecipient(rcChip.index)
+                                }
+                            }
                         }
-                        composer.focusText()
                     }
-                    Txt {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: Theme.hintShown(toField)
-                        role: "body"
-                        muted: true
-                        text: qsTr("Name or phone number")
+
+                    TextInput {
+                        id: toField
+                        objectName: "toField"
+                        width: page.composeRecipients.length === 0
+                            ? composeHeaderFlow.width
+                            : Math.min(composeHeaderFlow.width, 220)
+                        height: 28
+                        verticalAlignment: TextInput.AlignVCenter
+                        font.family: Theme.fontUi
+                        font.pixelSize: 15
+                        color: Theme.surfaceContent
+                        selectionColor: Theme.primaryContainer
+                        selectedTextColor: Theme.primaryContainerContent
+                        clip: true
+                        readOnly: !page.canAddRecipient && text.length === 0
+                        Accessible.name: toHint.text
+                        onTextChanged: {
+                            if (text.indexOf(",") < 0 && text.indexOf(";") < 0)
+                                return
+                            const parts = text.split(/[,;]/)
+                            const trailing = parts.pop()
+                            for (let i = 0; i < parts.length; i++)
+                                page.addRecipient(parts[i], "")
+                            text = trailing.replace(/^\s+/, "")
+                        }
+                        Keys.onReturnPressed: {
+                            if (toField.text.trim().length > 0)
+                                page.commitRecipientInput()
+                            else if (page.composeRecipients.length > 0)
+                                composer.focusText()
+                        }
+                        Keys.onEnterPressed: {
+                            if (toField.text.trim().length > 0)
+                                page.commitRecipientInput()
+                            else if (page.composeRecipients.length > 0)
+                                composer.focusText()
+                        }
+                        Keys.onPressed: (event) => {
+                            if (event.key === Qt.Key_Backspace && toField.text.length === 0
+                                && page.composeRecipients.length > 0) {
+                                page.removeRecipient(page.composeRecipients.length - 1)
+                                event.accepted = true
+                            }
+                        }
+                        Txt {
+                            id: toHint
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: Theme.hintShown(toField)
+                            role: "body"
+                            muted: true
+                            text: page.composeRecipients.length === 0
+                                ? qsTr("Name or phone number")
+                                : page.canAddRecipient
+                                    ? qsTr("Add another recipient")
+                                    : Messages.canGroup
+                                        ? qsTr("Up to %1 people in a group text").arg(page.groupLimit)
+                                        : qsTr("Update NectarLink on the phone to text a group")
+                        }
+                    }
+                }
+                IconButton {
+                    id: addRecipientButton
+                    objectName: "addRecipientButton"
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconPath: Icons.plus
+                    label: qsTr("Add recipient")
+                    enabled: toField.text.trim().length > 0
+                    onClicked: {
+                        page.commitRecipientInput()
+                        toField.forceActiveFocus()
                     }
                 }
             }
@@ -1044,8 +1260,9 @@ Item {
                         Accessible.name: modelData.name + ", " + modelData.number
                         Accessible.onPressAction: choose()
                         function choose() {
-                            toField.text = modelData.number
-                            composer.focusText()
+                            page.addRecipient(modelData.number, modelData.name)
+                            toField.text = ""
+                            toField.forceActiveFocus()
                         }
                         Keys.onPressed: (event) => {
                             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
@@ -1254,8 +1471,11 @@ Item {
             visible: !!page.openThread || page.composing
             readonly property bool isChat: Messages.currentIsChat && !page.composing
             readonly property bool groupSms: !isChat && !!page.openThread && page.openThread.group
+            // An open group thread, or a new text to more than one person.
+            readonly property bool groupText: groupSms || (page.composing && page.composeRecipients.length > 1)
+            readonly property bool groupBlocked: groupSms && !Messages.canGroup
             readonly property bool chatReplyDisabled: isChat && !Messages.currentCanReply
-            readonly property bool inputDisabled: groupSms || chatReplyDisabled
+            readonly property bool inputDisabled: groupBlocked || chatReplyDisabled
             readonly property bool validAttachment: !isChat && Messages.hasAttachment && Messages.attachmentError.length === 0
             readonly property bool hasAttachmentError: !isChat && Messages.hasAttachment && Messages.attachmentError.length > 0
             readonly property bool canSend: !Messages.sending
@@ -1263,16 +1483,17 @@ Item {
                 && !hasAttachmentError
                 && (isChat ? Messages.currentCanReply : page.ready)
                 && (input.text.trim().length > 0 || validAttachment)
-                && (!page.composing || toField.text.trim().length > 0)
+                && (!page.composing || page.composeRecipients.length > 0 || toField.text.trim().length > 0)
+                && (!page.composing || page.allComposeNumbers().length <= page.recipientLimit)
             function focusText() { input.forceActiveFocus() }
             function send() {
                 if (!canSend)
                     return
                 if (page.composing) {
-                    // A name typed in To is its contact's number, as Return makes it.
-                    if (!/\d/.test(toField.text) && page.recipientMatches.length > 0)
-                        toField.text = page.recipientMatches[0].number
-                    Messages.sendTo(toField.text.trim(), input.text)
+                    const recipients = page.allComposeNumbers()
+                    if (recipients.length === 0)
+                        return
+                    Messages.sendTo(recipients.join(", "), input.text)
                 }
                 else
                     Messages.send(input.text)
@@ -1281,6 +1502,7 @@ Item {
                 input.text = ""
                 Messages.saveDraft(page.draftKey, "")
                 page.composing = false
+                page.composeRecipients = []
                 toField.text = ""
             }
             anchors.left: parent.left
@@ -1299,7 +1521,7 @@ Item {
                 anchors.leftMargin: 6
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 6
-                visible: !composer.isChat && !composer.groupSms
+                visible: !composer.isChat && !composer.groupBlocked
                 enabled: page.ready && !Messages.sending
                 iconPath: Icons.photo
                 label: qsTr("Attach image (MMS)")
@@ -1320,7 +1542,7 @@ Item {
                 readonly property var sims: { try { return JSON.parse(Messages.sims || "[]") } catch (e) { return [] } }
                 readonly property int current: Math.max(0, sims.findIndex(s => s.id === Messages.sim))
                 readonly property string fullLabel: sims.length > 0 ? sims[current].label : ""
-                visible: sims.length > 1 && !composer.isChat && !composer.groupSms
+                visible: sims.length > 1 && !composer.isChat && !composer.groupBlocked
                 anchors.left: attachButton.visible ? attachButton.right : parent.left
                 anchors.leftMargin: 4
                 anchors.bottom: parent.bottom
@@ -1348,6 +1570,7 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 TextEdit {
                     id: input
+                    objectName: "composeBodyInput"
                     width: inputScroll.width
                     wrapMode: TextEdit.Wrap
                     readOnly: composer.inputDisabled
@@ -1361,7 +1584,7 @@ Item {
                         : qsTr("Text message")
                     // Enter sends; Shift+Enter starts a new line; Ctrl+V pastes clipboard image when available.
                     Keys.onPressed: (event) => {
-                        if (!composer.isChat && !composer.groupSms
+                        if (!composer.isChat && !composer.groupBlocked
                             && ((event.key === Qt.Key_V && (event.modifiers & Qt.ControlModifier))
                                 || event.matches(StandardKey.Paste))) {
                             if (Messages.pasteClipboardImage()) {
@@ -1390,16 +1613,19 @@ Item {
                             ? qsTr("Replies are available while the notification is active on your phone")
                             : composer.isChat
                                 ? qsTr("Reply in %1…").arg(Messages.currentAppName)
-                                : composer.groupSms
-                                    ? qsTr("Group texts can't be sent from the PC yet")
+                                : composer.groupBlocked
+                                    ? qsTr("Update NectarLink on the phone to reply to a group")
                                     : Messages.hasAttachment
                                         ? qsTr("Add a caption (optional)…")
-                                        : qsTr("Text message")
+                                        : composer.groupText
+                                            ? qsTr("Group text (MMS)")
+                                            : qsTr("Text message")
                     }
                 }
             }
             IconButton {
                 id: sendButton
+                objectName: "composeSendButton"
                 anchors.right: parent.right
                 anchors.rightMargin: 6
                 anchors.bottom: parent.bottom
@@ -1446,6 +1672,7 @@ Item {
         Accessible.onPressAction: open()
         function open() {
             page.composing = false
+            page.composeRecipients = []
             Messages.openThread(thread.id)
         }
         // A click: Ctrl (Cmd) toggles it, Shift selects up to it, and while

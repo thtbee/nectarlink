@@ -3917,6 +3917,30 @@ Item {
                             }
 
                             // Wayland puts windows where it likes: the pill is dragged there instead.
+                            Divider { width: parent.width; visible: islandEdgeRow.visible }
+
+                            // #472: top of the screen, or at the bottom just above the taskbar.
+                            ListRow {
+                                id: islandEdgeRow
+                                visible: !Qt.platform.pluginName.startsWith("wayland")
+                                width: parent.width
+                                title: qsTr("Island edge")
+                                newKey: "island-edge"
+                                description: Qt.platform.os === "windows"
+                                    ? qsTr("Top of the screen, or the bottom just above the taskbar.")
+                                    : Qt.platform.os === "osx"
+                                        ? qsTr("Top of the screen, or the bottom just above the Dock.")
+                                        : qsTr("Top of the screen, or the bottom just above the panel.")
+                                Segmented {
+                                    options: [
+                                        { value: "top", label: qsTr("Top") },
+                                        { value: "bottom", label: qsTr("Bottom") }
+                                    ]
+                                    value: Preferences.nectarIslandEdge === "bottom" ? "bottom" : "top"
+                                    onPicked: (val) => Preferences.nectarIslandEdge = val
+                                }
+                            }
+
                             Divider { width: parent.width; visible: islandPositionRow.visible }
 
                             // #472: so it doesn't sit over another app's own bar.
@@ -3925,7 +3949,7 @@ Item {
                                 visible: !Qt.platform.pluginName.startsWith("wayland")
                                 width: parent.width
                                 title: qsTr("Island position")
-                                description: qsTr("Where the pill sits along the top of the screen.")
+                                description: qsTr("Where the pill sits along that edge.")
                                 Segmented {
                                     options: [
                                         { value: "left", label: qsTr("Left") },

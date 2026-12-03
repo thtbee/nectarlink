@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
+  taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
+  **Settings › General**; Left, Center and Right work there too. Thanks to
+  [@jed84](https://github.com/jed84) for asking
+  ([#472](https://github.com/thtbee/nectarlink/issues/472)).
 - **Pick Fluent's backdrop.** The Fluent theme can show Mica, Mica Alt (more of your wallpaper's
   color), Acrylic or no backdrop, under Settings, Appearance, as Windows 11 draws them for its own
   apps. Mica stays the default.
@@ -156,6 +161,14 @@ change things that need a step from you, and its notes say so.
   [@jed84](https://github.com/jed84) for the idea
   ([#913](https://github.com/thtbee/nectarlink/issues/913),
   [#975](https://github.com/thtbee/nectarlink/pull/975)).
+- **Text a group from the PC.** New message in Messages takes up to 20 people: add each from
+  the suggestions, or type a number and press Enter or a comma, and remove one with its chip's
+  button. They get one group text (MMS), so everyone sees the replies, and group conversations
+  can be answered from the PC too. Needs NectarLink 0.1.7 on the phone. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the recipient chips and
+  [@Nillkerson](https://github.com/Nillkerson) for the idea
+  ([#720](https://github.com/thtbee/nectarlink/issues/720),
+  [#974](https://github.com/thtbee/nectarlink/pull/974)).
 - **Post-quantum encryption for connections.** The link between your devices and LocalSend
   transfers now agree their keys with X25519MLKEM768, which pairs the usual X25519 with the
   post-quantum ML-KEM, so traffic recorded today stays private even if a quantum computer can one
@@ -169,6 +182,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Photos Delete resets if you don't confirm.** After clicking **Delete** (or pressing `Delete`
+  in the photo viewer), the **Move to the phone's trash?** prompt now resets after 5 seconds or on
+  Escape, and announces the confirmation step to screen readers
+  ([#734](https://github.com/thtbee/nectarlink/issues/734)).
 - **Talk through this PC says when a phone is too old for it.** Moving a call's sound to the PC
   needs Android 13. On an older phone the switch in **Settings › Calls** now says so, instead of
   looking on while it can't work

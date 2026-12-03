@@ -33,6 +33,7 @@ QtObject {
     property bool nectarIsland: true
     property bool nectarIslandCalls: true
     property bool nectarIslandMedia: true
+    property string nectarIslandEdge: "top"
     property string nectarIslandPosition: "center"
     property bool nectarIslandStepAside: true
     property string nectarIslandLook: "dark"

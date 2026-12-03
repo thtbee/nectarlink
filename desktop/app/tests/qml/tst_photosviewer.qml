@@ -36,8 +36,13 @@ Item {
 
         function init() {
             Photos.fill(3)
+            Photos.saving = false
+            page.active = true
+            page.confirmDeleteTimeoutMs = 5000
             page.clearSelection()
+            page.confirmDelete = false
             page.viewerIndex = -1
+            page.confirmViewerDelete = false
         }
 
         function test_the_button_asks_then_deletes_and_shows_the_next() {
@@ -100,6 +105,112 @@ Item {
             page.deleteViewed()
             page.deleteViewed()
             compare(page.selectedIds, ["p1"])
+        }
+
+        function test_viewer_delete_disarms_after_the_timeout() {
+            page.confirmDeleteTimeoutMs = 80
+            page.openViewer(0)
+            page.deleteViewed()
+            verify(page.confirmViewerDelete)
+            tryCompare(page, "confirmViewerDelete", false, 1000)
+            page.deleteViewed()
+            compare(Photos.deleted.length, 0, "after timeout, Delete asks again")
+            verify(page.confirmViewerDelete)
+        }
+
+        function test_grid_delete_disarms_after_the_timeout() {
+            page.confirmDeleteTimeoutMs = 80
+            page.toggleSelect("p0", 0, false)
+            const button = find(page, "gridDelete")
+            verify(button !== null)
+            tryCompare(button, "visible", true)
+            button.clicked()
+            compare(Photos.deleted.length, 0)
+            verify(page.confirmDelete)
+            tryCompare(page, "confirmDelete", false, 1000)
+            button.clicked()
+            compare(Photos.deleted.length, 0, "after timeout, grid Delete asks again")
+            verify(page.confirmDelete)
+            button.clicked()
+            compare(Photos.deleted, ["p0"])
+            compare(page.selectedCount, 0)
+        }
+
+        function test_armed_delete_sets_accessible_description() {
+            page.openViewer(0)
+            const viewerBtn = find(page, "viewerDelete")
+            verify(viewerBtn !== null)
+            compare(viewerBtn.Accessible.description, "")
+            viewerBtn.clicked()
+            compare(viewerBtn.Accessible.description, "Press again to move it to the phone's trash")
+            page.stepViewer(1)
+            compare(viewerBtn.Accessible.description, "")
+
+            page.viewerIndex = -1
+            page.toggleSelect("p0", 0, false)
+            const gridBtn = find(page, "gridDelete")
+            verify(gridBtn !== null)
+            compare(gridBtn.Accessible.description, "")
+            gridBtn.clicked()
+            compare(gridBtn.Accessible.description, "Press again to move it to the phone's trash")
+            page.toggleSelect("p1", 1, false)
+            verify(!page.confirmDelete)
+            compare(gridBtn.Accessible.description, "")
+            gridBtn.clicked()
+            compare(gridBtn.Accessible.description, "Press again to move them to the phone's trash")
+        }
+
+        function test_escape_disarms_before_closing_viewer_or_clearing_selection() {
+            page.openViewer(0)
+            page.forceActiveFocus()
+            page.deleteViewed()
+            verify(page.confirmViewerDelete)
+            keyClick(Qt.Key_Escape)
+            verify(!page.confirmViewerDelete)
+            compare(page.viewerIndex, 0, "first Escape disarms, stays in viewer")
+            keyClick(Qt.Key_Escape)
+            compare(page.viewerIndex, -1, "second Escape closes viewer")
+
+            page.toggleSelect("p0", 0, false)
+            const gridBtn = find(page, "gridDelete")
+            verify(gridBtn !== null)
+            gridBtn.clicked()
+            verify(page.confirmDelete)
+            page.forceActiveFocus()
+            keyClick(Qt.Key_Escape)
+            verify(!page.confirmDelete)
+            compare(page.selectedIds, ["p0"], "first Escape disarms, keeps selection")
+            keyClick(Qt.Key_Escape)
+            compare(page.selectedIds, [], "second Escape clears selection")
+        }
+
+        function test_other_key_and_leaving_page_disarm_delete() {
+            page.openViewer(0)
+            page.forceActiveFocus()
+            page.deleteViewed()
+            verify(page.confirmViewerDelete)
+            keyClick(Qt.Key_A)
+            verify(!page.confirmViewerDelete)
+
+            page.deleteViewed()
+            verify(page.confirmViewerDelete)
+            page.active = false
+            verify(!page.confirmViewerDelete)
+        }
+
+        function test_deleting_a_video_in_the_viewer_works_the_same_way() {
+            Photos.setProperty(0, "isVideo", true)
+            Photos.revision++
+            page.openViewer(0)
+            verify(page.viewedItem !== null && page.viewedItem.isVideo)
+            const button = find(page, "viewerDelete")
+            verify(button !== null)
+            button.clicked()
+            verify(page.confirmViewerDelete)
+            compare(Photos.deleted.length, 0)
+            button.clicked()
+            compare(Photos.deleted, ["p0"])
+            compare(page.viewerId, "p1")
         }
     }
 }
