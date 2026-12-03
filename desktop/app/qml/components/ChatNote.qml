@@ -89,7 +89,8 @@ Item {
             onLinkActivated: (link) => note.openWebLink(link)
             HoverHandler { cursorShape: body.hoveredLink.length > 0 ? Qt.PointingHandCursor : Qt.IBeamCursor }
             font.family: Theme.fontUi
-            font.pixelSize: 14
+            font.pixelSize: Theme.textPx(14)
+            renderType: Theme.textRenderType
             color: note.mine ? Theme.primaryContainerContent : Theme.surfaceContent
             selectionColor: Theme.primary
             selectedTextColor: Theme.primaryContent

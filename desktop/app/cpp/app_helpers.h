@@ -17,7 +17,7 @@ void prepare_qt(rust::Str log_dir);
 void prepare_qt_without_log();
 void prepare_qt_for_ui_check();
 void set_ui_scale(int32_t percent);
-void use_native_text_rendering();
+void set_text_render_type(bool native);
 int32_t qml_problem_count();
 
 // Adds one size of the app icon (straight-alpha RGBA, size x size).
@@ -34,6 +34,13 @@ void stay_out_of_session_restore();
 // Registers every font compiled in under :/fonts/ and returns how many
 // loaded. Call after QGuiApplication is created.
 int32_t load_bundled_fonts();
+
+// The family of the system's UI font (Segoe UI, Cantarell, .AppleSystemUIFont).
+rust::String system_ui_font();
+// The installed families with the letters for `language` (a locale name),
+// sorted for that language, without vertical CJK aliases, private, symbol
+// and icon fonts, or the bundled Space Mono and Instrument Serif.
+rust::Vec<rust::String> ui_font_families(rust::Str language);
 
 class QQmlEngine;
 class QQmlApplicationEngine;

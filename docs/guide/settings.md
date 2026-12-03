@@ -280,13 +280,16 @@ Per paired device:
 
 ### 15. Appearance
 
-Theme, mode, size and layout.
+Theme, mode, size, font and layout.
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
 | **Theme** | `Hive`, `Bloom` (default), `Glass`, `Graphite`, `Fluent` | Selects the visual style. **Hive** is honey on charcoal (dark) or warm wax (light), with a living honeycomb behind the whole window that grows from the logo, breathes, and sends soft pulses of light; its colors are fixed, so the color options below are hidden. **Bloom** uses soft, tinted Material You surfaces. **Glass** renders translucent cards over the Windows backdrop, each with a lit glass rim: a specular edge from the top left, a softer reflection at the bottom right, and a faint inner glow. **Graphite** uses high-contrast monochrome ink-on-paper surfaces. **Fluent** looks like Windows 11's own apps: Mica behind everything, Segoe UI Variable, Windows' controls and your Windows accent color, so the color options below are hidden. Its backdrop is Mica unless you pick another under **Backdrop** (on Windows 10 and Linux it uses solid colors). |
 | **Mode** | `System` (default), `Light`, `Dark` | Follows Windows 11's system light/dark mode or locks NectarLink to Light or Dark. |
-| **App size** | **100%** | Makes text and everything else bigger, from the next start. |
+| **App size** | `100%` (default), `110%`, `125%`, `150%` | Makes everything bigger, text included, from the next start. It adds to the system's own display scaling. |
+| **Text size** | `Default`, `Large`, `Larger` | Makes text bigger without changing the rest, on top of App size. Nectar Island, the Now playing flyout and mirroring windows keep their size. |
+| **Font** | `Theme` (default), `System`, or another installed font | The theme's own font, the system's UI font, or any font on this PC that has the letters for the app's language, such as Microsoft YaHei UI or Noto Sans SC. A picked font replaces Graphite's serif headings and mono labels too; codes keep their mono font. If the picked font is removed from the PC, the theme's font is used again. |
+| **Text** *(Windows and Linux)* | `Automatic` (default), `Sharp`, `Smooth` | How text is drawn. **Sharp** uses the system's own renderer, which lines letters up with the screen's pixels. **Smooth** keeps their exact shapes. **Automatic** uses Sharp for Chinese and Japanese on Windows and Smooth otherwise. |
 | **Settings layout** | **Sidebar** | **Sidebar** shows one section at a time. **One page** lists every section, and each opens where it is. A narrow window always shows one page. |
 | **Color** *(shown in Bloom and Glass)* | **Wallpaper** (default), **Honey**, **Lavender**, **Ocean**, **Sage**, **Black**, **Media artwork**, or **Phone color pills** | Picks the accent seed color. **Wallpaper** extracts colors from your desktop wallpaper. **Media artwork** dynamically adapts the app's palette to the album art of whatever song is currently playing. **Phone color pills** sync live with each paired phone's Material You wallpaper palette. |
 | **Pure black (AMOLED)** | **Off** (default) | Shown inline as an **AMOLED** pill when the **Black** color swatch is selected in Bloom/Glass, or as a dedicated row in **Graphite Dark**. Replaces dark gray backgrounds with pure `#000000` black for OLED monitors. |
@@ -318,6 +321,7 @@ Language, startup, the tray and Nectar Island.
 | **Island edge** *(Windows, macOS and Linux X11, shown when Nectar Island is On)* | **Top** | Places `Nectar Island` along the **Top** of the screen, or at the **Bottom** just above the taskbar, Dock or panel. On Wayland, drag the pill instead. |
 | **Island position** *(Windows, macOS and Linux X11, shown when Nectar Island is On)* | **Center** | Where the pill sits along that edge: **Left**, **Center** or **Right**. |
 | **Keep out of the way** *(Windows, shown when Nectar Island is On)* | **On** | With a window under it, the pill gets small and clicks go through to the window; rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls. |
+| **Island size** *(shown when Nectar Island is On)* | `Small`, `Normal` (default), `Large` | How big the Island is, on top of App size. |
 
 **Quit NectarLink** sits at the foot of the sidebar, or after the last section on one page. It asks first only when quitting would stop something, such as a file still sending, a call or screen sharing, and says what. `Ctrl+Q` (`Cmd+Q` on a Mac), the tray menu, a right-click on Nectar Island and the Command Palette quit the same way.
 
