@@ -80,7 +80,10 @@ fn new_key(name: &str, secret: &Path, public: &Path) -> Result<(), String> {
     println!("Public: {} (the entry for PINNED)", public.display());
     println!();
     println!("Next:");
-    println!("  gh secret set {KEY_VARIABLE} --env feed-signing --repo thtbee/nectarlink < \"{}\"", secret.display());
+    println!(
+        "  gh secret set {KEY_VARIABLE} --env feed-signing --repo thtbee/nectarlink < \"{}\"",
+        secret.display()
+    );
     println!("  then keep a copy of the secret file offline and delete this one.");
     Ok(())
 }
