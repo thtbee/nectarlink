@@ -223,6 +223,39 @@ Item {
             }
         }
 
+        function regionOf(win) {
+            for (let i = 0; i < win.data.length; ++i) {
+                const o = win.data[i]
+                if (o && o.window === win && o.rect !== undefined && o.radius !== undefined)
+                    return o
+            }
+            return null
+        }
+
+        // On Windows the window is cut to the pill and its halo, so a PC that
+        // draws clear pixels black shows no box around it.
+        function test_the_window_is_cut_to_the_pill_on_windows() {
+            const pill = root.findByObjectName(island.contentItem, "islandPill")
+            const region = regionOf(island)
+            verify(region, "the InputRegion")
+            for (const open of [false, true]) {
+                ring(open)
+                const cut = island.pillCut
+                compare(cut.x, pill.x - 4)
+                compare(cut.y, pill.y - 4)
+                compare(cut.width, pill.width + 8)
+                compare(cut.height, pill.height + 8)
+                if (Qt.platform.os === "windows") {
+                    compare(region.rect, cut, "follows the pill, open: " + open)
+                    compare(region.radius, cut.height / 2, "a pill's round ends")
+                } else {
+                    compare(region.rect, island.inputRect)
+                    compare(region.radius, 0)
+                }
+            }
+            ring(false)
+        }
+
         function ring(on) {
             PhoneCall.active = on
             PhoneCall.ringing = on

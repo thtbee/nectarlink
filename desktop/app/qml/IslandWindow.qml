@@ -503,9 +503,20 @@ Window {
         return Qt.rect(x0, y0, x1 - x0, y1 - y0)
     }
 
+    // On Windows the window is cut to the pill and its halo, following the
+    // pill as it grows, shrinks and drops in. Some PCs draw a window's clear
+    // parts black, and what's cut away can't show at all. Elsewhere clear
+    // stays clear, so the window keeps the steadier rectangle.
+    readonly property bool cutToPill: Qt.platform.os === "windows"
+    // The halo reaches 3 px past the pill; one more keeps its soft edge whole.
+    readonly property rect pillCut: Qt.rect(pillBg.x - 4, pillBg.y + dropSlide.y - 4,
+                                            pillBg.width + 8, pillBg.height + 8)
+
     InputRegion {
+        id: inputRegion
         window: islandWin
-        rect: islandWin.inputRect
+        rect: islandWin.cutToPill ? islandWin.pillCut : islandWin.inputRect
+        radius: islandWin.cutToPill ? islandWin.pillCut.height / 2 : 0
     }
 
     readonly property string primaryLabel: {

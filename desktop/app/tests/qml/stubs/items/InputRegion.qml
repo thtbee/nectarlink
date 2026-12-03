@@ -5,4 +5,5 @@ import QtQuick
 QtObject {
     property var window
     property var rect
+    property real radius
 }

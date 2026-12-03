@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "input_region.h"
 
+#include <QtGui/QPainterPath>
 #include <QtGui/QPlatformSurfaceEvent>
 
 #ifdef Q_OS_MACOS
@@ -54,6 +55,15 @@ void InputRegion::setRect(const QRectF &rect)
     emit rectChanged();
 }
 
+void InputRegion::setRadius(qreal radius)
+{
+    if (qFuzzyCompare(m_radius, radius))
+        return;
+    m_radius = radius;
+    apply();
+    emit radiusChanged();
+}
+
 bool InputRegion::eventFilter(QObject *watched, QEvent *event)
 {
     if (watched == m_window && event->type() == QEvent::PlatformSurface
@@ -67,7 +77,13 @@ bool InputRegion::eventFilter(QObject *watched, QEvent *event)
 QRegion InputRegion::region() const
 {
     const QRect r = m_rect.toAlignedRect();
-    return r.isEmpty() ? QRegion() : QRegion(r);
+    if (r.isEmpty())
+        return QRegion();
+    if (m_radius <= 0)
+        return QRegion(r);
+    QPainterPath shape;
+    shape.addRoundedRect(m_rect, m_radius, m_radius);
+    return QRegion(shape.toFillPolygon().toPolygon());
 }
 
 void InputRegion::apply()
