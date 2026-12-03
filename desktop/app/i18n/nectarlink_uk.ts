@@ -749,6 +749,16 @@
         <source>Island settings</source>
         <translation>Налаштування Island</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="10"/>
+        <source>Cancel transfer</source>
+        <translation>Скасувати передачу</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="19"/>
+        <source>Hide from Island</source>
+        <translation>Приховати з Island</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -7525,6 +7535,11 @@ What it needs
         <location filename="../qml/IslandWindow.qml" line="1401"/>
         <source>Hide media</source>
         <translation>Сховати медіа</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1484"/>
+        <source>Transfer options</source>
+        <translation>Параметри передачі</translation>
     </message>
 </context>
 <context>

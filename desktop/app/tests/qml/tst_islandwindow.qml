@@ -77,6 +77,12 @@ Item {
             NotificationList.count = 0
             NotificationList.latestApp = ""
             NotificationList.latestTitle = ""
+            island.dismissedTransfers = ({})
+            island.allTransfersDismissed = false
+            island.recomputeTransfer()
+            TransferList.cancelledIds = []
+            AppController.islandTransferMenuAt = null
+            AppController.islandTransferMenuAction = ""
             ring(false)
             activateSpy.clear()
         }
@@ -476,6 +482,90 @@ Item {
             compare(island.accent, Theme.primary)
             compare(island.accentContent, Theme.primaryContent)
             Preferences.nectarIslandLook = "dark"
+        }
+
+        function test_transfer_close_button_menu_hide_keeps_transfer_running_and_shows_new_transfer() {
+            const row1 = start("t1", "video.mp4")
+            try {
+                compare(island.mode, "transfer")
+                tryVerify(() => island.visible)
+                waitForRendering(island.contentItem)
+                const pill = root.findByObjectName(island.contentItem, "islandPill")
+                verify(pill !== null)
+                mouseMove(pill, 2, 2)
+                mouseMove(pill, pill.width / 2, pill.height / 2)
+                tryCompare(island, "expanded", true, 1500)
+
+                const closeBtn = root.findByObjectName(island.contentItem, "transferCloseButton")
+                tryVerify(() => closeBtn !== null && closeBtn.visible && closeBtn.width > 0)
+                waitForRendering(closeBtn)
+
+                // Dismissing the menu leaves both the transfer and the pill alone.
+                AppController.islandTransferMenuAction = ""
+                mouseClick(closeBtn)
+                verify(AppController.islandTransferMenuAt !== null, "menu opens at the button")
+                const at = closeBtn.mapToItem(island.contentItem, closeBtn.width / 2, closeBtn.height / 2)
+                compare(AppController.islandTransferMenuAt.x, Math.round(at.x))
+                compare(AppController.islandTransferMenuAt.y, Math.round(at.y))
+                compare(island.mode, "transfer")
+                compare(TransferList.cancelledIds.length, 0)
+                compare(activateSpy.count, 0)
+
+                // Choosing Hide hides the transfer from the Island without cancelling it.
+                AppController.islandTransferMenuAction = "hide"
+                mouseClick(closeBtn)
+                compare(island.mode, "idle")
+                compare(TransferList.cancelledIds.length, 0)
+                compare(activateSpy.count, 0)
+
+                // Media still shows while the transfer is hidden.
+                player("phone1", "spotify", "Playing Song")
+                compare(island.mode, "media")
+                MediaList.clear()
+                compare(island.mode, "idle")
+
+                // Another transfer starting shows right away.
+                const row2 = start("t2", "notes.pdf")
+                compare(island.mode, "transfer")
+                compare(island.primaryLabel, "notes.pdf")
+
+                // Finishing the hidden transfer doesn't disturb the second or pop a banner.
+                setStatus(row1, "done")
+                compare(island.mode, "transfer")
+                compare(island.primaryLabel, "notes.pdf")
+
+                island.dismissTransfer("t2")
+                compare(island.mode, "idle")
+                setStatus(row2, "done")
+                compare(island.mode, "idle", "no banner for a hidden transfer")
+            } finally {
+                mouseMove(island.contentItem, 0, 0)
+            }
+        }
+
+        function test_transfer_close_button_menu_cancel_cancels_the_active_transfer() {
+            start("t1", "archive.zip")
+            try {
+                compare(island.mode, "transfer")
+                tryVerify(() => island.visible)
+                waitForRendering(island.contentItem)
+                const pill = root.findByObjectName(island.contentItem, "islandPill")
+                verify(pill !== null)
+                mouseMove(pill, 2, 2)
+                mouseMove(pill, pill.width / 2, pill.height / 2)
+                tryCompare(island, "expanded", true, 1500)
+
+                const closeBtn = root.findByObjectName(island.contentItem, "transferCloseButton")
+                tryVerify(() => closeBtn !== null && closeBtn.visible && closeBtn.width > 0)
+                waitForRendering(closeBtn)
+
+                AppController.islandTransferMenuAction = "cancel"
+                mouseClick(closeBtn)
+                compare(TransferList.cancelledIds, ["t1"])
+                compare(activateSpy.count, 0)
+            } finally {
+                mouseMove(island.contentItem, 0, 0)
+            }
         }
     }
 }

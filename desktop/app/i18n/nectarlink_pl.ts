@@ -817,6 +817,16 @@
         <source>Island settings</source>
         <translation>Ustawienia Island</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="10"/>
+        <source>Cancel transfer</source>
+        <translation>Anuluj przesyłanie</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="19"/>
+        <source>Hide from Island</source>
+        <translation>Ukryj z Island</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -7617,6 +7627,11 @@ Wymagania
         <location filename="../qml/IslandWindow.qml" line="1401"/>
         <source>Hide media</source>
         <translation>Ukryj multimedia</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1484"/>
+        <source>Transfer options</source>
+        <translation>Opcje przesyłania</translation>
     </message>
 </context>
 <context>

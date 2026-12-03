@@ -213,6 +213,10 @@ pub mod qobject {
         /// The Island's right-click menu, at `(x, y)` in its window.
         #[qinvokable]
         fn show_island_menu(self: Pin<&mut AppController>, x: i32, y: i32);
+        /// The Island's transfer close menu, at `(x, y)` in its window:
+        /// `"hide"`, `"cancel"`, or `""` when dismissed.
+        #[qinvokable]
+        fn show_island_transfer_menu(self: &AppController, x: i32, y: i32) -> QString;
 
         /// Enables or disables LocalSend LAN discovery and file sharing.
         #[qinvokable]
@@ -1630,6 +1634,16 @@ impl qobject::AppController {
             Some(4) => self.quit_asked(),
             _ => {}
         }
+    }
+
+    pub fn show_island_transfer_menu(&self, x: i32, y: i32) -> QString {
+        let items = [Some(tr!("App", "Hide from Island")), Some(tr!("App", "Cancel transfer"))];
+        let action = match popup_menu_at("nectarIsland", x, y, &items) {
+            Some(0) => "hide",
+            Some(1) => "cancel",
+            _ => "",
+        };
+        QString::from(action)
     }
 
     fn refresh(mut self: Pin<&mut Self>) {

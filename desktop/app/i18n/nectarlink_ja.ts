@@ -817,6 +817,16 @@
         <source>Island settings</source>
         <translation>Island の設定</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="10"/>
+        <source>Cancel transfer</source>
+        <translation>転送をキャンセル</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="19"/>
+        <source>Hide from Island</source>
+        <translation>Island から非表示</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -7585,6 +7595,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/IslandWindow.qml" line="1401"/>
         <source>Hide media</source>
         <translation>メディアを非表示</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1484"/>
+        <source>Transfer options</source>
+        <translation>転送オプション</translation>
     </message>
 </context>
 <context>

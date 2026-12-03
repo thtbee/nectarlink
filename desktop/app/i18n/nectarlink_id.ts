@@ -749,6 +749,16 @@
         <source>Island settings</source>
         <translation>Pengaturan Island</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="10"/>
+        <source>Cancel transfer</source>
+        <translation>Batalkan transfer</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="19"/>
+        <source>Hide from Island</source>
+        <translation>Sembunyikan dari Island</translation>
+    </message>
 </context>
 <context>
     <name>Apps</name>
@@ -7517,6 +7527,11 @@ Kebutuhannya
         <location filename="../qml/IslandWindow.qml" line="1401"/>
         <source>Hide media</source>
         <translation>Sembunyikan media</translation>
+    </message>
+    <message>
+        <location filename="../qml/IslandWindow.qml" line="1484"/>
+        <source>Transfer options</source>
+        <translation>Opsi transfer</translation>
     </message>
 </context>
 <context>

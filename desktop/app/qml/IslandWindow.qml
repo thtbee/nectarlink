@@ -87,6 +87,9 @@ Window {
     property bool transferJustFinished: false
     property bool transferFailed: false
     readonly property color transferEndColor: transferFailed ? "#F87171" : "#4ADE80"
+    // Transfer IDs hidden from the Island without cancelling them.
+    property var dismissedTransfers: ({})
+    property bool allTransfersDismissed: false
 
     // ---- Transient notification toast (only when a new phone notification arrives) ----
     property bool notificationToastActive: false
@@ -183,13 +186,37 @@ Window {
         }
     }
 
-    function noteTransferEnded(status, title) {
+    function noteTransferEnded(id, status, title) {
+        if (id && dismissedTransfers[id])
+            return
         if (status === "failed") {
             transferFailed = true
             finishedTransferTitle = title
         } else if (status === "done" && !transferFailed) {
             finishedTransferTitle = title
         }
+    }
+
+    // Hides a live transfer from the Island without cancelling it.
+    function dismissTransfer(id) {
+        const target = id !== undefined ? id : activeTransferId
+        if (!target || target.length === 0)
+            return
+        const next = Object.assign({}, dismissedTransfers)
+        next[target] = true
+        dismissedTransfers = next
+        recomputeTransfer()
+    }
+
+    function openTransferCloseMenu(sceneX, sceneY) {
+        const id = activeTransferId
+        if (id.length === 0)
+            return
+        const action = AppController.showIslandTransferMenu(Math.round(sceneX), Math.round(sceneY))
+        if (action === "hide")
+            dismissTransfer(id)
+        else if (action === "cancel")
+            TransferList.cancel(id)
     }
 
     // The source picked with the switch button (#472), as "device|player".
@@ -364,15 +391,32 @@ Window {
 
     function recomputeTransfer() {
         let found = null
+        let activeCount = 0
+        const activeIds = {}
         const count = transferRepeater.count
         for (let i = 0; i < count; i++) {
             const item = transferRepeater.itemAt(i)
             if (!item) continue
             if (item.status === "running" || item.status === "waiting" || item.status === "requested" || item.status === "paused") {
-                found = item
-                break
+                activeCount++
+                if (item.transferId)
+                    activeIds[item.transferId] = true
+                if (!found && !dismissedTransfers[item.transferId])
+                    found = item
             }
         }
+        let changed = false
+        const kept = {}
+        for (const id in dismissedTransfers) {
+            if (activeIds[id])
+                kept[id] = true
+            else
+                changed = true
+        }
+        if (changed)
+            dismissedTransfers = kept
+        allTransfersDismissed = activeCount > 0 && found === null
+
         if (found) {
             activeTransferId = found.transferId
             activeTransferTitle = found.title
@@ -398,7 +442,7 @@ Window {
     readonly property bool hasMediaCandidate: mediaTitle.length > 0 && (mediaPlaying || pausedKeep.running)
     readonly property string mode: {
         if (Preferences.nectarIslandCalls && PhoneCall.active) return "call"
-        if (Preferences.nectarIslandTransfers && (TransferList.active > 0 || transferJustFinished)) return "transfer"
+        if (Preferences.nectarIslandTransfers && ((TransferList.active > 0 && !allTransfersDismissed) || transferJustFinished)) return "transfer"
         if (Preferences.nectarIslandMedia && hasMediaCandidate) return "media"
         if (Preferences.nectarIslandNotifications && notificationToastActive && NotificationList.count > 0) return "notification"
         if (Preferences.nectarIslandTransfers && TransferList.waitingCount > 0) return "waiting"
@@ -669,7 +713,7 @@ Window {
                 Component.onCompleted: created = true
                 onStatusChanged: {
                     if (created)
-                        islandWin.noteTransferEnded(status, title)
+                        islandWin.noteTransferEnded(transferId, status, title)
                     islandWin.recomputeTransfer()
                 }
                 onProgressChanged: islandWin.recomputeTransfer()
@@ -1428,12 +1472,20 @@ Window {
                         }
                     }
 
-                    // ---- Transfer cancel button ----
+                    // ---- Transfer close button (hide from Island or cancel transfer) ----
                     Rectangle {
+                        id: transferCloseButton
+                        objectName: "transferCloseButton"
                         visible: islandWin.mode === "transfer" && !islandWin.transferJustFinished && islandWin.activeTransferId.length > 0
                         width: 28; height: 28; radius: 14
                         anchors.verticalCenter: parent.verticalCenter
-                        color: expCancelHover.hovered ? Qt.rgba(1, 0.3, 0.3, 0.28) : islandWin.wash(0.10)
+                        color: expCancelHover.hovered ? islandWin.wash(0.20) : islandWin.wash(0.10)
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Transfer options")
+                        Accessible.onPressAction: {
+                            const pt = transferCloseButton.mapToItem(null, transferCloseButton.width / 2, transferCloseButton.height / 2)
+                            islandWin.openTransferCloseMenu(pt.x, pt.y)
+                        }
                         Icon {
                             anchors.centerIn: parent
                             width: 13; height: 13
@@ -1442,7 +1494,9 @@ Window {
                         }
                         HoverHandler { id: expCancelHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler {
-                            onTapped: TransferList.cancel(islandWin.activeTransferId)
+                            gesturePolicy: TapHandler.ReleaseWithinBounds
+                            onTapped: (eventPoint) => islandWin.openTransferCloseMenu(
+                                eventPoint.scenePosition.x, eventPoint.scenePosition.y)
                         }
                     }
                 }
