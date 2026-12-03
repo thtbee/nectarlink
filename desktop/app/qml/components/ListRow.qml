@@ -6,9 +6,16 @@ import app.nectarlink
 // trailing control placed in `trailing`.
 Item {
     id: row
+    // A StrokeIcons path or an Icons glyph (SettingsIcon).
     property string iconPath
     // A solid icon (a brand mark) instead of a stroke one.
     property bool iconFilled: false
+    // The icon's slot and the gap after it, and for a glyph its weight and
+    // optical size (0: the ramp rule). Settings › Appearance sets its own.
+    property real iconSize: 20
+    property real iconGap: 14
+    property real iconWeight: Theme.iconWeight
+    property real iconOpticalSize: 0
     property string title
     property string description
     // Why the row can't be used yet (#293), in the warning color under the
@@ -30,19 +37,23 @@ Item {
         ? texts.implicitHeight + trailingSlot.childrenRect.height + 34
         : Math.max(56, texts.implicitHeight + 20, trailingSlot.childrenRect.height + 16)
 
-    StrokeIcon {
+    SettingsIcon {
         id: icon
         visible: row.iconPath.length > 0
         anchors.left: parent.left
         anchors.verticalCenter: row.stackTrailing ? texts.verticalCenter : parent.verticalCenter
-        path: row.iconPath
+        width: row.iconSize
+        height: row.iconSize
+        source: row.iconPath
         filled: row.iconFilled
+        weight: row.iconWeight
+        opticalSize: row.iconOpticalSize
         color: Theme.surfaceContentVariant
     }
     Column {
         id: texts
         anchors.left: icon.visible ? icon.right : parent.left
-        anchors.leftMargin: icon.visible ? 14 : 0
+        anchors.leftMargin: icon.visible ? row.iconGap : 0
         anchors.right: row.stackTrailing ? parent.right : trailingSlot.left
         anchors.rightMargin: row.stackTrailing ? 0 : 16
         y: row.stackTrailing ? 12 : Math.round((row.height - height) / 2)

@@ -9,7 +9,12 @@ import app.nectarlink
 // and Glass' backdrop it gets the card surface, so text never sits on them.
 Item {
     id: header
+    // A StrokeIcons path or an Icons glyph (SettingsIcon), with the glyph's
+    // size, weight and optical size (0: the ramp rule).
     property string iconPath
+    property real iconSize: 20
+    property real iconWeight: Theme.iconWeight
+    property real iconOpticalSize: 0
     property string title
     property string subtitle
     property bool open: false
@@ -75,11 +80,13 @@ Item {
         color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
         border.width: Theme.graphite ? 1 : 0
         border.color: Theme.outlineVariant
-        StrokeIcon {
+        SettingsIcon {
             anchors.centerIn: parent
-            width: 20
-            height: 20
-            path: header.iconPath
+            width: header.iconSize
+            height: header.iconSize
+            source: header.iconPath
+            weight: header.iconWeight
+            opticalSize: header.iconOpticalSize
             color: Theme.surfaceContentVariant
         }
     }
