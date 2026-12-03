@@ -2791,7 +2791,10 @@ mod tests {
     // LocalSend app without it still connects with a classical one.
     #[tokio::test]
     async fn localsend_prefers_the_hybrid_key_exchange_and_falls_back() {
-        assert_eq!(negotiated_group(build_client_tls_config().unwrap()).await, rustls::NamedGroup::X25519MLKEM768);
+        assert_eq!(
+            negotiated_group(build_client_tls_config().unwrap()).await,
+            rustls::NamedGroup::X25519MLKEM768
+        );
 
         let mut classical = rustls::crypto::aws_lc_rs::default_provider();
         classical.kx_groups = vec![rustls::crypto::aws_lc_rs::kx_group::X25519];
