@@ -33,6 +33,17 @@ change things that need a step from you, and its notes say so.
   `.apk` files on **Apps** sends them to the phone to install. Thanks to
   [@mdziczkowski](https://github.com/mdziczkowski)
   ([#762](https://github.com/thtbee/nectarlink/issues/762)).
+- **Pick the app's font.** **Settings › Appearance › Font** uses the theme's font, the system's, or
+  any font on the PC that has your language's letters, such as Microsoft YaHei UI or Noto Sans SC.
+  **Text** (Windows and Linux) chooses between sharp text lined up with the screen's pixels and
+  smooth text with exact letter shapes. Thanks to [@Lusty1455](https://github.com/Lusty1455) and
+  [@jcfun](https://github.com/jcfun)
+  ([#733](https://github.com/thtbee/nectarlink/issues/733), [#785](https://github.com/thtbee/nectarlink/issues/785)).
+- **Bigger text on its own.** **Settings › Appearance › Text size** makes text larger without making
+  the rest of the app bigger, on top of App size
+  ([#733](https://github.com/thtbee/nectarlink/issues/733), [#785](https://github.com/thtbee/nectarlink/issues/785)).
+- **Island size.** Nectar Island can be smaller or larger than the rest of the app, under
+  **Settings › General**, Nectar Island ([#785](https://github.com/thtbee/nectarlink/issues/785)).
 - **Pick Fluent's backdrop.** The Fluent theme can show Mica, Mica Alt (more of your wallpaper's
   color), Acrylic or no backdrop, under Settings, Appearance, as Windows 11 draws them for its own
   apps. Mica stays the default.

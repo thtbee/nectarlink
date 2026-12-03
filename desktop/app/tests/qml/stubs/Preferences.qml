@@ -19,6 +19,13 @@ QtObject {
     property int communityPromptCount: 0
     property bool quietWhenLocked: false
     property int uiScale: 100
+    property int textSize: 100
+    property string fontFamily: ""
+    property string textRendering: "auto"
+    property bool defaultNativeText: false
+    property string systemFont: "Stub System Font"
+    property var stubFontFamilies: []
+    function fontFamilies() { return JSON.stringify(stubFontFamilies) }
     property bool combMotion: false
     property string fluentBackdrop: "mica"
     property string seed: ""
@@ -40,6 +47,7 @@ QtObject {
     property bool nectarIslandPcMedia: false
     property bool nectarIslandNotifications: true
     property bool nectarIslandTransfers: true
+    property int nectarIslandSize: 100
     property string trayLeftClick: "open"
     property string trayMiddleClick: "none"
     property string trayWheel: "none"

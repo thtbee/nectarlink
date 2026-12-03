@@ -907,7 +907,8 @@ Item {
                             selectedTextColor: Theme.primaryContainerContent
                             font.family: editorSheet.actionKind === "run_command" || editorSheet.actionKind === "shortcut"
                                 ? Theme.fontMono : Theme.fontUi
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.textPx(13)
+                            renderType: Theme.textRenderType
                             text: editorSheet.paramValue
                             onTextEdited: editorSheet.paramValue = text
                             Accessible.name: qsTr("Action parameter")
@@ -1067,7 +1068,8 @@ Item {
                                         selectedTextColor: Theme.primaryContainerContent
                                         font.family: stepRow.kind === "run_command" || stepRow.kind === "shortcut"
                                             ? Theme.fontMono : Theme.fontUi
-                                        font.pixelSize: 13
+                                        font.pixelSize: Theme.textPx(13)
+                                        renderType: Theme.textRenderType
                                         text: stepRow.modelData.param || ""
                                         onEditingFinished: {
                                             if (text !== (stepRow.modelData.param || ""))
@@ -1101,7 +1103,9 @@ Item {
                                             verticalAlignment: TextInput.AlignVCenter
                                             horizontalAlignment: TextInput.AlignRight
                                             color: Theme.surfaceContent
-                                            font.pixelSize: 13
+                                            font.family: Theme.fontUi
+                                            font.pixelSize: Theme.textPx(13)
+                                            renderType: Theme.textRenderType
                                             text: ((stepRow.modelData.delay || 0) / 1000).toString()
                                             onEditingFinished: {
                                                 const seconds = Number(text.replace(",", "."))
@@ -1191,7 +1195,8 @@ Item {
                         selectionColor: Theme.primaryContainer
                         selectedTextColor: Theme.primaryContainerContent
                         font.family: Theme.fontUi
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.textPx(14)
+                        renderType: Theme.textRenderType
                         text: editorSheet.tileLabel
                         onTextEdited: {
                             editorSheet.tileLabel = text
@@ -1409,7 +1414,8 @@ Item {
                     selectionColor: Theme.primaryContainer
                     selectedTextColor: Theme.primaryContainerContent
                     font.family: Theme.fontUi
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
                     Accessible.name: qsTr("Page name")
                     Keys.onReturnPressed: pageNameSheet.submitPageName()
                     Keys.onEnterPressed: pageNameSheet.submitPageName()

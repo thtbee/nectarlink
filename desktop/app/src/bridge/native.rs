@@ -39,9 +39,9 @@ pub mod ffi {
         /// made. `QT_SCALE_FACTOR` set by hand wins.
         fn set_ui_scale(percent: i32);
         /// Draws text with the system's own renderer (hinted to whole pixels)
-        /// instead of Qt's: crisper for small Chinese and Japanese (#460).
-        /// Before any window is made.
-        fn use_native_text_rendering();
+        /// when `native`, else with Qt's (#460, #785). For windows and items
+        /// made from then on.
+        fn set_text_render_type(native: bool);
         /// How many QML warnings and errors there were since
         /// `prepare_qt_for_ui_check`.
         fn qml_problem_count() -> i32;
@@ -66,6 +66,12 @@ pub mod ffi {
         /// Registers the fonts compiled in under `:/fonts/`; returns how
         /// many loaded.
         fn load_bundled_fonts() -> i32;
+        /// The family of the system's UI font (#733). After the app is made.
+        fn system_ui_font() -> String;
+        /// The installed font families that have the letters for `language`
+        /// (a locale name such as "zh_CN"), sorted for it, without symbol
+        /// and icon fonts or the app's own mono and serif (#733).
+        fn ui_font_families(language: &str) -> Vec<String>;
         /// Clears Qt pixmap caches and trims the process working set.
         fn trim_memory_caches();
         /// Records the active QML engine so `trim_memory_caches` can run GC and

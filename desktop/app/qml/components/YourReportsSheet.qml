@@ -181,7 +181,9 @@ Sheet {
                                     wrapMode: TextEdit.Wrap
                                     textFormat: TextEdit.PlainText
                                     color: bubble.mine ? Theme.secondaryContainerContent : Theme.surfaceContent
-                                    font.pixelSize: 14
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: Theme.textPx(14)
+                                    renderType: Theme.textRenderType
                                     text: bubble.modelData.text
                                     Accessible.name: sheet.whoLabel(bubble.modelData)
                                 }
@@ -228,7 +230,9 @@ Sheet {
                                     id: replyText
                                     width: replyScroll.width
                                     color: Theme.surfaceContent
-                                    font.pixelSize: 14
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: Theme.textPx(14)
+                                    renderType: Theme.textRenderType
                                     wrapMode: TextEdit.Wrap
                                     selectByMouse: true
                                     Accessible.name: qsTr("Reply to report %1").arg(conv.modelData.issue)

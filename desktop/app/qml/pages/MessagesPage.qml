@@ -753,7 +753,8 @@ Item {
                 anchors.right: clearSearch.left
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: Theme.fontUi
-                font.pixelSize: 14
+                font.pixelSize: Theme.textPx(14)
+                renderType: Theme.textRenderType
                 color: Theme.surfaceContent
                 selectionColor: Theme.primaryContainer
                 selectedTextColor: Theme.primaryContainerContent
@@ -1100,11 +1101,11 @@ Item {
                             readonly property string labelText: modelData.name && modelData.name.length > 0
                                 ? modelData.name : modelData.number
                             objectName: "recipientChip_" + index
-                            height: 28
+                            height: Math.max(28, rcLabel.implicitHeight + 10)
                             width: composeHeaderFlow.width > 0
                                 ? Math.min(composeHeaderFlow.width, rcLabel.implicitWidth + 38)
                                 : rcLabel.implicitWidth + 38
-                            radius: 14
+                            radius: height / 2
                             color: Theme.secondaryContainer
                             border.width: Theme.graphite || Theme.glass ? 1 : 0
                             border.color: Theme.outlineVariant
@@ -1156,10 +1157,11 @@ Item {
                         width: page.composeRecipients.length === 0
                             ? composeHeaderFlow.width
                             : Math.min(composeHeaderFlow.width, 220)
-                        height: 28
+                        height: Math.max(28, implicitHeight + 6)
                         verticalAlignment: TextInput.AlignVCenter
                         font.family: Theme.fontUi
-                        font.pixelSize: 15
+                        font.pixelSize: Theme.textPx(15)
+                        renderType: Theme.textRenderType
                         color: Theme.surfaceContent
                         selectionColor: Theme.primaryContainer
                         selectedTextColor: Theme.primaryContainerContent
@@ -1575,7 +1577,8 @@ Item {
                     wrapMode: TextEdit.Wrap
                     readOnly: composer.inputDisabled
                     font.family: Theme.fontUi
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
                     color: Theme.surfaceContent
                     selectionColor: Theme.primaryContainer
                     selectedTextColor: Theme.primaryContainerContent
@@ -2065,7 +2068,8 @@ Item {
                 onLinkActivated: (link) => page.openWebLink(link)
                 HoverHandler { cursorShape: text.hoveredLink.length > 0 ? Qt.PointingHandCursor : Qt.IBeamCursor }
                 font.family: Theme.fontUi
-                font.pixelSize: 14
+                font.pixelSize: Theme.textPx(14)
+                renderType: Theme.textRenderType
                 font.italic: bubble.message.body.length === 0
                 color: bubble.mine ? Theme.primaryContainerContent : Theme.surfaceContent
                 selectionColor: Theme.primary

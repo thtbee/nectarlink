@@ -79,6 +79,8 @@ Item {
             NotificationList.latestTitle = ""
             Preferences.nectarIslandEdge = "top"
             Preferences.nectarIslandPosition = "center"
+            Preferences.nectarIslandSize = 100
+            Preferences.textSize = 100
             Preferences.nectarIslandStepAside = true
             AppController.workAreaForTest = null
             island.workArea = AppController.workArea()
@@ -448,6 +450,72 @@ Item {
                 ring(false)
                 AppController.reduceMotion = true
             }
+        }
+
+        // Island size (#785): the window and where it takes clicks are the
+        // design-size ones times the size, rounded out, so the click-through
+        // around the pill (#840) stays exact.
+        function test_island_size_scales_the_window_and_where_it_takes_clicks() {
+            for (const size of [85, 125]) {
+                Preferences.nectarIslandSize = size
+                const s = size / 100
+                fuzzyCompare(island.islandScale, s, 0.0001)
+                compare(island.width, Math.round(400 * s), size + ": width")
+                compare(island.height, Math.round(104 * s), size + ": height")
+                for (const where of ["left", "center", "right"]) {
+                    Preferences.nectarIslandPosition = where
+                    for (const open of [false, true]) {
+                        const base = island.pillInputRect(where, 400, 104, open)
+                        const r = island.toWindow(base)
+                        const tag = size + " " + where + (open ? " open" : " closed")
+                        compare(r.x, Math.floor(base.x * s), tag + ": x")
+                        compare(r.y, Math.floor(base.y * s), tag + ": y")
+                        compare(r.x + r.width, Math.min(island.width, Math.ceil((base.x + base.width) * s)), tag + ": right")
+                        compare(r.y + r.height, Math.min(island.height, Math.ceil((base.y + base.height) * s)), tag + ": bottom")
+                        verify(r.x >= 0 && r.y >= 0 && r.x + r.width <= island.width && r.y + r.height <= island.height,
+                               tag + ": inside the window")
+                    }
+                    compare(island.inputRect, island.toWindow(island.pillInputRect(where, 400, 104, false)),
+                            size + " " + where + ": the closed pill at rest")
+                }
+                Preferences.nectarIslandPosition = "right"
+                compare(island.x, island.areaX + island.areaW - island.width - 6, size + ": still hugs the right edge")
+                Preferences.nectarIslandPosition = "left"
+                compare(island.x, island.areaX + 6, size + ": still hugs the left edge")
+            }
+            Preferences.nectarIslandSize = 100
+            Preferences.nectarIslandPosition = "center"
+            compare(island.width, 400)
+            compare(island.height, 104)
+            compare(island.inputRect, island.pillInputRect("center", 400, 104, false), "unchanged at Normal")
+        }
+
+        function test_a_larger_island_keeps_the_pill_inside_its_click_area_and_cut() {
+            start("t1", "video.mp4")
+            tryVerify(() => island.visible)
+            const pill = root.findByObjectName(island.contentItem, "islandPill")
+            verify(pill !== null)
+            for (const size of [85, 125]) {
+                Preferences.nectarIslandSize = size
+                for (const where of ["left", "center", "right"]) {
+                    Preferences.nectarIslandPosition = where
+                    const tl = pill.mapToItem(island.contentItem, 0, 0)
+                    const br = pill.mapToItem(island.contentItem, pill.width, pill.height)
+                    const tag = size + " " + where
+                    fuzzyCompare(br.x - tl.x, pill.width * size / 100, 0.01, tag + ": the pill is scaled")
+                    verify(containsRect(island.inputRect, tl.x, tl.y, br.x - tl.x, br.y - tl.y), tag + ": takes clicks")
+                    verify(containsRect(island.pillCut, tl.x, tl.y, br.x - tl.x, br.y - tl.y), tag + ": not cut away")
+                }
+            }
+        }
+
+        function test_island_text_keeps_its_size_and_draws_crisp_when_scaled() {
+            compare(island.fixedText, true, "Text size leaves the Island alone")
+            compare(island.textRenderType, Theme.textRenderType, "drawn like the rest at Normal")
+            Preferences.nectarIslandSize = 125
+            compare(island.textRenderType, Text.CurveRendering, "curves stay crisp under the scale")
+            Preferences.nectarIslandSize = 85
+            compare(island.textRenderType, Text.CurveRendering)
         }
 
         function test_with_less_motion_clicks_follow_the_pill_at_once() {

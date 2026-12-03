@@ -8,6 +8,9 @@ import app.nectarlink
 Window {
     id: win
     required property string mirrorKey
+    // The toolbar and its menus have fixed sizes: their text keeps the design
+    // size whatever Text size says (#733).
+    readonly property bool fixedText: true
     // This window's mirroring (see Mirror.windows).
     readonly property var info: {
         try {

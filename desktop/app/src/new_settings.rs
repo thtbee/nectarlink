@@ -13,6 +13,10 @@ use serde::Serialize;
 /// A key with the section's own ID marks a whole new section.
 pub const NEW: &[(&str, &str)] = &[
     ("settings-layout", "appearance"),
+    ("text-size", "appearance"),
+    ("font", "appearance"),
+    ("text-drawing", "appearance"),
+    ("island-size", "general"),
     ("toolbar-layout", "screen"),
     ("toolbar-beside", "screen"),
     ("mark-read-on-phone", "messages"),

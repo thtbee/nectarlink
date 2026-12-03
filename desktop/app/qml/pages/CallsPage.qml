@@ -260,7 +260,8 @@ Item {
                 anchors.right: clearSearch.left
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: Theme.fontUi
-                font.pixelSize: 14
+                font.pixelSize: Theme.textPx(14)
+                renderType: Theme.textRenderType
                 color: Theme.surfaceContent
                 selectionColor: Theme.primaryContainer
                 selectedTextColor: Theme.primaryContainerContent
@@ -645,7 +646,8 @@ Item {
                                 width: parent.width
                                 horizontalAlignment: TextInput.AlignHCenter
                                 font.family: Theme.fontMono
-                                font.pixelSize: 20
+                                font.pixelSize: Theme.textPx(20)
+                                renderType: Theme.textRenderType
                                 font.weight: 600
                                 color: Theme.surfaceContent
                                 selectionColor: Theme.primaryContainer

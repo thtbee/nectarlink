@@ -303,9 +303,47 @@ QtObject {
     }
     readonly property string fluentText: firstFont(["Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI"], "Figtree")
     readonly property string fluentDisplay: firstFont(["Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI"], "Figtree")
-    readonly property string fontUi: fluent ? fluentText : "Figtree"
-    readonly property string fontDisplay: graphite ? "Instrument Serif" : (fluent ? fluentDisplay : "Figtree")
+    // The font picked in Settings (#733): "" for the theme's own, "system",
+    // or a family name.
+    readonly property string fontChoice: Preferences.fontFamily
+    // The system's UI font. Qt names Windows 11's Segoe UI, whose Variable
+    // cut is the one Windows' own apps draw with. Qt resolves its own name
+    // elsewhere (.AppleSystemUIFont on macOS), so it isn't looked up.
+    readonly property string systemFont: Qt.platform.os === "windows"
+        ? firstFont(["Segoe UI Variable Text", "Segoe UI"], Preferences.systemFont || "")
+        : (Preferences.systemFont || "")
+    // The picked family, or "" for the theme's: also when the picked one
+    // isn't installed any more.
+    readonly property string pickedFont: fontChoice === "" ? ""
+        : (fontChoice === "system" ? systemFont
+            : (Qt.fontFamilies().indexOf(fontChoice) >= 0 ? fontChoice : ""))
+    // A picked font replaces the theme's everywhere, Graphite's serif
+    // headings and mono labels included; only codes keep the mono.
+    readonly property bool fontPicked: pickedFont !== ""
+    readonly property string fontUi: fontPicked ? pickedFont : (fluent ? fluentText : "Figtree")
+    readonly property string fontDisplay: fontPicked ? pickedFont
+        : (graphite ? "Instrument Serif" : (fluent ? fluentDisplay : "Figtree"))
     readonly property string fontMono: "Space Mono"
+    // Graphite's labels: mono, unless a font is picked.
+    readonly property string fontLabel: graphite && !fontPicked ? fontMono : fontUi
+    // Fonts with a weight axis that Txt sets to its exact weight.
+    function variableFont(family) {
+        return family === "Figtree" || family.startsWith("Segoe UI Variable")
+    }
+
+    // How text is drawn (#785): the system's renderer, lined up with the
+    // pixels ("sharp"), Qt's with exact shapes ("smooth"), or "auto": the
+    // system's for Chinese and Japanese on Windows, as decided in Rust.
+    // macOS has no choice.
+    readonly property int textRenderType: Qt.platform.os === "osx" ? Text.QtRendering
+        : (Preferences.textRendering === "sharp" ? Text.NativeRendering
+            : (Preferences.textRendering === "smooth" ? Text.QtRendering
+                : (Preferences.defaultNativeText ? Text.NativeRendering : Text.QtRendering)))
+
+    // Text size (#733), on top of App size: 1, 1.12 or 1.25.
+    readonly property real textScale: Preferences.textSize > 0 ? Preferences.textSize / 100 : 1
+    // A design size in pixels at the picked text size, for text outside Txt.
+    function textPx(size) { return Math.max(1, Math.round(size * textScale)) }
     // Caption button glyphs: Segoe Fluent Icons ships with Windows 11 only;
     // Windows 10's Segoe MDL2 Assets has the same code points.
     readonly property string captionIconFont: Qt.fontFamilies().indexOf("Segoe Fluent Icons") >= 0

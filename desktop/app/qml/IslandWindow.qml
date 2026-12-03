@@ -571,7 +571,7 @@ Window {
     function lookAround() {
         // Asked about the closed pill's place whatever size it is now, so the
         // answer doesn't change as it shrinks.
-        const area = onScreen(pillInputRect(position, width, height, false, atBottom))
+        const area = onScreen(toWindow(pillInputRect(position, baseSize.width, baseSize.height, false, atBottom)))
         cover = AppController.islandCover(area.x, area.y, area.width, area.height)
         const step = lookAroundTimer.interval
         if (yielding) {
@@ -585,7 +585,8 @@ Window {
             restedMs = 0
             // The open pill's place and a little more, so a quick move to its
             // buttons doesn't let go of it.
-            awayMs = pointerIn(pillInputRect(position, width, height, true, atBottom), 12) ? 0 : awayMs + step
+            awayMs = pointerIn(toWindow(pillInputRect(position, baseSize.width, baseSize.height, true, atBottom)), 12)
+                ? 0 : awayMs + step
             if (awayMs >= awayToYieldMs) {
                 awayMs = 0
                 claimed = false
@@ -619,8 +620,27 @@ Window {
     readonly property size smallPill: Qt.size(124, 30)
     readonly property real pillWidth: expanded ? openPill.width : (small ? smallPill.width : closedPill.width)
     readonly property real pillHeight: expanded ? openPill.height : (small ? smallPill.height : closedPill.height)
-    width: 400
-    height: 104
+
+    // Island size (#785), on top of App size: the content is laid out at its
+    // design size (baseSize) and scaled; the window is that times the scale.
+    readonly property real islandScale: Preferences.nectarIslandSize > 0 ? Preferences.nectarIslandSize / 100 : 1
+    readonly property size baseSize: Qt.size(400, 104)
+    // Its text keeps the design size whatever Text size says (#733), and
+    // draws as curves while scaled, which stay crisp under the scale.
+    readonly property bool fixedText: true
+    readonly property int textRenderType: islandScale !== 1 ? Text.CurveRendering : Theme.textRenderType
+    // A rect in the content's coordinates, in the window's: rounded out, and
+    // no further right or down than the window (rounded, it can be a pixel
+    // smaller than the scaled content).
+    function toWindow(r) {
+        const x0 = Math.floor(r.x * islandScale)
+        const y0 = Math.floor(r.y * islandScale)
+        const x1 = Math.min(width, Math.ceil((r.x + r.width) * islandScale))
+        const y1 = Math.min(height, Math.ceil((r.y + r.height) * islandScale))
+        return Qt.rect(x0, y0, x1 - x0, y1 - y0)
+    }
+    width: Math.round(baseSize.width * islandScale)
+    height: Math.round(baseSize.height * islandScale)
     x: position === "left" ? areaX + 6
         : (position === "right" ? areaX + areaW - width - 6 : areaX + Math.round((areaW - width) / 2))
     y: atBottom ? Math.round(areaY + areaH - height - 8) : Math.round(areaY + 8)
@@ -651,10 +671,11 @@ Window {
         interval: 260
         onTriggered: islandWin.inputOpen = islandWin.expanded
     }
-    readonly property rect inputRect: pillInputRect(position, width, height, inputOpen, atBottom)
+    readonly property rect inputRect: toWindow(pillInputRect(position, baseSize.width, baseSize.height, inputOpen, atBottom))
 
-    // Where the pill and its halo are, closed or open, in the window. Open, it
-    // also has room for the bounce as the pill grows past its size.
+    // Where the pill and its halo are, closed or open, at the top or the
+    // bottom, in the content at its design size (baseSize; toWindow scales
+    // it). Open, it also has room for the bounce as the pill grows past its size.
     function pillInputRect(where, winW, winH, open, bottom) {
         const w = open ? openPill.width : closedPill.width
         const h = open ? openPill.height : closedPill.height
@@ -676,8 +697,8 @@ Window {
     // stays clear, so the window keeps the steadier rectangle.
     readonly property bool cutToPill: Qt.platform.os === "windows"
     // The halo reaches 3 px past the pill; one more keeps its soft edge whole.
-    readonly property rect pillCut: Qt.rect(pillBg.x - 4, pillBg.y + dropSlide.y - 4,
-                                            pillBg.width + 8, pillBg.height + 8)
+    readonly property rect pillCut: toWindow(Qt.rect(pillBg.x - 4, pillBg.y + dropSlide.y - 4,
+                                                     pillBg.width + 8, pillBg.height + 8))
 
     InputRegion {
         id: inputRegion
@@ -777,7 +798,10 @@ Window {
 
     Item {
         id: root
-        anchors.fill: parent
+        // Laid out at the design size, scaled to the Island size (the
+        // transform below).
+        width: islandWin.baseSize.width
+        height: islandWin.baseSize.height
         visible: islandWin.hasActivity
 
         // Hidden repeaters inside Item scope so QtQuick instantiates delegates cleanly
@@ -845,10 +869,18 @@ Window {
             }
         }
 
-        transform: Translate {
-            id: dropSlide
-            y: 0
-        }
+        // The drop-in slide first, so it's scaled with the rest and the
+        // window's cut (pillCut) follows it at any size.
+        transform: [
+            Translate {
+                id: dropSlide
+                y: 0
+            },
+            Scale {
+                xScale: islandWin.islandScale
+                yScale: islandWin.islandScale
+            }
+        ]
 
         NumberAnimation {
             id: dropInAnim

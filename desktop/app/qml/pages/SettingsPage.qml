@@ -584,7 +584,7 @@ Item {
                         leftPadding: 12
                         role: "label"
                         size: 11.5
-                        font.family: Theme.graphite ? Theme.fontMono : Theme.fontUi
+                        font.family: Theme.fontLabel
                         font.capitalization: Theme.graphite ? Font.AllUppercase : Font.MixedCase
                         font.letterSpacing: Theme.graphite ? 0.8 : 0
                         muted: true
@@ -888,7 +888,8 @@ Item {
                         anchors.rightMargin: 14
                         anchors.verticalCenter: parent.verticalCenter
                         font.family: Theme.fontUi
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.textPx(14)
+                        renderType: Theme.textRenderType
                         color: Theme.surfaceContent
                         selectionColor: Theme.primaryContainer
                         selectedTextColor: Theme.primaryContainerContent
@@ -1193,7 +1194,9 @@ Item {
                                     color: Theme.surfaceContent
                                     selectionColor: Theme.primaryContainer
                                     selectedTextColor: Theme.primaryContainerContent
-                                    font.pixelSize: 12
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: Theme.textPx(12)
+                                    renderType: Theme.textRenderType
                                     clip: true
                                     maximumLength: 64
                                     text: Preferences.ownName
@@ -2950,7 +2953,8 @@ Item {
                                     selectionColor: Theme.primaryContainer
                                     selectedTextColor: Theme.primaryContainerContent
                                     font.family: Theme.fontMono
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.textPx(12)
+                                    renderType: Theme.textRenderType
                                     text: String(Preferences.obsPort())
                                     validator: IntValidator { bottom: 1024; top: 65535 }
                                     Accessible.name: qsTr("OBS WebSocket port")
@@ -2979,7 +2983,9 @@ Item {
                                     color: Theme.surfaceContent
                                     selectionColor: Theme.primaryContainer
                                     selectedTextColor: Theme.primaryContainerContent
-                                    font.pixelSize: 12
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: Theme.textPx(12)
+                                    renderType: Theme.textRenderType
                                     echoMode: TextInput.Password
                                     passwordCharacter: "\u2022"
                                     Accessible.name: qsTr("OBS WebSocket password")
@@ -3144,7 +3150,7 @@ Item {
                             width: parent.width
                             iconPath: Icons.palette
                             title: qsTr("App size")
-                            description: qsTr("Makes text and everything else bigger. Applies when you restart NectarLink.")
+                            description: qsTr("Makes everything bigger, text included. Applies when you restart NectarLink.")
                             Segmented {
                                 options: [
                                     { value: 100, label: "100%" },
@@ -3154,6 +3160,77 @@ Item {
                                 ]
                                 value: Preferences.uiScale
                                 onPicked: (value) => Preferences.uiScale = value
+                            }
+                        }
+                        Divider { width: parent.width }
+                        // #733: text only, live, on top of App size.
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.resize
+                            title: qsTr("Text size")
+                            newKey: "text-size"
+                            description: qsTr("Makes text bigger without changing the rest.")
+                            Segmented {
+                                options: [
+                                    { value: 100, label: qsTr("Default") },
+                                    { value: 112, label: qsTr("Large") },
+                                    { value: 125, label: qsTr("Larger") }
+                                ]
+                                value: Preferences.textSize
+                                onPicked: (value) => Preferences.textSize = Number(value)
+                            }
+                        }
+                        Divider { width: parent.width }
+                        // #733, #785: the theme's font, the system's, or one picked
+                        // from the list (named in its own font).
+                        ListRow {
+                            id: fontRow
+                            width: parent.width
+                            iconPath: Icons.text
+                            title: qsTr("Font")
+                            newKey: "font"
+                            description: qsTr("The theme's own font, the system's, or another one on this PC.")
+                            Segmented {
+                                // A picked family that's still installed; one that's
+                                // gone reads as the theme's.
+                                readonly property bool named: Theme.fontChoice !== "" && Theme.fontChoice !== "system"
+                                    && Theme.pickedFont === Theme.fontChoice
+                                maxWidth: fontRow.width
+                                options: [
+                                    { value: "", label: qsTr("Theme") },
+                                    { value: "system", label: qsTr("System") },
+                                    named ? { value: Theme.fontChoice, label: Theme.fontChoice }
+                                          : { value: "more", label: qsTr("More") }
+                                ]
+                                value: Theme.fontChoice === "system" ? "system" : (named ? Theme.fontChoice : "")
+                                onPicked: (v) => {
+                                    if (v === "" || v === "system")
+                                        Preferences.fontFamily = v
+                                    else
+                                        fontSheet.show()
+                                }
+                            }
+                        }
+                        Divider { width: parent.width; visible: textDrawingRow.visible }
+                        // #785: how text is drawn. macOS draws it its own way.
+                        ListRow {
+                            id: textDrawingRow
+                            width: parent.width
+                            visible: Qt.platform.os !== "osx"
+                            iconPath: Icons.brightness
+                            title: qsTr("Text")
+                            newKey: "text-drawing"
+                            description: Qt.platform.os === "windows"
+                                ? qsTr("Sharp lines letters up with the screen's pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows.")
+                                : qsTr("Sharp lines letters up with the screen's pixels. Smooth keeps their exact shapes. Automatic uses Smooth.")
+                            Segmented {
+                                options: [
+                                    { value: "auto", label: qsTr("Automatic") },
+                                    { value: "sharp", label: qsTr("Sharp") },
+                                    { value: "smooth", label: qsTr("Smooth") }
+                                ]
+                                value: Preferences.textRendering
+                                onPicked: (value) => Preferences.textRendering = value
                             }
                         }
                         // Hive's colors are fixed, and Fluent follows Windows' accent: no seed to pick.
@@ -3956,6 +4033,25 @@ Item {
                                 }
                             }
 
+                            Divider { width: parent.width }
+
+                            // #785: on top of App size, for the Island alone.
+                            ListRow {
+                                width: parent.width
+                                title: qsTr("Island size")
+                                newKey: "island-size"
+                                description: qsTr("How big the Island is, on top of App size.")
+                                Segmented {
+                                    options: [
+                                        { value: 85, label: qsTr("Small") },
+                                        { value: 100, label: qsTr("Normal") },
+                                        { value: 125, label: qsTr("Large") }
+                                    ]
+                                    value: Preferences.nectarIslandSize
+                                    onPicked: (val) => Preferences.nectarIslandSize = Number(val)
+                                }
+                            }
+
                             Divider { width: parent.width; visible: Preferences.nectarIslandMedia }
 
                             // #472: Spotify, a browser, any player Windows' media controls know.
@@ -4041,7 +4137,8 @@ Item {
                                             verticalAlignment: TextInput.AlignVCenter
                                             horizontalAlignment: TextInput.AlignHCenter
                                             font.family: Theme.fontUi
-                                            font.pixelSize: 12
+                                            font.pixelSize: Theme.textPx(12)
+                                            renderType: Theme.textRenderType
                                             color: Theme.surfaceContent
                                             selectionColor: Theme.primaryContainer
                                             selectedTextColor: Theme.primaryContainerContent
@@ -4116,7 +4213,8 @@ Item {
                                             verticalAlignment: TextInput.AlignVCenter
                                             horizontalAlignment: TextInput.AlignHCenter
                                             font.family: Theme.fontUi
-                                            font.pixelSize: 12
+                                            font.pixelSize: Theme.textPx(12)
+                                            renderType: Theme.textRenderType
                                             color: Theme.surfaceContent
                                             selectionColor: Theme.primaryContainer
                                             selectedTextColor: Theme.primaryContainerContent
@@ -4187,7 +4285,8 @@ Item {
                                             verticalAlignment: TextInput.AlignVCenter
                                             horizontalAlignment: TextInput.AlignHCenter
                                             font.family: Theme.fontUi
-                                            font.pixelSize: 12
+                                            font.pixelSize: Theme.textPx(12)
+                                            renderType: Theme.textRenderType
                                             color: Theme.surfaceContent
                                             selectionColor: Theme.primaryContainer
                                             selectedTextColor: Theme.primaryContainerContent
@@ -4262,7 +4361,8 @@ Item {
                                             verticalAlignment: TextInput.AlignVCenter
                                             horizontalAlignment: TextInput.AlignHCenter
                                             font.family: Theme.fontUi
-                                            font.pixelSize: 12
+                                            font.pixelSize: Theme.textPx(12)
+                                            renderType: Theme.textRenderType
                                             color: Theme.surfaceContent
                                             selectionColor: Theme.primaryContainer
                                             selectedTextColor: Theme.primaryContainerContent
@@ -4329,7 +4429,8 @@ Item {
                                         verticalAlignment: TextInput.AlignVCenter
                                         horizontalAlignment: TextInput.AlignHCenter
                                         font.family: Theme.fontUi
-                                        font.pixelSize: 12
+                                        font.pixelSize: Theme.textPx(12)
+                                        renderType: Theme.textRenderType
                                         color: Theme.surfaceContent
                                         selectionColor: Theme.primaryContainer
                                         selectedTextColor: Theme.primaryContainerContent
@@ -4953,7 +5054,8 @@ Item {
                                         selectionColor: Theme.primaryContainer
                                         selectedTextColor: Theme.primaryContainerContent
                                         font.family: Theme.fontMono
-                                        font.pixelSize: 12
+                                        font.pixelSize: Theme.textPx(12)
+                                        renderType: Theme.textRenderType
                                         text: String(Preferences.localApiPort)
                                         validator: IntValidator { bottom: 1024; top: 65535 }
                                         onEditingFinished: {
@@ -5519,7 +5621,9 @@ Item {
                             color: Theme.surfaceContent
                             selectionColor: Theme.primaryContainer
                             selectedTextColor: Theme.primaryContainerContent
-                            font.pixelSize: 12
+                            font.family: Theme.fontUi
+                            font.pixelSize: Theme.textPx(12)
+                            renderType: Theme.textRenderType
                             echoMode: TextInput.Password
                             passwordCharacter: "\u2022"
                             enabled: !unlockSetup.busy
@@ -5727,7 +5831,9 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 10
                     color: Theme.surfaceContent
-                    font.pixelSize: 14
+                    font.family: Theme.fontUi
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
                     selectByMouse: true
                     clip: true
                     Accessible.role: Accessible.EditableText
@@ -6001,6 +6107,178 @@ Item {
         }
     }
 
+    // #733: every installed font with the letters for the app's language,
+    // each name drawn in its own font. Listed when it opens, not at start.
+    Sheet {
+        id: fontSheet
+        cardWidth: 440
+        property var families: []
+        property string query: ""
+        readonly property var shown: {
+            const q = query.trim().toLocaleLowerCase()
+            return q.length === 0 ? families : families.filter((f) => f.toLocaleLowerCase().indexOf(q) >= 0)
+        }
+        readonly property string languageName: {
+            const language = page.languages.find((l) => l.code === Preferences.uiLanguage)
+            return language ? language.name : Preferences.uiLanguage
+        }
+
+        function show() {
+            try {
+                families = JSON.parse(Preferences.fontFamilies())
+            } catch (e) {
+                families = []
+            }
+            fontSearch.text = ""
+            open()
+            const current = shown.indexOf(Preferences.fontFamily)
+            fontList.currentIndex = current
+            fontList.forceLayout()
+            if (current >= 0)
+                fontList.positionViewAtIndex(current, ListView.Center)
+            fontSearch.forceActiveFocus(Qt.OtherFocusReason)
+        }
+        function pick(family) {
+            if (family === undefined || family.length === 0)
+                return
+            Preferences.fontFamily = family
+            close()
+        }
+
+        Column {
+            width: parent.width
+            spacing: 12
+            Txt { width: parent.width; text: qsTr("Font"); role: "headline"; wrapMode: Text.WordWrap }
+
+            Rectangle {
+                width: parent.width
+                height: 40
+                radius: Theme.graphite ? Theme.radiusSm : height / 2
+                color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
+                border.width: fontSearch.activeFocus ? 2 : (Theme.graphite ? 1 : 0)
+                border.color: fontSearch.activeFocus ? Theme.primary : Theme.outlineVariant
+                Icon {
+                    id: fontSearchIcon
+                    anchors.left: parent.left
+                    anchors.leftMargin: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 18; height: 18
+                    path: Icons.search
+                    color: Theme.surfaceContentVariant
+                }
+                TextInput {
+                    id: fontSearch
+                    anchors.left: fontSearchIcon.right
+                    anchors.leftMargin: 10
+                    anchors.right: parent.right
+                    anchors.rightMargin: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    font.family: Theme.fontUi
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
+                    color: Theme.surfaceContent
+                    selectionColor: Theme.primaryContainer
+                    selectedTextColor: Theme.primaryContainerContent
+                    clip: true
+                    Accessible.name: qsTr("Search fonts")
+                    onTextChanged: {
+                        fontSheet.query = text
+                        fontList.currentIndex = fontSheet.shown.length > 0 ? 0 : -1
+                        fontList.positionViewAtBeginning()
+                    }
+                    Keys.onDownPressed: fontList.incrementCurrentIndex()
+                    Keys.onUpPressed: fontList.decrementCurrentIndex()
+                    Keys.onReturnPressed: fontSheet.pick(fontSheet.shown[Math.max(0, fontList.currentIndex)])
+                    Keys.onEnterPressed: fontSheet.pick(fontSheet.shown[Math.max(0, fontList.currentIndex)])
+                    Txt {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: Theme.hintShown(fontSearch)
+                        role: "body"
+                        muted: true
+                        text: qsTr("Search fonts")
+                    }
+                }
+            }
+
+            // Only the rows in view exist, so only their fonts are loaded.
+            Item {
+                width: parent.width
+                height: fontList.height
+                visible: fontSheet.shown.length > 0
+                ListView {
+                    id: fontList
+                    width: parent.width
+                    height: Math.min(360, Math.max(48, contentHeight))
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: fontSheet.shown
+                    currentIndex: -1
+                    keyNavigationEnabled: false
+                    Accessible.role: Accessible.List
+                    Accessible.name: qsTr("Font")
+                    delegate: Rectangle {
+                        id: fontItem
+                        required property string modelData
+                        required property int index
+                        readonly property bool picked: modelData === Preferences.fontFamily
+                        readonly property bool current: ListView.isCurrentItem
+                        width: ListView.view.width
+                        height: 44
+                        radius: Theme.radiusMd
+                        color: current || fontHover.hovered ? Theme.surfaceContainerHigh : "transparent"
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: modelData
+                        Accessible.selected: picked
+                        Accessible.onPressAction: fontSheet.pick(modelData)
+                        Icon {
+                            id: fontCheck
+                            anchors.left: parent.left
+                            anchors.leftMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 18; height: 18
+                            visible: fontItem.picked
+                            path: Icons.check
+                            color: Theme.primary
+                        }
+                        Txt {
+                            anchors.left: fontCheck.right
+                            anchors.leftMargin: 10
+                            anchors.right: parent.right
+                            anchors.rightMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            role: "body"
+                            font.family: fontItem.modelData
+                            font.variableAxes: Theme.variableFont(fontItem.modelData) ? { "wght": weight } : {}
+                            text: fontItem.modelData
+                        }
+                        HoverHandler { id: fontHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: fontSheet.pick(fontItem.modelData) }
+                    }
+                }
+                ScrollRail { flick: fontList; inset: 2 }
+            }
+            Txt {
+                width: parent.width
+                visible: fontSheet.families.length > 0 && fontSheet.shown.length === 0
+                role: "body"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: qsTr("No fonts match.")
+            }
+            Txt {
+                width: parent.width
+                role: "bodySmall"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: qsTr("Only fonts with the letters for %1 are listed.").arg(fontSheet.languageName)
+            }
+            Row {
+                anchors.right: parent.right
+                Button { variant: "text"; text: qsTr("Close"); onClicked: fontSheet.close() }
+            }
+        }
+    }
+
     Sheet {
         id: logSheet
         cardWidth: 820
@@ -6042,7 +6320,8 @@ Item {
                         anchors.rightMargin: 14
                         verticalAlignment: TextInput.AlignVCenter
                         font.family: Theme.fontUi
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.textPx(14)
+                        renderType: Theme.textRenderType
                         color: Theme.surfaceContent
                         selectionColor: Theme.primaryContainer
                         selectedTextColor: Theme.primaryContainerContent
@@ -6085,7 +6364,8 @@ Item {
                     wrapMode: TextEdit.NoWrap
                     text: logSheet.text.length > 0 ? logSheet.text : qsTr("Nothing logged that matches.")
                     font.family: Theme.fontMono
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.textPx(12)
+                    renderType: Theme.textRenderType
                     color: Theme.surfaceContent
                     selectionColor: Theme.primaryContainer
                     selectedTextColor: Theme.primaryContainerContent
