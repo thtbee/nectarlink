@@ -6,6 +6,8 @@ use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+use nectarlink_vcam::channel::{CameraChannel, OWNER_SID_ATTRIBUTE, SECRET_ATTRIBUTE};
+
 use windows::{
     Win32::{
         Foundation::{CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_SUCCESS, WAIT_OBJECT_0},
@@ -243,6 +245,9 @@ fn create_virtual_camera() -> Option<CreateVirtualCamera> {
 /// Active `IMFVirtualCamera` session handle.
 pub struct VirtualCameraHandle {
     vcam: Option<IMFVirtualCamera>,
+    /// The shared memory this camera's media source reads, private to this
+    /// account.
+    channel: CameraChannel,
 }
 
 // SAFETY: `IMFVirtualCamera` is a thread-safe COM interface.
@@ -251,7 +256,7 @@ unsafe impl Sync for VirtualCameraHandle {}
 
 impl std::fmt::Debug for VirtualCameraHandle {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("VirtualCameraHandle").finish()
+        f.debug_struct("VirtualCameraHandle").field("channel", &self.channel).finish()
     }
 }
 
@@ -264,6 +269,11 @@ impl VirtualCameraHandle {
         }
         let create =
             create_virtual_camera().ok_or_else(|| "the virtual camera needs Windows 11".to_owned())?;
+        // A new secret for every camera, so each one (and each account) gets
+        // its own shared memory.
+        let channel = super::unlock::current_user_sid()
+            .and_then(|sid| CameraChannel::with_random_secret(&sid, rand::random()))
+            .ok_or_else(|| "can't read this account's SID for the virtual camera".to_owned())?;
         unsafe {
             MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET).map_err(|e| e.to_string())?;
             let categories = [KSCATEGORY_VIDEO_CAMERA, KSCATEGORY_VIDEO, KSCATEGORY_CAPTURE];
@@ -287,12 +297,24 @@ impl VirtualCameraHandle {
             }
             // SAFETY: on success the out parameter holds an owned IMFVirtualCamera reference.
             let vcam = IMFVirtualCamera::from_raw(raw);
-            let handle = Self { vcam: Some(vcam) };
+            let handle = Self { vcam: Some(vcam), channel };
             if let Some(vcam) = &handle.vcam {
+                // Frame Server hands the camera's attributes to the media
+                // source when it activates it, so they must be set before Start.
+                vcam.SetString(&OWNER_SID_ATTRIBUTE, &HSTRING::from(handle.channel.owner_sid()))
+                    .map_err(|e| e.to_string())?;
+                vcam.SetString(&SECRET_ATTRIBUTE, &HSTRING::from(handle.channel.secret()))
+                    .map_err(|e| e.to_string())?;
                 vcam.Start(None).map_err(|e| e.to_string())?;
             }
+            tracing::debug!(channel = handle.channel.id(), "virtual camera started");
             Ok(handle)
         }
+    }
+
+    /// The shared memory this camera reads frames from.
+    pub fn channel(&self) -> &CameraChannel {
+        &self.channel
     }
 }
 
