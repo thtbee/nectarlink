@@ -1612,7 +1612,7 @@ pub mod mirror {
     pub const MAX_APP_USER: u32 = 100_000;
     pub const WINDOWS: &str = "mirror.windows";
     pub const MAX_WINDOWS: usize = 64;
-    pub const MAX_DISPLAY_PREVIEW_BYTES: usize = 48 * 1024;
+    pub const MAX_PREVIEW_BYTES: usize = 48 * 1024;
 }
 
 /// Whether `name` looks like an Android package name.
@@ -1871,7 +1871,7 @@ impl MirrorDisplays {
                     && d.height > 0
                     && d.width <= 65_536
                     && d.height <= 65_536
-                    && d.preview.len() <= mirror::MAX_DISPLAY_PREVIEW_BYTES
+                    && d.preview.len() <= mirror::MAX_PREVIEW_BYTES
             })
     }
 }
@@ -1903,7 +1903,7 @@ impl MirrorWindows {
             && self.windows.iter().all(|w| {
                 valid_mirror_window_id(&w.id)
                     && (1..=1024).contains(&w.title.len())
-                    && w.preview.len() <= 48 * 1024
+                    && w.preview.len() <= mirror::MAX_PREVIEW_BYTES
             })
     }
 }
@@ -7869,8 +7869,19 @@ name"
         assert!(!many.is_valid(), "at most MAX_DISPLAYS");
         let mut two = MirrorDisplays { displays: many.displays[..2].to_vec(), ..Default::default() };
         assert!(two.is_valid());
-        two.displays[0].preview.resize(mirror::MAX_DISPLAY_PREVIEW_BYTES + 1, 0);
+        two.displays[0].preview.resize(mirror::MAX_PREVIEW_BYTES + 1, 0);
         assert!(!two.is_valid(), "preview must fit the byte limit");
+        let mut windows = MirrorWindows {
+            windows: vec![MirrorWindow {
+                id: "123:456:789".into(),
+                title: "Test window".into(),
+                preview: vec![0; mirror::MAX_PREVIEW_BYTES],
+            }],
+            ..Default::default()
+        };
+        assert!(windows.is_valid(), "window previews may reach the shared limit");
+        windows.windows[0].preview.push(0);
+        assert!(!windows.is_valid(), "window previews share the display limit");
         let mut bytes = Vec::new();
         ciborium::into_writer(&plain, &mut bytes).unwrap();
         let back: MirrorStart = ciborium::from_reader(bytes.as_slice()).unwrap();

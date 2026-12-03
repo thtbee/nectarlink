@@ -1565,6 +1565,8 @@ impl Settings {
     }
 
     pub fn sanitized(mut self) -> Self {
+        self.pc_screen_resolution = sane_pc_screen_resolution(self.pc_screen_resolution);
+        self.pc_screen_fps = sane_pc_screen_fps(self.pc_screen_fps);
         if !UI_SCALES.contains(&self.ui_scale) {
             self.ui_scale = default_ui_scale();
         }
@@ -1793,6 +1795,18 @@ mod tests {
         assert_eq!(old.fluent_backdrop, "mica", "settings saved before the choice existed");
         let odd = Settings { fluent_backdrop: "MICA".into(), ..Settings::default() }.sanitized();
         assert_eq!(odd.fluent_backdrop, "mica");
+    }
+
+    #[test]
+    fn saved_pc_screen_quality_falls_back_to_follow_phone() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE_NAME);
+        fs::write(&path, r#"{ "pcScreenResolution": 999, "pcScreenFps": 999 }"#).unwrap();
+        let settings = Settings::load(dir.path());
+        assert_eq!((settings.pc_screen_resolution, settings.pc_screen_fps), (0, 0));
+        fs::write(&path, r#"{ "pcScreenResolution": 1080, "pcScreenFps": 60 }"#).unwrap();
+        let settings = Settings::load(dir.path());
+        assert_eq!((settings.pc_screen_resolution, settings.pc_screen_fps), (1080, 60));
     }
 
     #[test]

@@ -2582,7 +2582,7 @@ mod imp {
         let bitmap = win::image::Bitmap { width, height, bgra };
         win::image::encode_png(&bitmap)
             .ok()
-            .filter(|bytes| bytes.len() <= nectarlink_protocol::messages::mirror::MAX_DISPLAY_PREVIEW_BYTES)
+            .filter(|bytes| bytes.len() <= nectarlink_protocol::messages::mirror::MAX_PREVIEW_BYTES)
             .unwrap_or_default()
     }
 
@@ -3420,14 +3420,11 @@ mod imp {
         #[cfg(windows)]
         let chosen_window = if let Some(id) = options.window.as_deref() {
             win::browser::use_physical_pixels();
-            let selected = win::browser::windows()
-                .into_iter()
-                .find(|win| win::browser::shareable_id(win.hwnd).as_deref() == Some(id));
-            let Some(selected) = selected else {
+            let Some(hwnd) = win::browser::shareable_window(id) else {
                 finish_failed_capture(peer, &stop, &"the selected window is unavailable");
                 return;
             };
-            Some(selected.hwnd)
+            Some(hwnd)
         } else {
             None
         };
