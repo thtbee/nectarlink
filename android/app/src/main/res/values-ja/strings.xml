@@ -36,6 +36,8 @@
     <string name="link_online_rtt">接続済み · %1$d ms</string>
     <string name="link_usb">USB接続時</string>
     <string name="link_usb_rtt">USB接続時 · %1$d ms</string>
+    <string name="link_usb_network">USBネットワーク接続時</string>
+    <string name="link_usb_network_rtt">USBネットワーク接続時 · %1$d ms</string>
     <string name="link_bluetooth">Bluetooth で接続</string>
     <string name="link_away">外出先で接続済み</string>
     <string name="link_connecting">接続中…</string>

@@ -36,6 +36,8 @@
     <string name="link_online_rtt">Połączono · %1$d ms</string>
     <string name="link_usb">Przez USB</string>
     <string name="link_usb_rtt">Przez USB · %1$d ms</string>
+    <string name="link_usb_network">Przez sieć USB</string>
+    <string name="link_usb_network_rtt">Przez sieć USB · %1$d ms</string>
     <string name="link_bluetooth">Przez Bluetooth</string>
     <string name="link_away">Połączono poza siecią lokalną</string>
     <string name="link_connecting">Łączenie…</string>

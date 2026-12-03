@@ -91,6 +91,7 @@ class PcWidgetProvider : BloomWidget() {
                 link.relayed -> context.getString(R.string.link_away)
                 link.bluetooth -> context.getString(R.string.link_bluetooth)
                 link.usb -> context.getString(R.string.link_usb)
+                link.usbNetwork -> context.getString(R.string.link_usb_network)
                 else -> context.getString(R.string.widget_link_lan)
             }
         }

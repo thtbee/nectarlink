@@ -81,6 +81,7 @@ closed_enum! {
         Usb => "usb",
         Relay => "relay",
         Bluetooth => "bluetooth",
+        UsbNetwork => "usbnet",
         Cancelled => "cancelled",
         Denied => "denied",
         Declined => "declined",
@@ -94,7 +95,7 @@ closed_enum! {
     }
 }
 
-const CELLS: usize = 12 * 15;
+const CELLS: usize = 12 * 16;
 const _: () = assert!(Feature::ALL.len() * Code::ALL.len() == CELLS);
 
 static COUNTS: [AtomicU32; CELLS] = [const { AtomicU32::new(0) }; CELLS];
@@ -169,6 +170,7 @@ fn path_code(path: ConnectionPath) -> Code {
         ConnectionPath::Usb => Code::Usb,
         ConnectionPath::Relay => Code::Relay,
         ConnectionPath::Bluetooth => Code::Bluetooth,
+        ConnectionPath::UsbNetwork => Code::UsbNetwork,
     }
 }
 
@@ -309,6 +311,21 @@ mod tests {
             v[*f as usize * Code::ALL.len() + *c as usize] = *n;
         }
         v
+    }
+
+    #[test]
+    fn each_way_of_connecting_has_its_own_code() {
+        assert_eq!(path_code(ConnectionPath::UsbNetwork).as_str(), "usbnet");
+        assert_eq!(Code::parse("usbnet"), Some(Code::UsbNetwork));
+        let paths = [
+            ConnectionPath::Lan,
+            ConnectionPath::Usb,
+            ConnectionPath::UsbNetwork,
+            ConnectionPath::Relay,
+            ConnectionPath::Bluetooth,
+        ];
+        let codes: std::collections::HashSet<_> = paths.into_iter().map(path_code).collect();
+        assert_eq!(codes.len(), paths.len());
     }
 
     #[test]

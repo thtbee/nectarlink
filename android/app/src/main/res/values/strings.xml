@@ -41,6 +41,8 @@
     <string name="link_online_rtt">Connected · %1$d ms</string>
     <string name="link_usb">On USB</string>
     <string name="link_usb_rtt">On USB · %1$d ms</string>
+    <string name="link_usb_network">On a USB network</string>
+    <string name="link_usb_network_rtt">On a USB network · %1$d ms</string>
     <string name="link_bluetooth">On Bluetooth</string>
     <string name="link_away">Connected while away</string>
     <string name="link_connecting">Connecting…</string>

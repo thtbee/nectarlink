@@ -1276,6 +1276,8 @@
     <string name="link_online_rtt">Terhubung · %1$d ms</string>
     <string name="link_usb">Lewat USB</string>
     <string name="link_usb_rtt">Lewat USB · %1$d ms</string>
+    <string name="link_usb_network">Lewat jaringan USB</string>
+    <string name="link_usb_network_rtt">Lewat jaringan USB · %1$d ms</string>
     <string name="link_bluetooth">Lewat Bluetooth</string>
     <string name="link_away">Terhubung jarak jauh</string>
     <string name="link_connecting">Menghubungkan…</string>

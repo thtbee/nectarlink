@@ -159,6 +159,8 @@ pub mod types {
     pub const DIAG_ASK: &str = "diag.ask";
     pub const DIAG_PART: &str = "diag.part";
     pub const DIAG_LOG: &str = "diag.log";
+    pub const DIAG_LINK_ASK: &str = "diag.link.ask";
+    pub const DIAG_LINK_DONE: &str = "diag.link.done";
     pub const WEBCAM_START: &str = "webcam.start";
     pub const WEBCAM_STOP: &str = "webcam.stop";
     pub const WEBCAM_KEYFRAME: &str = "webcam.keyframe";
@@ -5430,6 +5432,47 @@ pub mod diag {
     pub const MAX_CRASHES: usize = 5;
     /// Longest single text value in a part.
     pub const MAX_TEXT: usize = 200;
+    /// Offered by devices that answer link test streams (`sink` and
+    /// `source`, docs/protocol/diag.md §4).
+    pub const LINK_TEST: &str = "diag.link";
+    /// Stream service of the link test.
+    pub const SERVICE: &str = "diag";
+    /// The opener sends, the receiver reads and drops what arrives, then
+    /// says how much did (`diag.link.done`).
+    pub const OP_SINK: &str = "sink";
+    /// The receiver sends, the opener reads and drops it.
+    pub const OP_SOURCE: &str = "source";
+    pub const VERSION: u32 = 1;
+    /// Longest a link test stream sends for.
+    pub const LINK_TEST_MAX_MS: u32 = 5_000;
+    /// Most bytes a link test stream carries, so a fast link is only
+    /// filled for a moment.
+    pub const LINK_TEST_MAX_BYTES: u64 = 128 * 1024 * 1024;
+    /// Stream reset code: a side stopped reading a link test stream (its time
+    /// was up, or the sender went past the byte cap).
+    pub const LINK_TEST_STOPPED: u32 = 15;
+}
+
+/// Body of `diag.link.ask`, the first frame after a link test stream's
+/// header: how long the sending side sends for, in milliseconds (at most
+/// [`diag::LINK_TEST_MAX_MS`]). The receiver answers `ok` before any data
+/// flows, or an error (`BUSY` while a test with that device runs).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LinkTestAsk {
+    pub ms: u32,
+}
+
+impl LinkTestAsk {
+    pub fn is_valid(&self) -> bool {
+        self.ms > 0 && self.ms <= diag::LINK_TEST_MAX_MS
+    }
+}
+
+/// Body of `diag.link.done`, the last frame of a `sink` stream: how many
+/// bytes arrived.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LinkTestDone {
+    pub bytes: u64,
 }
 
 /// Body of `diag.ask`: a paired device is making a problem report and asks
@@ -8647,5 +8690,28 @@ name"
         let log = DiagLog { ask: 3, declined: true, lines: vec![] };
         let back: DiagLog = crate::Envelope::new(types::DIAG_LOG, &log).unwrap().body().unwrap();
         assert_eq!(back, log);
+    }
+
+    #[test]
+    fn link_test_messages_are_bounded_and_round_trip() {
+        assert!(LinkTestAsk { ms: 2_000 }.is_valid());
+        assert!(LinkTestAsk { ms: diag::LINK_TEST_MAX_MS }.is_valid());
+        assert!(!LinkTestAsk { ms: 0 }.is_valid());
+        assert!(!LinkTestAsk { ms: diag::LINK_TEST_MAX_MS + 1 }.is_valid());
+        let ask = LinkTestAsk { ms: 1_500 };
+        let back: LinkTestAsk = crate::Envelope::new(types::DIAG_LINK_ASK, &ask)
+            .unwrap()
+            .expect_body(types::DIAG_LINK_ASK)
+            .unwrap();
+        assert_eq!(back, ask);
+        let done = LinkTestDone { bytes: 42 << 20 };
+        let back: LinkTestDone = crate::Envelope::new(types::DIAG_LINK_DONE, &done)
+            .unwrap()
+            .expect_body(types::DIAG_LINK_DONE)
+            .unwrap();
+        assert_eq!(back, done);
+        let header = StreamHeader { svc: diag::SERVICE.into(), op: diag::OP_SINK.into(), v: diag::VERSION };
+        assert_ne!(header.op, diag::OP_SOURCE);
+        assert!(diag::LINK_TEST.starts_with("diag."));
     }
 }

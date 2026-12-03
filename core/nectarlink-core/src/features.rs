@@ -172,6 +172,7 @@ impl UpgradeAction {
             UpgradeAction::EnablePath(ConnectionPath::Lan) => ("enablePath", "lan".into()),
             UpgradeAction::EnablePath(ConnectionPath::Usb) => ("enablePath", "usb".into()),
             UpgradeAction::EnablePath(ConnectionPath::Bluetooth) => ("enablePath", "bluetooth".into()),
+            UpgradeAction::EnablePath(ConnectionPath::UsbNetwork) => ("enablePath", "usbnet".into()),
             UpgradeAction::EnableDeviceToggle(toggle) => ("enableToggle", toggle.into()),
             UpgradeAction::AllowOnPhone(toggle) => ("allowOnPhone", toggle.into()),
             UpgradeAction::UpdateApp(Role::Phone) => ("updateApp", "phone".into()),

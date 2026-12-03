@@ -15,7 +15,7 @@ internal object LinkChanges {
      */
     fun sameConnection(before: Link?, now: Link, sessionBefore: ULong?, sessionNow: ULong?): Boolean {
         val samePath = before is Link.Online && now is Link.Online &&
-            before.relayed == now.relayed && before.usb == now.usb
+            before.relayed == now.relayed && before.usb == now.usb && before.usbNetwork == now.usbNetwork
         val newSession = sessionBefore != null && sessionNow != null && sessionBefore != sessionNow
         return samePath && !newSession
     }

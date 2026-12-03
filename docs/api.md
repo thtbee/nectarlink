@@ -63,6 +63,10 @@ Lists paired devices with connection state and battery status.
 }
 ```
 
+`link` is `lan`, `usb` (the cable, through adb), `usbnet` (the cable,
+through the phone's USB tethering), `relay`, `bluetooth`, `connecting` or
+`offline`.
+
 ---
 
 ### `POST /v1/send`

@@ -2050,7 +2050,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** A PC came online directly: the network the phone is on now is one where PCs are found. */
     private fun learnNetwork(link: Link) {
-        if (link is Link.Online && !link.relayed && !link.usb) {
+        // Not over the cable, through adb or USB tethering: that says nothing about the Wi-Fi.
+        if (link is Link.Online && !link.relayed && !link.usb && !link.usbNetwork) {
             reconnect.learn(reconnect.currentNetwork())
         }
     }

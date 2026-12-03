@@ -32,6 +32,8 @@
     <string name="link_online_rtt">已连接 · %1$d 毫秒</string>
     <string name="link_usb">USB连接</string>
     <string name="link_usb_rtt">USB连接 · %1$d 毫秒</string>
+    <string name="link_usb_network">USB网络连接</string>
+    <string name="link_usb_network_rtt">USB网络连接 · %1$d 毫秒</string>
     <string name="link_bluetooth">通过蓝牙</string>
     <string name="link_away">远程已连接</string>
     <string name="link_connecting">正在连接…</string>

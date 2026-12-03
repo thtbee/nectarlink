@@ -106,6 +106,7 @@ const BASE_CAPABILITIES: &[&str] = &[
     nectarlink_protocol::messages::UPDATE_HINT,
     nectarlink_protocol::messages::mirror::PACE,
     nectarlink_protocol::messages::diag::REPORT,
+    nectarlink_protocol::messages::diag::LINK_TEST,
     crate::notifications::HIDE,
     nectarlink_protocol::messages::chat::CAP,
 ];
@@ -243,9 +244,10 @@ pub(crate) struct Shared {
     /// The IPv4 addresses mDNS runs on, as the platform names them
     /// ([`Node::set_lan_addresses`]). Empty: the one the OS picks.
     mdns_addresses: Arc<std::sync::RwLock<std::collections::BTreeSet<std::net::Ipv4Addr>>>,
-    /// This device's own networks (interface address and prefix), read again
-    /// once they're a few seconds old (`own_networks`).
-    own_nets: Mutex<Option<(std::time::Instant, Vec<netdev::ipnet::IpNet>)>>,
+    /// This device's own networks (interface address and prefix, and whether
+    /// it's a USB network), read again once they're a few seconds old
+    /// (`own_networks`, [`crate::session::Session::path`]).
+    pub(crate) local_nets: Arc<crate::usb_net::LocalNetworks>,
     relay_settings: Mutex<RelaySettings>,
     relay_map: RelayMap,
     /// Wakes the task that keeps the relays iroh checks against in line with
@@ -294,6 +296,9 @@ pub(crate) struct Shared {
     pub(crate) call_audio_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
     /// Tests of a call's sound under way (no call), by peer, with their stop signals.
     pub(crate) call_audio_tests: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
+    /// Peers whose link test stream this device is answering now: one at a
+    /// time each (`crate::link_test`).
+    pub(crate) link_tests: Mutex<std::collections::HashSet<DeviceId>>,
     /// Per-peer rate limiters and prompt state for remote input.
     pub(crate) remote: Mutex<crate::remote::RemoteState>,
     /// This PC's unlock requests to phones and its record of failures (ADR 0009).
@@ -913,24 +918,7 @@ impl Shared {
     /// that's up, from the OS (never the outside address a relay sees). Read
     /// at most every few seconds, since sessions ask on every heartbeat.
     pub(crate) fn own_networks(&self) -> Vec<netdev::ipnet::IpNet> {
-        const FRESH: Duration = Duration::from_secs(5);
-        let mut cached = lock(&self.own_nets);
-        if let Some((at, nets)) = cached.as_ref()
-            && at.elapsed() < FRESH
-        {
-            return nets.clone();
-        }
-        let nets: Vec<netdev::ipnet::IpNet> = netdev::get_interfaces()
-            .into_iter()
-            .filter(|nic| nic.is_up() && !nic.is_loopback())
-            .flat_map(|nic| {
-                let v4 = nic.ipv4.into_iter().map(netdev::ipnet::IpNet::V4);
-                let v6 = nic.ipv6.into_iter().map(netdev::ipnet::IpNet::V6);
-                v4.chain(v6).collect::<Vec<_>>()
-            })
-            .collect();
-        *cached = Some((std::time::Instant::now(), nets.clone()));
-        nets
+        self.local_nets.get().iter().map(|n| n.net).collect()
     }
 
     /// The kinds of path a connection has (relay, usb, v4-private, v6-global
@@ -1769,12 +1757,17 @@ impl Shared {
         let is_usb = self.is_usb_connection(&conn);
         let mut sessions = lock(&self.sessions);
         if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
-            let keep_existing = if is_usb && existing.path() != ConnectionPath::Usb {
-                false
-            } else if !is_usb && existing.path() == ConnectionPath::Usb {
-                true
-            } else {
-                existing.dialer != dialer && existing.dialer < dialer
+            let tie_break = existing.dialer != dialer && existing.dialer < dialer;
+            let keep_existing = match (is_usb, existing.path()) {
+                (true, ConnectionPath::Usb) => tie_break,
+                // Already on the cable through the phone's USB tethering (#726):
+                // one through adb's tunnel would only replace it with another way
+                // over the same cable, and drop the session for nothing.
+                (true, ConnectionPath::UsbNetwork) => true,
+                // The cable beats any other way.
+                (true, _) => false,
+                (false, path) if path.is_cable() => true,
+                (false, _) => tie_break,
             };
             if keep_existing {
                 drop(sessions);
@@ -2419,7 +2412,7 @@ impl Node {
             usb_only: std::sync::atomic::AtomicBool::new(config.usb_only),
             local_network: std::sync::atomic::AtomicBool::new(true),
             mdns_addresses: Arc::default(),
-            own_nets: Mutex::new(None),
+            local_nets: Default::default(),
             relay_settings: Mutex::new(relay_settings),
             relay_map,
             relay_scope: Arc::new(Notify::new()),
@@ -2446,6 +2439,7 @@ impl Node {
             diag_asks: crate::diag_ask::State::default(),
             call_audio_stops: Mutex::new(HashMap::new()),
             call_audio_tests: Mutex::new(HashMap::new()),
+            link_tests: Mutex::new(std::collections::HashSet::new()),
             remote: Mutex::new(Default::default()),
             unlock_requests: Mutex::new(crate::unlock::Requests::new()),
             unlock_prompts: Mutex::new(HashMap::new()),
@@ -3118,6 +3112,15 @@ impl Node {
     /// as locked.
     pub fn capabilities(&self, peer: DeviceId) -> Result<CapabilityMatrix> {
         self.shared.capability_matrix(&peer)
+    }
+
+    /// Measures the connection to a connected paired device on the path it
+    /// uses now (#726): about a second of pings for the round trip, then a
+    /// couple of seconds each way for throughput, capped in bytes. Throughput
+    /// is left out over Bluetooth, with a device too old to answer, and
+    /// through a relay unless `over_relay` (one side may be on mobile data).
+    pub async fn link_test(&self, peer: DeviceId, over_relay: bool) -> Result<crate::LinkTest> {
+        crate::link_test::run(&self.shared, peer, over_relay).await
     }
 
     /// What a paired device allows this one, for a Permissions screen:
@@ -5997,7 +6000,15 @@ async fn bind_endpoint(
 fn all_local(paths: &[Option<ConnectionPath>]) -> bool {
     !paths.is_empty()
         && paths.iter().all(|path| {
-            matches!(path, Some(ConnectionPath::Lan | ConnectionPath::Usb | ConnectionPath::Bluetooth))
+            matches!(
+                path,
+                Some(
+                    ConnectionPath::Lan
+                        | ConnectionPath::Usb
+                        | ConnectionPath::UsbNetwork
+                        | ConnectionPath::Bluetooth
+                )
+            )
         })
 }
 
@@ -6702,6 +6713,7 @@ mod away_tests {
         use ConnectionPath::*;
         assert!(all_local(&[Some(Lan)]));
         assert!(all_local(&[Some(Lan), Some(Usb), Some(Bluetooth)]));
+        assert!(all_local(&[Some(UsbNetwork)]), "a phone on the cable through its USB tethering");
         assert!(!all_local(&[]), "nothing connected to keep");
         assert!(!all_local(&[Some(Lan), None]), "a device still to reach");
         assert!(!all_local(&[Some(Relay)]), "a device reached through a relay");

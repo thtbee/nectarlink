@@ -699,8 +699,10 @@ Item {
                             Chip {
                                 interactive: true
                                 onClicked: AppController.runDoctor()
+                                description: home.online && home.path === "usbnet"
+                                             ? qsTr("Connected through the phone's USB tethering") : ""
                                 iconPath: !home.online ? Icons.unlink
-                                          : home.path === "usb" ? Icons.usb
+                                          : home.path === "usb" || home.path === "usbnet" ? Icons.usb
                                           : home.path === "bluetooth" ? Icons.bluetooth
                                           : home.path === "relay" ? Icons.globe
                                           : (home.wifiBars < 0 && home.cellBars >= 0 ? Icons.signal : Icons.wifi)
@@ -708,6 +710,8 @@ Item {
                                       ? (home.path === "relay"
                                          ? (home.rttMs >= 1 ? qsTr("Away · %1 ms").arg(home.rttMs) : qsTr("Away"))
                                          : home.path === "bluetooth" ? qsTr("Bluetooth: notifications, texts and calls")
+                                         : home.path === "usbnet"
+                                           ? (home.rttMs >= 1 ? qsTr("USB network · %1 ms").arg(home.rttMs) : qsTr("USB network"))
                                          : (home.path === "usb"
                                             ? (home.rttMs >= 1 ? qsTr("USB · %1 ms").arg(home.rttMs) : qsTr("USB"))
                                             : (home.wifiBars >= 0

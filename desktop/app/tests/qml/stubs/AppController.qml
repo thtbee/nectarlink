@@ -24,6 +24,8 @@ QtObject {
     property string continuityCameraStatus: ""
     property bool doctorBusy: false
     property var doctorChecks: []
+    property string linkTestResults: ""
+    property bool linkTestBusy: false
     property var commandPaletteResults: []
     property double commandPaletteOpenMs: 0
     property bool mediaFlyoutOpen: true
@@ -108,6 +110,7 @@ QtObject {
     function checkForUpdates() {}
     function runDoctor() {}
     function doctorFix(id) {}
+    function testConnection() {}
     // Quitting (#814): what's live, as quit.rs gathers it, and what was asked.
     property string liveWorkJson: "[]"
     property bool trayAvailable: true

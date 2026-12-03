@@ -121,6 +121,9 @@ pub enum Link {
         /// Over Bluetooth: only light messages go over it.
         #[uniffi(default = false)]
         bluetooth: bool,
+        /// Over the USB cable through the phone's USB tethering, not adb (#726).
+        #[uniffi(default = false)]
+        usb_network: bool,
         rtt_ms: u32,
     },
 }
@@ -2492,6 +2495,7 @@ impl From<LinkState> for Link {
                 relayed: path == ConnectionPath::Relay,
                 usb: path == ConnectionPath::Usb,
                 bluetooth: path == ConnectionPath::Bluetooth,
+                usb_network: path == ConnectionPath::UsbNetwork,
                 rtt_ms,
             },
         }
