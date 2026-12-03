@@ -20,15 +20,18 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.LocalNetwork
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.mirror.MirrorSession
+import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.proximity.ProximityPrompts
 import app.nectarlink.android.proximity.allowOnceText
 import app.nectarlink.android.recorder.RecorderSession
@@ -121,6 +124,7 @@ internal fun LazyListScope.homeStatusStack(
             val pcName = mirrorSession.pcId?.let { state.nameOf(it) }
                 ?: stringResource(R.string.your_pc)
             val controlReady = state.inputAccess || state.elevated
+            val soundLevel by PcSoundVolume.level.collectAsStateWithLifecycle()
             val subtitle = when {
                 mirrorSession.soundOnly -> stringResource(R.string.mirror_banner_subtitle_sound)
                 controlReady -> stringResource(R.string.mirror_banner_subtitle_control_on)
@@ -135,6 +139,7 @@ internal fun LazyListScope.homeStatusStack(
                 subtitle = subtitle,
                 primaryActionLabel = stringResource(R.string.action_stop),
                 onPrimaryAction = onStopMirror,
+                soundLevel = soundLevel?.takeIf { mirrorSession.soundOnly && it.pcId == mirrorSession.pcId },
                 secondaryActionLabel = if (!controlReady && !mirrorSession.soundOnly) {
                     stringResource(R.string.mirror_allow_pc_control)
                 } else {

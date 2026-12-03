@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Set the PC's volume from the phone's sound banner.** While the phone's sound plays on the PC,
+  the banner on Home has a **Volume** slider next to **Stop**, so an app that takes the volume
+  buttons no longer leaves you without a control. It sets the same level as the PC's **Phone
+  sound volume** and Android's cast volume, and the chevron folds it away. Thanks to
+  [@w-rakeeb](https://github.com/w-rakeeb) ([#884](https://github.com/thtbee/nectarlink/pull/884),
+  [#882](https://github.com/thtbee/nectarlink/issues/882)).
 - **Arrange Home on Android.** On the phone, the PC card now splits into **PC**, **Control**,
   **Send**, **Sound** and **System & power** cards alongside **Now playing**, **LocalSend**,
   **Clipboard history** and **Timeline**, with device chips at the top when two or more devices
