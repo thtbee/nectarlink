@@ -20,7 +20,8 @@ use windows::{
         Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
         Graphics::Gdi::{
             BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateBitmap, CreateDIBSection, DIB_RGB_COLORS,
-            DeleteObject, GetMonitorInfoW, HBITMAP, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
+            DeleteObject, GetMonitorInfoW, HBITMAP, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY,
+            MONITORINFO, MonitorFromPoint, MonitorFromWindow,
         },
         System::{
             LibraryLoader::GetModuleHandleW,
@@ -28,7 +29,7 @@ use windows::{
         },
         UI::{
             Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
-            HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
+            HiDpi::{GetDpiForMonitor, GetSystemMetricsForDpi, MDT_EFFECTIVE_DPI},
             Input::KeyboardAndMouse::{
                 HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_MOUSE, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT,
                 MOD_SHIFT, MOD_WIN, MOUSEEVENTF_MOVE, MOUSEINPUT, RegisterHotKey, SendInput,
@@ -43,7 +44,7 @@ use windows::{
             WindowsAndMessaging::{
                 AppendMenuW, BringWindowToTop, CreateIconIndirect, CreatePopupMenu, CreateWindowExW,
                 DefWindowProcW, DestroyIcon, DestroyMenu, DestroyWindow, EVENT_SYSTEM_FOREGROUND,
-                GW_HWNDNEXT, GWL_EXSTYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetSystemMetrics,
+                FindWindowW, GW_HWNDNEXT, GWL_EXSTYLE, GetClassNameW, GetCursorPos, GetForegroundWindow,
                 GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
                 GetWindowThreadProcessId, HICON, HMENU, HWND_TOPMOST, ICONINFO, IsIconic, IsWindow,
                 IsWindowVisible, KillTimer, MF_GRAYED, MF_SEPARATOR, MF_STRING, PostMessageW,
@@ -51,9 +52,9 @@ use windows::{
                 SWP_NOMOVE, SWP_NOSIZE, SendMessageW, SetForegroundWindow, SetTimer, SetWindowLongW,
                 SetWindowPos, ShowWindow, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx,
                 WINDOW_EX_STYLE, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CONTEXTMENU,
-                WM_HOTKEY, WM_LBUTTONDBLCLK, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NULL, WM_POWERBROADCAST,
-                WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
-                WS_POPUP,
+                WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY, WM_LBUTTONDBLCLK, WM_MBUTTONUP, WM_MOUSEMOVE,
+                WM_NULL, WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_NOACTIVATE,
+                WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
             },
         },
     },
@@ -163,6 +164,9 @@ thread_local! {
     static CAN_FIND_PHONE: Cell<bool> = const { Cell::new(false) };
     static TOOLTIP: RefCell<String> = const { RefCell::new(String::new()) };
     static ICON: Cell<HICON> = Cell::new(HICON::default());
+    /// What the icon in `ICON` was drawn for, so a redraw that would draw
+    /// the same pixels is skipped.
+    static ICON_LOOK: Cell<Option<IconLook>> = const { Cell::new(None) };
     static FG_HOOK: Cell<HWINEVENTHOOK> = Cell::new(HWINEVENTHOOK::default());
     static WATCH_WHEEL: Cell<bool> = const { Cell::new(false) };
     static WATCH_FLYOUT_OUTSIDE: Cell<bool> = const { Cell::new(false) };
@@ -754,7 +758,7 @@ impl Tray {
             apply_hotkeys_on_window(hwnd);
             hwnd
         };
-        ICON.with(|i| i.set(create_icon().unwrap_or_default()));
+        ICON.with(|i| i.set(create_icon(IconLook::current()).unwrap_or_default()));
         add_icon(hwnd);
         Ok(Tray { hwnd })
     }
@@ -852,14 +856,64 @@ pub fn set_one_colour(on: bool) {
     refresh_icon();
 }
 
-/// Redraws the icon (its style changed, or the taskbar went light or dark).
+/// What the tray icon looks like: its size in pixels, and the ink of the
+/// one-colour glyph (`None`: the coloured tile).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct IconLook {
+    size: usize,
+    ink: Option<[u8; 3]>,
+}
+
+impl IconLook {
+    /// The look for the taskbar as it is now. A high contrast theme gets the
+    /// glyph in the theme's text colour, whichever style is picked.
+    fn current() -> Self {
+        let ink = super::high_contrast_ink().or_else(|| {
+            // Black on a light taskbar, white on a dark one.
+            ONE_COLOUR
+                .load(Ordering::Acquire)
+                .then(|| if super::taskbar_light() { [0x1c, 0x1b, 0x1f] } else { [0xff, 0xff, 0xff] })
+        });
+        IconLook { size: tray_icon_size(), ink }
+    }
+}
+
+/// The small icon size at the scale of the monitor the taskbar is on. The
+/// notification area draws icons at that monitor's scale, which isn't the
+/// system scale the app started with once the user changes it or the
+/// taskbar sits on another monitor; a bitmap of the wrong size is stretched
+/// and comes out soft.
+fn tray_icon_size() -> usize {
+    // SAFETY: these only read window and monitor state; without a taskbar
+    // window the primary monitor is used, and without its DPI, 96 (100%).
+    let size = unsafe {
+        let taskbar = FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null()).unwrap_or_default();
+        let monitor = MonitorFromWindow(taskbar, MONITOR_DEFAULTTOPRIMARY);
+        let (mut dpi_x, mut dpi_y) = (0u32, 0u32);
+        let dpi = if GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y).is_ok() && dpi_x > 0
+        {
+            dpi_x
+        } else {
+            96
+        };
+        GetSystemMetricsForDpi(SM_CXSMICON, dpi)
+    };
+    size.clamp(16, 64) as usize
+}
+
+/// Redraws the icon if it would look different now: its style changed, the
+/// taskbar went light or dark or into high contrast, or the scale changed.
 fn refresh_icon() {
     let raw = TRAY_HWND.load(Ordering::Acquire);
     if raw == 0 {
         return;
     }
+    let look = IconLook::current();
+    if ICON_LOOK.with(Cell::get) == Some(look) && !ICON.with(Cell::get).is_invalid() {
+        return;
+    }
     let hwnd = HWND(raw as *mut _);
-    let old = ICON.with(|i| i.replace(create_icon().unwrap_or_default()));
+    let old = ICON.with(|i| i.replace(create_icon(look).unwrap_or_default()));
     let mut data = icon_data(hwnd);
     data.uFlags = NIF_ICON;
     // SAFETY: data is fully initialized for this window's icon; the old icon
@@ -872,17 +926,14 @@ fn refresh_icon() {
     }
 }
 
-/// Builds an HICON from the mark rendered at the small-icon size.
-fn create_icon() -> windows::core::Result<HICON> {
-    // SAFETY: GetSystemMetrics has no preconditions.
-    let size = unsafe { GetSystemMetrics(SM_CXSMICON) }.clamp(16, 64) as usize;
-    let rgba = if ONE_COLOUR.load(Ordering::Acquire) {
-        // Black on a light taskbar, white on a dark one.
-        let ink = if super::taskbar_light() { [0x1c, 0x1b, 0x1f] } else { [0xff, 0xff, 0xff] };
-        crate::mark::render_glyph(size, ink)
-    } else {
-        crate::mark::render(size)
+/// Builds an HICON from the mark rendered for `look`, and remembers the look.
+fn create_icon(look: IconLook) -> windows::core::Result<HICON> {
+    let size = look.size;
+    let rgba = match look.ink {
+        Some(ink) => crate::mark::render_glyph(size, ink),
+        None => crate::mark::render(size),
     };
+    ICON_LOOK.with(|l| l.set(Some(look)));
     // SAFETY: a top-down 32-bit DIB of `size`×`size`; we write exactly
     // size*size*4 bytes into its pixel buffer, then hand both bitmaps to
     // CreateIconIndirect, which copies them, and delete ours.
@@ -1208,14 +1259,22 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             {
                 emit(TrayEvent::AppearanceChanged);
             }
-            // The taskbar may have gone light or dark.
-            if area.as_deref() == Some("ImmersiveColorSet") && ONE_COLOUR.load(Ordering::Acquire) {
-                refresh_icon();
-            }
+            // The taskbar may have gone light or dark, high contrast on or
+            // off, or the scale may have changed; nothing is redrawn if the
+            // icon would look the same.
+            refresh_icon();
             LRESULT(0)
         }
-        // Explorer restarted: the tray is new and our icon must be re-added.
+        // A scale or display change: the taskbar may want another size. This
+        // window is never shown, so it takes no suggested size.
+        WM_DPICHANGED | WM_DISPLAYCHANGE => {
+            refresh_icon();
+            LRESULT(0)
+        }
+        // Explorer restarted: the tray is new and our icon must be re-added,
+        // at the size the new taskbar asks for.
         m if m != 0 && m == TASKBAR_CREATED.with(Cell::get) => {
+            refresh_icon();
             add_icon(hwnd);
             LRESULT(0)
         }

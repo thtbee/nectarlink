@@ -15,7 +15,7 @@ ListRow {
     readonly property string searchKeywords: qsTr("Stay in system tray")
     readonly property string value: !trayAvailable || !Preferences.closeToTray ? "quit" : "keep"
 
-    iconPath: Icons.window
+    iconPath: StrokeIcons.window
     title: qsTr("When closing the window")
     description: !trayAvailable
         ? qsTr("Your desktop has no system tray, so closing the window quits NectarLink.")

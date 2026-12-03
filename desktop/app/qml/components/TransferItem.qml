@@ -97,8 +97,8 @@ Item {
             border.color: Theme.outlineVariant
             Icon {
                 anchors.centerIn: parent
-                width: 18; height: 18
-                path: item.incoming ? (item.recording ? Icons.mic : Icons.folder) : Icons.send
+                size: 20
+                name: item.incoming ? (item.recording ? Icons.mic : Icons.folder) : Icons.send
                 color: Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainerContent
             }
         }
@@ -268,12 +268,14 @@ Item {
             IconButton {
                 visible: item.status === "waiting" || item.status === "running"
                 iconPath: Icons.pause
+                iconFilled: true
                 label: qsTr("Pause")
                 onClicked: TransferList.pause(item.transferId)
             }
             IconButton {
                 visible: item.status === "paused"
                 iconPath: Icons.play
+                iconFilled: true
                 label: qsTr("Resume")
                 onClicked: TransferList.resume(item.transferId)
             }

@@ -588,9 +588,8 @@ Item {
         visible: !list.visible && (page.deviceId.length === 0 || Messages.status !== "loading")
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 40; height: 40
-            stroke: 1.5
-            path: Icons.messages
+            size: 40
+            name: Icons.messages
             color: Theme.surfaceContentVariant
         }
         Txt {
@@ -741,8 +740,8 @@ Item {
                 anchors.left: parent.left
                 anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                width: 16; height: 16
-                path: Icons.search
+                size: 18
+                name: Icons.search
                 color: Theme.surfaceContentVariant
             }
             TextInput {
@@ -895,8 +894,8 @@ Item {
                 spacing: 8
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 32; height: 32
-                    path: Icons.photo
+                    size: 32
+                    name: Icons.photo
                     color: Theme.primaryContainerContent
                 }
                 Txt {
@@ -1133,8 +1132,8 @@ Item {
                                 Accessible.onPressAction: page.removeRecipient(rcChip.index)
                                 Icon {
                                     anchors.centerIn: parent
-                                    width: 11; height: 11
-                                    path: Icons.close
+                                    size: 16
+                                    name: Icons.close
                                     color: rcRemoveMouse.containsMouse
                                         ? Theme.secondaryContainerContent
                                         : Theme.surfaceContentVariant
@@ -1757,9 +1756,9 @@ Item {
             border.color: row.picked ? Theme.primary : Theme.outline
             Icon {
                 anchors.centerIn: parent
-                width: 12; height: 12
+                size: 16
                 visible: row.picked
-                path: Icons.check
+                name: Icons.check
                 color: Theme.primaryContent
             }
         }
@@ -2016,8 +2015,8 @@ Item {
                                 color: bubble.mine ? Theme.primary : Theme.secondaryContainer
                                 Icon {
                                     anchors.centerIn: parent
-                                    width: 14; height: 14
-                                    path: Icons.speaker
+                                    size: 16
+                                    name: Icons.speaker
                                     color: bubble.mine ? Theme.primaryContent : Theme.secondaryContainerContent
                                 }
                             }
@@ -2084,9 +2083,9 @@ Item {
             border.color: bubble.picked ? Theme.primary : Theme.outline
             Icon {
                 anchors.centerIn: parent
-                width: 10; height: 10
+                size: 12
                 visible: bubble.picked
-                path: Icons.check
+                name: Icons.check
                 color: Theme.primaryContent
             }
         }
@@ -2368,8 +2367,8 @@ Item {
                             spacing: 10
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 16; height: 16
-                                path: attachItem.modelData.icon
+                                size: 18
+                                name: attachItem.modelData.icon
                                 color: Theme.surfaceContentVariant
                             }
                             Txt {

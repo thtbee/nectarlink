@@ -42,5 +42,23 @@ Item {
             verify(label.width <= nav.implicitWidth - 8, "label keeps 4 px inner margin each side")
             verify(label.width >= 76, "label keeps room for Notifications")
         }
+
+        // Selected is the filled glyph, never a bigger one: hover and
+        // selection leave the icon at its size, so it's never resampled.
+        function test_selected_fills_the_icon_without_scaling_it() {
+            const icon = root.find(nav, "navIcon")
+            verify(icon !== null)
+            nav.selected = false
+            compare(icon.filled, false)
+            compare(icon.scale, 1)
+            compare(icon.pixelSize, Theme.iconLg)
+            nav.selected = true
+            compare(icon.filled, true)
+            compare(icon.scale, 1)
+            compare(icon.pixelSize, Theme.iconLg)
+            mouseMove(nav, nav.width / 2, 10)
+            compare(icon.scale, 1)
+            nav.selected = false
+        }
     }
 }

@@ -175,9 +175,8 @@ Item {
         visible: page.phoneOffline
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 40; height: 40
-            stroke: 1.5
-            path: Icons.call
+            size: 40
+            name: Icons.call
             color: Theme.surfaceContentVariant
         }
         Txt {
@@ -249,8 +248,8 @@ Item {
                 anchors.left: parent.left
                 anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                width: 16; height: 16
-                path: Icons.search
+                size: 18
+                name: Icons.search
                 color: Theme.surfaceContentVariant
             }
             TextInput {
@@ -312,9 +311,8 @@ Item {
                 visible: page.callLog.length === 0 && PhoneCall.logStatus !== "loading" && PhoneCall.logStatus !== "ready"
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 32; height: 32
-                    stroke: 1.5
-                    path: Icons.call
+                    size: 40
+                    name: Icons.call
                     color: Theme.surfaceContentVariant
                 }
                 Txt {
@@ -399,9 +397,8 @@ Item {
                 visible: page.contacts.length === 0 && PhoneCall.contactsStatus !== "loading" && PhoneCall.contactsStatus !== "ready"
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 32; height: 32
-                    stroke: 1.5
-                    path: Icons.person
+                    size: 40
+                    name: Icons.person
                     color: Theme.surfaceContentVariant
                 }
                 Txt {
@@ -533,8 +530,8 @@ Item {
                                 Icon {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: !!(page.selectedContact && page.selectedContact.starred)
-                                    width: 14; height: 14
-                                    path: Icons.star
+                                    size: 16
+                                    name: Icons.star
                                     color: Theme.primary
                                 }
                             }
@@ -882,8 +879,8 @@ Item {
                         spacing: 8
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 16; height: 16
-                            path: Icons.speaker
+                            size: 18
+                            name: Icons.speaker
                             color: PhoneCall.hfpConnected ? Theme.primary : Theme.surfaceContentVariant
                         }
                         Txt {
@@ -1025,15 +1022,14 @@ Item {
                     spacing: 5
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 13; height: 13
-                        stroke: 2
-                        path: row.missed ? Icons.callMissed
+                        size: 16
+                        name: row.missed ? Icons.callMissed
                             : row.entry.direction === "outgoing" ? Icons.callOutgoing
                             : Icons.callIncoming
                         color: row.missed ? Theme.error : Theme.surfaceContentVariant
                     }
                     Txt {
-                        width: parent.width - 18
+                        width: parent.width - 21
                         role: "bodySmall"
                         color: row.missed ? Theme.error : Theme.surfaceContentVariant
                         elide: Text.ElideRight
@@ -1119,8 +1115,8 @@ Item {
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !!crow.contact.starred
-                width: 13; height: 13
-                path: Icons.star
+                size: 16
+                name: Icons.star
                 color: Theme.primary
             }
             Txt {
@@ -1191,8 +1187,8 @@ Item {
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !!crow.contact.starred
-                        width: 13; height: 13
-                        path: Icons.star
+                        size: 16
+                        name: Icons.star
                         color: Theme.primary
                     }
                 }

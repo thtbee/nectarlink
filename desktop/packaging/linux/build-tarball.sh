@@ -40,7 +40,7 @@ bash "${SCRIPT_DIR}/build-translations.sh" "${STAGE_DIR}/translations"
 
 BUNDLE_NAME="Nectarlink-${VERSION}-linux-${ARCH}"
 BUNDLE_DIR="${STAGE_DIR}/${BUNDLE_NAME}"
-mkdir -p "${BUNDLE_DIR}/share/applications" "${BUNDLE_DIR}/share/metainfo" "${BUNDLE_DIR}/share/icons" "${BUNDLE_DIR}/share/nectarlink"
+mkdir -p "${BUNDLE_DIR}/share/applications" "${BUNDLE_DIR}/share/metainfo" "${BUNDLE_DIR}/share/nectarlink"
 
 install -m 0755 "${BIN_PATH}" "${BUNDLE_DIR}/nectarlink-desktop"
 AGENT_PATH="${AGENT_PATH:-$(dirname "${BIN_PATH}")/nectarlink-agent}"
@@ -58,12 +58,7 @@ done
 install -m 0644 "${SCRIPT_DIR}/nectarlink.desktop" "${BUNDLE_DIR}/share/applications/nectarlink.desktop"
 install -m 0644 "${SCRIPT_DIR}/org.nectarlink.desktop.metainfo.xml" "${BUNDLE_DIR}/share/metainfo/org.nectarlink.desktop.metainfo.xml"
 
-if [[ -f "${REPO_ROOT}/assets/brand/icon.svg" ]]; then
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon.svg" "${BUNDLE_DIR}/share/icons/nectarlink.svg"
-fi
-if [[ -f "${REPO_ROOT}/assets/brand/icon-512.png" ]]; then
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon-512.png" "${BUNDLE_DIR}/share/icons/nectarlink.png"
-fi
+bash "${SCRIPT_DIR}/install-icons.sh" "${BUNDLE_DIR}/share/icons/hicolor"
 
 bundle_private_qt_if_needed() {
     local qmake_bin="${QMAKE:-}"
@@ -158,18 +153,16 @@ if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
     BIN_LINK="/usr/local/bin/nectarlink-desktop"
     APPS_DIR="/usr/share/applications"
     META_DIR="/usr/share/metainfo"
-    ICON_DIR="/usr/share/icons/hicolor/scalable/apps"
-    PNG_ICON_DIR="/usr/share/icons/hicolor/512x512/apps"
+    ICON_ROOT="/usr/share/icons/hicolor"
 else
     PREFIX="${XDG_DATA_HOME:-$HOME/.local/share}/nectarlink-app"
     BIN_LINK="${HOME}/.local/bin/nectarlink-desktop"
     APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
     META_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/metainfo"
-    ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
-    PNG_ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/512x512/apps"
+    ICON_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor"
 fi
 
-mkdir -p "${PREFIX}" "$(dirname "${BIN_LINK}")" "${APPS_DIR}" "${META_DIR}" "${ICON_DIR}" "${PNG_ICON_DIR}"
+mkdir -p "${PREFIX}" "$(dirname "${BIN_LINK}")" "${APPS_DIR}" "${META_DIR}" "${ICON_ROOT}"
 install -m 0755 "${SELF_DIR}/nectarlink-desktop" "${PREFIX}/nectarlink-desktop"
 [[ ! -f "${SELF_DIR}/nectarlink-agent" ]] || install -m 0755 "${SELF_DIR}/nectarlink-agent" "${PREFIX}/nectarlink-agent"
 for adapter in "${SELF_DIR}"/libnectarlink-video-ffmpeg*.so; do
@@ -205,11 +198,16 @@ else
 fi
 install -m 0644 "${SELF_DIR}/share/applications/nectarlink.desktop" "${APPS_DIR}/nectarlink.desktop"
 install -m 0644 "${SELF_DIR}/share/metainfo/org.nectarlink.desktop.metainfo.xml" "${META_DIR}/org.nectarlink.desktop.metainfo.xml"
-[[ -f "${SELF_DIR}/share/icons/nectarlink.svg" ]] && install -m 0644 "${SELF_DIR}/share/icons/nectarlink.svg" "${ICON_DIR}/nectarlink.svg"
-[[ -f "${SELF_DIR}/share/icons/nectarlink.png" ]] && install -m 0644 "${SELF_DIR}/share/icons/nectarlink.png" "${PNG_ICON_DIR}/nectarlink.png"
+# Every icon size, the scalable icon and the symbolic one, each in its folder.
+(cd "${SELF_DIR}/share/icons/hicolor" && find . -type f -print) | while IFS= read -r icon; do
+    install -Dm 0644 "${SELF_DIR}/share/icons/hicolor/${icon}" "${ICON_ROOT}/${icon}"
+done
 
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database -q "${APPS_DIR}" || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -t -f "${ICON_ROOT}" || true
 fi
 echo "Installed NectarLink to ${PREFIX} (${BIN_LINK})"
 EOF
@@ -224,16 +222,21 @@ if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
     rm -f /usr/local/bin/nectarlink-desktop
     rm -f /usr/share/applications/nectarlink.desktop
     rm -f /usr/share/metainfo/org.nectarlink.desktop.metainfo.xml
-    rm -f /usr/share/icons/hicolor/scalable/apps/nectarlink.svg
-    rm -f /usr/share/icons/hicolor/512x512/apps/nectarlink.png
+    rm -f /usr/share/icons/hicolor/*/apps/nectarlink.png /usr/share/icons/hicolor/scalable/apps/nectarlink.svg
+    rm -f /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg
+    ICON_ROOT="/usr/share/icons/hicolor"
 else
     PREFIX="${XDG_DATA_HOME:-$HOME/.local/share}/nectarlink-app"
     rm -rf "${PREFIX}"
     rm -f "${HOME}/.local/bin/nectarlink-desktop"
     rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/nectarlink.desktop"
     rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/metainfo/org.nectarlink.desktop.metainfo.xml"
-    rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/nectarlink.svg"
-    rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/512x512/apps/nectarlink.png"
+    ICON_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor"
+    rm -f "${ICON_ROOT}"/*/apps/nectarlink.png "${ICON_ROOT}/scalable/apps/nectarlink.svg"
+    rm -f "${ICON_ROOT}/symbolic/apps/nectarlink-symbolic.svg"
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -t -f "${ICON_ROOT}" >/dev/null 2>&1 || true
 fi
 echo "Uninstalled NectarLink."
 EOF

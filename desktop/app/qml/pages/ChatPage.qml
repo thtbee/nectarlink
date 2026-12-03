@@ -143,9 +143,8 @@ Item {
             visible: ChatModel.count === 0
             Icon {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 40; height: 40
-                stroke: 1.5
-                path: Icons.messages
+                size: 40
+                name: Icons.messages
                 color: Theme.surfaceContentVariant
             }
             Txt {
@@ -319,8 +318,8 @@ Item {
                 id: editIcon
                 x: 16
                 anchors.verticalCenter: parent.verticalCenter
-                width: 14; height: 14
-                path: Icons.edit
+                size: 16
+                name: Icons.edit
                 color: Theme.primary
             }
             Txt {
@@ -523,9 +522,8 @@ Item {
             spacing: 8
             Icon {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 40; height: 40
-                stroke: 1.6
-                path: Icons.attach
+                size: 40
+                name: Icons.attach
                 color: Theme.primaryContainerContent
             }
             Txt {

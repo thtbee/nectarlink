@@ -246,9 +246,8 @@ Window {
 
                             Icon {
                                 anchors.centerIn: parent
-                                width: 18
-                                height: 18
-                                path: Icons.music
+                                size: 20
+                                name: Icons.music
                                 color: Theme.secondaryContainerContent
                             }
                         }

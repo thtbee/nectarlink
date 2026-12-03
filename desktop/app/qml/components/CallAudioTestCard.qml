@@ -313,6 +313,7 @@ Card {
                 visible: !card.active
                 variant: "tonal"
                 iconPath: Icons.play
+                iconFilled: true
                 text: card.stage === "idle" ? qsTr("Start test") : qsTr("Test again")
                 onClicked: PhoneCall.startCallAudioTest()
             }
