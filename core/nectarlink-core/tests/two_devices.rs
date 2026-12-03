@@ -855,7 +855,12 @@ impl Platform for RecordingPlatform {
         let storage = guard.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?;
         storage.mkdir(path)
     }
-    fn storage_rename(&self, from: &str, to: &str, replace: bool) -> Result<(), nectarlink_core::StorageError> {
+    fn storage_rename(
+        &self,
+        from: &str,
+        to: &str,
+        replace: bool,
+    ) -> Result<(), nectarlink_core::StorageError> {
         let guard = self.storage.lock().unwrap();
         let storage = guard.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?;
         storage.rename(from, to, replace)
@@ -6241,7 +6246,9 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
     // A safe save's last step (#948): renamed over the file only when asked.
     std::fs::write(storage_root.path().join("Projects/db.kdbx"), b"old").unwrap();
     std::fs::write(storage_root.path().join("Projects/db.kdbx.tmp"), b"new").unwrap();
-    assert!(pc.node.storage_rename(phone_id, "Projects/db.kdbx.tmp", "Projects/db.kdbx", false).await.is_err());
+    assert!(
+        pc.node.storage_rename(phone_id, "Projects/db.kdbx.tmp", "Projects/db.kdbx", false).await.is_err()
+    );
     assert_eq!(std::fs::read(storage_root.path().join("Projects/db.kdbx")).unwrap(), b"old");
     with_timeout(
         "replacing rename",

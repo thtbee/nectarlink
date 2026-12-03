@@ -7665,13 +7665,15 @@ name"
             to: String,
         }
         let old = Before017 { from: "a.txt".into(), to: "b.txt".into() };
-        let env = Envelope::from_cbor(&Envelope::new(types::STORAGE_RENAME, &old).unwrap().to_cbor()).unwrap();
+        let env =
+            Envelope::from_cbor(&Envelope::new(types::STORAGE_RENAME, &old).unwrap().to_cbor()).unwrap();
         assert_eq!(env.body::<StorageRename>().unwrap(), rename);
-        let env = Envelope::from_cbor(&Envelope::new(types::STORAGE_RENAME, &rename).unwrap().to_cbor()).unwrap();
+        let env =
+            Envelope::from_cbor(&Envelope::new(types::STORAGE_RENAME, &rename).unwrap().to_cbor()).unwrap();
         assert_eq!(env.body::<Before017>().unwrap(), old);
         let replacing = StorageRename { replace: true, ..rename };
-        let env =
-            Envelope::from_cbor(&Envelope::new(types::STORAGE_RENAME, &replacing).unwrap().to_cbor()).unwrap();
+        let env = Envelope::from_cbor(&Envelope::new(types::STORAGE_RENAME, &replacing).unwrap().to_cbor())
+            .unwrap();
         assert!(env.body::<StorageRename>().unwrap().replace);
     }
 
