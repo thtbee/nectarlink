@@ -118,6 +118,9 @@ Item {
               title: qsTr("Voice recordings"), description: qsTr("Recordings from the phone land in a folder here.") },
             { toggle: "links", feature: "device.links_to_pc", icon: Icons.openExternal, kinds: ["phone", "tablet"],
               title: qsTr("Open links from this phone"), description: qsTr("Links sent from this phone open in your browser.") },
+            // The same switch for another PC (#731); this PC's own Open a link is on that PC's page.
+            { toggle: "links", icon: Icons.openExternal, kinds: ["pc"],
+              title: qsTr("Open links from this PC"), description: qsTr("Links sent from this PC open in your browser.") },
             { toggle: "remote_files", feature: "remote.pc_files", icon: Icons.globe, kinds: ["phone", "tablet"],
               title: qsTr("Remote PC file access"), description: qsTr("Allow this phone to browse and download shared PC files over mobile data.") }
         ],
