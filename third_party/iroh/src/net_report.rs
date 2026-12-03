@@ -220,6 +220,95 @@ impl QadConns {
             n0_future::stream::empty().boxed()
         }
     }
+
+    /// NectarLink patch: drops the kept connections this report must not reuse.
+    ///
+    /// A kept connection is reused only while it is open, its address family is still up,
+    /// and it goes to the home relay (the one the last report preferred). A report that
+    /// reuses a connection measures only that relay, so reusing one to another relay would
+    /// move the home relay to it.
+    fn retain_usable(&mut self, if_state: &IfStateDetails, home_relay: Option<&RelayUrl>) {
+        Self::retain_if_usable(&mut self.v4, "v4", if_state.have_v4, home_relay);
+        Self::retain_if_usable(&mut self.v6, "v6", if_state.have_v6, home_relay);
+    }
+
+    fn retain_if_usable(
+        slot: &mut Option<(RelayUrl, QadConn)>,
+        family: &str,
+        family_up: bool,
+        home_relay: Option<&RelayUrl>,
+    ) {
+        let Some((url, conn)) = slot.as_ref() else {
+            return;
+        };
+        let close = if let Some(reason) = conn.conn.close_reason() {
+            trace!(?url, "QAD {family} conn closed: {reason}");
+            false
+        } else if !family_up {
+            debug!(?url, "QAD {family} conn dropped: no {family} connectivity");
+            true
+        } else if home_relay.is_some_and(|home| home != url) {
+            debug!(
+                ?url,
+                ?home_relay,
+                "QAD {family} conn dropped: not to the home relay"
+            );
+            true
+        } else {
+            return;
+        };
+        if let Some((_, conn)) = slot.take()
+            && close
+        {
+            conn.conn
+                .close(QUIC_ADDR_DISC_CLOSE_CODE, QUIC_ADDR_DISC_CLOSE_REASON);
+        }
+    }
+
+    /// NectarLink patch: drops the kept connections that no longer answer.
+    ///
+    /// Both are checked at once, so a report waits for at most one ping round.
+    async fn retain_answering(&mut self) {
+        async fn check(slot: &mut Option<(RelayUrl, QadConn)>, family: &str) {
+            let Some((url, conn)) = slot.as_mut() else {
+                return;
+            };
+            if conn.answers().await {
+                return;
+            }
+            debug!(?url, "QAD {family} conn dropped: no answer to a ping");
+            if let Some((_, conn)) = slot.take() {
+                conn.conn
+                    .close(QUIC_ADDR_DISC_CLOSE_CODE, QUIC_ADDR_DISC_CLOSE_REASON);
+            }
+        }
+
+        let Self { v4, v6 } = self;
+        tokio::join!(check(v4, "v4"), check(v6, "v6"));
+    }
+
+    /// NectarLink patch: keeps a probe's connection if the slot is free, or if it goes to the
+    /// home relay and the kept one doesn't. Closes whichever connection isn't kept.
+    fn keep(
+        slot: &mut Option<(RelayUrl, QadConn)>,
+        url: RelayUrl,
+        conn: QadConn,
+        home_relay: Option<&RelayUrl>,
+    ) {
+        let takes_slot = match slot.as_ref() {
+            None => true,
+            Some((kept, _)) => home_relay == Some(&url) && home_relay != Some(kept),
+        };
+        if !takes_slot {
+            conn.conn
+                .close(QUIC_ADDR_DISC_CLOSE_CODE, QUIC_ADDR_DISC_CLOSE_REASON);
+            return;
+        }
+        if let Some((_, old)) = slot.replace((url, conn)) {
+            old.conn
+                .close(QUIC_ADDR_DISC_CLOSE_CODE, QUIC_ADDR_DISC_CLOSE_REASON);
+        }
+    }
 }
 
 #[cfg(not(wasm_browser))]
@@ -228,6 +317,55 @@ struct QadConn {
     conn: noq::Connection,
     observer: Watchable<Option<QadProbeReport>>,
     _handle: AbortOnDropHandle<Option<()>>,
+    /// NectarLink patch: datagrams received on `conn` when it was last checked.
+    rx_seen: u64,
+}
+
+#[cfg(not(wasm_browser))]
+impl QadConn {
+    /// NectarLink patch: whether this kept connection still answers.
+    ///
+    /// If anything came in since the last check (usually the answer to a keep-alive), it
+    /// does. Otherwise this sends a PING and waits about three round trips for something to
+    /// come back. A connection that died quietly (NAT mapping or relay gone) is then redialled
+    /// at this report, not trusted until its idle timeout. If only the address changed, the
+    /// relay sees the PING from the new one and its OBSERVED_ADDRESS reaches the observer.
+    async fn answers(&mut self) -> bool {
+        use noq_proto::PathId;
+
+        /// QAD's initial RTT estimate (iroh-relay's `QuicClient`).
+        const INITIAL_RTT: Duration = Duration::from_millis(111);
+        /// QUIC's default `max_ack_delay`: how long the relay may hold back its ACK.
+        const MAX_ACK_DELAY: Duration = Duration::from_millis(25);
+        const MIN_WAIT: Duration = Duration::from_millis(250);
+        const MAX_WAIT: Duration = Duration::from_secs(1);
+        const POLL: Duration = Duration::from_millis(20);
+
+        let seen = self.rx_seen;
+        let answered = if self.conn.stats().udp_rx.datagrams > seen {
+            true
+        } else if self
+            .conn
+            .path(PathId::ZERO)
+            .is_some_and(|path| path.ping().is_ok())
+        {
+            let rtt = self.conn.rtt(PathId::ZERO).unwrap_or(INITIAL_RTT);
+            let deadline = Instant::now() + (rtt * 3 + MAX_ACK_DELAY).clamp(MIN_WAIT, MAX_WAIT);
+            loop {
+                time::sleep(POLL).await;
+                if self.conn.stats().udp_rx.datagrams > seen {
+                    break true;
+                }
+                if Instant::now() >= deadline {
+                    break false;
+                }
+            }
+        } else {
+            false
+        };
+        self.rx_seen = self.conn.stats().udp_rx.datagrams;
+        answered
+    }
 }
 
 #[derive(Debug)]
@@ -317,6 +455,14 @@ impl Client {
         {
             do_full = true;
         }
+        // NectarLink patch: the relay the last report preferred, read before a full report
+        // forgets the last report. QAD connections are kept and reused only towards it.
+        #[cfg(not(wasm_browser))]
+        let home_relay = self
+            .reports
+            .last
+            .as_ref()
+            .and_then(|last| last.preferred_relay.clone());
         if do_full {
             self.reports.last = None; // causes ProbePlan::new below to do a full (initial) plan
             self.reports.next_full = false;
@@ -357,6 +503,7 @@ impl Client {
                 &if_state,
                 enough_relays,
                 do_full,
+                home_relay.as_ref(),
                 shutdown_token.child_token(),
             )
             .await;
@@ -445,6 +592,7 @@ impl Client {
         if_state: &IfStateDetails,
         enough_relays: usize,
         do_full: bool,
+        home_relay: Option<&RelayUrl>,
         shutdown_token: CancellationToken,
     ) -> Vec<ProbeReport> {
         use tracing::{Instrument, info_span};
@@ -458,20 +606,10 @@ impl Client {
             self.qad_conns.clear();
         }
 
-        if let Some((url, conn)) = &self.qad_conns.v4 {
-            // verify conn is still around
-            if let Some(reason) = conn.conn.close_reason() {
-                trace!(?url, "QAD v4 conn closed: {}", reason);
-                self.qad_conns.v4.take();
-            }
-        }
-        if let Some((url, conn)) = &self.qad_conns.v6 {
-            // verify conn is still around
-            if let Some(reason) = conn.conn.close_reason() {
-                trace!(?url, "QAD v6 conn closed: {}", reason);
-                self.qad_conns.v6.take();
-            }
-        }
+        // NectarLink patch: besides closed connections, drop those whose address family went
+        // away, those not to the home relay and those that no longer answer.
+        self.qad_conns.retain_usable(if_state, home_relay);
+        self.qad_conns.retain_answering().await;
 
         let v4_report = self.qad_conns.current_v4();
         let v6_report = self.qad_conns.current_v6();
@@ -509,7 +647,10 @@ impl Client {
                 let dns_resolver = self.socket_state.dns_resolver.clone();
                 let quic_client = quic_client.clone();
                 let relay_url = relay.url.clone();
-                let inner_token = cancel_v4.child_token();
+                // NectarLink patch: the observer must outlive this round. It ends with the
+                // connection (QadConn's AbortOnDropHandle) or at shutdown, not when the round
+                // has enough answers.
+                let inner_token = shutdown_token.child_token();
                 v4_buf.spawn(
                     cancel_v4
                         .child_token()
@@ -526,7 +667,10 @@ impl Client {
                 let dns_resolver = self.socket_state.dns_resolver.clone();
                 let quic_client = quic_client.clone();
                 let relay_url = relay.url.clone();
-                let inner_token = cancel_v6.child_token();
+                // NectarLink patch: the observer must outlive this round. It ends with the
+                // connection (QadConn's AbortOnDropHandle) or at shutdown, not when the round
+                // has enough answers.
+                let inner_token = shutdown_token.child_token();
                 v6_buf.spawn(
                     cancel_v6
                         .child_token()
@@ -577,11 +721,8 @@ impl Client {
                                     debug!(?r, "probe report");
                                     let url = r.relay.clone();
                                     reports.push(ProbeReport::QadIpv4(r));
-                                    if self.qad_conns.v4.is_none() {
-                                        self.qad_conns.v4.replace((url, conn));
-                                    } else {
-                                        conn.conn.close(QUIC_ADDR_DISC_CLOSE_CODE, QUIC_ADDR_DISC_CLOSE_REASON);
-                                    }
+                                    // NectarLink patch: the home relay's connection may take the slot.
+                                    QadConns::keep(&mut self.qad_conns.v4, url, conn, home_relay);
                                 }
                                 Err(err) => {
                                     debug!("probe failed: {err:#}");
@@ -616,11 +757,8 @@ impl Client {
                                     debug!(?r, "probe report");
                                     let url = r.relay.clone();
                                     reports.push(ProbeReport::QadIpv6(r));
-                                    if self.qad_conns.v6.is_none() {
-                                        self.qad_conns.v6.replace((url, conn));
-                                    } else {
-                                        conn.conn.close(QUIC_ADDR_DISC_CLOSE_CODE, QUIC_ADDR_DISC_CLOSE_REASON);
-                                    }
+                                    // NectarLink patch: the home relay's connection may take the slot.
+                                    QadConns::keep(&mut self.qad_conns.v6, url, conn, home_relay);
                                 }
                                 Err(err) => {
                                     debug!("probe failed: {err:#}");
@@ -858,7 +996,10 @@ async fn run_probe_v4(
         latency: conn.rtt(PathId::ZERO).unwrap_or_default(),
     };
 
-    let observer = Watchable::new(None);
+    // NectarLink patch: the first address is the observer's too, so later reports can reuse
+    // this connection instead of dialling every relay again.
+    let observer = Watchable::new(Some(report.clone()));
+    let rx_seen = conn.stats().udp_rx.datagrams;
     let endpoint = relay.url.clone();
     let handle = task::spawn(shutdown_token.run_until_cancelled_owned({
         let conn = conn.clone();
@@ -887,6 +1028,7 @@ async fn run_probe_v4(
             conn,
             observer,
             _handle: handle,
+            rx_seen,
         },
     ))
 }
@@ -927,7 +1069,10 @@ async fn run_probe_v6(
         latency: conn.rtt(PathId::ZERO).unwrap_or_default(),
     };
 
-    let observer = Watchable::new(None);
+    // NectarLink patch: the first address is the observer's too, so later reports can reuse
+    // this connection instead of dialling every relay again.
+    let observer = Watchable::new(Some(report.clone()));
+    let rx_seen = conn.stats().udp_rx.datagrams;
     let endpoint = relay.url.clone();
     let handle = task::spawn(shutdown_token.run_until_cancelled_owned({
         let observer = observer.clone();
@@ -956,6 +1101,7 @@ async fn run_probe_v6(
             conn,
             observer,
             _handle: handle,
+            rx_seen,
         },
     ))
 }
@@ -997,11 +1143,17 @@ mod test_utils {
 
 #[cfg(all(test, with_crypto_provider))]
 mod tests {
-    use std::net::{Ipv4Addr, SocketAddr};
+    use std::{
+        net::{Ipv4Addr, SocketAddr},
+        sync::atomic::{AtomicBool, Ordering},
+    };
 
     use iroh_base::RelayUrl;
     use iroh_dns::dns::DnsResolver;
-    use iroh_relay::tls::{CaTlsConfig, default_provider};
+    use iroh_relay::{
+        RelayQuicConfig,
+        tls::{CaTlsConfig, default_provider},
+    };
     use n0_error::{Result, StdResultExt};
     use n0_tracing_test::traced_test;
     use tokio_util::sync::CancellationToken;
@@ -1250,6 +1402,383 @@ mod tests {
             assert_eq!(got, want, "preferred_relay");
         }
 
+        Ok(())
+    }
+
+    // NectarLink patch: tests for reusing the kept QAD connections.
+
+    /// A net report client probing `relay_map` over IPv4 only.
+    fn qad_client(relay_map: RelayMap, ep: &noq::Endpoint) -> Client {
+        let quic_config = QuicConfig {
+            ep: ep.clone(),
+            client_config: iroh_relay::tls::make_dangerous_client_config(),
+            ipv4: true,
+            ipv6: false,
+        };
+        let tls_config = CaTlsConfig::insecure_skip_verify()
+            .client_config(default_provider())
+            .expect("infallible");
+        let opts = Options::new(tls_config).quic_config(Some(quic_config));
+        Client::new(DnsResolver::new(), relay_map, opts, Default::default())
+    }
+
+    fn qad_endpoint() -> Result<noq::Endpoint> {
+        noq::Endpoint::client(SocketAddr::new(Ipv4Addr::LOCALHOST.into(), 0)).anyerr()
+    }
+
+    fn v4_only() -> IfStateDetails {
+        IfStateDetails {
+            have_v4: true,
+            have_v6: false,
+        }
+    }
+
+    /// QAD connections the relay server has seen, one per dial.
+    fn qad_dials(server: &iroh_relay::server::Server) -> u64 {
+        server.metrics().server.qad_incoming.get()
+    }
+
+    fn kept_v4(client: &Client) -> Option<(RelayUrl, noq::Connection)> {
+        client
+            .qad_conns
+            .v4
+            .as_ref()
+            .map(|(url, conn)| (url.clone(), conn.conn.clone()))
+    }
+
+    fn has_qad_v4(report: &Report) -> bool {
+        report
+            .relay_latency
+            .iter()
+            .any(|(probe, _, _)| matches!(probe, Probe::QadIpv4))
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    #[traced_test]
+    async fn kept_qad_conn_is_reused() -> Result {
+        let (server, relay) = test_utils::relay().await;
+        let ep = qad_endpoint()?;
+        let mut client = qad_client(RelayMap::from(relay), &ep);
+        let shutdown = CancellationToken::new();
+
+        let mut first_conn = None;
+        for i in 0..4 {
+            let r = client
+                .get_report(v4_only(), false, shutdown.child_token())
+                .await;
+            assert!(r.global_v4.is_some(), "report {i}: want a QAD v4 address");
+            let (_, conn) = kept_v4(&client).expect("a kept QAD v4 connection");
+            let first = first_conn.get_or_insert_with(|| conn.stable_id());
+            assert_eq!(
+                conn.stable_id(),
+                *first,
+                "report {i}: want the same connection"
+            );
+        }
+        assert_eq!(qad_dials(&server), 1, "four reports, one dial");
+
+        shutdown.cancel();
+        drop(client);
+        ep.wait_idle().await;
+        server.shutdown().await?;
+        Ok(())
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    #[traced_test]
+    async fn kept_qad_observer_outlives_round() -> Result {
+        // Four relays: the round has enough answers after three and cancels the rest.
+        let (servers, relay_map) = test_utils::relay_map(4).await;
+        let ep = qad_endpoint()?;
+        let mut client = qad_client(relay_map, &ep);
+        let shutdown = CancellationToken::new();
+
+        let r = client
+            .get_report(v4_only(), false, shutdown.child_token())
+            .await;
+        assert!(r.global_v4.is_some(), "want a QAD v4 address");
+        // Give an observer running under the round's token time to stop.
+        time::sleep(Duration::from_millis(200)).await;
+        let (_, kept) = client
+            .qad_conns
+            .v4
+            .as_ref()
+            .expect("a kept QAD v4 connection");
+        assert!(
+            !kept._handle.is_finished(),
+            "the kept connection's observer must keep running after the round"
+        );
+
+        shutdown.cancel();
+        drop(client);
+        ep.wait_idle().await;
+        for server in servers {
+            server.shutdown().await?;
+        }
+        Ok(())
+    }
+
+    /// Why reuse is limited to the home relay: a report that only has the kept relay moves
+    /// the home relay to it, however much faster the old home relay was.
+    #[tokio::test(flavor = "current_thread", start_paused = true)]
+    async fn report_with_only_the_kept_relay_moves_home() -> Result {
+        let home: RelayUrl = "http://home.test".parse().unwrap();
+        let kept: RelayUrl = "http://kept.test".parse().unwrap();
+        let tls_config = CaTlsConfig::insecure_skip_verify()
+            .client_config(default_provider())
+            .expect("infallible");
+        let opts = Options::new(tls_config);
+        let mut client = Client::new(
+            DnsResolver::new(),
+            RelayMap::empty(),
+            opts,
+            Default::default(),
+        );
+
+        let mut full = Report::default();
+        full.relay_latency
+            .update_relay(home.clone(), Duration::from_millis(10), Probe::QadIpv4);
+        full.relay_latency
+            .update_relay(kept.clone(), Duration::from_millis(80), Probe::QadIpv4);
+        client.add_report_history_and_set_preferred_relay(&mut full);
+        assert_eq!(full.preferred_relay.as_ref(), Some(&home));
+
+        tokio::time::advance(Duration::from_secs(25)).await;
+        let mut reused = Report::default();
+        reused
+            .relay_latency
+            .update_relay(kept.clone(), Duration::from_millis(80), Probe::QadIpv4);
+        client.add_report_history_and_set_preferred_relay(&mut reused);
+        assert_eq!(reused.preferred_relay.as_ref(), Some(&kept));
+        Ok(())
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    #[traced_test]
+    async fn qad_reuse_follows_home_relay() -> Result {
+        let (servers, relay_map) = test_utils::relay_map(2).await;
+        let dials = |url: &RelayUrl| {
+            let server = servers
+                .iter()
+                .find(|server| server.https_url().as_ref() == Some(url))
+                .expect("a server for each relay");
+            qad_dials(server)
+        };
+        let ep = qad_endpoint()?;
+        let mut client = qad_client(relay_map.clone(), &ep);
+        let shutdown = CancellationToken::new();
+
+        // A full report keeps a connection to whichever relay answered first.
+        client
+            .get_report(v4_only(), false, shutdown.child_token())
+            .await;
+        let (kept_url, _) = kept_v4(&client).expect("a kept QAD v4 connection");
+        let home = relay_map
+            .relays::<Vec<_>>()
+            .into_iter()
+            .map(|relay| relay.url.clone())
+            .find(|url| *url != kept_url)
+            .expect("two relays");
+
+        // Make the other relay home, and much the fastest lately.
+        client
+            .reports
+            .last
+            .as_mut()
+            .expect("a last report")
+            .preferred_relay = Some(home.clone());
+        let mut fast = Report::default();
+        fast.relay_latency
+            .update_relay(home.clone(), Duration::from_micros(1), Probe::QadIpv4);
+        client.reports.prev.insert(Instant::now(), fast);
+
+        // The kept connection isn't to the home relay, so this report dials again and keeps
+        // the home relay's connection. Reusing the kept one would move home to its relay.
+        let home_dials = dials(&home);
+        let r = client
+            .get_report(v4_only(), false, shutdown.child_token())
+            .await;
+        assert_eq!(
+            r.preferred_relay.as_ref(),
+            Some(&home),
+            "home must not move"
+        );
+        assert_eq!(
+            dials(&home),
+            home_dials + 1,
+            "want a new dial to the home relay"
+        );
+        let (url, conn) = kept_v4(&client).expect("a kept QAD v4 connection");
+        assert_eq!(url, home, "want the home relay's connection kept");
+
+        // From now on it is reused.
+        let r = client
+            .get_report(v4_only(), false, shutdown.child_token())
+            .await;
+        assert_eq!(
+            r.preferred_relay.as_ref(),
+            Some(&home),
+            "home must not move"
+        );
+        assert_eq!(dials(&home), home_dials + 1, "want no new dial");
+        let (_, reused) = kept_v4(&client).expect("a kept QAD v4 connection");
+        assert_eq!(
+            reused.stable_id(),
+            conn.stable_id(),
+            "want the same connection"
+        );
+
+        shutdown.cancel();
+        drop(client);
+        ep.wait_idle().await;
+        for server in servers {
+            server.shutdown().await?;
+        }
+        Ok(())
+    }
+
+    /// Forwards UDP between one client and `target`, dropping everything while paused.
+    async fn pausable_forwarder(
+        target: SocketAddr,
+    ) -> Result<(SocketAddr, Arc<AtomicBool>, AbortOnDropHandle<()>)> {
+        let front = tokio::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, 0))
+            .await
+            .anyerr()?;
+        let back = tokio::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, 0))
+            .await
+            .anyerr()?;
+        back.connect(target).await.anyerr()?;
+        let addr = front.local_addr().anyerr()?;
+        let paused = Arc::new(AtomicBool::new(false));
+        let forwarding = task::spawn({
+            let paused = paused.clone();
+            async move {
+                let mut client = None;
+                let mut from_client = vec![0u8; u16::MAX as usize];
+                let mut from_target = vec![0u8; u16::MAX as usize];
+                loop {
+                    tokio::select! {
+                        res = front.recv_from(&mut from_client) => {
+                            let Ok((len, from)) = res else { continue };
+                            client = Some(from);
+                            if !paused.load(Ordering::Relaxed) {
+                                back.send(&from_client[..len]).await.ok();
+                            }
+                        }
+                        res = back.recv(&mut from_target) => {
+                            let Ok(len) = res else { continue };
+                            if let Some(to) = client
+                                && !paused.load(Ordering::Relaxed)
+                            {
+                                front.send_to(&from_target[..len], to).await.ok();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        Ok((addr, paused, AbortOnDropHandle::new(forwarding)))
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    #[traced_test]
+    async fn dead_kept_qad_conn_is_redialled() -> Result {
+        let (server, relay) = test_utils::relay().await;
+        let quic_port = server.quic_addr().expect("server should run quic").port();
+        let (forwarder, paused, _forwarding) =
+            pausable_forwarder(SocketAddr::new(Ipv4Addr::LOCALHOST.into(), quic_port)).await?;
+        let relay = RelayConfig::new(relay.url, Some(RelayQuicConfig::new(forwarder.port())));
+        let ep = qad_endpoint()?;
+        let mut client = qad_client(RelayMap::from(relay), &ep);
+        let shutdown = CancellationToken::new();
+
+        let r = client
+            .get_report(v4_only(), false, shutdown.child_token())
+            .await;
+        assert!(r.global_v4.is_some(), "want a QAD v4 address");
+        // Let the handshake's last packets arrive, then count everything as seen, as if the
+        // last report had checked the connection.
+        time::sleep(Duration::from_millis(300)).await;
+        let (_, kept) = client
+            .qad_conns
+            .v4
+            .as_mut()
+            .expect("a kept QAD v4 connection");
+        kept.rx_seen = kept.conn.stats().udp_rx.datagrams;
+        let dead = kept.conn.clone();
+
+        // The path goes quiet: the kept connection must not be trusted.
+        paused.store(true, Ordering::Relaxed);
+        let r = client
+            .get_report(v4_only(), false, shutdown.child_token())
+            .await;
+        assert!(
+            r.global_v4.is_none(),
+            "the dead connection's address must not be reported"
+        );
+        assert!(
+            !has_qad_v4(&r),
+            "the dead connection's latency must not be reported"
+        );
+        assert!(
+            dead.close_reason().is_some(),
+            "the dead connection must be closed"
+        );
+        assert!(
+            kept_v4(&client).is_none(),
+            "nothing to keep while the path is down"
+        );
+
+        // Once the path is back, the next report dials again.
+        paused.store(false, Ordering::Relaxed);
+        let r = client
+            .get_report(v4_only(), false, shutdown.child_token())
+            .await;
+        assert!(r.global_v4.is_some(), "want a QAD v4 address again");
+        let (_, conn) = kept_v4(&client).expect("a new kept QAD v4 connection");
+        assert_ne!(conn.stable_id(), dead.stable_id(), "want a new connection");
+        assert!(qad_dials(&server) >= 2, "want a second dial");
+
+        shutdown.cancel();
+        drop(client);
+        ep.wait_idle().await;
+        server.shutdown().await?;
+        Ok(())
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    #[traced_test]
+    async fn kept_qad_conn_dropped_when_its_family_goes() -> Result {
+        // IPv4 here; the IPv6 connection goes through the same check.
+        let (server, relay) = test_utils::relay().await;
+        let ep = qad_endpoint()?;
+        let mut client = qad_client(RelayMap::from(relay), &ep);
+        let shutdown = CancellationToken::new();
+
+        client
+            .get_report(v4_only(), false, shutdown.child_token())
+            .await;
+        let (_, kept) = kept_v4(&client).expect("a kept QAD v4 connection");
+
+        let no_ip = IfStateDetails {
+            have_v4: false,
+            have_v6: false,
+        };
+        let r = client
+            .get_report(no_ip, false, shutdown.child_token())
+            .await;
+        assert!(r.global_v4.is_none(), "no IPv4 address without IPv4");
+        assert!(!has_qad_v4(&r), "no QAD v4 latency without IPv4");
+        assert!(
+            kept_v4(&client).is_none(),
+            "the kept connection must be dropped"
+        );
+        assert!(kept.close_reason().is_some(), "and closed");
+
+        shutdown.cancel();
+        drop(client);
+        ep.wait_idle().await;
+        server.shutdown().await?;
         Ok(())
     }
 }

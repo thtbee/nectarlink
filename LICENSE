@@ -16,8 +16,10 @@ project. The full license texts are in the LICENSES/ directory.
   (docs/)
 
   Other projects' code (third_party/)          Its own license, in its folder:
-                                               iroh-mdns-address-lookup is
-                                               MIT OR Apache-2.0
+                                               iroh and iroh-mdns-address-lookup
+                                               are MIT OR Apache-2.0 (iroh's
+                                               Tailscale-derived parts also
+                                               BSD-3-Clause)
 
   Anything not listed above                    GPL-3.0-or-later, with the
                                                additional permission in

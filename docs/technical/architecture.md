@@ -120,7 +120,7 @@ The Android application written in Kotlin with Jetpack Compose (`compileSdk = 37
 
 ## Discovery and Transport Architecture
 
-NectarLink uses `iroh` (`1.3`) to run a single QUIC + TLS 1.3 endpoint per device. Every paired connection is classified into one of three `ConnectionPath` variants (`core/nectarlink-core/src/node.rs`):
+NectarLink uses `iroh` (`1.3`, a patched copy in `third_party/iroh` so its net reports reuse one relay connection instead of dialling every relay, see its `NECTARLINK.md`) to run a single QUIC + TLS 1.3 endpoint per device. Every paired connection is classified into one of three `ConnectionPath` variants (`core/nectarlink-core/src/node.rs`):
 
 | Path | Discovery Mechanism | Transport Path | Latency & Bandwidth Profile |
 |---|---|---|---|

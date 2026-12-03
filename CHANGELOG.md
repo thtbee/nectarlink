@@ -348,6 +348,14 @@ change things that need a step from you, and its notes say so.
   local network, it now checks only against the relay it uses, which stays ready for when you
   leave. The "authentication failed" lines in the phone's log came from these checks and go
   away with them ([#852](https://github.com/thtbee/nectarlink/issues/852)).
+- **Fewer relay connections away from home too.** Every 20 to 26 seconds the phone and the PC
+  connected afresh to several relays to learn their public address, although they kept one of
+  those connections open for that very purpose. They now ask over the kept connection, after
+  checking it still answers, and connect to every relay again only every 5 minutes, when the
+  network changes, or when that connection stops answering. On mobile data that means less radio time and data while idle, and fewer
+  "authentication failed" lines in the log. The fix lives in our copy of iroh, the networking
+  library NectarLink uses, until iroh has it
+  ([#852](https://github.com/thtbee/nectarlink/issues/852)).
 - **The phone notices when the PC's app restarts.** When NectarLink restarted on the PC, or was
   updated, the PC connected again with no disconnect in between, and the phone took it for the
   same connection: voice recordings waiting for that PC stayed waiting, and a PC updated
