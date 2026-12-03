@@ -9,6 +9,8 @@ use nectarlink_core::{DeviceId, PowerAction};
 use nectarlink_protocol::messages::{MediaPlayer, Notification};
 use serde::Serialize;
 
+pub use crate::deck::DeckTile;
+
 pub type BoxFuture<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 
 /// What the user is asked to approve. Built by the gateway from the
@@ -100,6 +102,18 @@ pub trait ActionHost: Send + Sync + std::fmt::Debug {
     /// This PC's Deck tiles, as JSON.
     fn deck_tiles(&self) -> Vec<serde_json::Value> {
         Vec::new()
+    }
+
+    /// One of this PC's Deck tiles by id, as it is now, for the gateway to
+    /// check before an agent presses it.
+    fn deck_tile(&self, _tile: &str) -> Option<DeckTile> {
+        None
+    }
+
+    /// The confirmation window's lines for pressing `tile`, in the user's
+    /// language. The same lines as [`crate::deck::details`].
+    fn deck_tile_details(&self, tile: &DeckTile) -> Vec<(String, String)> {
+        crate::deck::details(tile)
     }
 
     /// Runs one of this PC's Deck tiles, as pressing it on the phone would.
