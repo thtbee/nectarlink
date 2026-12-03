@@ -269,6 +269,8 @@ pub(crate) async fn wake(
         }
     });
 
+    // Reconnecting starts at once, so the PC is picked up as soon as it wakes.
+    shared.nudge_reconnect();
     let (sock, bound) = (&sock, bound.as_ref());
     send_wake_bursts(&packets, &targets, ports, bursts, interval, move |pkt, addr| {
         send_on_both(sock, bound, pkt, addr)
