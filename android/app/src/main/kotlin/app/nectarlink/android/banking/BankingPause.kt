@@ -236,6 +236,11 @@ object BankingPause {
         )
         outcome.stayedOn.forEach { Log.w(TAG, "$it stayed on") }
         _shortfall.value = outcome.shortfall
+        if (outcome.stopsMirroring) {
+            app.nectarlink.android.mirror.MirrorService.stopCurrent()
+            app.nectarlink.android.mirror.AppWindows.closeAllCurrent()
+        }
+        if (outcome.stopsElevated) Elevated.pauseForBanking()
         if (!outcome.paused) {
             // Nothing changed for the banking app: not paused, and nothing to turn back on.
             prefs(context).edit(commit = true) {
@@ -249,9 +254,6 @@ object BankingPause {
         // Only what's off now comes back on later.
         if (outcome.stayedOn.isNotEmpty()) prefs(context).edit(commit = true) { outcome.stayedOn.forEach { remove(it) } }
         _paused.value = true
-        Elevated.pauseForBanking()
-        app.nectarlink.android.mirror.MirrorService.stopCurrent()
-        app.nectarlink.android.mirror.AppWindows.closeAllCurrent()
         Log.i(TAG, "paused for a banking app")
         showNotification(context, bank.takeUnless { fromShortcut })
     }

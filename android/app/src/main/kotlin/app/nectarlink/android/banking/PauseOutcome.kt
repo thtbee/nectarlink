@@ -32,6 +32,18 @@ internal data class PauseOutcome<K>(val turnedOff: List<K>, val stayedOn: List<K
             else -> BankingPause.Shortfall.PARTLY
         }
 
+    /**
+     * Whether it stops mirroring and app windows: always, since a banking app
+     * is in front whatever Android allowed, and its screen mustn't reach a PC.
+     */
+    val stopsMirroring: Boolean get() = true
+
+    /**
+     * Whether it stops Elevated's helper: only when paused. Only a resume
+     * starts the helper again, and there's none without a pause.
+     */
+    val stopsElevated: Boolean get() = paused
+
     companion object {
         fun <K> of(attempts: List<Pair<K, PauseAttempt>>): PauseOutcome<K> {
             val wereOn = attempts.filter { it.second.wasOn }

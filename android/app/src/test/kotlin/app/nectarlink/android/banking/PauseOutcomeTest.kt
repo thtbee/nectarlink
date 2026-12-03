@@ -41,6 +41,19 @@ class PauseOutcomeTest {
     }
 
     @Test
+    fun `mirroring stops whether or not the settings changed`() {
+        val refused = PauseAttempt(wasOn = true, written = false, onAfter = true)
+        val failed = PauseOutcome.of(listOf("wireless" to refused, "accessibility" to refused))
+        val partly = PauseOutcome.of(listOf("wireless" to on, "accessibility" to refused))
+        val full = PauseOutcome.of(listOf("wireless" to on, "accessibility" to on))
+        for (outcome in listOf(failed, partly, full)) assertTrue(outcome.stopsMirroring)
+        // Elevated's helper waits only for a real pause: nothing would start it again otherwise.
+        assertFalse(failed.stopsElevated)
+        assertTrue(partly.stopsElevated)
+        assertTrue(full.stopsElevated)
+    }
+
+    @Test
     fun `with everything off already there's nothing to fall short of`() {
         val outcome = PauseOutcome.of(listOf("wireless" to off, "usb" to off, "developer" to off, "accessibility" to off))
         assertTrue(outcome.paused)
