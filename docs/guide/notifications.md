@@ -69,6 +69,21 @@ To get alerts from your PC on your phone, open **Settings › Notifications** on
 
 They arrive on connected phones in the **PC notifications** channel.
 
+### Holding Notifications While You're Away from the PC
+
+Your phone can keep its notifications from a PC while you're away from it, so they don't pop up on a screen nobody is watching. It's set on the phone, for each PC:
+
+1. In NectarLink on the phone, open **Settings › PCs** and tap the PC.
+2. Under **When you're away from <PC>**, turn on **Hide notifications while I'm away**.
+3. Pick **How near**:
+   - **In the same room**: the phone listens for the PC's Bluetooth signal. Needs Android 12 or newer, the **Nearby devices** permission, and a PC that can send the signal (Windows, Linux with BlueZ, or a Mac).
+   - **On the same network**: near while the phone reaches the PC on your local network or a USB cable. Works on any phone and PC.
+   - **At the desk**: like the same room, but closer. Tap **Measure where I sit** with the phone where you usually keep it.
+
+While you're away, the PC's Home says **Notifications held while <phone> is away**, and pop-ups already on screen go. Nothing is lost: when you're back, the feed fills in with what's on the phone, without pop-ups. If the phone **can't tell** whether it's near (Bluetooth off on the phone, no permission, or the PC isn't sending its signal), it counts as away and says why on both devices. **I'm at <PC>** on the phone counts as near for an hour.
+
+On the PC, **Settings › Notifications › Don't receive while your phone is away** shows what the phone is set to. Only the phone can change it; **Ask on phone** opens the setting there.
+
 ## What the Options Do
 
 All notification settings live in **Settings › Notifications** (and **Settings › General** / **Settings › Storage & Privacy**) on the PC:
