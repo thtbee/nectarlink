@@ -18,7 +18,7 @@ use std::{
     process::{Command, Stdio},
     sync::{
         Arc, Mutex, MutexGuard, OnceLock,
-        atomic::{AtomicBool, AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
     thread::JoinHandle,
     time::{Duration, Instant},
@@ -37,6 +37,8 @@ const MOUNT_RETRY_AFTER: Duration = Duration::from_secs(30);
 const STREAM_READ_CHUNK_BYTES: usize = 64 * 1024;
 const MAX_HEADER_BYTES: usize = 64 * 1024;
 const MAX_CONTROL_BODY_BYTES: usize = 1024 * 1024;
+const MAX_PUT_BODY_BYTES: u64 = 16 * 1024 * 1024 * 1024;
+const MAX_CONNECTIONS: usize = 32;
 const CONN_IO_TIMEOUT: Duration = Duration::from_secs(30);
 
 static SHUTTING_DOWN: AtomicBool = AtomicBool::new(false);
@@ -525,14 +527,14 @@ enum AuthHostCheck {
     Unauthorized,
 }
 
-fn check_request_auth_and_host(req: &HttpRequest, port: u16, expected_auth: &str) -> AuthHostCheck {
-    let Some(host) = req.headers.get("host") else {
+fn check_request_auth_and_host(head: &RequestHead, port: u16, expected_auth: &str) -> AuthHostCheck {
+    let Some(host) = head.headers.get("host") else {
         return AuthHostCheck::ForbiddenHost;
     };
     if !is_allowed_host(host, port) {
         return AuthHostCheck::ForbiddenHost;
     }
-    let Some(auth) = req.headers.get("authorization") else {
+    let Some(auth) = head.headers.get("authorization") else {
         return AuthHostCheck::Unauthorized;
     };
     if !constant_time_eq(auth.trim().as_bytes(), expected_auth.as_bytes()) {
@@ -609,6 +611,7 @@ fn serve_and_mount(listener: TcpListener, mounted: &Arc<MountedDevice>) {
         }
     });
 
+    let active_conns = Arc::new(AtomicUsize::new(0));
     for incoming in listener.incoming() {
         if mounted.stop.load(Ordering::Acquire) {
             break;
@@ -617,13 +620,40 @@ fn serve_and_mount(listener: TcpListener, mounted: &Arc<MountedDevice>) {
         if mounted.stop.load(Ordering::Acquire) {
             break;
         }
+        let Some(conn_slot) = ConnSlot::try_take(&active_conns, MAX_CONNECTIONS) else {
+            continue;
+        };
         let dev = mounted.device;
         let cache = Arc::clone(&mounted.dir_cache);
         let stop = Arc::clone(&mounted.stop);
         let auth = Arc::clone(&expected_auth);
-        let _ = std::thread::Builder::new()
-            .name(format!("webdav-conn-{}", dev.short()))
-            .spawn(move || handle_connection(stream, dev, &cache, &stop, port, &auth));
+        let _ = std::thread::Builder::new().name(format!("webdav-conn-{}", dev.short())).spawn(move || {
+            let _slot = conn_slot;
+            handle_connection(stream, dev, &cache, &stop, port, &auth);
+        });
+    }
+}
+
+struct ConnSlot(Arc<AtomicUsize>);
+
+impl ConnSlot {
+    fn try_take(active: &Arc<AtomicUsize>, limit: usize) -> Option<Self> {
+        let mut current = active.load(Ordering::Acquire);
+        loop {
+            if current >= limit {
+                return None;
+            }
+            match active.compare_exchange_weak(current, current + 1, Ordering::AcqRel, Ordering::Acquire) {
+                Ok(_) => return Some(Self(Arc::clone(active))),
+                Err(actual) => current = actual,
+            }
+        }
+    }
+}
+
+impl Drop for ConnSlot {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Release);
     }
 }
 
@@ -642,28 +672,59 @@ fn handle_connection(
     let mut reader = BufReader::new(read_stream);
 
     while !stop.load(Ordering::Acquire) {
-        let Some(req) = read_request(&mut reader, &mut stream) else {
+        let Some(head) = read_request_head(&mut reader) else {
             break;
         };
-        match check_request_auth_and_host(&req, port, expected_auth) {
+        // Check Host, login, and declared body size on the headers before
+        // sending 100 Continue or reading any body bytes.
+        match check_request_auth_and_host(&head, port, expected_auth) {
             AuthHostCheck::ForbiddenHost => {
-                let _ = send_empty_status(&mut stream, "403 Forbidden");
+                let _ = send_close_status(&mut stream, "403 Forbidden");
                 break;
             }
             AuthHostCheck::Unauthorized => {
                 let resp = "HTTP/1.1 401 Unauthorized\r\n\
                             WWW-Authenticate: Basic realm=\"Nectarlink\"\r\n\
-                            Content-Length: 0\r\n\r\n";
+                            Content-Length: 0\r\n\
+                            Connection: close\r\n\r\n";
                 let _ = stream.write_all(resp.as_bytes());
                 break;
             }
             AuthHostCheck::Ok => {}
         }
-        let keep_alive = req.keep_alive;
+        if exceeds_body_limit(&head) {
+            let _ = send_close_status(&mut stream, "413 Payload Too Large");
+            break;
+        }
+        if head.expect_continue
+            && (stream.write_all(b"HTTP/1.1 100 Continue\r\n\r\n").is_err() || stream.flush().is_err())
+        {
+            break;
+        }
+        let body = match read_request_body(&mut reader, &head) {
+            Ok(body) => body,
+            Err(BodyReadError::TooLarge) => {
+                let _ = send_close_status(&mut stream, "413 Payload Too Large");
+                break;
+            }
+            Err(BodyReadError::Io) => break,
+        };
+        let keep_alive = head.keep_alive;
+        let req = HttpRequest { method: head.method, rel_path: head.rel_path, headers: head.headers, body };
         if !dispatch_request(&req, &mut stream, device, cache) || !keep_alive {
             break;
         }
     }
+}
+
+struct RequestHead {
+    method: String,
+    rel_path: String,
+    headers: HashMap<String, String>,
+    is_chunked: bool,
+    content_length: u64,
+    expect_continue: bool,
+    keep_alive: bool,
 }
 
 struct HttpRequest {
@@ -671,7 +732,20 @@ struct HttpRequest {
     rel_path: String,
     headers: HashMap<String, String>,
     body: RequestBody,
-    keep_alive: bool,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum BodyReadError {
+    TooLarge,
+    Io,
+}
+
+fn max_body_bytes(method: &str) -> u64 {
+    if method == "PUT" { MAX_PUT_BODY_BYTES } else { MAX_CONTROL_BODY_BYTES as u64 }
+}
+
+fn exceeds_body_limit(head: &RequestHead) -> bool {
+    head.content_length > max_body_bytes(&head.method)
 }
 
 enum RequestBody {
@@ -708,10 +782,10 @@ impl Drop for StageFile {
     }
 }
 
-fn read_request(reader: &mut BufReader<TcpStream>, writer: &mut TcpStream) -> Option<HttpRequest> {
+fn read_request_head(reader: &mut BufReader<TcpStream>) -> Option<RequestHead> {
     let mut request_line = String::new();
     let n = reader.read_line(&mut request_line).ok()?;
-    if n == 0 {
+    if n == 0 || n > MAX_HEADER_BYTES {
         return None;
     }
     let request_line = request_line.trim_end_matches(['\r', '\n']);
@@ -721,7 +795,7 @@ fn read_request(reader: &mut BufReader<TcpStream>, writer: &mut TcpStream) -> Op
     let version = parts.next().unwrap_or("HTTP/1.1");
 
     let mut headers = HashMap::new();
-    let mut header_bytes = 0usize;
+    let mut header_bytes = n;
     loop {
         let mut line = String::new();
         let read = reader.read_line(&mut line).ok()?;
@@ -741,34 +815,13 @@ fn read_request(reader: &mut BufReader<TcpStream>, writer: &mut TcpStream) -> Op
         }
     }
 
-    if headers.get("expect").is_some_and(|v| v.eq_ignore_ascii_case("100-continue")) {
-        let _ = writer.write_all(b"HTTP/1.1 100 Continue\r\n\r\n");
-        let _ = writer.flush();
-    }
-
     let is_chunked =
         headers.get("transfer-encoding").is_some_and(|v| v.to_ascii_lowercase().contains("chunked"));
-    let content_length = headers.get("content-length").and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
-
-    let body = if method == "PUT" {
-        if is_chunked {
-            read_chunked_to_tempfile(reader).ok()?
-        } else if content_length > 0 {
-            read_exact_to_tempfile(reader, content_length).ok()?
-        } else {
-            RequestBody::Empty
-        }
-    } else if is_chunked {
-        let bytes = read_chunked_bytes(reader, MAX_CONTROL_BODY_BYTES).ok()?;
-        RequestBody::Bytes(bytes)
-    } else if content_length > 0 {
-        let len = usize::try_from(content_length).ok()?.min(MAX_CONTROL_BODY_BYTES);
-        let mut buf = vec![0u8; len];
-        reader.read_exact(&mut buf).ok()?;
-        RequestBody::Bytes(buf)
-    } else {
-        RequestBody::Empty
+    let content_length = match headers.get("content-length") {
+        Some(v) => v.trim().parse::<u64>().ok()?,
+        None => 0,
     };
+    let expect_continue = headers.get("expect").is_some_and(|v| v.eq_ignore_ascii_case("100-continue"));
 
     let conn_hdr = headers.get("connection").map(|s| s.to_ascii_lowercase());
     let keep_alive = if version == "HTTP/1.0" {
@@ -778,92 +831,147 @@ fn read_request(reader: &mut BufReader<TcpStream>, writer: &mut TcpStream) -> Op
     };
 
     let rel_path = normalize_uri_path(raw_target)?;
-    Some(HttpRequest { method, rel_path, headers, body, keep_alive })
+    Some(RequestHead { method, rel_path, headers, is_chunked, content_length, expect_continue, keep_alive })
 }
 
-fn read_exact_to_tempfile(reader: &mut BufReader<TcpStream>, len: u64) -> std::io::Result<RequestBody> {
-    let mut tmp = StageFile::create()?;
+fn read_request_body(
+    reader: &mut BufReader<TcpStream>,
+    head: &RequestHead,
+) -> Result<RequestBody, BodyReadError> {
+    if head.method == "PUT" {
+        if head.is_chunked {
+            read_chunked_to_tempfile(reader, MAX_PUT_BODY_BYTES)
+        } else if head.content_length > 0 {
+            read_exact_to_tempfile(reader, head.content_length, MAX_PUT_BODY_BYTES)
+        } else {
+            Ok(RequestBody::Empty)
+        }
+    } else if head.is_chunked {
+        let bytes = read_chunked_bytes(reader, MAX_CONTROL_BODY_BYTES)?;
+        Ok(RequestBody::Bytes(bytes))
+    } else if head.content_length > 0 {
+        if head.content_length > MAX_CONTROL_BODY_BYTES as u64 {
+            return Err(BodyReadError::TooLarge);
+        }
+        let len = usize::try_from(head.content_length).map_err(|_| BodyReadError::TooLarge)?;
+        let mut buf = vec![0u8; len];
+        reader.read_exact(&mut buf).map_err(|_| BodyReadError::Io)?;
+        Ok(RequestBody::Bytes(buf))
+    } else {
+        Ok(RequestBody::Empty)
+    }
+}
+
+fn read_exact_to_tempfile(
+    reader: &mut BufReader<TcpStream>,
+    len: u64,
+    max_len: u64,
+) -> Result<RequestBody, BodyReadError> {
+    if len > max_len {
+        return Err(BodyReadError::TooLarge);
+    }
+    let mut tmp = StageFile::create().map_err(|_| BodyReadError::Io)?;
     let mut remaining = len;
     let mut buf = [0u8; 64 * 1024];
     while remaining > 0 {
-        let want = (remaining as usize).min(buf.len());
-        let n = reader.read(&mut buf[..want])?;
+        let want = remaining.min(buf.len() as u64) as usize;
+        let n = reader.read(&mut buf[..want]).map_err(|_| BodyReadError::Io)?;
         if n == 0 {
-            return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "truncated PUT body"));
+            return Err(BodyReadError::Io);
         }
-        tmp.file.write_all(&buf[..n])?;
+        tmp.file.write_all(&buf[..n]).map_err(|_| BodyReadError::Io)?;
         remaining -= n as u64;
     }
-    tmp.file.flush()?;
+    tmp.file.flush().map_err(|_| BodyReadError::Io)?;
     Ok(RequestBody::File(tmp))
 }
 
-fn read_chunked_bytes(reader: &mut BufReader<TcpStream>, max_len: usize) -> std::io::Result<Vec<u8>> {
+fn read_chunked_bytes(reader: &mut BufReader<TcpStream>, max_len: usize) -> Result<Vec<u8>, BodyReadError> {
     let mut out = Vec::new();
     loop {
         let mut size_line = String::new();
-        if reader.read_line(&mut size_line)? == 0 {
-            return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "eof in chunk size"));
+        if reader.read_line(&mut size_line).map_err(|_| BodyReadError::Io)? == 0 {
+            return Err(BodyReadError::Io);
         }
         let hex = size_line.trim().split(';').next().unwrap_or("").trim();
-        let chunk_len = usize::from_str_radix(hex, 16)
-            .map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidData, "bad chunk size"))?;
+        let chunk_len = usize::from_str_radix(hex, 16).map_err(|_| BodyReadError::Io)?;
         if chunk_len == 0 {
             // Consume trailing headers/CRLF.
             loop {
                 let mut trailer = String::new();
-                if reader.read_line(&mut trailer)? == 0 || trailer.trim().is_empty() {
+                if reader.read_line(&mut trailer).map_err(|_| BodyReadError::Io)? == 0
+                    || trailer.trim().is_empty()
+                {
                     break;
                 }
             }
             break;
         }
-        if out.len() + chunk_len > max_len {
-            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "chunked body too large"));
+        let new_len = out.len().checked_add(chunk_len).ok_or(BodyReadError::TooLarge)?;
+        if new_len > max_len {
+            return Err(BodyReadError::TooLarge);
         }
         let start = out.len();
-        out.resize(start + chunk_len, 0);
-        reader.read_exact(&mut out[start..])?;
+        out.resize(new_len, 0);
+        reader.read_exact(&mut out[start..]).map_err(|_| BodyReadError::Io)?;
         let mut crlf = [0u8; 2];
-        reader.read_exact(&mut crlf)?;
+        reader.read_exact(&mut crlf).map_err(|_| BodyReadError::Io)?;
     }
     Ok(out)
 }
 
-fn read_chunked_to_tempfile(reader: &mut BufReader<TcpStream>) -> std::io::Result<RequestBody> {
-    let mut tmp = StageFile::create()?;
+fn read_chunked_to_tempfile(
+    reader: &mut BufReader<TcpStream>,
+    max_len: u64,
+) -> Result<RequestBody, BodyReadError> {
+    let mut tmp: Option<StageFile> = None;
     let mut buf = [0u8; 64 * 1024];
+    let mut total: u64 = 0;
     loop {
         let mut size_line = String::new();
-        if reader.read_line(&mut size_line)? == 0 {
-            return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "eof in chunk size"));
+        if reader.read_line(&mut size_line).map_err(|_| BodyReadError::Io)? == 0 {
+            return Err(BodyReadError::Io);
         }
         let hex = size_line.trim().split(';').next().unwrap_or("").trim();
-        let mut remaining = usize::from_str_radix(hex, 16)
-            .map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidData, "bad chunk size"))?;
+        let mut remaining = u64::from_str_radix(hex, 16).map_err(|_| BodyReadError::Io)?;
         if remaining == 0 {
             loop {
                 let mut trailer = String::new();
-                if reader.read_line(&mut trailer)? == 0 || trailer.trim().is_empty() {
+                if reader.read_line(&mut trailer).map_err(|_| BodyReadError::Io)? == 0
+                    || trailer.trim().is_empty()
+                {
                     break;
                 }
             }
             break;
         }
+        total = total.checked_add(remaining).ok_or(BodyReadError::TooLarge)?;
+        if total > max_len {
+            return Err(BodyReadError::TooLarge);
+        }
+        let stage = match tmp.as_mut() {
+            Some(f) => f,
+            None => tmp.insert(StageFile::create().map_err(|_| BodyReadError::Io)?),
+        };
         while remaining > 0 {
-            let want = remaining.min(buf.len());
-            let n = reader.read(&mut buf[..want])?;
+            let want = remaining.min(buf.len() as u64) as usize;
+            let n = reader.read(&mut buf[..want]).map_err(|_| BodyReadError::Io)?;
             if n == 0 {
-                return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "truncated chunk"));
+                return Err(BodyReadError::Io);
             }
-            tmp.file.write_all(&buf[..n])?;
-            remaining -= n;
+            stage.file.write_all(&buf[..n]).map_err(|_| BodyReadError::Io)?;
+            remaining -= n as u64;
         }
         let mut crlf = [0u8; 2];
-        reader.read_exact(&mut crlf)?;
+        reader.read_exact(&mut crlf).map_err(|_| BodyReadError::Io)?;
     }
-    tmp.file.flush()?;
-    Ok(RequestBody::File(tmp))
+    match tmp {
+        Some(mut stage) => {
+            stage.file.flush().map_err(|_| BodyReadError::Io)?;
+            Ok(RequestBody::File(stage))
+        }
+        None => Ok(RequestBody::Empty),
+    }
 }
 
 fn dispatch_request(
@@ -899,6 +1007,11 @@ fn send_options(stream: &mut TcpStream) -> bool {
 
 fn send_empty_status(stream: &mut TcpStream, status: &str) -> bool {
     let resp = format!("HTTP/1.1 {status}\r\nContent-Length: 0\r\n\r\n");
+    stream.write_all(resp.as_bytes()).is_ok()
+}
+
+fn send_close_status(stream: &mut TcpStream, status: &str) -> bool {
+    let resp = format!("HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
     stream.write_all(resp.as_bytes()).is_ok()
 }
 
@@ -1604,5 +1717,147 @@ mod tests {
         let decoded = read_chunked_bytes(&mut reader, 1024).unwrap();
         writer.join().unwrap();
         assert_eq!(decoded, b"hello world");
+    }
+
+    #[test]
+    fn rejects_unauthenticated_put_before_reading_body() {
+        let expected = format_basic_auth("user123", "secret456");
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let cache = Mutex::new(DirCache::default());
+        let stop = AtomicBool::new(false);
+
+        let srv = std::thread::spawn(move || {
+            for _ in 0..2 {
+                let (sock, _) = listener.accept().unwrap();
+                handle_connection(sock, DeviceId([1; 32]), &cache, &stop, port, &expected);
+            }
+        });
+
+        // Send only headers declaring a 1 GiB PUT body (no body bytes follow):
+        // the server must answer 401 right away without sending 100 Continue or
+        // waiting on body bytes.
+        for auth_header in ["", "Authorization: Basic dXNlcjp3cm9uZw==\r\n"] {
+            let mut client = TcpStream::connect(("127.0.0.1", port)).unwrap();
+            client.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+            let req = format!(
+                "PUT /large.bin HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n{auth_header}\
+                 Expect: 100-continue\r\nContent-Length: 1073741824\r\n\r\n"
+            );
+            client.write_all(req.as_bytes()).unwrap();
+            let mut resp = String::new();
+            let _ = client.read_to_string(&mut resp);
+            assert!(resp.starts_with("HTTP/1.1 401 Unauthorized\r\n"), "got: {resp}");
+            assert!(resp.contains("WWW-Authenticate: Basic "), "got: {resp}");
+            assert!(!resp.contains("100 Continue"), "must not send 100 Continue before login: {resp}");
+        }
+        srv.join().unwrap();
+    }
+
+    #[test]
+    fn rejects_wrong_host_put_before_reading_body() {
+        let expected = format_basic_auth("user123", "secret456");
+        let srv_expected = expected.clone();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let cache = Mutex::new(DirCache::default());
+        let stop = AtomicBool::new(false);
+
+        let srv = std::thread::spawn(move || {
+            let (sock, _) = listener.accept().unwrap();
+            handle_connection(sock, DeviceId([1; 32]), &cache, &stop, port, &srv_expected);
+        });
+
+        let mut client = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        client.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        let req = format!(
+            "PUT /large.bin HTTP/1.1\r\nHost: other.example:{port}\r\nAuthorization: {expected}\r\n\
+             Expect: 100-continue\r\nContent-Length: 1073741824\r\n\r\n"
+        );
+        client.write_all(req.as_bytes()).unwrap();
+        let mut resp = String::new();
+        let _ = client.read_to_string(&mut resp);
+        assert!(resp.starts_with("HTTP/1.1 403 Forbidden\r\n"), "got: {resp}");
+        assert!(!resp.contains("100 Continue"), "must not send 100 Continue for wrong host: {resp}");
+        srv.join().unwrap();
+    }
+
+    #[test]
+    fn rejects_oversized_requests_before_reading_body() {
+        let expected = format_basic_auth("user123", "secret456");
+        let srv_expected = expected.clone();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let cache = Mutex::new(DirCache::default());
+        let stop = AtomicBool::new(false);
+
+        let srv = std::thread::spawn(move || {
+            for _ in 0..2 {
+                let (sock, _) = listener.accept().unwrap();
+                handle_connection(sock, DeviceId([1; 32]), &cache, &stop, port, &srv_expected);
+            }
+        });
+
+        let cases = [
+            ("PUT", "/huge.bin", MAX_PUT_BODY_BYTES + 1),
+            ("PROPFIND", "/", MAX_CONTROL_BODY_BYTES as u64 + 1),
+        ];
+        for (method, path, len) in cases {
+            let mut client = TcpStream::connect(("127.0.0.1", port)).unwrap();
+            client.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+            let req = format!(
+                "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAuthorization: {expected}\r\n\
+                 Expect: 100-continue\r\nContent-Length: {len}\r\n\r\n"
+            );
+            client.write_all(req.as_bytes()).unwrap();
+            let mut resp = String::new();
+            let _ = client.read_to_string(&mut resp);
+            assert!(resp.starts_with("HTTP/1.1 413 Payload Too Large\r\n"), "got: {resp}");
+            assert!(!resp.contains("100 Continue"), "must not send 100 Continue past size limit: {resp}");
+        }
+        srv.join().unwrap();
+    }
+
+    #[test]
+    fn chunked_put_enforces_size_limit() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+
+        let writer = std::thread::spawn(move || {
+            let mut s = TcpStream::connect(addr).unwrap();
+            let _ = s.write_all(b"a\r\n0123456789\r\n0\r\n\r\n");
+        });
+        let (sock, _) = listener.accept().unwrap();
+        let mut reader = BufReader::new(sock);
+        let res = read_chunked_to_tempfile(&mut reader, 8);
+        assert!(matches!(res, Err(BodyReadError::TooLarge)));
+        writer.join().unwrap();
+
+        let writer = std::thread::spawn(move || {
+            let mut s = TcpStream::connect(addr).unwrap();
+            s.write_all(b"5\r\nhello\r\n0\r\n\r\n").unwrap();
+        });
+        let (sock, _) = listener.accept().unwrap();
+        let mut reader = BufReader::new(sock);
+        let body = read_chunked_to_tempfile(&mut reader, 8).unwrap();
+        writer.join().unwrap();
+        match body {
+            RequestBody::File(stage) => assert_eq!(fs::read(stage.path()).unwrap(), b"hello"),
+            _ => panic!("expected staged file"),
+        }
+    }
+
+    #[test]
+    fn connection_slots_enforce_limit_and_release_on_drop() {
+        let active = Arc::new(AtomicUsize::new(0));
+        let first = ConnSlot::try_take(&active, 2).unwrap();
+        let second = ConnSlot::try_take(&active, 2).unwrap();
+        assert!(ConnSlot::try_take(&active, 2).is_none());
+        drop(first);
+        let third = ConnSlot::try_take(&active, 2).unwrap();
+        assert!(ConnSlot::try_take(&active, 2).is_none());
+        drop(second);
+        drop(third);
+        assert_eq!(active.load(Ordering::Acquire), 0);
     }
 }
