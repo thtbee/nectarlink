@@ -46,6 +46,7 @@ pub enum Requirement {
     WindowsBuildAtLeast(u32),          // desktop's Windows build
     Path(ConnectionPath),              // e.g. Relay (Away mode)
     DeviceToggle(&'static str),        // per-device user permission
+    PhoneAllows(&'static str),         // the phone's own switch of that name for the desktop
 }
 
 pub enum Unlock {
@@ -82,6 +83,7 @@ pub enum UpgradeAction {
     EnableAddon(&'static str),         // e.g. install the virtual camera          (~1 min)
     EnablePath(ConnectionPath),        // e.g. turn on Away mode                   (instant)
     EnableDeviceToggle(&'static str),  // flip a per-device permission             (instant)
+    AllowOnPhone(&'static str),        // the phone has to allow it for this PC    (instant)
     UpdateApp(Role),                   // that device's app is too old             (~2 min)
 }
 
@@ -102,6 +104,16 @@ pub enum UnsupportedReason {
 - `AndroidAtLeast` / `WindowsBuildAtLeast`: an older OS can't be fixed, so the
   requirement is impossible. An unparseable version doesn't block anything.
 - `Path`, `DeviceToggle`, `PowerAtLeast`: give the matching upgrade.
+- `PhoneAllows(t)`: on the phone, the same as `DeviceToggle(t)`. On the
+  desktop, met if the phone's last `hello.update.allows` lists `t`, or while
+  the phone never sent `allows` (an app before 0.1.7); otherwise
+  `AllowOnPhone(t)`. Features list it before the matching `DeviceToggle`,
+  so while the phone hasn't allowed it the PC's switch shows as waiting on
+  the phone, whether it's on or off. Used by `files.storage`,
+  `files.browse_phone` (`storage`), `media.phone_mic` (`mic`),
+  `device.unlock` and `device.unlock_from_phone` (`unlock`), the clipboard
+  features (`clipboard`, and `clipboard_receive` for `clipboard.pc_to_phone`)
+  and `device.links_to_phone` (`links`).
 
 ### How a state is chosen
 
@@ -136,6 +148,14 @@ Two PCs get `DESKTOP_PAIR_FEATURES` the same way (#432): `pc.battery` and
 `files.transfer`, toggle `files`). Every PC offers `clip.write`; what one
 copies goes to the other while Sync clipboard is on, and a PC ignores
 clipboard changes it made itself, so nothing bounces back.
+
+## Android permissions
+
+`PERMISSION_CAPS` names, for each Android permission the features use, the
+phone capabilities it unlocks. `phone_permissions(caps)` reads from what a
+phone announces whether it has each one (any of its capabilities announced),
+so a PC can list what a phone hasn't allowed (Settings › Permissions) without
+a message of its own. A core test keeps the list in step with `FEATURES`.
 
 ## Per-device toggles
 

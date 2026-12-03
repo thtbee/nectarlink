@@ -605,6 +605,12 @@ pub enum Event {
         id: String,
         power: PowerLevel,
     },
+    /// A paired PC asks the user to allow something on this phone
+    /// (`perm.ask`): `"power"`, `"permission:<id>"` or `"allow:<toggle>"`.
+    PermissionAsked {
+        id: String,
+        what: String,
+    },
     Battery {
         id: String,
         battery: Battery,
@@ -2644,6 +2650,9 @@ impl Event {
             }
             NodeEvent::PeerPowerChanged { device, power } => {
                 Event::PeerPowerChanged { id: device.to_string(), power: power.into() }
+            }
+            NodeEvent::PermissionAsked { device, what } => {
+                Event::PermissionAsked { id: device.to_string(), what }
             }
             NodeEvent::UpdateHint { device, channel, version } => {
                 Event::UpdateHint { id: device.to_string(), channel, version }

@@ -10985,3 +10985,57 @@ async fn the_beacon_is_for_paired_phones_that_ask_for_it() {
     with_timeout("unpair", pc.node.unpair(waker_id)).await.unwrap();
     assert_eq!(pc.node.beacon_frame(), None);
 }
+
+/// What the phone allows a PC reaches the PC (`hello.update.allows`), its
+/// matrix says what's waiting on the phone, and the PC can ask the phone to
+/// show where to allow it (`perm.ask`).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_sees_what_the_phone_allows_and_can_ask_for_it() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &["storage.mount"]).await;
+    let mut phone =
+        device_with("Pixel", DeviceKind::Phone, &["storage.read", "storage.write", "perm.ask"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // The PC shows the phone in File Explorer; the phone hasn't allowed it (off by default).
+    pc.node.set_device_toggle(phone_id, "storage", true).unwrap();
+    let waiting = |m: &nectarlink_core::CapabilityMatrix| {
+        m.state("files.storage")
+            == Some(FeatureState::Locked {
+                upgrade: Upgrade { action: UpgradeAction::AllowOnPhone("storage"), effort: Effort::Instant },
+            })
+    };
+    if !waiting(&pc.node.capabilities(phone_id).unwrap()) {
+        wait_for(&mut pc, "waiting on the phone", |e| match e {
+            NodeEvent::Capabilities(m) if m.device == phone_id && waiting(m) => Some(()),
+            _ => None,
+        })
+        .await;
+    }
+    let perms = pc.node.peer_permissions(phone_id).unwrap();
+    assert!(perms.can_ask);
+    assert!(perms.allows.as_ref().is_some_and(|a| !a.contains("storage") && a.contains("clipboard")));
+
+    // The PC asks; the phone hears it.
+    with_timeout("ask", pc.node.ask_peer(phone_id, "allow:storage")).await.expect("ask is sent");
+    let what = wait_for(&mut phone, "the ask", |e| match e {
+        NodeEvent::PermissionAsked { device, what } if *device == pc_id => Some(what.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(what, "allow:storage");
+    assert!(pc.node.ask_peer(phone_id, "allow:../x").await.is_err(), "malformed asks aren't sent");
+
+    // The phone allows it: the PC's matrix follows.
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    wait_for(&mut pc, "allowed", |e| match e {
+        NodeEvent::Capabilities(m) if m.device == phone_id => {
+            (m.state("files.storage") == Some(FeatureState::Available)).then_some(())
+        }
+        _ => None,
+    })
+    .await;
+
+    // A phone that doesn't offer perm.ask isn't asked.
+    assert!(matches!(phone.node.ask_peer(pc_id, "power").await, Err(Error::Unsupported)));
+}

@@ -5323,6 +5323,7 @@ fn describe_upgrade(upgrade: &Upgrade) -> String {
         UpgradeAction::EnablePath(ConnectionPath::Relay) => "turn on Away mode".into(),
         UpgradeAction::EnablePath(path) => format!("enable the {path:?} connection"),
         UpgradeAction::EnableDeviceToggle(t) => format!("allow {t} (nectarlink toggle <device> {t} on)"),
+        UpgradeAction::AllowOnPhone(t) => format!("allow {t} for this PC on the phone"),
         UpgradeAction::UpdateApp(Role::Phone) => "update the app on the phone".into(),
         UpgradeAction::UpdateApp(Role::Desktop) => "update the app on the PC".into(),
     };

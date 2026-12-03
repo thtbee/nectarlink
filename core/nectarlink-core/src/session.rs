@@ -913,9 +913,21 @@ async fn handle(
             if let Some(power) = power {
                 shared.emit(NodeEvent::PeerPowerChanged { device: peer, power });
             }
+            if let Some(allows) = update.allows {
+                shared.peer_allows_changed(&peer, allows);
+            }
             shared.refresh_capabilities(&peer);
             if had_caps {
                 shared.send_toggles_state(session).await;
+            }
+        }
+        types::PERM_ASK => {
+            let ask: PermAsk = env.body()?;
+            // Only a device that offers it handles it, and only well-formed asks.
+            if shared.we_offer(PermAsk::CAP) && ask.is_valid() {
+                shared.emit(NodeEvent::PermissionAsked { device: peer, what: ask.what });
+            } else {
+                tracing::debug!(peer = %peer.short(), "ignored a permission ask");
             }
         }
         types::DEVICE_RING => {
