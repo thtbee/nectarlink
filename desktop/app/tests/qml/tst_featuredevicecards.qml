@@ -179,6 +179,7 @@ Item {
                 { tag: "mark read", section: "general", row: "mark-read-on-phone", to: "messages" },
                 { tag: "toolbar", section: "general", row: "toolbar-layout", to: "screen" },
                 { tag: "own name", section: "general", row: "own-name", to: "devices" },
+                { tag: "play one at a time", section: "general", row: "play-one-at-a-time", to: "sound" },
                 { tag: "unlock", section: "devices", row: "unlock-pc", to: "lock_wake" },
                 { tag: "beside", section: "devices", row: "beside-this-pc", to: "control" },
                 { tag: "wake on LAN", section: "connection", row: "wol", to: "lock_wake" },
