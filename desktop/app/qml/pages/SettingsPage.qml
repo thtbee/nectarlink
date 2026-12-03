@@ -4151,77 +4151,77 @@ Item {
                                     }
                                 }
                             }
+                        }
 
-                            Divider { width: parent.width }
+                        Divider { width: parent.width }
 
-                            // Types the newest one-time code (#744). Windows only for now:
-                            // elsewhere the shortcut's keys are still down when typing starts.
-                            ListRow {
-                                id: typeOtpShortcutRow
-                                readonly property bool supported: Qt.platform.os === "windows"
-                                width: parent.width
-                                iconPath: Icons.lock
-                                title: qsTr("Type latest code")
-                                description: supported
-                                    ? qsTr("Types the newest one-time code from the last 2 minutes into the field you're in. The clipboard isn't used.")
-                                    : qsTr("Typing a code with a shortcut works on Windows for now.")
-                                opacity: supported ? 1.0 : 0.5
-                                Row {
-                                    spacing: 6
-                                    Button {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        visible: typeOtpShortcutRow.supported && Preferences.typeOtpHotkeyOn
-                                            && Preferences.typeOtpHotkey !== "Ctrl+Alt+O"
-                                        variant: "text"
-                                        size: "sm"
-                                        text: qsTr("Reset")
-                                        onClicked: {
-                                            typeOtpHotkeyInput.text = "Ctrl+Alt+O"
-                                            Preferences.typeOtpHotkey = "Ctrl+Alt+O"
-                                        }
+                        // Types the newest one-time code (#744). Windows only for now:
+                        // elsewhere the shortcut's keys are still down when typing starts.
+                        ListRow {
+                            id: typeOtpShortcutRow
+                            readonly property bool supported: Qt.platform.os === "windows"
+                            width: parent.width
+                            iconPath: Icons.lock
+                            title: qsTr("Type latest code")
+                            description: supported
+                                ? qsTr("Types the newest one-time code from the last 2 minutes into the field you're in. The clipboard isn't used.")
+                                : qsTr("Typing a code with a shortcut works on Windows for now.")
+                            opacity: supported ? 1.0 : 0.5
+                            Row {
+                                spacing: 6
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: typeOtpShortcutRow.supported && Preferences.typeOtpHotkeyOn
+                                        && Preferences.typeOtpHotkey !== "Ctrl+Alt+O"
+                                    variant: "text"
+                                    size: "sm"
+                                    text: qsTr("Reset")
+                                    onClicked: {
+                                        typeOtpHotkeyInput.text = "Ctrl+Alt+O"
+                                        Preferences.typeOtpHotkey = "Ctrl+Alt+O"
                                     }
-                                    Rectangle {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        visible: typeOtpShortcutRow.supported && Preferences.typeOtpHotkeyOn
-                                        width: 124
-                                        height: 32
-                                        radius: Theme.radiusSm
-                                        color: Theme.surfaceContainerHighest
-                                        border.width: typeOtpHotkeyInput.activeFocus ? 2 : 1
-                                        border.color: typeOtpHotkeyInput.activeFocus ? Theme.primary : Theme.outlineVariant
-                                        TextInput {
-                                            id: typeOtpHotkeyInput
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 8
-                                            anchors.rightMargin: 8
-                                            verticalAlignment: TextInput.AlignVCenter
-                                            horizontalAlignment: TextInput.AlignHCenter
-                                            font.family: Theme.fontUi
-                                            font.pixelSize: 12
-                                            color: Theme.surfaceContent
-                                            selectionColor: Theme.primaryContainer
-                                            selectedTextColor: Theme.primaryContainerContent
-                                            clip: true
-                                            text: Preferences.typeOtpHotkey
-                                            Keys.onPressed: (event) => {
-                                                const combo = page.formatKeyCombo(event)
-                                                if (combo.length > 0) {
-                                                    text = combo
-                                                    Preferences.typeOtpHotkey = combo
-                                                    event.accepted = true
-                                                }
+                                }
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: typeOtpShortcutRow.supported && Preferences.typeOtpHotkeyOn
+                                    width: 124
+                                    height: 32
+                                    radius: Theme.radiusSm
+                                    color: Theme.surfaceContainerHighest
+                                    border.width: typeOtpHotkeyInput.activeFocus ? 2 : 1
+                                    border.color: typeOtpHotkeyInput.activeFocus ? Theme.primary : Theme.outlineVariant
+                                    TextInput {
+                                        id: typeOtpHotkeyInput
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 8
+                                        anchors.rightMargin: 8
+                                        verticalAlignment: TextInput.AlignVCenter
+                                        horizontalAlignment: TextInput.AlignHCenter
+                                        font.family: Theme.fontUi
+                                        font.pixelSize: 12
+                                        color: Theme.surfaceContent
+                                        selectionColor: Theme.primaryContainer
+                                        selectedTextColor: Theme.primaryContainerContent
+                                        clip: true
+                                        text: Preferences.typeOtpHotkey
+                                        Keys.onPressed: (event) => {
+                                            const combo = page.formatKeyCombo(event)
+                                            if (combo.length > 0) {
+                                                text = combo
+                                                Preferences.typeOtpHotkey = combo
+                                                event.accepted = true
                                             }
-                                            onEditingFinished: Preferences.typeOtpHotkey = text.trim()
-                                            Accessible.name: qsTr("Type latest code shortcut")
                                         }
+                                        onEditingFinished: Preferences.typeOtpHotkey = text.trim()
+                                        Accessible.name: qsTr("Type latest code shortcut")
                                     }
-                                    Toggle {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        label: qsTr("Type latest code")
-                                        enabled: typeOtpShortcutRow.supported
-                                        checked: typeOtpShortcutRow.supported && Preferences.typeOtpHotkeyOn
-                                        onToggled: (on) => Preferences.typeOtpHotkeyOn = on
-                                    }
+                                }
+                                Toggle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    label: qsTr("Type latest code")
+                                    enabled: typeOtpShortcutRow.supported
+                                    checked: typeOtpShortcutRow.supported && Preferences.typeOtpHotkeyOn
+                                    onToggled: (on) => Preferences.typeOtpHotkeyOn = on
                                 }
                             }
                         }
