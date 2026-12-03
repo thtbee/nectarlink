@@ -4067,6 +4067,14 @@
     </message>
 </context>
 <context>
+    <name>DevicePillBar</name>
+    <message>
+        <location filename="../qml/components/DevicePillBar.qml" line="13"/>
+        <source>All phones</source>
+        <translation>Все телефоны</translation>
+    </message>
+</context>
+<context>
     <name>DiscordPrompt</name>
     <message>
         <location filename="../qml/components/DiscordPrompt.qml" line="113"/>

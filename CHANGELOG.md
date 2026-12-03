@@ -149,6 +149,13 @@ change things that need a step from you, and its notes say so.
   running in the background) or **Cancel transfer**. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#962](https://github.com/thtbee/nectarlink/pull/962)).
+- **Switch phones from any page.** With more than one device paired, Home, Notifications,
+  Messages, Calls, Photos and Apps show the same row of device pills at the top, so you can
+  switch without going back to Home. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) and
+  [@jed84](https://github.com/jed84) for the idea
+  ([#913](https://github.com/thtbee/nectarlink/issues/913),
+  [#975](https://github.com/thtbee/nectarlink/pull/975)).
 - **Post-quantum encryption for connections.** The link between your devices and LocalSend
   transfers now agree their keys with X25519MLKEM768, which pairs the usual X25519 with the
   post-quantum ML-KEM, so traffic recorded today stays private even if a quantum computer can one
