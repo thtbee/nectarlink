@@ -138,6 +138,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Folding a section on the phone's Home closes in one move.** Folding Sound and media, System
+  or another section of a PC's card closed the gap below it with a second jump after the fold
+  ([#952](https://github.com/thtbee/nectarlink/issues/952)).
 - **Nectar Island is readable with a light app theme.** With the app in light mode, the dark
   Island drew its icons, progress rings and percentages in the light theme's deep accent, which
   barely showed on the dark pill. It uses the dark theme's accent now. To have the Island turn

@@ -1816,7 +1816,10 @@ private fun PcCard(
             Spacer(Modifier.height(16.dp))
             val folds by HomeFolds.state(context).collectAsStateWithLifecycle()
             val reducedMotion = LocalReducedMotion.current
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // The gap above each section's content sits inside its fold, so it
+            // shrinks with it: a gap between the column's children stayed open
+            // until the fold was gone, then closed with a jump of its own.
+            Column {
                 // 1. Primary Workspace Bento Grid (2x2): Control PC, Deck, Desk Mode, Webcam
                 FoldableSectionTitle(
                     title = stringResource(R.string.home_section_screen),
@@ -1830,7 +1833,7 @@ private fun PcCard(
                     enter = if (reducedMotion) EnterTransition.None else expandVertically() + fadeIn(),
                     exit = if (reducedMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1911,14 +1914,14 @@ private fun PcCard(
                     color = sectionLabelColor,
                     chevron = ChevronDownIcon,
                     onToggle = { HomeFolds.toggle(context, HomeFolds.TRANSFER) },
-                    top = 2.dp,
+                    top = 12.dp,
                 )
                 AnimatedVisibility(
                     visible = HomeFolds.TRANSFER !in folds,
                     enter = if (reducedMotion) EnterTransition.None else expandVertically() + fadeIn(),
                     exit = if (reducedMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -2041,14 +2044,14 @@ private fun PcCard(
                         color = sectionLabelColor,
                         chevron = ChevronDownIcon,
                         onToggle = { HomeFolds.toggle(context, HomeFolds.SOUND) },
-                        top = 2.dp,
+                        top = 12.dp,
                     )
                     AnimatedVisibility(
                         visible = HomeFolds.SOUND !in folds,
                         enter = if (reducedMotion) EnterTransition.None else expandVertically() + fadeIn(),
                         exit = if (reducedMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             PcAudioCardSection(
                                 mediaSummary = mediaSummary,
                                 pcId = device.id,
@@ -2087,14 +2090,14 @@ private fun PcCard(
                     color = sectionLabelColor,
                     chevron = ChevronDownIcon,
                     onToggle = { HomeFolds.toggle(context, HomeFolds.SYSTEM) },
-                    top = 2.dp,
+                    top = 12.dp,
                 )
                 AnimatedVisibility(
                     visible = HomeFolds.SYSTEM !in folds,
                     enter = if (reducedMotion) EnterTransition.None else expandVertically() + fadeIn(),
                     exit = if (reducedMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         // The PC's Wi-Fi and Bluetooth (#636).
                         if (device.online) {
                             PcRadioSwitches(
