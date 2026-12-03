@@ -402,9 +402,8 @@ Item {
                 spacing: 8
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 40; height: 40
-                    stroke: 1.6
-                    path: Icons.download
+                    name: Icons.download
+                    size: Theme.icon2xl
                     color: Theme.primaryContainerContent
                 }
                 Txt {
