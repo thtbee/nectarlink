@@ -1243,6 +1243,10 @@ pub struct Settings {
     /// The Island also shows what plays on this PC (#472).
     #[serde(default, alias = "nectar_island_pc_media")]
     pub nectar_island_pc_media: bool,
+    /// The Island keeps out of the way (#949): small and letting clicks through
+    /// while a window is under it, hidden behind full-screen apps.
+    #[serde(default = "default_true", alias = "nectar_island_step_aside")]
+    pub nectar_island_step_aside: bool,
     /// Configured "When X, Do Y" automation rules.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "automation_rules")]
     pub automation_rules: Vec<crate::automations::AutomationRule>,
@@ -1495,6 +1499,7 @@ impl Default for Settings {
             nectar_island_position: default_island_position(),
             nectar_island_look: default_island_look(),
             nectar_island_pc_media: false,
+            nectar_island_step_aside: true,
             automation_rules: Vec::new(),
             stream_pc_audio_to_phone: false,
             pc_audio_phones: Vec::new(),
@@ -1964,6 +1969,7 @@ mod tests {
             nectar_island_position: "right".into(),
             nectar_island_look: "theme".into(),
             nectar_island_pc_media: true,
+            nectar_island_step_aside: false,
             automation_rules: Vec::new(),
             stream_pc_audio_to_phone: true,
             pc_audio_phones: vec!["phone".into()],

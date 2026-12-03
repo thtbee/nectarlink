@@ -229,6 +229,16 @@ pub mod qobject {
         /// (empty when unknown). QML divides by `Screen.devicePixelRatio`.
         #[qinvokable]
         fn work_area(self: &AppController) -> QMap_QString_QVariant;
+        /// What's under Nectar Island's pill at `(x, y, width, height)` in
+        /// physical pixels (#949): 0 nothing, 1 an app window, 2 a full-screen app.
+        #[qinvokable]
+        fn island_cover(self: &AppController, x: i32, y: i32, width: i32, height: i32) -> i32;
+        /// Whether the pointer is inside `(x, y, width, height)`, in physical pixels.
+        #[qinvokable]
+        fn pointer_inside(self: &AppController, x: i32, y: i32, width: i32, height: i32) -> bool;
+        /// Whether this system can tell what's under the Island (Windows).
+        #[qinvokable]
+        fn island_aware(self: &AppController) -> bool;
 
         /// Toggles the slide-out Shelf panel at the screen edge without stealing focus.
         #[qinvokable]
@@ -3076,6 +3086,20 @@ impl qobject::AppController {
 
     pub fn close_guide_doc(mut self: Pin<&mut Self>) {
         self.as_mut().set_guide_doc_open(false);
+    }
+
+    pub fn island_cover(&self, x: i32, y: i32, width: i32, height: i32) -> i32 {
+        crate::win::island_aware::cover((x, y, width, height))
+    }
+
+    pub fn pointer_inside(&self, x: i32, y: i32, width: i32, height: i32) -> bool {
+        crate::win::island_aware::cursor().is_some_and(|(px, py)| {
+            px >= x && py >= y && px < x.saturating_add(width) && py < y.saturating_add(height)
+        })
+    }
+
+    pub fn island_aware(&self) -> bool {
+        cfg!(windows)
     }
 
     pub fn work_area(&self) -> cxx_qt_lib::QMap<cxx_qt_lib::QMapPair_QString_QVariant> {

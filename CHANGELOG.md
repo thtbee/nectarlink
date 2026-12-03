@@ -138,6 +138,12 @@ change things that need a step from you, and its notes say so.
   NectarLink in the tray or quits it, and takes the place of the Stay in system tray switch with
   the same setting. On a new install, the first close after pairing a phone asks which you want
   ([#814](https://github.com/thtbee/nectarlink/issues/814)).
+- **Nectar Island keeps out of the way.** On Windows, when a window sits under the Island, the
+  pill gets small and clicks go through it to the window, so the buttons at the top of that window
+  keep working. Rest the pointer on it to bring it back. A new song, call, transfer or
+  notification shows it for a few seconds, and it hides behind full-screen apps except for calls.
+  **Keep out of the way** in Settings › General turns it off
+  ([#949](https://github.com/thtbee/nectarlink/issues/949)).
 - **Hide a live transfer from Nectar Island without cancelling it.** Clicking **×** on an active
   transfer in Nectar Island now asks whether to **Hide from Island** (letting the transfer keep
   running in the background) or **Cancel transfer**. Thanks to

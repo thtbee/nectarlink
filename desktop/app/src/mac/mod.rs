@@ -17,6 +17,7 @@ pub mod h264;
 pub mod http;
 pub mod image;
 pub mod input;
+pub mod island_aware;
 pub mod jumplist;
 pub mod media_sessions;
 #[path = "../linux/mp4.rs"]
