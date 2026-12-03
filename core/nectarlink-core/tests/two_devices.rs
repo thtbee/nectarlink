@@ -8844,6 +8844,52 @@ async fn a_phone_picks_which_of_the_pcs_screens_it_views() {
     assert!(none.is_empty());
 }
 
+/// Sound on phone: a phone viewing a PC's screen asks for its sound too, and
+/// gets it from a PC that sends it (`mirror.capture.sound`). An older PC is
+/// asked for the screen alone, as before.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_viewing_a_pc_asks_for_its_sound_only_where_it_is_sent() {
+    use nectarlink_core::{
+        MIRROR_CAPTURE, MIRROR_CAPTURE_SOUND, MIRROR_SCREEN, MirrorStart, PC_MIRROR_TOGGLE,
+    };
+
+    let view = |audio: bool| MirrorStart {
+        max_size: 1280,
+        fps: 30,
+        bitrate: 4_000_000,
+        audio,
+        session: MIRROR_SCREEN,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+        app_user: None,
+    };
+
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_CAPTURE_SOUND]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    pc.node.set_device_toggle(phone.node.device_id(), PC_MIRROR_TOGGLE, true).unwrap();
+    let pc_id = pc.node.device_id();
+
+    with_timeout("view with sound", phone.node.mirror_start(pc_id, view(true))).await.unwrap();
+    with_timeout("view without", phone.node.mirror_start(pc_id, view(false))).await.unwrap();
+    assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280 with sound", "start 1280"]);
+
+    // A PC from before Sound on phone: the screen alone, never refused for it.
+    let mut older = device_with("Laptop", DeviceKind::Desktop, &[MIRROR_CAPTURE]).await;
+    pair_qr(&mut older, &mut phone).await;
+    older.node.set_device_toggle(phone.node.device_id(), PC_MIRROR_TOGGLE, true).unwrap();
+    with_timeout("older PC", phone.node.mirror_start(older.node.device_id(), view(true))).await.unwrap();
+    assert_eq!(*older.platform.mirror_asks.lock().unwrap(), ["start 1280"]);
+
+    pc.node.shutdown().await;
+    older.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
     use nectarlink_core::{

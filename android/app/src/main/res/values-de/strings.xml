@@ -477,6 +477,8 @@
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
     <string name="pc_mirror_quality_desc">Stream-Qualität: %1$s</string>
+    <string name="pc_mirror_sound_on_phone">Ton auf dem Gerät</string>
+    <string name="pc_mirror_sound_on_phone_desc">Der Ton des PCs wird hier abgespielt, wie bei „Auf dem Gerät abspielen“. Der PC schaltet sich stumm, wenn er so eingestellt ist.</string>
     <string name="pc_mirror_viewport_desc">Bildschirm von %1$s</string>
 
     <!-- Voice recorder to PC -->

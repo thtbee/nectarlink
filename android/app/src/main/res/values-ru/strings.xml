@@ -474,6 +474,8 @@
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
     <string name="pc_mirror_quality_desc">Качество трансляции: %1$s</string>
+    <string name="pc_mirror_sound_on_phone">Звук на телефоне</string>
+    <string name="pc_mirror_sound_on_phone_desc">Звук ПК играет здесь, как при «Смотреть на телефоне». ПК выключает свой звук, если так настроено.</string>
     <string name="pc_mirror_viewport_desc">Экран %1$s</string>
     <string name="action_record_pc">Запись</string>
     <string name="channel_recorder">Диктофон</string>

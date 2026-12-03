@@ -487,6 +487,8 @@
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
     <string name="pc_mirror_quality_desc">Якість трансляції: %1$s</string>
+    <string name="pc_mirror_sound_on_phone">Звук на телефоні</string>
+    <string name="pc_mirror_sound_on_phone_desc">Звук ПК грає тут, як із «Відтворити на телефоні». ПК вимикає свій звук, якщо так налаштовано.</string>
     <string name="pc_mirror_viewport_desc">Екран %1$s</string>
 
     <!-- Voice recorder to PC -->

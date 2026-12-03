@@ -12142,8 +12142,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2279"/>
-        <source>With Play on phone, the phone still gets the sound.</source>
-        <translation>При «Смотреть на телефоне» звук всё равно идёт на телефон.</translation>
+        <source>With Play on phone or Sound on phone, the phone still gets the sound.</source>
+        <translation>При «Смотреть на телефоне» или «Звук на телефоне» звук всё равно идёт на телефон.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="263"/>

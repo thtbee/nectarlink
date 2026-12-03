@@ -94,8 +94,33 @@ impl std::fmt::Debug for dyn MirrorSink {
 
 // ---- The PC ----
 
+/// Whether `options` asks for a PC's screen itself: not an app window, a
+/// player (Play on phone) or a phone's sound on its own.
+fn is_screen_view(options: &MirrorStart) -> bool {
+    options.session == mirror::SCREEN
+        && options.app.is_none()
+        && options.watch.is_none()
+        && !options.sound_only
+}
+
+/// A phone's view of a PC's screen asks for the PC's sound only from a PC
+/// that sends it ([`mirror::CAPTURE_SOUND`]): any other gets the screen alone.
+fn pc_sound_if_offered(mut options: MirrorStart, offered: bool) -> MirrorStart {
+    if options.audio && is_screen_view(&options) && !offered {
+        options.audio = false;
+    }
+    options
+}
+
 pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorStart) -> Result<()> {
-    let allowed = if is_local_desktop(shared) {
+    let desktop = is_local_desktop(shared);
+    // A phone asking a PC for its screen: with its sound only if the PC sends it.
+    let options = if desktop {
+        options
+    } else {
+        pc_sound_if_offered(options, peer_offers(shared, &session.peer, mirror::CAPTURE_SOUND))
+    };
+    let allowed = if desktop {
         shared.toggle_on(&session.peer, TOGGLE)
     } else {
         shared.store.toggle(&session.peer, PC_MIRROR_TOGGLE)?.unwrap_or(true)
@@ -555,6 +580,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         types::MIRROR_START => {
             let options: MirrorStart = env.body()?;
             let desktop = is_local_desktop(shared);
+            // The PC's sound with its screen, while this PC sends it.
+            let options = if desktop {
+                pc_sound_if_offered(options, shared.we_offer(mirror::CAPTURE_SOUND))
+            } else {
+                options
+            };
             let needs = if options.sound_only {
                 mirror::SOUND
             } else if options.app.is_some() {
@@ -1285,6 +1316,37 @@ mod tests {
 
     const fn ms(n: u64) -> Duration {
         Duration::from_millis(n)
+    }
+
+    fn screen_view(audio: bool) -> MirrorStart {
+        MirrorStart {
+            max_size: 1280,
+            fps: 30,
+            bitrate: 4_000_000,
+            audio,
+            session: mirror::SCREEN,
+            app: None,
+            stay_awake: false,
+            screen_off: false,
+            watch: None,
+            sound_only: false,
+            display: None,
+            app_user: None,
+        }
+    }
+
+    #[test]
+    fn a_pcs_sound_comes_with_its_screen_only_where_it_is_sent() {
+        assert!(pc_sound_if_offered(screen_view(true), true).audio);
+        assert!(!pc_sound_if_offered(screen_view(true), false).audio, "a PC from before it");
+        assert!(!pc_sound_if_offered(screen_view(false), true).audio, "not asked for");
+        // Play on phone always has its sound; a phone's own sound isn't the PC's.
+        let watch = MirrorStart { watch: Some("chrome".into()), ..screen_view(true) };
+        assert!(pc_sound_if_offered(watch, false).audio);
+        let sound_only = MirrorStart { sound_only: true, ..screen_view(true) };
+        assert!(pc_sound_if_offered(sound_only, false).audio);
+        let app = MirrorStart { app: Some("com.example".into()), session: 3, ..screen_view(true) };
+        assert!(pc_sound_if_offered(app, false).audio);
     }
 
     #[test]

@@ -224,6 +224,8 @@ pub fn compute_capabilities(
     #[cfg(any(windows, target_os = "linux"))]
     if pc_mirror_enabled && crate::pc_mirror::is_capture_available() {
         caps.push(nectarlink_core::MIRROR_CAPTURE.into());
+        // A phone viewing this PC may have its sound too (Sound on phone).
+        caps.push(nectarlink_core::MIRROR_CAPTURE_SOUND.into());
         // A phone viewing this PC picks which screen (#442).
         #[cfg(windows)]
         caps.push(nectarlink_core::MIRROR_DISPLAYS.into());

@@ -2594,7 +2594,7 @@ Item {
                             width: parent.width
                             iconPath: Icons.soundOff
                             title: qsTr("Mute this PC while a phone watches")
-                            description: qsTr("With Play on phone, the phone still gets the sound.")
+                            description: qsTr("With Play on phone or Sound on phone, the phone still gets the sound.")
                             Toggle {
                                 label: qsTr("Mute this PC while a phone watches")
                                 checked: Preferences.muteWhileWatched

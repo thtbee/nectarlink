@@ -463,6 +463,8 @@
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
     <string name="pc_mirror_quality_desc">串流画质：%1$s</string>
+    <string name="pc_mirror_sound_on_phone">在手机上播放声音</string>
+    <string name="pc_mirror_sound_on_phone_desc">和“在手机上播放”一样，电脑的声音会在这里播放。如果电脑上设置了静音，电脑会静音。</string>
     <string name="pc_mirror_viewport_desc">%1$s 屏幕</string>
     <string name="action_record_pc">录制</string>
     <string name="channel_recorder">录音机</string>

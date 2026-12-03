@@ -11518,8 +11518,8 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2279"/>
-        <source>With Play on phone, the phone still gets the sound.</source>
-        <translation>Dengan Putar di ponsel, ponsel tetap menerima suaranya.</translation>
+        <source>With Play on phone or Sound on phone, the phone still gets the sound.</source>
+        <translation>Dengan Putar di ponsel atau Suara di ponsel, ponsel tetap menerima suaranya.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="263"/>

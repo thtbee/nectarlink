@@ -11766,7 +11766,7 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/pages/SettingsPage.qml" line="2279"/>
-        <source>With Play on phone, the phone still gets the sound.</source>
+        <source>With Play on phone or Sound on phone, the phone still gets the sound.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

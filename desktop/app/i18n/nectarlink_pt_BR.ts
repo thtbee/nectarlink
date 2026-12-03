@@ -12227,8 +12227,8 @@ O que precisa
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2279"/>
-        <source>With Play on phone, the phone still gets the sound.</source>
-        <translation>Com Reproduzir no celular, o celular continua recebendo o som.</translation>
+        <source>With Play on phone or Sound on phone, the phone still gets the sound.</source>
+        <translation>Com Reproduzir no celular ou Som no celular, o celular continua recebendo o som.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="263"/>

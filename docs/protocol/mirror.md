@@ -27,6 +27,7 @@ windows of their own (§6).
 | `mirror.listen` | PC | Plays a mirrored phone's sound |
 | `mirror.volume` | PC or phone | Plays the phone's sound at its own volume, and shares that volume both ways (`mirror.volume`) |
 | `mirror.displays` | PC | Lists its screens and shares the one a phone picks (`display`) |
+| `mirror.capture.sound` | PC | Sends its sound with its screen to a phone that asks (`audio`) |
 | `mirror.pointer` | phone or PC | Takes a PC's mouse over the edge of its screen (§4.1): a phone with Elevated, a PC on Windows or Linux |
 
 Both devices must allow it: the `mirroring` device toggle, on by default,
@@ -73,6 +74,12 @@ means 0, so PCs and phones that predate sessions work as before.
   stream; the PC plays it without a window. Sent only to a phone that offers
   `mirror.sound`; one that doesn't answers `UNSUPPORTED`, so an older phone
   is never asked for its screen instead. `mirror.stop` (session 0) ends it.
+- `audio` (phone → PC, viewing the PC's screen: `session` 0, no `watch`):
+  Sound on phone. The PC sends its sound too, as Play on phone and Phone
+  speaker send it, until the view stops. Sent only to a PC that offers
+  `mirror.capture.sound`; a phone drops it for any other, and a PC that
+  doesn't offer it ignores it, so the screen comes as before. A PC may
+  mute its own speakers meanwhile, as it does for Play on phone.
 - `watch` (phone → PC, `session` 0 only, never with `app`): Play on phone.
   Show what this PC player plays instead of the PC's screen, after the PC
   offered it with `media.watch` ([media.md](media.md) §4).

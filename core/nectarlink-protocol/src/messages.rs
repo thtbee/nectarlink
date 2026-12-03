@@ -1565,6 +1565,10 @@ pub mod mirror {
     /// Offered by PCs that list their screens (`mirror.displays`) and share
     /// the one a phone picks (`MirrorStart::display`).
     pub const DISPLAYS: &str = "mirror.displays";
+    /// Offered by PCs that send their sound with their screen to a phone that
+    /// asks for it (`MirrorStart::audio` on a view of the PC's screen), as
+    /// Play on phone and Phone speaker send it.
+    pub const CAPTURE_SOUND: &str = "mirror.capture.sound";
     /// Screens in a `mirror.displays` answer, at most.
     pub const MAX_DISPLAYS: usize = 16;
     /// Highest secondary Android user profile id (`user_id` / `app_user`).
@@ -1624,7 +1628,9 @@ pub struct MirrorStart {
     pub fps: u32,
     /// Bits per second to aim for.
     pub bitrate: u32,
-    /// Also stream the phone's sound, when it can.
+    /// Also stream the phone's sound, when it can. From a phone viewing a
+    /// PC's screen: the PC's sound too, sent only to a PC that offers
+    /// [`mirror::CAPTURE_SOUND`].
     #[serde(default)]
     pub audio: bool,
     /// The PC's number for this mirroring: [`mirror::SCREEN`] for the

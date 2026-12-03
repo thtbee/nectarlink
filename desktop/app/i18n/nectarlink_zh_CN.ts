@@ -12290,8 +12290,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2279"/>
-        <source>With Play on phone, the phone still gets the sound.</source>
-        <translation>使用“在手机上播放”时，手机仍会收到声音。</translation>
+        <source>With Play on phone or Sound on phone, the phone still gets the sound.</source>
+        <translation>使用“在手机上播放”或“在手机上播放声音”时，手机仍会收到声音。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="263"/>

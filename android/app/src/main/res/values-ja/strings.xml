@@ -472,6 +472,8 @@
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
     <string name="pc_mirror_quality_desc">ストリーミング画質: %1$s</string>
+    <string name="pc_mirror_sound_on_phone">スマートフォンで音を再生</string>
+    <string name="pc_mirror_sound_on_phone_desc">「スマートフォンで再生」と同じく、PCの音をここで再生します。PC側でミュートする設定なら、PCは消音されます。</string>
     <string name="pc_mirror_viewport_desc">%1$s の画面</string>
 
     <!-- Voice recorder to PC -->

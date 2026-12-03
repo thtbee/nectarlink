@@ -479,6 +479,8 @@
     <string name="pc_mirror_quality_720p">720p</string>
     <string name="pc_mirror_quality_1080p">1080p</string>
     <string name="pc_mirror_quality_desc">Stream quality: %1$s</string>
+    <string name="pc_mirror_sound_on_phone">Sound on phone</string>
+    <string name="pc_mirror_sound_on_phone_desc">The PC\'s sound plays here, as with Play on phone. The PC mutes itself if it\'s set to mute while a phone watches.</string>
     <string name="pc_mirror_viewport_desc">%1$s screen</string>
 
     <!-- Voice recorder to PC -->

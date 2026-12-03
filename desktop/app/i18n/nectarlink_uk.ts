@@ -12093,8 +12093,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2294"/>
-        <source>With Play on phone, the phone still gets the sound.</source>
-        <translation>З «Відтворити на телефоні» телефон усе одно отримує звук.</translation>
+        <source>With Play on phone or Sound on phone, the phone still gets the sound.</source>
+        <translation>З «Відтворити на телефоні» або «Звук на телефоні» телефон усе одно отримує звук.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="263"/>
