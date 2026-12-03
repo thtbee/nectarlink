@@ -169,6 +169,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Photos Delete resets if you don't confirm.** After clicking **Delete** (or pressing `Delete`
+  in the photo viewer), the **Move to the phone's trash?** prompt now resets after 5 seconds or on
+  Escape, and announces the confirmation step to screen readers
+  ([#734](https://github.com/thtbee/nectarlink/issues/734)).
 - **Talk through this PC says when a phone is too old for it.** Moving a call's sound to the PC
   needs Android 13. On an older phone the switch in **Settings › Calls** now says so, instead of
   looking on while it can't work

@@ -70,6 +70,7 @@ ListModel {
     function refresh() {}
     function loadOlder() {}
     function ensureFull(id) {}
+    function ensureShown(id) {}
     function setColumns(columns) {}
     function selectAlbum(id) {}
     function saveItems(ids, folder) {}

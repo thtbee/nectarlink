@@ -21,9 +21,28 @@ Item {
     property var selectedMap: ({})
     property var selectedIds: []
     // Delete asks once more: it reaches the phone's own gallery.
+    property int confirmDeleteTimeoutMs: 5000
     property bool confirmDelete: false
     onSelectedIdsChanged: confirmDelete = false
     readonly property int selectedCount: selectedIds.length
+    readonly property string viewerDeletePrompt: qsTr("Press again to move it to the phone's trash")
+    readonly property string gridDeletePrompt: selectedCount > 1
+        ? qsTr("Press again to move them to the phone's trash")
+        : qsTr("Press again to move it to the phone's trash")
+    onConfirmDeleteChanged: {
+        if (confirmDelete) {
+            gridDeleteTimer.restart()
+            if (gridDeleteButton && typeof gridDeleteButton.Accessible.announce === "function")
+                gridDeleteButton.Accessible.announce(gridDeletePrompt)
+        } else {
+            gridDeleteTimer.stop()
+        }
+    }
+    Timer {
+        id: gridDeleteTimer
+        interval: page.confirmDeleteTimeoutMs
+        onTriggered: page.confirmDelete = false
+    }
     property bool selectMode: false
     property int lastClickedIndex: -1
 
@@ -64,6 +83,20 @@ Item {
     // The viewer's Delete asks once more too, for the photo it shows (#734).
     property bool confirmViewerDelete: false
     onViewerIdChanged: confirmViewerDelete = false
+    onConfirmViewerDeleteChanged: {
+        if (confirmViewerDelete) {
+            viewerDeleteTimer.restart()
+            if (viewerDeleteButton && typeof viewerDeleteButton.Accessible.announce === "function")
+                viewerDeleteButton.Accessible.announce(viewerDeletePrompt)
+        } else {
+            viewerDeleteTimer.stop()
+        }
+    }
+    Timer {
+        id: viewerDeleteTimer
+        interval: page.confirmDeleteTimeoutMs
+        onTriggered: page.confirmViewerDelete = false
+    }
     readonly property var viewedItem: {
         if (Photos.revision < 0 || viewerIndex < 0 || viewerIndex >= Photos.count)
             return null
@@ -337,7 +370,14 @@ Item {
             Photos.open(deviceId)
     }
 
-    onActiveChanged: if (active) load()
+    onActiveChanged: {
+        if (active) {
+            load()
+        } else {
+            confirmDelete = false
+            confirmViewerDelete = false
+        }
+    }
     Component.onCompleted: load()
     onDeviceIdChanged: {
         clearSelection()
@@ -346,6 +386,24 @@ Item {
     }
 
     visible: active
+
+    // Disarm a pending delete prompt if the user presses another key.
+    Keys.onPressed: (event) => {
+        event.accepted = false
+        if (!confirmViewerDelete && !confirmDelete)
+            return
+        if (event.key === Qt.Key_Delete
+            || event.key === Qt.Key_Shift
+            || event.key === Qt.Key_Control
+            || event.key === Qt.Key_Alt
+            || event.key === Qt.Key_Meta
+            || event.key === Qt.Key_Tab
+            || event.key === Qt.Key_Backtab) {
+            return
+        }
+        confirmViewerDelete = false
+        confirmDelete = false
+    }
 
     // Keyboard shortcuts for viewer navigation and selection.
     Shortcut {
@@ -362,10 +420,16 @@ Item {
         sequence: "Esc"
         enabled: page.active && (page.viewerIndex >= 0 || page.selectedCount > 0 || page.selectMode)
         onActivated: {
-            if (page.viewerIndex >= 0)
-                page.viewerIndex = -1
-            else
+            if (page.viewerIndex >= 0) {
+                if (page.confirmViewerDelete)
+                    page.confirmViewerDelete = false
+                else
+                    page.viewerIndex = -1
+            } else if (page.confirmDelete) {
+                page.confirmDelete = false
+            } else {
                 page.clearSelection()
+            }
         }
     }
     Shortcut {
@@ -382,10 +446,13 @@ Item {
         // The same pick as `enabled`: a video in the viewer isn't copied over
         // the one image selected.
         onActivated: {
-            if (page.viewerIndex >= 0 && page.viewedItem && !page.viewedItem.isVideo)
+            if (page.viewerIndex >= 0 && page.viewedItem && !page.viewedItem.isVideo) {
+                page.confirmViewerDelete = false
                 Photos.copyItem(page.viewedItem.id)
-            else if (page.selectedCount === 1 && !page.singleSelectedIsVideo)
+            } else if (page.selectedCount === 1 && !page.singleSelectedIsVideo) {
+                page.confirmDelete = false
                 Photos.copyItem(page.selectedIds[0])
+            }
         }
     }
 
@@ -690,7 +757,10 @@ Item {
                     iconPath: Icons.copy
                     text: qsTr("Copy")
                     enabled: !Photos.saving
-                    onClicked: Photos.copyItem(page.selectedIds[0])
+                    onClicked: {
+                        page.confirmDelete = false
+                        Photos.copyItem(page.selectedIds[0])
+                    }
                 }
 
                 Button {
@@ -701,7 +771,10 @@ Item {
                     iconPath: Icons.share
                     text: qsTr("Share")
                     enabled: !Photos.saving
-                    onClicked: Photos.shareItems(page.selectedIds)
+                    onClicked: {
+                        page.confirmDelete = false
+                        Photos.shareItems(page.selectedIds)
+                    }
                 }
 
                 Button {
@@ -712,16 +785,22 @@ Item {
                     iconPath: Icons.openExternal
                     text: qsTr("Open")
                     enabled: !Photos.saving
-                    onClicked: Photos.openItem(page.selectedIds[0])
+                    onClicked: {
+                        page.confirmDelete = false
+                        Photos.openItem(page.selectedIds[0])
+                    }
                 }
 
                 Button {
+                    id: gridDeleteButton
+                    objectName: "gridDelete"
                     anchors.verticalCenter: parent.verticalCenter
                     visible: page.selectedCount > 0
                     variant: page.confirmDelete ? "fill" : "tonal"
                     size: "sm"
                     iconPath: Icons.trash
                     text: page.confirmDelete ? qsTr("Move to the phone's trash?") : qsTr("Delete")
+                    Accessible.description: page.confirmDelete ? page.gridDeletePrompt : ""
                     enabled: !Photos.saving
                     onClicked: {
                         if (!page.confirmDelete) {
@@ -756,6 +835,7 @@ Item {
                     label: qsTr("Save to folder…")
                     enabled: page.selectedCount > 0 && !Photos.saving
                     onClicked: {
+                        page.confirmDelete = false
                         saveToFolderPicker.pendingIds = page.selectedIds.slice()
                         saveToFolderPicker.open()
                     }
@@ -1041,6 +1121,7 @@ Item {
             enabled: viewer.opened
             acceptedButtons: Qt.AllButtons
             hoverEnabled: true
+            onClicked: page.confirmViewerDelete = false
             onWheel: (wheel) => wheel.accepted = true
         }
 
@@ -1111,7 +1192,10 @@ Item {
                     iconPath: Icons.copy
                     text: qsTr("Copy")
                     enabled: !Photos.saving
-                    onClicked: if (page.viewedItem) Photos.copyItem(page.viewedItem.id)
+                    onClicked: {
+                        page.confirmViewerDelete = false
+                        if (page.viewedItem) Photos.copyItem(page.viewedItem.id)
+                    }
                 }
 
                 Button {
@@ -1122,7 +1206,10 @@ Item {
                     iconPath: Icons.share
                     text: qsTr("Share")
                     enabled: !Photos.saving
-                    onClicked: if (page.viewedItem) Photos.shareItems([page.viewedItem.id])
+                    onClicked: {
+                        page.confirmViewerDelete = false
+                        if (page.viewedItem) Photos.shareItems([page.viewedItem.id])
+                    }
                 }
 
                 Button {
@@ -1132,10 +1219,14 @@ Item {
                     iconPath: page.viewedItem && page.viewedItem.isVideo ? Icons.play : Icons.openExternal
                     text: page.viewedItem && page.viewedItem.isVideo ? qsTr("Play video") : qsTr("Open in Photos")
                     enabled: !Photos.saving
-                    onClicked: if (page.viewedItem) Photos.openItem(page.viewedItem.id)
+                    onClicked: {
+                        page.confirmViewerDelete = false
+                        if (page.viewedItem) Photos.openItem(page.viewedItem.id)
+                    }
                 }
 
                 Button {
+                    id: viewerDeleteButton
                     objectName: "viewerDelete"
                     anchors.verticalCenter: parent.verticalCenter
                     visible: page.viewedItem !== null
@@ -1143,6 +1234,7 @@ Item {
                     size: "sm"
                     iconPath: Icons.trash
                     text: page.confirmViewerDelete ? qsTr("Move to the phone's trash?") : qsTr("Delete")
+                    Accessible.description: page.confirmViewerDelete ? page.viewerDeletePrompt : ""
                     enabled: !Photos.saving
                     onClicked: page.deleteViewed()
                 }
@@ -1155,7 +1247,10 @@ Item {
                     busy: Photos.saving
                     enabled: !Photos.saving
                     text: qsTr("Save")
-                    onClicked: if (page.viewedItem) Photos.saveItems([page.viewedItem.id], "")
+                    onClicked: {
+                        page.confirmViewerDelete = false
+                        if (page.viewedItem) Photos.saveItems([page.viewedItem.id], "")
+                    }
                 }
 
                 IconButton {
@@ -1165,6 +1260,7 @@ Item {
                     label: qsTr("Save to folder…")
                     enabled: !Photos.saving
                     onClicked: {
+                        page.confirmViewerDelete = false
                         if (page.viewedItem) {
                             saveToFolderPicker.pendingIds = [page.viewedItem.id]
                             saveToFolderPicker.open()
