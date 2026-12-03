@@ -30,8 +30,8 @@ use windows::{
             Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
             HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
             Input::KeyboardAndMouse::{
-                HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_MOUSE, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT,
-                MOD_SHIFT, MOD_WIN, MOUSEEVENTF_MOVE, MOUSEINPUT, RegisterHotKey, SendInput,
+                GetDoubleClickTime, HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_MOUSE, MOD_ALT, MOD_CONTROL,
+                MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, MOUSEEVENTF_MOVE, MOUSEINPUT, RegisterHotKey, SendInput,
                 UnregisterHotKey,
             },
             Shell::{
@@ -51,9 +51,9 @@ use windows::{
                 SWP_NOMOVE, SWP_NOSIZE, SendMessageW, SetForegroundWindow, SetTimer, SetWindowLongW,
                 SetWindowPos, ShowWindow, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx,
                 WINDOW_EX_STYLE, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CONTEXTMENU,
-                WM_HOTKEY, WM_LBUTTONDBLCLK, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NULL, WM_POWERBROADCAST,
-                WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
-                WS_POPUP,
+                WM_HOTKEY, WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NULL,
+                WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_NOACTIVATE,
+                WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
             },
         },
     },
@@ -67,7 +67,9 @@ use super::tray_hook;
 pub enum TrayEvent {
     Open,
     LeftClick,
+    DoubleLeftClick,
     MiddleClick,
+    DoubleMiddleClick,
     HoverOpen,
     HoverClose,
     Wheel(i32),
@@ -123,6 +125,8 @@ pub(super) const WM_TRAY_WHEEL: u32 = WM_APP + 4;
 pub(super) const WM_FLYOUT_DISMISS: u32 = WM_APP + 5;
 const WM_PASTE_MSG: u32 = 0x0302;
 const TIMER_MOUSE_HOOK: usize = 1;
+const TIMER_LEFT_CLICK: usize = 2;
+const TIMER_MIDDLE_CLICK: usize = 3;
 const HOTKEY_PHOTO_ID: i32 = 101;
 const HOTKEY_SCAN_ID: i32 = 102;
 const HOTKEY_PALETTE_ID: i32 = 103;
@@ -171,6 +175,26 @@ thread_local! {
     static FLYOUT_RECT: Cell<RECT> = Cell::new(RECT::default());
     static LAST_ANCHOR_PT: Cell<Option<POINT>> = const { Cell::new(None) };
     static TASKBAR_CREATED: Cell<u32> = const { Cell::new(0) };
+    static PENDING_LEFT_CLICK: Cell<bool> = const { Cell::new(false) };
+    static PENDING_MIDDLE_CLICK: Cell<bool> = const { Cell::new(false) };
+    static LAST_LEFT_DBLCLK: Cell<Option<std::time::Instant>> = const { Cell::new(None) };
+    static LAST_MIDDLE_DBLCLK: Cell<Option<std::time::Instant>> = const { Cell::new(None) };
+}
+
+fn needs_double_click_delay(
+    single: crate::settings::TrayClickAction,
+    double: crate::settings::TrayClickAction,
+) -> bool {
+    double != crate::settings::TrayClickAction::None && double != single
+}
+
+fn double_click_wait_ms() -> u32 {
+    // SAFETY: `GetDoubleClickTime` takes no pointers and returns the system double-click interval in ms.
+    unsafe { GetDoubleClickTime() }.clamp(150, 1000)
+}
+
+fn within_double_click_window(last: Option<std::time::Instant>, wait_ms: u32) -> bool {
+    last.is_some_and(|t| t.elapsed() <= std::time::Duration::from_millis(u64::from(wait_ms)))
 }
 
 fn window_title(hwnd: HWND) -> String {
@@ -1060,16 +1084,73 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             match event {
                 NIN_SELECT | NIN_KEYSELECT => {
                     let _ = refresh_icon_rect(hwnd, Some(pt));
-                    emit(TrayEvent::LeftClick);
+                    let wait_ms = double_click_wait_ms();
+                    if within_double_click_window(LAST_LEFT_DBLCLK.with(Cell::get), wait_ms) {
+                        LAST_LEFT_DBLCLK.with(|t| t.set(None));
+                    } else if !needs_double_click_delay(
+                        crate::settings::tray_left_click(),
+                        crate::settings::tray_double_click(),
+                    ) {
+                        emit(TrayEvent::LeftClick);
+                    } else if PENDING_LEFT_CLICK.with(|p| p.replace(false)) {
+                        // SAFETY: `hwnd` is our tray window on this thread.
+                        let _ = unsafe { KillTimer(Some(hwnd), TIMER_LEFT_CLICK) };
+                        emit(TrayEvent::DoubleLeftClick);
+                    } else {
+                        PENDING_LEFT_CLICK.with(|p| p.set(true));
+                        // SAFETY: `hwnd` is our tray window on this thread.
+                        let _ = unsafe { SetTimer(Some(hwnd), TIMER_LEFT_CLICK, wait_ms, None) };
+                    }
                 }
                 WM_LBUTTONDBLCLK => {
-                    if crate::settings::tray_left_click() == crate::settings::TrayLeftAction::Open {
+                    let _ = refresh_icon_rect(hwnd, Some(pt));
+                    if PENDING_LEFT_CLICK.with(|p| p.replace(false)) {
+                        // SAFETY: `hwnd` is our tray window on this thread.
+                        let _ = unsafe { KillTimer(Some(hwnd), TIMER_LEFT_CLICK) };
+                    }
+                    let single = crate::settings::tray_left_click();
+                    let double = crate::settings::tray_double_click();
+                    if double != crate::settings::TrayClickAction::None && double != single {
+                        LAST_LEFT_DBLCLK.with(|t| t.set(Some(std::time::Instant::now())));
+                        emit(TrayEvent::DoubleLeftClick);
+                    } else if double == crate::settings::TrayClickAction::None
+                        && single == crate::settings::TrayClickAction::Open
+                    {
                         emit(TrayEvent::Open);
                     }
                 }
                 WM_MBUTTONUP => {
                     let _ = refresh_icon_rect(hwnd, Some(pt));
-                    emit(TrayEvent::MiddleClick);
+                    let wait_ms = double_click_wait_ms();
+                    if within_double_click_window(LAST_MIDDLE_DBLCLK.with(Cell::get), wait_ms) {
+                        LAST_MIDDLE_DBLCLK.with(|t| t.set(None));
+                    } else if !needs_double_click_delay(
+                        crate::settings::tray_middle_click(),
+                        crate::settings::tray_middle_double_click(),
+                    ) {
+                        emit(TrayEvent::MiddleClick);
+                    } else if PENDING_MIDDLE_CLICK.with(|p| p.replace(false)) {
+                        // SAFETY: `hwnd` is our tray window on this thread.
+                        let _ = unsafe { KillTimer(Some(hwnd), TIMER_MIDDLE_CLICK) };
+                        emit(TrayEvent::DoubleMiddleClick);
+                    } else {
+                        PENDING_MIDDLE_CLICK.with(|p| p.set(true));
+                        // SAFETY: `hwnd` is our tray window on this thread.
+                        let _ = unsafe { SetTimer(Some(hwnd), TIMER_MIDDLE_CLICK, wait_ms, None) };
+                    }
+                }
+                WM_MBUTTONDBLCLK => {
+                    let _ = refresh_icon_rect(hwnd, Some(pt));
+                    let single = crate::settings::tray_middle_click();
+                    let double = crate::settings::tray_middle_double_click();
+                    if PENDING_MIDDLE_CLICK.with(|p| p.replace(false)) {
+                        // SAFETY: `hwnd` is our tray window on this thread.
+                        let _ = unsafe { KillTimer(Some(hwnd), TIMER_MIDDLE_CLICK) };
+                    }
+                    if double != crate::settings::TrayClickAction::None && double != single {
+                        LAST_MIDDLE_DBLCLK.with(|t| t.set(Some(std::time::Instant::now())));
+                        emit(TrayEvent::DoubleMiddleClick);
+                    }
                 }
                 NIN_POPUPOPEN => {
                     if HOVER_FLYOUT.load(Ordering::Acquire) {
@@ -1155,18 +1236,35 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             LRESULT(0)
         }
         WM_TIMER => {
-            if wparam.0 == TIMER_MOUSE_HOOK {
-                let mut cur = POINT::default();
-                // SAFETY: `cur` is a live stack POINT.
-                let inside = unsafe { GetCursorPos(&mut cur) }.is_ok()
-                    && tray_hook::point_in_rect(cur, ICON_RECT.with(Cell::get));
-                if !inside || !WHEEL_ENABLED.load(Ordering::Acquire) {
-                    WATCH_WHEEL.with(|w| w.set(false));
-                    WHEEL_ACCUM.with(|a| a.set(0));
-                    // SAFETY: `hwnd` is our tray window.
-                    let _ = unsafe { KillTimer(Some(hwnd), TIMER_MOUSE_HOOK) };
-                    maybe_unhook_mouse(hwnd);
+            match wparam.0 {
+                TIMER_MOUSE_HOOK => {
+                    let mut cur = POINT::default();
+                    // SAFETY: `cur` is a live stack POINT.
+                    let inside = unsafe { GetCursorPos(&mut cur) }.is_ok()
+                        && tray_hook::point_in_rect(cur, ICON_RECT.with(Cell::get));
+                    if !inside || !WHEEL_ENABLED.load(Ordering::Acquire) {
+                        WATCH_WHEEL.with(|w| w.set(false));
+                        WHEEL_ACCUM.with(|a| a.set(0));
+                        // SAFETY: `hwnd` is our tray window.
+                        let _ = unsafe { KillTimer(Some(hwnd), TIMER_MOUSE_HOOK) };
+                        maybe_unhook_mouse(hwnd);
+                    }
                 }
+                TIMER_LEFT_CLICK => {
+                    // SAFETY: `hwnd` is our tray window.
+                    let _ = unsafe { KillTimer(Some(hwnd), TIMER_LEFT_CLICK) };
+                    if PENDING_LEFT_CLICK.with(|p| p.replace(false)) {
+                        emit(TrayEvent::LeftClick);
+                    }
+                }
+                TIMER_MIDDLE_CLICK => {
+                    // SAFETY: `hwnd` is our tray window.
+                    let _ = unsafe { KillTimer(Some(hwnd), TIMER_MIDDLE_CLICK) };
+                    if PENDING_MIDDLE_CLICK.with(|p| p.replace(false)) {
+                        emit(TrayEvent::MiddleClick);
+                    }
+                }
+                _ => {}
             }
             LRESULT(0)
         }
@@ -1290,5 +1388,14 @@ mod tests {
         assert!(parse_hotkey("C").is_none());
         assert!(parse_hotkey("Ctrl+Alt").is_none());
         assert!(parse_hotkey("Ctrl+Alt+C+D").is_none());
+    }
+
+    #[test]
+    fn double_click_delay_only_applies_when_distinct_double_action_is_set() {
+        use crate::settings::TrayClickAction;
+        assert!(!needs_double_click_delay(TrayClickAction::Open, TrayClickAction::None));
+        assert!(!needs_double_click_delay(TrayClickAction::ToggleWindow, TrayClickAction::ToggleWindow));
+        assert!(needs_double_click_delay(TrayClickAction::Open, TrayClickAction::ToggleWindow));
+        assert!(needs_double_click_delay(TrayClickAction::None, TrayClickAction::PlayPause));
     }
 }

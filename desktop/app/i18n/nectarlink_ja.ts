@@ -16485,6 +16485,96 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>Lock PC when phone moves away</source>
         <translation>スマートフォンが離れたらPCをロック</translation>
     </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="35"/>
+        <source>Show or hide window</source>
+        <translation>ウィンドウを表示/非表示</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="38"/>
+        <source>File Shelf</source>
+        <translation>ファイルシェルフ</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="39"/>
+        <source>Command Palette</source>
+        <translation>コマンドパレット</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="40"/>
+        <source>Open Messages</source>
+        <translation>メッセージを開く</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="41"/>
+        <source>Open Calls</source>
+        <translation>通話を開く</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="42"/>
+        <source>Open Notifications</source>
+        <translation>通知を開く</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="43"/>
+        <source>Open Photos</source>
+        <translation>写真を開く</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="44"/>
+        <source>Open Apps</source>
+        <translation>アプリを開く</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="45"/>
+        <source>Open Deck</source>
+        <translation>Deck を開く</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3734"/>
+        <source>Tray left-click: %1</source>
+        <translation>トレイ左クリック: %1</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3745"/>
+        <source>Tray double-click</source>
+        <translation>トレイダブルクリック</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3746"/>
+        <source>Double-click action for the tray icon.</source>
+        <translation>トレイアイコンのダブルクリック時の動作。</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3752"/>
+        <source>Tray double-click: %1</source>
+        <translation>トレイダブルクリック: %1</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3764"/>
+        <source>Playback controls apply to what&apos;s playing. The phone comes first when both play.</source>
+        <translation>再生コントロールは再生中のメディアに作用します。両方で再生中はスマートフォンが優先されます。</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3770"/>
+        <source>Tray middle-click: %1</source>
+        <translation>トレイ中クリック: %1</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3786"/>
+        <source>Tray middle double-click</source>
+        <translation>トレイ中ダブルクリック</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3787"/>
+        <source>Double-middle-click action for the tray icon.</source>
+        <translation>トレイアイコンの中ダブルクリック時の動作。</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3793"/>
+        <source>Tray middle double-click: %1</source>
+        <translation>トレイ中ダブルクリック: %1</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>

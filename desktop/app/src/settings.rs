@@ -291,26 +291,171 @@ macro_rules! tray_action {
     };
 }
 
-tray_action!(
-    /// What a left-click on the tray icon does.
-    TrayLeftAction,
-    TRAY_LEFT_CLICK,
-    tray_left_click,
-    store_tray_left_click,
-    default_tray_left_click,
-    normalize_tray_left_click,
-    [Open = "open", Flyout = "flyout"]
-);
-tray_action!(
-    /// What a middle-click on the tray icon does.
-    TrayMiddleAction,
-    TRAY_MIDDLE_CLICK,
-    tray_middle_click,
-    store_tray_middle_click,
-    default_tray_middle_click,
-    normalize_tray_middle_click,
-    [None = "none", PlayPause = "play_pause", Flyout = "flyout"]
-);
+/// What clicking the tray icon does (#657, #914).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum TrayClickAction {
+    None = 0,
+    Open = 1,
+    ToggleWindow = 2,
+    Flyout = 3,
+    PlayPause = 4,
+    Shelf = 5,
+    CommandPalette = 6,
+    PageMessages = 7,
+    PageCalls = 8,
+    PageNotifications = 9,
+    PagePhotos = 10,
+    PageApps = 11,
+    PageDeck = 12,
+}
+
+impl TrayClickAction {
+    const ALL: &[Self] = &[
+        Self::None,
+        Self::Open,
+        Self::ToggleWindow,
+        Self::Flyout,
+        Self::PlayPause,
+        Self::Shelf,
+        Self::CommandPalette,
+        Self::PageMessages,
+        Self::PageCalls,
+        Self::PageNotifications,
+        Self::PagePhotos,
+        Self::PageApps,
+        Self::PageDeck,
+    ];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Open => "open",
+            Self::ToggleWindow => "toggle_window",
+            Self::Flyout => "flyout",
+            Self::PlayPause => "play_pause",
+            Self::Shelf => "shelf",
+            Self::CommandPalette => "command_palette",
+            Self::PageMessages => "page:messages",
+            Self::PageCalls => "page:calls",
+            Self::PageNotifications => "page:notifications",
+            Self::PagePhotos => "page:photos",
+            Self::PageApps => "page:apps",
+            Self::PageDeck => "page:deck",
+        }
+    }
+
+    pub fn parse(value: &str, default: Self) -> Self {
+        let value = value.trim();
+        Self::ALL.iter().copied().find(|a| a.key().eq_ignore_ascii_case(value)).unwrap_or(default)
+    }
+
+    pub fn page(self) -> Option<&'static str> {
+        match self {
+            Self::PageMessages => Some("messages"),
+            Self::PageCalls => Some("calls"),
+            Self::PageNotifications => Some("notifications"),
+            Self::PagePhotos => Some("photos"),
+            Self::PageApps => Some("apps"),
+            Self::PageDeck => Some("deck"),
+            _ => None,
+        }
+    }
+
+    fn from_u8(raw: u8, default: Self) -> Self {
+        Self::ALL.get(usize::from(raw)).copied().unwrap_or(default)
+    }
+}
+
+static TRAY_LEFT_CLICK: std::sync::atomic::AtomicU8 =
+    std::sync::atomic::AtomicU8::new(TrayClickAction::Open as u8);
+static TRAY_DOUBLE_CLICK: std::sync::atomic::AtomicU8 =
+    std::sync::atomic::AtomicU8::new(TrayClickAction::None as u8);
+static TRAY_MIDDLE_CLICK: std::sync::atomic::AtomicU8 =
+    std::sync::atomic::AtomicU8::new(TrayClickAction::None as u8);
+static TRAY_MIDDLE_DOUBLE_CLICK: std::sync::atomic::AtomicU8 =
+    std::sync::atomic::AtomicU8::new(TrayClickAction::None as u8);
+
+fn default_tray_left_click() -> String {
+    TrayClickAction::Open.key().to_owned()
+}
+
+fn default_tray_double_click() -> String {
+    TrayClickAction::None.key().to_owned()
+}
+
+fn default_tray_middle_click() -> String {
+    TrayClickAction::None.key().to_owned()
+}
+
+fn default_tray_middle_double_click() -> String {
+    TrayClickAction::None.key().to_owned()
+}
+
+pub fn normalize_tray_left_click(value: &str) -> String {
+    TrayClickAction::parse(value, TrayClickAction::Open).key().to_owned()
+}
+
+pub fn normalize_tray_double_click(value: &str) -> String {
+    TrayClickAction::parse(value, TrayClickAction::None).key().to_owned()
+}
+
+pub fn normalize_tray_middle_click(value: &str) -> String {
+    TrayClickAction::parse(value, TrayClickAction::None).key().to_owned()
+}
+
+pub fn normalize_tray_middle_double_click(value: &str) -> String {
+    TrayClickAction::parse(value, TrayClickAction::None).key().to_owned()
+}
+
+pub fn tray_left_click() -> TrayClickAction {
+    TrayClickAction::from_u8(
+        TRAY_LEFT_CLICK.load(std::sync::atomic::Ordering::Relaxed),
+        TrayClickAction::Open,
+    )
+}
+
+pub fn tray_double_click() -> TrayClickAction {
+    TrayClickAction::from_u8(
+        TRAY_DOUBLE_CLICK.load(std::sync::atomic::Ordering::Relaxed),
+        TrayClickAction::None,
+    )
+}
+
+pub fn tray_middle_click() -> TrayClickAction {
+    TrayClickAction::from_u8(
+        TRAY_MIDDLE_CLICK.load(std::sync::atomic::Ordering::Relaxed),
+        TrayClickAction::None,
+    )
+}
+
+pub fn tray_middle_double_click() -> TrayClickAction {
+    TrayClickAction::from_u8(
+        TRAY_MIDDLE_DOUBLE_CLICK.load(std::sync::atomic::Ordering::Relaxed),
+        TrayClickAction::None,
+    )
+}
+
+pub fn set_tray_left_click(action: &str) {
+    let parsed = TrayClickAction::parse(action, TrayClickAction::Open);
+    TRAY_LEFT_CLICK.store(parsed as u8, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn set_tray_double_click(action: &str) {
+    let parsed = TrayClickAction::parse(action, TrayClickAction::None);
+    TRAY_DOUBLE_CLICK.store(parsed as u8, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn set_tray_middle_click(action: &str) {
+    let parsed = TrayClickAction::parse(action, TrayClickAction::None);
+    TRAY_MIDDLE_CLICK.store(parsed as u8, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn set_tray_middle_double_click(action: &str) {
+    let parsed = TrayClickAction::parse(action, TrayClickAction::None);
+    TRAY_MIDDLE_DOUBLE_CLICK.store(parsed as u8, std::sync::atomic::Ordering::Relaxed);
+}
+
 tray_action!(
     /// What scrolling over the tray icon does.
     TrayWheelAction,
@@ -331,14 +476,6 @@ tray_action!(
     normalize_tray_hover,
     [Off = "off", Flyout = "flyout"]
 );
-
-pub fn set_tray_left_click(action: &str) {
-    store_tray_left_click(action);
-}
-
-pub fn set_tray_middle_click(action: &str) {
-    store_tray_middle_click(action);
-}
 
 pub fn set_tray_wheel(action: &str) {
     let on = store_tray_wheel(action) == TrayWheelAction::Volume;
@@ -1069,12 +1206,18 @@ pub struct Settings {
     /// predates it, which holds `trayOneColour: false` only because every field is saved.
     #[serde(default)]
     pub tray_icon_default_applied: bool,
-    /// What left-clicking the tray icon does: "open" (default) or "flyout".
+    /// What left-clicking the tray icon does (see [`TrayClickAction`], default `"open"`).
     #[serde(default = "default_tray_left_click", alias = "tray_left_click")]
     pub tray_left_click: String,
-    /// What middle-clicking the tray icon does: "none" (default), "play_pause", or "flyout".
+    /// What double-clicking the tray icon does (see [`TrayClickAction`], default `"none"`).
+    #[serde(default = "default_tray_double_click", alias = "tray_double_click")]
+    pub tray_double_click: String,
+    /// What middle-clicking the tray icon does (see [`TrayClickAction`], default `"none"`).
     #[serde(default = "default_tray_middle_click", alias = "tray_middle_click")]
     pub tray_middle_click: String,
+    /// What double-middle-clicking the tray icon does (see [`TrayClickAction`], default `"none"`).
+    #[serde(default = "default_tray_middle_double_click", alias = "tray_middle_double_click")]
+    pub tray_middle_double_click: String,
     /// What scrolling the mouse wheel over the tray icon does: "none" (default) or "volume".
     #[serde(default = "default_tray_wheel", alias = "tray_wheel")]
     pub tray_wheel: String,
@@ -1565,7 +1708,9 @@ impl Default for Settings {
             tray_one_colour: default_tray_one_colour(),
             tray_icon_default_applied: true,
             tray_left_click: default_tray_left_click(),
+            tray_double_click: default_tray_double_click(),
             tray_middle_click: default_tray_middle_click(),
+            tray_middle_double_click: default_tray_middle_double_click(),
             tray_wheel: default_tray_wheel(),
             tray_hover: default_tray_hover(),
             detailed_log: false,
@@ -1730,7 +1875,9 @@ impl Settings {
         self.fluent_backdrop = normalize_fluent_backdrop(&self.fluent_backdrop);
         self.nectar_island_edge = normalize_island_edge(&self.nectar_island_edge);
         self.tray_left_click = normalize_tray_left_click(&self.tray_left_click);
+        self.tray_double_click = normalize_tray_double_click(&self.tray_double_click);
         self.tray_middle_click = normalize_tray_middle_click(&self.tray_middle_click);
+        self.tray_middle_double_click = normalize_tray_middle_double_click(&self.tray_middle_double_click);
         self.tray_wheel = normalize_tray_wheel(&self.tray_wheel);
         self.tray_hover = normalize_tray_hover(&self.tray_hover);
         self.webcam_camera = normalize_webcam_camera(&self.webcam_camera);
@@ -1768,7 +1915,9 @@ impl Settings {
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
         crate::win::tray::set_one_colour(self.tray_one_colour);
         set_tray_left_click(&self.tray_left_click);
+        set_tray_double_click(&self.tray_double_click);
         set_tray_middle_click(&self.tray_middle_click);
+        set_tray_middle_double_click(&self.tray_middle_double_click);
         set_tray_wheel(&self.tray_wheel);
         set_tray_hover(&self.tray_hover);
         set_clipboard_auto_copy_received_files(self.clipboard_auto_copy_received_files);
@@ -2058,7 +2207,9 @@ mod tests {
             tray_one_colour: true,
             tray_icon_default_applied: true,
             tray_left_click: "flyout".into(),
+            tray_double_click: "shelf".into(),
             tray_middle_click: "play_pause".into(),
+            tray_middle_double_click: "toggle_window".into(),
             tray_wheel: "volume".into(),
             tray_hover: "flyout".into(),
             detailed_log: true,
@@ -2816,36 +2967,51 @@ mod tests {
         fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
         let loaded = Settings::load(dir.path());
         assert_eq!(loaded.tray_left_click, "open");
+        assert_eq!(loaded.tray_double_click, "none");
         assert_eq!(loaded.tray_middle_click, "none");
+        assert_eq!(loaded.tray_middle_double_click, "none");
         assert_eq!(loaded.tray_wheel, "none");
         assert_eq!(loaded.tray_hover, "off");
 
         // Unknown values sanitize back to the safe defaults.
         fs::write(
             dir.path().join(FILE_NAME),
-            r#"{ "trayLeftClick": "bogus", "trayMiddleClick": "bogus", "trayWheel": "bogus", "trayHover": "bogus" }"#,
+            r#"{ "trayLeftClick": "bogus", "trayDoubleClick": "bogus", "trayMiddleClick": "bogus", "trayMiddleDoubleClick": "bogus", "trayWheel": "bogus", "trayHover": "bogus" }"#,
         )
         .unwrap();
         let sanitized = Settings::load(dir.path());
         assert_eq!(sanitized.tray_left_click, "open");
+        assert_eq!(sanitized.tray_double_click, "none");
         assert_eq!(sanitized.tray_middle_click, "none");
+        assert_eq!(sanitized.tray_middle_double_click, "none");
         assert_eq!(sanitized.tray_wheel, "none");
         assert_eq!(sanitized.tray_hover, "off");
 
-        // Valid values round-trip cleanly.
+        // Valid values (including custom window/tool/page actions) round-trip cleanly.
         let custom = Settings {
-            tray_left_click: "flyout".into(),
+            tray_left_click: "toggle_window".into(),
+            tray_double_click: "page:messages".into(),
             tray_middle_click: "play_pause".into(),
+            tray_middle_double_click: "command_palette".into(),
             tray_wheel: "volume".into(),
             tray_hover: "flyout".into(),
             ..Default::default()
         };
         custom.save(dir.path()).unwrap();
         let reloaded = Settings::load(dir.path());
-        assert_eq!(reloaded.tray_left_click, "flyout");
+        assert_eq!(reloaded.tray_left_click, "toggle_window");
+        assert_eq!(reloaded.tray_double_click, "page:messages");
         assert_eq!(reloaded.tray_middle_click, "play_pause");
+        assert_eq!(reloaded.tray_middle_double_click, "command_palette");
         assert_eq!(reloaded.tray_wheel, "volume");
         assert_eq!(reloaded.tray_hover, "flyout");
+
+        for action in TrayClickAction::ALL {
+            assert_eq!(TrayClickAction::parse(action.key(), TrayClickAction::None), *action);
+            if let Some(page) = action.page() {
+                assert!(action.key().ends_with(page));
+            }
+        }
     }
 
     #[test]

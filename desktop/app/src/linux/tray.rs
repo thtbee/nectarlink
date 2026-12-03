@@ -23,7 +23,9 @@ use std::{
 pub enum TrayEvent {
     Open,
     LeftClick,
+    DoubleLeftClick,
     MiddleClick,
+    DoubleMiddleClick,
     HoverOpen,
     HoverClose,
     Wheel(i32),
@@ -1536,7 +1538,9 @@ pub(crate) fn parse_tray_helper_action(line: &str) -> Option<TrayEvent> {
     match line.trim() {
         "OPEN" => Some(TrayEvent::Open),
         "LEFT_CLICK" => Some(TrayEvent::LeftClick),
+        "DOUBLE_LEFT_CLICK" => Some(TrayEvent::DoubleLeftClick),
         "MIDDLE_CLICK" => Some(TrayEvent::MiddleClick),
+        "DOUBLE_MIDDLE_CLICK" => Some(TrayEvent::DoubleMiddleClick),
         "NOW_PLAYING" => Some(TrayEvent::NowPlaying),
         "COMMAND_PALETTE" => Some(TrayEvent::CommandPalette),
         "SHELF" => Some(TrayEvent::Shelf),
@@ -1875,7 +1879,9 @@ mod tests {
     fn parse_tray_helper_action_maps_all_menu_items() {
         assert_eq!(parse_tray_helper_action("OPEN\n"), Some(TrayEvent::Open));
         assert_eq!(parse_tray_helper_action("LEFT_CLICK"), Some(TrayEvent::LeftClick));
+        assert_eq!(parse_tray_helper_action("DOUBLE_LEFT_CLICK"), Some(TrayEvent::DoubleLeftClick));
         assert_eq!(parse_tray_helper_action("MIDDLE_CLICK"), Some(TrayEvent::MiddleClick));
+        assert_eq!(parse_tray_helper_action("DOUBLE_MIDDLE_CLICK"), Some(TrayEvent::DoubleMiddleClick));
         assert_eq!(parse_tray_helper_action("NOW_PLAYING"), Some(TrayEvent::NowPlaying));
         assert_eq!(parse_tray_helper_action("COMMAND_PALETTE"), Some(TrayEvent::CommandPalette));
         assert_eq!(parse_tray_helper_action("SHELF"), Some(TrayEvent::Shelf));

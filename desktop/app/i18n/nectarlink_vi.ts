@@ -16502,6 +16502,96 @@ Nó cần gì
         <source>Lock PC when phone moves away</source>
         <translation>Khóa PC khi điện thoại ra xa</translation>
     </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="35"/>
+        <source>Show or hide window</source>
+        <translation>Hiện hoặc ẩn cửa sổ</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="38"/>
+        <source>File Shelf</source>
+        <translation>Ngăn Tệp</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="39"/>
+        <source>Command Palette</source>
+        <translation>Bảng lệnh</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="40"/>
+        <source>Open Messages</source>
+        <translation>Mở Tin nhắn</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="41"/>
+        <source>Open Calls</source>
+        <translation>Mở Cuộc gọi</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="42"/>
+        <source>Open Notifications</source>
+        <translation>Mở Thông báo</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="43"/>
+        <source>Open Photos</source>
+        <translation>Mở Ảnh</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="44"/>
+        <source>Open Apps</source>
+        <translation>Mở Ứng dụng</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="45"/>
+        <source>Open Deck</source>
+        <translation>Mở Deck</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3734"/>
+        <source>Tray left-click: %1</source>
+        <translation>Nhấp chuột trái khay: %1</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3745"/>
+        <source>Tray double-click</source>
+        <translation>Nhấp đúp khay</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3746"/>
+        <source>Double-click action for the tray icon.</source>
+        <translation>Hành động khi nhấp đúp biểu tượng khay hệ thống.</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3752"/>
+        <source>Tray double-click: %1</source>
+        <translation>Nhấp đúp khay: %1</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3764"/>
+        <source>Playback controls apply to what&apos;s playing. The phone comes first when both play.</source>
+        <translation>Điều khiển phát áp dụng cho nội dung đang phát. Điện thoại được ưu tiên khi cả hai cùng phát.</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3770"/>
+        <source>Tray middle-click: %1</source>
+        <translation>Nhấp chuột giữa khay: %1</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3786"/>
+        <source>Tray middle double-click</source>
+        <translation>Nhấp đúp chuột giữa khay</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3787"/>
+        <source>Double-middle-click action for the tray icon.</source>
+        <translation>Hành động khi nhấp đúp chuột giữa vào biểu tượng khay.</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3793"/>
+        <source>Tray middle double-click: %1</source>
+        <translation>Nhấp đúp chuột giữa khay: %1</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>

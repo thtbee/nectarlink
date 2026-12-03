@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Customize every tray click action.** Left-click, double-click, middle-click, and (on Windows)
+  middle double-click for the tray icon can each open NectarLink, toggle the main window, show
+  Now playing, play or pause media, toggle File Shelf, open Command Palette, jump straight to a
+  page (Messages, Calls, Notifications, Photos, Apps, or Deck), or do nothing, configurable under
+  **Settings › General** ([#914](https://github.com/thtbee/nectarlink/issues/914)).
 - **Mark all as read in Messages.** The check mark next to **Refresh** marks every conversation
   read on the PC, or only the ones the filter shows (SMS or one app), and clears the badges. With
   **Mark texts read on the phone** on, the phone marks those texts read too. Thanks to

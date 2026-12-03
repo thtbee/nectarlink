@@ -16539,6 +16539,96 @@ O que precisa
         <source>Lock PC when phone moves away</source>
         <translation>Bloquear o PC quando o celular se afastar</translation>
     </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="35"/>
+        <source>Show or hide window</source>
+        <translation>Mostrar ou ocultar janela</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="38"/>
+        <source>File Shelf</source>
+        <translation>Prateleira de arquivos</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="39"/>
+        <source>Command Palette</source>
+        <translation>Paleta de comandos</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="40"/>
+        <source>Open Messages</source>
+        <translation>Abrir Mensagens</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="41"/>
+        <source>Open Calls</source>
+        <translation>Abrir Chamadas</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="42"/>
+        <source>Open Notifications</source>
+        <translation>Abrir Notificações</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="43"/>
+        <source>Open Photos</source>
+        <translation>Abrir Fotos</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="44"/>
+        <source>Open Apps</source>
+        <translation>Abrir Aplicativos</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="45"/>
+        <source>Open Deck</source>
+        <translation>Abrir Deck</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3734"/>
+        <source>Tray left-click: %1</source>
+        <translation>Clique esquerdo na bandeja: %1</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3745"/>
+        <source>Tray double-click</source>
+        <translation>Clique duplo na bandeja</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3746"/>
+        <source>Double-click action for the tray icon.</source>
+        <translation>Ação de clique duplo no ícone da bandeja.</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3752"/>
+        <source>Tray double-click: %1</source>
+        <translation>Clique duplo na bandeja: %1</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3764"/>
+        <source>Playback controls apply to what&apos;s playing. The phone comes first when both play.</source>
+        <translation>Os controles de reprodução atuam no que está tocando. O celular tem prioridade quando ambos tocam.</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3770"/>
+        <source>Tray middle-click: %1</source>
+        <translation>Clique do meio na bandeja: %1</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3786"/>
+        <source>Tray middle double-click</source>
+        <translation>Clique duplo do meio na bandeja</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3787"/>
+        <source>Double-middle-click action for the tray icon.</source>
+        <translation>Ação de clique duplo com o botão do meio no ícone da bandeja.</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3793"/>
+        <source>Tray middle double-click: %1</source>
+        <translation>Clique duplo do meio na bandeja: %1</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>

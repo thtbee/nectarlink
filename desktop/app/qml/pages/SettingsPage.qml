@@ -27,6 +27,37 @@ Item {
         onOpenChanged: page.syncSectionSideEffects()
     }
 
+    readonly property var trayClickActions: [
+        { value: "none", label: qsTr("Nothing"), icon: Icons.close },
+        { value: "open", label: qsTr("Open NectarLink"), icon: Icons.window },
+        { value: "toggle_window", label: qsTr("Show or hide window"), icon: Icons.resize },
+        { value: "flyout", label: qsTr("Now playing"), icon: Icons.music },
+        { value: "play_pause", label: qsTr("Play or pause"), icon: Icons.play },
+        { value: "shelf", label: qsTr("File Shelf"), icon: Icons.shelf },
+        { value: "command_palette", label: qsTr("Command Palette"), icon: Icons.terminal },
+        { value: "page:messages", label: qsTr("Open Messages"), icon: Icons.messages },
+        { value: "page:calls", label: qsTr("Open Calls"), icon: Icons.call },
+        { value: "page:notifications", label: qsTr("Open Notifications"), icon: Icons.bell },
+        { value: "page:photos", label: qsTr("Open Photos"), icon: Icons.photo },
+        { value: "page:apps", label: qsTr("Open Apps"), icon: Icons.apps },
+        { value: "page:deck", label: qsTr("Open Deck"), icon: Icons.deck }
+    ]
+
+    function trayActionLabel(value) {
+        for (let i = 0; i < trayClickActions.length; i++) {
+            if (trayClickActions[i].value === value)
+                return trayClickActions[i].label
+        }
+        return qsTr("Nothing")
+    }
+
+    function openTrayActionSheet(targetKey, titleText, currentVal) {
+        trayActionSheet.targetKey = targetKey
+        trayActionSheet.sheetTitle = titleText
+        trayActionSheet.currentValue = currentVal
+        trayActionSheet.open()
+    }
+
     function sectionShown(id) {
         return onePage ? folds.isOpen(id) : currentSection === id
     }
@@ -3828,18 +3859,35 @@ Item {
                             ListRow {
                                 id: trayLeftRow
                                 width: parent.width
-                                iconPath: Icons.music
+                                iconPath: Icons.settingsPointer
                                 newKey: "tray-media"
                                 title: qsTr("Tray left-click")
                                 description: qsTr("Right-click still opens the menu, which also has Now playing.")
-                                Segmented {
-                                    maxWidth: Math.max(180, trayLeftRow.width - 32)
-                                    options: [
-                                        { value: "open", label: qsTr("Open NectarLink") },
-                                        { value: "flyout", label: qsTr("Now playing") }
-                                    ]
-                                    value: Preferences.trayLeftClick
-                                    onPicked: (val) => Preferences.trayLeftClick = val
+                                Button {
+                                    variant: "tonal"
+                                    size: "sm"
+                                    iconPath: Icons.chevronDown
+                                    text: page.trayActionLabel(Preferences.trayLeftClick)
+                                    Accessible.name: qsTr("Tray left-click: %1").arg(text)
+                                    onClicked: page.openTrayActionSheet("left", trayLeftRow.title, Preferences.trayLeftClick)
+                                }
+                            }
+
+                            Divider { width: parent.width }
+
+                            ListRow {
+                                id: trayDoubleRow
+                                width: parent.width
+                                iconPath: Icons.settingsPointer
+                                title: qsTr("Tray double-click")
+                                description: qsTr("Double-click action for the tray icon.")
+                                Button {
+                                    variant: "tonal"
+                                    size: "sm"
+                                    iconPath: Icons.chevronDown
+                                    text: page.trayActionLabel(Preferences.trayDoubleClick)
+                                    Accessible.name: qsTr("Tray double-click: %1").arg(text)
+                                    onClicked: page.openTrayActionSheet("double_left", trayDoubleRow.title, Preferences.trayDoubleClick)
                                 }
                             }
 
@@ -3850,16 +3898,14 @@ Item {
                                 width: parent.width
                                 iconPath: Icons.play
                                 title: qsTr("Tray middle-click")
-                                description: qsTr("Acts on what's playing. The phone comes first when both play.")
-                                Segmented {
-                                    maxWidth: Math.max(180, trayMiddleRow.width - 32)
-                                    options: [
-                                        { value: "none", label: qsTr("Nothing") },
-                                        { value: "play_pause", label: qsTr("Play or pause") },
-                                        { value: "flyout", label: qsTr("Now playing") }
-                                    ]
-                                    value: Preferences.trayMiddleClick
-                                    onPicked: (val) => Preferences.trayMiddleClick = val
+                                description: qsTr("Playback controls apply to what's playing. The phone comes first when both play.")
+                                Button {
+                                    variant: "tonal"
+                                    size: "sm"
+                                    iconPath: Icons.chevronDown
+                                    text: page.trayActionLabel(Preferences.trayMiddleClick)
+                                    Accessible.name: qsTr("Tray middle-click: %1").arg(text)
+                                    onClicked: page.openTrayActionSheet("middle", trayMiddleRow.title, Preferences.trayMiddleClick)
                                 }
                             }
 
@@ -3867,6 +3913,24 @@ Item {
                                 visible: Qt.platform.os === "windows"
                                 width: parent.width
                                 spacing: 0
+
+                                Divider { width: parent.width }
+
+                                ListRow {
+                                    id: trayMiddleDoubleRow
+                                    width: parent.width
+                                    iconPath: Icons.play
+                                    title: qsTr("Tray middle double-click")
+                                    description: qsTr("Double-middle-click action for the tray icon.")
+                                    Button {
+                                        variant: "tonal"
+                                        size: "sm"
+                                        iconPath: Icons.chevronDown
+                                        text: page.trayActionLabel(Preferences.trayMiddleDoubleClick)
+                                        Accessible.name: qsTr("Tray middle double-click: %1").arg(text)
+                                        onClicked: page.openTrayActionSheet("double_middle", trayMiddleDoubleRow.title, Preferences.trayMiddleDoubleClick)
+                                    }
+                                }
 
                                 Divider { width: parent.width }
 
@@ -6347,6 +6411,44 @@ Item {
             Row {
                 anchors.right: parent.right
                 Button { variant: "text"; text: qsTr("Close"); onClicked: fontSheet.close() }
+            }
+        }
+    }
+
+    Sheet {
+        id: trayActionSheet
+        cardWidth: 400
+        property string targetKey: ""
+        property string sheetTitle: ""
+        property string currentValue: "none"
+        Column {
+            width: parent.width
+            spacing: 8
+            Txt { width: parent.width; text: trayActionSheet.sheetTitle; role: "headline"; wrapMode: Text.WordWrap }
+            Repeater {
+                model: page.trayClickActions
+                delegate: Button {
+                    required property var modelData
+                    width: parent.width
+                    variant: modelData.value === trayActionSheet.currentValue ? "tonal" : "text"
+                    iconPath: modelData.value === trayActionSheet.currentValue ? Icons.check : modelData.icon
+                    text: modelData.label
+                    onClicked: {
+                        if (trayActionSheet.targetKey === "left")
+                            Preferences.trayLeftClick = modelData.value
+                        else if (trayActionSheet.targetKey === "double_left")
+                            Preferences.trayDoubleClick = modelData.value
+                        else if (trayActionSheet.targetKey === "middle")
+                            Preferences.trayMiddleClick = modelData.value
+                        else if (trayActionSheet.targetKey === "double_middle")
+                            Preferences.trayMiddleDoubleClick = modelData.value
+                        trayActionSheet.close()
+                    }
+                }
+            }
+            Row {
+                anchors.right: parent.right
+                Button { variant: "text"; text: qsTr("Close"); onClicked: trayActionSheet.close() }
             }
         }
     }
