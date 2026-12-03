@@ -10919,9 +10919,12 @@ async fn the_phone_says_why_it_cant_tell_and_the_pc_says_its_beacon_state() {
 
     pc.node.set_beacon_state(PcBeacon::CantAdvertise).await;
     phone.node.set_proximity_settings(pc_id, notify_while_near()).unwrap();
+    // The PC's word can reach the phone before the limit is on, and the phone
+    // then reports "can't tell" once without listening; wait for the view
+    // judged with the limit on, which listens.
     let view = wait_for(&mut phone, "can't tell", |e| match e {
         NodeEvent::Proximity { device, view: Some(v) }
-            if *device == pc_id && v.state == ProximityState::Unknown =>
+            if *device == pc_id && v.state == ProximityState::Unknown && v.gates.notify =>
         {
             Some(v.clone())
         }
