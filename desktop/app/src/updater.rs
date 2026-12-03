@@ -466,13 +466,11 @@ fn latest_for(channel: Channel, current: &str) -> Result<Option<Update>, String>
         Channel::Stable => &[Channel::Stable],
         Channel::Nightly => &[Channel::Stable, Channel::Nightly],
     };
-    let mut published = false;
     let mut newest: Option<Update> = None;
     let mut failed = None;
     for &feed_channel in feeds {
         match feed::fetch(feed_channel) {
             Ok(Some(found)) => {
-                published = true;
                 crate::update_relay::seen(feed_channel, &found.version);
                 if let Some(update) = feed_update(&found, current)
                     && newest.as_ref().is_none_or(|n| is_newer(&update.version, &n.version))
@@ -487,8 +485,10 @@ fn latest_for(channel: Channel, current: &str) -> Result<Option<Update>, String>
             }
         }
     }
+    // A feed that failed is said unless the other found an update anyway:
+    // "up to date" would hide a feed that's broken or tampered with.
     match failed {
-        Some(e) if !published => Err(e),
+        Some(e) if newest.is_none() => Err(e),
         _ => Ok(newest),
     }
 }

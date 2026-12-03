@@ -148,7 +148,8 @@ change things that need a step from you, and its notes say so.
 - **Signed updates.** The feed that tells the apps which build to install is now signed with
   Ed25519 and the post-quantum ML-DSA-65, and the PC and phone apps check both signatures
   against a key built into them before they trust it. Without that key, nobody can point your
-  updates at another build, even someone who got into the project's GitHub releases.
+  updates at another build, even someone who got into the project's GitHub releases. A feed
+  whose signature doesn't hold shows as a failed check, never as "up to date".
 
 ### Fixed
 

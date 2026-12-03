@@ -1,19 +1,46 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Signs a channel's feed (write-feed.py's output) into the envelope the apps
-# read, <channel>.sig.json (core/nectarlink-feed-signature). The key comes
-# from FEED_SIGNING_KEY, a repository secret; the tool refuses a key the apps
-# don't have pinned, and opens what it wrote before it's published.
+# read, <channel>.sig.json (core/nectarlink-feed-signature).
 #
-#   sign-feed.sh <checkout> <feed.json> <out.sig.json>
+#   sign-feed.sh build <checkout>
+#   sign-feed.sh seal <checkout> <feed.json> <out.sig.json>
+#
+# Two steps, so the key is never around while anything compiles: `build`
+# makes the tool in a step without the key, and `seal` only runs it. The key
+# comes from FEED_SIGNING_KEY, a secret of the feed-signing environment; the
+# tool refuses a key the apps don't have pinned, and opens what it wrote
+# before it's published. Both run inside the checkout so its
+# rust-toolchain.toml picks the compiler.
 set -euo pipefail
 
-usage="usage: sign-feed.sh <checkout> <feed.json> <out.sig.json>"
-checkout="${1:?${usage}}"
-feed="$(realpath "${2:?${usage}}")"
-out="$(realpath -m "${3:?${usage}}")"
-if [ -z "${FEED_SIGNING_KEY:-}" ]; then
-    echo "::error::FEED_SIGNING_KEY isn't set; the apps only read signed feeds" >&2
-    exit 1
-fi
-cargo run --quiet --locked --manifest-path "${checkout}/Cargo.toml" -p nectarlink-feed-signature --     seal "${feed}" "${out}"
+usage="usage: sign-feed.sh build <checkout> | seal <checkout> <feed.json> <out.sig.json>"
+mode="${1:?${usage}}"
+checkout="$(realpath "${2:?${usage}}")"
+tool="${checkout}/target/release/nectarlink-feed-signature"
+case "${mode}" in
+    build)
+        if [ -n "${FEED_SIGNING_KEY:-}" ]; then
+            echo "::error::build the signer in a step without FEED_SIGNING_KEY" >&2
+            exit 1
+        fi
+        (cd "${checkout}" && cargo build --quiet --locked --release -p nectarlink-feed-signature)
+        ;;
+    seal)
+        feed="$(realpath "${3:?${usage}}")"
+        out="$(realpath -m "${4:?${usage}}")"
+        if [ -z "${FEED_SIGNING_KEY:-}" ]; then
+            echo "::error::FEED_SIGNING_KEY isn't set; the apps only read signed feeds" >&2
+            exit 1
+        fi
+        if [ ! -x "${tool}" ]; then
+            echo "::error::run sign-feed.sh build first" >&2
+            exit 1
+        fi
+        (cd "${checkout}" && "${tool}" seal "${feed}" "${out}")
+        ;;
+    *)
+        echo "${usage}" >&2
+        exit 2
+        ;;
+esac

@@ -44,10 +44,10 @@ import java.net.URL
 import java.security.MessageDigest
 
 /**
- * Updates from GitHub releases: checks the channel's feed (a small JSON file
- * per channel, see the PC app's `feed.rs`), and installs a newer signed APK
- * after checking it against the SHA-256 the feed lists. Until a feed is
- * published it reads GitHub's latest release and its sums, as before feeds.
+ * Updates from GitHub releases: checks the channel's signed feed (a small JSON
+ * file per channel, see the PC app's `feed.rs`), and installs a newer signed APK
+ * after checking it against the SHA-256 the feed lists. A feed only counts once
+ * its signatures hold against the keys built into the app.
  * Android only installs it over this app when it's signed with the same
  * key, so only release builds update themselves (debug builds are signed
  * differently).
@@ -115,7 +115,8 @@ class AppUpdater(context: Context) {
         data class Failed(val update: Update?, val reason: Reason) : State
     }
 
-    enum class Reason { Offline, Damaged, Install }
+    /** Unverified: a feed came but its signatures don't hold against the built-in keys. */
+    enum class Reason { Offline, Damaged, Install, Unverified }
 
     private val _state = MutableStateFlow<State>(State.Idle)
     val state: StateFlow<State> = _state.asStateFlow()
@@ -229,7 +230,7 @@ class AppUpdater(context: Context) {
             availableFor = channel
             _state.value = found.fold(
                 onSuccess = { update -> update?.let { State.Available(it) } ?: State.UpToDate },
-                onFailure = { State.Failed(null, Reason.Offline) },
+                onFailure = { State.Failed(null, if (it is UnverifiedFeed) Reason.Unverified else Reason.Offline) },
             )
             return _state.value is State.Available
         }
@@ -245,14 +246,12 @@ class AppUpdater(context: Context) {
     }
 
     /**
-     * The newest build for this install's channel, if newer: from the feeds
-     * (Stable reads the stable one, Nightly both, since a release newer than the
-     * last nightly is for nightly installs too), or until a feed is published,
-     * from GitHub's latest release.
+     * The newest build for this install's channel, if newer, from the feeds:
+     * Stable reads the stable one, Nightly both, since a release newer than the
+     * last nightly is for nightly installs too.
      */
     private fun latest(channel: Channel): Update? {
         val feeds = if (channel == Channel.Nightly) listOf(Channel.Stable, Channel.Nightly) else listOf(Channel.Stable)
-        var published = false
         var newest: Update? = null
         var failure: Exception? = null
         for (feedChannel in feeds) {
@@ -265,14 +264,15 @@ class AppUpdater(context: Context) {
                 failure = e
                 continue
             }
-            published = true
             runCatching { onFeedSeen?.invoke(feedChannel.key, feed.getString("version")) }
             val update = feedUpdate(feed, BuildConfig.VERSION_NAME) ?: continue
             if (newest == null || isNewer(update.version, newest.version)) newest = update
         }
         // Only signed feeds count: falling back to GitHub's releases would let
-        // whoever can change them get around the signature.
-        if (!published) failure?.let { throw it }
+        // whoever can change them get around the signature. A feed that failed
+        // is said, unless the other one found an update anyway: "up to date"
+        // would hide a feed that's broken or tampered with.
+        if (newest == null) failure?.let { throw it }
         return newest
     }
 
@@ -280,24 +280,37 @@ class AppUpdater(context: Context) {
      * The channel's feed, checked for what it must be, or null when none is
      * published. Read signed (`<channel>.sig.json`) and only kept once its
      * signatures hold against the keys built into the app. A conditional
-     * request: while the feed is unchanged GitHub answers 304, and the copy
-     * kept from last time is used.
+     * request: while the feed is unchanged GitHub answers 304, and the signed
+     * copy kept from last time is opened again, so a key this build no longer
+     * trusts can't live on in it.
      */
     private fun fetchFeed(channel: Channel): JSONObject? {
         val etagKey = "signedFeedEtag.${channel.key}"
-        val bodyKey = "signedFeedBody.${channel.key}"
+        val envelopeKey = "signedFeedEnvelope.${channel.key}"
+        // Earlier builds kept the opened feed, not what was signed.
+        prefs.edit { remove("signedFeedBody.${channel.key}") }
         val etag = prefs.getString(etagKey, null)
-        val connection = connect("$FEEDS${channel.key}.sig.json", etag = etag?.takeIf { prefs.contains(bodyKey) })
+        val connection = connect("$FEEDS${channel.key}.sig.json", etag = etag?.takeIf { prefs.contains(envelopeKey) })
         val body = try {
             when (val code = connection.responseCode) {
-                HttpURLConnection.HTTP_NOT_MODIFIED -> prefs.getString(bodyKey, null) ?: throw IOException("no kept feed")
+                HttpURLConnection.HTTP_NOT_MODIFIED -> {
+                    val kept = prefs.getString(envelopeKey, null) ?: throw IOException("no kept feed")
+                    openSignedFeed(kept.toByteArray(Charsets.UTF_8)) ?: run {
+                        prefs.edit { remove(etagKey).remove(envelopeKey) }
+                        throw UnverifiedFeed()
+                    }
+                }
                 HttpURLConnection.HTTP_OK -> {
-                    val text = openSignedFeed(readLimited(connection, MAX_FEED))
-                        ?: throw IOException("the feed's signature doesn't hold")
+                    val envelope = readLimited(connection, MAX_FEED)
+                    val text = openSignedFeed(envelope) ?: throw UnverifiedFeed()
                     val newEtag = connection.getHeaderField("ETag")?.takeIf { it.length <= 200 }
                     checkedFeed(JSONObject(text), channel)
                     prefs.edit {
-                        if (newEtag != null) putString(etagKey, newEtag).putString(bodyKey, text) else remove(etagKey).remove(bodyKey)
+                        if (newEtag != null) {
+                            putString(etagKey, newEtag).putString(envelopeKey, String(envelope, Charsets.UTF_8))
+                        } else {
+                            remove(etagKey).remove(envelopeKey)
+                        }
                     }
                     text
                 }
@@ -364,6 +377,9 @@ class AppUpdater(context: Context) {
     }
 
     private class DamagedException : Exception("checksum mismatch")
+
+    /** A feed whose signatures don't hold against the keys built into the app. */
+    private class UnverifiedFeed : IOException("the feed's signature doesn't hold")
 
     /**
      * The verified APK. Kept under a name taken from its expected hash, so a

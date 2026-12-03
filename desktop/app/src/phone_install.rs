@@ -657,13 +657,25 @@ fn crc32(data: &[u8]) -> u32 {
 
 /// The newest phone app on this PC's update channel: (version, file).
 fn latest_apk() -> Result<(String, crate::feed::FeedFile), String> {
-    let feed = crate::feed::fetch(crate::updater::channel())?.ok_or("no release feed")?;
+    let channel = crate::updater::channel();
+    let feed = crate::feed::fetch(channel)?.ok_or("no release feed")?;
+    if too_old(&feed.version, channel, env!("CARGO_PKG_VERSION")) {
+        return Err(format!("the release feed offers {}, older than this app", feed.version));
+    }
     let file = feed
         .files
         .into_iter()
         .find(|f| f.name.ends_with("-android.apk"))
         .ok_or("no phone app in the release")?;
     Ok((feed.version, file))
+}
+
+/// Whether a feed offering `offered` on `channel` is older than this PC app,
+/// `current`: an old signed feed served again, which would put a phone app
+/// with known flaws on a phone. Only on the channel this build came from: a
+/// nightly build following Stable is ahead of the stable feed by design.
+fn too_old(offered: &str, channel: version::Channel, current: &str) -> bool {
+    version::channel_of(current) == channel && version::is_newer(current, offered)
 }
 
 /// The phone app, downloaded (or already here) and checked. Older ones go.
@@ -847,6 +859,17 @@ fn driver_missing() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_old_feed_on_this_builds_channel_is_refused() {
+        use version::Channel::{Nightly, Stable};
+        assert!(too_old("0.1.5", Stable, "0.1.6"), "an older release served again");
+        assert!(!too_old("0.1.6", Stable, "0.1.6"));
+        assert!(!too_old("0.1.7", Stable, "0.1.6"));
+        assert!(too_old("0.1.7-nightly.2", Nightly, "0.1.7-nightly.3"));
+        assert!(!too_old("0.1.7-nightly.4", Nightly, "0.1.7-nightly.3"));
+        assert!(!too_old("0.1.6", Stable, "0.1.7-nightly.3"), "a nightly build following Stable");
+    }
 
     const REPOSITORY_SAMPLE: &str = r#"<sdk:sdk-repository>
 <remotePackage path="platform-tools">

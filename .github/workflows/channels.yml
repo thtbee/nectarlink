@@ -28,27 +28,36 @@ jobs:
     # Releases only; nightlies point the nightly feed themselves.
     if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ubuntu-latest
+    # Holds FEED_SIGNING_KEY, for main and release tags only.
+    environment: feed-signing
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.tag || github.event.release.tag_name }}
     steps:
       # All of it: signing the feed builds core/nectarlink-feed-signature.
+      # The tags too, for the release's name as it was when it was tagged.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main
-      - name: Write, sign and publish the feed
-        env:
-          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
+          fetch-depth: 0
+      - name: Check the tag
         run: |
           set -euo pipefail
           if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::$TAG isn't a release tag"
             exit 1
           fi
-          # The release's name ([workspace.metadata.release] in Cargo.toml), as in its title.
-          name=$(awk '/^\[workspace.metadata.release\]/{f=1;next} /^\[/{f=0} f && /^name = /{print $3}' Cargo.toml | tr -d '"')
+      - name: Build the signer
+        run: bash .github/scripts/sign-feed.sh build .
+      - name: Write, sign and publish the feed
+        env:
+          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          # The release's name ([workspace.metadata.release] in the tag's Cargo.toml), as in its title.
+          name=$(git show "refs/tags/$TAG:Cargo.toml" | python3 -c 'import sys, tomllib; print(tomllib.load(sys.stdin.buffer)["workspace"]["metadata"]["release"]["name"])')
           python3 .github/scripts/write-feed.py stable "$TAG" "$name" stable.json
-          bash .github/scripts/sign-feed.sh . stable.json stable.sig.json
+          bash .github/scripts/sign-feed.sh seal . stable.json stable.sig.json
           bash .github/scripts/publish-feed.sh stable stable.json stable.sig.json
       - name: Tell Discord
         # Once, when it's published; pointing the feed again posts nothing.

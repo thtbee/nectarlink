@@ -9,10 +9,11 @@
 //!
 //! `new-key` writes the secret line to a new file (never over one) and the
 //! public halves, as an entry for `PINNED`, to another. Put the secret in the
-//! repository's secrets and somewhere offline, then delete the file:
+//! feed-signing environment's secrets and somewhere offline, then delete the
+//! file:
 //!
 //! ```text
-//! gh secret set FEED_SIGNING_KEY --repo thtbee/nectarlink < <secret file>
+//! gh secret set FEED_SIGNING_KEY --env feed-signing --repo thtbee/nectarlink < <secret file>
 //! ```
 //!
 //! `seal` reads the key from `FEED_SIGNING_KEY` and refuses one that isn't
@@ -79,7 +80,7 @@ fn new_key(name: &str, secret: &Path, public: &Path) -> Result<(), String> {
     println!("Public: {} (the entry for PINNED)", public.display());
     println!();
     println!("Next:");
-    println!("  gh secret set {KEY_VARIABLE} --repo thtbee/nectarlink < \"{}\"", secret.display());
+    println!("  gh secret set {KEY_VARIABLE} --env feed-signing --repo thtbee/nectarlink < \"{}\"", secret.display());
     println!("  then keep a copy of the secret file offline and delete this one.");
     Ok(())
 }

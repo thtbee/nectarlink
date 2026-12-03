@@ -312,6 +312,7 @@
     <string name="update_up_to_date_version">NectarLink %1$s está actualizado.</string>
     <string name="update_current_version">Tienes NectarLink %1$s.</string>
     <string name="update_check_failed">No se pudieron buscar actualizaciones. Comprueba tu conexión a Internet.</string>
+    <string name="update_unverified">No se pudieron buscar actualizaciones: la lista de actualizaciones no estaba firmada por NectarLink. Inténtalo más tarde.</string>
     <string name="action_lock_pc">Bloquear PC</string>
     <string name="action_unlock_pc">Desbloquear PC</string>
     <string name="pc_unlock_unavailable">Bloquea el PC y vuelve a intentarlo cuando ambos dispositivos estén conectados a la misma red.</string>

@@ -151,6 +151,8 @@ jobs:
       contents: write  # the release and the feed
     needs: [plan, build]
     runs-on: ubuntu-latest
+    # Holds FEED_SIGNING_KEY, for main and release tags only.
+    environment: feed-signing
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.plan.outputs.version }}
@@ -168,6 +170,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: source
+      - name: Build the signer
+        run: bash source/.github/scripts/sign-feed.sh build source
       - name: Publish it as a pre-release
         run: |
           set -euo pipefail
@@ -196,8 +200,9 @@ jobs:
           FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
         run: |
           set -euo pipefail
-          python3 source/.github/scripts/write-feed.py nightly "v$VERSION" "$NAME" nightly.json
-          bash source/.github/scripts/sign-feed.sh source nightly.json nightly.sig.json
+          # The sums made above, not the release's copy read back.
+          python3 source/.github/scripts/write-feed.py --sums files/SHA256SUMS.txt nightly "v$VERSION" "$NAME" nightly.json
+          bash source/.github/scripts/sign-feed.sh seal source nightly.json nightly.sig.json
           bash source/.github/scripts/publish-feed.sh nightly nightly.json nightly.sig.json
       - name: Tell Discord
         env:
