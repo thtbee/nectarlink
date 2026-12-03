@@ -3727,6 +3727,9 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
     use nectarlink_core::{ClipboardItemKind, Direction, TimelineKind, TimelineQuery, TransferState};
 
     let (device_opt, device_name, online) = resolve_shelf_device(current_device_idx);
+    // Another PC takes what's dropped as well (#731); the Shelf names it then.
+    let device_is_pc =
+        device_opt.is_some_and(|d| core_host::host().hub.read(|s| s.device(&d).is_some_and(|v| v.is_pc())));
     let node = core_host::node();
 
     let mut latest_photo: Option<serde_json::Value> = None;
@@ -3972,6 +3975,7 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
         "hasDevice": device_opt.is_some(),
         "deviceId": device_opt.map(|d| d.to_string()).unwrap_or_default(),
         "deviceName": device_name,
+        "deviceIsPc": device_is_pc,
         "online": online,
         "latestPhoto": latest_photo.unwrap_or(serde_json::Value::Null),
         "latestScreenshot": latest_screenshot.unwrap_or(serde_json::Value::Null),
