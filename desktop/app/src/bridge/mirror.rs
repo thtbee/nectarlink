@@ -31,8 +31,8 @@ pub mod qobject {
         #[qml_element]
         #[qml_singleton]
         /// The windows, as JSON: `[{ key, device, session, name, title,
-        /// phase ("asking", "showing", "ended"), reason, online, canControl, sound,
-        /// app }]`.
+        /// phase ("asking", "showing", "ended"), reason, online, canControl,
+        /// keyMapping, sound, app }]`.
         #[qproperty(QString, windows)]
         /// The user turned the phones' sound off on this PC.
         #[qproperty(bool, muted)]
@@ -265,7 +265,7 @@ impl qobject::Mirror {
         let windows: Vec<serde_json::Value> = mirror::windows()
             .into_iter()
             .map(|(window, shown)| {
-                let (control, can_screen_off, name, online) = hub.read(|s| {
+                let (control, can_screen_off, key_mapping, name, online) = hub.read(|s| {
                     // The screen needs control turned on; app windows are Elevated already.
                     let feature = if window.session == MIRROR_SCREEN {
                         "mirroring.control"
@@ -276,9 +276,18 @@ impl qobject::Mirror {
                     let control = matrix.and_then(|m| m.state(feature)) == Some(FeatureState::Available);
                     let can_screen_off = matrix.and_then(|m| m.state("mirroring.app_windows"))
                         == Some(FeatureState::Available);
+                    // Several fingers at once, for games (#739).
+                    let key_mapping = matrix.and_then(|m| m.state("mirroring.key_mapping"))
+                        == Some(FeatureState::Available);
                     let online =
                         s.device(&window.device).is_some_and(|d| matches!(d.link, LinkState::Online { .. }));
-                    (control, can_screen_off, s.name_of(&window.device).unwrap_or_default(), online)
+                    (
+                        control,
+                        can_screen_off,
+                        key_mapping,
+                        s.name_of(&window.device).unwrap_or_default(),
+                        online,
+                    )
                 });
                 let power_buttons = mirror::power_matters(&window);
                 let (phase, reason) = match shown.phase {
@@ -321,6 +330,7 @@ impl qobject::Mirror {
                     "online": online,
                     "reason": reason,
                     "canControl": control,
+                    "keyMapping": control && key_mapping,
                     // An app window has the phone's sound while it plays here (#121).
                     "sound": if window.session == MIRROR_SCREEN {
                         mirror::has_sound(&window.device)
@@ -612,7 +622,7 @@ impl qobject::Mirror {
             "up" => TouchAction::Up,
             _ => return,
         };
-        self.send(key, MirrorInput::Touch { action, x: fraction(x), y: fraction(y) });
+        self.send(key, MirrorInput::Touch { action, x: fraction(x), y: fraction(y), pointer: 0 });
     }
 
     pub fn scroll(&self, key: &QString, x: f64, y: f64, dx: f64, dy: f64) {

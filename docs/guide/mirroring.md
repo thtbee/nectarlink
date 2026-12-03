@@ -56,6 +56,7 @@ The `mirror` window header includes quick controls and keyboard shortcuts:
 | **Play the sound on the phone / here** | Toolbar icon | Stops sending the phone's sound to the PC so the phone plays it again, or brings it back to the PC. While it's on the phone, new mirroring leaves it there. |
 | **Hide the toolbar** | `Ctrl+Shift+T` | Hides the toolbar in every mirroring and app window, so it no longer covers the top corner of the app. `Ctrl+Shift+T` in a window, or **Settings › Screen › Toolbar in mirroring and app windows**, shows it again. |
 | **Toolbar beside the picture** | **Settings › Screen** | Gives the toolbar a strip of its own beside the phone's picture, so it never covers the app's buttons. The window grows by the strip, and the toolbar stays in view. Drag it by its grip to the top or the bottom, or to the left or the right for the side bar. |
+| **Key mapping** | Controller icon (`Elevated`), `` ` `` | Turns keys and mouse buttons into touches for games. See [Key Mapping for Games](#key-mapping-for-games). |
 | **Toolbar layout** | Right-click the toolbar | Picks how the toolbar lays out its buttons, in every mirroring and app window. Also in **Settings › Screen › Toolbar layout**. See below. |
 
 #### Toolbar layouts
@@ -67,6 +68,50 @@ A narrow, phone-shaped window doesn't have room for every button in one row. Rig
 - **Compact**: one short row with Copy screenshot, Record, Fullscreen, the sound button and **More**. **More** opens a menu with the other buttons, which work as they do in the row.
 
 Back, Home and Recent apps keep their own pill in every layout: beside the toolbar or under it, or at the other end of the side bar's strip. In fullscreen the toolbar still shows when the pointer reaches the top edge, in the layout you picked.
+
+### Key Mapping for Games
+
+With `Elevated` on the phone, the mirror window can turn your keyboard and mouse into touches for games made for touch screens. Several keys work at once, so you can move and use skills together.
+
+1. Click the controller button in the window's toolbar, then **New profile**. The editor opens on the picture.
+2. Right-click the picture and pick **Add tap here** or **Add joystick here**. A tap waits for its key: press it. A joystick starts on `W` `A` `S` `D`.
+3. Drag an item to move it, and drag a joystick's edge to make it bigger or smaller. Click an item, then press a key (or a mouse button, for a tap) to change it; for a joystick, press its keys for up, left, down and right in turn.
+4. Name the profile at the top, and click **Done**.
+5. Turn mapping on with **Use key mapping** in the same menu, or the `` ` `` key (left of `1`). Press it again to type normally.
+
+How each item plays:
+
+- **Tap**: holds a finger on its spot while you hold its key.
+- **Joystick**: puts a finger on its middle with the first of its keys and slides it the way the keys point, diagonals included. Let go and it slides back and lifts.
+
+Keys you didn't map keep doing what they do in the mirror window, and the left mouse button stays your own finger on the picture unless you map it. Mapped mouse buttons count only while mapping is on.
+
+The editor works from the keyboard too: `Tab` picks an item, the arrow keys nudge it (with `Shift`, further), `Enter` waits for its key, `Delete` removes it, `Ctrl+Z` undoes, and the menu key adds a tap or joystick. `Esc` stops waiting for a key. Nothing is saved until **Done**.
+
+A profile is made for the way the phone was turned when you made it, landscape or portrait, and works only that way up. In an app window, the profile made for that app is picked when it opens; on the whole screen, the one you used last. Mapping always starts off, so typing in a game's chat isn't eaten. Faint labels show the keys on the picture while mapping is on; **Show keys on the picture** hides them.
+
+Profiles are small files you can share. **Export…** saves one; **Import…** adds one someone gave you. A file that isn't a key mapping, or has anything off the screen, is refused with **This isn't a key mapping NectarLink can read.** The format:
+
+```json
+{
+  "format": 1,
+  "name": "My game",
+  "app": "com.example.game",
+  "orientation": "landscape",
+  "switch_key": "Backquote",
+  "items": [
+    { "type": "tap", "key": "KeyE", "x": 0.82, "y": 0.64 },
+    { "type": "joystick", "x": 0.15, "y": 0.72, "r": 0.08,
+      "keys": { "up": "KeyW", "left": "KeyA", "down": "KeyS", "right": "KeyD" } }
+  ]
+}
+```
+
+Positions are fractions of the phone's screen (0 to 1, from the left and the top). A joystick's `r` is how far its finger goes, as a fraction of the screen's width. Keys are named by where they sit on a US keyboard (the web's `KeyboardEvent.code` names, plus `MouseRight`, `MouseMiddle`, `MouseX1` and `MouseX2`), so a profile works on any keyboard layout. `app` is optional.
+
+Some online games don't allow key mapping and may treat it as cheating, so check the game's rules first. NectarLink says so the first time you turn it on.
+
+Key mapping needs `Elevated` started through Wireless debugging, Shizuku or root, which can hold several fingers down at once. It isn't offered with `Assist` or with the custom ROM's NectarLink Services.
 
 ### Opening Phone Apps in Their Own PC Windows (`app window`)
 

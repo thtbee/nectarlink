@@ -3095,7 +3095,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
             node.update_power(node_power(cli), with_base_caps(offers)).await;
             let id = resolve(node, device)?;
             wait_until_online(node, id).await?;
-            let touch = |action, x, y| MirrorInput::Touch { action, x, y };
+            let touch = |action, x, y| MirrorInput::Touch { action, x, y, pointer: 0 };
             let inputs = match action {
                 InputArg::Tap { x, y } => {
                     vec![touch(TouchAction::Down, *x, *y), touch(TouchAction::Up, *x, *y)]
@@ -3415,7 +3415,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 let (x, y): (f32, f32) = (x.trim().parse()?, y.trim().parse()?);
                 use nectarlink_core::{MirrorInput, TouchAction};
                 for action in [TouchAction::Down, TouchAction::Up] {
-                    node.mirror_input(id, session, MirrorInput::Touch { action, x, y })
+                    node.mirror_input(id, session, MirrorInput::Touch { action, x, y, pointer: 0 })
                         .await
                         .context("not sent")?;
                 }

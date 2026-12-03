@@ -238,7 +238,12 @@ internal class PhonePlatform(
     override fun mirrorStopRequested(pcId: String, session: UInt) {
         // No more typing from that PC: a password it typed isn't kept.
         InputService.forgetTyping()
-        if (session != SCREEN) return appWindows.close(pcId, session)
+        // Nor fingers it held down for a game (#739), should the link have dropped mid-press.
+        if (session != SCREEN) {
+            appWindows.displayOf(pcId, session)?.let { Elevated.liftFingers(it) }
+            return appWindows.close(pcId, session)
+        }
+        Elevated.liftFingers(null)
         onKeyboardFromPc(pcId, false)
         MirrorRequests.dismiss(context, pcId)
         MirrorService.stop(pcId)
@@ -305,6 +310,9 @@ internal class PhonePlatform(
             return
         }
         if (!Elevated.handle(input)) {
+            // Assist plays one finger's finished gesture: another finger (#739) would
+            // only spoil it, and the PC sends them only while the helper runs.
+            if (input is MirrorInputEvent.Touch && input.pointer.toInt() != 0) return
             InputService.handle(input)
         } else if (input is MirrorInputEvent.Key || input is MirrorInputEvent.Text ||
             (input is MirrorInputEvent.Touch && input.action == TouchPhase.DOWN)

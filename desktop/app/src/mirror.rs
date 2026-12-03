@@ -2180,7 +2180,12 @@ pub fn request_control(key: &str) {
     );
     input(
         window,
-        nectarlink_core::MirrorInput::Touch { action: nectarlink_core::TouchAction::Up, x: 0.5, y: 0.5 },
+        nectarlink_core::MirrorInput::Touch {
+            action: nectarlink_core::TouchAction::Up,
+            x: 0.5,
+            y: 0.5,
+            pointer: 0,
+        },
     );
 }
 

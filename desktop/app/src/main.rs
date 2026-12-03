@@ -35,6 +35,7 @@ mod hotspot;
 mod i18n;
 mod icons;
 mod input_share;
+mod keymap;
 mod launch;
 mod link_change;
 mod links;

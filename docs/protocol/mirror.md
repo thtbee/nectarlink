@@ -24,6 +24,7 @@ windows of their own (§6).
 | `mirror.sound` | phone | Shares its sound on its own, without the screen (`sound_only`, §5) |
 | `mirror.virtual_display` | phone | Runs apps on displays of their own, shown in windows on the PC (Elevated, Android 11+) |
 | `mirror.apps.manage` | phone | Looks after its apps for a PC: App info, Force stop, Clear storage, Turn off and on (Elevated, the main user only; §6.1) |
+| `mirror.touch.multi` | phone | Holds several of the PC's fingers down at once (`pointer` on `touch`, §4): Elevated through the shell helper, not the system service or Assist |
 | `mirror.app_profiles` | phone and PC | Distinguishes owned secondary Android profile apps (`user_id`, `profile_kind`, and `app_user`) |
 | `mirror.listen` | PC | Plays a mirrored phone's sound |
 | `mirror.volume` | PC or phone | Plays the phone's sound at its own volume, and shares that volume both ways (`mirror.volume`) |
@@ -173,7 +174,7 @@ during a stream, the sender sends a new config packet.
 ## 4. Input
 
 ```
-t = "mirror.input"   b = { type: "touch", action: "down" | "move" | "up", x: float, y: float }
+t = "mirror.input"   b = { type: "touch", action: "down" | "move" | "up", x: float, y: float, ? pointer: uint }
                    | { type: "scroll", x: float, y: float, dx: float, dy: float }
                    | { type: "key", key: text }
                    | { type: "text", text: text }
@@ -190,6 +191,18 @@ bottom), so they hold at any size and rotation.
   whole, so the phone turns each down and up into a tap (barely moved), a long
   press (held 450 ms or more) or a swipe along the way it went, when it
   comes up.
+- `pointer` (0 to 9, left out for 0): which finger, for several down at
+  once, as key mapping in games holds them (#739). Each finger has its own
+  down, moves and up. A PC sends fingers other than 0 only to a phone that
+  offers `mirror.touch.multi`; phones from before it would read them all as
+  one finger, and both sides drop a `pointer` above 9. The phone injects one
+  gesture: the first finger down is `ACTION_DOWN`, more are
+  `ACTION_POINTER_DOWN`, every move carries every finger, one of several
+  lifting is `ACTION_POINTER_UP` and the last `ACTION_UP`. A finger held
+  sends nothing until it moves or lifts, so the phone never lifts one for
+  being quiet; it lifts every finger still down when that mirroring ends
+  (`mirror.stop`, or the link dropping) and when its helper's connection
+  closes.
 - `scroll`: the mouse wheel at a point, in notches (positive: down or
   right); the phone swipes the other way.
 - `key`: `back`, `home`, `recents`, `notifications`, `lock`, `enter`, `backspace`,
