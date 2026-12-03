@@ -4625,7 +4625,9 @@ mod imp {
             let (mut encoder, log) = fake_encoder(FakeConfig { depth: 3, ..FakeConfig::default() });
             let started = Instant::now();
             let packets = feed(&mut encoder, 10).unwrap();
-            assert!(started.elapsed() < Duration::from_secs(1), "no timeout on the way");
+            // Ten frames take about 330 ms; one 2 s wait would take longer
+            // than this, while a slow runner still fits.
+            assert!(started.elapsed() < Duration::from_secs(2), "no timeout on the way");
             assert!(packets.len() >= 6, "{} packets", packets.len());
             assert!(packets[0].0 && has_h264_idr(&packets[0].1), "it starts with a keyframe");
             assert!(packets[1..].iter().all(|(key, _)| !key));
