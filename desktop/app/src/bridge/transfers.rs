@@ -246,9 +246,62 @@ impl cxx_qt::Initialize for qobject::TransferList {
     }
 }
 
+fn role_id(name: &str) -> i32 {
+    ROLES.iter().position(|r| *r == name).map_or(USER_ROLE, |i| USER_ROLE + i as i32)
+}
+
+/// Returns only the Qt roles that actually changed between two transfer snapshots,
+/// so progress ticks only update `done`/`progress`/`rate`.
+fn changed_roles(old: &Row, new: &Row) -> QList<i32> {
+    let mut roles = QList::<i32>::default();
+    let mut push = |name: &str| roles.append(role_id(name));
+    let (ot, nt) = (&old.view.transfer, &new.view.transfer);
+    if ot.id != nt.id {
+        push("transferId");
+    }
+    if ot.device != nt.device {
+        push("deviceId");
+    }
+    if old.device_name != new.device_name {
+        push("deviceName");
+    }
+    if ot.direction != nt.direction {
+        push("incoming");
+    }
+    if ot.recording != nt.recording {
+        push("recording");
+    }
+    if ot.names != nt.names {
+        push("title");
+    }
+    if ot.files != nt.files {
+        push("fileCount");
+    }
+    if ot.total != nt.total {
+        push("total");
+    }
+    if ot.done != nt.done {
+        push("done");
+    }
+    if ot.total != nt.total || ot.done != nt.done {
+        push("progress");
+    }
+    if old.view.rate != new.view.rate {
+        push("rate");
+    }
+    if ot.state != nt.state {
+        push("status");
+        push("reason");
+        if saved_path(old) != saved_path(new) {
+            push("savedPath");
+        }
+    }
+    roles
+}
+
 impl qobject::TransferList {
     fn refresh(mut self: Pin<&mut Self>) {
-        let localsend_peers = core_host::node().map(|n| n.localsend_peers()).unwrap_or_default();
+        let mut localsend_peers = None;
         let new: Vec<Row> = core_host::host().hub.read(|s| {
             s.transfers
                 .iter()
@@ -256,7 +309,10 @@ impl qobject::TransferList {
                     let device_name = s
                         .name_of(&view.transfer.device)
                         .or_else(|| {
-                            localsend_peers
+                            let peers = localsend_peers.get_or_insert_with(|| {
+                                core_host::node().map(|n| n.localsend_peers()).unwrap_or_default()
+                            });
+                            peers
                                 .iter()
                                 .find(|p| p.id == view.transfer.device)
                                 .map(|p| p.alias.clone())
@@ -288,9 +344,12 @@ impl qobject::TransferList {
                     }
                 }
                 Edit::Change(row) => {
+                    let roles = changed_roles(&self.rows[row], &new[row]);
                     self.as_mut().rust_mut().rows[row] = new[row].clone();
-                    let index = self.index(row as i32, 0, &root);
-                    self.as_mut().data_changed(&index, &index, &QList::default());
+                    if !roles.is_empty() {
+                        let index = self.index(row as i32, 0, &root);
+                        self.as_mut().data_changed(&index, &index, &roles);
+                    }
                 }
             }
         }
@@ -298,12 +357,25 @@ impl qobject::TransferList {
         let active = self.rows.iter().filter(|r| !r.view.transfer.state.is_finished()).count() as i32;
         let (queue_json, waiting_count, queue_count, has_failed_or_expired) =
             transfers::send_queue_snapshot();
-        self.as_mut().set_count(count);
-        self.as_mut().set_active(active);
-        self.as_mut().set_send_queue(QString::from(&queue_json));
-        self.as_mut().set_waiting_count(waiting_count);
-        self.as_mut().set_queue_count(queue_count);
-        self.set_has_failed_or_expired_queue(has_failed_or_expired);
+        if *self.count() != count {
+            self.as_mut().set_count(count);
+        }
+        if *self.active() != active {
+            self.as_mut().set_active(active);
+        }
+        let queue_q = QString::from(&queue_json);
+        if *self.send_queue() != queue_q {
+            self.as_mut().set_send_queue(queue_q);
+        }
+        if *self.waiting_count() != waiting_count {
+            self.as_mut().set_waiting_count(waiting_count);
+        }
+        if *self.queue_count() != queue_count {
+            self.as_mut().set_queue_count(queue_count);
+        }
+        if *self.has_failed_or_expired_queue() != has_failed_or_expired {
+            self.set_has_failed_or_expired_queue(has_failed_or_expired);
+        }
     }
 
     pub fn data(&self, index: &QModelIndex, role: i32) -> QVariant {

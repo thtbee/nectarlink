@@ -5,8 +5,25 @@
 //! PC has no such device or the service isn't running.
 
 use std::collections::HashMap;
+use std::sync::Mutex;
 
 use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
+
+static SYSTEM_BUS: Mutex<Option<zbus::blocking::Connection>> = Mutex::new(None);
+
+fn with_system_bus<T>(f: impl FnOnce(&zbus::blocking::Connection) -> Option<T>) -> Option<T> {
+    let mut slot = SYSTEM_BUS.lock().unwrap_or_else(|e| e.into_inner());
+    if slot.is_none() {
+        *slot = zbus::blocking::Connection::system().ok();
+    }
+    let conn = slot.as_ref()?;
+    let res = f(conn);
+    if res.is_none() {
+        // Drop a potentially disconnected bus so the next call can reconnect.
+        *slot = None;
+    }
+    res
+}
 
 const NM: &str = "org.freedesktop.NetworkManager";
 const NM_PATH: &str = "/org/freedesktop/NetworkManager";
@@ -66,11 +83,17 @@ fn adapter(conn: &zbus::blocking::Connection) -> Option<OwnedObjectPath> {
 /// Whether Wi-Fi and Bluetooth are on, each `None` where it can't be told.
 pub fn read() -> (Option<bool>, Option<bool>) {
     super::non_tokio(|| {
-        let Ok(conn) = zbus::blocking::Connection::system() else { return (None, None) };
-        let wifi = has_wifi_device().then(|| get_bool(&conn, NM, NM_PATH, NM, "WirelessEnabled")).flatten();
-        let bluetooth =
-            adapter(&conn).and_then(|path| get_bool(&conn, BLUEZ, path.as_str(), ADAPTER, "Powered"));
-        (wifi, bluetooth)
+        with_system_bus(|conn| {
+            let wifi = has_wifi_device().then(|| get_bool(conn, NM, NM_PATH, NM, "WirelessEnabled")).flatten();
+            let bluetooth =
+                adapter(conn).and_then(|path| get_bool(conn, BLUEZ, path.as_str(), ADAPTER, "Powered"));
+            if wifi.is_none() && bluetooth.is_none() {
+                None
+            } else {
+                Some((wifi, bluetooth))
+            }
+        })
+        .unwrap_or((None, None))
     })
 }
 

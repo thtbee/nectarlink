@@ -404,34 +404,37 @@ fn build_rows(s: &AppState, search: &str) -> Vec<Row> {
     let query = normalize_search(search);
     let visible: Vec<&NotificationView> = visible(s).collect();
     let mut rows = Vec::with_capacity(visible.len());
-    let mut seen_groups: HashSet<(DeviceId, String)> = HashSet::new();
+    // Group regular notifications in a single O(N) pass, preserving newest-first order.
+    let mut groups: HashMap<(DeviceId, &str), Vec<&NotificationView>> = HashMap::new();
+    for &view in &visible {
+        if view.notification.live.is_none() {
+            groups.entry((view.device, view.notification.app.as_str())).or_default().push(view);
+        }
+    }
+    let mut seen_groups: HashSet<(DeviceId, &str)> = HashSet::with_capacity(groups.len());
 
-    for view in &visible {
+    for &view in &visible {
         if view.notification.live.is_some() {
             if query.is_empty() || matches_search(s, view, &query) {
                 rows.push(make_row(s, view, 1, 0, false, String::new()));
             }
             continue;
         }
-        let group_key = (view.device, view.notification.app.clone());
-        if !seen_groups.insert(group_key.clone()) {
+        let group_key = (view.device, view.notification.app.as_str());
+        if !seen_groups.insert(group_key) {
             continue;
         }
-        let members: Vec<&NotificationView> = visible
-            .iter()
-            .copied()
-            .filter(|v| {
-                v.notification.live.is_none() && v.device == group_key.0 && v.notification.app == group_key.1
-            })
-            .collect();
+        let Some(members) = groups.get(&group_key) else {
+            continue;
+        };
         if !query.is_empty() {
-            for member in members.into_iter().filter(|v| matches_search(s, v, &query)) {
+            for &member in members.iter().filter(|v| matches_search(s, v, &query)) {
                 rows.push(make_row(s, member, 1, 0, false, String::new()));
             }
             continue;
         }
         let group_count = members.len() as i32;
-        let group_expanded = group_count > 1 && s.is_app_expanded(&group_key.1);
+        let group_expanded = group_count > 1 && s.is_app_expanded(group_key.1);
         let group_summary = if group_count > 1 {
             members[1..]
                 .iter()
@@ -451,7 +454,7 @@ fn build_rows(s: &AppState, search: &str) -> Vec<Row> {
         };
         rows.push(make_row(s, members[0], group_count, 0, group_expanded, group_summary));
         if group_expanded {
-            for (idx, member) in members.iter().enumerate().skip(1) {
+            for (idx, &member) in members.iter().enumerate().skip(1) {
                 rows.push(make_row(s, member, group_count, idx as i32, true, String::new()));
             }
         }
@@ -531,13 +534,17 @@ impl qobject::NotificationList {
                 device_counts(s),
             )
         });
-        if String::from(&self.apps) != apps {
-            self.as_mut().set_apps(QString::from(&apps));
+        let apps_q = QString::from(&apps);
+        if *self.apps() != apps_q {
+            self.as_mut().set_apps(apps_q);
         }
-        if String::from(&self.undo_label) != undo_label {
-            self.as_mut().set_undo_label(QString::from(&undo_label));
+        let undo_q = QString::from(&undo_label);
+        if *self.undo_label() != undo_q {
+            self.as_mut().set_undo_label(undo_q);
         }
-        self.as_mut().set_history_enabled(history);
+        if *self.history_enabled() != history {
+            self.as_mut().set_history_enabled(history);
+        }
         let root = QModelIndex::default();
         for edit in diff(&self.rows, &new, key_of) {
             match edit {
@@ -567,12 +574,23 @@ impl qobject::NotificationList {
             }
         }
         // Before the count: the Island shows these when the count goes up.
-        self.as_mut().set_latest_app(QString::from(&app));
-        self.as_mut().set_latest_title(QString::from(&title));
-        self.as_mut().set_latest_icon(QString::from(&icon));
+        let app_q = QString::from(&app);
+        if *self.latest_app() != app_q {
+            self.as_mut().set_latest_app(app_q);
+        }
+        let title_q = QString::from(&title);
+        if *self.latest_title() != title_q {
+            self.as_mut().set_latest_title(title_q);
+        }
+        let icon_q = QString::from(&icon);
+        if *self.latest_icon() != icon_q {
+            self.as_mut().set_latest_icon(icon_q);
+        }
         let count: i32 = counts.values().sum();
         self.as_mut().rust_mut().device_counts = counts;
-        self.set_count(count);
+        if *self.count() != count {
+            self.set_count(count);
+        }
     }
 
     pub fn data(&self, index: &QModelIndex, role: i32) -> QVariant {

@@ -1139,7 +1139,6 @@ impl cxx_qt::Initialize for qobject::AppController {
             qt.clone(),
             Changes::STATUS
                 | Changes::DEVICES
-                | Changes::DEVICE_METRICS
                 | Changes::CAPABILITIES
                 | Changes::RINGING
                 | Changes::REMOTE
@@ -1147,6 +1146,9 @@ impl cxx_qt::Initialize for qobject::AppController {
                 | Changes::QUEUE,
             Self::refresh,
         );
+        // High-frequency RTT/battery metrics only affect the tray tooltip; keep
+        // them off the full refresh path so pings don't churn QML bindings.
+        super::subscribe(qt.clone(), Changes::DEVICE_METRICS, Self::refresh_tray_tooltip);
         super::subscribe(qt.clone(), Changes::UPDATE, |mut object| {
             // Its name for people: "0.1.5", or "Nightly 7 (Amber Clover)".
             let version = crate::updater::available().map(|u| u.title()).unwrap_or_default();
@@ -1478,6 +1480,8 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
         }
         tray::TrayEvent::Resumed => {
             tracing::info!("resumed from sleep; reconnecting");
+            crate::pc_battery::wake();
+            crate::win::ble_beacon::wake();
             if let Some(node) = core_host::node() {
                 core_host::spawn(async move { node.network_changed().await });
             }
@@ -1656,12 +1660,65 @@ impl qobject::AppController {
         QString::from(action)
     }
 
+    fn refresh_tray_tooltip(self: Pin<&mut Self>) {
+        let (devices, online, battery, waiting_count) = core_host::host().hub.read(|s| {
+            let connected: Vec<_> =
+                s.devices.iter().filter(|d| matches!(d.link, LinkState::Online { .. })).collect();
+            let battery = match connected.as_slice() {
+                [one] => one.battery.as_ref().map(|b| format_tray_device_summary(&one.info.name, b)),
+                _ => None,
+            };
+            let waiting_count = s
+                .send_queue
+                .iter()
+                .filter(|i| {
+                    matches!(
+                        i.status,
+                        nectarlink_core::QueueStatus::Waiting | nectarlink_core::QueueStatus::Sending
+                    )
+                })
+                .count();
+            (s.devices.len(), connected.len(), battery, waiting_count)
+        });
+        self.apply_tray_tooltip(devices, online, battery, waiting_count);
+    }
+
+    fn apply_tray_tooltip(
+        mut self: Pin<&mut Self>,
+        devices: usize,
+        online: usize,
+        battery: Option<String>,
+        waiting_count: usize,
+    ) {
+        let mut tooltip = match (devices, online) {
+            (0, _) => tr!("App", "NectarLink · no devices paired"),
+            (_, 0) => tr!("App", "NectarLink · not connected"),
+            (_, 1) => battery.map_or_else(
+                || tr!("App", "NectarLink · 1 device connected"),
+                |b| tr!("App", "NectarLink · %1", b),
+            ),
+            (_, n) => tr!("App", "NectarLink · %1 devices connected", n),
+        };
+        if waiting_count > 0 {
+            tooltip.push_str(&format!(" · {waiting_count} waiting"));
+        }
+        let tooltip_changed = self.rust().last_tray_tooltip != tooltip;
+        if let Some(tray) = self.rust().tray.as_ref() {
+            tray.set_find_phone_enabled(devices > 0);
+            if tooltip_changed {
+                tray.set_tooltip(&tooltip);
+            }
+        }
+        if tooltip_changed {
+            self.as_mut().rust_mut().last_tray_tooltip = tooltip;
+        }
+    }
+
     fn refresh(mut self: Pin<&mut Self>) {
         let hub = &core_host::host().hub;
-        let pc_beacon = hub.read(|s| s.own_beacon.map_or("", |b| b.as_str()));
-        self.as_mut().set_pc_beacon(QString::from(pc_beacon));
         let current_idx = *self.current_device();
         let (
+            pc_beacon,
             status,
             devices,
             phone_colors,
@@ -1682,6 +1739,7 @@ impl qobject::AppController {
             wake_wired,
             waiting_count,
         ) = hub.read(|s| {
+            let pc_beacon = s.own_beacon.map_or("", |b| b.as_str());
             let ringing =
                 s.ringing_from.map(|id| s.name_of(&id).unwrap_or_else(|| id.short())).unwrap_or_default();
             let ringing_devices = s.ringing_devices.iter().map(|id| QString::from(&id.to_string())).collect();
@@ -1725,6 +1783,7 @@ impl qobject::AppController {
                 })
                 .count();
             (
+                pc_beacon,
                 s.core_status(),
                 s.devices.len(),
                 phone_colors,
@@ -1746,6 +1805,10 @@ impl qobject::AppController {
                 waiting_count,
             )
         });
+        let pc_beacon_q = QString::from(pc_beacon);
+        if *self.pc_beacon() != pc_beacon_q {
+            self.as_mut().set_pc_beacon(pc_beacon_q);
+        }
         let prev_online = self.rust().last_online_count;
         self.as_mut().rust_mut().last_online_count = online;
         let should_reset_current = (online > prev_online
@@ -1766,71 +1829,114 @@ impl qobject::AppController {
         let (status_text, error) = match &status {
             CoreStatus::Starting => ("starting", String::new()),
             CoreStatus::Ready { device_id, name } => {
-                self.as_mut().set_device_name(QString::from(name));
-                self.as_mut().set_device_id(QString::from(&device_id.to_string()));
+                let name_q = QString::from(name);
+                if *self.device_name() != name_q {
+                    self.as_mut().set_device_name(name_q);
+                }
+                let id_q = QString::from(&device_id.to_string());
+                if *self.device_id() != id_q {
+                    self.as_mut().set_device_id(id_q);
+                }
                 ("ready", String::new())
             }
             CoreStatus::Failed(message) => ("failed", message.clone()),
         };
-        self.as_mut().set_status(QString::from(status_text));
-        self.as_mut().set_error(QString::from(&error));
-        self.as_mut().set_has_devices(devices > 0);
+        let status_q = QString::from(status_text);
+        if *self.status() != status_q {
+            self.as_mut().set_status(status_q);
+        }
+        let error_q = QString::from(&error);
+        if *self.error() != error_q {
+            self.as_mut().set_error(error_q);
+        }
+        if *self.has_devices() != (devices > 0) {
+            self.as_mut().set_has_devices(devices > 0);
+        }
         let phone_colors_q = QString::from(&phone_colors);
         if *self.phone_colors() != phone_colors_q {
             self.as_mut().set_phone_colors(phone_colors_q);
         }
-        self.as_mut().set_ringing_from(QString::from(&ringing));
-        self.as_mut().set_ringing_devices(ringing_devices);
+        let ringing_q = QString::from(&ringing);
+        if *self.ringing_from() != ringing_q {
+            self.as_mut().set_ringing_from(ringing_q);
+        }
+        if *self.ringing_devices() != ringing_devices {
+            self.as_mut().set_ringing_devices(ringing_devices);
+        }
         let (prompt_id, prompt_name) = remote_prompt.unwrap_or_default();
-        self.as_mut().set_remote_prompt_device_id(QString::from(&prompt_id));
-        self.as_mut().set_remote_prompt_device_name(QString::from(&prompt_name));
+        let prompt_id_q = QString::from(&prompt_id);
+        if *self.remote_prompt_device_id() != prompt_id_q {
+            self.as_mut().set_remote_prompt_device_id(prompt_id_q);
+        }
+        let prompt_name_q = QString::from(&prompt_name);
+        if *self.remote_prompt_device_name() != prompt_name_q {
+            self.as_mut().set_remote_prompt_device_name(prompt_name_q);
+        }
         let (mirror_prompt_id, mirror_prompt_name) = pc_mirror_prompt.unwrap_or_default();
-        self.as_mut().set_pc_mirror_prompt_device_id(QString::from(&mirror_prompt_id));
-        self.as_mut().set_pc_mirror_prompt_device_name(QString::from(&mirror_prompt_name));
+        let mirror_prompt_id_q = QString::from(&mirror_prompt_id);
+        if *self.pc_mirror_prompt_device_id() != mirror_prompt_id_q {
+            self.as_mut().set_pc_mirror_prompt_device_id(mirror_prompt_id_q);
+        }
+        let mirror_prompt_name_q = QString::from(&mirror_prompt_name);
+        if *self.pc_mirror_prompt_device_name() != mirror_prompt_name_q {
+            self.as_mut().set_pc_mirror_prompt_device_name(mirror_prompt_name_q);
+        }
         let (audio_prompt_id, audio_prompt_name) = pc_audio_prompt.unwrap_or_default();
-        self.as_mut().set_pc_audio_prompt_device_id(QString::from(&audio_prompt_id));
-        self.as_mut().set_pc_audio_prompt_device_name(QString::from(&audio_prompt_name));
-        self.as_mut().set_pc_mirror_active(pc_mirror_peer_name.is_some());
-        self.as_mut().set_pc_mirror_device_name(QString::from(&pc_mirror_peer_name.unwrap_or_default()));
+        let audio_prompt_id_q = QString::from(&audio_prompt_id);
+        if *self.pc_audio_prompt_device_id() != audio_prompt_id_q {
+            self.as_mut().set_pc_audio_prompt_device_id(audio_prompt_id_q);
+        }
+        let audio_prompt_name_q = QString::from(&audio_prompt_name);
+        if *self.pc_audio_prompt_device_name() != audio_prompt_name_q {
+            self.as_mut().set_pc_audio_prompt_device_name(audio_prompt_name_q);
+        }
+        if *self.pc_mirror_active() != pc_mirror_peer_name.is_some() {
+            self.as_mut().set_pc_mirror_active(pc_mirror_peer_name.is_some());
+        }
+        let mirror_peer_q = QString::from(&pc_mirror_peer_name.unwrap_or_default());
+        if *self.pc_mirror_device_name() != mirror_peer_q {
+            self.as_mut().set_pc_mirror_device_name(mirror_peer_q);
+        }
         match laser {
             Some((_, x, y)) => {
-                self.as_mut().set_laser_x(x);
-                self.as_mut().set_laser_y(y);
-                self.as_mut().set_laser_active(true);
+                if (*self.laser_x() - x).abs() > f32::EPSILON {
+                    self.as_mut().set_laser_x(x);
+                }
+                if (*self.laser_y() - y).abs() > f32::EPSILON {
+                    self.as_mut().set_laser_y(y);
+                }
+                if !*self.laser_active() {
+                    self.as_mut().set_laser_active(true);
+                }
             }
             None => {
-                self.as_mut().set_laser_active(false);
+                if *self.laser_active() {
+                    self.as_mut().set_laser_active(false);
+                }
             }
         }
-        self.as_mut().set_wake_adapter(QString::from(&wake_adapter));
-        self.as_mut().set_wake_state(QString::from(wake_state));
-        self.as_mut().set_wake_wired(wake_wired);
+        let wake_adapter_q = QString::from(&wake_adapter);
+        if *self.wake_adapter() != wake_adapter_q {
+            self.as_mut().set_wake_adapter(wake_adapter_q);
+        }
+        let wake_state_q = QString::from(wake_state);
+        if *self.wake_state() != wake_state_q {
+            self.as_mut().set_wake_state(wake_state_q);
+        }
+        if *self.wake_wired() != wake_wired {
+            self.as_mut().set_wake_wired(wake_wired);
+        }
         // Truncation is fine: QML only compares revisions for equality.
-        self.as_mut().set_caps_revision(caps_version as i32);
-        self.as_mut().set_phone_toggles_revision(toggles_version as i32);
+        let caps_rev = caps_version as i32;
+        if *self.caps_revision() != caps_rev {
+            self.as_mut().set_caps_revision(caps_rev);
+        }
+        let toggles_rev = toggles_version as i32;
+        if *self.phone_toggles_revision() != toggles_rev {
+            self.as_mut().set_phone_toggles_revision(toggles_rev);
+        }
 
-        let mut tooltip = match (devices, online) {
-            (0, _) => tr!("App", "NectarLink · no devices paired"),
-            (_, 0) => tr!("App", "NectarLink · not connected"),
-            (_, 1) => battery.map_or_else(
-                || tr!("App", "NectarLink · 1 device connected"),
-                |b| tr!("App", "NectarLink · %1", b),
-            ),
-            (_, n) => tr!("App", "NectarLink · %1 devices connected", n),
-        };
-        if waiting_count > 0 {
-            tooltip.push_str(&format!(" · {waiting_count} waiting"));
-        }
-        let tooltip_changed = self.rust().last_tray_tooltip != tooltip;
-        if let Some(tray) = self.rust().tray.as_ref() {
-            tray.set_find_phone_enabled(devices > 0);
-            if tooltip_changed {
-                tray.set_tooltip(&tooltip);
-            }
-        }
-        if tooltip_changed {
-            self.as_mut().rust_mut().last_tray_tooltip = tooltip;
-        }
+        self.apply_tray_tooltip(devices, online, battery, waiting_count);
     }
 
     fn refresh_continuity(mut self: Pin<&mut Self>) {

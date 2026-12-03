@@ -223,6 +223,8 @@ fn run(on_change: &OnChange) -> windows::core::Result<()> {
         let mut players = snapshot(&live, current.as_ref(), &mut art);
         timelines.steady(&mut players, Instant::now());
         let retry_soon = art.needs_retry(&players);
+        let any_playing = players.iter().any(|p| p.playing);
+        let has_sessions = !live.is_empty();
         let should_emit = match &last {
             None => true,
             Some((prev, prev_at)) => players_meaningfully_changed(prev, &players, prev_at.elapsed()),
@@ -231,8 +233,17 @@ fn run(on_change: &OnChange) -> windows::core::Result<()> {
             on_change(players.clone());
             last = Some((players, Instant::now()));
         }
-        // Wait for a change (or 400ms retry when a track's artwork stream is still loading, or 4s periodic rescan).
-        let wait = if retry_soon { Duration::from_millis(400) } else { Duration::from_secs(4) };
+        // Wait for a WinRT change event (400ms retry while artwork loads, 4s while
+        // playing, 30s when paused, 60s when no sessions exist).
+        let wait = if retry_soon {
+            Duration::from_millis(400)
+        } else if any_playing {
+            Duration::from_secs(4)
+        } else if has_sessions {
+            Duration::from_secs(30)
+        } else {
+            Duration::from_secs(60)
+        };
         match changes.recv_timeout(wait) {
             Ok(()) => {
                 let deadline = Instant::now() + MAX_SETTLE;

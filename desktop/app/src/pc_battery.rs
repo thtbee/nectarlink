@@ -7,18 +7,46 @@ use std::time::Duration;
 
 use nectarlink_core::Battery;
 
-/// How often the battery is read.
+/// How often the battery is read while a device is online.
 const EVERY: Duration = Duration::from_secs(60);
+/// Slower probe interval on desktops without a battery (e.g. if a UPS is attached later).
+const NO_BATTERY_EVERY: Duration = Duration::from_secs(600);
+static WAKE: tokio::sync::Notify = tokio::sync::Notify::const_new();
+
+/// Wakes the battery poller immediately (e.g. on power source change or resume).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn wake() {
+    WAKE.notify_one();
+}
 
 /// Reads the battery now and then for as long as `node` runs.
 pub fn spawn(node: nectarlink_core::Node) {
     crate::core_host::spawn(async move {
+        let mut has_battery = true;
+        if let Some(battery) = tokio::task::spawn_blocking(read).await.ok().flatten() {
+            node.update_battery(battery).await;
+        } else {
+            has_battery = false;
+        }
         loop {
+            let wake = WAKE.notified();
+            if !crate::core_host::has_online_device() {
+                tokio::select! {
+                    () = crate::core_host::wait_for_online_device() => {}
+                    () = wake => {}
+                }
+            } else {
+                let wait = if has_battery { EVERY } else { NO_BATTERY_EVERY };
+                tokio::select! {
+                    () = tokio::time::sleep(wait) => {}
+                    () = wake => {}
+                }
+            }
             let battery = tokio::task::spawn_blocking(read).await.ok().flatten();
+            has_battery = battery.is_some();
             if let Some(battery) = battery {
                 node.update_battery(battery).await;
             }
-            tokio::time::sleep(EVERY).await;
         }
     });
 }

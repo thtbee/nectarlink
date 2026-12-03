@@ -20,7 +20,8 @@ use zbus::zvariant::{ObjectPath, OwnedValue};
 /// Maximum inline artwork payload (256 KiB); larger covers are scaled and JPEG-encoded.
 const ART_BYTES: u64 = 256 * 1024;
 const ACTIVE_REFRESH_INTERVAL: Duration = Duration::from_secs(3);
-const IDLE_REFRESH_INTERVAL: Duration = Duration::from_secs(10);
+const IDLE_REFRESH_INTERVAL: Duration = Duration::from_secs(15);
+const EMPTY_REFRESH_INTERVAL: Duration = Duration::from_secs(60);
 const SIGNAL_COALESCE_WINDOW: Duration = Duration::from_millis(60);
 const CALL_PAUSE_TTL: Duration = Duration::from_secs(60 * 30);
 
@@ -196,6 +197,7 @@ fn run(on_change: &OnChange) {
     loop {
         let players = snapshot(&mut art_cache);
         let any_playing = players.iter().any(|p| p.playing);
+        let has_players = !players.is_empty();
         let should_emit = match &last {
             None => true,
             Some((prev, prev_at)) => players_meaningfully_changed(prev, &players, prev_at.elapsed()),
@@ -204,7 +206,13 @@ fn run(on_change: &OnChange) {
             on_change(players.clone());
             last = Some((players, Instant::now()));
         }
-        let wait_timeout = if any_playing { ACTIVE_REFRESH_INTERVAL } else { IDLE_REFRESH_INTERVAL };
+        let wait_timeout = if any_playing {
+            ACTIVE_REFRESH_INTERVAL
+        } else if has_players {
+            IDLE_REFRESH_INTERVAL
+        } else {
+            EMPTY_REFRESH_INTERVAL
+        };
         if wake_rx.recv_timeout(wait_timeout).is_ok() {
             while wake_rx.recv_timeout(SIGNAL_COALESCE_WINDOW).is_ok() {}
         }

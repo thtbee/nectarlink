@@ -24,6 +24,9 @@ use windows::{
         },
         System::{
             LibraryLoader::GetModuleHandleW,
+            RemoteDesktop::{
+                NOTIFY_FOR_THIS_SESSION, WTSRegisterSessionNotification, WTSUnRegisterSessionNotification,
+            },
             Threading::{AttachThreadInput, GetCurrentProcessId, GetCurrentThreadId},
         },
         UI::{
@@ -52,8 +55,8 @@ use windows::{
                 SetWindowPos, ShowWindow, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx,
                 WINDOW_EX_STYLE, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CONTEXTMENU,
                 WM_HOTKEY, WM_LBUTTONDBLCLK, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NULL, WM_POWERBROADCAST,
-                WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
-                WS_POPUP,
+                WM_SETTINGCHANGE, WM_TIMER, WM_WTSSESSION_CHANGE, WNDCLASSEXW, WS_EX_NOACTIVATE,
+                WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
             },
         },
     },
@@ -149,7 +152,13 @@ const SPI_SETDESKWALLPAPER: usize = 0x014;
 type Handler = Box<dyn Fn(TrayEvent)>;
 
 static TRAY_HWND: AtomicIsize = AtomicIsize::new(0);
+static SESSION_NOTIFY_REGISTERED: AtomicBool = AtomicBool::new(false);
 static HOVER_FLYOUT: AtomicBool = AtomicBool::new(false);
+
+/// Whether the tray window is subscribed to Windows session lock/unlock events.
+pub fn has_session_notifications() -> bool {
+    SESSION_NOTIFY_REGISTERED.load(Ordering::Acquire)
+}
 static WHEEL_ENABLED: AtomicBool = AtomicBool::new(false);
 static LAST_EXTERNAL_FOREGROUND: Mutex<Option<(isize, String)>> = Mutex::new(None);
 static HOTKEY_SPECS: Mutex<(String, String, String, String)> =
@@ -739,6 +748,8 @@ impl Tray {
                 None,
             )?;
             TRAY_HWND.store(hwnd.0 as isize, Ordering::Release);
+            let session_ok = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION).is_ok();
+            SESSION_NOTIFY_REGISTERED.store(session_ok, Ordering::Release);
             let hook = SetWinEventHook(
                 EVENT_SYSTEM_FOREGROUND,
                 EVENT_SYSTEM_FOREGROUND,
@@ -781,6 +792,7 @@ impl Tray {
 impl Drop for Tray {
     fn drop(&mut self) {
         TRAY_HWND.store(0, Ordering::Release);
+        let had_session = SESSION_NOTIFY_REGISTERED.swap(false, Ordering::AcqRel);
         WATCH_WHEEL.with(|w| w.set(false));
         WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
         WHEEL_ACCUM.with(|a| a.set(0));
@@ -788,6 +800,9 @@ impl Drop for Tray {
         let data = icon_data(self.hwnd);
         // SAFETY: removing our own icon, hotkeys, event hook, and destroying our own window/icon.
         unsafe {
+            if had_session {
+                let _ = WTSUnRegisterSessionNotification(self.hwnd);
+            }
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_PHOTO_ID);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_SCAN_ID);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_PALETTE_ID);
@@ -1187,13 +1202,22 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             }
             LRESULT(0)
         }
+        WM_WTSSESSION_CHANGE => {
+            if matches!(wparam.0 as u32, WTS_SESSION_LOCK | WTS_SESSION_UNLOCK) {
+                crate::notifications::wake_lock_watch();
+            }
+            LRESULT(0)
+        }
         WM_POWERBROADCAST => {
             if wparam.0 == PBT_APMRESUMEAUTOMATIC {
                 emit(TrayEvent::Resumed);
+                crate::pc_battery::wake();
+                super::ble_beacon::wake();
             }
             // Plugged in or out, or battery saver turned on or off.
             if wparam.0 == PBT_APMPOWERSTATUSCHANGE {
                 emit(TrayEvent::AppearanceChanged);
+                crate::pc_battery::wake();
             }
             LRESULT(1)
         }

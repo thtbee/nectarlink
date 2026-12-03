@@ -73,6 +73,7 @@ pub struct SharedHeader {
 
 /// Reader-local storage; never part of the shared-memory layout.
 struct CachedLiveFrame {
+    seq: u64,
     width: u32,
     height: u32,
     timestamp_us: u64,
@@ -581,6 +582,15 @@ impl SharedFrameMapping {
                 if h.active.load(Ordering::Acquire) != 1 {
                     break;
                 }
+                if let Some(cached) = last_read.as_ref()
+                    && cached.seq == seq1
+                    && cached.width == out_width
+                    && cached.height == out_height
+                    && h.seq.load(Ordering::Acquire) == seq1
+                {
+                    out_bgrx[..needed].copy_from_slice(&cached.bgrx);
+                    return Some(cached.timestamp_us);
+                }
                 let src_w = h.width.load(Ordering::Relaxed);
                 let src_h = h.height.load(Ordering::Relaxed);
                 let ts = h.timestamp_us.load(Ordering::Relaxed);
@@ -597,11 +607,13 @@ impl SharedFrameMapping {
                     let seq2 = h.seq.load(Ordering::Acquire);
                     if seq1 == seq2 {
                         let cached = last_read.get_or_insert_with(|| CachedLiveFrame {
+                            seq: seq1,
                             width: out_width,
                             height: out_height,
                             timestamp_us: ts,
                             bgrx: Vec::new(),
                         });
+                        cached.seq = seq1;
                         cached.width = out_width;
                         cached.height = out_height;
                         cached.timestamp_us = ts;

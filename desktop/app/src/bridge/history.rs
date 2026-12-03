@@ -132,11 +132,8 @@ fn role_value(row: &Row, role: &str) -> QVariant {
 
 impl cxx_qt::Initialize for qobject::NotificationHistory {
     fn initialize(self: Pin<&mut Self>) {
-        super::subscribe(
-            self.qt_thread(),
-            Changes::HISTORY | Changes::APPS | Changes::DEVICES | Changes::NOTIFICATIONS,
-            Self::refresh,
-        );
+        // Active notification updates don't touch history; app icon updates emit Changes::APPS.
+        super::subscribe(self.qt_thread(), Changes::HISTORY | Changes::APPS | Changes::DEVICES, Self::refresh);
     }
 }
 

@@ -157,6 +157,9 @@ pub struct MediaListRust {
     can_open_app: bool,
     play_on_phone_state: QString,
     rows: Vec<PlayerView>,
+    /// Last observed `(phone_sound_volume, [(device_id, sound_state, device_name)])`
+    /// so `revision` only bumps when something QML binds to actually changed.
+    last_revision_sig: (u8, Vec<(DeviceId, &'static str, String)>),
 }
 
 /// Model roles (Qt::UserRole + n).
@@ -279,10 +282,20 @@ impl cxx_qt::Initialize for qobject::MediaList {
 
 impl qobject::MediaList {
     fn refresh(mut self: Pin<&mut Self>) {
-        let mut new: Vec<PlayerView> = core_host::host().hub.read(|s| s.media.clone());
+        let (mut new, device_sig): (Vec<PlayerView>, Vec<(DeviceId, &'static str, String)>) =
+            core_host::host().hub.read(|s| {
+                let sig = s
+                    .devices
+                    .iter()
+                    .map(|d| (d.id, crate::phone_sound::state(&d.id), s.name_of(&d.id).unwrap_or_default()))
+                    .collect();
+                (s.media.clone(), sig)
+            });
         new.extend(media::local_views());
         let root = QModelIndex::default();
-        for edit in diff(&self.rows, &new, |r| (r.device, r.player.id.clone())) {
+        let edits = diff(&self.rows, &new, |r| (r.device, r.player.id.clone()));
+        let mut any_change = !edits.is_empty();
+        for edit in edits {
             match edit {
                 Edit::Remove(row) => {
                     let r = row as i32;
@@ -310,7 +323,9 @@ impl qobject::MediaList {
             }
         }
         let count = self.rows.len() as i32;
-        self.as_mut().set_count(count);
+        if *self.count() != count {
+            self.as_mut().set_count(count);
+        }
         let (art_url, colors_json) = match media::active_artwork() {
             Some((path, colors)) => {
                 let url = QUrl::from_local_file(&QString::from(&*path.to_string_lossy())).to_qstring();
@@ -336,8 +351,15 @@ impl qobject::MediaList {
         if *self.play_on_phone_state() != watch {
             self.as_mut().set_play_on_phone_state(watch);
         }
-        let revision = self.revision.wrapping_add(1);
-        self.set_revision(revision);
+        let rev_sig = (crate::settings::phone_sound_volume(), device_sig);
+        if self.rust().last_revision_sig != rev_sig {
+            self.as_mut().rust_mut().last_revision_sig = rev_sig;
+            any_change = true;
+        }
+        if any_change {
+            let revision = self.revision.wrapping_add(1).max(0);
+            self.set_revision(revision);
+        }
     }
 
     pub fn set_play_on_phone(&self, on: bool) {

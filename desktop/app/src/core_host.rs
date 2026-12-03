@@ -39,6 +39,40 @@ pub struct CoreHost {
 }
 
 static HOST: OnceLock<CoreHost> = OnceLock::new();
+/// Wakes background tasks that sleep while no paired device is online.
+static ONLINE_WAKE: Notify = Notify::const_new();
+/// Wakes [`watch_received_folder`] when the chosen received folder changes.
+static RECEIVED_FOLDER_WAKE: Notify = Notify::const_new();
+
+/// Whether at least one paired device is currently online.
+pub fn has_online_device() -> bool {
+    HOST.get().is_some_and(|h| {
+        h.hub.read(|s| s.devices.iter().any(|d| matches!(d.link, LinkState::Online { .. })))
+    })
+}
+
+/// Resolves once at least one paired device is online.
+pub async fn wait_for_online_device() {
+    loop {
+        let notified = ONLINE_WAKE.notified();
+        tokio::pin!(notified);
+        notified.as_mut().enable();
+        if has_online_device() {
+            return;
+        }
+        notified.await;
+    }
+}
+
+/// Wakes tasks waiting on an online device.
+fn notify_online_waiters() {
+    ONLINE_WAKE.notify_waiters();
+}
+
+/// Wakes [`watch_received_folder`] when the received folder setting changes.
+pub fn wake_received_folder() {
+    RECEIVED_FOLDER_WAKE.notify_one();
+}
 
 /// The running host. Panics if called before [`start`].
 pub fn host() -> &'static CoreHost {
@@ -407,11 +441,26 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         changes
     });
     host.started.notify_waiters();
+    if has_online_device() {
+        notify_online_waiters();
+    }
 
     host.runtime.spawn(async {
         let mut sent_by_peer: std::collections::HashMap<nectarlink_core::DeviceId, PcActiveSent> =
             std::collections::HashMap::new();
         loop {
+            let online_peers: Vec<_> = host.hub.read(|s| {
+                s.devices
+                    .iter()
+                    .filter(|d| matches!(d.link, LinkState::Online { .. }))
+                    .map(|d| d.id)
+                    .collect()
+            });
+            if online_peers.is_empty() {
+                sent_by_peer.clear();
+                wait_for_online_device().await;
+                continue;
+            }
             tokio::time::sleep(std::time::Duration::from_secs(15)).await;
             let Some(node) = self::node() else { continue };
             let online_peers: Vec<_> = host.hub.read(|s| {
@@ -561,6 +610,20 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     if change == Some(LinkChange::RoundTrip) {
         return;
     }
+    if matches!(event, nectarlink_core::NodeEvent::LinkChanged { link: LinkState::Online { .. }, .. }) {
+        notify_online_waiters();
+    }
+    if matches!(
+        event,
+        nectarlink_core::NodeEvent::LinkChanged { .. }
+            | nectarlink_core::NodeEvent::DeviceAdded(_)
+            | nectarlink_core::NodeEvent::DeviceRemoved(_)
+            | nectarlink_core::NodeEvent::Capabilities(_)
+            | nectarlink_core::NodeEvent::PeerPowerChanged { .. }
+            | nectarlink_core::NodeEvent::Proximity { .. }
+    ) {
+        crate::win::ble_beacon::wake();
+    }
     crate::media::on_event(event);
     crate::notifications::update_toasts(event);
     crate::clipboard::on_event(event);
@@ -639,6 +702,7 @@ pub fn refresh_downloads_dir() -> bool {
         node.set_downloads_dir(dir.clone());
     }
     *DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner()) = Some((dir, passed_over));
+    RECEIVED_FOLDER_WAKE.notify_one();
     passed_over
 }
 
@@ -661,16 +725,25 @@ fn check_writing(looks: u32, last: Option<(&Path, bool)>, chosen: &Path, there: 
 /// go. Whether it's there is looked at every check; whether it takes files,
 /// every minute and whenever it comes back.
 async fn watch_received_folder() {
-    let mut tick = tokio::time::interval(RECEIVED_FOLDER_CHECK);
-    tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     // The folder last looked at, whether it was there, and whether it takes files.
     let mut last: Option<(PathBuf, bool, bool)> = None;
     let mut looks: u32 = 0;
     loop {
-        tick.tick().await;
+        let notified = RECEIVED_FOLDER_WAKE.notified();
+        if crate::settings::received_folder().is_none() {
+            last = None;
+            looks = 0;
+            notified.await;
+            continue;
+        }
+        tokio::select! {
+            () = tokio::time::sleep(RECEIVED_FOLDER_CHECK) => {}
+            () = notified => {}
+        }
         looks = looks.wrapping_add(1);
         let Some(chosen) = crate::settings::received_folder() else {
             last = None;
+            looks = 0;
             continue;
         };
         // A network folder can take a while to answer: not on the runtime's threads.

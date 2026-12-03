@@ -37,6 +37,11 @@ static QUIET_WHEN_LOCKED: AtomicBool = AtomicBool::new(false);
 static HOLD_WHEN_LOCKED: AtomicBool = AtomicBool::new(false);
 /// How often the lock is looked at, for the phone to stop within moments of it.
 const LOCK_LOOK_EVERY: std::time::Duration = std::time::Duration::from_secs(2);
+/// Fallback poll interval on Windows when WTS session notifications are active.
+#[cfg(windows)]
+const LOCK_LOOK_WITH_EVENTS: std::time::Duration = std::time::Duration::from_secs(30);
+/// Wakes [`start_lock_watch`] when the setting, session lock, or device state changes.
+static LOCK_WATCH_WAKE: tokio::sync::Notify = tokio::sync::Notify::const_new();
 
 /// Keys that have a toast, per device, so a snapshot can remove the toasts
 /// of notifications that went away meanwhile.
@@ -85,6 +90,13 @@ pub fn set_paused(on: bool) {
 
 pub fn set_hold_when_locked(on: bool) {
     HOLD_WHEN_LOCKED.store(on, Ordering::Relaxed);
+    LOCK_WATCH_WAKE.notify_one();
+}
+
+/// Wakes the lock watcher immediately (e.g. on Windows `WM_WTSSESSION_CHANGE`).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn wake_lock_watch() {
+    LOCK_WATCH_WAKE.notify_one();
 }
 
 /// What a look at the lock changes: `Some` when phones need telling.
@@ -98,13 +110,35 @@ pub fn start_lock_watch() {
     core_host::spawn(async {
         let Some(node) = core_host::wait_for_node().await else { return };
         let mut holding = false;
-        let mut look = tokio::time::interval(LOCK_LOOK_EVERY);
         loop {
-            look.tick().await;
+            let wake = LOCK_WATCH_WAKE.notified();
             let wanted = HOLD_WHEN_LOCKED.load(Ordering::Relaxed);
             if let Some(hold) = hold_change(holding, wanted, crate::win::session_locked) {
                 node.hold_notifications(hold).await;
                 holding = hold;
+            }
+            if !wanted && !holding {
+                wake.await;
+                continue;
+            }
+            if !holding && !core_host::has_online_device() {
+                tokio::select! {
+                    () = wake => {}
+                    () = core_host::wait_for_online_device() => {}
+                }
+                continue;
+            }
+            #[cfg(windows)]
+            let poll_every = if crate::win::tray::has_session_notifications() {
+                LOCK_LOOK_WITH_EVENTS
+            } else {
+                LOCK_LOOK_EVERY
+            };
+            #[cfg(not(windows))]
+            let poll_every = LOCK_LOOK_EVERY;
+            tokio::select! {
+                () = wake => {}
+                () = tokio::time::sleep(poll_every) => {}
             }
         }
     });

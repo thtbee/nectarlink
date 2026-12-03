@@ -504,6 +504,7 @@ pub fn received_folder() -> Option<PathBuf> {
 
 pub fn set_received_folder(folder: Option<PathBuf>) {
     *RECEIVED_FOLDER.lock().unwrap_or_else(|e| e.into_inner()) = folder.filter(|p| !p.as_os_str().is_empty());
+    crate::core_host::wake_received_folder();
 }
 
 /// Whether files can be saved in `dir`: it's a folder that's there, and a
@@ -836,6 +837,7 @@ pub fn set_folder_sync_rules(rules: Vec<crate::folder_sync::FolderSyncRule>) {
         .get_or_init(|| std::sync::Mutex::new(Vec::new()))
         .lock()
         .unwrap_or_else(|e| e.into_inner()) = rules;
+    crate::folder_sync::wake_poller();
 }
 
 pub fn automation_rules() -> Vec<crate::automations::AutomationRule> {
