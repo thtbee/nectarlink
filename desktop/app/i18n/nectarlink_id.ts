@@ -13349,6 +13349,16 @@ Kebutuhannya
         <translation>Tampilan Island</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3879"/>
+        <source>Keep out of the way</source>
+        <translation>Jangan menghalangi</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3879"/>
+        <source>With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.</source>
+        <translation>Saat ada jendela di bawahnya, pil mengecil dan klik diteruskan ke jendela itu. Diamkan penunjuk di atasnya untuk memunculkannya kembali. Disembunyikan di balik aplikasi layar penuh, kecuali untuk panggilan.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3880"/>
         <source>Always dark, or light and dark with the app.</source>
         <translation>Selalu gelap, atau terang dan gelap mengikuti aplikasi.</translation>

@@ -13463,6 +13463,16 @@ Qué necesitas
         <translation>Aspecto de Nectar Island</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3879"/>
+        <source>Keep out of the way</source>
+        <translation>No estorbar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3879"/>
+        <source>With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.</source>
+        <translation>Con una ventana debajo, el indicador se hace pequeño y los clics llegan a la ventana. Deja el puntero sobre él para recuperarlo. Se oculta detrás de las apps a pantalla completa, salvo en las llamadas.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3880"/>
         <source>Always dark, or light and dark with the app.</source>
         <translation>Siempre oscuro, o claro y oscuro como la aplicación.</translation>

@@ -13476,6 +13476,16 @@ What it needs
         <translation>Nectar Island 的外观</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3879"/>
+        <source>Keep out of the way</source>
+        <translation>不挡道</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3879"/>
+        <source>With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.</source>
+        <translation>下方有窗口时，胶囊条会缩小，点击会直接落到窗口上。把指针在它上面停一下即可恢复。全屏应用前会隐藏，来电除外。</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3880"/>
         <source>Always dark, or light and dark with the app.</source>
         <translation>始终深色，或随应用切换浅色和深色。</translation>

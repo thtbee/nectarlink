@@ -13498,6 +13498,16 @@ Voraussetzungen
         <translation>Aussehen der Island</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3879"/>
+        <source>Keep out of the way</source>
+        <translation>Nicht im Weg sein</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3879"/>
+        <source>With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.</source>
+        <translation>Liegt ein Fenster darunter, wird die Leiste klein und Klicks gehen an das Fenster. Lass den Zeiger kurz darauf ruhen, um sie zurückzuholen. Hinter Vollbild-Apps ausgeblendet, außer bei Anrufen.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3880"/>
         <source>Always dark, or light and dark with the app.</source>
         <translation>Immer dunkel, oder hell und dunkel wie die App.</translation>

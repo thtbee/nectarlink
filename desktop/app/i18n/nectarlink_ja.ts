@@ -13429,6 +13429,16 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>Nectar Island の外観</translation>
     </message>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3879"/>
+        <source>Keep out of the way</source>
+        <translation>邪魔にならないようにする</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3879"/>
+        <source>With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.</source>
+        <translation>下にウィンドウがあるとピルが小さくなり、クリックはそのウィンドウに届きます。ポインターをピルの上で少し止めると元に戻ります。全画面アプリの前では非表示になります（通話を除く）。</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3880"/>
         <source>Always dark, or light and dark with the app.</source>
         <translation>常にダーク、またはアプリに合わせてライトとダーク。</translation>

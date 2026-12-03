@@ -22,6 +22,7 @@ pub mod http;
 pub mod icon;
 pub mod image;
 pub mod input;
+pub mod island_aware;
 pub mod jumplist;
 pub mod keymap;
 pub mod media_sessions;
