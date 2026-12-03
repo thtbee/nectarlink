@@ -42,6 +42,17 @@ QtObject {
     property string trayWheel: "none"
     property string trayHover: "off"
     property string newSettings: "[]"
+    property var seenSections: []
+    function markNewSettingsSeen(section) { seenSections = seenSections.concat([section]) }
+    property string settingsLayout: "sidebar"
+    property bool settingsLayoutOffer: false
+    property var layoutAnswers: []
+    function answerSettingsLayoutOffer(tryIt) {
+        layoutAnswers = layoutAnswers.concat([tryIt])
+        settingsLayoutOffer = false
+        if (tryIt)
+            settingsLayout = "one_page"
+    }
     property bool hideFromScreenCapture: false
     property bool hideFromScreenCaptureSupported: false
     property bool clearPhotoThumbnailsOnDisconnect: false
