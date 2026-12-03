@@ -309,6 +309,7 @@
     <string name="update_up_to_date_version">NectarLink %1$s güncel.</string>
     <string name="update_current_version">NectarLink %1$s sürümü yüklü.</string>
     <string name="update_check_failed">Güncellemeler denetlenemedi. İnternet bağlantınızı kontrol edin.</string>
+    <string name="update_unverified">Güncellemeler denetlenemedi: güncelleme listesi NectarLink tarafından imzalanmamış. Daha sonra tekrar deneyin.</string>
     <string name="action_lock_pc">Bilgisayarı kilitle</string>
     <string name="action_unlock_pc">Bilgisayarın kilidini aç</string>
     <string name="pc_unlock_unavailable">Bilgisayarı kilitle, ardından iki cihaz da aynı ağa bağlıyken tekrar dene.</string>

@@ -309,6 +309,7 @@
     <string name="update_up_to_date_version">NectarLink %1$s ist auf dem neuesten Stand.</string>
     <string name="update_current_version">Du verwendest NectarLink %1$s.</string>
     <string name="update_check_failed">Suche nach Updates fehlgeschlagen. Prüfe deine Internetverbindung.</string>
+    <string name="update_unverified">Updates konnten nicht geprüft werden: Die Update-Liste war nicht von NectarLink signiert. Versuche es später erneut.</string>
     <string name="action_lock_pc">PC sperren</string>
     <string name="action_unlock_pc">PC entsperren</string>
     <string name="pc_unlock_unavailable">Sperre den PC und versuche es erneut, wenn beide Geräte mit demselben Netzwerk verbunden sind.</string>

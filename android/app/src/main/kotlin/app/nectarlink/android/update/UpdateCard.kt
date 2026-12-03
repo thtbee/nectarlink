@@ -163,10 +163,12 @@ fun CheckForUpdates(updater: AppUpdater) {
             CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
         }
     }
-    val result = when (state) {
+    val result = when (val shown = state) {
         AppUpdater.State.Checking -> stringResource(R.string.update_checking)
         AppUpdater.State.UpToDate -> stringResource(R.string.update_up_to_date_version, BuildConfig.VERSION_NAME)
-        is AppUpdater.State.Failed -> stringResource(R.string.update_check_failed)
+        is AppUpdater.State.Failed -> stringResource(
+            if (shown.reason == AppUpdater.Reason.Unverified) R.string.update_unverified else R.string.update_check_failed,
+        )
         else -> stringResource(R.string.update_current_version, BuildConfig.VERSION_NAME)
     }
     Text(result, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

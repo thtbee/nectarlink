@@ -23,6 +23,7 @@ import androidx.core.net.toUri
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.core.openSignedFeed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,10 +44,10 @@ import java.net.URL
 import java.security.MessageDigest
 
 /**
- * Updates from GitHub releases: checks the channel's feed (a small JSON file
- * per channel, see the PC app's `feed.rs`), and installs a newer signed APK
- * after checking it against the SHA-256 the feed lists. Until a feed is
- * published it reads GitHub's latest release and its sums, as before feeds.
+ * Updates from GitHub releases: checks the channel's signed feed (a small JSON
+ * file per channel, see the PC app's `feed.rs`), and installs a newer signed APK
+ * after checking it against the SHA-256 the feed lists. A feed only counts once
+ * its signatures hold against the keys built into the app.
  * Android only installs it over this app when it's signed with the same
  * key, so only release builds update themselves (debug builds are signed
  * differently).
@@ -66,15 +67,14 @@ class AppUpdater(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val busy = Mutex()
 
-    /** A newer build. A feed lists its APK's hash; a release found through GitHub's API its sums. */
+    /** A newer build, with its APK's hash from the signed feed. */
     @androidx.compose.runtime.Immutable
     data class Update(
         val version: String,
         val notesUrl: String,
         internal val apkUrl: String,
         internal val apkName: String,
-        internal val sumsUrl: String?,
-        internal val sha256: String? = null,
+        internal val sha256: String,
         /** A nightly's name ("Amber Clover"). */
         val name: String? = null,
     ) {
@@ -115,7 +115,8 @@ class AppUpdater(context: Context) {
         data class Failed(val update: Update?, val reason: Reason) : State
     }
 
-    enum class Reason { Offline, Damaged, Install }
+    /** Unverified: a feed came but its signatures don't hold against the built-in keys. */
+    enum class Reason { Offline, Damaged, Install, Unverified }
 
     private val _state = MutableStateFlow<State>(State.Idle)
     val state: StateFlow<State> = _state.asStateFlow()
@@ -229,7 +230,7 @@ class AppUpdater(context: Context) {
             availableFor = channel
             _state.value = found.fold(
                 onSuccess = { update -> update?.let { State.Available(it) } ?: State.UpToDate },
-                onFailure = { State.Failed(null, Reason.Offline) },
+                onFailure = { State.Failed(null, if (it is UnverifiedFeed) Reason.Unverified else Reason.Offline) },
             )
             return _state.value is State.Available
         }
@@ -245,14 +246,12 @@ class AppUpdater(context: Context) {
     }
 
     /**
-     * The newest build for this install's channel, if newer: from the feeds
-     * (Stable reads the stable one, Nightly both, since a release newer than the
-     * last nightly is for nightly installs too), or until a feed is published,
-     * from GitHub's latest release.
+     * The newest build for this install's channel, if newer, from the feeds:
+     * Stable reads the stable one, Nightly both, since a release newer than the
+     * last nightly is for nightly installs too.
      */
     private fun latest(channel: Channel): Update? {
         val feeds = if (channel == Channel.Nightly) listOf(Channel.Stable, Channel.Nightly) else listOf(Channel.Stable)
-        var published = false
         var newest: Update? = null
         var failure: Exception? = null
         for (feedChannel in feeds) {
@@ -265,35 +264,53 @@ class AppUpdater(context: Context) {
                 failure = e
                 continue
             }
-            published = true
             runCatching { onFeedSeen?.invoke(feedChannel.key, feed.getString("version")) }
             val update = feedUpdate(feed, BuildConfig.VERSION_NAME) ?: continue
             if (newest == null || isNewer(update.version, newest.version)) newest = update
         }
-        if (published) return newest
-        failure?.let { throw it }
-        return latestRelease()
+        // Only signed feeds count: falling back to GitHub's releases would let
+        // whoever can change them get around the signature. A feed that failed
+        // is said, unless the other one found an update anyway: "up to date"
+        // would hide a feed that's broken or tampered with.
+        if (newest == null) failure?.let { throw it }
+        return newest
     }
 
     /**
      * The channel's feed, checked for what it must be, or null when none is
-     * published. A conditional request: while the feed is unchanged GitHub
-     * answers 304, and the copy kept from last time is used.
+     * published. Read signed (`<channel>.sig.json`) and only kept once its
+     * signatures hold against the keys built into the app. A conditional
+     * request: while the feed is unchanged GitHub answers 304, and the signed
+     * copy kept from last time is opened again, so a key this build no longer
+     * trusts can't live on in it.
      */
     private fun fetchFeed(channel: Channel): JSONObject? {
-        val etagKey = "feedEtag.${channel.key}"
-        val bodyKey = "feedBody.${channel.key}"
+        val etagKey = "signedFeedEtag.${channel.key}"
+        val envelopeKey = "signedFeedEnvelope.${channel.key}"
+        // Earlier builds kept the opened feed, not what was signed.
+        prefs.edit { remove("signedFeedBody.${channel.key}") }
         val etag = prefs.getString(etagKey, null)
-        val connection = connect("$FEEDS${channel.key}.json", etag = etag?.takeIf { prefs.contains(bodyKey) })
+        val connection = connect("$FEEDS${channel.key}.sig.json", etag = etag?.takeIf { prefs.contains(envelopeKey) })
         val body = try {
             when (val code = connection.responseCode) {
-                HttpURLConnection.HTTP_NOT_MODIFIED -> prefs.getString(bodyKey, null) ?: throw IOException("no kept feed")
+                HttpURLConnection.HTTP_NOT_MODIFIED -> {
+                    val kept = prefs.getString(envelopeKey, null) ?: throw IOException("no kept feed")
+                    openSignedFeed(kept.toByteArray(Charsets.UTF_8)) ?: run {
+                        prefs.edit { remove(etagKey).remove(envelopeKey) }
+                        throw UnverifiedFeed()
+                    }
+                }
                 HttpURLConnection.HTTP_OK -> {
-                    val text = String(readLimited(connection, MAX_FEED))
+                    val envelope = readLimited(connection, MAX_FEED)
+                    val text = openSignedFeed(envelope) ?: throw UnverifiedFeed()
                     val newEtag = connection.getHeaderField("ETag")?.takeIf { it.length <= 200 }
                     checkedFeed(JSONObject(text), channel)
                     prefs.edit {
-                        if (newEtag != null) putString(etagKey, newEtag).putString(bodyKey, text) else remove(etagKey).remove(bodyKey)
+                        if (newEtag != null) {
+                            putString(etagKey, newEtag).putString(envelopeKey, String(envelope, Charsets.UTF_8))
+                        } else {
+                            remove(etagKey).remove(envelopeKey)
+                        }
                     }
                     text
                 }
@@ -304,42 +321,6 @@ class AppUpdater(context: Context) {
             connection.disconnect()
         }
         return checkedFeed(JSONObject(body), channel)
-    }
-
-    private fun latestRelease(): Update? {
-        val body = try {
-            get(LATEST, 1 shl 20)
-        } catch (e: HttpStatus) {
-            // GitHub answers 404 until the first release is published: nothing newer.
-            if (e.code == 404) return null
-            throw e
-        }
-        val release = JSONObject(String(body))
-        if (release.optBoolean("draft") || release.optBoolean("prerelease")) return null
-        val version = release.getString("tag_name").removePrefix("v")
-        if (!isNewer(version, BuildConfig.VERSION_NAME)) return null
-        val assets = release.getJSONArray("assets")
-        var apk: JSONObject? = null
-        var sums: JSONObject? = null
-        for (i in 0 until assets.length()) {
-            val asset = assets.getJSONObject(i)
-            val name = asset.getString("name")
-            if (name.endsWith("-android.apk")) apk = asset
-            if (name == "SHA256SUMS.txt") sums = asset
-        }
-        if (apk == null || sums == null) return null
-        if (!apk.getString("browser_download_url").startsWith(RELEASE_DOWNLOADS) ||
-            !sums.getString("browser_download_url").startsWith(RELEASE_DOWNLOADS)
-        ) {
-            return null
-        }
-        return Update(
-            version = version,
-            notesUrl = release.getString("html_url"),
-            apkUrl = apk.getString("browser_download_url"),
-            apkName = apk.getString("name"),
-            sumsUrl = sums.getString("browser_download_url"),
-        )
     }
 
     /** Whether this app may install apps (the user allows it once, in Settings). */
@@ -397,16 +378,15 @@ class AppUpdater(context: Context) {
 
     private class DamagedException : Exception("checksum mismatch")
 
+    /** A feed whose signatures don't hold against the keys built into the app. */
+    private class UnverifiedFeed : IOException("the feed's signature doesn't hold")
+
     /**
      * The verified APK. Kept under a name taken from its expected hash, so a
      * partial download only ever continues into the same file.
      */
     private suspend fun download(update: Update): File {
-        val expected = update.sha256 ?: run {
-            val sumsUrl = update.sumsUrl ?: throw DamagedException()
-            val sums = retrying(update) { String(get(sumsUrl, 64 * 1024)) }
-            listedHash(sums, update.apkName) ?: throw DamagedException()
-        }
+        val expected = update.sha256
         val dir = File(context.cacheDir, UPDATES_DIR).apply { mkdirs() }
         val name = "nectarlink-${expected.take(16)}.apk"
         val apk = File(dir, name)
@@ -654,9 +634,7 @@ class AppUpdater(context: Context) {
 
     companion object {
         private const val TAG = "AppUpdater"
-        private const val LATEST = "https://api.github.com/repos/thtbee/nectarlink/releases/latest"
-
-        /** The channels' feeds: `<FEEDS><channel>.json`. */
+        /** The channels' signed feeds: `<FEEDS><channel>.sig.json`. */
         private const val FEEDS = "https://raw.githubusercontent.com/thtbee/nectarlink/channels/"
 
         /** The only place an update is downloaded from. */
@@ -707,17 +685,6 @@ class AppUpdater(context: Context) {
                 // protocol); checked again in case that ever changes.
                 responseCode
                 if (this.url.protocol != "https") throw IOException("only https")
-            }
-        }
-
-        /** The body, up to `limit` bytes; never buffers more than that. */
-        private fun get(url: String, limit: Int): ByteArray {
-            val connection = connect(url)
-            try {
-                if (connection.responseCode != HttpURLConnection.HTTP_OK) throw HttpStatus(connection.responseCode)
-                return readLimited(connection, limit)
-            } finally {
-                connection.disconnect()
             }
         }
 
@@ -781,7 +748,6 @@ class AppUpdater(context: Context) {
                 notesUrl = feed.getString("notes"),
                 apkUrl = apk.getString("url"),
                 apkName = apk.getString("name"),
-                sumsUrl = null,
                 sha256 = apk.getString("sha256"),
                 name = feed.optString("name").takeIf { it.isNotEmpty() && it.length <= 64 },
             )
@@ -804,13 +770,6 @@ class AppUpdater(context: Context) {
         fun rangeTotal(header: String?): Long? =
             header?.substringAfterLast('/', "")?.trim()?.toLongOrNull()?.takeIf { it > 0 }
 
-        /** The SHA-256 a sums file lists for `name` (`<hex>  <name>` lines). */
-        fun listedHash(sums: String, name: String): String? = sums.lineSequence().firstNotNullOfOrNull { line ->
-            val parts = line.trim().split(Regex("\\s+"), limit = 2)
-            val hash = parts.getOrNull(0)?.lowercase()
-            val file = parts.getOrNull(1)?.trimStart('*')
-            hash?.takeIf { file == name && it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
-        }
 
         /**
          * `1.2.3` style versions; a release is newer than its pre-releases, and

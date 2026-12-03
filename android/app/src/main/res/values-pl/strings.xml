@@ -311,6 +311,7 @@
     <string name="update_up_to_date_version">NectarLink %1$s jest aktualny.</string>
     <string name="update_current_version">Masz wersję NectarLink %1$s.</string>
     <string name="update_check_failed">Nie udało się sprawdzić aktualizacji. Sprawdź połączenie z internetem.</string>
+    <string name="update_unverified">Nie udało się sprawdzić aktualizacji: lista aktualizacji nie była podpisana przez NectarLink. Spróbuj ponownie później.</string>
     <string name="action_lock_pc">Zablokuj komputer</string>
     <string name="action_unlock_pc">Odblokuj komputer</string>
     <string name="pc_unlock_unavailable">Zablokuj komputer i spróbuj ponownie, gdy oba urządzenia będą połączone z tą samą siecią.</string>

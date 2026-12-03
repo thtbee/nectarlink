@@ -35,6 +35,7 @@ constexpr DWORD kSystemBackdropType = 38;    // DWMWA_SYSTEMBACKDROP_TYPE
 constexpr int kBackdropNone = 1;             // DWMSBT_NONE
 constexpr int kBackdropMica = 2;             // DWMSBT_MAINWINDOW
 constexpr int kBackdropAcrylic = 3;          // DWMSBT_TRANSIENTWINDOW (Desktop Acrylic blur)
+constexpr int kBackdropMicaAlt = 4;          // DWMSBT_TABBEDWINDOW
 constexpr COLORREF kColorNone = 0xFFFFFFFE;  // DWMWA_COLOR_NONE
 
 constexpr DWORD kFirstWindows11Build = 22000;
@@ -479,6 +480,15 @@ void NativeWindow::setAcrylic(bool on)
     emit acrylicChanged();
 }
 
+void NativeWindow::setMicaAlt(bool on)
+{
+    if (m_micaAlt == on)
+        return;
+    m_micaAlt = on;
+    applyFrame();
+    emit micaAltChanged();
+}
+
 void NativeWindow::setDarkFrame(bool dark)
 {
     if (m_darkFrame == dark)
@@ -678,7 +688,8 @@ void NativeWindow::applyFrame()
     if (systemBackdropSupported()) {
         if (!hideQtTitleBar(hwnd))
             qWarning("NativeWindow: Qt's title bar window wasn't found, so it can't be hidden");
-        const int backdrop = m_backdrop ? (m_acrylic ? kBackdropAcrylic : kBackdropMica) : kBackdropNone;
+        const int backdrop = !m_backdrop ? kBackdropNone
+            : (m_acrylic ? kBackdropAcrylic : (m_micaAlt ? kBackdropMicaAlt : kBackdropMica));
         DwmSetWindowAttribute(hwnd, kSystemBackdropType, &backdrop, sizeof(backdrop));
         const COLORREF none = kColorNone;
         DwmSetWindowAttribute(hwnd, kCaptionColor, &none, sizeof(none));

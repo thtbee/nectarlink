@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Puts a channel's feed (write-feed.py's output) on the `channels` branch,
-# where the apps read it (raw.githubusercontent.com/<repo>/channels/<channel>.json).
-# The branch holds only the feeds; it's created on first use. A push that
-# races another workflow's is retried on top of it.
+# Puts a channel's feed (write-feed.py's output) and the same feed signed
+# (sign-feed.sh's output) on the `channels` branch, where the apps read them
+# (raw.githubusercontent.com/<repo>/channels/<channel>.sig.json; 0.1.6 and
+# older read <channel>.json). Both go in one commit. The branch holds only
+# the feeds; it's created on first use. A push that races another
+# workflow's is retried on top of it.
 #
-#   publish-feed.sh <stable|nightly> <feed.json>
+#   publish-feed.sh <stable|nightly> <feed.json> <feed.sig.json>
 set -euo pipefail
 
-channel="${1:?usage: publish-feed.sh <channel> <feed.json>}"
-feed="$(realpath "${2:?usage: publish-feed.sh <channel> <feed.json>}")"
+usage="usage: publish-feed.sh <channel> <feed.json> <feed.sig.json>"
+channel="${1:?${usage}}"
+feed="$(realpath "${2:?${usage}}")"
+signed="$(realpath "${3:?${usage}}")"
 case "${channel}" in stable|nightly) ;; *) echo "error: unknown channel ${channel}" >&2; exit 1 ;; esac
 version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "${feed}")"
 
@@ -34,7 +38,8 @@ for attempt in 1 2 3 4 5; do
         git -C "${dir}" add README.md
     fi
     cp "${feed}" "${dir}/${channel}.json"
-    git -C "${dir}" add "${channel}.json"
+    cp "${signed}" "${dir}/${channel}.sig.json"
+    git -C "${dir}" add "${channel}.json" "${channel}.sig.json"
     if git -C "${dir}" diff --cached --quiet; then
         echo "${channel}.json already says ${version}"
         exit 0

@@ -306,6 +306,7 @@
 <string name="update_up_to_date_version">NectarLink %1$s đã là phiên bản mới nhất.</string>
 <string name="update_current_version">Bạn đang dùng NectarLink %1$s.</string>
 <string name="update_check_failed">Không thể kiểm tra cập nhật. Kiểm tra kết nối Internet của bạn.</string>
+<string name="update_unverified">Không thể kiểm tra cập nhật: danh sách cập nhật không có chữ ký của NectarLink. Hãy thử lại sau.</string>
 <string name="action_lock_pc">Khóa PC</string>
 <string name="action_unlock_pc">Mở khóa PC</string>
 <string name="pc_unlock_unavailable">Khóa PC, rồi thử lại khi cả hai thiết bị kết nối với cùng một mạng.</string>

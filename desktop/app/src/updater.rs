@@ -42,7 +42,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
 use crate::{
@@ -53,7 +52,6 @@ use crate::{
     win::{autostart, http, toast},
 };
 
-const LATEST: &str = "https://api.github.com/repos/thtbee/nectarlink/releases/latest";
 const FIRST_CHECK: Duration = Duration::from_secs(30);
 /// How often a nightly install checks: nightlies are built at most every two
 /// hours. A check is a conditional GET, a few hundred bytes when unchanged.
@@ -76,10 +74,8 @@ pub struct Update {
     pub notes_url: String,
     installer_url: String,
     installer_name: String,
-    /// Where the build's SHA-256 sums are, for a release found through
-    /// GitHub's API; a feed lists the installer's own hash instead.
-    sums_url: Option<String>,
-    sha256: Option<String>,
+    /// The installer's SHA-256, from the signed feed.
+    sha256: String,
 }
 
 impl Update {
@@ -456,43 +452,25 @@ fn announce(update: &Update) {
     });
 }
 
-#[derive(Deserialize)]
-struct Release {
-    tag_name: String,
-    html_url: String,
-    #[serde(default)]
-    draft: bool,
-    #[serde(default)]
-    prerelease: bool,
-    assets: Vec<Asset>,
-}
-
-#[derive(Deserialize)]
-struct Asset {
-    name: String,
-    browser_download_url: String,
-}
-
 /// The newest build for this install's channel, if it's newer than this one.
 fn latest() -> Result<Option<Update>, String> {
     latest_for(channel(), env!("CARGO_PKG_VERSION"))
 }
 
 /// From the channel feeds: Stable reads the stable feed, Nightly both (a
-/// release newer than the last nightly is for nightly installs too). Until
-/// a feed is published, from GitHub's latest release, as before feeds.
+/// release newer than the last nightly is for nightly installs too). Only
+/// signed feeds count (feed.rs), so there's no other way to learn of a build:
+/// one would let whoever can change the releases get around the signature.
 fn latest_for(channel: Channel, current: &str) -> Result<Option<Update>, String> {
     let feeds: &[Channel] = match channel {
         Channel::Stable => &[Channel::Stable],
         Channel::Nightly => &[Channel::Stable, Channel::Nightly],
     };
-    let mut published = false;
     let mut newest: Option<Update> = None;
     let mut failed = None;
     for &feed_channel in feeds {
         match feed::fetch(feed_channel) {
             Ok(Some(found)) => {
-                published = true;
                 crate::update_relay::seen(feed_channel, &found.version);
                 if let Some(update) = feed_update(&found, current)
                     && newest.as_ref().is_none_or(|n| is_newer(&update.version, &n.version))
@@ -507,20 +485,12 @@ fn latest_for(channel: Channel, current: &str) -> Result<Option<Update>, String>
             }
         }
     }
-    if published {
-        return Ok(newest);
+    // A feed that failed is said unless the other found an update anyway:
+    // "up to date" would hide a feed that's broken or tampered with.
+    match failed {
+        Some(e) if newest.is_none() => Err(e),
+        _ => Ok(newest),
     }
-    if let Some(e) = failed {
-        return Err(e);
-    }
-    let body = match http::get(LATEST, 1024 * 1024) {
-        Ok(body) => body,
-        // GitHub answers 404 until the first release is published: nothing newer.
-        Err(e) if e == "HTTP 404" => return Ok(None),
-        Err(e) => return Err(e),
-    };
-    let release: Release = serde_json::from_slice(&body).map_err(|e| e.to_string())?;
-    Ok(newer_release(release, current))
 }
 
 /// Where an update's notes are: the project's page on GitHub, and nowhere
@@ -536,20 +506,23 @@ fn notes_url(given: &str) -> String {
 /// The feed's build as an update for this install, if it's newer and has
 /// a file for this kind of install.
 fn feed_update(found: &feed::Feed, current: &str) -> Option<Update> {
+    feed_update_for(found, current, install_suffixes())
+}
+
+/// [`feed_update`], for an install that takes `suffixes`, best first.
+fn feed_update_for(found: &feed::Feed, current: &str, suffixes: &[&str]) -> Option<Update> {
     if !is_newer(&found.version, current) {
         return None;
     }
-    let file = install_suffixes()
-        .iter()
-        .find_map(|suffix| found.files.iter().find(|f| is_installer_name(&f.name, suffix)))?;
+    let file =
+        suffixes.iter().find_map(|suffix| found.files.iter().find(|f| is_installer_name(&f.name, suffix)))?;
     Some(Update {
         version: found.version.clone(),
         name: found.name.clone(),
         notes_url: notes_url(&found.notes),
         installer_url: file.url.clone(),
         installer_name: file.name.clone(),
-        sums_url: None,
-        sha256: Some(file.sha256.clone()),
+        sha256: file.sha256.clone(),
     })
 }
 
@@ -660,30 +633,6 @@ fn rpm_installed() -> bool {
         .is_ok_and(|s| s.success())
 }
 
-/// The release as an update, if it's a newer published one with an
-/// installer for this architecture and its sums.
-#[cfg(windows)]
-fn newer_release(release: Release, current: &str) -> Option<Update> {
-    newer_release_for(release, current, INSTALLER_SUFFIX)
-}
-
-#[cfg(target_os = "linux")]
-fn newer_release(release: Release, current: &str) -> Option<Update> {
-    newer_release_linux_kind(release, current, detect_linux_install_kind())
-}
-
-#[cfg(not(any(windows, target_os = "linux")))]
-fn newer_release(_release: Release, _current: &str) -> Option<Update> {
-    None
-}
-
-#[cfg(target_os = "linux")]
-#[cfg_attr(not(test), allow(dead_code))]
-fn newer_release_linux(release: Release, current: &str, is_appimage: bool) -> Option<Update> {
-    let kind = if is_appimage { LinuxInstallKind::AppImage } else { LinuxInstallKind::Deb };
-    newer_release_linux_kind(release, current, kind)
-}
-
 #[cfg(target_os = "linux")]
 fn linux_suffixes(kind: LinuxInstallKind) -> &'static [&'static str] {
     match kind {
@@ -694,47 +643,7 @@ fn linux_suffixes(kind: LinuxInstallKind) -> &'static [&'static str] {
     }
 }
 
-#[cfg(target_os = "linux")]
-fn newer_release_linux_kind(release: Release, current: &str, kind: LinuxInstallKind) -> Option<Update> {
-    linux_suffixes(kind).iter().find_map(|suffix| newer_release_for(release.clone(), current, suffix))
-}
-
-#[cfg_attr(not(any(windows, target_os = "linux", test)), allow(dead_code))]
-fn newer_release_for(release: Release, current: &str, suffix: &str) -> Option<Update> {
-    if release.draft || release.prerelease {
-        return None;
-    }
-    let version = release.tag_name.trim_start_matches('v').to_owned();
-    if !is_newer(&version, current) {
-        return None;
-    }
-    let installer = release.assets.iter().find(|a| {
-        is_installer_name(&a.name, suffix) && a.browser_download_url.starts_with(RELEASE_DOWNLOADS)
-    })?;
-    let sums = release
-        .assets
-        .iter()
-        .find(|a| a.name == "SHA256SUMS.txt" && a.browser_download_url.starts_with(RELEASE_DOWNLOADS))?;
-    Some(Update {
-        version,
-        name: None,
-        notes_url: notes_url(&release.html_url),
-        installer_url: installer.browser_download_url.clone(),
-        installer_name: installer.name.clone(),
-        sums_url: Some(sums.browser_download_url.clone()),
-        sha256: None,
-    })
-}
-
 pub(crate) use crate::version::is_newer;
-
-/// The SHA-256 a sums file lists for `name` (`<hex>  <name>` lines).
-fn listed_hash(sums: &str, name: &str) -> Option<String> {
-    sums.lines().find_map(|line| {
-        let (hash, file) = line.split_once(char::is_whitespace)?;
-        (file.trim().trim_start_matches('*') == name && hash.len() == 64).then(|| hash.to_ascii_lowercase())
-    })
-}
 
 /// Nobody has used the PC for a while, and nothing is going on that an update
 /// would cut off: mirroring, an app window, a transfer, a call, screen sharing
@@ -867,16 +776,6 @@ fn staging_dir() -> PathBuf {
     }
 }
 
-/// The build's SHA-256 for its installer: from its feed, or its release's sums.
-fn expected_hash(update: &Update) -> Result<String, StageError> {
-    if let Some(hash) = &update.sha256 {
-        return Ok(hash.clone());
-    }
-    let sums_url = update.sums_url.as_deref().ok_or(StageError::Damaged)?;
-    let sums = http::get_retrying(sums_url, 64 * 1024).map_err(StageError::Network)?;
-    listed_hash(&String::from_utf8_lossy(&sums), &update.installer_name).ok_or(StageError::Damaged)
-}
-
 fn sha256_file(path: &Path) -> std::io::Result<String> {
     use std::io::Read;
     let mut file = std::fs::File::open(path)?;
@@ -896,7 +795,7 @@ fn sha256_file(path: &Path) -> std::io::Result<String> {
 /// cut short before), checks it, and returns its path. Reuses one already
 /// downloaded and checked.
 pub fn stage(update: &Update, progress: impl FnMut(u64, u64)) -> Result<PathBuf, StageError> {
-    let expected = expected_hash(update)?;
+    let expected = update.sha256.clone();
     let dir = staging_dir();
     #[cfg(target_os = "linux")]
     {
@@ -1193,7 +1092,7 @@ fn install_latest(log: &dyn Fn(&str), open_after: bool) -> ExitCode {
 /// What the update service installs, checked again however the update was
 /// found: a build strictly newer than `current`, a release when `channel` is
 /// Stable, an installer for this kind of install from this repository's
-/// releases, and a SHA-256 to check it by (or the release's sums file).
+/// releases, and a SHA-256 to check it by.
 fn service_accepts(update: &Update, channel: Channel, current: &str) -> Result<(), &'static str> {
     service_accepts_for(update, channel, current, install_suffixes())
 }
@@ -1218,11 +1117,7 @@ fn service_accepts_for(
     if !official(&update.installer_url) {
         return Err("not from this project's releases");
     }
-    let checked = match update.sha256.as_deref() {
-        Some(hash) => hash.len() == 64 && hash.chars().all(|c| c.is_ascii_hexdigit()),
-        None => update.sums_url.as_deref().is_some_and(official),
-    };
-    if !checked {
+    if update.sha256.len() != 64 || !update.sha256.chars().all(|c| c.is_ascii_hexdigit()) {
         return Err("no checksum to check it by");
     }
     Ok(())
@@ -1288,7 +1183,7 @@ fn service_dir() -> std::io::Result<PathBuf> {
 /// the release's sums: copied from the app's download when that matches,
 /// downloaded otherwise. Errors are for the log.
 fn download_verified(update: &Update, dir: &Path) -> Result<PathBuf, String> {
-    let expected = expected_hash(update).map_err(|e| e.to_string())?;
+    let expected = update.sha256.clone();
     let path = dir.join(&update.installer_name);
     // Copied first and checked after, so what's checked is what runs.
     let staged = staging_dir().join(&update.installer_name);
@@ -1418,7 +1313,7 @@ fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), String> {
         tracing::warn!(error = e, "update failed");
         tr!("Updater", "The update couldn't be started. Try again.")
     };
-    let expected = expected_hash(update).map_err(|e| e.for_user())?;
+    let expected = update.sha256.clone();
     if expected.len() != 64 || !expected.chars().all(|c| c.is_ascii_hexdigit()) {
         return Err(StageError::Damaged.for_user());
     }
@@ -1622,23 +1517,6 @@ fn after_start(shown: bool, title: String, body: String) {
     });
 }
 
-impl Clone for Asset {
-    fn clone(&self) -> Self {
-        Self { name: self.name.clone(), browser_download_url: self.browser_download_url.clone() }
-    }
-}
-impl Clone for Release {
-    fn clone(&self) -> Self {
-        Self {
-            tag_name: self.tag_name.clone(),
-            html_url: self.html_url.clone(),
-            draft: self.draft,
-            prerelease: self.prerelease,
-            assets: self.assets.clone(),
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     #[test]
@@ -1683,69 +1561,36 @@ mod tests {
         );
     }
 
-    fn release(tag: &str) -> Release {
-        Release {
-            tag_name: tag.into(),
-            html_url: "https://github.com/thtbee/nectarlink/releases/tag/v9".into(),
-            draft: false,
-            prerelease: false,
-            assets: vec![
-                Asset {
-                    name: "Nectarlink-9.0.0-x64-setup.exe".into(),
-                    browser_download_url: "https://github.com/thtbee/nectarlink/releases/download/v9/setup"
-                        .into(),
-                },
-                Asset {
-                    name: "Nectarlink-9.0.0-arm64-setup.exe".into(),
-                    browser_download_url:
-                        "https://github.com/thtbee/nectarlink/releases/download/v9/setup-arm64".into(),
-                },
-                Asset {
-                    name: "Nectarlink-9.0.0-x86_64.AppImage".into(),
-                    browser_download_url:
-                        "https://github.com/thtbee/nectarlink/releases/download/v9/appimage-x64".into(),
-                },
-                Asset {
-                    name: "nectarlink_9.0.0_amd64.deb".into(),
-                    browser_download_url:
-                        "https://github.com/thtbee/nectarlink/releases/download/v9/deb-amd64".into(),
-                },
-                Asset {
-                    name: "nectarlink-9.0.0-1.x86_64.rpm".into(),
-                    browser_download_url:
-                        "https://github.com/thtbee/nectarlink/releases/download/v9/rpm-x86_64".into(),
-                },
-                Asset {
-                    name: "Nectarlink-9.0.0-aarch64.AppImage".into(),
-                    browser_download_url:
-                        "https://github.com/thtbee/nectarlink/releases/download/v9/appimage-arm64".into(),
-                },
-                Asset {
-                    name: "nectarlink_9.0.0_arm64.deb".into(),
-                    browser_download_url:
-                        "https://github.com/thtbee/nectarlink/releases/download/v9/deb-arm64".into(),
-                },
-                Asset {
-                    name: "nectarlink-9.0.0-1.aarch64.rpm".into(),
-                    browser_download_url:
-                        "https://github.com/thtbee/nectarlink/releases/download/v9/rpm-aarch64".into(),
-                },
-                Asset {
-                    name: "Nectarlink-9.0.0-linux-x86_64.tar.gz".into(),
-                    browser_download_url:
-                        "https://github.com/thtbee/nectarlink/releases/download/v9/tarball-x64".into(),
-                },
-                Asset {
-                    name: "Nectarlink-9.0.0-linux-aarch64.tar.gz".into(),
-                    browser_download_url:
-                        "https://github.com/thtbee/nectarlink/releases/download/v9/tarball-arm64".into(),
-                },
-                Asset {
-                    name: "SHA256SUMS.txt".into(),
-                    browser_download_url: "https://github.com/thtbee/nectarlink/releases/download/v9/sums"
-                        .into(),
-                },
-            ],
+    /// A feed for 9.0.0 with every kind of file, as feed.rs leaves it.
+    fn feed9() -> feed::Feed {
+        let files = [
+            ("Nectarlink-9.0.0-x64-setup.exe", "setup"),
+            ("Nectarlink-9.0.0-arm64-setup.exe", "setup-arm64"),
+            ("Nectarlink-9.0.0-x86_64.AppImage", "appimage-x64"),
+            ("nectarlink_9.0.0_amd64.deb", "deb-amd64"),
+            ("nectarlink-9.0.0-1.x86_64.rpm", "rpm-x86_64"),
+            ("Nectarlink-9.0.0-aarch64.AppImage", "appimage-arm64"),
+            ("nectarlink_9.0.0_arm64.deb", "deb-arm64"),
+            ("nectarlink-9.0.0-1.aarch64.rpm", "rpm-aarch64"),
+            ("Nectarlink-9.0.0-linux-x86_64.tar.gz", "tarball-x64"),
+            ("Nectarlink-9.0.0-linux-aarch64.tar.gz", "tarball-arm64"),
+        ];
+        feed::Feed {
+            schema: 1,
+            channel: "stable".into(),
+            version: "9.0.0".into(),
+            name: None,
+            published: None,
+            notes: "https://github.com/thtbee/nectarlink/releases/tag/v9".into(),
+            files: files
+                .iter()
+                .map(|(name, path)| feed::FeedFile {
+                    name: (*name).into(),
+                    url: format!("{RELEASE_DOWNLOADS}v9/{path}"),
+                    sha256: "a".repeat(64),
+                    size: 1,
+                })
+                .collect(),
         }
     }
 
@@ -1806,20 +1651,24 @@ mod tests {
     #[test]
     fn installer_names_that_are_not_plain_file_names_are_refused() {
         for name in [r"..\..\evil-x64-setup.exe", "Nectarlink-9/../x-x64-setup.exe", "evil-x64-setup.exe"] {
-            let mut r = release("v9.0.0");
-            r.assets[0].name = name.into();
-            assert!(newer_release_for(r, "0.0.1", "-x64-setup.exe").is_none(), "{name}");
+            let mut found = feed9();
+            found.files[0].name = name.into();
+            assert!(feed_update_for(&found, "0.0.1", &["-x64-setup.exe"]).is_none(), "{name}");
         }
     }
 
     #[test]
-    fn releases_become_updates_when_newer_and_complete() {
-        let x64 = newer_release_for(release("v9.0.0"), "0.0.1", "-x64-setup.exe").unwrap();
+    fn a_feed_becomes_an_update_when_newer_with_a_file_for_this_install() {
+        let x64 = feed_update_for(&feed9(), "0.0.1", &["-x64-setup.exe"]).unwrap();
         assert_eq!(
-            (x64.version.as_str(), x64.installer_url.as_str()),
-            ("9.0.0", "https://github.com/thtbee/nectarlink/releases/download/v9/setup")
+            (x64.version.as_str(), x64.installer_url.as_str(), x64.sha256.as_str()),
+            (
+                "9.0.0",
+                "https://github.com/thtbee/nectarlink/releases/download/v9/setup",
+                "a".repeat(64).as_str()
+            )
         );
-        let arm64 = newer_release_for(release("v9.0.0"), "0.0.1", "-arm64-setup.exe").unwrap();
+        let arm64 = feed_update_for(&feed9(), "0.0.1", &["-arm64-setup.exe"]).unwrap();
         assert_eq!(
             (arm64.installer_name.as_str(), arm64.installer_url.as_str()),
             (
@@ -1827,29 +1676,13 @@ mod tests {
                 "https://github.com/thtbee/nectarlink/releases/download/v9/setup-arm64"
             )
         );
-        assert!(newer_release(release("v0.0.1"), "0.0.1").is_none());
-        let mut draft = release("v9.0.0");
-        draft.prerelease = true;
-        assert!(newer_release(draft, "0.0.1").is_none());
-        let mut no_sums = release("v9.0.0");
-        no_sums.assets.pop();
-        assert!(newer_release(no_sums, "0.0.1").is_none());
-        // Files anywhere but our own releases are never downloaded.
-        for elsewhere in
-            ["https://example.com/setup", "https://github.com/someone/nectarlink/releases/download/v9/setup"]
-        {
-            let mut moved = release("v9.0.0");
-            moved.assets[0].browser_download_url = elsewhere.into();
-            assert!(newer_release_for(moved, "0.0.1", "-x64-setup.exe").is_none(), "{elsewhere}");
-            let mut moved_sums = release("v9.0.0");
-            moved_sums.assets.last_mut().unwrap().browser_download_url = elsewhere.into();
-            assert!(newer_release_for(moved_sums, "0.0.1", "-x64-setup.exe").is_none(), "{elsewhere}");
-        }
+        assert!(feed_update_for(&feed9(), "9.0.0", &["-x64-setup.exe"]).is_none(), "not newer");
+        assert!(feed_update_for(&feed9(), "0.0.1", &[".dmg"]).is_none(), "no file for this install");
     }
 
     #[test]
-    fn matches_linux_appimage_and_deb_assets() {
-        let appimage = newer_release_for(release("v9.0.0"), "0.0.1", "-x86_64.AppImage").unwrap();
+    fn matches_linux_appimage_and_deb_files() {
+        let appimage = feed_update_for(&feed9(), "0.0.1", &["-x86_64.AppImage"]).unwrap();
         assert_eq!(
             (appimage.installer_name.as_str(), appimage.installer_url.as_str()),
             (
@@ -1857,7 +1690,7 @@ mod tests {
                 "https://github.com/thtbee/nectarlink/releases/download/v9/appimage-x64"
             )
         );
-        let deb = newer_release_for(release("v9.0.0"), "0.0.1", "_amd64.deb").unwrap();
+        let deb = feed_update_for(&feed9(), "0.0.1", &["_amd64.deb"]).unwrap();
         assert_eq!(
             (deb.installer_name.as_str(), deb.installer_url.as_str()),
             (
@@ -1882,28 +1715,24 @@ mod tests {
                     "Nectarlink-9.0.0-linux-x86_64.tar.gz",
                 )
             };
-            let picked_appimage = newer_release_linux(release("v9.0.0"), "0.0.1", true).unwrap();
-            assert_eq!(picked_appimage.installer_name, appimage_name);
-            let picked_deb = newer_release_linux(release("v9.0.0"), "0.0.1", false).unwrap();
-            assert_eq!(picked_deb.installer_name, deb_name);
+            let pick = |found: &feed::Feed, kind| feed_update_for(found, "0.0.1", linux_suffixes(kind));
+            assert_eq!(pick(&feed9(), LinuxInstallKind::AppImage).unwrap().installer_name, appimage_name);
+            assert_eq!(pick(&feed9(), LinuxInstallKind::Deb).unwrap().installer_name, deb_name);
             assert!(PRIVILEGED_DEB_INSTALL_SCRIPT.contains("install -d -m 0700 -o 0 -g 0"));
             assert!(PRIVILEGED_DEB_INSTALL_SCRIPT.contains("sha256sum -c --status -"));
             assert!(PRIVILEGED_DEB_INSTALL_SCRIPT.contains("dpkg -i -- \"$dst\""));
-            let rpm = newer_release_linux_kind(release("v9.0.0"), "0.0.1", LinuxInstallKind::Rpm).unwrap();
-            assert_eq!(rpm.installer_name, rpm_name);
-            let tarball =
-                newer_release_linux_kind(release("v9.0.0"), "0.0.1", LinuxInstallKind::Tarball).unwrap();
-            assert_eq!(tarball.installer_name, tarball_name);
+            assert_eq!(pick(&feed9(), LinuxInstallKind::Rpm).unwrap().installer_name, rpm_name);
+            assert_eq!(pick(&feed9(), LinuxInstallKind::Tarball).unwrap().installer_name, tarball_name);
             assert!(PRIVILEGED_RPM_INSTALL_SCRIPT.contains("sha256sum -c --status -"));
             assert!(PRIVILEGED_RPM_INSTALL_SCRIPT.contains("dnf install -y --nogpgcheck -- \"$1\""));
             // An RPM install never falls back to a tarball, a second copy in /opt.
-            let mut no_rpm = release("v9.0.0");
-            no_rpm.assets.retain(|a| !a.name.ends_with(".rpm"));
-            assert!(newer_release_linux_kind(no_rpm, "0.0.1", LinuxInstallKind::Rpm).is_none());
+            let mut no_rpm = feed9();
+            no_rpm.files.retain(|f| !f.name.ends_with(".rpm"));
+            assert!(pick(&no_rpm, LinuxInstallKind::Rpm).is_none());
             // Nor does an AppImage take a .deb: it would stay as old as it was.
-            let mut no_appimage = release("v9.0.0");
-            no_appimage.assets.retain(|a| !a.name.ends_with(".AppImage"));
-            assert!(newer_release_linux_kind(no_appimage, "0.0.1", LinuxInstallKind::AppImage).is_none());
+            let mut no_appimage = feed9();
+            no_appimage.files.retain(|f| !f.name.ends_with(".AppImage"));
+            assert!(pick(&no_appimage, LinuxInstallKind::AppImage).is_none());
         }
     }
 
@@ -1927,15 +1756,6 @@ mod tests {
     }
 
     #[test]
-    fn finds_the_installer_hash() {
-        let hash = "a".repeat(64);
-        let sums = format!("{hash}  Nectarlink-9.0.0-x64-setup.exe\n{}  other.txt\n", "b".repeat(64));
-        assert_eq!(listed_hash(&sums, "Nectarlink-9.0.0-x64-setup.exe"), Some(hash));
-        assert_eq!(listed_hash(&sums, "missing.exe"), None);
-        assert_eq!(listed_hash(&format!("{}  *x.exe", "C".repeat(64)), "x.exe"), Some("c".repeat(64)));
-    }
-
-    #[test]
     fn only_regular_files_are_read_from_the_shared_folder() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("update-channel");
@@ -1952,8 +1772,7 @@ mod tests {
             notes_url: String::new(),
             installer_url: format!("{RELEASE_DOWNLOADS}v{version}/Nectarlink-{version}-x64-setup.exe"),
             installer_name: format!("Nectarlink-{version}-x64-setup.exe"),
-            sums_url: None,
-            sha256: Some("a".repeat(64)),
+            sha256: "a".repeat(64),
         }
     }
 
@@ -1994,15 +1813,14 @@ mod tests {
             assert!(ok(&renamed).is_err(), "{name}");
         }
         let mut unchecked = service_update("0.1.6");
-        unchecked.sha256 = None;
+        unchecked.sha256 = String::new();
         assert!(ok(&unchecked).is_err(), "nothing to check it by");
-        unchecked.sums_url = Some("https://example.com/SHA256SUMS.txt".into());
-        assert!(ok(&unchecked).is_err(), "sums from elsewhere");
-        unchecked.sums_url = Some(format!("{RELEASE_DOWNLOADS}v0.1.6/SHA256SUMS.txt"));
-        assert_eq!(ok(&unchecked), Ok(()), "the release's own sums");
         let mut short = service_update("0.1.6");
-        short.sha256 = Some("abc".into());
+        short.sha256 = "abc".into();
         assert!(ok(&short).is_err());
+        let mut odd = service_update("0.1.6");
+        odd.sha256 = "g".repeat(64);
+        assert!(ok(&odd).is_err());
     }
 
     #[test]

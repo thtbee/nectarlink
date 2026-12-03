@@ -8,6 +8,9 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Pick Fluent's backdrop.** The Fluent theme can show Mica, Mica Alt (more of your wallpaper's
+  color), Acrylic or no backdrop, under Settings, Appearance, as Windows 11 draws them for its own
+  apps. Mica stays the default.
 - **Settings by feature, on one page if you like.** Settings has 22 sections in three groups:
   your devices, the features (Calls, Messages, Notifications, Photos, Files, Clipboard, Screen,
   Camera, Sound and media, Control, and Lock, unlock and wake) and the app. Each feature has a card
@@ -151,6 +154,11 @@ change things that need a step from you, and its notes say so.
   post-quantum ML-KEM, so traffic recorded today stays private even if a quantum computer can one
   day break X25519. A device on 0.1.6 or older, or another LocalSend app without it, still
   connects as before.
+- **Signed updates.** The feed that tells the apps which build to install is now signed with
+  Ed25519 and the post-quantum ML-DSA-65, and the PC and phone apps check both signatures
+  against a key built into them before they trust it. Without that key, nobody can point your
+  updates at another build, even someone who got into the project's GitHub releases. A feed
+  whose signature doesn't hold shows as a failed check, never as "up to date".
 
 ### Fixed
 

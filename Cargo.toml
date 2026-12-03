@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "core/nectarlink-adb",
     "core/nectarlink-protocol",
+    "core/nectarlink-feed-signature",
     "core/nectarlink-core",
     "core/nectarlink-cli",
     "core/nectarlink-ffi",
@@ -34,6 +35,7 @@ name = "Pollen"
 [workspace.dependencies]
 nectarlink-adb = { path = "core/nectarlink-adb", version = "0.1.6" }
 nectarlink-protocol = { path = "core/nectarlink-protocol", version = "0.1.6" }
+nectarlink-feed-signature = { path = "core/nectarlink-feed-signature", version = "0.1.6" }
 nectarlink-core = { path = "core/nectarlink-core", version = "0.1.6" }
 nectarlink-actions = { path = "core/nectarlink-actions", version = "0.1.6" }
 nectarlink-mcp = { path = "core/nectarlink-mcp", version = "0.1.6" }
