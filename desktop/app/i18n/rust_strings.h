@@ -6,6 +6,12 @@
 static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Agents", "%1 is asking"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Agents", "%1. Open NectarLink to allow or deny it."), // desktop/app/src/agents.rs
+    QT_TRANSLATE_NOOP("Agents", "Command"), // desktop/app/src/agents.rs
+    QT_TRANSLATE_NOOP("Agents", "Does"), // desktop/app/src/agents.rs
+    QT_TRANSLATE_NOOP("Agents", "Runs a command"), // desktop/app/src/agents.rs
+    QT_TRANSLATE_NOOP("Agents", "Runs steps that include a command"), // desktop/app/src/agents.rs
+    QT_TRANSLATE_NOOP("Agents", "Shuts down the PC"), // desktop/app/src/agents.rs
+    QT_TRANSLATE_NOOP("Agents", "Tile"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("App", "Already on clipboard."), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Cancel transfer"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Cleared all local history and caches"), // desktop/app/src/bridge/app.rs
