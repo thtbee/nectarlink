@@ -564,7 +564,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             _ => Envelope::error(ErrorCode::BadMessage, "invalid unlock.request"),
         },
         types::UNLOCK_FROM_PHONE => {
-            if env.b.is_some() {
+            if env.has_body() {
                 Envelope::error(ErrorCode::BadMessage, "invalid unlock.from-phone")
             } else {
                 // Still DENIED, so phones before 0.1.7 show what they always did;

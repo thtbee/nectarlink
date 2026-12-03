@@ -386,7 +386,7 @@ pub(crate) async fn displays(shared: &Shared, session: &Session) -> Result<Vec<M
 
 /// A phone opened a video stream (its header already read). Its first
 /// packet says which mirroring it is.
-pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut recv: RecvStream) {
+pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, recv: RecvStream) {
     let refuse = |mut send: SendStream, mut recv: RecvStream| {
         let _ = send.reset(VarInt::from_u32(mirror::STOPPED));
         let _ = recv.stop(VarInt::from_u32(mirror::STOPPED));
@@ -400,6 +400,7 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
     if !shows || !allowed {
         return refuse(send, recv);
     }
+    let mut recv = tokio::io::BufReader::with_capacity(64 * 1024, recv);
     let first = match read_video_packet(&mut recv).await {
         Ok(Some(p)) if p.kind == PacketKind::Config => {
             let config = MirrorConfig::from_cbor(&p.data).ok().filter(|c| c.is_valid());
@@ -418,11 +419,11 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
         }
     };
     let Some(config) = first else {
-        return refuse(send, recv);
+        return refuse(send, recv.into_inner());
     };
     let mirroring = config.session;
     let Some(sink) = shared.platform.mirror_sink(&peer, mirroring) else {
-        return refuse(send, recv);
+        return refuse(send, recv.into_inner());
     };
     // Ready to be stopped before anyone hears it's showing: a stop sent the
     // moment it appears must not be lost.
@@ -479,7 +480,7 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
             break;
         }
     }
-    let _ = recv.stop(VarInt::from_u32(mirror::STOPPED));
+    let _ = recv.into_inner().stop(VarInt::from_u32(mirror::STOPPED));
     let _ = send.finish();
     if let Some(row_id) = tl_row {
         shared.finish_timeline_session(row_id, started_at.elapsed().as_secs().max(1));
@@ -511,6 +512,7 @@ pub(crate) async fn receive_audio(
         let _ = recv.stop(VarInt::from_u32(mirror::STOPPED));
         return;
     };
+    let mut recv = tokio::io::BufReader::with_capacity(16 * 1024, recv);
     let stopped = shared.new_mirror_stop(&peer, mirror::SCREEN, mirror::OP_AUDIO);
     loop {
         let packet = tokio::select! {
@@ -533,7 +535,7 @@ pub(crate) async fn receive_audio(
             }
         }
     }
-    let _ = recv.stop(VarInt::from_u32(mirror::STOPPED));
+    let _ = recv.into_inner().stop(VarInt::from_u32(mirror::STOPPED));
     let _ = send.finish();
     if shared.clear_mirror_stop(&peer, mirror::SCREEN, mirror::OP_AUDIO, &stopped) {
         sink.audio_ended();

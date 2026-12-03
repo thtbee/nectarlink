@@ -13,8 +13,9 @@ use std::{
 
 use iroh::endpoint::{Connection, PathEventStream, RecvStream, SendStream, VarInt};
 use nectarlink_protocol::{
-    DeviceId, Envelope, ErrorCode, MIN_PROTOCOL_VERSION, PROTOCOL_VERSION, ProtocolError, messages::*,
-    negotiate_version, read_frame, write_frame,
+    DeviceId, Envelope, ErrorCode, MAX_FRAME_PREFIX_LEN, MIN_PROTOCOL_VERSION, PROTOCOL_VERSION,
+    ProtocolError, encode_frame_prefix, messages::*, negotiate_version, read_frame, read_frame_buf,
+    write_frame,
 };
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
@@ -716,31 +717,66 @@ const _: () = assert!(
     CONTROL_PRIORITY > crate::mirror::AUDIO_PRIORITY && CONTROL_PRIORITY > crate::mirror::VIDEO_PRIORITY
 );
 
+/// Control-stream buffers are reused from frame to frame. One that grew past
+/// this for a large message (a notification with a big icon, a long file
+/// offer) is let go, so a session doesn't keep up to 1 MiB pinned.
+const FRAME_SCRATCH_SHRINK_CAP: usize = 64 * 1024;
+const FRAME_SCRATCH_INIT_CAP: usize = 4096;
+
 async fn writer(mut send: SendStream, mut outbox: mpsc::Receiver<Envelope>) {
     let _ = send.set_priority(CONTROL_PRIORITY);
+    let mut buf = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
     while let Some(env) = outbox.recv().await {
-        let Some(frame) = outgoing_frame(&env) else { continue };
-        if let Err(e) = write_frame(&mut send, &frame).await {
+        if let Some(start) = encode_outgoing_into(&env, &mut buf)
+            && let Err(e) = send.write_all(&buf[start..]).await
+        {
             tracing::debug!(error = %e, "control stream write failed");
             return;
+        }
+        if buf.capacity() > FRAME_SCRATCH_SHRINK_CAP {
+            buf = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
         }
     }
     let _ = send.finish();
 }
 
-/// What goes out for `env`. One too large for a frame would be refused
-/// before a byte is written, and ending the writer for it would drop the
-/// whole session: it's left out instead, and a reply becomes an error the
-/// asker hears at once.
-fn outgoing_frame(env: &Envelope) -> Option<Vec<u8>> {
-    let frame = env.to_cbor();
-    if frame.len() <= nectarlink_protocol::MAX_FRAME_LEN {
-        return Some(frame);
+/// Puts the frame that goes out for `env` into `buf` and returns where in
+/// `buf` it starts. One too large for a frame would be refused before a byte
+/// is written, and ending the writer for it would drop the whole session:
+/// it's left out instead (`None`), and a reply becomes an error the asker
+/// hears at once.
+fn encode_outgoing_into(env: &Envelope, buf: &mut Vec<u8>) -> Option<usize> {
+    if let Some(start) = frame_in_place(env, buf) {
+        return Some(start);
     }
-    tracing::warn!(t = %env.t, size = frame.len(), "a message too large to send was left out");
-    env.re.map(|re| {
-        Envelope::error(ErrorCode::FrameTooLarge, "the answer is too large").reply_to(Some(re)).to_cbor()
-    })
+    let size = buf.len() - MAX_FRAME_PREFIX_LEN;
+    tracing::warn!(t = %env.t, size, "a message too large to send was left out");
+    let reply = Envelope::error(ErrorCode::FrameTooLarge, "the answer is too large").reply_to(Some(env.re?));
+    frame_in_place(&reply, buf)
+}
+
+/// Writes `env` into `buf` behind room for the longest length prefix, then
+/// writes its prefix just in front of it, so the frame goes out in one write.
+/// Returns where the frame starts, or `None` if it's too large for a frame.
+fn frame_in_place(env: &Envelope, buf: &mut Vec<u8>) -> Option<usize> {
+    buf.clear();
+    buf.resize(MAX_FRAME_PREFIX_LEN, 0);
+    env.write_cbor(buf);
+    let mut prefix = [0u8; MAX_FRAME_PREFIX_LEN];
+    let prefix_len = encode_frame_prefix(buf.len() - MAX_FRAME_PREFIX_LEN, &mut prefix).ok()?;
+    let start = MAX_FRAME_PREFIX_LEN - prefix_len;
+    buf[start..MAX_FRAME_PREFIX_LEN].copy_from_slice(&prefix[..prefix_len]);
+    Some(start)
+}
+
+/// The payload of the frame that goes out for `env`.
+#[cfg(test)]
+fn outgoing_frame(env: &Envelope) -> Option<Vec<u8>> {
+    let mut buf = Vec::new();
+    let start = encode_outgoing_into(env, &mut buf)?;
+    let (payload, used) = nectarlink_protocol::decode_frame(&buf[start..]).ok()??;
+    assert_eq!(start + used, buf.len(), "exactly one frame");
+    Some(payload.to_vec())
 }
 
 fn direct_ip_addr(addr: &iroh::TransportAddr) -> Option<std::net::SocketAddr> {
@@ -750,16 +786,15 @@ fn direct_ip_addr(addr: &iroh::TransportAddr) -> Option<std::net::SocketAddr> {
     }
 }
 
-async fn reader(session: &Arc<Session>, mut recv: RecvStream, shared: &Weak<Shared>) {
+async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &Weak<Shared>) {
     let background = Arc::new(tokio::sync::Semaphore::new(MAX_BACKGROUND_RPCS));
     let unlock_cleanup = Arc::new(tokio::sync::Semaphore::new(1));
+    let mut recv = tokio::io::BufReader::with_capacity(16 * 1024, recv);
+    let mut frame = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
     loop {
-        let frame = match read_frame(&mut recv).await {
-            Ok(Some(frame)) => {
-                session.touch_rx();
-                frame
-            }
-            Ok(None) => return,
+        match read_frame_buf(&mut recv, &mut frame).await {
+            Ok(true) => session.touch_rx(),
+            Ok(false) => return,
             Err(ProtocolError::FrameTooLarge(len)) => {
                 tracing::warn!(peer = %session.peer.short(), len, "peer sent an oversized frame");
                 session.close(ErrorCode::FrameTooLarge.close_code(), b"frame too large");
@@ -770,7 +805,11 @@ async fn reader(session: &Arc<Session>, mut recv: RecvStream, shared: &Weak<Shar
                 return;
             }
         };
-        let env = match Envelope::from_cbor(&frame) {
+        let decoded = Envelope::from_cbor(&frame);
+        if frame.capacity() > FRAME_SCRATCH_SHRINK_CAP {
+            frame = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
+        }
+        let env = match decoded {
             Ok(env) => env,
             Err(e) => {
                 tracing::warn!(peer = %session.peer.short(), error = %e, "dropping malformed message");
@@ -1256,8 +1295,9 @@ fn received_bytes(session: &Session) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::{
-        address_kind, asks_when_unsure, is_background_rpc, is_lan_ip, is_lan_peer_ip, is_on_own_link,
-        is_private_lan_ip, is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, outgoing_frame, pcm_frame_ok,
+        address_kind, asks_when_unsure, encode_outgoing_into, is_background_rpc, is_lan_ip, is_lan_peer_ip,
+        is_on_own_link, is_private_lan_ip, is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip,
+        outgoing_frame, pcm_frame_ok,
     };
     use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 
@@ -1293,6 +1333,33 @@ mod tests {
             assert!(!is_private_lan_ip(no.parse().unwrap()), "expected {no} not to be private");
         }
         assert!(is_private_lan_ip("::ffff:192.168.1.2".parse().unwrap()));
+    }
+
+    #[test]
+    fn frames_built_in_place_match_encode_frame_up_to_the_limit() {
+        use nectarlink_protocol::{
+            Envelope, ErrorCode, MAX_FRAME_LEN, decode_frame, encode_frame,
+            messages::{ErrorBody, types},
+        };
+        let message = |len: usize| Envelope::new(types::NOTIFY_POSTED, &"x".repeat(len)).unwrap().with_id(3);
+        // A text body takes a 5-byte head past 65,535 bytes, and 1 byte when empty.
+        let at_limit = MAX_FRAME_LEN - (message(0).to_cbor().len() - 1 + 5);
+        assert_eq!(message(at_limit).to_cbor().len(), MAX_FRAME_LEN);
+        let mut buf = Vec::new();
+        for len in [0usize, 100, 16_000, 70_000, at_limit] {
+            let env = message(len);
+            let start = encode_outgoing_into(&env, &mut buf).expect("it fits");
+            assert_eq!(&buf[start..], &encode_frame(&env.to_cbor()).unwrap()[..], "len {len}");
+        }
+        // One byte more is left out, or answered with an error if it was a reply.
+        assert_eq!(encode_outgoing_into(&message(at_limit + 1), &mut buf), None);
+        let start = encode_outgoing_into(&message(at_limit + 1).reply_to(Some(9)), &mut buf)
+            .expect("an error in its place");
+        let (payload, used) = decode_frame(&buf[start..]).unwrap().unwrap();
+        assert_eq!(start + used, buf.len());
+        let error = Envelope::from_cbor(payload).unwrap();
+        assert_eq!((error.t.as_str(), error.re), (types::ERROR, Some(9)));
+        assert_eq!(error.body::<ErrorBody>().unwrap().code, ErrorCode::FrameTooLarge);
     }
 
     #[test]
