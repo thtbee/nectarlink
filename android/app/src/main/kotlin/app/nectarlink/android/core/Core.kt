@@ -293,6 +293,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private val _timelineRevision = MutableStateFlow(0)
     private val _chatUnsupported = MutableStateFlow<Set<String>>(emptySet())
     @Volatile private var node: NectarlinkNode? = null
+    /** Listens for the PCs' beacons while the node runs (#862). */
+    @Volatile private var proximityMonitor: app.nectarlink.android.proximity.ProximityMonitor? = null
 
     /** The session each PC was last seen connected through ([LinkChanges.sameConnection]). */
     private val sessionEpochs = java.util.concurrent.ConcurrentHashMap<String, ULong>()
@@ -568,6 +570,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             withContext(dialing) { applyDialing() }
             val devices = runCatching { started.pairedDevices() }.getOrDefault(emptyList())
             val pcToggles = perPcToggles(started, devices.map { it.id })
+            val pcIds = devices.filterNot { it.toDevice().isAndroid }.map { it.id }
+            val proximitySettings = pcIds.associateWith { id ->
+                runCatching { started.proximitySettings(id) }.getOrDefault(app.nectarlink.android.proximity.PROXIMITY_OFF)
+            }
+            val proximityViews = pcIds.mapNotNull { id -> runCatching { started.proximity(id) }.getOrNull()?.let { id to it } }.toMap()
             val clipHistEnabled = runCatching { started.clipboardHistoryEnabled() }.getOrDefault(true)
             val clipHist = if (clipHistEnabled) {
                 runCatching { started.clipboardHistory(null) }.getOrDefault(emptyList())
@@ -606,6 +613,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     usbOnly = initialUsbOnly,
                     bluetoothLink = app.nectarlink.android.ui.Preferences.isBluetoothLinkEnabled(context),
                     localsendPeers = lsPeers,
+                    proximitySettings = proximitySettings,
+                    proximity = proximityViews,
                 )
             }
             if (devices.isNotEmpty()) ConnectionService.start(context)
@@ -620,6 +629,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             }
             NotificationListener.instance?.refreshActive()
             startBluetoothLink(started)
+            proximityMonitor = app.nectarlink.android.proximity.ProximityMonitor(context, started).also {
+                it.start(currentRunScope)
+            }
             refreshDataRetention()
             app.nectarlink.android.clipboard.DirectShareTargets.sync(context, _state.value.devices)
             app.nectarlink.android.widget.Widgets.refreshAll(context, _state.value)
@@ -794,6 +806,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 runJob = null
 
                 bluetoothLink.stop()
+                proximityMonitor?.stop()
+                proximityMonitor = null
                 activeNode?.let { shutdownAndCloseNode(it) }
                 _state.value.devices.forEach { pcMedia.update(it.id, "", emptyList()) }
                 runCatching { Elevated.stop() }
@@ -1130,6 +1144,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 // new connection: the round-trip time changes every few heartbeats on
                 // Wi-Fi, and redoing all this each time cost battery for nothing.
                 val link = event.link
+                // Listening for a PC's beacon depends on the path (#862).
+                proximityMonitor?.poke()
                 if (LinkChanges.sameConnection(previousLink, link, previousSession, session)) return
                 // After the state has the new link: learn the network, or count the wait (#397).
                 onDialing {
@@ -1150,6 +1166,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 }
             }
             is Event.DeviceAdded -> ConnectionService.start(context)
+            // What to listen for may have changed (#862).
+            is Event.Proximity -> proximityMonitor?.poke()
+            is Event.ProximityAsked -> app.nectarlink.android.proximity.ProximitySettingsAsks.asked(
+                context,
+                event.id,
+                _state.value.nameOf(event.id).orEmpty(),
+            )
             // A PC heard of a new build: the updater checks the feed if it's for this phone.
             is Event.UpdateHint -> (context.applicationContext as? app.nectarlink.android.NectarlinkApplication)
                 ?.updater?.onHint(event.channel, event.version)
@@ -1558,6 +1581,73 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
      */
     fun peerBeaconFrames(pcId: String): List<ByteArray> =
         runCatching { node?.peerBeaconFrames(pcId) }.getOrNull().orEmpty()
+
+    /** The beacon UUIDs a macOS PC [pcId] may broadcast around now; empty for other PCs. */
+    fun peerBeaconUuids(pcId: String): List<String> =
+        runCatching { node?.peerBeaconUuids(pcId) }.getOrNull().orEmpty()
+
+    // ---- Proximity awareness (#862) ----
+
+    /** Changes what this phone limits while it's away from PC [pcId], and how near counts. */
+    fun setProximitySettings(pcId: String, settings: app.nectarlink.core.ProximitySettings) {
+        _state.update { it.withProximitySettings(pcId, settings) }
+        scope.launch(Dispatchers.IO) {
+            startJob?.join()
+            val currentNode = node ?: return@launch
+            runCatching { currentNode.setProximitySettings(pcId, settings) }
+                .onFailure { Log.w(TAG, "can't change the proximity settings", it) }
+        }
+    }
+
+    /** "I'm at <PC>": counts as near PC [pcId] for an hour, or stops. */
+    fun setProximityOverride(pcId: String, on: Boolean) {
+        scope.launch(Dispatchers.IO) {
+            startJob?.join()
+            runCatching { node?.setProximityOverride(pcId, on) }
+                .onFailure { Log.w(TAG, "can't change I'm at", it) }
+        }
+    }
+
+    /** Nearby devices or Bluetooth may have changed: the beacon listener looks again. */
+    fun proximityAccessChanged() {
+        proximityMonitor?.poke()
+    }
+
+    /**
+     * "Measure where I sit": listens to PC [pcId]'s beacon for a few seconds
+     * and, if it heard it, sets "At the desk" at that strength. False when it
+     * heard nothing (the settings stay as they were). Finishes even if the
+     * screen that asked goes away, so nothing is left half changed.
+     */
+    suspend fun measureProximity(pcId: String): Boolean = withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
+        startJob?.join()
+        val currentNode = node ?: return@withContext false
+        val before = _state.value.proximitySettings[pcId] ?: app.nectarlink.android.proximity.PROXIMITY_OFF
+        // "On the same network" doesn't listen for the beacon; "In the same room" does.
+        val listening = if (before.level == app.nectarlink.core.ProximityLevel.NETWORK) {
+            before.copy(level = app.nectarlink.core.ProximityLevel.ROOM)
+        } else {
+            before
+        }
+        if (listening != before) runCatching { currentNode.setProximitySettings(pcId, listening) }
+        val monitor = proximityMonitor
+        monitor?.setFast(true)
+        val median = try {
+            delay(app.nectarlink.core.proximityCalibrationMs().toLong())
+            runCatching { currentNode.proximityMedian(pcId) }.getOrNull()
+        } finally {
+            monitor?.setFast(false)
+        }
+        if (median == null) {
+            if (listening != before) runCatching { currentNode.setProximitySettings(pcId, before) }
+            return@withContext false
+        }
+        setProximitySettings(
+            pcId,
+            before.copy(level = app.nectarlink.core.ProximityLevel.DESK, deskEnter = app.nectarlink.core.proximityDeskEnter(median)),
+        )
+        true
+    }
 
     /** Until when (elapsed realtime) this phone asks for its PCs' beacon while "Wake when PC is nearby" is set up. */
     @Volatile private var beaconSetupUntilMs = 0L
@@ -2181,9 +2271,17 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
-    /** Where a copy goes by itself: connected devices this phone shares its clipboard with. */
-    private fun autoClipboardTargets(): List<Device> = _state.value.devices.filter {
-        it.online && app.nectarlink.android.clipboard.ClipboardPeers.shares(context, it.id)
+    /**
+     * Where a copy goes by itself: connected devices this phone shares its
+     * clipboard with, less PCs it's away from with "Clipboard sync only while
+     * I'm near" on (#862). Sending it yourself still works.
+     */
+    private fun autoClipboardTargets(): List<Device> {
+        val current = node
+        return _state.value.devices.filter {
+            it.online && app.nectarlink.android.clipboard.ClipboardPeers.shares(context, it.id) &&
+                !(current != null && runCatching { current.proximityPausesClipboard(it.id) }.getOrDefault(false))
+        }
     }
 
     private val screenshotSendLock = Mutex()

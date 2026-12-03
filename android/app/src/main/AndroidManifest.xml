@@ -426,6 +426,11 @@
             android:name=".mic.MicDeclineReceiver"
             android:exported="false" />
 
+        <!-- Allow once or Not now when a PC asks while the phone can't tell if it's near (#862). -->
+        <receiver
+            android:name=".proximity.ProximityAnswerReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".diag.LogAnswerReceiver"
             android:exported="false" />
