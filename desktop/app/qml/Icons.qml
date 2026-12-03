@@ -39,6 +39,7 @@ QtObject {
     readonly property string close: "\ue5cd" // close
     readonly property string code: "\ue86f" // code
     readonly property string coffee: "\uefef" // coffee
+    readonly property string colorDrop: "\ue798" // water_drop
     readonly property string colorSwatch: "\ue997" // colors
     readonly property string compass: "\ue87a" // explore
     readonly property string copy: "\ue14d" // content_copy

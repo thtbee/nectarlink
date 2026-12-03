@@ -37,6 +37,10 @@ QtObject {
           "light": 0
         },
         "license": "Apache-2.0",
+        "light": {
+          "opticalSize": 24,
+          "weight": 300
+        },
         "opticalSize": {
           "max": 40,
           "min": 20

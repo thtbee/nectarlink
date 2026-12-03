@@ -52,7 +52,7 @@ Item {
         { id: "sound", group: "features", title: qsTr("Sound and media"), icon: StrokeIcons.settingsSound, subtitle: qsTr("Media controls, phone sound and the microphone") },
         { id: "control", group: "features", title: qsTr("Control"), icon: StrokeIcons.settingsPointer, subtitle: qsTr("Both ways: mouse, keyboard and Deck") },
         { id: "lock_wake", group: "features", title: qsTr("Lock, unlock and wake"), icon: StrokeIcons.settingsLock, subtitle: qsTr("From your phone, with your fingerprint") },
-        { id: "appearance", group: "app", title: qsTr("Appearance"), icon: StrokeIcons.settingsPalette, subtitle: qsTr("Theme, mode, size and layout") },
+        { id: "appearance", group: "app", title: qsTr("Appearance"), icon: Icons.palette, light: true, subtitle: qsTr("Theme, mode, size and layout") },
         { id: "general", group: "app", title: qsTr("General"), icon: StrokeIcons.settingsLaptop, subtitle: qsTr("Language, startup, tray and Nectar Island") },
         { id: "shortcuts", group: "app", title: qsTr("Shortcuts and rules"), icon: Icons.bolt, subtitle: qsTr("Hotkeys and automations") },
         { id: "agents", group: "app", title: qsTr("AI agents"), icon: StrokeIcons.settingsTerminal, subtitle: qsTr("Assistants that use your devices") },
@@ -644,11 +644,17 @@ Item {
 
                             SettingsIcon {
                                 id: navIcon
+                                readonly property bool light: navItem.modelData.light === true
                                 x: 12
                                 anchors.verticalCenter: parent.verticalCenter
+                                // Appearance's glyph is 20 px in the same 18 px slot,
+                                // so every label starts in one column.
                                 width: 18; height: 18
+                                glyphSize: light ? Theme.iconMd : Theme.iconSm
+                                weight: light ? Theme.iconLightWeight : Theme.iconWeight
+                                opticalSize: light ? Theme.iconLightOpticalSize : 0
                                 source: navItem.modelData.icon
-                                color: navItem.fg
+                                color: light && !navItem.selected ? Theme.surfaceContentVariant : navItem.fg
                             }
                             Txt {
                                 id: navLabel
@@ -3102,6 +3108,7 @@ Item {
             SettingsSection {
                 settingsSection: "appearance"
                 iconPath: page.category("appearance").icon
+                lightIcon: true
                 title: page.sectionTitle("appearance")
                 subtitle: page.category("appearance").subtitle
                 groupLabel: page.groupLabelFor("appearance")
@@ -3116,7 +3123,8 @@ Item {
                         width: parent.width
                         ListRow {
                             width: parent.width
-                            iconPath: StrokeIcons.palette
+                            iconPath: Icons.palette
+                            lightIcon: true
                             title: qsTr("Theme")
                             Segmented {
                                 options: [
@@ -3133,7 +3141,8 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: StrokeIcons.moon
+                            iconPath: Icons.moon
+                            lightIcon: true
                             title: qsTr("Mode")
                             Segmented {
                                 options: [
@@ -3148,7 +3157,8 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: StrokeIcons.palette
+                            iconPath: Icons.palette
+                            lightIcon: true
                             title: qsTr("App size")
                             description: qsTr("Makes everything bigger, text included. Applies when you restart NectarLink.")
                             Segmented {
@@ -3166,7 +3176,8 @@ Item {
                         // #733: text only, live, on top of App size.
                         ListRow {
                             width: parent.width
-                            iconPath: StrokeIcons.resize
+                            iconPath: Icons.resize
+                            lightIcon: true
                             title: qsTr("Text size")
                             newKey: "text-size"
                             description: qsTr("Makes text bigger without changing the rest.")
@@ -3186,7 +3197,8 @@ Item {
                         ListRow {
                             id: fontRow
                             width: parent.width
-                            iconPath: StrokeIcons.text
+                            iconPath: Icons.text
+                            lightIcon: true
                             title: qsTr("Font")
                             newKey: "font"
                             description: qsTr("The theme's own font, the system's, or another one on this PC.")
@@ -3217,7 +3229,8 @@ Item {
                             id: textDrawingRow
                             width: parent.width
                             visible: Qt.platform.os !== "osx"
-                            iconPath: StrokeIcons.brightness
+                            iconPath: Icons.brightness
+                            lightIcon: true
                             title: qsTr("Text")
                             newKey: "text-drawing"
                             description: Qt.platform.os === "windows"
@@ -3240,7 +3253,8 @@ Item {
                             width: parent.width
                             visible: !Theme.graphite && !Theme.hive && !Theme.fluent
                             stackBelow: true
-                            iconPath: StrokeIcons.colorSwatch
+                            iconPath: Icons.colorDrop
+                            lightIcon: true
                             title: qsTr("Color")
                             Column {
                                 id: colorControl
@@ -3486,7 +3500,8 @@ Item {
                             width: parent.width
                             visible: Theme.fluent && Qt.platform.os === "windows"
                                 && !!Window.window && Window.window.systemBackdropSupported === true
-                            iconPath: StrokeIcons.desktop
+                            iconPath: Icons.desktop
+                            lightIcon: true
                             title: qsTr("Backdrop")
                             description: Preferences.fluentBackdrop === "mica_alt"
                                 ? qsTr("More of your wallpaper's color, as in tabbed apps.")
@@ -3511,7 +3526,8 @@ Item {
                         ListRow {
                             width: parent.width
                             visible: Theme.hive
-                            iconPath: StrokeIcons.sparkle
+                            iconPath: Icons.sparkle
+                            lightIcon: true
                             title: qsTr("Animated comb")
                             description: AppController.reduceMotion
                                 ? (Qt.platform.os === "windows"
@@ -3552,7 +3568,8 @@ Item {
                                 x: 0
                                 y: appearanceBottomPair.splitCols ? Math.round((parent.height - height) / 2) : 0
                                 width: appearanceBottomPair.colWidth
-                                iconPath: StrokeIcons.moon
+                                iconPath: Icons.moon
+                                lightIcon: true
                                 title: qsTr("Pure black (AMOLED)")
                                 description: qsTr("Pitch-black #000000 surfaces.")
                                 Toggle {
@@ -3587,7 +3604,8 @@ Item {
                                         ? Math.round((parent.height - height) / 2)
                                         : (graphiteAmoledRow.implicitHeight + 1))
                                 width: appearanceBottomPair.colWidth
-                                iconPath: StrokeIcons.desktop
+                                iconPath: Icons.desktop
+                                lightIcon: true
                                 title: qsTr("Mica backdrop")
                                 description: Qt.platform.os === "windows"
                                     ? qsTr("Tint window with desktop wallpaper.")
@@ -3610,7 +3628,8 @@ Item {
                     ListRow {
                         id: settingsLayoutRow
                         width: parent.width
-                        iconPath: StrokeIcons.settingsList
+                        iconPath: Icons.listBullets
+                        lightIcon: true
                         title: qsTr("Settings layout")
                         newKey: "settings-layout"
                         description: page.wideLayout

@@ -9,7 +9,7 @@ import app.nectarlink
 Item {
     id: root
     width: 640
-    height: 400
+    height: 460
 
     FontLoader { source: Qt.resolvedUrl("../../../../assets/icons/MaterialSymbolsRounded-NL.ttf") }
 
@@ -44,6 +44,22 @@ Item {
         width: 600
         iconPath: Icons.photo
         title: "Photos"
+    }
+    ListRow {
+        id: lightRow
+        y: 300
+        width: 600
+        iconPath: Icons.colorDrop
+        lightIcon: true
+        title: "Color"
+    }
+    FoldHeader {
+        id: lightHeader
+        y: 370
+        width: 600
+        iconPath: Icons.palette
+        lightIcon: true
+        title: "Appearance"
     }
 
     // The item a SettingsIcon's Loader made.
@@ -116,6 +132,38 @@ Item {
             const headerIcon = root.findIcon(header)
             verify(headerIcon.isGlyph)
             compare(root.drawn(headerIcon).name, Icons.photo)
+        }
+
+        function test_the_light_set_comes_from_the_tokens() {
+            compare(Theme.iconLightWeight, 300)
+            compare(Theme.iconLightOpticalSize, 24)
+        }
+
+        // Settings › Appearance: 24 px glyphs in a 24 px slot, 16 px gap,
+        // wght 300 at opsz 24, outlined.
+        function test_appearance_rows_draw_the_light_set() {
+            const icon = root.findIcon(lightRow)
+            compare(icon.width, 24)
+            const glyph = root.drawn(icon)
+            compare(glyph.pixelSize, 24)
+            const axes = root.textOf(glyph).font.variableAxes
+            compare(axes["wght"], 300)
+            compare(axes["opsz"], 24)
+            compare(axes["FILL"], 0)
+            compare(lightRow.iconGap, 16)
+            // Every other row keeps today's 20 px slot and 14 px gap.
+            compare(row.iconSize, 20)
+            compare(row.iconGap, 14)
+            compare(root.textOf(root.drawn(root.findIcon(row))).font.variableAxes["wght"], Theme.iconWeight)
+        }
+
+        // Its header glyph stays 20 px, drawn at opsz 24 and wght 300.
+        function test_the_appearance_header_draws_the_light_set() {
+            const glyph = root.drawn(root.findIcon(lightHeader))
+            compare(glyph.pixelSize, 20)
+            const axes = root.textOf(glyph).font.variableAxes
+            compare(axes["wght"], 300)
+            compare(axes["opsz"], 24)
         }
     }
 }
