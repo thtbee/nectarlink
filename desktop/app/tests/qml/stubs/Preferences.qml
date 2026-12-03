@@ -30,6 +30,7 @@ QtObject {
     property bool mediaSolidColour: false
     property string mediaPlayerOrder: "auto"
     property string mediaPlayerCustomOrder: "[]"
+    property string pinnedDevices: "[]"
     property bool nectarIsland: true
     property bool nectarIslandCalls: true
     property bool nectarIslandMedia: true

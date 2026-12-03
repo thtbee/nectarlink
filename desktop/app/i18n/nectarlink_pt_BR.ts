@@ -4094,6 +4094,16 @@
         <source>Pair a new device</source>
         <translation>Parear um novo dispositivo</translation>
     </message>
+    <message>
+        <location filename="../../qml/components/DeviceMenu.qml" line="195"/>
+        <source>Unpin from sidebar</source>
+        <translation>Desafixar da barra lateral</translation>
+    </message>
+    <message>
+        <location filename="../../qml/components/DeviceMenu.qml" line="195"/>
+        <source>Pin to sidebar</source>
+        <translation>Fixar na barra lateral</translation>
+    </message>
 </context>
 <context>
     <name>DevicePillBar</name>
@@ -8181,6 +8191,21 @@ O que precisa
         <comment>Side rail label; keep it short</comment>
         <translation>Notificações</translation>
     </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="976"/>
+        <source>Move up</source>
+        <translation>Mover para cima</translation>
+    </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="978"/>
+        <source>Move down</source>
+        <translation>Mover para baixo</translation>
+    </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="979"/>
+        <source>Unpin from sidebar</source>
+        <translation>Desafixar da barra lateral</translation>
+    </message>
 </context>
 <context>
     <name>Media</name>
@@ -11414,6 +11439,35 @@ O que precisa
         <location filename="../qml/pages/PhotosPage.qml" line="1709"/>
         <source>Select photo</source>
         <translation>Selecionar foto</translation>
+    </message>
+</context>
+<context>
+    <name>PinnedDevicesRail</name>
+    <message numerus="yes">
+        <location filename="../../qml/components/PinnedDevicesRail.qml" line="174"/>
+        <source>%1, %n new</source>
+        <translation>
+            <numerusform>%1, %n novo</numerusform>
+            <numerusform>%1, %n novos</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../qml/components/PinnedDevicesRail.qml" line="291"/>
+        <source>More devices, %n new</source>
+        <translation>
+            <numerusform>Mais dispositivos, %n novo</numerusform>
+            <numerusform>Mais dispositivos, %n novos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../qml/components/PinnedDevicesRail.qml" line="292"/>
+        <source>More devices</source>
+        <translation>Mais dispositivos</translation>
+    </message>
+    <message>
+        <location filename="../../qml/components/PinnedDevicesRail.qml" line="324"/>
+        <source>More</source>
+        <translation>Mais</translation>
     </message>
 </context>
 <context>

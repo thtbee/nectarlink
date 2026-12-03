@@ -8,6 +8,10 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Pin devices to the left sidebar.** Pin paired devices from the device switcher to keep quick-switch
+  buttons with status dots and unread badges on the rail, reorder them by dragging or from the
+  right-click menu, and reach remaining unpinned devices under **More**
+  ([#873](https://github.com/thtbee/nectarlink/issues/873)).
 - **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
   taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
   **Settings › General**; Left, Center and Right work there too. Thanks to
