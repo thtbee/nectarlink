@@ -4230,6 +4230,69 @@ impl NectarlinkNode {
     }
 }
 
+/// Events on their way to the app's listener, in order.
+enum Delivery {
+    One(Box<Event>),
+    /// The state of everything after the app fell behind.
+    Many(Vec<Event>),
+}
+
+/// How many deliveries can wait for a busy listener before the core's own
+/// event queue starts to fill (and the app is resynchronized when it lags).
+const DELIVERY_QUEUE: usize = 256;
+
+/// Starts the thread that hands events to the app's listener. The app's code
+/// (JNI on Android) runs there, never on the core's two async workers, so a
+/// slow listener can't hold up connections, and a listener may call back into
+/// blocking functions. The thread ends once the sender is dropped and what was
+/// queued has been delivered.
+fn spawn_event_delivery(
+    listener: Arc<dyn EventListener>,
+) -> std::io::Result<(tokio::sync::mpsc::Sender<Delivery>, std::thread::JoinHandle<()>)> {
+    let (tx, mut rx) = tokio::sync::mpsc::channel::<Delivery>(DELIVERY_QUEUE);
+    let thread = std::thread::Builder::new().name("nectarlink-events".into()).spawn(move || {
+        // An exception thrown by the app's listener comes back as a panic here. One
+        // bad event must not end this thread, or no event would reach the app again.
+        let deliver = |event: Event| {
+            let delivered =
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| listener.on_event(event)));
+            if delivered.is_err() {
+                tracing::error!("the app's event listener failed on an event; carrying on");
+            }
+        };
+        while let Some(batch) = rx.blocking_recv() {
+            match batch {
+                Delivery::One(event) => deliver(*event),
+                Delivery::Many(events) => events.into_iter().for_each(deliver),
+            }
+        }
+    })?;
+    Ok((tx, thread))
+}
+
+/// What an app that fell behind needs to be up to date: every device's state
+/// as it is now, then what it missed that only ever comes as events
+/// (transfers, rings and pairing). Blocking: it reads the database.
+fn resync_events(node: &Node, missed: Vec<NodeEvent>) -> Vec<Event> {
+    let devices = node.paired_devices().unwrap_or_else(|e| {
+        tracing::warn!(error = %e, "can't read paired devices to resynchronize");
+        Vec::new()
+    });
+    let mut events = Vec::with_capacity(devices.len() * 5 + 1 + missed.len());
+    for d in devices {
+        events.push(Event::LinkChanged { id: d.id.to_string(), link: d.link.into() });
+        events.push(Event::WakeInfoChanged { id: d.id.to_string(), can_wake: d.can_wake });
+        events.push(Event::ReconnectChanged { id: d.id.to_string(), on: d.reconnect });
+        events.push(Event::PeerInfoChanged { id: d.id.to_string(), info: d.info.into() });
+        if let Ok(matrix) = node.capabilities(d.id) {
+            events.push(Event::Capabilities { id: d.id.to_string(), features: features(&matrix) });
+        }
+    }
+    events.push(Event::QueueChanged);
+    events.extend(missed.into_iter().filter_map(Event::from_node));
+    events
+}
+
 #[uniffi::export]
 impl NectarlinkNode {
     /// Loads or creates this device's identity and trust store, starts
@@ -4264,53 +4327,40 @@ impl NectarlinkNode {
 
         let mut events = node.events();
         let node_for_events = node.clone();
+        let delivery = spawn_event_delivery(listener).map_err(|e| NectarlinkError::Internal {
+            reason: format!("can't start the event thread: {e}"),
+        })?;
         runtime.spawn(async move {
-            // An exception thrown by the app's listener comes back as a panic here. One
-            // bad event must not end this task, or no event would reach the app again.
-            let deliver = |event: Event| {
-                let delivered =
-                    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| listener.on_event(event)));
-                if delivered.is_err() {
-                    tracing::error!("the app's event listener failed on an event; carrying on");
-                }
-            };
             // What the app was given, so after a lag it gets only what it missed.
             let mut given = core::Resync::new();
             loop {
-                match events.recv().await {
+                let batch = match events.recv().await {
                     Ok(event) => {
                         given.note(&event);
-                        if let Some(ev) = Event::from_node(event) {
-                            deliver(ev);
-                        }
+                        let Some(ev) = Event::from_node(event) else { continue };
+                        Delivery::One(Box::new(ev))
                     }
                     Err(RecvError::Lagged(missed)) => {
                         tracing::warn!(missed, "event listener fell behind; resynchronizing state");
-                        let devices = node_for_events.paired_devices().unwrap_or_else(|e| {
-                            tracing::warn!(error = %e, "can't read paired devices to resynchronize");
-                            Vec::new()
-                        });
-                        for d in devices {
-                            deliver(Event::LinkChanged { id: d.id.to_string(), link: d.link.into() });
-                            deliver(Event::WakeInfoChanged { id: d.id.to_string(), can_wake: d.can_wake });
-                            deliver(Event::ReconnectChanged { id: d.id.to_string(), on: d.reconnect });
-                            deliver(Event::PeerInfoChanged { id: d.id.to_string(), info: d.info.into() });
-                            if let Ok(matrix) = node_for_events.capabilities(d.id) {
-                                deliver(Event::Capabilities {
-                                    id: d.id.to_string(),
-                                    features: features(&matrix),
-                                });
-                            }
-                        }
-                        deliver(Event::QueueChanged);
-                        // Transfers, rings and pairing only ever come as events.
-                        for event in given.missed(node_for_events.latest_state()) {
-                            if let Some(ev) = Event::from_node(event) {
-                                deliver(ev);
+                        // Read here, before any later event is passed on, so the app
+                        // never gets an event older than the state it was just given.
+                        // Off the async workers: the devices come from the database.
+                        let missed = given.missed(node_for_events.latest_state());
+                        let node = node_for_events.clone();
+                        match tokio::task::spawn_blocking(move || resync_events(&node, missed)).await {
+                            Ok(events) => Delivery::Many(events),
+                            Err(e) => {
+                                tracing::warn!(error = %e, "can't read the state to resynchronize");
+                                continue;
                             }
                         }
                     }
                     Err(RecvError::Closed) => return,
+                };
+                // Waits while the app is busy (the broadcast then lags, and the
+                // app is brought up to date as above); ends with the app's thread.
+                if delivery.send(batch).await.is_err() {
+                    return;
                 }
             }
         });
@@ -6782,6 +6832,40 @@ pub fn report_reply_max_chars() -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Records what reaches it, and throws (as an app's exception would) on
+    /// the thread change it's told to.
+    struct Recorder {
+        seen: std::sync::Mutex<Vec<Event>>,
+        throw_on: &'static str,
+    }
+
+    impl EventListener for Recorder {
+        fn on_event(&self, event: Event) {
+            if matches!(&event, Event::SmsChanged { thread: Some(t), .. } if t == self.throw_on) {
+                panic!("the app threw");
+            }
+            self.seen.lock().unwrap().push(event);
+        }
+    }
+
+    fn sms(thread: &str) -> Event {
+        Event::SmsChanged { id: "pc".into(), thread: Some(thread.into()) }
+    }
+
+    #[test]
+    fn events_reach_the_app_in_order_on_their_own_thread_and_survive_an_exception() {
+        let recorder = Arc::new(Recorder { seen: std::sync::Mutex::default(), throw_on: "boom" });
+        let (tx, thread) = spawn_event_delivery(recorder.clone()).unwrap();
+        tx.blocking_send(Delivery::One(Box::new(sms("a")))).unwrap();
+        tx.blocking_send(Delivery::One(Box::new(sms("boom")))).unwrap();
+        tx.blocking_send(Delivery::Many(vec![Event::QueueChanged, sms("b")])).unwrap();
+        tx.blocking_send(Delivery::One(Box::new(sms("c")))).unwrap();
+        // Dropping the sender ends the thread once everything queued is delivered.
+        drop(tx);
+        thread.join().unwrap();
+        assert_eq!(*recorder.seen.lock().unwrap(), vec![sms("a"), Event::QueueChanged, sms("b"), sms("c")]);
+    }
 
     #[test]
     fn errors_map_to_actionable_variants() {
