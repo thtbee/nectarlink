@@ -433,6 +433,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink не показується на екрані нещодавніх застосунків, тож його не закриєте випадково, очищаючи цей екран.</string>
     <string name="settings_assist_on_demand">Assist лише тоді, коли ПК використовує телефон</string>
     <string name="settings_assist_on_demand_hint">З Elevated служба Assist вмикається, поки ПК показує цей телефон чи друкує на ньому, і вимикається трохи згодом. Для застосунків, які не відкриваються, поки ввімкнено службу спеціальних можливостей.</string>
+    <string name="settings_hide_phone_keyboard">Ховати клавіатуру телефону під час друку з ПК</string>
+    <string name="settings_hide_phone_keyboard_hint">Приховує екранну клавіатуру, поки ПК друкує на цьому телефоні, і повертає її, щойно ви зупинитесь. Потрібна служба Assist.</string>
     <string name="settings_touchpad_sensitivity">Швидкість тачпада</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">Тачпад</string>
