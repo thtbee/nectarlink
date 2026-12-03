@@ -68,17 +68,16 @@ NativeWindow {
             return
         }
         if (targetId.indexOf("settings:") === 0) {
-            const parts = targetId.split(":")
-            const section = parts.length > 1 ? parts[1] : "connection"
             // settings:quit points at Quit NectarLink, not at a section.
-            if (section === "quit") {
+            if (targetId === "settings:quit") {
                 window.page = "settings"
                 return
             }
-            window.pendingSettingsSection = section
+            // Settings opens the section, and the row when the link names one.
+            window.pendingSettingsSection = targetId
             window.page = "settings"
-            if (pageLoader.item && "currentSection" in pageLoader.item) {
-                pageLoader.item.currentSection = section
+            if (pageLoader.item && "openTarget" in pageLoader.item) {
+                pageLoader.item.openTarget(targetId)
                 window.pendingSettingsSection = ""
             }
             return
@@ -1213,8 +1212,8 @@ NativeWindow {
                     if ("deviceName" in item)
                         item.deviceName = Qt.binding(() => window.currentDeviceName)
                     item.active = true
-                    if (window.pendingSettingsSection.length > 0 && "currentSection" in item) {
-                        item.currentSection = window.pendingSettingsSection
+                    if (window.pendingSettingsSection.length > 0 && "openTarget" in item) {
+                        item.openTarget(window.pendingSettingsSection)
                         window.pendingSettingsSection = ""
                     }
                     if (item.pairRequested)
