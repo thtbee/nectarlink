@@ -13,6 +13,12 @@ change things that need a step from you, and its notes say so.
   **Settings › General**; Left, Center and Right work there too. Thanks to
   [@jed84](https://github.com/jed84) for asking
   ([#472](https://github.com/thtbee/nectarlink/issues/472)).
+- **Choose where it plays, for the phone's and the PC's media.** On the phone, every player in
+  Now playing has a **Plays on** row that opens one sheet: a PC's player can go to any of that
+  PC's outputs or to the phone, and the phone's own player to its speaker, Android's switcher
+  for headphones and Bluetooth, or a PC. Now playing also shows for a single PC player, so the
+  PC's card no longer repeats it. Thanks to [@doodoobug-dot](https://github.com/doodoobug-dot)
+  for the design ([#838](https://github.com/thtbee/nectarlink/issues/838)).
 - **Pick Fluent's backdrop.** The Fluent theme can show Mica, Mica Alt (more of your wallpaper's
   color), Acrylic or no backdrop, under Settings, Appearance, as Windows 11 draws them for its own
   apps. Mica stays the default.

@@ -31,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +48,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.collapse
@@ -118,10 +118,15 @@ internal fun mediaEntries(
 @Composable
 internal fun MediaCenterCard(
     entries: List<MediaEntry>,
+    pcs: List<PcSound>,
+    soundOnPcId: String?,
+    soundOnPcName: String?,
     onPcCommand: (pc: String, player: String, action: MediaAction, position: ULong?) -> Unit,
     onPhoneCommand: (player: String, action: MediaAction, position: ULong?) -> Unit,
     onSetPcAudio: (pc: String, volume: Int?, muted: Boolean?) -> Unit,
     onPickPcOutput: (pc: String, output: String) -> Unit,
+    onPhoneSoundOnPc: (pc: String) -> Unit,
+    onStopSound: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (entries.isEmpty()) return
@@ -195,6 +200,9 @@ internal fun MediaCenterCard(
                     val entry = entries[page]
                     MediaPage(
                         entry = entry,
+                        pcs = pcs,
+                        soundOnPcId = soundOnPcId,
+                        soundOnPcName = soundOnPcName,
                         onCommand = { action, position ->
                             when (entry) {
                                 is MediaEntry.OnPc -> onPcCommand(entry.pc.pc, entry.player.id, action, position)
@@ -203,6 +211,8 @@ internal fun MediaCenterCard(
                         },
                         onSetPcAudio = onSetPcAudio,
                         onPickPcOutput = onPickPcOutput,
+                        onPhoneSoundOnPc = onPhoneSoundOnPc,
+                        onStopSound = onStopSound,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
@@ -214,9 +224,14 @@ internal fun MediaCenterCard(
 @Composable
 private fun MediaPage(
     entry: MediaEntry,
+    pcs: List<PcSound>,
+    soundOnPcId: String?,
+    soundOnPcName: String?,
     onCommand: (MediaAction, ULong?) -> Unit,
     onSetPcAudio: (pc: String, volume: Int?, muted: Boolean?) -> Unit,
     onPickPcOutput: (pc: String, output: String) -> Unit,
+    onPhoneSoundOnPc: (pc: String) -> Unit,
+    onStopSound: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val player = entry.player
@@ -306,7 +321,14 @@ private fun MediaPage(
         }
         when (entry) {
             is MediaEntry.OnPc -> PcVolume(entry, onSetPcAudio, onPickPcOutput)
-            is MediaEntry.OnPhone -> PhoneVolume(playerPackage(entry.player.id))
+            is MediaEntry.OnPhone -> PhoneVolume(
+                appPackage = playerPackage(entry.player.id),
+                pcs = pcs,
+                soundOnPcId = soundOnPcId,
+                soundOnPcName = soundOnPcName,
+                onPhoneSoundOnPc = onPhoneSoundOnPc,
+                onStopSound = onStopSound,
+            )
         }
     }
 }
@@ -354,7 +376,7 @@ private fun clock(ms: Long): String {
     return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s % 3600 / 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
 }
 
-/** The PC's volume and output, as on its card. */
+/** The PC's volume and where it plays (#838). */
 @Composable
 private fun PcVolume(
     entry: MediaEntry.OnPc,
@@ -363,7 +385,7 @@ private fun PcVolume(
 ) {
     val state = entry.deckState ?: return
     var dragging by remember { mutableStateOf<Float?>(null) }
-    var showOutputs by remember { mutableStateOf(false) }
+    var showWhere by remember { mutableStateOf(false) }
     val label = stringResource(R.string.pc_audio_volume)
     Slider(
         value = dragging ?: state.volume.toFloat(),
@@ -375,30 +397,44 @@ private fun PcVolume(
         valueRange = 0f..100f,
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
     )
-    val outputs = state.outputDevices.filterNot { it.id == "nectarlink:phone_speaker" }
-    val current = outputs.firstOrNull { it.isDefault } ?: outputs.firstOrNull()
-    if (current != null) {
-        TextButton(onClick = { showOutputs = true }, enabled = outputs.size > 1) {
-            Text(stringResource(R.string.pc_audio_output, current.name), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-    if (showOutputs) {
-        PcAudioOutputsDialog(
-            pcName = entry.pc.pcName,
-            devices = outputs,
-            onPick = {
-                onPickPcOutput(entry.pc.pc, it)
-                showOutputs = false
+    val thisPhoneInline = stringResource(R.string.media_center_on_phone)
+    val playsOn = pcPlaysOnName(state, entry.pc.pcName, thisPhoneInline)
+    PlaysOnRow(where = playsOn, onClick = { showWhere = true })
+    if (showWhere) {
+        val targets = pcTargets(
+            deck = state,
+            thisPhoneTitle = stringResource(R.string.media_where_this_phone),
+            thisPhoneSubtitle = stringResource(R.string.media_where_stream_pc_here, entry.pc.pcName),
+        )
+        WhereItPlaysSheet(
+            targets = targets,
+            note = stringResource(R.string.media_where_note_pc, entry.pc.pcName),
+            onSelect = { target ->
+                pcTargetActions(state, target).forEach { action ->
+                    when (action) {
+                        PcOutputAction.StopPhoneSpeaker -> onSetPcAudio(entry.pc.pc, 200, null)
+                        PcOutputAction.StartPhoneSpeaker -> onSetPcAudio(entry.pc.pc, 201, null)
+                        is PcOutputAction.SetOutput -> onPickPcOutput(entry.pc.pc, action.outputId)
+                    }
+                }
             },
-            onDismiss = { showOutputs = false },
+            onDismiss = { showWhere = false },
         )
     }
 }
 
-/** This phone's media volume, and Android's own choice of where [appPackage] plays. */
+/** This phone's media volume and where it plays (#838). */
 @Composable
-private fun PhoneVolume(appPackage: String) {
+private fun PhoneVolume(
+    appPackage: String,
+    pcs: List<PcSound>,
+    soundOnPcId: String?,
+    soundOnPcName: String?,
+    onPhoneSoundOnPc: (pc: String) -> Unit,
+    onStopSound: () -> Unit,
+) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val audio = remember(context) { context.getSystemService(AudioManager::class.java) }
     val max = remember(audio) { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
     var volume by remember(audio) { mutableFloatStateOf(audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()) }
@@ -440,8 +476,62 @@ private fun PhoneVolume(appPackage: String) {
         steps = (max - 1).coerceAtLeast(0),
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
     )
-    if (canPickOutput()) {
-        TextButton(onClick = { pickOutput(context, appPackage) }) { Text(stringResource(R.string.media_center_output)) }
+    val canPick = canPickOutput()
+    var showWhere by remember { mutableStateOf(false) }
+    var pendingPcId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(soundOnPcId, showWhere) {
+        if (!showWhere || (pendingPcId != null && soundOnPcId == pendingPcId)) {
+            pendingPcId = null
+        }
+    }
+    LaunchedEffect(pendingPcId) {
+        if (pendingPcId != null) {
+            delay(20_000)
+            pendingPcId = null
+        }
+    }
+    if (canShowPhoneWhereItPlays(pcs, soundOnPcId, canPick)) {
+        val thisPhoneInline = stringResource(R.string.media_center_on_phone)
+        val playsOn = phonePlaysOnName(pcs, soundOnPcId, soundOnPcName, thisPhoneInline)
+        PlaysOnRow(where = playsOn, onClick = { showWhere = true })
+    }
+    if (showWhere) {
+        val targets = phoneTargets(
+            pcs = pcs,
+            soundOnPc = soundOnPcId,
+            canPickOutput = canPick,
+            pendingPcId = pendingPcId,
+            thisPhoneTitle = stringResource(R.string.media_where_this_phone),
+            thisPhoneSubtitle = stringResource(R.string.media_where_phone_speaker),
+            otherOutputsTitle = stringResource(R.string.media_where_other_outputs),
+            pcSubtitle = stringResource(R.string.media_where_phone_on_pc),
+            waitingSubtitle = { name -> resources.getString(R.string.media_where_waiting, name) },
+            disabledSubtitle = { name -> resources.getString(R.string.phone_sound_on_pc_off, name) },
+        )
+        WhereItPlaysSheet(
+            targets = targets,
+            note = stringResource(R.string.media_where_note_phone),
+            onSelect = { target ->
+                phoneTargetActions(soundOnPcId, target).forEach { action ->
+                    when (action) {
+                        PhoneOutputAction.StopPhoneSound -> {
+                            pendingPcId = null
+                            onStopSound()
+                        }
+                        is PhoneOutputAction.StartPhoneSoundOnPc -> {
+                            pendingPcId = action.pcId
+                            onPhoneSoundOnPc(action.pcId)
+                        }
+                        PhoneOutputAction.OpenAndroidOutputPicker -> {
+                            pendingPcId = null
+                            showWhere = false
+                            pickOutput(context, appPackage)
+                        }
+                    }
+                }
+            },
+            onDismiss = { showWhere = false },
+        )
     }
 }
 
@@ -457,7 +547,7 @@ internal fun playerPackage(playerId: String): String = playerId.substringBefore(
  * Settings' media output panel takes the package; the volume panel, which has
  * the switcher too, is the fallback.
  */
-private fun pickOutput(context: Context, appPackage: String) {
+internal fun pickOutput(context: Context, appPackage: String) {
     val output = Intent(ACTION_MEDIA_OUTPUT)
         .putExtra(EXTRA_PANEL_PACKAGE, appPackage)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
