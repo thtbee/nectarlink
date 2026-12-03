@@ -7988,7 +7988,7 @@ name"
         assert!(Envelope::from_cbor(&with_off.to_cbor()).unwrap().body::<AppsQuery>().unwrap().off);
         // ...and an empty query stays an empty map on the wire.
         let plain = Envelope::new(types::MIRROR_APPS, &AppsQuery::default()).unwrap();
-        assert_eq!(plain.b, Some(ciborium::Value::Map(Vec::new())));
+        assert_eq!(plain.body_value().unwrap(), Some(ciborium::Value::Map(Vec::new())));
 
         // `off` travels only when set, and an older answer reads as on.
         let on = PhoneApp {
