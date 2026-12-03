@@ -44,7 +44,7 @@ Item {
         { id: "calls", group: "features", title: qsTr("Calls"), icon: StrokeIcons.settingsCall, subtitle: qsTr("Answer and place calls on this PC") },
         { id: "messages", group: "features", title: qsTr("Messages"), icon: StrokeIcons.settingsMessage, subtitle: qsTr("Texts and chats, read and reply") },
         { id: "notifications", group: "features", title: qsTr("Notifications"), icon: StrokeIcons.settingsBell, subtitle: qsTr("Both ways, quiet times and battery alerts") },
-        { id: "photos", group: "features", title: qsTr("Photos"), icon: StrokeIcons.settingsPhoto, subtitle: qsTr("Recent photos and backup") },
+        { id: "photos", group: "features", title: qsTr("Photos"), icon: Icons.photo, subtitle: qsTr("Recent photos and backup") },
         { id: "files", group: "features", title: qsTr("Files"), icon: StrokeIcons.settingsFolder, subtitle: qsTr("Both ways, folder sync and sending") },
         { id: "clipboard", group: "features", title: qsTr("Clipboard"), icon: StrokeIcons.settingsClipboard, subtitle: qsTr("Copy on one device, paste on another") },
         { id: "screen", group: "features", title: qsTr("Screen"), icon: StrokeIcons.settingsScreen, subtitle: qsTr("Mirroring, app windows and sharing this PC") },
@@ -54,7 +54,7 @@ Item {
         { id: "lock_wake", group: "features", title: qsTr("Lock, unlock and wake"), icon: StrokeIcons.settingsLock, subtitle: qsTr("From your phone, with your fingerprint") },
         { id: "appearance", group: "app", title: qsTr("Appearance"), icon: StrokeIcons.settingsPalette, subtitle: qsTr("Theme, mode, size and layout") },
         { id: "general", group: "app", title: qsTr("General"), icon: StrokeIcons.settingsLaptop, subtitle: qsTr("Language, startup, tray and Nectar Island") },
-        { id: "shortcuts", group: "app", title: qsTr("Shortcuts and rules"), icon: StrokeIcons.settingsBolt, subtitle: qsTr("Hotkeys and automations") },
+        { id: "shortcuts", group: "app", title: qsTr("Shortcuts and rules"), icon: Icons.bolt, subtitle: qsTr("Hotkeys and automations") },
         { id: "agents", group: "app", title: qsTr("AI agents"), icon: StrokeIcons.settingsTerminal, subtitle: qsTr("Assistants that use your devices") },
         { id: "storage", group: "app", title: qsTr("Storage and privacy"), icon: StrokeIcons.settingsList, subtitle: qsTr("History, caches and what leaves this PC") },
         { id: "connection", group: "app", title: qsTr("Connection"), icon: StrokeIcons.settingsWifi, subtitle: qsTr("Doctor, network, API and logs") },
@@ -106,7 +106,7 @@ Item {
               title: qsTr("Notifications"), description: qsTr("Its notifications on this PC, with replies and actions.") }
         ],
         photos: [
-            { toggle: "photos", feature: "files.recent_photos", icon: StrokeIcons.settingsPhoto, kinds: ["phone", "tablet"],
+            { toggle: "photos", feature: "files.recent_photos", icon: Icons.photo, kinds: ["phone", "tablet"],
               title: qsTr("Photos"), description: qsTr("Recent photos on this PC.") }
         ],
         files: [
@@ -143,7 +143,7 @@ Item {
               title: qsTr("Phone as microphone"), description: qsTr("Use the phone's microphone on this PC.") }
         ],
         control: [
-            { toggle: "remote_input", icon: StrokeIcons.deck, kinds: ["phone", "tablet", "pc"],
+            { toggle: "remote_input", icon: Icons.deck, kinds: ["phone", "tablet", "pc"],
               title: qsTr("Remote mouse, keyboard & Deck"), description: qsTr("Use this device to control this PC.") },
             { toggle: "commands", feature: "input.deck", icon: StrokeIcons.terminal, kinds: ["phone", "tablet"],
               title: qsTr("Run Deck shell commands"), description: qsTr("Only enable for a phone you trust.") },
@@ -642,12 +642,12 @@ Item {
                                 }
                             }
 
-                            StrokeIcon {
+                            SettingsIcon {
                                 id: navIcon
                                 x: 12
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 18; height: 18
-                                path: navItem.modelData.icon
+                                source: navItem.modelData.icon
                                 color: navItem.fg
                             }
                             Txt {
@@ -1751,7 +1751,7 @@ Item {
                         width: parent.width
                         ListRow {
                             width: parent.width
-                            iconPath: StrokeIcons.photo
+                            iconPath: Icons.photo
                             title: qsTr("Photo backup")
                             description: qsTr("Copies new photos from every album into a folder on this PC, by year and month. Nothing is deleted, here or on the phone. Needs only the phone's photos permission.")
                         }
@@ -4329,7 +4329,7 @@ Item {
                                     ? Math.round((parent.height - height) / 2)
                                     : (photoShortcutRow.implicitHeight + 1)
                                 width: shortcutsPairRow2.colWidth
-                                iconPath: StrokeIcons.clipboardList
+                                iconPath: Icons.scan
                                 title: qsTr("Scan document")
                                 description: qsTr("Scan & paste document.")
                                 Row {
@@ -4466,7 +4466,7 @@ Item {
                         width: parent.width
                         ListRow {
                             width: parent.width
-                            iconPath: StrokeIcons.bolt
+                            iconPath: Icons.bolt
                             title: qsTr("Trigger-action rules")
                             description: qsTr("Run actions when your phone connects, disconnects, moves away, or rings.")
                             Row {
@@ -4503,7 +4503,7 @@ Item {
                                 Divider { width: parent.width }
                                 ListRow {
                                     width: parent.width
-                                    iconPath: StrokeIcons.bolt
+                                    iconPath: Icons.bolt
                                     title: page.formatTrigger(autoRuleDelegate.modelData.trigger) + " → " + page.formatAction(autoRuleDelegate.modelData.actionKind)
                                     description: autoRuleDelegate.modelData.actionArg && autoRuleDelegate.modelData.actionArg.length > 0
                                         ? autoRuleDelegate.modelData.actionArg
@@ -4831,7 +4831,7 @@ Item {
                                 x: 0
                                 y: cachePairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
                                 width: cachePairRow.colWidth
-                                iconPath: StrokeIcons.photo
+                                iconPath: Icons.photo
                                 title: qsTr("Photo thumbnails")
                                 description: {
                                     const files = Number(page.retentionSummary.photoThumbFiles || 0)
@@ -4891,7 +4891,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: StrokeIcons.photo
+                            iconPath: Icons.photo
                             title: qsTr("Clear photo thumbnails when disconnected")
                             description: qsTr("Remove cached photo thumbnails from this PC as soon as a phone disconnects.")
                             Toggle {
@@ -5203,7 +5203,7 @@ Item {
                         ListRow {
                             width: parent.width
                             visible: AppController.canUpdate
-                            iconPath: StrokeIcons.refresh
+                            iconPath: Icons.refresh
                             title: qsTr("Check for updates")
                             description: Preferences.updateChannel === "nightly"
                                          ? qsTr("Looks for a new build every couple of hours, and tells your phone.")
@@ -5311,7 +5311,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: StrokeIcons.book
+                            iconPath: Icons.book
                             title: qsTr("Features guide")
                             description: qsTr("What each feature needs and where to find it.")
                             Button {

@@ -677,7 +677,7 @@ Item {
                     visible: !AppController.continuityCameraBusy
                     variant: "tonal"
                     size: "sm"
-                    iconPath: Icons.clipboardList
+                    iconPath: Icons.scan
                     text: gridPane.compactBar ? qsTr("Scan") : qsTr("Scan document")
                     onClicked: AppController.startContinuityCamera("scan")
                 }

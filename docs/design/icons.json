@@ -156,7 +156,7 @@
     "coffee": "coffee",
     "resize": "open_in_full",
     "qr": "qr_code",
-    "scan": "document_scanner",
+    "scan": "qr_code_scanner",
     "book": "menu_book",
     "compass": "explore",
     "shield": "shield",

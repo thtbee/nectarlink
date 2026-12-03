@@ -4,8 +4,8 @@ import QtQuick.Shapes
 import app.nectarlink
 
 // A stroke icon from StrokeIcons (an SVG path on a 24×24 grid), or with
-// `filled`, a solid one (the brand marks). Settings keeps drawing its icons
-// this way until its own reworked set lands; everything else uses Icon.
+// `filled`, a solid one (the brand marks). Settings keeps drawing most of
+// its icons this way (through SettingsIcon); everything else uses Icon.
 Item {
     id: icon
     property string path

@@ -50,6 +50,7 @@ const QML: &[&str] = &[
     "qml/components/Icon.qml",
     "qml/components/PathIcon.qml",
     "qml/components/StrokeIcon.qml",
+    "qml/components/SettingsIcon.qml",
     "qml/components/IconButton.qml",
     "qml/components/ListRow.qml",
     "qml/components/LockChip.qml",

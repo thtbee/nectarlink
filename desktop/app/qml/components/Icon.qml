@@ -18,9 +18,13 @@ Item {
     property bool filled: false
     property color color: Theme.surfaceContent
     // Font axes, from the tokens unless a surface needs its own: `weight`
-    // within the bundled font's 200 to 400, `grade` -25 (dark) to 0.
+    // within the bundled font's 200 to 400 (Settings › Appearance draws 300),
+    // `grade` -25 (dark) to 0.
     property real weight: Theme.iconWeight
     property real grade: Theme.iconGrade
+    // The optical size axis: the ramp rule unless a surface needs its own
+    // drawing (Settings › Appearance draws opsz 24 at 20 px).
+    property real opticalSize: Theme.iconOpticalSize(pixelSize)
     // Set (once, statically) on icons that rotate or scale, such as a
     // spinning refresh: they're drawn as curves, which stay smooth while
     // they move, and the drawing never switches while they do.
@@ -51,7 +55,7 @@ Item {
         font.variableAxes: ({
             "FILL": icon.filled ? 1 : 0,
             "GRAD": icon.grade,
-            "opsz": Theme.iconOpticalSize(icon.pixelSize),
+            "opsz": icon.opticalSize,
             "wght": icon.weight
         })
         // Set explicitly: the app only turns native text on for some languages.
