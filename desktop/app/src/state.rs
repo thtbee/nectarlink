@@ -640,7 +640,9 @@ impl AppState {
             | NodeEvent::CameraCaptureRequested { .. }
             | NodeEvent::CameraCaptureCancelled { .. }
             // The updater acts on it (update_relay); nothing shows.
-            | NodeEvent::UpdateHint { .. } => Changes::NONE,
+            | NodeEvent::UpdateHint { .. }
+            // Only a device that offers perm.ask gets one, and this PC doesn't.
+            | NodeEvent::PermissionAsked { .. } => Changes::NONE,
             NodeEvent::CameraCaptureReceived { .. } => Changes::TIMELINE,
             NodeEvent::ClipboardHistoryChanged => Changes::CLIPBOARD | Changes::TIMELINE,
             NodeEvent::TimelineChanged => Changes::TIMELINE,

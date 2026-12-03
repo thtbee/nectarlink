@@ -98,6 +98,10 @@ pub mod qobject {
         #[qproperty(QString, media_player_order, cxx_name = "mediaPlayerOrder")]
         /// The custom order, as a JSON array of player IDs (#910).
         #[qproperty(QString, media_player_custom_order, cxx_name = "mediaPlayerCustomOrder")]
+        /// How Settings is laid out (#813): "sidebar" or "one_page".
+        #[qproperty(QString, settings_layout, cxx_name = "settingsLayout")]
+        /// An update armed the one-time offer to try the one-page Settings.
+        #[qproperty(bool, settings_layout_offer, cxx_name = "settingsLayoutOffer")]
         /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
         #[qproperty(bool, sync_dnd)]
         /// In mirroring and app windows, Enter sends and Ctrl+Enter makes a new line.
@@ -290,6 +294,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "markNewSettingsSeen"]
         fn mark_new_settings_seen(self: Pin<&mut Preferences>, section: &QString);
+        /// Answers the one-time offer to try the one-page Settings (#813):
+        /// `try_it` switches to it; either way it isn't offered again.
+        #[qinvokable]
+        #[cxx_name = "answerSettingsLayoutOffer"]
+        fn answer_settings_layout_offer(self: Pin<&mut Preferences>, try_it: bool);
         /// This PC's hostname: its name when the user hasn't given it one.
         #[qinvokable]
         #[cxx_name = "hostName"]
@@ -524,6 +533,9 @@ pub struct PreferencesRust {
     media_solid_colour: bool,
     media_player_order: QString,
     media_player_custom_order: QString,
+    settings_layout: QString,
+    settings_layout_offer: bool,
+    settings_layout_offer_done: bool,
     sync_dnd: bool,
     enter_sends: bool,
     right_click_long_press: bool,
@@ -674,6 +686,9 @@ impl cxx_qt::Initialize for qobject::Preferences {
         let custom_order =
             serde_json::to_string(&settings.media_player_custom_order).unwrap_or_else(|_| "[]".into());
         self.as_mut().set_media_player_custom_order(QString::from(&custom_order));
+        self.as_mut().set_settings_layout(QString::from(&settings.settings_layout));
+        self.as_mut().set_settings_layout_offer(settings.settings_layout_offer);
+        self.as_mut().rust_mut().settings_layout_offer_done = settings.settings_layout_offer_done;
         crate::pc_mirror::set_mute_while_watched(settings.mute_while_watched);
         crate::calls::set_pause_media_on_call(settings.pause_media_on_call);
         self.as_mut().set_sync_dnd(settings.sync_dnd);
@@ -807,6 +822,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_media_solid_colour_changed(|p| p.save()).release();
         self.as_mut().on_media_player_order_changed(|p| p.save()).release();
         self.as_mut().on_media_player_custom_order_changed(|p| p.save()).release();
+        self.as_mut().on_settings_layout_changed(|p| p.save()).release();
         self.as_mut().on_close_to_tray_changed(|p| p.save()).release();
         self.as_mut()
             .on_tray_one_colour_changed(|p| {
@@ -1351,6 +1367,16 @@ impl qobject::Preferences {
         self.save();
     }
 
+    pub fn answer_settings_layout_offer(mut self: Pin<&mut Self>, try_it: bool) {
+        self.as_mut().rust_mut().settings_layout_offer_done = true;
+        self.as_mut().set_settings_layout_offer(false);
+        if try_it {
+            // Saves through its change handler; save again in case it was on already.
+            self.as_mut().set_settings_layout(QString::from(crate::settings::SETTINGS_LAYOUT_ONE_PAGE));
+        }
+        self.save();
+    }
+
     pub fn host_name(&self) -> QString {
         QString::from(&crate::core_host::host_name())
     }
@@ -1789,6 +1815,14 @@ impl qobject::Preferences {
             media_player_custom_order: crate::settings::normalize_player_ids(
                 serde_json::from_str(&String::from(&p.media_player_custom_order)).unwrap_or_default(),
             ),
+            settings_layout: if String::from(&p.settings_layout) == crate::settings::SETTINGS_LAYOUT_ONE_PAGE
+            {
+                crate::settings::SETTINGS_LAYOUT_ONE_PAGE.into()
+            } else {
+                crate::settings::SETTINGS_LAYOUT_SIDEBAR.into()
+            },
+            settings_layout_offer: p.settings_layout_offer && !p.settings_layout_offer_done,
+            settings_layout_offer_done: p.settings_layout_offer_done,
             sync_dnd: p.sync_dnd,
             enter_sends: p.enter_sends,
             right_click_long_press: p.right_click_long_press,

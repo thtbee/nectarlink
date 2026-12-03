@@ -987,6 +987,10 @@ fn main() -> ExitCode {
         let mut saved = settings::Settings::load(&data_dir);
         if let Some(seen) = new_settings::first_start(&saved.seen_new_settings, updated_from.is_some()) {
             saved.seen_new_settings = seen;
+            // A new install starts with today's Settings: nothing to offer (#813).
+            if updated_from.is_none() {
+                saved.settings_layout_offer_done = true;
+            }
             let _ = saved.save(&data_dir);
         }
     }
@@ -996,7 +1000,8 @@ fn main() -> ExitCode {
             std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
         let star = saved.ask_for_star_after_update();
         let join = saved.ask_to_join_after_update(now);
-        if (star || join)
+        let layout = saved.offer_settings_layout_after_update();
+        if (star || join || layout)
             && let Err(e) = saved.save(&data_dir)
         {
             tracing::warn!(error = %e, "can't save settings");
@@ -1121,6 +1126,14 @@ fn main() -> ExitCode {
     }
 
     if options.ui_check {
+        // A page to load besides Home, so its QML is checked too (Settings
+        // only loads when opened).
+        if let Some(page) = std::env::var("NECTARLINK_UI_CHECK_PAGE").ok().filter(|p| !p.is_empty()) {
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_secs(2));
+                bridge::app::show_page(&page);
+            });
+        }
         std::thread::spawn(|| {
             std::thread::sleep(Duration::from_secs(UI_CHECK_SECONDS));
             bridge::app::request_quit();
