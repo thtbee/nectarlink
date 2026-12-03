@@ -240,7 +240,6 @@ impl PartialEq for ScreenRect {
             && approx_eq_f32(self.h, other.h)
     }
 }
-impl Eq for ScreenRect {}
 
 impl ScreenRect {
     pub fn sanitized(self) -> Option<Self> {
@@ -278,7 +277,6 @@ impl PartialEq for ScreenCorners {
             && approx_eq_f32(self.bl, other.bl)
     }
 }
-impl Eq for ScreenCorners {}
 
 impl ScreenCorners {
     pub fn sanitized(self) -> Option<Self> {
@@ -321,7 +319,6 @@ impl PartialEq for ScreenShape {
             && self.cutout_path == other.cutout_path
     }
 }
-impl Eq for ScreenShape {}
 
 impl ScreenShape {
     pub fn sanitized(self) -> Option<Self> {
@@ -384,7 +381,7 @@ impl ScreenShape {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DeviceInfo {
     pub name: String,
     pub kind: DeviceKind,
@@ -442,7 +439,7 @@ pub fn is_valid_install_id(id: &str) -> bool {
     id.len() == INSTALL_ID_LEN && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Hello {
     pub proto: u32,
     pub min: u32,
@@ -468,7 +465,7 @@ impl Hello {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct HelloUpdate {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caps: Option<Vec<String>>,
@@ -594,26 +591,26 @@ pub struct Empty {}
 
 // ---- Pairing (protocol §9) ----
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PairRequest {
     pub device: DeviceInfo,
     #[serde(with = "serde_bytes")]
     pub proof: Vec<u8>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PairAccept {
     pub device: DeviceInfo,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PairCommit {
     pub device: DeviceInfo,
     #[serde(with = "serde_bytes")]
     pub c: Vec<u8>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PairNonce {
     pub device: DeviceInfo,
     #[serde(rename = "nB", with = "serde_bytes")]
@@ -3832,7 +3829,7 @@ impl ClipImage {
 }
 
 /// A paired device identity as stored in trust stores and exchanged in tests.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PeerIdentity {
     pub id: DeviceId,
     pub device: DeviceInfo,

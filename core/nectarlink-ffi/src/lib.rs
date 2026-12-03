@@ -39,8 +39,6 @@ pub struct ScreenRect {
     pub h: f32,
 }
 
-impl Eq for ScreenRect {}
-
 #[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
 pub struct ScreenCorners {
     pub tl: f32,
@@ -48,8 +46,6 @@ pub struct ScreenCorners {
     pub br: f32,
     pub bl: f32,
 }
-
-impl Eq for ScreenCorners {}
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct ScreenShape {
@@ -64,9 +60,7 @@ pub struct ScreenShape {
     pub cutout_path: Option<String>,
 }
 
-impl Eq for ScreenShape {}
-
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct DeviceInfo {
     pub name: String,
     pub kind: DeviceKind,
@@ -131,7 +125,7 @@ pub enum Link {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct PairedDevice {
     /// The device ID (z-base-32).
     pub id: String,
@@ -585,7 +579,7 @@ pub struct DeviceToggle {
 }
 
 /// Everything the UI needs to know about, as it happens.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum Event {
     DeviceAdded {
         device: PairedDevice,

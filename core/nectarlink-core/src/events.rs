@@ -33,7 +33,7 @@ pub enum LinkState {
 }
 
 /// A device this device is paired with.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PairedDevice {
     pub id: DeviceId,
     pub info: DeviceInfo,
@@ -75,7 +75,7 @@ pub enum PairingFailure {
 }
 
 /// Progress of a pairing ceremony.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 #[allow(clippy::large_enum_variant, reason = "a few events per pairing; boxing would only add an allocation")]
 pub enum PairingEvent {
     /// Show this 6-digit code and ask the user to confirm it matches.
@@ -88,7 +88,7 @@ pub enum PairingEvent {
 }
 
 /// Everything the UI needs to know about.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum NodeEvent {
     DeviceAdded(PairedDevice),
     DeviceRemoved(DeviceId),
