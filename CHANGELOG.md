@@ -8,6 +8,28 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Play one thing at a time.** Turn on **Play one at a time** in **Settings › General** and
+  pressing Play on Now playing, in the tray flyout or on Nectar Island pauses whatever else is
+  playing on the PC and your phones. It's off by default, so several players can still play
+  together. Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#867](https://github.com/thtbee/nectarlink/issues/867)).
+- **Every player in one list.** Now playing on Home and in the tray flyout can list all the
+  players on the PC and the phone at once: click the list button on the card, then click a
+  player to bring it to the top, or play and pause it right from the list. A second player on
+  the phone can be picked this way too. The card remembers which view you chose. Thanks to
+  [@jed84](https://github.com/jed84) for the idea
+  ([#869](https://github.com/thtbee/nectarlink/issues/869)).
+- **Plain Now playing.** Turn on **Plain Now playing** in **Settings › General** for a calm card
+  on Home and in the tray flyout: no glow from the artwork, just the app's own colors, with a
+  touch of your accent color in the flyout. It's off by default. Thanks to
+  [@jed84](https://github.com/jed84) for the idea
+  ([#909](https://github.com/thtbee/nectarlink/issues/909)).
+- **Player buttons in your order.** When several players run on the PC, their buttons on Now
+  playing no longer have to shift as apps open and close: choose **A to Z** or **Custom** for
+  **Player order** in **Settings › General**. With **Custom**, drag a button to where you want
+  it, or press `Ctrl` with an arrow key, and the order is remembered. Thanks to
+  [@jed84](https://github.com/jed84) for the idea
+  ([#910](https://github.com/thtbee/nectarlink/issues/910)).
 - **Search Chinese names by pinyin.** The Apps page, the Apps drawer, Calls, Messages and the
   Command Palette find Chinese app names, contacts and conversations by their pinyin, in full or
   by initials (`weixin` or `wx` finds 微信), with every reading of a character, so `zsyh` finds

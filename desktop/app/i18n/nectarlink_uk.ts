@@ -9302,6 +9302,46 @@ What it needs
         <source>Volume</source>
         <translation>Гучність</translation>
     </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Show one player</source>
+        <translation>Показати один плеєр</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Show all players</source>
+        <translation>Показати всі плеєри</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Other players</source>
+        <translation>Інші плеєри</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>%1 on %2</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Pause %1</source>
+        <translation>Призупинити %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Play %1</source>
+        <translation>Відтворити %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NowPlaying.qml" line="1"/>
+        <source>Drag it, or press Ctrl and an arrow key, to move it.</source>
+        <translation>Перетягніть або натисніть Ctrl і стрілку, щоб перемістити.</translation>
+    </message>
 </context>
 <context>
     <name>Obs</name>
@@ -14164,6 +14204,51 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="2236"/>
         <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
         <translation>Windows завантажує це лише з NectarLink у Program Files. Перевстановіть його в типову папку, потім вимкніть і ввімкніть це.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Play one at a time</source>
+        <translation>Відтворювати по одному</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.</source>
+        <translation>Натискання «Відтворити» в NectarLink призупиняє все інше, що грає на цьому ПК і ваших телефонах.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Plain Now playing</source>
+        <translation>Простий «Зараз грає»</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Now playing on Home and in the tray flyout uses the app&apos;s colors instead of the artwork&apos;s.</source>
+        <translation>«Зараз грає» на головній і у спливному вікні в треї використовує кольори застосунку, а не обкладинки.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Player order</source>
+        <translation>Порядок плеєрів</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>The order of this PC&apos;s player buttons in Now playing. With Custom, drag a button there to move it.</source>
+        <translation>Порядок кнопок плеєрів цього ПК у «Зараз грає». У режимі «Власний» перетягніть кнопку там, щоб перемістити її.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Automatic</source>
+        <translation>Автоматично</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>A to Z</source>
+        <translation>Від А до Я</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1"/>
+        <source>Custom</source>
+        <translation>Власний</translation>
     </message>
 </context>
 <context>

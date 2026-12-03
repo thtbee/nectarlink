@@ -8,7 +8,10 @@ use crate::i18n::tr;
 use std::{
     collections::HashMap,
     path::PathBuf,
-    sync::{Mutex, MutexGuard, OnceLock},
+    sync::{
+        Mutex, MutexGuard, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use nectarlink_core::{DeviceId, Error, MediaAction, NodeEvent};
@@ -205,15 +208,134 @@ pub fn on_flyout(device: DeviceId, player: String, action: MediaAction, position
 /// Sentinel DeviceId representing this PC's own local media players in QML `MediaList`.
 pub const LOCAL_DEVICE: DeviceId = DeviceId([0; 32]);
 
+/// Play one at a time (#867): Play pressed in NectarLink pauses the others first.
+static EXCLUSIVE_PLAYBACK: AtomicBool = AtomicBool::new(false);
+
+pub fn set_exclusive_playback(on: bool) {
+    EXCLUSIVE_PLAYBACK.store(on, Ordering::Relaxed);
+}
+
+fn exclusive_playback() -> bool {
+    EXCLUSIVE_PLAYBACK.load(Ordering::Relaxed)
+}
+
+/// The players to pause before `target` plays, with Play one at a time on:
+/// every other one that's playing and can pause, on the phones and this PC.
+fn players_to_pause(
+    target: (DeviceId, &str),
+    phones: &[PlayerView],
+    locals: &[PlayerView],
+) -> Vec<(DeviceId, String)> {
+    phones
+        .iter()
+        .chain(locals)
+        .filter(|p| p.player.playing && p.player.actions.iter().any(|a| a == "pause"))
+        .filter(|p| (p.device, p.player.id.as_str()) != target)
+        .map(|p| (p.device, p.player.id.clone()))
+        .collect()
+}
+
 /// Runs a command on a phone's player (or this PC's local player if `device == LOCAL_DEVICE`); says so if it didn't work.
 pub fn command(device: DeviceId, player: String, action: MediaAction, position: Option<u64>) {
+    let others = if action == MediaAction::Play && exclusive_playback() {
+        let phones = core_host::host().hub.read(|s| s.media.clone());
+        players_to_pause((device, &player), &phones, &local_views())
+    } else {
+        Vec::new()
+    };
+    if !others.is_empty() {
+        // Play one at a time: the others pause first, off this thread.
+        core_host::spawn(play_after_pauses(std::sync::Arc::new(Live), (device, player), others, PAUSE_WAIT));
+        return;
+    }
     if device == LOCAL_DEVICE {
-        std::thread::spawn(move || {
-            let _ = crate::win::media_sessions::command(&player, action, position);
-        });
+        // This PC's sessions block for a moment, so they're driven off this thread.
+        std::thread::spawn(move || Live.run_local(&player, action, position));
         return;
     }
     send(device, player, action, position, true);
+}
+
+/// How long Play one at a time waits for the other players to pause before
+/// playing anyway, so a phone that doesn't answer never holds Play back.
+const PAUSE_WAIT: std::time::Duration = std::time::Duration::from_millis(1250);
+
+/// Where media commands go: this PC's sessions and the phones. A trait so the
+/// order of Play one at a time can be tested with slow stand-ins.
+trait MediaTargets: Send + Sync + 'static {
+    /// Runs a command on one of this PC's sessions; blocks until it's done.
+    fn run_local(&self, player: &str, action: MediaAction, position: Option<u64>);
+    /// Runs a command on a phone's player; done when the phone has answered.
+    /// `tell` shows the user a failure.
+    fn run_phone(
+        &self,
+        device: DeviceId,
+        player: String,
+        action: MediaAction,
+        position: Option<u64>,
+        tell: bool,
+    ) -> impl Future<Output = ()> + Send;
+}
+
+/// The real players.
+struct Live;
+
+impl MediaTargets for Live {
+    fn run_local(&self, player: &str, action: MediaAction, position: Option<u64>) {
+        if let Err(e) = crate::win::media_sessions::command(player, action, position) {
+            tracing::debug!(error = ?e, "media command on this PC failed");
+        }
+    }
+
+    fn run_phone(
+        &self,
+        device: DeviceId,
+        player: String,
+        action: MediaAction,
+        position: Option<u64>,
+        tell: bool,
+    ) -> impl Future<Output = ()> + Send {
+        send_now(device, player, action, position, tell)
+    }
+}
+
+/// Play one at a time (#867): pauses `others` (this PC's in order on one
+/// blocking worker, the phones' at once) and waits until they're all done or
+/// answered, at most `wait`, then plays `target`. Past `wait` it plays anyway;
+/// the late pauses still finish on their own.
+async fn play_after_pauses<T: MediaTargets>(
+    targets: std::sync::Arc<T>,
+    target: (DeviceId, String),
+    others: Vec<(DeviceId, String)>,
+    wait: std::time::Duration,
+) {
+    let (local, phones): (Vec<_>, Vec<_>) = others.into_iter().partition(|(d, _)| *d == LOCAL_DEVICE);
+    let waiting = local.len() + phones.len();
+    let mut pauses = tokio::task::JoinSet::new();
+    if !local.is_empty() {
+        let targets = targets.clone();
+        pauses.spawn_blocking(move || {
+            for (_, id) in local {
+                targets.run_local(&id, MediaAction::Pause, None);
+            }
+        });
+    }
+    for (device, id) in phones {
+        let targets = targets.clone();
+        pauses.spawn(async move { targets.run_phone(device, id, MediaAction::Pause, None, false).await });
+    }
+    let all_done = async { while pauses.join_next().await.is_some() {} };
+    if tokio::time::timeout(wait, all_done).await.is_err() {
+        tracing::info!(waiting, "other players didn't pause in time; playing anyway");
+        pauses.detach_all();
+    }
+    let (device, player) = target;
+    if device == LOCAL_DEVICE {
+        let _ =
+            tokio::task::spawn_blocking(move || targets.run_local(&player, MediaAction::Play, None)).await;
+    } else {
+        targets.run_phone(device, player, MediaAction::Play, None, true).await;
+    }
 }
 
 /// Whether opening/focusing a local PC player's source application is supported on this OS (#868).
@@ -376,21 +498,24 @@ impl WheelQueue {
 }
 
 fn send(device: DeviceId, player: String, action: MediaAction, position: Option<u64>, tell: bool) {
+    core_host::spawn(send_now(device, player, action, position, tell));
+}
+
+/// Runs a command on a phone's player and waits for its answer; `tell` shows a failure.
+async fn send_now(device: DeviceId, player: String, action: MediaAction, position: Option<u64>, tell: bool) {
     let Some(node) = core_host::node() else { return };
-    core_host::spawn(async move {
-        let result = node.media_command(device, player, action, position).await;
-        let message = match result {
-            Ok(()) => return,
-            Err(Error::NotFound) => tr!("Media", "That player isn't playing anymore."),
-            Err(Error::Unsupported) => tr!("Media", "That player can't do that."),
-            Err(Error::Denied) => tr!("Media", "Media is turned off for that device."),
-            Err(e) => describe(&e),
-        };
-        tracing::debug!(message, "media command failed");
-        if tell {
-            show_message(message);
-        }
-    });
+    let result = node.media_command(device, player, action, position).await;
+    let message = match result {
+        Ok(()) => return,
+        Err(Error::NotFound) => tr!("Media", "That player isn't playing anymore."),
+        Err(Error::Unsupported) => tr!("Media", "That player can't do that."),
+        Err(Error::Denied) => tr!("Media", "Media is turned off for that device."),
+        Err(e) => describe(&e),
+    };
+    tracing::debug!(message, "media command failed");
+    if tell {
+        show_message(message);
+    }
 }
 
 /// The hub's view of a player, with when its position was measured.
@@ -607,6 +732,185 @@ mod tests {
         assert!(newer.exists() && newest.exists());
         assert!(phones.exists(), "a phone's artwork isn't this one's to remove");
         assert_eq!(prune_local_art(dir.path(), 10, &[]), 0);
+    }
+
+    fn player(device: DeviceId, id: &str, playing: bool, actions: &[&str]) -> PlayerView {
+        PlayerView {
+            device,
+            player: nectarlink_core::MediaPlayer {
+                id: id.into(),
+                app: id.into(),
+                title: None,
+                artist: None,
+                album: None,
+                playing,
+                duration: None,
+                position: None,
+                actions: actions.iter().map(|a| (*a).to_owned()).collect(),
+                art_key: None,
+                art: None,
+            },
+            art: None,
+            at: std::time::UNIX_EPOCH,
+        }
+    }
+
+    /// Stand-in players for Play one at a time: this PC's pauses take
+    /// `local_pause`, a phone answers a pause after `phone_pause` (`None`:
+    /// never). Everything done is logged in order.
+    struct Slow {
+        log: Mutex<Vec<String>>,
+        local_pause: std::time::Duration,
+        phone_pause: Option<std::time::Duration>,
+    }
+
+    impl Slow {
+        fn new(local_pause_ms: u64, phone_pause_ms: Option<u64>) -> std::sync::Arc<Self> {
+            std::sync::Arc::new(Self {
+                log: Mutex::new(Vec::new()),
+                local_pause: std::time::Duration::from_millis(local_pause_ms),
+                phone_pause: phone_pause_ms.map(std::time::Duration::from_millis),
+            })
+        }
+
+        fn log(&self) -> Vec<String> {
+            lock(&self.log).clone()
+        }
+    }
+
+    impl MediaTargets for Slow {
+        fn run_local(&self, player: &str, action: MediaAction, _: Option<u64>) {
+            if action == MediaAction::Pause {
+                std::thread::sleep(self.local_pause);
+            }
+            lock(&self.log).push(format!("{action:?} {player}"));
+        }
+
+        fn run_phone(
+            &self,
+            _: DeviceId,
+            player: String,
+            action: MediaAction,
+            _: Option<u64>,
+            _: bool,
+        ) -> impl Future<Output = ()> + Send {
+            let delay =
+                if action == MediaAction::Pause { self.phone_pause } else { Some(std::time::Duration::ZERO) };
+            async move {
+                match delay {
+                    Some(delay) => tokio::time::sleep(delay).await,
+                    None => std::future::pending::<()>().await,
+                }
+                lock(&self.log).push(format!("{action:?} {player}"));
+            }
+        }
+    }
+
+    const PHONE: DeviceId = DeviceId([7; 32]);
+    const LONG: std::time::Duration = std::time::Duration::from_secs(5);
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn this_pcs_player_plays_only_after_the_others_paused() {
+        let slow = Slow::new(80, Some(150));
+        let others = vec![(LOCAL_DEVICE, "spotify".to_owned()), (PHONE, "music".to_owned())];
+        play_after_pauses(slow.clone(), (LOCAL_DEVICE, "aimp".into()), others, LONG).await;
+        let log = slow.log();
+        assert_eq!(log.len(), 3, "{log:?}");
+        assert_eq!(log[2], "Play aimp", "both pauses come first: {log:?}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_phones_player_plays_only_after_this_pc_paused() {
+        let slow = Slow::new(150, Some(0));
+        let others = vec![(LOCAL_DEVICE, "spotify".to_owned()), (LOCAL_DEVICE, "vlc".to_owned())];
+        play_after_pauses(slow.clone(), (PHONE, "music".into()), others, LONG).await;
+        assert_eq!(slow.log(), ["Pause spotify", "Pause vlc", "Play music"]);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_phone_that_never_answers_doesnt_hold_play_back() {
+        let slow = Slow::new(0, None);
+        let others = vec![(PHONE, "music".to_owned()), (LOCAL_DEVICE, "spotify".to_owned())];
+        let wait = std::time::Duration::from_millis(200);
+        let started = std::time::Instant::now();
+        play_after_pauses(slow.clone(), (LOCAL_DEVICE, "aimp".into()), others, wait).await;
+        let took = started.elapsed();
+        assert_eq!(slow.log(), ["Pause spotify", "Play aimp"], "plays without the phone's answer");
+        assert!(took >= wait, "it waited for the phone first ({took:?})");
+        assert!(took < LONG, "but not for long ({took:?})");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_late_pause_still_lands_after_playing_anyway() {
+        let slow = Slow::new(0, Some(300));
+        let wait = std::time::Duration::from_millis(100);
+        let started = std::time::Instant::now();
+        play_after_pauses(
+            slow.clone(),
+            (LOCAL_DEVICE, "aimp".into()),
+            vec![(PHONE, "music".to_owned())],
+            wait,
+        )
+        .await;
+        assert!(started.elapsed() >= wait, "it waited for the phone first");
+        assert_eq!(slow.log(), ["Play aimp"]);
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        assert_eq!(slow.log(), ["Play aimp", "Pause music"], "the phone still pauses, just late");
+    }
+
+    #[test]
+    fn players_to_pause_skips_the_one_pressed() {
+        let locals = [
+            player(LOCAL_DEVICE, "spotify", true, &["pause"]),
+            player(LOCAL_DEVICE, "aimp", true, &["pause"]),
+        ];
+        assert_eq!(
+            players_to_pause((LOCAL_DEVICE, "aimp"), &[], &locals),
+            [(LOCAL_DEVICE, "spotify".to_owned())]
+        );
+    }
+
+    #[test]
+    fn players_to_pause_skips_paused_players() {
+        let locals = [
+            player(LOCAL_DEVICE, "spotify", false, &["play"]),
+            player(LOCAL_DEVICE, "aimp", false, &["play"]),
+        ];
+        assert!(players_to_pause((LOCAL_DEVICE, "aimp"), &[], &locals).is_empty());
+    }
+
+    #[test]
+    fn players_to_pause_skips_players_that_cannot_pause() {
+        let locals = [player(LOCAL_DEVICE, "radio", true, &["next"])];
+        assert!(players_to_pause((LOCAL_DEVICE, "aimp"), &[], &locals).is_empty());
+    }
+
+    #[test]
+    fn players_to_pause_includes_phone_and_pc_players() {
+        let phone = DeviceId([7; 32]);
+        let other_phone = DeviceId([8; 32]);
+        let phones = [
+            player(phone, "com.music", true, &["pause"]),
+            // Same player ID on another phone: a different player.
+            player(other_phone, "aimp", true, &["pause", "next"]),
+        ];
+        let locals = [
+            player(LOCAL_DEVICE, "spotify", true, &["pause"]),
+            player(LOCAL_DEVICE, "aimp", false, &["play"]),
+        ];
+        assert_eq!(
+            players_to_pause((LOCAL_DEVICE, "aimp"), &phones, &locals),
+            [
+                (phone, "com.music".to_owned()),
+                (other_phone, "aimp".to_owned()),
+                (LOCAL_DEVICE, "spotify".to_owned())
+            ]
+        );
+        // Pressed on a phone: this PC's playing player pauses, the phone's own doesn't.
+        assert_eq!(
+            players_to_pause((phone, "com.music"), &phones, &locals),
+            [(other_phone, "aimp".to_owned()), (LOCAL_DEVICE, "spotify".to_owned())]
+        );
     }
 
     #[test]

@@ -12,6 +12,9 @@ ListModel {
     property bool canOpenApp: false
     property string playOnPhoneState: "off"
     property var lastCommands: []
+    // Phone names by device ID, as the app takes them from its devices, not
+    // from the rows. (Reading a role no row has makes bindings loop.)
+    property var deviceNames: ({})
 
     function command(device, player, action, positionMs) {
         const next = lastCommands.slice()
@@ -45,7 +48,18 @@ ListModel {
         for (let i = 0; i < count; i++) {
             const r = get(i)
             if (matchesDevice(r.deviceId, device))
-                out.push({ id: r.playerId, app: r.app, playing: Boolean(r.playing) })
+                out.push({
+                    id: r.playerId,
+                    app: r.app,
+                    playing: Boolean(r.playing),
+                    device: r.deviceId,
+                    deviceName: deviceNames[r.deviceId] || "",
+                    title: r.title === undefined ? "" : r.title,
+                    artist: r.artist === undefined ? "" : r.artist,
+                    art: r.art === undefined ? "" : r.art,
+                    canPlay: r.canPlay === undefined ? true : Boolean(r.canPlay),
+                    canPause: r.canPause === undefined ? true : Boolean(r.canPause)
+                })
         }
         return JSON.stringify(out)
     }

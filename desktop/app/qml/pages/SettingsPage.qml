@@ -1349,6 +1349,58 @@ Item {
 
                         Divider { width: parent.width }
 
+                        // Play in NectarLink pauses the other players (#867).
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.pause
+                            title: qsTr("Play one at a time")
+                            newKey: "play-one-at-a-time"
+                            description: qsTr("Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.")
+                            Toggle {
+                                label: qsTr("Play one at a time")
+                                checked: Preferences.exclusivePlayback
+                                onToggled: (on) => Preferences.exclusivePlayback = on
+                            }
+                        }
+
+                        Divider { width: parent.width }
+
+                        // Now playing in the app's colours, not the artwork's (#909).
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.colorSwatch
+                            title: qsTr("Plain Now playing")
+                            newKey: "media-solid-colour"
+                            description: qsTr("Now playing on Home and in the tray flyout uses the app's colors instead of the artwork's.")
+                            Toggle {
+                                label: qsTr("Plain Now playing")
+                                checked: Preferences.mediaSolidColour
+                                onToggled: (on) => Preferences.mediaSolidColour = on
+                            }
+                        }
+
+                        Divider { width: parent.width }
+
+                        // The order of this PC's player buttons in Now playing (#910).
+                        ListRow {
+                            width: parent.width
+                            iconPath: Icons.listBullets
+                            title: qsTr("Player order")
+                            newKey: "media-player-order"
+                            description: qsTr("The order of this PC's player buttons in Now playing. With Custom, drag a button there to move it.")
+                            Segmented {
+                                options: [
+                                    { value: "auto", label: qsTr("Automatic") },
+                                    { value: "alphabetical", label: qsTr("A to Z") },
+                                    { value: "custom", label: qsTr("Custom") }
+                                ]
+                                value: ["alphabetical", "custom"].indexOf(Preferences.mediaPlayerOrder) >= 0 ? Preferences.mediaPlayerOrder : "auto"
+                                onPicked: (v) => Preferences.mediaPlayerOrder = v
+                            }
+                        }
+
+                        Divider { width: parent.width }
+
                         // Row 1: Start with Windows | Stay in system tray
                         Item {
                             id: startupPairRow

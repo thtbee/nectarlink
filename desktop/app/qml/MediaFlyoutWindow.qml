@@ -179,8 +179,13 @@ Window {
         Rectangle {
             id: panel
             anchors.fill: parent
+            objectName: "flyoutPanel"
             radius: Theme.graphite ? Theme.radiusMd : Theme.radiusXl
-            color: Theme.surface
+            // Plain Now playing (#909): a calm surface with a touch of the app's
+            // accent instead of the artwork's glow. Graphite stays neutral.
+            color: Preferences.mediaSolidColour && !Theme.graphite
+                ? Qt.tint(Theme.surfaceContainer, Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.08 : 0.06))
+                : Theme.surface
             border.width: 1
             border.color: Theme.outlineVariant
             clip: true
@@ -211,6 +216,10 @@ Window {
                         onSourceSelected: (src) => mediaSel.preferredMediaSource = src
                         pcPlayers: mediaSel.pcPlayers
                         onPlayerSelected: (id) => mediaSel.pickedLocalPlayer = id
+                        allPlayers: mediaSel.allPlayers
+                        listMaxRows: 3
+                        onListPlayerPicked: (device, id) => mediaSel.pick(device, id)
+                        onPlayerMoved: (id, to) => mediaSel.moveLocalPlayer(id, to)
                         onSourceAppOpened: flyoutWin.dismiss(false)
                     }
                 }

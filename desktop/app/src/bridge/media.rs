@@ -6,7 +6,7 @@ use std::{pin::Pin, time::UNIX_EPOCH};
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QByteArray, QHash, QHashPair_i32_QByteArray, QList, QModelIndex, QString, QUrl, QVariant};
-use nectarlink_core::MediaAction;
+use nectarlink_core::{DeviceId, MediaAction};
 
 use super::{Edit, diff};
 use crate::{
@@ -103,8 +103,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "firstFor"]
         fn first_for(self: &MediaList, device: &QString) -> i32;
-        /// A device's players ("local" for this PC), as JSON
-        /// `[{ "id", "app", "playing" }]` in row order (#665).
+        /// A device's players ("local" for this PC, "phone" for every
+        /// phone), as JSON in row order (#665, #869): `[{ "id", "app",
+        /// "playing", "device", "deviceName", "title", "artist", "art",
+        /// "canPlay", "canPause" }]`. `device` is "local" or the phone's ID;
+        /// `deviceName` is the phone's name, "" for this PC.
         #[qinvokable]
         #[cxx_name = "playersFor"]
         fn players_for(self: &MediaList, device: &QString) -> QString;
@@ -189,12 +192,47 @@ fn of_device(row: &PlayerView, device: &str) -> bool {
     }
 }
 
-/// [`qobject::MediaList::players_for`]'s JSON.
-fn players_json(rows: &[PlayerView], device: &str) -> String {
+/// A row's device as QML names it: "local" for this PC, else the phone's ID.
+fn device_key(row: &PlayerView) -> String {
+    if row.device == media::LOCAL_DEVICE { "local".to_owned() } else { row.device.to_string() }
+}
+
+/// A row's artwork as a `file:` URL, or "".
+fn art_url(row: &PlayerView) -> String {
+    row.art
+        .as_deref()
+        .map(|path| {
+            String::from(&QUrl::from_local_file(&QString::from(&*path.to_string_lossy())).to_qstring())
+        })
+        .unwrap_or_default()
+}
+
+/// [`qobject::MediaList::players_for`]'s JSON; `name_of` names a phone.
+fn players_json(rows: &[PlayerView], device: &str, name_of: impl Fn(&DeviceId) -> Option<String>) -> String {
     let players: Vec<serde_json::Value> = rows
         .iter()
         .filter(|r| of_device(r, device))
-        .map(|r| serde_json::json!({ "id": r.player.id, "app": r.player.app, "playing": r.player.playing }))
+        .map(|r| {
+            let p = &r.player;
+            let can = |action: &str| p.actions.iter().any(|a| a == action);
+            let name = if r.device == media::LOCAL_DEVICE {
+                String::new()
+            } else {
+                name_of(&r.device).unwrap_or_default()
+            };
+            serde_json::json!({
+                "id": p.id,
+                "app": p.app,
+                "playing": p.playing,
+                "device": device_key(r),
+                "deviceName": name,
+                "title": p.title.as_deref().unwrap_or_default(),
+                "artist": p.artist.as_deref().unwrap_or_default(),
+                "art": art_url(r),
+                "canPlay": can("play"),
+                "canPause": can("pause"),
+            })
+        })
         .collect();
     serde_json::Value::Array(players).to_string()
 }
@@ -204,13 +242,7 @@ fn role_value(row: &PlayerView, role: &str) -> QVariant {
     let p = &row.player;
     let can = |action: &str| QVariant::from(&p.actions.iter().any(|a| a == action));
     match role {
-        "deviceId" => {
-            if row.device == media::LOCAL_DEVICE {
-                text("local")
-            } else {
-                text(&row.device.to_string())
-            }
-        }
+        "deviceId" => text(&device_key(row)),
         "playerId" => text(&p.id),
         "app" => text(&p.app),
         "title" => text(p.title.as_deref().unwrap_or_default()),
@@ -224,16 +256,7 @@ fn role_value(row: &PlayerView, role: &str) -> QVariant {
         "positionAt" => {
             QVariant::from(&row.at.duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_millis() as f64))
         }
-        "art" => text(
-            &row.art
-                .as_deref()
-                .map(|path| {
-                    String::from(
-                        &QUrl::from_local_file(&QString::from(&*path.to_string_lossy())).to_qstring(),
-                    )
-                })
-                .unwrap_or_default(),
-        ),
+        "art" => text(&art_url(row)),
         "canPlay" => can("play"),
         "canPause" => can("pause"),
         "canNext" => can("next"),
@@ -349,7 +372,13 @@ impl qobject::MediaList {
     }
 
     pub fn players_for(&self, device: &QString) -> QString {
-        QString::from(&players_json(&self.rows, &String::from(device)))
+        let device = String::from(device);
+        let json = if device == "local" {
+            players_json(&self.rows, &device, |_| None)
+        } else {
+            core_host::host().hub.read(|s| players_json(&self.rows, &device, |id| s.name_of(id)))
+        };
+        QString::from(&json)
     }
 
     pub fn row_of(&self, device: &QString, player: &QString) -> i32 {
@@ -447,7 +476,7 @@ impl qobject::MediaList {
 mod tests {
     use std::path::PathBuf;
 
-    use nectarlink_core::{DeviceId, MediaPlayer};
+    use nectarlink_core::MediaPlayer;
 
     use super::*;
 
@@ -480,23 +509,42 @@ mod tests {
             player(media::LOCAL_DEVICE, "spotify", "Spotify", false),
             player(media::LOCAL_DEVICE, "aimp", "AIMP", true),
         ];
-        let json: serde_json::Value = serde_json::from_str(&players_json(&rows, "local")).unwrap();
-        assert_eq!(
-            json,
-            serde_json::json!([
-                { "id": "spotify", "app": "Spotify", "playing": false },
-                { "id": "aimp", "app": "AIMP", "playing": true },
-            ])
-        );
-        assert_eq!(
-            serde_json::from_str::<serde_json::Value>(&players_json(&rows, &phone.to_string())).unwrap()[0]["id"],
-            "com.music"
-        );
-        assert_eq!(
-            serde_json::from_str::<serde_json::Value>(&players_json(&rows, "phone")).unwrap()[0]["id"],
-            "com.music"
-        );
-        assert_eq!(players_json(&rows, "nobody"), "[]");
+        let names = |id: &DeviceId| (*id == phone).then(|| "Pixel".to_owned());
+        let parse = |device: &str| -> serde_json::Value {
+            serde_json::from_str(&players_json(&rows, device, names)).unwrap()
+        };
+        let ids = |json: &serde_json::Value| -> Vec<String> {
+            json.as_array().unwrap().iter().map(|p| p["id"].as_str().unwrap().to_owned()).collect()
+        };
+        let local = parse("local");
+        assert_eq!(ids(&local), ["spotify", "aimp"]);
+        assert_eq!(local[0]["app"], "Spotify");
+        assert_eq!(local[0]["playing"], false);
+        assert_eq!(local[1]["playing"], true);
+        assert_eq!(local[0]["device"], "local");
+        assert_eq!(local[0]["deviceName"], "", "this PC goes unnamed; QML says This PC");
+        assert_eq!(ids(&parse(&phone.to_string())), ["com.music"]);
+        let phones = parse("phone");
+        assert_eq!(ids(&phones), ["com.music"]);
+        assert_eq!(phones[0]["device"], phone.to_string());
+        assert_eq!(phones[0]["deviceName"], "Pixel");
+        assert_eq!(players_json(&rows, "nobody", names), "[]");
+    }
+
+    #[test]
+    fn players_carry_what_a_list_row_shows() {
+        let mut row = player(DeviceId([4; 32]), "com.music", "Music", true);
+        row.player.title = Some("Song".into());
+        row.player.artist = Some("Band".into());
+        row.player.actions = vec!["pause".into()];
+        let json: serde_json::Value = serde_json::from_str(&players_json(&[row], "phone", |_| None)).unwrap();
+        let p = &json[0];
+        assert_eq!(p["title"], "Song");
+        assert_eq!(p["artist"], "Band");
+        assert_eq!(p["art"], "");
+        assert_eq!(p["canPause"], true);
+        assert_eq!(p["canPlay"], false);
+        assert_eq!(p["deviceName"], "", "an unknown phone has no name");
     }
 
     #[test]

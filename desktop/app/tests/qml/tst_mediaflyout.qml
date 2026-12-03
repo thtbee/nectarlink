@@ -76,6 +76,9 @@ Item {
                 flyout.noActivate = false
                 flyout.selection.preferredMediaSource = ""
                 flyout.selection.pickedLocalPlayer = ""
+                flyout.selection.pickedPhone = ""
+                Preferences.mediaView = "player"
+                Preferences.mediaSolidColour = false
                 closedSpy.clear()
             }
 
@@ -133,6 +136,53 @@ Item {
                 AppController.mediaFlyoutNoActivate = true
                 AppController.mediaFlyoutNoActivate = false
                 compare(flyout.noActivate, false, "promoted")
+            }
+
+            // The all-players list (#869): the window grows with it, up to three rows.
+            function test_the_list_grows_the_flyout_up_to_three_rows() {
+                flyout.addTrack("phone-1", "com.music", "Music", "Phone song", "A", true)
+                flyout.addTrack("local", "aimp", "AIMP", "Night Drive", "Synth", false)
+                waitForRendering(flyout.contentItem)
+                tryCompare(flyout.selection, "activeMediaRow", 0)
+                wait(400)
+                const single = flyout.height
+                Preferences.mediaView = "list"
+                waitForRendering(flyout.contentItem)
+                tryVerify(() => flyout.height > single + 40, 2000, "one row adds to the height")
+                verify(flyout.findByText("Night Drive").length > 0)
+
+                for (let i = 0; i < 4; i++)
+                    flyout.addTrack("local", "p" + i, "Player " + i, "Track " + i, "", false)
+                waitForRendering(flyout.contentItem)
+                const list = flyout.findAll(flyout.contentItem, (it) => it.objectName === "otherPlayersList" && it.visible)[0]
+                verify(list !== undefined)
+                compare(list.count, 5)
+                compare(list.height, 3 * 48, "three rows, the rest scroll")
+                verify(list.interactive)
+            }
+
+            function test_picking_a_second_phone_player_from_the_list() {
+                flyout.addTrack("phone-1", "com.music", "Music", "Phone song", "A", true)
+                flyout.addTrack("phone-1", "com.podcasts", "Podcasts", "Episode", "B", false)
+                Preferences.mediaView = "list"
+                waitForRendering(flyout.contentItem)
+                compare(flyout.selection.activeMediaRow, 0)
+                const row = flyout.findAll(flyout.contentItem, (it) => it.visible && it.name === "Episode" && it.where !== undefined)[0]
+                verify(row !== undefined, "the second phone player is listed")
+                mouseClick(row, 60, row.height / 2)
+                tryCompare(flyout.selection, "activeMediaRow", 1)
+                verify(flyout.findByText("Phone song").length > 0, "the first one moves into the list")
+            }
+
+            function test_plain_gives_the_panel_the_apps_colour() {
+                const panel = flyout.findAll(flyout.contentItem, (it) => it.objectName === "flyoutPanel")[0]
+                verify(panel !== undefined)
+                verify(Qt.colorEqual(panel.color, Theme.surface))
+                Preferences.mediaSolidColour = true
+                verify(!Qt.colorEqual(panel.color, Theme.surface), "a calm accent-tinted surface")
+                Preferences.theme = "graphite"
+                verify(Qt.colorEqual(panel.color, Theme.surface), "Graphite stays neutral")
+                Preferences.theme = "bloom"
             }
 
             function test_esc_closes_the_flyout() {

@@ -778,6 +778,9 @@ Item {
                             onSourceSelected: (src) => heroCard.media.preferredMediaSource = src
                             pcPlayers: heroCard.media.pcPlayers
                             onPlayerSelected: (id) => heroCard.media.pickedLocalPlayer = id
+                            allPlayers: heroCard.media.allPlayers
+                            onListPlayerPicked: (device, id) => heroCard.media.pick(device, id)
+                            onPlayerMoved: (id, to) => heroCard.media.moveLocalPlayer(id, to)
                         }
                     }
 
