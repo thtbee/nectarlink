@@ -1262,6 +1262,13 @@ async fn send_until_done(
         if reporter.transfer.state == TransferState::Paused {
             reporter.set(TransferState::Running);
         }
+        // Woken when a session starts or ends instead of looking every second;
+        // registered before the look, so a session that comes up in between
+        // still wakes it.
+        let sessions = reporter.shared.queue_notify.clone();
+        let session_changed = sessions.notified();
+        tokio::pin!(session_changed);
+        session_changed.as_mut().enable();
         let Some(session) = reporter.shared.session(&peer) else {
             if Instant::now() >= give_up_at {
                 return TransferState::Failed(TransferFailure::Unreachable);
@@ -1273,7 +1280,8 @@ async fn send_until_done(
                 _ = cancel.cancelled() => return TransferState::Cancelled,
                 _ = shutdown.cancelled() => return TransferState::Failed(TransferFailure::Interrupted),
                 Ok(()) = pause_rx.changed() => continue,
-                _ = tokio::time::sleep(Duration::from_secs(1)) => continue,
+                () = &mut session_changed => continue,
+                () = tokio::time::sleep_until(give_up_at.into()) => continue,
             }
         };
         let sent_before = reporter.transfer.done;
