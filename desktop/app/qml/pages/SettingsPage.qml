@@ -46,6 +46,11 @@ Item {
         if (!on)
             Preferences.nectarIsland = false
     }
+    // A Mac's style: "menubar", or "floating" for the pill.
+    function setIslandStyle(style) {
+        Preferences.menuBarStatus = true
+        Preferences.nectarIsland = style === "floating"
+    }
 
     readonly property var groups: [
         { id: "devices", title: qsTr("Your devices") },
@@ -3909,7 +3914,7 @@ Item {
                             iconPath: Icons.island
                             title: qsTr("Nectar Island")
                             description: page.onMac
-                                ? qsTr("Live calls, transfers and media in the menu bar.")
+                                ? qsTr("Live calls, transfers and media in the menu bar, or as a floating pill.")
                                 : qsTr("Top-screen pill for calls, transfers & media.")
                             Toggle {
                                 label: qsTr("Nectar Island")
@@ -3924,6 +3929,27 @@ Item {
                             visible: page.islandOn
                             width: parent.width
                             spacing: 0
+
+                            Divider { width: parent.width; visible: islandStyleRow.visible }
+
+                            // On a Mac: on the menu bar icon, as macOS shows its Live
+                            // Activities, or the floating pill (off unless chosen).
+                            ListRow {
+                                id: islandStyleRow
+                                visible: page.onMac
+                                width: parent.width
+                                title: qsTr("Island style")
+                                description: qsTr("On the menu bar icon, like the Mac's own Live Activities, or as a pill floating below the menu bar.")
+                                Segmented {
+                                    maxWidth: Math.max(180, islandStyleRow.width - 32)
+                                    options: [
+                                        { value: "menubar", label: qsTr("In the menu bar") },
+                                        { value: "floating", label: qsTr("Floating") }
+                                    ]
+                                    value: Preferences.nectarIsland ? "floating" : "menubar"
+                                    onPicked: (val) => page.setIslandStyle(val)
+                                }
+                            }
 
                             Divider { width: parent.width }
 
