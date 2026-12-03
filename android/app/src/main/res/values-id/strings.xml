@@ -1686,4 +1686,9 @@
     <string name="chat_action_open_with">Buka dengan</string>
     <string name="chat_viewer_cant_show">Gambar ini tidak bisa ditampilkan di sini. Buka dengan aplikasi lain untuk melihatnya.</string>
     <string name="chat_video_cant_play">Video ini tidak bisa diputar di sini. Buka dengan aplikasi lain untuk memutarnya.</string>
+    <string name="app_menu">Opsi lainnya</string>
+    <string name="app_quit">Keluar dari NectarLink</string>
+    <string name="app_quit_confirm_title">Keluar dari NectarLink?</string>
+    <string name="app_quit_confirm_text">PC Anda tidak akan menerima panggilan, pesan, atau notifikasi dari ponsel ini sampai Anda membuka NectarLink lagi.</string>
+    <string name="app_quit_confirm_action">Keluar</string>
 </resources>

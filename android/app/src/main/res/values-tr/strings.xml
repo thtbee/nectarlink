@@ -1775,4 +1775,9 @@
     <string name="share_confirm_send">Gönder</string>
     <string name="settings_open_shared_files">Bilgisayardan paylaşılan dosyaları aç</string>
     <string name="settings_open_shared_files_hint">Bilgisayarın aktardığı fotoğraf veya belge gelir gelmez açılır. Kapalıyken açmak için bildirimine dokunun.</string>
+    <string name="app_menu">Diğer seçenekler</string>
+    <string name="app_quit">NectarLink uygulamasından çık</string>
+    <string name="app_quit_confirm_title">NectarLink uygulamasından çıkılsın mı?</string>
+    <string name="app_quit_confirm_text">NectarLink\'i yeniden açana kadar bilgisayarlarınız bu telefondan arama, mesaj veya bildirim almaz.</string>
+    <string name="app_quit_confirm_action">Çık</string>
 </resources>

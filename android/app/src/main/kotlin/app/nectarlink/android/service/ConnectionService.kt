@@ -58,6 +58,10 @@ class ConnectionService : LifecycleService() {
 
     override fun onCreate() {
         super.onCreate()
+        if (Preferences.isAppQuit(this)) {
+            stopSelf()
+            return
+        }
         createConnectionChannel(this)
         val core = (application as NectarlinkApplication).core
         if (!startInForeground(core.state.value)) {
@@ -169,6 +173,10 @@ class ConnectionService : LifecycleService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
+        if (Preferences.isAppQuit(this)) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (intent?.action == ACTION_STOP_SERVICE) {
             Preferences.setBackgroundServiceEnabled(this, false)
             stopSelf(startId)
@@ -431,6 +439,7 @@ class ConnectionService : LifecycleService() {
          */
         @JvmOverloads
         fun start(context: Context, fromForeground: Boolean = isProcessInForeground()) {
+            if (Preferences.isAppQuit(context)) return
             val strategy = resolveStartStrategy(
                 backgroundServiceEnabled = Preferences.isBackgroundServiceEnabled(context),
                 usbOnlyEnabled = Preferences.isUsbOnlyEnabled(context),

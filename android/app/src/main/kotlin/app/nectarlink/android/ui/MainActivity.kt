@@ -202,6 +202,13 @@ class MainActivity : ComponentActivity() {
                         state = state,
                         appearance = appearance,
                         preferences = preferences,
+                        onQuitApp = {
+                            val stopped = (application as NectarlinkApplication).quitApp()
+                            lifecycleScope.launch {
+                                stopped.join()
+                                finishAndRemoveTask()
+                            }
+                        },
                         starAskedNow = starAskedNow,
                         requestedRemotePc = requestedRemotePc,
                         requestedRemoteMode = requestedRemoteMode,
@@ -411,6 +418,7 @@ private fun App(
     state: CoreState,
     appearance: Appearance,
     preferences: Preferences,
+    onQuitApp: () -> Unit,
     starAskedNow: Boolean,
     requestedRemotePc: String?,
     requestedRemoteMode: RemoteMode,
@@ -1236,6 +1244,7 @@ private fun App(
                                         featuresGuideOpen = true
                                     },
                                     onReportProblem = { reportOpen = true },
+                                    onQuitApp = onQuitApp,
                                     highlightTarget = pendingHighlightTarget,
                                     onHighlightConsumed = { pendingHighlightTarget = null },
                                     modifier = Modifier.fillMaxSize(),

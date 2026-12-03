@@ -389,6 +389,15 @@ class Preferences(context: Context) {
                 .getSharedPreferences("appearance", Context.MODE_PRIVATE)
                 .getBoolean(BACKGROUND_SERVICE_ENABLED, true)
 
+        fun isAppQuit(context: Context): Boolean =
+            context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
+                .getBoolean("app_quit", false)
+
+        fun setAppQuit(context: Context, quit: Boolean) {
+            context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
+                .edit { putBoolean("app_quit", quit) }
+        }
+
         fun setBackgroundServiceEnabled(context: Context, enabled: Boolean) {
             context.applicationContext
                 .getSharedPreferences("appearance", Context.MODE_PRIVATE)

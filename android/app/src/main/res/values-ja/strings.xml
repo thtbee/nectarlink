@@ -1766,4 +1766,9 @@
     <string name="share_confirm_send">送信</string>
     <string name="settings_open_shared_files">PCから共有されたファイルを開く</string>
     <string name="settings_open_shared_files_hint">PCから引き継いだ写真やドキュメントを、届いたらすぐに開きます。オフのときは通知をタップして開きます。</string>
+    <string name="app_menu">その他のオプション</string>
+    <string name="app_quit">NectarLink を終了</string>
+    <string name="app_quit_confirm_title">NectarLink を終了しますか？</string>
+    <string name="app_quit_confirm_text">NectarLink をもう一度開くまで、PC はこのスマートフォンからの通話、メッセージ、通知を受け取れません。</string>
+    <string name="app_quit_confirm_action">終了</string>
 </resources>

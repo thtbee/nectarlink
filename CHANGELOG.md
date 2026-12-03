@@ -96,6 +96,11 @@ change things that need a step from you, and its notes say so.
   from the last 2 minutes into the field you're in, without the clipboard. Thanks to
   [@aihehye](https://github.com/aihehye) for the idea
   ([Discussion #744](https://github.com/thtbee/nectarlink/discussions/744)).
+- **Quit NectarLink on the phone.** **Quit** in the app's **More options** menu stops NectarLink
+  until you open it again, from its icon or by sharing something to it, so your PCs stop getting
+  its calls, messages and notifications. Thanks to [@w-rakeeb](https://github.com/w-rakeeb)
+  ([#815](https://github.com/thtbee/nectarlink/pull/815),
+  [#814](https://github.com/thtbee/nectarlink/issues/814)).
 
 ### Fixed
 

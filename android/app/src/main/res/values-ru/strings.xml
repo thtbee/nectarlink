@@ -1648,4 +1648,9 @@
     <string name="share_confirm_send">Отправить</string>
     <string name="settings_open_shared_files">Открывать файлы, присланные с ПК</string>
     <string name="settings_open_shared_files_hint">Фото или документ, переданные с ПК, открываются сразу после получения. Если выключено, нажмите на уведомление, чтобы открыть.</string>
+    <string name="app_menu">Другие параметры</string>
+    <string name="app_quit">Выйти из NectarLink</string>
+    <string name="app_quit_confirm_title">Выйти из NectarLink?</string>
+    <string name="app_quit_confirm_text">ПК не будут получать звонки, сообщения и уведомления с этого телефона, пока вы снова не откроете NectarLink.</string>
+    <string name="app_quit_confirm_action">Выйти</string>
 </resources>

@@ -1790,4 +1790,9 @@
     <string name="share_confirm_send">Wyślij</string>
     <string name="settings_open_shared_files">Otwieraj pliki udostępnione z komputera</string>
     <string name="settings_open_shared_files_hint">Zdjęcie lub dokument przekazany z komputera otwiera się zaraz po odebraniu. Gdy wyłączone, dotknij powiadomienia, aby go otworzyć.</string>
+    <string name="app_menu">Więcej opcji</string>
+    <string name="app_quit">Zamknij NectarLink</string>
+    <string name="app_quit_confirm_title">Zamknąć NectarLink?</string>
+    <string name="app_quit_confirm_text">Komputery nie będą otrzymywać połączeń, wiadomości ani powiadomień z tego telefonu, dopóki ponownie nie otworzysz NectarLink.</string>
+    <string name="app_quit_confirm_action">Zamknij</string>
 </resources>
