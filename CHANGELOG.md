@@ -86,6 +86,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Linux: no crash when screen sharing ends.** Stopping a share of the PC's screen to the phone
+  on Wayland could crash part of the app as it let go of the screen sharing session
+  ([#933](https://github.com/thtbee/nectarlink/issues/933)).
 - **Phone apps in name order for Chinese too.** Apps with Chinese names are sorted by their
   pinyin among the others, the way the phone's launcher lists them, instead of after all the
   Latin names in no clear order ([#857](https://github.com/thtbee/nectarlink/issues/857)).

@@ -34,7 +34,12 @@ type Response = HashMap<String, OwnedValue>;
 pub(crate) struct ScreenPortal {
     conn: Connection,
     path: OwnedObjectPath,
-    closed: MessageStream,
+    /// Only `None` once dropping has begun.
+    closed: Option<MessageStream>,
+    /// The runtime the portal was opened on. Dropping a zbus signal stream
+    /// schedules a Tokio task to remove its match rule, which panics on a
+    /// thread with no runtime (#933), so `Drop` hands the stream to this one.
+    runtime: tokio::runtime::Handle,
     pub(crate) node_id: u32,
     pub(crate) size: (u32, u32),
     pub(crate) input: bool,
@@ -78,10 +83,8 @@ impl ScreenPortal {
     }
 
     pub(crate) fn is_closed(&mut self) -> bool {
-        !matches!(
-            Pin::new(&mut self.closed).poll_next(&mut TaskContext::from_waker(Waker::noop())),
-            Poll::Pending
-        )
+        let Some(closed) = self.closed.as_mut() else { return true };
+        !matches!(Pin::new(closed).poll_next(&mut TaskContext::from_waker(Waker::noop())), Poll::Pending)
     }
 
     /// Each GStreamer process needs its own PipeWire connection to this session.
@@ -111,11 +114,20 @@ impl ScreenPortal {
     }
 }
 
+/// Safe on any thread: the session is closed and the signal stream dropped on
+/// the portal's own runtime.
 impl Drop for ScreenPortal {
     fn drop(&mut self) {
         let conn = self.conn.clone();
         let path = self.path.clone();
-        crate::core_host::spawn(async move { close(&conn, SESSION, &path).await });
+        let closed = self.closed.take();
+        // Entered too, so a runtime that has already shut down drops the task
+        // right here without panicking.
+        let _entered = self.runtime.enter();
+        self.runtime.spawn(async move {
+            close(&conn, SESSION, &path).await;
+            drop(closed);
+        });
     }
 }
 
@@ -226,7 +238,15 @@ impl PortalRequest {
             .map(|(w, h)| (w as u32, h as u32))
             .unwrap_or((1920, 1080));
 
-        Ok(ScreenPortal { conn: self.conn.clone(), path, closed, node_id, size, input })
+        Ok(ScreenPortal {
+            conn: self.conn.clone(),
+            path,
+            closed: Some(closed),
+            runtime: tokio::runtime::Handle::current(),
+            node_id,
+            size,
+            input,
+        })
     }
 
     async fn input_available(&self) -> bool {
@@ -329,7 +349,88 @@ pub(super) fn save_restore_token(path: &std::path::Path, token: &str) -> std::io
 
 #[cfg(test)]
 mod tests {
-    use super::{read_restore_token, save_restore_token};
+    use super::*;
+
+    /// PC mirroring drops the portal on its capture thread, which has no Tokio
+    /// runtime of its own (#933). It must still close the session there.
+    #[test]
+    fn a_portal_dropped_on_a_thread_without_a_runtime_still_closes() {
+        /// A private bus from `dbus-daemon`, stopped when dropped.
+        struct TestBus(std::process::Child);
+        impl Drop for TestBus {
+            fn drop(&mut self) {
+                let _ = self.0.kill();
+                let _ = self.0.wait();
+            }
+        }
+        let Ok(daemon) = std::process::Command::new("dbus-daemon")
+            .args(["--session", "--nofork", "--print-address"])
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+        else {
+            eprintln!("skipped: dbus-daemon isn't installed");
+            return;
+        };
+        let mut bus = TestBus(daemon);
+        let mut address = String::new();
+        std::io::BufRead::read_line(&mut std::io::BufReader::new(bus.0.stdout.take().unwrap()), &mut address)
+            .unwrap();
+        let address = address.trim();
+
+        let runtime =
+            tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
+        let path = OwnedObjectPath::try_from(format!("{DESKTOP}/session/1_2/nectarlink_screen")).unwrap();
+        let (portal, mut calls) = runtime.block_on(async {
+            // Stands in for the portal, to see the session closed.
+            let peer = zbus::connection::Builder::address(address)
+                .unwrap()
+                .name(PORTAL)
+                .unwrap()
+                .build()
+                .await
+                .unwrap();
+            let conn = zbus::connection::Builder::address(address).unwrap().build().await.unwrap();
+            let rule = MatchRule::builder()
+                .msg_type(Type::Signal)
+                .interface(SESSION)
+                .unwrap()
+                .member("Closed")
+                .unwrap()
+                .path(path.as_str())
+                .unwrap()
+                .build();
+            let closed = MessageStream::for_match_rule(rule, &conn, None).await.unwrap();
+            let portal = ScreenPortal {
+                conn,
+                path: path.clone(),
+                closed: Some(closed),
+                runtime: tokio::runtime::Handle::current(),
+                node_id: 1,
+                size: (1920, 1080),
+                input: false,
+            };
+            (portal, MessageStream::from(peer))
+        });
+
+        std::thread::spawn(move || drop(portal)).join().expect("dropping the portal panicked");
+
+        let close = runtime.block_on(async {
+            let close = async {
+                while let Some(message) = poll_fn(|cx| Pin::new(&mut calls).poll_next(cx)).await {
+                    let message = message.unwrap();
+                    let header = message.header();
+                    if header.message_type() == Type::MethodCall
+                        && header.member().is_some_and(|m| m.as_str() == "Close")
+                    {
+                        return header.path().map(|p| p.as_str().to_owned());
+                    }
+                }
+                None
+            };
+            tokio::time::timeout(Duration::from_secs(5), close).await
+        });
+        assert_eq!(close.expect("the session was never closed"), Some(path.as_str().to_owned()));
+    }
 
     #[test]
     fn the_screen_choice_survives_a_restart_privately() {

@@ -3357,6 +3357,10 @@ mod imp {
             return;
         };
         let runtime = &core_host::host().runtime;
+        // Keep the runtime entered through capture and teardown on this thread.
+        // Declared before every other local, so it is the last thing dropped.
+        #[cfg(target_os = "linux")]
+        let _runtime_guard = runtime.enter();
         let fps = options.fps.clamp(10, 60);
         let max_bitrate = options.bitrate.clamp(500_000, 20_000_000);
         let mut codec = if node.mirror_codecs(peer).is_ok_and(|codecs| codecs.iter().any(|c| c == "h265")) {
@@ -3366,10 +3370,6 @@ mod imp {
         };
         #[cfg(linux_gst_nvenc)]
         let (mut nvenc_portal, mut nvenc) = (None, None);
-        // Dropping the Wayland portal's zbus signal stream schedules a Tokio task.
-        // Keep the runtime entered through capture and teardown on this thread.
-        #[cfg(target_os = "linux")]
-        let _runtime_guard = runtime.enter();
         #[cfg(target_os = "linux")]
         let (mut wayland, wayland_dims) = if options.watch.is_none() && wayland_session() {
             if !pipewire_capture_installed() {
