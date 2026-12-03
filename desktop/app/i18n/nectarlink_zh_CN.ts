@@ -6391,280 +6391,280 @@ What it needs
 <context>
     <name>HomePage</name>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="93"/>
+        <location filename="../qml/pages/HomePage.qml" line="94"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="94"/>
+        <location filename="../qml/pages/HomePage.qml" line="95"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="94"/>
+        <location filename="../qml/pages/HomePage.qml" line="95"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="94"/>
+        <location filename="../qml/pages/HomePage.qml" line="95"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="94"/>
+        <location filename="../qml/pages/HomePage.qml" line="95"/>
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="104"/>
+        <location filename="../qml/pages/HomePage.qml" line="105"/>
         <source>Send files via LocalSend</source>
         <translation>通过 LocalSend 发送文件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="133"/>
+        <location filename="../qml/pages/HomePage.qml" line="134"/>
         <source>never</source>
         <translation>从未</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="135"/>
+        <location filename="../qml/pages/HomePage.qml" line="136"/>
         <source>just now</source>
         <translation>刚刚</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="136"/>
+        <location filename="../qml/pages/HomePage.qml" line="137"/>
         <source>%n min ago</source>
         <translation>
             <numerusform>%n 分钟前</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="138"/>
+        <location filename="../qml/pages/HomePage.qml" line="139"/>
         <source>%n h ago</source>
         <translation>
             <numerusform>%n 小时前</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="146"/>
+        <location filename="../qml/pages/HomePage.qml" line="147"/>
         <source>~%1 min to full</source>
         <translation>约 %1 分钟充满</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="149"/>
+        <location filename="../qml/pages/HomePage.qml" line="150"/>
         <source>~%1h %2m to full</source>
         <translation>约 %1 小时 %2 分钟充满</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="149"/>
+        <location filename="../qml/pages/HomePage.qml" line="150"/>
         <source>~%1h to full</source>
         <translation>约 %1 小时充满</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="187"/>
+        <location filename="../qml/pages/HomePage.qml" line="188"/>
         <source>New: Features guide</source>
         <translation>新增：功能指南</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="194"/>
+        <location filename="../qml/pages/HomePage.qml" line="195"/>
         <source>See what each feature needs and where to find it.</source>
         <translation>了解每项功能需要什么，以及在哪里找到它。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="206"/>
-        <location filename="../qml/pages/HomePage.qml" line="1126"/>
+        <location filename="../qml/pages/HomePage.qml" line="207"/>
+        <location filename="../qml/pages/HomePage.qml" line="1127"/>
         <source>Dismiss</source>
         <translation>忽略</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="213"/>
+        <location filename="../qml/pages/HomePage.qml" line="214"/>
         <source>Open features guide</source>
         <translation>打开功能指南</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="279"/>
+        <location filename="../qml/pages/HomePage.qml" line="280"/>
         <source>Try Hive, the new theme</source>
         <translation>试试新主题蜂巢</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="286"/>
+        <location filename="../qml/pages/HomePage.qml" line="287"/>
         <source>Honey on charcoal or warm wax, with a living honeycomb behind the app. Change it any time in Settings › Appearance.</source>
         <translation>炭黑底色上的蜜色，或温暖的蜡色，应用背后还有鲜活的蜂巢。可随时在设置 › 外观中更换。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="298"/>
+        <location filename="../qml/pages/HomePage.qml" line="299"/>
         <source>Not now</source>
         <translation>暂不</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="305"/>
+        <location filename="../qml/pages/HomePage.qml" line="306"/>
         <source>Try Hive</source>
         <translation>试用蜂巢</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="333"/>
+        <location filename="../qml/pages/HomePage.qml" line="334"/>
         <source>No phone paired yet</source>
         <translation>尚未配对手机</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="340"/>
+        <location filename="../qml/pages/HomePage.qml" line="341"/>
         <source>Pair your Android phone over Wi-Fi or USB.</source>
         <translation>通过 Wi-Fi 或 USB 配对您的 Android 手机。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="353"/>
+        <location filename="../qml/pages/HomePage.qml" line="354"/>
         <source>Features guide</source>
         <translation>功能指南</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="360"/>
+        <location filename="../qml/pages/HomePage.qml" line="361"/>
         <source>Setup walkthrough</source>
         <translation>设置向导</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="366"/>
+        <location filename="../qml/pages/HomePage.qml" line="367"/>
         <source>Pair a phone</source>
         <translation>配对手机</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="426"/>
-        <location filename="../qml/pages/HomePage.qml" line="2971"/>
+        <location filename="../qml/pages/HomePage.qml" line="427"/>
+        <location filename="../qml/pages/HomePage.qml" line="2972"/>
         <source>Transfers</source>
         <translation>传输</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="435"/>
-        <location filename="../qml/pages/HomePage.qml" line="2988"/>
+        <location filename="../qml/pages/HomePage.qml" line="436"/>
+        <location filename="../qml/pages/HomePage.qml" line="2989"/>
         <source>Clear finished</source>
         <translation>清除已完成</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="500"/>
+        <location filename="../qml/pages/HomePage.qml" line="501"/>
         <source>Drop to send to %1</source>
         <translation>拖放到此处发送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="507"/>
+        <location filename="../qml/pages/HomePage.qml" line="508"/>
         <source>Hold Shift while dropping a document to open it on arrival</source>
         <translation>拖放文档时按住 Shift，可在送达后立即打开</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="647"/>
-        <location filename="../qml/pages/HomePage.qml" line="727"/>
+        <location filename="../qml/pages/HomePage.qml" line="648"/>
+        <location filename="../qml/pages/HomePage.qml" line="728"/>
         <source>Charging</source>
         <translation>充电中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="650"/>
+        <location filename="../qml/pages/HomePage.qml" line="651"/>
         <source>Low</source>
         <translation>电量低</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="693"/>
+        <location filename="../qml/pages/HomePage.qml" line="694"/>
         <source>Android %1</source>
         <translation>Android %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="708"/>
-        <location filename="../qml/pages/HomePage.qml" line="2875"/>
+        <location filename="../qml/pages/HomePage.qml" line="709"/>
+        <location filename="../qml/pages/HomePage.qml" line="2876"/>
         <source>Away · %1 ms</source>
         <translation>离开 · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="708"/>
-        <location filename="../qml/pages/HomePage.qml" line="2875"/>
+        <location filename="../qml/pages/HomePage.qml" line="709"/>
+        <location filename="../qml/pages/HomePage.qml" line="2876"/>
         <source>Away</source>
         <translation>离开</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="711"/>
+        <location filename="../qml/pages/HomePage.qml" line="712"/>
         <source>USB · %1 ms</source>
         <translation>USB · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="711"/>
+        <location filename="../qml/pages/HomePage.qml" line="712"/>
         <source>USB</source>
         <translation>USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="713"/>
-        <location filename="../qml/pages/HomePage.qml" line="717"/>
+        <location filename="../qml/pages/HomePage.qml" line="714"/>
+        <location filename="../qml/pages/HomePage.qml" line="718"/>
         <source>Wi‑Fi · %1 ms</source>
         <translation>Wi‑Fi · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="713"/>
-        <location filename="../qml/pages/HomePage.qml" line="717"/>
-        <location filename="../qml/pages/HomePage.qml" line="1587"/>
+        <location filename="../qml/pages/HomePage.qml" line="714"/>
+        <location filename="../qml/pages/HomePage.qml" line="718"/>
         <location filename="../qml/pages/HomePage.qml" line="1588"/>
+        <location filename="../qml/pages/HomePage.qml" line="1589"/>
         <source>Wi‑Fi</source>
         <translation>Wi‑Fi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="715"/>
+        <location filename="../qml/pages/HomePage.qml" line="716"/>
         <source>Cellular</source>
         <translation>蜂窝网络</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="716"/>
+        <location filename="../qml/pages/HomePage.qml" line="717"/>
         <source> · %1 ms</source>
         <translation> · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="718"/>
-        <location filename="../qml/pages/HomePage.qml" line="2877"/>
+        <location filename="../qml/pages/HomePage.qml" line="719"/>
+        <location filename="../qml/pages/HomePage.qml" line="2878"/>
         <source>Not reconnecting</source>
         <translation>不自动重连</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="719"/>
-        <location filename="../qml/pages/HomePage.qml" line="2878"/>
+        <location filename="../qml/pages/HomePage.qml" line="720"/>
+        <location filename="../qml/pages/HomePage.qml" line="2879"/>
         <source>Offline · %1</source>
         <translation>离线 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="720"/>
-        <location filename="../qml/pages/HomePage.qml" line="2879"/>
+        <location filename="../qml/pages/HomePage.qml" line="721"/>
+        <location filename="../qml/pages/HomePage.qml" line="2880"/>
         <source>Offline</source>
         <translation>离线</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="742"/>
+        <location filename="../qml/pages/HomePage.qml" line="743"/>
         <source>Troubleshoot</source>
         <translation>排查问题</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1705"/>
-        <location filename="../qml/pages/HomePage.qml" line="1720"/>
+        <location filename="../qml/pages/HomePage.qml" line="1706"/>
+        <location filename="../qml/pages/HomePage.qml" line="1721"/>
         <source>Phone sound volume</source>
         <translation>手机声音音量</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2155"/>
+        <location filename="../qml/pages/HomePage.qml" line="2156"/>
         <source>Chat</source>
         <translation>聊天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2164"/>
+        <location filename="../qml/pages/HomePage.qml" line="2165"/>
         <source>Open</source>
         <translation>打开</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2165"/>
+        <location filename="../qml/pages/HomePage.qml" line="2166"/>
         <source>Chat with %1</source>
         <translation>与 %1 聊天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2216"/>
+        <location filename="../qml/pages/HomePage.qml" line="2217"/>
         <source>Write a note to %1</source>
         <translation>给 %1 写条消息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2227"/>
+        <location filename="../qml/pages/HomePage.qml" line="2228"/>
         <source>From %1 · %2</source>
         <translation>来自 %1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2228"/>
+        <location filename="../qml/pages/HomePage.qml" line="2229"/>
         <source>You · %1</source>
         <translation>你 · %1</translation>
     </message>
@@ -6677,204 +6677,204 @@ What it needs
         <translation type="vanished">复制标题和文本</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2939"/>
+        <location filename="../qml/pages/HomePage.qml" line="2940"/>
         <source>Sync clipboard is off in Settings, so copies only go over with Send clipboard.</source>
         <translation>设置中已关闭“同步剪贴板”，复制的内容只能通过“发送剪贴板”传过去。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="734"/>
+        <location filename="../qml/pages/HomePage.qml" line="735"/>
         <source>Stop reconnecting</source>
         <translation>停止自动重连</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="734"/>
+        <location filename="../qml/pages/HomePage.qml" line="735"/>
         <source>Disconnect</source>
         <translation>断开连接</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="742"/>
+        <location filename="../qml/pages/HomePage.qml" line="743"/>
         <source>Reconnect</source>
         <translation>重新连接</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="831"/>
+        <location filename="../qml/pages/HomePage.qml" line="832"/>
         <source>Media player</source>
         <translation>媒体播放器</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="838"/>
+        <location filename="../qml/pages/HomePage.qml" line="839"/>
         <source>Nothing playing</source>
         <translation>没有正在播放的内容</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="859"/>
+        <location filename="../qml/pages/HomePage.qml" line="860"/>
         <source>Mirror screen</source>
         <translation>投屏</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="874"/>
+        <location filename="../qml/pages/HomePage.qml" line="875"/>
         <source>Open an app</source>
         <translation>打开应用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="881"/>
-        <location filename="../qml/pages/HomePage.qml" line="2901"/>
-        <location filename="../qml/pages/HomePage.qml" line="3507"/>
+        <location filename="../qml/pages/HomePage.qml" line="882"/>
+        <location filename="../qml/pages/HomePage.qml" line="2902"/>
+        <location filename="../qml/pages/HomePage.qml" line="3508"/>
         <source>Send files</source>
         <translation>发送文件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="887"/>
-        <location filename="../qml/pages/HomePage.qml" line="2907"/>
+        <location filename="../qml/pages/HomePage.qml" line="888"/>
+        <location filename="../qml/pages/HomePage.qml" line="2908"/>
         <source>Send a folder</source>
         <translation>发送文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="894"/>
-        <location filename="../qml/pages/HomePage.qml" line="2913"/>
+        <location filename="../qml/pages/HomePage.qml" line="895"/>
+        <location filename="../qml/pages/HomePage.qml" line="2914"/>
         <source>Send clipboard</source>
         <translation>发送剪贴板</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="900"/>
-        <location filename="../qml/pages/HomePage.qml" line="2570"/>
+        <location filename="../qml/pages/HomePage.qml" line="901"/>
+        <location filename="../qml/pages/HomePage.qml" line="2571"/>
         <source>Clipboard history</source>
         <translation>剪贴板历史记录</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="910"/>
-        <location filename="../qml/pages/HomePage.qml" line="2922"/>
+        <location filename="../qml/pages/HomePage.qml" line="911"/>
+        <location filename="../qml/pages/HomePage.qml" line="2923"/>
         <source>Stop ringing</source>
         <translation>停止响铃</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="910"/>
+        <location filename="../qml/pages/HomePage.qml" line="911"/>
         <source>Find phone</source>
         <translation>查找手机</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="920"/>
-        <location filename="../qml/pages/HomePage.qml" line="2946"/>
+        <location filename="../qml/pages/HomePage.qml" line="921"/>
+        <location filename="../qml/pages/HomePage.qml" line="2947"/>
         <source>Send to %1</source>
         <translation>发送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="926"/>
+        <location filename="../qml/pages/HomePage.qml" line="927"/>
         <source>Hand off &amp; open on %1</source>
         <translation>接力并在 %1 上打开</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="942"/>
-        <location filename="../qml/pages/HomePage.qml" line="2952"/>
+        <location filename="../qml/pages/HomePage.qml" line="943"/>
+        <location filename="../qml/pages/HomePage.qml" line="2953"/>
         <source>Send a folder to %1</source>
         <translation>发送文件夹到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="972"/>
+        <location filename="../qml/pages/HomePage.qml" line="973"/>
         <source>Waiting to send · %1</source>
         <translation>等待发送 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="973"/>
+        <location filename="../qml/pages/HomePage.qml" line="974"/>
         <source>Waiting to send</source>
         <translation>等待发送</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="984"/>
+        <location filename="../qml/pages/HomePage.qml" line="985"/>
         <source>Clear</source>
         <translation>清除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="991"/>
+        <location filename="../qml/pages/HomePage.qml" line="992"/>
         <source>Cancel all</source>
         <translation>全部取消</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1093"/>
+        <location filename="../qml/pages/HomePage.qml" line="1094"/>
         <source>Sending to %1 · %2%</source>
         <translation>正在发送到 %1 · %2%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1095"/>
+        <location filename="../qml/pages/HomePage.qml" line="1096"/>
         <source>Sending to %1…</source>
         <translation>正在发送到 %1…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1100"/>
+        <location filename="../qml/pages/HomePage.qml" line="1101"/>
         <source>Failed · %1</source>
         <translation>失败 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1101"/>
+        <location filename="../qml/pages/HomePage.qml" line="1102"/>
         <source>Failed</source>
         <translation>失败</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1105"/>
+        <location filename="../qml/pages/HomePage.qml" line="1106"/>
         <source>Expired</source>
         <translation>已过期</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1108"/>
+        <location filename="../qml/pages/HomePage.qml" line="1109"/>
         <source>Waiting for %1 · %2</source>
         <translation>等待 %1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1109"/>
+        <location filename="../qml/pages/HomePage.qml" line="1110"/>
         <source>Waiting for %1</source>
         <translation>等待 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1121"/>
+        <location filename="../qml/pages/HomePage.qml" line="1122"/>
         <source>Retry</source>
         <translation>重试</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1126"/>
-        <location filename="../qml/pages/HomePage.qml" line="1764"/>
-        <location filename="../qml/pages/HomePage.qml" line="1856"/>
-        <location filename="../qml/pages/HomePage.qml" line="2413"/>
+        <location filename="../qml/pages/HomePage.qml" line="1127"/>
+        <location filename="../qml/pages/HomePage.qml" line="1765"/>
+        <location filename="../qml/pages/HomePage.qml" line="1857"/>
+        <location filename="../qml/pages/HomePage.qml" line="2414"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2258"/>
-        <location filename="../qml/pages/HomePage.qml" line="2980"/>
+        <location filename="../qml/pages/HomePage.qml" line="2259"/>
+        <location filename="../qml/pages/HomePage.qml" line="2981"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1168"/>
+        <location filename="../qml/pages/HomePage.qml" line="1169"/>
         <source>Notifications · %1</source>
         <translation>通知 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1168"/>
+        <location filename="../qml/pages/HomePage.qml" line="1169"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1180"/>
+        <location filename="../qml/pages/HomePage.qml" line="1181"/>
         <source>Resume pop-ups</source>
         <translation>恢复弹窗</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1180"/>
+        <location filename="../qml/pages/HomePage.qml" line="1181"/>
         <source>Pause pop-ups</source>
         <translation>暂停弹窗</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1188"/>
+        <location filename="../qml/pages/HomePage.qml" line="1189"/>
         <source>History</source>
         <translation>历史记录</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1189"/>
+        <location filename="../qml/pages/HomePage.qml" line="1190"/>
         <source>Notification history (last 24 hours)</source>
         <translation>通知历史记录（最近 24 小时）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1202"/>
+        <location filename="../qml/pages/HomePage.qml" line="1203"/>
         <source>Clear all</source>
         <translation>全部清除</translation>
     </message>
@@ -6883,235 +6883,235 @@ What it needs
         <translation type="vanished">撤销</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1307"/>
+        <location filename="../qml/pages/HomePage.qml" line="1308"/>
         <source>No notifications</source>
         <translation>没有通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1309"/>
+        <location filename="../qml/pages/HomePage.qml" line="1310"/>
         <source>Notifications unavailable</source>
         <translation>通知不可用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1310"/>
+        <location filename="../qml/pages/HomePage.qml" line="1311"/>
         <source>Connect %1 to view notifications</source>
         <translation>连接 %1 以查看通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1337"/>
+        <location filename="../qml/pages/HomePage.qml" line="1338"/>
         <source>Desktop notifications are off. Turn them on in your system&apos;s notification settings.</source>
         <translation>桌面通知已关闭。请在系统的通知设置中开启。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1336"/>
+        <location filename="../qml/pages/HomePage.qml" line="1337"/>
         <source>Windows notifications are off.</source>
         <translation>Windows 通知已关闭。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1344"/>
+        <location filename="../qml/pages/HomePage.qml" line="1345"/>
         <source>Turn on</source>
         <translation>开启</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1404"/>
+        <location filename="../qml/pages/HomePage.qml" line="1405"/>
         <source>Webcam</source>
         <translation>摄像头</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1415"/>
+        <location filename="../qml/pages/HomePage.qml" line="1416"/>
         <source>Streaming from %1</source>
         <translation>正在从 %1 传输画面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1426"/>
-        <location filename="../qml/pages/HomePage.qml" line="1990"/>
+        <location filename="../qml/pages/HomePage.qml" line="1427"/>
+        <location filename="../qml/pages/HomePage.qml" line="1991"/>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1448"/>
+        <location filename="../qml/pages/HomePage.qml" line="1449"/>
         <source>Back</source>
         <translation>后置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1449"/>
+        <location filename="../qml/pages/HomePage.qml" line="1450"/>
         <source>Front</source>
         <translation>前置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1467"/>
+        <location filename="../qml/pages/HomePage.qml" line="1468"/>
         <source>Mirror</source>
         <translation>镜像</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1541"/>
+        <location filename="../qml/pages/HomePage.qml" line="1542"/>
         <source>Phone controls</source>
         <translation>手机控制</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1550"/>
+        <location filename="../qml/pages/HomePage.qml" line="1551"/>
         <source>Less</source>
         <translation>收起</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1550"/>
+        <location filename="../qml/pages/HomePage.qml" line="1551"/>
         <source>Sound &amp; display</source>
         <translation>声音与显示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1566"/>
+        <location filename="../qml/pages/HomePage.qml" line="1567"/>
         <source>DND</source>
         <translation>勿扰</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1567"/>
+        <location filename="../qml/pages/HomePage.qml" line="1568"/>
         <source>Do Not Disturb</source>
         <translation>勿扰模式</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1577"/>
+        <location filename="../qml/pages/HomePage.qml" line="1578"/>
         <source>Torch</source>
         <translation>手电筒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1578"/>
+        <location filename="../qml/pages/HomePage.qml" line="1579"/>
         <source>Flashlight</source>
         <translation>手电筒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1602"/>
+        <location filename="../qml/pages/HomePage.qml" line="1603"/>
         <source>BT</source>
         <translation>蓝牙</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1613"/>
         <location filename="../qml/pages/HomePage.qml" line="1614"/>
+        <location filename="../qml/pages/HomePage.qml" line="1615"/>
         <source>Location</source>
         <translation>位置信息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1603"/>
+        <location filename="../qml/pages/HomePage.qml" line="1604"/>
         <source>Bluetooth</source>
         <translation>蓝牙</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1623"/>
+        <location filename="../qml/pages/HomePage.qml" line="1624"/>
         <source>Hotspot</source>
         <translation>热点</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1624"/>
+        <location filename="../qml/pages/HomePage.qml" line="1625"/>
         <source>Instant Hotspot</source>
         <translation>即时热点</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1638"/>
+        <location filename="../qml/pages/HomePage.qml" line="1639"/>
         <source>Phone as speaker</source>
         <translation>手机作为扬声器</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1639"/>
+        <location filename="../qml/pages/HomePage.qml" line="1640"/>
         <source>Streaming PC audio</source>
         <translation>正在传输电脑音频</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1650"/>
+        <location filename="../qml/pages/HomePage.qml" line="1651"/>
         <source>Play on phone</source>
         <translation>在手机上播放</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1653"/>
+        <location filename="../qml/pages/HomePage.qml" line="1654"/>
         <source>Watching on %1</source>
         <translation>正在 %1 上观看</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1654"/>
+        <location filename="../qml/pages/HomePage.qml" line="1655"/>
         <source>Tap the notification on %1</source>
         <translation>轻触 %1 上的通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1656"/>
+        <location filename="../qml/pages/HomePage.qml" line="1657"/>
         <source>Play a video on this PC first</source>
         <translation>请先在此电脑上播放视频</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1666"/>
+        <location filename="../qml/pages/HomePage.qml" line="1667"/>
         <source>Phone sound on this PC</source>
         <translation>在此电脑上播放手机声音</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1668"/>
+        <location filename="../qml/pages/HomePage.qml" line="1669"/>
         <source>Playing %1&apos;s sound</source>
         <translation>正在播放 %1 的声音</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1669"/>
+        <location filename="../qml/pages/HomePage.qml" line="1670"/>
         <source>Allow it on %1</source>
         <translation>请在 %1 上允许</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1755"/>
+        <location filename="../qml/pages/HomePage.qml" line="1756"/>
         <source>Turning off Wi‑Fi may disconnect %1.</source>
         <translation>关闭 Wi‑Fi 可能会断开 %1。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1770"/>
+        <location filename="../qml/pages/HomePage.qml" line="1771"/>
         <source>Turn off</source>
         <translation>关闭</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1795"/>
+        <location filename="../qml/pages/HomePage.qml" line="1796"/>
         <source>Ring</source>
         <translation>响铃</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1796"/>
+        <location filename="../qml/pages/HomePage.qml" line="1797"/>
         <source>Vibrate</source>
         <translation>振动</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1797"/>
+        <location filename="../qml/pages/HomePage.qml" line="1798"/>
         <source>Silent</source>
         <translation>静音</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1814"/>
+        <location filename="../qml/pages/HomePage.qml" line="1815"/>
         <source>Volume</source>
         <translation>音量</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1825"/>
+        <location filename="../qml/pages/HomePage.qml" line="1826"/>
         <source>Brightness</source>
         <translation>亮度</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1846"/>
+        <location filename="../qml/pages/HomePage.qml" line="1847"/>
         <source>Continuity Camera</source>
         <translation>接续相机</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1857"/>
+        <location filename="../qml/pages/HomePage.qml" line="1858"/>
         <source>Scan document</source>
         <translation>扫描文档</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1870"/>
+        <location filename="../qml/pages/HomePage.qml" line="1871"/>
         <source>Phone as webcam</source>
         <translation>手机作为摄像头</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1873"/>
+        <location filename="../qml/pages/HomePage.qml" line="1874"/>
         <source>Streaming</source>
         <translation>正在传输</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1966"/>
-        <location filename="../qml/pages/HomePage.qml" line="2027"/>
+        <location filename="../qml/pages/HomePage.qml" line="1967"/>
+        <location filename="../qml/pages/HomePage.qml" line="2028"/>
         <source>Type on phone</source>
         <translation>在手机上输入</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1977"/>
+        <location filename="../qml/pages/HomePage.qml" line="1978"/>
         <source>Sent: %1</source>
         <translation>已发送：%1</translation>
     </message>
@@ -7120,49 +7120,49 @@ What it needs
         <translation type="vanished">正在监听按键</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1979"/>
-        <location filename="../qml/pages/HomePage.qml" line="3103"/>
+        <location filename="../qml/pages/HomePage.qml" line="1980"/>
+        <location filename="../qml/pages/HomePage.qml" line="3104"/>
         <source>When connected</source>
         <translation>连接后</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1990"/>
+        <location filename="../qml/pages/HomePage.qml" line="1991"/>
         <source>Start</source>
         <translation>开始</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2042"/>
-        <location filename="../qml/pages/HomePage.qml" line="2122"/>
+        <location filename="../qml/pages/HomePage.qml" line="2043"/>
+        <location filename="../qml/pages/HomePage.qml" line="2123"/>
         <source>Clipboard</source>
         <translation>剪贴板</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2102"/>
+        <location filename="../qml/pages/HomePage.qml" line="2103"/>
         <source>Type here: keys go to %1</source>
         <translation>在此输入：按键将发送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2103"/>
+        <location filename="../qml/pages/HomePage.qml" line="2104"/>
         <source>Click to focus keyboard</source>
         <translation>点击以聚焦键盘</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2110"/>
+        <location filename="../qml/pages/HomePage.qml" line="2111"/>
         <source>Ctrl+V pastes · Esc stops</source>
         <translation>Ctrl+V 粘贴 · Esc 停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2119"/>
+        <location filename="../qml/pages/HomePage.qml" line="2120"/>
         <source>Paste</source>
         <translation>粘贴</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2267"/>
+        <location filename="../qml/pages/HomePage.qml" line="2268"/>
         <source>View all</source>
         <translation>查看全部</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2277"/>
+        <location filename="../qml/pages/HomePage.qml" line="2278"/>
         <source>No recent activity</source>
         <translation>没有最近活动</translation>
     </message>
@@ -7199,186 +7199,186 @@ What it needs
         <translation type="vanished">在信息流中显示，并作为 Windows 弹窗提示。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2547"/>
-        <location filename="../qml/pages/HomePage.qml" line="2790"/>
+        <location filename="../qml/pages/HomePage.qml" line="2548"/>
+        <location filename="../qml/pages/HomePage.qml" line="2791"/>
         <source>Done</source>
         <translation>完成</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2418"/>
+        <location filename="../qml/pages/HomePage.qml" line="2419"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2439"/>
+        <location filename="../qml/pages/HomePage.qml" line="2440"/>
         <source>Notification history</source>
         <translation>通知历史记录</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2447"/>
-        <location filename="../qml/pages/HomePage.qml" line="2578"/>
+        <location filename="../qml/pages/HomePage.qml" line="2448"/>
+        <location filename="../qml/pages/HomePage.qml" line="2579"/>
         <source>Clear history</source>
         <translation>清除历史记录</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2457"/>
+        <location filename="../qml/pages/HomePage.qml" line="2458"/>
         <source>Dismissed notifications from the last 24 hours.</source>
         <translation>最近 24 小时内已忽略的通知。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2458"/>
+        <location filename="../qml/pages/HomePage.qml" line="2459"/>
         <source>No recent notifications.</source>
         <translation>没有最近的通知。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2500"/>
-        <location filename="../qml/pages/HomePage.qml" line="2506"/>
+        <location filename="../qml/pages/HomePage.qml" line="2501"/>
+        <location filename="../qml/pages/HomePage.qml" line="2507"/>
         <source>Search notification history</source>
         <translation>搜索通知历史记录</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2543"/>
-        <location filename="../qml/pages/HomePage.qml" line="2786"/>
+        <location filename="../qml/pages/HomePage.qml" line="2544"/>
+        <location filename="../qml/pages/HomePage.qml" line="2787"/>
         <source>Nothing matches “%1”.</source>
         <translation>没有匹配“%1”的内容。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2588"/>
+        <location filename="../qml/pages/HomePage.qml" line="2589"/>
         <source>Last 50 shared clips.</source>
         <translation>最近 50 条共享剪贴内容。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2589"/>
+        <location filename="../qml/pages/HomePage.qml" line="2590"/>
         <source>No shared clips yet.</source>
         <translation>还没有共享的剪贴内容。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2629"/>
-        <location filename="../qml/pages/HomePage.qml" line="2635"/>
+        <location filename="../qml/pages/HomePage.qml" line="2630"/>
+        <location filename="../qml/pages/HomePage.qml" line="2636"/>
         <source>Search clipboard history</source>
         <translation>搜索剪贴板历史记录</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2655"/>
+        <location filename="../qml/pages/HomePage.qml" line="2656"/>
         <source>From %1</source>
         <translation>来自 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2655"/>
+        <location filename="../qml/pages/HomePage.qml" line="2656"/>
         <source>From phone</source>
         <translation>来自手机</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2656"/>
+        <location filename="../qml/pages/HomePage.qml" line="2657"/>
         <source>Sent to %1</source>
         <translation>已发送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2656"/>
+        <location filename="../qml/pages/HomePage.qml" line="2657"/>
         <source>From this PC</source>
         <translation>来自本机</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2662"/>
+        <location filename="../qml/pages/HomePage.qml" line="2663"/>
         <source>Image</source>
         <translation>图片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2700"/>
+        <location filename="../qml/pages/HomePage.qml" line="2701"/>
         <source>Pinned</source>
         <translation>已固定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2744"/>
+        <location filename="../qml/pages/HomePage.qml" line="2745"/>
         <source>Open on phone</source>
         <translation>在手机上打开</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2753"/>
+        <location filename="../qml/pages/HomePage.qml" line="2754"/>
         <source>Send to phone</source>
         <translation>发送到手机</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2761"/>
+        <location filename="../qml/pages/HomePage.qml" line="2762"/>
         <source>Copy</source>
         <translation>复制</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2767"/>
+        <location filename="../qml/pages/HomePage.qml" line="2768"/>
         <source>Unpin</source>
         <translation>取消固定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2767"/>
+        <location filename="../qml/pages/HomePage.qml" line="2768"/>
         <source>Pin</source>
         <translation>固定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2772"/>
+        <location filename="../qml/pages/HomePage.qml" line="2773"/>
         <source>Delete</source>
         <translation>删除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2876"/>
+        <location filename="../qml/pages/HomePage.qml" line="2877"/>
         <source>Connected · %1 ms</source>
         <translation>已连接 · %1 毫秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2876"/>
+        <location filename="../qml/pages/HomePage.qml" line="2877"/>
         <source>Connected</source>
         <translation>已连接</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2881"/>
+        <location filename="../qml/pages/HomePage.qml" line="2882"/>
         <source>%1% · charging</source>
         <translation>%1% · 正在充电</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1713"/>
-        <location filename="../qml/pages/HomePage.qml" line="1721"/>
-        <location filename="../qml/pages/HomePage.qml" line="2882"/>
-        <location filename="../qml/pages/HomePage.qml" line="3276"/>
-        <location filename="../qml/pages/HomePage.qml" line="3287"/>
+        <location filename="../qml/pages/HomePage.qml" line="1714"/>
+        <location filename="../qml/pages/HomePage.qml" line="1722"/>
+        <location filename="../qml/pages/HomePage.qml" line="2883"/>
+        <location filename="../qml/pages/HomePage.qml" line="3277"/>
+        <location filename="../qml/pages/HomePage.qml" line="3288"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2922"/>
+        <location filename="../qml/pages/HomePage.qml" line="2923"/>
         <source>Ring PC</source>
         <translation>让电脑响铃</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2938"/>
+        <location filename="../qml/pages/HomePage.qml" line="2939"/>
         <source>What you copy here also goes to %1, and what you copy there comes here.</source>
         <translation>在这里复制的内容也会发到 %1，在那边复制的内容会传到这里。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3428"/>
+        <location filename="../qml/pages/HomePage.qml" line="3429"/>
         <source>LocalSend nearby · %1</source>
         <translation>LocalSend 附近 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3429"/>
+        <location filename="../qml/pages/HomePage.qml" line="3430"/>
         <source>LocalSend nearby</source>
         <translation>LocalSend 附近</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3438"/>
+        <location filename="../qml/pages/HomePage.qml" line="3439"/>
         <source>Refresh</source>
         <translation>刷新</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3449"/>
+        <location filename="../qml/pages/HomePage.qml" line="3450"/>
         <source>Listening for LocalSend devices on your Wi‑Fi network.</source>
         <translation>正在您的 Wi‑Fi 网络上监听 LocalSend 设备。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3450"/>
+        <location filename="../qml/pages/HomePage.qml" line="3451"/>
         <source>LocalSend port 53317 is busy on this PC (another LocalSend app may be running).</source>
         <translation>本机的 LocalSend 端口 53317 已被占用（可能正在运行另一个 LocalSend 应用）。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3489"/>
+        <location filename="../qml/pages/HomePage.qml" line="3490"/>
         <source>Nearby device</source>
         <translation>附近设备</translation>
     </message>
@@ -7395,67 +7395,67 @@ What it needs
         <translation type="vanished">用外部程序打开</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="681"/>
+        <location filename="../qml/pages/HomePage.qml" line="682"/>
         <source>Set nickname</source>
         <translation>设置昵称</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="681"/>
+        <location filename="../qml/pages/HomePage.qml" line="682"/>
         <source>Change nickname</source>
         <translation>更改昵称</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1978"/>
+        <location filename="../qml/pages/HomePage.qml" line="1979"/>
         <source>Tap a text box on the phone, then type</source>
         <translation>先在手机上点一下文本框，然后输入</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2380"/>
+        <location filename="../qml/pages/HomePage.qml" line="2381"/>
         <source>Phone nickname</source>
         <translation>手机昵称</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2388"/>
+        <location filename="../qml/pages/HomePage.qml" line="2389"/>
         <source>Set a custom name for this phone on your PC. Leave blank to use &quot;%1&quot;.</source>
         <translation>在您的电脑上为此手机设置自定义名称。留空以使用“%1”。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="709"/>
+        <location filename="../qml/pages/HomePage.qml" line="710"/>
         <source>Bluetooth: notifications, texts and calls</source>
         <translation>蓝牙：通知、短信和通话</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1295"/>
+        <location filename="../qml/pages/HomePage.qml" line="1296"/>
         <source>See all</source>
         <translation>查看全部</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1296"/>
+        <location filename="../qml/pages/HomePage.qml" line="1297"/>
         <source>See all notifications</source>
         <translation>查看全部通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1236"/>
+        <location filename="../qml/pages/HomePage.qml" line="1237"/>
         <source>Notifications held while %1 is away</source>
         <translation>%1 不在附近，通知已暂缓</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1245"/>
+        <location filename="../qml/pages/HomePage.qml" line="1246"/>
         <source>Can&apos;t tell: Bluetooth is off on %1</source>
         <translation>无法判断：%1 的蓝牙已关闭</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1246"/>
+        <location filename="../qml/pages/HomePage.qml" line="1247"/>
         <source>Can&apos;t tell: %1 isn&apos;t allowed to find nearby devices</source>
         <translation>无法判断：%1 无权查找附近的设备</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1247"/>
+        <location filename="../qml/pages/HomePage.qml" line="1248"/>
         <source>Can&apos;t tell: this PC isn&apos;t sending its Bluetooth signal</source>
         <translation>无法判断：这台电脑没有发出蓝牙信号</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1248"/>
+        <location filename="../qml/pages/HomePage.qml" line="1249"/>
         <source>Can&apos;t tell if %1 is near</source>
         <translation>无法判断 %1 是否在附近</translation>
     </message>
@@ -7945,222 +7945,222 @@ What it needs
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../qml/MainWindow.qml" line="723"/>
-        <location filename="../qml/MainWindow.qml" line="961"/>
+        <location filename="../qml/MainWindow.qml" line="754"/>
+        <location filename="../qml/MainWindow.qml" line="992"/>
         <source>Home</source>
         <translation>首页</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="746"/>
-        <location filename="../qml/MainWindow.qml" line="965"/>
+        <location filename="../qml/MainWindow.qml" line="777"/>
+        <location filename="../qml/MainWindow.qml" line="996"/>
         <source>Messages</source>
         <translation>消息</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="758"/>
-        <location filename="../qml/MainWindow.qml" line="966"/>
+        <location filename="../qml/MainWindow.qml" line="789"/>
+        <location filename="../qml/MainWindow.qml" line="997"/>
         <source>Calls</source>
         <translation>通话</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="770"/>
-        <location filename="../qml/MainWindow.qml" line="967"/>
+        <location filename="../qml/MainWindow.qml" line="801"/>
+        <location filename="../qml/MainWindow.qml" line="998"/>
         <source>Photos</source>
         <translation>照片</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="781"/>
-        <location filename="../qml/MainWindow.qml" line="968"/>
+        <location filename="../qml/MainWindow.qml" line="812"/>
+        <location filename="../qml/MainWindow.qml" line="999"/>
         <source>Apps</source>
         <translation>应用</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="792"/>
-        <location filename="../qml/MainWindow.qml" line="969"/>
+        <location filename="../qml/MainWindow.qml" line="823"/>
+        <location filename="../qml/MainWindow.qml" line="1000"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="803"/>
+        <location filename="../qml/MainWindow.qml" line="834"/>
         <source>Guide</source>
         <translation>指南</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="814"/>
-        <location filename="../qml/MainWindow.qml" line="971"/>
+        <location filename="../qml/MainWindow.qml" line="845"/>
+        <location filename="../qml/MainWindow.qml" line="1002"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="912"/>
+        <location filename="../qml/MainWindow.qml" line="943"/>
         <source>Pair a new device</source>
         <translation>配对新的设备</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="952"/>
+        <location filename="../qml/MainWindow.qml" line="983"/>
         <source>Back to Home</source>
         <translation>返回首页</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="963"/>
-        <location filename="../qml/MainWindow.qml" line="1085"/>
+        <location filename="../qml/MainWindow.qml" line="994"/>
+        <location filename="../qml/MainWindow.qml" line="1116"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="970"/>
+        <location filename="../qml/MainWindow.qml" line="1001"/>
         <source>Features guide</source>
         <translation>功能指南</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="984"/>
+        <location filename="../qml/MainWindow.qml" line="1015"/>
         <source>Sharing screen with %1</source>
         <translation>正在与 %1 共享屏幕</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="985"/>
+        <location filename="../qml/MainWindow.qml" line="1016"/>
         <source>Sharing screen</source>
         <translation>正在共享屏幕</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1054"/>
+        <location filename="../qml/MainWindow.qml" line="1085"/>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1055"/>
+        <location filename="../qml/MainWindow.qml" line="1086"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>停止共享本机屏幕</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1072"/>
+        <location filename="../qml/MainWindow.qml" line="1103"/>
         <source>Commands</source>
         <translation>命令</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1074"/>
+        <location filename="../qml/MainWindow.qml" line="1105"/>
         <source>Command palette (%1)</source>
         <translation>命令面板（%1）</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1075"/>
+        <location filename="../qml/MainWindow.qml" line="1106"/>
         <source>Command palette (Ctrl+K)</source>
         <translation>命令面板（Ctrl+K）</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1087"/>
+        <location filename="../qml/MainWindow.qml" line="1118"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
         <translation>文件、剪贴内容、链接、照片、录制和会话</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1099"/>
+        <location filename="../qml/MainWindow.qml" line="1130"/>
         <source>Refresh</source>
         <translation>刷新</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1120"/>
+        <location filename="../qml/MainWindow.qml" line="1151"/>
         <source>What&apos;s new</source>
         <translation>新功能</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="964"/>
+        <location filename="../qml/MainWindow.qml" line="995"/>
         <source>Chat with %1</source>
         <translation>与 %1 聊天</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1341"/>
+        <location filename="../qml/MainWindow.qml" line="1417"/>
         <source>%1 is ringing this PC</source>
         <translation>%1 正在让本机响铃</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1347"/>
+        <location filename="../qml/MainWindow.qml" line="1423"/>
         <source>Stop ringing</source>
         <translation>停止响铃</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1373"/>
+        <location filename="../qml/MainWindow.qml" line="1449"/>
         <source>Allow %1 to control this PC?</source>
         <translation>允许 %1 控制本机吗？</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1380"/>
+        <location filename="../qml/MainWindow.qml" line="1456"/>
         <source>%1 wants to use this PC&apos;s mouse and keyboard. You can change this in Settings.</source>
         <translation>%1 想要使用本机的鼠标和键盘。你可以在设置中更改。</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1390"/>
-        <location filename="../qml/MainWindow.qml" line="1438"/>
-        <location filename="../qml/MainWindow.qml" line="1491"/>
+        <location filename="../qml/MainWindow.qml" line="1466"/>
+        <location filename="../qml/MainWindow.qml" line="1514"/>
+        <location filename="../qml/MainWindow.qml" line="1567"/>
         <source>Not now</source>
         <translation>暂不</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1394"/>
-        <location filename="../qml/MainWindow.qml" line="1443"/>
-        <location filename="../qml/MainWindow.qml" line="1496"/>
+        <location filename="../qml/MainWindow.qml" line="1470"/>
+        <location filename="../qml/MainWindow.qml" line="1519"/>
+        <location filename="../qml/MainWindow.qml" line="1572"/>
         <source>Allow</source>
         <translation>允许</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1421"/>
+        <location filename="../qml/MainWindow.qml" line="1497"/>
         <source>Allow %1 to view this PC&apos;s screen?</source>
         <translation>允许 %1 查看本机屏幕吗？</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1428"/>
+        <location filename="../qml/MainWindow.qml" line="1504"/>
         <source>%1 wants to view this PC&apos;s screen. Control needs Remote mouse, keyboard &amp; Deck in Settings.</source>
         <translation>%1 想要查看本机屏幕。如需控制，请在设置中开启远程鼠标、键盘与 Deck。</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1447"/>
-        <location filename="../qml/MainWindow.qml" line="1500"/>
+        <location filename="../qml/MainWindow.qml" line="1523"/>
+        <location filename="../qml/MainWindow.qml" line="1576"/>
         <source>Allow for this device</source>
         <translation>允许此设备</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1529"/>
+        <location filename="../qml/MainWindow.qml" line="1605"/>
         <source>Photo ready on clipboard</source>
         <translation>照片已复制到剪贴板</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1546"/>
+        <location filename="../qml/MainWindow.qml" line="1622"/>
         <source>Keep on clipboard</source>
         <translation>保留在剪贴板</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1550"/>
+        <location filename="../qml/MainWindow.qml" line="1626"/>
         <source>Paste into active window</source>
         <translation>粘贴到当前窗口</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/MainWindow.qml" line="838"/>
+        <location filename="../qml/MainWindow.qml" line="869"/>
         <source>Device: %1. Switch device, %n new on the others</source>
         <translation>
             <numerusform>设备：%1。切换设备，其他设备上有 %n 条新内容</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="839"/>
+        <location filename="../qml/MainWindow.qml" line="870"/>
         <source>Device: %1. Switch device</source>
         <translation>设备：%1。切换设备</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1474"/>
+        <location filename="../qml/MainWindow.qml" line="1550"/>
         <source>Play this PC&apos;s sound on %1?</source>
         <translation>在 %1 上播放这台电脑的声音？</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1481"/>
+        <location filename="../qml/MainWindow.qml" line="1557"/>
         <source>%1 asked to play everything this PC plays, calls included, on itself.</source>
         <translation>%1 请求在自身播放这台电脑播放的所有声音，包括通话。</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="962"/>
+        <location filename="../qml/MainWindow.qml" line="993"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="734"/>
+        <location filename="../qml/MainWindow.qml" line="765"/>
         <source>Notifications</source>
         <comment>Side rail label; keep it short</comment>
         <translation>通知</translation>
@@ -9560,182 +9560,182 @@ What it needs
 <context>
     <name>NotificationsPage</name>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="31"/>
-        <location filename="../qml/pages/NotificationsPage.qml" line="329"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="32"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="330"/>
         <source>All phones</source>
         <translation>所有手机</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="613"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="614"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="234"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="235"/>
         <source>Resume pop-ups</source>
         <translation>恢复弹窗</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="234"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="235"/>
         <source>Pause pop-ups</source>
         <translation>暂停弹窗</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="247"/>
-        <location filename="../qml/pages/NotificationsPage.qml" line="402"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="248"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="403"/>
         <source>Clear all</source>
         <translation>全部清除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="248"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="249"/>
         <source>Clear all notifications</source>
         <translation>清除全部通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="289"/>
-        <location filename="../qml/pages/NotificationsPage.qml" line="301"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="290"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="302"/>
         <source>Search notifications</source>
         <translation>搜索通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="312"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="313"/>
         <source>Clear search</source>
         <translation>清除搜索</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="377"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="378"/>
         <source>Clear all notifications from %1? They will also be cleared on the phone.</source>
         <translation>清除来自 %1 的全部通知？手机上的通知也会同步清除。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="379"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="380"/>
         <source>Clear all notifications? They will also be cleared on your phones.</source>
         <translation>清除全部通知？你各台手机上的通知也会同步清除。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="380"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="381"/>
         <source>Clear all notifications? They will also be cleared on your phone.</source>
         <translation>清除全部通知？手机上的通知也会同步清除。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="392"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="393"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="393"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="394"/>
         <source>Cancel clearing notifications</source>
         <translation>取消清除通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="403"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="404"/>
         <source>Confirm clear all notifications</source>
         <translation>确认清除全部通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="443"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="444"/>
         <source>Windows notifications are off.</source>
         <translation>Windows 通知已关闭。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="444"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="445"/>
         <source>Desktop notifications are off. Turn them on in your system&apos;s notification settings.</source>
         <translation>桌面通知已关闭。请在系统的通知设置中开启。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="451"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="452"/>
         <source>Turn on</source>
         <translation>开启</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="452"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="453"/>
         <source>Turn on Windows notifications</source>
         <translation>开启 Windows 通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="496"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="497"/>
         <source>No matching notifications</source>
         <translation>没有匹配的通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="498"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="499"/>
         <source>Notification access is off</source>
         <translation>通知使用权未开启</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="500"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="501"/>
         <source>Notifications are turned off</source>
         <translation>通知已关闭</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="501"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="502"/>
         <source>No notifications yet</source>
         <translation>暂无通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="513"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="514"/>
         <source>Clear the search or filter to see your notifications.</source>
         <translation>清除搜索词或筛选条件以查看通知。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="515"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="516"/>
         <source>Pair your phone to view and dismiss notifications here.</source>
         <translation>配对手机即可在此查看和清除通知。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="517"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="518"/>
         <source>Turn on Notification access in NectarLink on your phone to see alerts here.</source>
         <translation>在手机上的 NectarLink 中开启通知使用权即可在此查看通知。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="519"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="520"/>
         <source>Turn on Notifications for this phone in Settings.</source>
         <translation>在设置中为此手机开启通知。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="522"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="523"/>
         <source>New alerts from your phones appear here as they arrive.</source>
         <translation>你的手机收到新通知后会显示在这里。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="523"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="524"/>
         <source>New alerts from your phone appear here as they arrive.</source>
         <translation>手机收到新通知后会显示在这里。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="524"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="525"/>
         <source>Connect your phone to view notifications here.</source>
         <translation>连接手机即可在此查看通知。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="540"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="541"/>
         <source>Clear filters</source>
         <translation>清除筛选</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="541"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="542"/>
         <source>Clear search and phone filters</source>
         <translation>清除搜索和手机筛选</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="555"/>
         <location filename="../qml/pages/NotificationsPage.qml" line="556"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="557"/>
         <source>Pair a phone</source>
         <translation>配对手机</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="568"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="569"/>
         <source>How to turn on</source>
         <translation>如何开启</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="569"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="570"/>
         <source>Open notification access guide</source>
         <translation>打开通知使用权指南</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="581"/>
         <location filename="../qml/pages/NotificationsPage.qml" line="582"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="583"/>
         <source>Open device settings</source>
         <translation>打开设备设置</translation>
     </message>
@@ -11044,299 +11044,310 @@ What it needs
 <context>
     <name>PhotosPage</name>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="81"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="494"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="114"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="561"/>
         <source>All photos</source>
         <translation>所有照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="85"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="118"/>
         <source>Album</source>
         <translation>相册</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="110"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="125"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="143"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="158"/>
         <source>Today</source>
         <translation>今天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="111"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="126"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="144"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="159"/>
         <source>Yesterday</source>
         <translation>昨天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="149"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="182"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="150"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="150"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="150"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="150"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="394"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="461"/>
         <source>Choose default folder for saved photos</source>
         <translation>选择保存照片的默认文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="401"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="468"/>
         <source>Save to folder</source>
         <translation>保存到文件夹</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="431"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="498"/>
         <source>Photos</source>
         <translation>照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="432"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="801"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="499"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="881"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 未连接</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="441"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="508"/>
         <source>Pair your phone to browse photos and albums.</source>
         <translation>配对手机即可浏览照片和相册。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="442"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="815"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="509"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="895"/>
         <source>Connect %1 to view photos.</source>
         <translation>连接 %1 即可查看照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="463"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="530"/>
         <source>Albums</source>
         <translation>相册</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="470"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="537"/>
         <source>Refresh</source>
         <translation>刷新</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="568"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="635"/>
         <source>%1+ items</source>
         <translation>%1+ 个项目</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="569"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="636"/>
         <source>1 item</source>
         <translation>1 个项目</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="569"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="636"/>
         <source>%1 items</source>
         <translation>%1 个项目</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="595"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="662"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="605"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="672"/>
         <source>Photo</source>
         <translation>照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="605"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="672"/>
         <source>Take photo</source>
         <translation>拍照</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="615"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="682"/>
         <source>Scan</source>
         <translation>扫描</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="615"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="682"/>
         <source>Scan document</source>
         <translation>扫描文档</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="640"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="707"/>
         <source>Select</source>
         <translation>选择</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="656"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="723"/>
         <source>Cancel selection</source>
         <translation>取消选择</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="664"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="731"/>
         <source>%1 selected</source>
         <translation>已选择 %1 个</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="665"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="732"/>
         <source>Select items</source>
         <translation>选择项目</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="665"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="732"/>
         <source>Click items to select</source>
         <translation>点击项目以选择</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="673"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="740"/>
         <source>Select all</source>
         <translation>全选</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="673"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="740"/>
         <source>Select first 500</source>
         <translation>选择前 500 项</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="691"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1112"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="758"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1193"/>
         <source>Copy</source>
         <translation>复制</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="702"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1123"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="772"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1207"/>
         <source>Share</source>
         <translation>分享</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="713"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="786"/>
         <source>Open</source>
         <translation>打开</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="724"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1145"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="802"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1236"/>
         <source>Delete</source>
         <translation>删除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="744"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="823"/>
         <source>Save (%1)</source>
         <translation>保存（%1）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="745"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1157"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="824"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1249"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="756"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1165"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="835"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1260"/>
         <source>Save to folder…</source>
         <translation>保存到文件夹…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="724"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1145"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="802"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1236"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>移到手机回收站？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="799"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="28"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="31"/>
+        <source>Press again to move it to the phone&apos;s trash</source>
+        <translation>再按一次即可移到手机回收站</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="30"/>
+        <source>Press again to move them to the phone&apos;s trash</source>
+        <translation>再按一次即可将所选项目移到手机回收站</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="879"/>
         <source>Photos are off for %1</source>
         <translation>%1 的照片功能已关闭</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="800"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="880"/>
         <source>Allow photos on %1</source>
         <translation>允许在 %1 上使用照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="802"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="882"/>
         <source>Couldn&apos;t load photos</source>
         <translation>无法加载照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="811"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="891"/>
         <source>Enable Photos in Settings.</source>
         <translation>请在设置中启用照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="813"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="893"/>
         <source>Grant photos permission on %1.</source>
         <translation>请在 %1 上授予照片权限。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="816"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="896"/>
         <source>Unable to load photos.</source>
         <translation>无法加载照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="828"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="908"/>
         <source>Try again</source>
         <translation>重试</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="851"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="931"/>
         <source>No photos or videos</source>
         <translation>没有照片或视频</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1059"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1140"/>
         <source>Back to gallery</source>
         <translation>返回图库</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1133"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1275"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1220"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1371"/>
         <source>Play video</source>
         <translation>播放视频</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1133"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1220"/>
         <source>Open in Photos</source>
         <translation>在照片中打开</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1226"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1322"/>
         <source>This photo&apos;s format can&apos;t be shown here at full size. Open in Photos shows it.</source>
         <translation>此照片的格式无法在此处以原始尺寸显示。点按“在照片中打开”即可查看。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1253"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1349"/>
         <source>Loading full resolution…</source>
         <translation>正在加载完整分辨率…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1324"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1420"/>
         <source>Previous photo</source>
         <translation>上一张照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1337"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1433"/>
         <source>Next photo</source>
         <translation>下一张照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1425"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1521"/>
         <source>%1</source>
         <translation>%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1613"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1709"/>
         <source>Select photo</source>
         <translation>选择照片</translation>
     </message>
