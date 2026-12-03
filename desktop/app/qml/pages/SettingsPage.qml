@@ -3401,7 +3401,34 @@ Item {
                                 }
                             }
                         }
-                        Divider { width: parent.width; visible: Theme.hive || appearanceBottomPair.visible }
+                        Divider { width: parent.width; visible: Theme.hive || appearanceBottomPair.visible || fluentBackdropRow.visible }
+
+                        // Fluent: which of Windows 11's backdrops shows behind the app.
+                        ListRow {
+                            id: fluentBackdropRow
+                            width: parent.width
+                            visible: Theme.fluent && Qt.platform.os === "windows"
+                                && !!Window.window && Window.window.systemBackdropSupported === true
+                            iconPath: Icons.desktop
+                            title: qsTr("Backdrop")
+                            description: Preferences.fluentBackdrop === "mica_alt"
+                                ? qsTr("More of your wallpaper's color, as in tabbed apps.")
+                                : (Preferences.fluentBackdrop === "acrylic"
+                                    ? qsTr("Blurs what's behind the window.")
+                                    : (Preferences.fluentBackdrop === "none"
+                                        ? qsTr("Solid colors, no wallpaper tint.")
+                                        : qsTr("Tinted with your wallpaper, as in Windows' own apps.")))
+                            Segmented {
+                                options: [
+                                    { value: "mica", label: qsTr("Mica") },
+                                    { value: "mica_alt", label: qsTr("Mica Alt") },
+                                    { value: "acrylic", label: qsTr("Acrylic") },
+                                    { value: "none", label: qsTr("Off") }
+                                ]
+                                value: Preferences.fluentBackdrop
+                                onPicked: (val) => Preferences.fluentBackdrop = val
+                            }
+                        }
 
                         // Hive: the comb's motion instead of Mica (Hive keeps its own colors).
                         ListRow {
@@ -3427,7 +3454,7 @@ Item {
                         Item {
                             id: appearanceBottomPair
                             readonly property bool showGraphiteAmoled: Theme.graphite && Theme.dark
-                            // Fluent always uses Mica, so there's nothing to switch.
+                            // Fluent picks its backdrop in the row above.
                             readonly property bool showMica: Qt.platform.os === "windows" && !Theme.fluent
                                 && !!Window.window && Window.window.systemBackdropSupported === true
                             visible: !Theme.hive && (showMica || showGraphiteAmoled)

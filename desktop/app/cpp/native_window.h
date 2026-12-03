@@ -22,6 +22,9 @@ class NativeWindow : public QQuickWindow
     Q_PROPERTY(bool backdrop READ backdrop WRITE setBackdrop NOTIFY backdropChanged)
     // Use Windows 11 Desktop Acrylic (DWMSBT_TRANSIENTWINDOW) when backdrop is active (for Liquid Glass theme).
     Q_PROPERTY(bool acrylic READ acrylic WRITE setAcrylic NOTIFY acrylicChanged)
+    // Use Mica Alt (DWMSBT_TABBEDWINDOW), more of the wallpaper's color, when
+    // backdrop is active and acrylic isn't (a Fluent choice).
+    Q_PROPERTY(bool micaAlt READ micaAlt WRITE setMicaAlt NOTIFY micaAltChanged)
     // Dark backdrop tint and window border.
     Q_PROPERTY(bool darkFrame READ darkFrame WRITE setDarkFrame NOTIFY darkFrameChanged)
     // Height of the draggable title strip, in logical pixels.
@@ -56,6 +59,8 @@ public:
     void setBackdrop(bool on);
     bool acrylic() const { return m_acrylic; }
     void setAcrylic(bool on);
+    bool micaAlt() const { return m_micaAlt; }
+    void setMicaAlt(bool on);
     bool darkFrame() const { return m_darkFrame; }
     void setDarkFrame(bool dark);
     qreal captionHeight() const { return m_captionHeight; }
@@ -90,6 +95,7 @@ public:
 signals:
     void backdropChanged();
     void acrylicChanged();
+    void micaAltChanged();
     void darkFrameChanged();
     void captionHeightChanged();
     void maximizeButtonChanged();
@@ -116,6 +122,7 @@ private:
 
     bool m_backdrop = true;
     bool m_acrylic = false;
+    bool m_micaAlt = false;
     bool m_darkFrame = false;
     qreal m_captionHeight = 48;
     QPointer<QQuickItem> m_maximizeButton;
