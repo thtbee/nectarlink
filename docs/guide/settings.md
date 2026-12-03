@@ -135,6 +135,7 @@ Per paired device:
 | **Show the phone in File Explorer** (`storage`) | **Off** (and the phone's own **Browse this phone's storage in File Explorer** for this PC) | Mounting the phone's storage under `%USERPROFILE%\Nectarlink\<Phone name>` via Windows Cloud Files (includes an **Open** button when enabled), and allowing the phone to browse shared PC folders when **Your PC in your pocket** is also turned on. |
 | **Voice recordings** (`recordings`) | **On** | Receiving voice notes recorded on the phone. |
 | **Open links from this phone** (`links`) | **On** | Opening the web links and map locations this phone sends in your browser. Turned off, the phone hears that links are off for it here. |
+| **Open links from this PC** (`links`) | **On** | The same for another paired PC: links it sends with **Open a link** open in your browser. Turned off, that PC is told links are off for it here. |
 | **Remote PC file access** (`remote_files`) | **Off** | Allowing storage browsing when the phone and PC are connected over mobile data / relay (**Connect over mobile data**) rather than your local Wi-Fi network. |
 
 | Setting | Default | What It Does |
