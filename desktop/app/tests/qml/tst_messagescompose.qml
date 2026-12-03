@@ -39,6 +39,7 @@ Item {
             Messages.messages = "[]"
             Messages.composeTo = ""
             Messages.composeName = ""
+            Messages.canGroup = true
             Messages.asked = []
             PhoneCall.contacts = JSON.stringify([
                 { name: "Alice", numbers: [{ number: "+15550100", label: "Mobile" }] },
@@ -141,6 +142,66 @@ Item {
             compare(page.composeRecipients.length, 2)
             compare(page.composeRecipients[0].number, "+15550100")
             compare(page.composeRecipients[1].number, "+15550101")
+        }
+        function test_one_person_when_the_phone_cannot_send_group_texts() {
+            Messages.canGroup = false
+            page.startNew()
+            waitForRendering(page)
+            const toField = root.find(page, "toField")
+            const bodyField = root.find(page, "composeBodyInput")
+            const sendBtn = root.find(page, "composeSendButton")
+            verify(toField && bodyField && sendBtn)
+
+            verify(page.addRecipient("+15550100", "Alice"))
+            verify(!page.addRecipient("+15550101", ""), "a second person needs group texts")
+            compare(page.composeRecipients.length, 1)
+            verify(toField.readOnly)
+
+            // A number typed before the phone's limit was known stays typed and blocks Send.
+            toField.text = "+15550109"
+            verify(!toField.readOnly)
+            page.commitRecipientInput()
+            compare(toField.text, "+15550109")
+            compare(page.composeRecipients.length, 1)
+            bodyField.text = "Hey"
+            verify(!sendBtn.enabled)
+
+            toField.text = ""
+            verify(sendBtn.enabled)
+            mouseClick(sendBtn)
+            compare(Messages.lastAsk("sendTo"), "+15550100")
+        }
+
+        function test_a_group_text_holds_up_to_twenty_people() {
+            page.startNew()
+            waitForRendering(page)
+            const numbers = []
+            for (let i = 0; i < 25; i++)
+                numbers.push("+1555010" + (i < 10 ? "0" + i : i))
+            page.addRecipient(numbers.join(", "), "")
+            compare(page.composeRecipients.length, page.groupLimit)
+            compare(page.groupLimit, 20)
+            verify(root.find(page, "toField").readOnly)
+            page.removeRecipient(0)
+            verify(!root.find(page, "toField").readOnly)
+        }
+
+        function test_replying_to_a_group_needs_group_texts_on_the_phone() {
+            Messages.threads = JSON.stringify([{
+                id: "g1", title: "Alice, Bob", addresses: "+15550100, +15550101", snippet: "hi",
+                date: 1000000, unread: 0, group: true, photo: "", isChat: false, app: "",
+                appName: "SMS", appIcon: "", canReply: true, lastSender: "", active: true
+            }])
+            Messages.thread = "g1"
+            waitForRendering(page)
+            const bodyField = root.find(page, "composeBodyInput")
+            verify(bodyField)
+            verify(!bodyField.readOnly)
+
+            Messages.canGroup = false
+            verify(bodyField.readOnly)
+            Messages.thread = ""
+            Messages.threads = "[]"
         }
     }
 }

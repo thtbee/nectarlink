@@ -442,6 +442,17 @@ impl Platform for RecordingPlatform {
         self.texts.lock().unwrap().push((to.to_vec(), format!("{body} on {sim}")));
         Ok(())
     }
+    fn send_group_sms(
+        &self,
+        to: &[String],
+        body: &str,
+        _attachments: &[nectarlink_core::SmsAttachment],
+        sim: Option<&str>,
+    ) -> Result<(), String> {
+        let on = sim.map(|sim| format!(" on {sim}")).unwrap_or_default();
+        self.texts.lock().unwrap().push((to.to_vec(), format!("group: {body}{on}")));
+        Ok(())
+    }
     fn sms_mark_read(&self, thread: &str) -> Result<(), String> {
         self.marked_read.lock().unwrap().push(thread.to_owned());
         Ok(())
@@ -3764,6 +3775,20 @@ async fn the_pc_reads_and_sends_texts_through_the_phone() {
     with_timeout("text on sim 2", on_sim("2")).await.unwrap();
     assert_eq!(phone.platform.texts.lock().unwrap().last().map(|t| t.1.as_str()), Some("Hi on 2"));
 
+    // A group text (#720): never through a phone without `sms.group`, which
+    // would text each number, and several numbers without `group` are still
+    // a text to each, as before.
+    let two = || vec!["+15550100".to_owned(), "+15550199".to_owned()];
+    let texts_before = phone.platform.texts.lock().unwrap().len();
+    assert!(!pc.node.peer_sends_group_sms(phone_id));
+    let refused = pc.node.send_group_sms(phone_id, two(), "Dinner?".into(), Vec::new(), None).await;
+    assert!(matches!(refused, Err(Error::Unsupported)), "{refused:?}");
+    assert_eq!(phone.platform.texts.lock().unwrap().len(), texts_before, "nothing reached the phone");
+    with_timeout("each", pc.node.send_sms_on(phone_id, two(), "Each".into(), Vec::new(), None))
+        .await
+        .unwrap();
+    assert_eq!(phone.platform.texts.lock().unwrap().last(), Some(&(two(), "Each".to_owned())));
+
     // Marking a conversation read is only for a phone that offers it.
     assert!(matches!(pc.node.sms_mark_read(phone_id, "3".into()).await, Err(Error::Unsupported)));
     assert!(phone.platform.marked_read.lock().unwrap().is_empty());
@@ -3787,6 +3812,45 @@ async fn the_pc_reads_and_sends_texts_through_the_phone() {
         }
     }
     assert_eq!(*phone.platform.marked_read.lock().unwrap(), ["3"]);
+
+    // With `sms.group`, one group text on the SIM picked; one number alone is
+    // a plain text.
+    phone
+        .node
+        .update_power(
+            PowerLevel::NotApplicable,
+            vec![
+                nectarlink_core::SMS_READ.into(),
+                nectarlink_core::SMS_SEND.into(),
+                nectarlink_core::SMS_SIMS.into(),
+                nectarlink_core::SMS_MARK_READ.into(),
+                nectarlink_core::SMS_GROUP.into(),
+            ],
+        )
+        .await;
+    loop {
+        match with_timeout(
+            "group",
+            pc.node.send_group_sms(phone_id, two(), "Dinner?".into(), Vec::new(), Some("2".into())),
+        )
+        .await
+        {
+            Ok(()) => break,
+            Err(Error::Unsupported) => tokio::time::sleep(std::time::Duration::from_millis(50)).await,
+            Err(e) => panic!("no group text: {e:?}"),
+        }
+    }
+    assert!(pc.node.peer_sends_group_sms(phone_id));
+    assert_eq!(phone.platform.texts.lock().unwrap().last(), Some(&(two(), "group: Dinner? on 2".to_owned())));
+    let alone = vec!["+15550100".to_owned()];
+    with_timeout(
+        "alone",
+        pc.node.send_group_sms(phone_id, alone.clone(), "Just you".into(), Vec::new(), None),
+    )
+    .await
+    .unwrap();
+    assert_eq!(phone.platform.texts.lock().unwrap().last(), Some(&(alone, "Just you".to_owned())));
+
     // A conversation is a number: nothing else goes to the phone.
     assert!(matches!(pc.node.sms_mark_read(phone_id, "3 OR 1=1".into()).await, Err(Error::Protocol(_))));
     assert_eq!(phone.platform.marked_read.lock().unwrap().len(), 1);

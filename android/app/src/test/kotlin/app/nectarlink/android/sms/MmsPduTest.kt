@@ -78,11 +78,14 @@ class MmsPduTest {
         // Multipart count: 2 (text + image)
         assertEquals(2, pdu[pos++].toInt() and 0xFF)
 
-        // Part 1: text/plain (0x83)
+        // Part 1: text/plain (0x83) with charset UTF-8 (0x81 0xEA), in the general form
         val textExpected = "Look at this!".toByteArray(Charsets.UTF_8)
-        assertEquals(1, pdu[pos++].toInt() and 0xFF) // headersLen
+        assertEquals(4, pdu[pos++].toInt() and 0xFF) // headersLen
         assertEquals(textExpected.size, pdu[pos++].toInt() and 0xFF) // dataLen
+        assertEquals(0x03, pdu[pos++].toInt() and 0xFF) // value length
         assertEquals(0x83, pdu[pos++].toInt() and 0xFF) // Content-Type: text/plain
+        assertEquals(0x81, pdu[pos++].toInt() and 0xFF) // Charset
+        assertEquals(0xEA, pdu[pos++].toInt() and 0xFF) // utf-8 (106)
         assertArrayEquals(textExpected, pdu.copyOfRange(pos, pos + textExpected.size))
         pos += textExpected.size
 
@@ -97,6 +100,24 @@ class MmsPduTest {
         assertArrayEquals(imageBytes, pdu.copyOfRange(pos, pos + imageBytes.size))
         pos += imageBytes.size
         assertEquals(pdu.size, pos)
+    }
+
+    @Test
+    fun `a group text has every number and keeps other scripts`() {
+        val body = "Привет 你好, à 8h?"
+        val pdu = PhoneSms.buildMmsSendReqPdu(
+            to = listOf("+15550100", "+15550199", "+15550142"),
+            body = body,
+            attachments = emptyList(),
+            transactionId = "nl-7",
+        )
+        val parsed = PhoneSms.parseMmsPdu(pdu)!!
+        assertEquals(
+            listOf("+15550100", "+15550199", "+15550142"),
+            parsed.recipients,
+        )
+        assertEquals(listOf(body), parsed.textParts)
+        assertTrue(parsed.attachments.isEmpty())
     }
 
     @Test

@@ -22,6 +22,7 @@ QtObject {
     property string currentAppName: "SMS"
     property bool currentCanReply: true
     property bool currentIsGroup: false
+    property bool canGroup: true
     property bool hasAttachment: false
     property string attachmentPreview: ""
     property string attachmentName: ""

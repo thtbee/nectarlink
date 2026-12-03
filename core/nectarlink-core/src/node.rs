@@ -4370,7 +4370,7 @@ impl Node {
     /// Sends a text through a paired phone.
     pub async fn sms_send(&self, peer: DeviceId, to: Vec<String>, body: String) -> Result<()> {
         let session = self.connected(&peer)?;
-        crate::sms::send(&self.shared, &session, to, body, Vec::new(), None).await
+        crate::sms::send(&self.shared, &session, to, body, Vec::new(), None, false).await
     }
 
     /// Sends a text (no attachments) through a paired phone.
@@ -4381,7 +4381,7 @@ impl Node {
         body: String,
     ) -> Result<()> {
         let session = self.connected(peer.borrow())?;
-        crate::sms::send(&self.shared, &session, to, body, Vec::new(), None).await
+        crate::sms::send(&self.shared, &session, to, body, Vec::new(), None, false).await
     }
 
     /// The SIMs a paired phone texts from (#474), to pick one for
@@ -4410,7 +4410,28 @@ impl Node {
         sim: Option<String>,
     ) -> Result<()> {
         let session = self.connected(&peer)?;
-        crate::sms::send(&self.shared, &session, to, body, attachments, sim).await
+        crate::sms::send(&self.shared, &session, to, body, attachments, sim, false).await
+    }
+
+    /// One group text to everyone in `to` through a paired phone, so their
+    /// replies go to the group (#720), on `sim` or the phone's default.
+    /// [`Error::Unsupported`] from a phone that can't (one without
+    /// `sms.group`, which would text each number instead).
+    pub async fn send_group_sms(
+        &self,
+        peer: DeviceId,
+        to: Vec<String>,
+        body: String,
+        attachments: Vec<crate::SmsAttachment>,
+        sim: Option<String>,
+    ) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::sms::send(&self.shared, &session, to, body, attachments, sim, true).await
+    }
+
+    /// Whether a paired phone sends one group text to several numbers (#720).
+    pub fn peer_sends_group_sms(&self, peer: DeviceId) -> bool {
+        self.peer_offers(peer, nectarlink_protocol::messages::sms::GROUP)
     }
 
     /// Sends a text or MMS with optional image attachments through a paired phone.
@@ -4422,7 +4443,7 @@ impl Node {
         attachments: Vec<crate::SmsAttachment>,
     ) -> Result<()> {
         let session = self.connected(peer.borrow())?;
-        crate::sms::send(&self.shared, &session, to, body, attachments, None).await
+        crate::sms::send(&self.shared, &session, to, body, attachments, None, false).await
     }
 
     /// A picture in a message: its type and bytes.

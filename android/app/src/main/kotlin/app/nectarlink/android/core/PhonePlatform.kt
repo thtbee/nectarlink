@@ -439,6 +439,9 @@ internal class PhonePlatform(
     override fun smsSendOn(to: List<String>, body: String, attachments: List<SmsAttachment>, sim: String): Boolean =
         sms().send(to, body, attachments, sim)
 
+    override fun smsSendGroup(to: List<String>, body: String, attachments: List<SmsAttachment>, sim: String?): Boolean =
+        sms().sendGroup(to, body, attachments, sim)
+
     /**
      * Marks a conversation read the way its messaging app does: by its notification's
      * "Mark as read" button, which updates the app's own state (writing the phone's messages

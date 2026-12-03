@@ -75,6 +75,8 @@ Click a picture in a conversation to see it whole. **Copy image** puts it on the
 2. Type a contact's name or phone number in the **To:** field. NectarLink searches your phone's synced contacts as you type, showing matching names, phone numbers, and contact avatars. A number matches however it's written: `06 12`, `0612` and `+33 6 12` all find `+33 6 12 34 56 78`. The Mac's Contacts (see **Also use the Mac's Contacts** below) are in the same list.
 3. Click a contact (or finish typing a phone number), write your message in the composer, and press **Enter**.
 
+To text several people, add each one in **To:**: pick them from the suggestions, or type a number and press **Enter** or a comma. Remove one with the button on its chip, or with **Backspace**. Two or more people get one group text (MMS), up to 20, so everyone sees the replies. Replies in a group conversation go to the whole group the same way. Group texts need NectarLink 0.1.7 or later on the phone; with an older one, **To:** takes one person and group conversations can't be answered from the PC.
+
 ### One-Time Codes
 
 When an SMS or chat message contains a verification code, NectarLink displays a **Copy code** button right inside the message bubble (and copies it automatically if **Copy one-time codes** is turned on in **Settings › Clipboard**). A code copied automatically comes off the clipboard after 45 seconds unless anything was copied since (**Clear copied codes**). On Windows, the **Type latest code** shortcut types the newest code into the field you're in instead (see [Notifications](notifications.md)).

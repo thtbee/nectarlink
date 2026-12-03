@@ -523,11 +523,16 @@ pub struct View {
     pub sim: String,
     /// A message to bring into view and highlight, or "".
     pub focus_message: String,
+    /// Whether the phone sends one group text to several numbers (#720).
+    pub can_group: bool,
 }
 
 pub fn view() -> View {
     // Read before taking the Messages lock so the two locks never nest.
     let hidden = core_host::try_host().map(|host| host.hub.read(AppState::hidden_apps)).unwrap_or_default();
+    let can_group = state(|s| s.device)
+        .zip(core_host::node())
+        .is_some_and(|(device, node)| node.peer_sends_group_sms(device));
     state(|s| {
         // A filter on an app that has since been hidden (or when third-party chat
         // apps are turned off for Messages) shows everything remaining.
@@ -666,6 +671,7 @@ pub fn view() -> View {
             },
             sim: s.sim().unwrap_or_default(),
             focus_message: s.focus_message.clone().unwrap_or_default(),
+            can_group,
         }
     })
 }
@@ -1867,9 +1873,11 @@ pub fn clear_attachment() {
     }
 }
 
-/// Why a text wasn't sent, for the page.
-pub fn send_problem(error: &Error) -> String {
+/// Why a text wasn't sent, for the page; `group` when it was to several people.
+fn send_problem(error: &Error, group: bool) -> String {
     match error {
+        // Only a phone with `sms.group` is asked for a group text (#720).
+        Error::Unsupported if group => tr!("Messages", "To text a group, update NectarLink on the phone."),
         Error::Denied => tr!("Messages", "Messages are turned off for this phone."),
         Error::Unsupported => tr!(
             "Messages",
@@ -1907,11 +1915,15 @@ pub fn send(body: String) {
         let thread = s.thread.as_ref()?;
         s.threads.iter().find(|t| &t.id == thread).map(|t| t.addresses.clone())
     });
+    let can_group = state(|s| s.device)
+        .zip(core_host::node())
+        .is_some_and(|(device, node)| node.peer_sends_group_sms(device));
     match to {
-        Some(to) if to.len() == 1 => send_to(to, body),
-        Some(_) => {
-            crate::bridge::app::show_message(tr!("Messages", "Group texts can't be sent from the PC yet."))
-        }
+        Some(to) if to.len() == 1 || can_group => send_to(to, body),
+        Some(_) => crate::bridge::app::show_message(tr!(
+            "Messages",
+            "To reply to a group, update NectarLink on the phone."
+        )),
         // The box is already cleared: say so rather than lose it quietly.
         None => crate::bridge::app::show_message(tr!(
             "Messages",
@@ -1972,7 +1984,8 @@ fn send_chat_reply(thread_id: String, body: String) {
     });
 }
 
-/// Sends a text (and optional staged MMS image attachment) to a number, then opens it.
+/// Sends a text (and optional staged MMS image attachment) to a number, then
+/// opens it. To several numbers, one group text (#720).
 pub fn send_to(to: Vec<String>, body: String) {
     static NEXT_LOCAL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     let now = now_ms();
@@ -2032,7 +2045,12 @@ pub fn send_to(to: Vec<String>, body: String) {
     changed();
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        let result = node.send_sms_on(device, to.clone(), body, attachments, sim).await;
+        let group = to.len() > 1;
+        let result = if group {
+            node.send_group_sms(device, to.clone(), body, attachments, sim).await
+        } else {
+            node.send_sms_on(device, to.clone(), body, attachments, sim).await
+        };
         state(|s| {
             s.sending = false;
             if result.is_err() {
@@ -2063,7 +2081,7 @@ pub fn send_to(to: Vec<String>, body: String) {
                 tokio::time::sleep(std::time::Duration::from_millis(600)).await;
                 reload_after_send(&to);
             }
-            Err(e) => crate::bridge::app::show_message(send_problem(&e)),
+            Err(e) => crate::bridge::app::show_message(send_problem(&e, group)),
         }
     });
 }
@@ -2101,8 +2119,7 @@ fn reload_after_send(to: &[String]) {
     let open = state(|s| s.thread.clone());
     if open.is_none() {
         // A new conversation: open it once the phone lists it.
-        let wanted: Vec<String> = to.iter().map(|a| digits(a)).collect();
-        PENDING_OPEN.lock().unwrap_or_else(|e| e.into_inner()).replace(wanted);
+        PENDING_OPEN.lock().unwrap_or_else(|e| e.into_inner()).replace(digit_set(to));
     }
     load_threads();
     if open.is_some() {
@@ -2236,6 +2253,15 @@ pub(crate) fn digits(number: &str) -> String {
     all[all.len().saturating_sub(9)..].to_owned()
 }
 
+/// A conversation's numbers as [`digits`], sorted and each once, to compare
+/// groups whatever order their numbers come in.
+fn digit_set(numbers: &[String]) -> Vec<String> {
+    let mut set: Vec<String> = numbers.iter().map(|n| digits(n)).collect();
+    set.sort_unstable();
+    set.dedup();
+    set
+}
+
 /// Reads the conversations and the open one again.
 pub fn reload() {
     load_threads();
@@ -2347,10 +2373,8 @@ fn open_pending() {
     let found = state(|s| {
         s.threads
             .iter()
-            .find(|t| {
-                let have: Vec<String> = t.addresses.iter().map(|a| digits(a)).collect();
-                have == wanted
-            })
+            // The phone lists a group's numbers in an order of its own.
+            .find(|t| digit_set(&t.addresses) == wanted)
             .map(|t| t.id.clone())
     });
     if let Some(thread) = found {

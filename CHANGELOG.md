@@ -156,9 +156,12 @@ change things that need a step from you, and its notes say so.
   [@jed84](https://github.com/jed84) for the idea
   ([#913](https://github.com/thtbee/nectarlink/issues/913),
   [#975](https://github.com/thtbee/nectarlink/pull/975)).
-- **Several people in a new text.** New message in Messages takes more than one person: add
-  each from the suggestions, or type a number and press Enter or a comma, and remove one with
-  its chip's button. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+- **Text a group from the PC.** New message in Messages takes up to 20 people: add each from
+  the suggestions, or type a number and press Enter or a comma, and remove one with its chip's
+  button. They get one group text (MMS), so everyone sees the replies, and group conversations
+  can be answered from the PC too. Needs NectarLink 0.1.7 on the phone. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the recipient chips and
+  [@Nillkerson](https://github.com/Nillkerson) for the idea
   ([#720](https://github.com/thtbee/nectarlink/issues/720),
   [#974](https://github.com/thtbee/nectarlink/pull/974)).
 - **Post-quantum encryption for connections.** The link between your devices and LocalSend

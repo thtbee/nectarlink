@@ -69,6 +69,8 @@ pub mod qobject {
         /// A message of the open conversation to bring into view and
         /// highlight (a clicked notification's), or "".
         #[qproperty(QString, focus_message, cxx_name = "focusMessage")]
+        /// Whether the phone sends one group text to several people (#720).
+        #[qproperty(bool, can_group, cxx_name = "canGroup")]
         type Messages = super::MessagesRust;
     }
 
@@ -204,6 +206,7 @@ pub struct MessagesRust {
     sims: QString,
     sim: QString,
     focus_message: QString,
+    can_group: bool,
     /// What was last shown, to skip refreshes that change nothing.
     last: Option<messages::View>,
 }
@@ -270,6 +273,7 @@ impl qobject::Messages {
         }
         self.as_mut().set_sim(QString::from(&view.sim));
         self.as_mut().set_focus_message(QString::from(&view.focus_message));
+        self.as_mut().set_can_group(view.can_group);
         self.as_mut().rust_mut().last = Some(view);
     }
 

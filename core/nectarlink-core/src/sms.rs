@@ -113,7 +113,9 @@ fn peer_offers(shared: &Shared, session: &Session, cap: &str) -> bool {
 }
 
 /// Sends a text through `session`'s phone, on `sim` (an id from [`sims`]) or
-/// its default.
+/// its default. With `group` and more than one number, one group text to them
+/// all (#720), only through a phone offering `sms.group`: a phone without it
+/// would text each number, so it isn't asked.
 pub(crate) async fn send(
     shared: &Shared,
     session: &Session,
@@ -121,10 +123,15 @@ pub(crate) async fn send(
     body: String,
     attachments: Vec<SmsAttachment>,
     sim: Option<String>,
+    group: bool,
 ) -> Result<()> {
     allowed(shared, &session.peer)?;
+    let group = group && to.len() > 1;
+    if group && !peer_offers(shared, session, sms::GROUP) {
+        return Err(Error::Unsupported);
+    }
     let sim = sim.filter(|_| peer_offers(shared, session, sms::SIMS));
-    let send = SmsSend { to, body, attachments, sim };
+    let send = SmsSend { to, body, attachments, sim, group };
     if !send.is_valid() {
         let any_oversized = send.attachments.iter().any(|a| a.data.len() > sms::MAX_ATTACHMENT_BYTES);
         return Err(
@@ -239,8 +246,17 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
             }
             // A SIM only from a phone that lists them; one that doesn't sends on its default.
             let sim = send.sim.clone().filter(|_| shared.offers_locally(sms::SIMS));
+            // One group text only from a phone that offers it; asked anyway, it says so
+            // rather than texting each number.
+            let group = send.group && send.to.len() > 1;
+            if group && !shared.offers_locally(sms::GROUP) {
+                return Ok(Envelope::error(ErrorCode::Unsupported, "this phone doesn't send group texts"));
+            }
             blocking(Box::new(move || {
                 match sim {
+                    _ if group => {
+                        platform.send_group_sms(&send.to, &send.body, &send.attachments, sim.as_deref())
+                    }
                     Some(sim) => platform.send_sms_on(&send.to, &send.body, &send.attachments, &sim),
                     None => platform.send_sms_with_attachments(&send.to, &send.body, &send.attachments),
                 }

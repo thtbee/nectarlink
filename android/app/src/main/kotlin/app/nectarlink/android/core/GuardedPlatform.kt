@@ -227,6 +227,8 @@ internal class GuardedPlatform internal constructor(
 
     override fun smsSendOn(to: List<String>, body: String, attachments: List<SmsAttachment>, sim: String): Boolean = guard("smsSendOn", false) { inner.smsSendOn(to, body, attachments, sim) }
 
+    override fun smsSendGroup(to: List<String>, body: String, attachments: List<SmsAttachment>, sim: String?): Boolean = guard("smsSendGroup", false) { inner.smsSendGroup(to, body, attachments, sim) }
+
     override fun smsMarkRead(thread: String): Boolean = guard("smsMarkRead", false) { inner.smsMarkRead(thread) }
 
     override fun smsPart(id: String): SmsPartData? = guard("smsPart", null) { inner.smsPart(id) }

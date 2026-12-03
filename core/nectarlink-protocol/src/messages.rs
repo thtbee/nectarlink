@@ -2542,6 +2542,10 @@ pub mod sms {
     /// Offered by phones that mark a conversation's texts read in the phone's
     /// own messages when a PC asks (`sms.mark_read`).
     pub const MARK_READ: &str = "sms.mark_read";
+    /// Offered by phones that send one group text (MMS) to several numbers
+    /// when `sms.send` asks with `group` (#720). Phones without it send a
+    /// separate text to each number.
+    pub const GROUP: &str = "sms.group";
     /// Most conversations or messages in one answer.
     pub const MAX_PAGE: u32 = 100;
     /// A text sent from a PC: at most this many bytes.
@@ -2716,6 +2720,11 @@ pub struct SmsSend {
     /// missing. Phones from before this send on their default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sim: Option<String>,
+    /// One group text to everyone in `to` (MMS, so replies go to the group),
+    /// not a text to each (#720). Only to a phone offering `sms.group`: one
+    /// from before it ignores this and texts each number.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub group: bool,
 }
 
 /// Never prints numbers or text (protocol v0 §11).
@@ -2726,6 +2735,7 @@ impl std::fmt::Debug for SmsSend {
             .field("bytes", &self.body.len())
             .field("attachments", &self.attachments.len())
             .field("sim", &self.sim)
+            .field("group", &self.group)
             .finish()
     }
 }
@@ -6848,6 +6858,7 @@ name"
             body: "On my way".into(),
             attachments: Vec::new(),
             sim: None,
+            group: false,
         };
         assert!(send.is_valid());
         assert!(!format!("{send:?}").contains("way"));
@@ -6887,6 +6898,41 @@ name"
             ..send
         };
         assert!(!oversized.is_valid());
+    }
+
+    #[test]
+    fn a_group_text_reads_the_same_to_a_phone_from_before_it() {
+        let one = SmsSend {
+            to: vec!["+15550100".into(), "+15550199".into()],
+            body: "Dinner at 8".into(),
+            attachments: Vec::new(),
+            sim: None,
+            group: false,
+        };
+        // Not a group: the same bytes as before `group` existed.
+        let plain = Envelope::new(types::SMS_SEND, &one).unwrap();
+        let back: SmsSend = plain.body().unwrap();
+        assert!(!back.group);
+        #[derive(Serialize)]
+        struct Before {
+            to: Vec<String>,
+            body: String,
+        }
+        let before =
+            Envelope::new(types::SMS_SEND, &Before { to: one.to.clone(), body: one.body.clone() }).unwrap();
+        assert_eq!(plain.b, before.b, "group: false isn't written");
+        // A group survives the trip, and a phone from before reads the rest.
+        let group = SmsSend { group: true, ..one.clone() };
+        assert!(group.is_valid());
+        let env = Envelope::new(types::SMS_SEND, &group).unwrap();
+        assert!(env.body::<SmsSend>().unwrap().group);
+        #[derive(Deserialize)]
+        struct Old {
+            to: Vec<String>,
+            body: String,
+        }
+        let old: Old = env.body().unwrap();
+        assert_eq!((old.to, old.body), (one.to, one.body));
     }
 
     #[test]

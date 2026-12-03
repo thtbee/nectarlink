@@ -18,6 +18,11 @@ Item {
     // Recipients chosen for a new text ({ name, number }); `toField` holds the
     // recipient currently being typed.
     property var composeRecipients: []
+    // A text goes to one person, or to up to 20 as one group text when the
+    // phone can send those (sms::MAX_RECIPIENTS in the protocol).
+    readonly property int groupLimit: 20
+    readonly property int recipientLimit: Messages.canGroup ? groupLimit : 1
+    readonly property bool canAddRecipient: composeRecipients.length < recipientLimit
 
     function hasRecipient(number) {
         const clean = (number || "").trim()
@@ -34,6 +39,8 @@ Item {
             const n = raw[i].trim()
             if (n.length === 0 || next.some(r => r.number === n))
                 continue
+            if (next.length >= recipientLimit)
+                break
             next.push({ name: label, number: n })
             added = true
         }
@@ -54,12 +61,12 @@ Item {
         const q = toField.text.trim()
         if (q.length === 0)
             return false
-        if (!/\d/.test(q) && recipientMatches.length > 0)
-            addRecipient(recipientMatches[0].number, recipientMatches[0].name)
-        else
-            addRecipient(q, "")
-        toField.text = ""
-        return true
+        const match = !/\d/.test(q) && recipientMatches.length > 0 ? recipientMatches[0] : null
+        const added = match ? addRecipient(match.number, match.name) : addRecipient(q, "")
+        // Clear it once it is a chip; when the list is full, keep what was typed.
+        if (added || hasRecipient(match ? match.number : q))
+            toField.text = ""
+        return added
     }
 
     function allComposeNumbers() {
@@ -529,7 +536,7 @@ Item {
     }
     Shortcut {
         sequences: [StandardKey.Paste]
-        enabled: page.active && (!!page.openThread || page.composing) && !composer.isChat && !composer.groupSms && !input.activeFocus
+        enabled: page.active && (!!page.openThread || page.composing) && !composer.isChat && !composer.groupBlocked && !input.activeFocus
         onActivated: {
             if (Messages.pasteClipboardImage()) {
                 composer.focusText()
@@ -863,7 +870,7 @@ Item {
         DropArea {
             id: mmsDropArea
             anchors.fill: parent
-            enabled: (!!page.openThread || page.composing) && !composer.isChat && !composer.groupSms
+            enabled: (!!page.openThread || page.composing) && !composer.isChat && !composer.groupBlocked
             onDropped: (drop) => {
                 if (drop.hasUrls && drop.urls.length > 0) {
                     if (Messages.attachFile(drop.urls[0].toString())) {
@@ -1157,9 +1164,8 @@ Item {
                         selectionColor: Theme.primaryContainer
                         selectedTextColor: Theme.primaryContainerContent
                         clip: true
-                        Accessible.name: page.composeRecipients.length > 0
-                            ? qsTr("Add another recipient")
-                            : qsTr("Name or phone number")
+                        readOnly: !page.canAddRecipient && text.length === 0
+                        Accessible.name: toHint.text
                         onTextChanged: {
                             if (text.indexOf(",") < 0 && text.indexOf(";") < 0)
                                 return
@@ -1189,13 +1195,18 @@ Item {
                             }
                         }
                         Txt {
+                            id: toHint
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: Theme.hintShown(toField)
+                            visible: Theme.hintShown(toField) || (toField.readOnly && toField.text.length === 0)
                             role: "body"
                             muted: true
-                            text: page.composeRecipients.length > 0
-                                ? qsTr("Add another recipient")
-                                : qsTr("Name or phone number")
+                            text: page.composeRecipients.length === 0
+                                ? qsTr("Name or phone number")
+                                : page.canAddRecipient
+                                    ? qsTr("Add another recipient")
+                                    : Messages.canGroup
+                                        ? qsTr("Up to %1 people in a group text").arg(page.groupLimit)
+                                        : qsTr("Update NectarLink on the phone to text a group")
                         }
                     }
                 }
@@ -1460,8 +1471,11 @@ Item {
             visible: !!page.openThread || page.composing
             readonly property bool isChat: Messages.currentIsChat && !page.composing
             readonly property bool groupSms: !isChat && !!page.openThread && page.openThread.group
+            // An open group thread, or a new text to more than one person.
+            readonly property bool groupText: groupSms || (page.composing && page.composeRecipients.length > 1)
+            readonly property bool groupBlocked: groupSms && !Messages.canGroup
             readonly property bool chatReplyDisabled: isChat && !Messages.currentCanReply
-            readonly property bool inputDisabled: groupSms || chatReplyDisabled
+            readonly property bool inputDisabled: groupBlocked || chatReplyDisabled
             readonly property bool validAttachment: !isChat && Messages.hasAttachment && Messages.attachmentError.length === 0
             readonly property bool hasAttachmentError: !isChat && Messages.hasAttachment && Messages.attachmentError.length > 0
             readonly property bool canSend: !Messages.sending
@@ -1470,6 +1484,7 @@ Item {
                 && (isChat ? Messages.currentCanReply : page.ready)
                 && (input.text.trim().length > 0 || validAttachment)
                 && (!page.composing || page.composeRecipients.length > 0 || toField.text.trim().length > 0)
+                && (!page.composing || page.allComposeNumbers().length <= page.recipientLimit)
             function focusText() { input.forceActiveFocus() }
             function send() {
                 if (!canSend)
@@ -1506,7 +1521,7 @@ Item {
                 anchors.leftMargin: 6
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 6
-                visible: !composer.isChat && !composer.groupSms
+                visible: !composer.isChat && !composer.groupBlocked
                 enabled: page.ready && !Messages.sending
                 iconPath: Icons.photo
                 label: qsTr("Attach image (MMS)")
@@ -1527,7 +1542,7 @@ Item {
                 readonly property var sims: { try { return JSON.parse(Messages.sims || "[]") } catch (e) { return [] } }
                 readonly property int current: Math.max(0, sims.findIndex(s => s.id === Messages.sim))
                 readonly property string fullLabel: sims.length > 0 ? sims[current].label : ""
-                visible: sims.length > 1 && !composer.isChat && !composer.groupSms
+                visible: sims.length > 1 && !composer.isChat && !composer.groupBlocked
                 anchors.left: attachButton.visible ? attachButton.right : parent.left
                 anchors.leftMargin: 4
                 anchors.bottom: parent.bottom
@@ -1569,7 +1584,7 @@ Item {
                         : qsTr("Text message")
                     // Enter sends; Shift+Enter starts a new line; Ctrl+V pastes clipboard image when available.
                     Keys.onPressed: (event) => {
-                        if (!composer.isChat && !composer.groupSms
+                        if (!composer.isChat && !composer.groupBlocked
                             && ((event.key === Qt.Key_V && (event.modifiers & Qt.ControlModifier))
                                 || event.matches(StandardKey.Paste))) {
                             if (Messages.pasteClipboardImage()) {
@@ -1598,11 +1613,13 @@ Item {
                             ? qsTr("Replies are available while the notification is active on your phone")
                             : composer.isChat
                                 ? qsTr("Reply in %1…").arg(Messages.currentAppName)
-                                : composer.groupSms
-                                    ? qsTr("Group texts can't be sent from the PC yet")
+                                : composer.groupBlocked
+                                    ? qsTr("Update NectarLink on the phone to reply to a group")
                                     : Messages.hasAttachment
                                         ? qsTr("Add a caption (optional)…")
-                                        : qsTr("Text message")
+                                        : composer.groupText
+                                            ? qsTr("Group text (MMS)")
+                                            : qsTr("Text message")
                     }
                 }
             }
