@@ -274,6 +274,11 @@ pub struct MirrorRecorder {
     last_pts_us: u64,
     frames: Vec<RecordedFrame>,
     audio_pcm: Vec<u8>,
+    /// The first audio packet's time, and how many frames are in `audio_pcm`
+    /// since: a later packet that comes after a gap (the phone stops sending
+    /// while it's silent) gets the gap filled with silence first.
+    audio_first_us: Option<u64>,
+    audio_frames: u64,
 }
 
 impl MirrorRecorder {
@@ -304,6 +309,8 @@ impl MirrorRecorder {
             last_pts_us: 0,
             frames: Vec::new(),
             audio_pcm: Vec::new(),
+            audio_first_us: None,
+            audio_frames: 0,
         }
     }
 
@@ -393,10 +400,23 @@ impl MirrorRecorder {
     }
 
     /// Processes an incoming 16-bit interleaved PCM audio packet.
-    pub fn on_audio(&mut self, _time_us: u64, pcm: &[u8]) -> Result<(), String> {
-        if self.audio_cfg.is_some() && !pcm.is_empty() {
-            self.audio_pcm.extend_from_slice(pcm);
+    pub fn on_audio(&mut self, time_us: u64, pcm: &[u8]) -> Result<(), String> {
+        let Some((rate, channels)) = self.audio_cfg else {
+            return Ok(());
+        };
+        if pcm.is_empty() || rate == 0 || channels == 0 {
+            return Ok(());
         }
+        let frame_bytes = usize::from(channels) * 2;
+        let first = *self.audio_first_us.get_or_insert(time_us);
+        let gap = silence_gap_frames(first, self.audio_frames, time_us, rate);
+        if gap > 0 {
+            let bytes = usize::try_from(gap).unwrap_or(usize::MAX).saturating_mul(frame_bytes);
+            self.audio_pcm.resize(self.audio_pcm.len().saturating_add(bytes), 0);
+            self.audio_frames += gap;
+        }
+        self.audio_pcm.extend_from_slice(pcm);
+        self.audio_frames += (pcm.len() / frame_bytes) as u64;
         Ok(())
     }
 
@@ -1206,12 +1226,56 @@ fn build_stco(chunk_offset: u32) -> Vec<u8> {
     mp4_full_box(b"stco", 0, 0, &body)
 }
 
+/// Frames of silence to put before a sound packet stamped `time_us`, when the
+/// sound so far (`frames_so_far` from `first_us`) ends more than a little
+/// before it: the phone sends nothing while it's silent. Small jitter is left
+/// alone, and one gap is never filled with more than an hour.
+fn silence_gap_frames(first_us: u64, frames_so_far: u64, time_us: u64, rate: u32) -> u64 {
+    const SLACK_US: u64 = 30_000;
+    const MAX_GAP_US: u64 = 3_600_000_000;
+    let rate = u64::from(rate.max(1));
+    let played_until = first_us.saturating_add(frames_so_far.saturating_mul(1_000_000) / rate);
+    let gap_us = time_us.saturating_sub(played_until);
+    if gap_us <= SLACK_US {
+        return 0;
+    }
+    gap_us.min(MAX_GAP_US).saturating_mul(rate) / 1_000_000
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn contains_subslice(haystack: &[u8], needle: &[u8]) -> bool {
         haystack.windows(needle.len()).any(|w| w == needle)
+    }
+
+    #[test]
+    fn a_gap_in_the_sound_is_filled_with_silence_and_jitter_is_not() {
+        // 10 ms packets at 48 kHz: 480 frames each.
+        assert_eq!(silence_gap_frames(1_000, 480, 11_000, 48_000), 0, "on time");
+        assert_eq!(silence_gap_frames(1_000, 480, 31_000, 48_000), 0, "within the slack");
+        assert_eq!(silence_gap_frames(1_000, 480, 2_011_000, 48_000), 96_000, "2 s of silence");
+        assert_eq!(silence_gap_frames(5_000, 0, 1_000, 48_000), 0, "a packet from before the start");
+        assert_eq!(
+            silence_gap_frames(0, 0, u64::MAX, 48_000),
+            3_600 * 48_000,
+            "never more than an hour at once"
+        );
+    }
+
+    #[test]
+    fn recorded_sound_keeps_its_place_across_silent_gaps() {
+        let dir = std::env::temp_dir().join(format!("nl-mp4-gap-{}", std::process::id()));
+        let mut rec = MirrorRecorder::new(dir.join("gap.mp4"), 64, 64, 30, Some((48_000, 2)));
+        let packet = vec![1u8; 480 * 4];
+        rec.on_audio(0, &packet).unwrap();
+        rec.on_audio(10_000, &packet).unwrap();
+        // Half a second with nothing sent, then sound again.
+        rec.on_audio(520_000, &packet).unwrap();
+        assert_eq!(rec.audio_frames, 480 * 2 + 24_000 + 480);
+        assert_eq!(rec.audio_pcm.len() as u64, rec.audio_frames * 4);
+        assert!(rec.audio_pcm[480 * 2 * 4..(480 * 2 + 24_000) * 4].iter().all(|&b| b == 0));
     }
 
     #[test]

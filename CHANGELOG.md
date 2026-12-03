@@ -227,6 +227,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The phone's sound on the PC no longer uses the network while nothing plays.** It sent raw
+  sound all the time, about 1.6 Mbit/s even in silence. Now it sends only while there is sound.
+  Thanks to randoom on Discord for spotting it.
 - **Photos Delete resets if you don't confirm.** After clicking **Delete** (or pressing `Delete`
   in the photo viewer), the **Move to the phone's trash?** prompt now resets after 5 seconds or on
   Escape, and announces the confirmation step to screen readers
