@@ -232,14 +232,19 @@ change things that need a step from you, and its notes say so.
   Thanks to randoom on Discord for spotting it.
 - **Unlock with phone accepts a Microsoft account's password.** Windows often refuses that
   password for a network logon but accepts it for an interactive one; setup now tries both before
-  saying it is wrong ([#887](https://github.com/thtbee/nectarlink/issues/887)).
+  saying it is wrong. Thanks to [@MakeTheNewHistory](https://github.com/MakeTheNewHistory) for
+  finding the cause and to [@TheFootlessBird](https://github.com/TheFootlessBird) for the fix
+  ([#887](https://github.com/thtbee/nectarlink/issues/887)).
 - **Photos Delete resets if you don't confirm.** After clicking **Delete** (or pressing `Delete`
   in the photo viewer), the **Move to the phone's trash?** prompt now resets after 5 seconds or on
   Escape, and announces the confirmation step to screen readers
   ([#734](https://github.com/thtbee/nectarlink/issues/734)).
 - **Received folders whose cleaned-up names match stay separate.** Two sent folders that only
   differ in characters the receiving system can't store no longer merge into one folder, at the
-  top level or inside one; the later one gets a numbered name instead.
+  top level or inside one; the later one gets a numbered name instead. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Proximity notices when the last Bluetooth reading goes stale.** A phone already away now
+  shows "not heard" (or "can't tell" when the PC can't send its beacon) once its last weak
+  reading is too old, instead of keeping the old reason. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
 - **The buttons on the PC's screen stop covering its bottom edge on the phone.** Tapping the
   picture no longer brings them back; a small handle at the top edge does, and more phones get
   them beside the picture. The keys row in full screen is slimmer and closes with the phone's
