@@ -4537,7 +4537,7 @@ pub(crate) fn on_edge_drop_enter(open_on_device: bool) {
     let _ = qt.queue(move |mut object| {
         let online_device = resolve_online_drop_device(object.current_device);
         let online = online_device.is_some();
-        let name = online_device.map_or_else(|| tr!("App", "phone"), |(_, n)| n);
+        let name = online_device.map_or_else(|| tr!("App", "your phone"), |(_, n)| n);
         object.as_mut().set_edge_drop_phone_name(QString::from(&name));
         object.as_mut().set_edge_drop_sent(false);
         object.as_mut().set_edge_drop_online(online);
@@ -4558,7 +4558,7 @@ pub(crate) fn on_edge_drop_link_changed() {
         }
         let online_device = resolve_online_drop_device(object.current_device);
         let online = online_device.is_some();
-        let name = online_device.map_or_else(|| tr!("App", "phone"), |(_, n)| n);
+        let name = online_device.map_or_else(|| tr!("App", "your phone"), |(_, n)| n);
         object.as_mut().set_edge_drop_phone_name(QString::from(&name));
         object.as_mut().set_edge_drop_online(online);
     });
@@ -4589,7 +4589,7 @@ pub(crate) fn on_edge_drop_files(paths: Vec<std::path::PathBuf>, open_on_device:
         let count = i32::try_from(paths.len()).unwrap_or(i32::MAX);
         let Some((device, device_name)) = resolve_online_drop_device(object.current_device) else {
             object.as_mut().set_edge_drop_hovering(false);
-            show_message(tr!("App", "No phone is connected."));
+            show_message(tr!("App", "No paired phone is connected."));
             return;
         };
         if open_on_device {
@@ -4597,7 +4597,6 @@ pub(crate) fn on_edge_drop_files(paths: Vec<std::path::PathBuf>, open_on_device:
         } else {
             crate::transfers::send(device, paths);
         }
-        show_message(tr!("App", "Sending to %1…", device_name));
         object.as_mut().set_edge_drop_phone_name(QString::from(&device_name));
         object.as_mut().set_edge_drop_file_count(count);
         object.as_mut().set_edge_drop_online(true);

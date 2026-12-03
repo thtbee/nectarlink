@@ -1890,7 +1890,7 @@ Item {
                         ListRow {
                             width: parent.width
                             newKey: "screen-edge-drop"
-                            iconPath: Icons.send
+                            iconPath: Icons.file
                             title: qsTr("Screen-edge file drop")
                             description: Qt.platform.os === "windows"
                                 ? qsTr("Slide out a drop pill when you drag files to the screen edge.")

@@ -28,9 +28,8 @@ Window {
     readonly property real areaH: workArea && workArea.height ? workArea.height / dpr : availH
 
     readonly property string side: Preferences.screenEdgeDropSide === "left" ? "left" : "right"
-    readonly property string phoneName: AppController.edgeDropPhoneName.length > 0
-        ? AppController.edgeDropPhoneName
-        : qsTr("phone")
+    // Always set before the pill opens; "your phone" when there's no name.
+    readonly property string phoneName: AppController.edgeDropPhoneName
 
     width: 296
     height: 64
@@ -42,22 +41,19 @@ Window {
     readonly property bool shown: positioned && !dismissing && (AppController.edgeDropHovering || AppController.edgeDropSent)
 
     readonly property string pillLabel: {
+        // Sent means handed to the transfer queue, which can still turn it
+        // down, so it says "Sending". The count is dropped items: a folder is one.
         if (AppController.edgeDropSent) {
             const n = AppController.edgeDropFileCount
-            if (n > 1) {
-                return AppController.edgeDropOnline
-                    ? qsTr("Sent %1 files to %2").arg(n).arg(phoneName)
-                    : qsTr("Queued %1 files for %2").arg(n).arg(phoneName)
-            }
-            return AppController.edgeDropOnline
-                ? qsTr("Sent to %1").arg(phoneName)
-                : qsTr("Queued for %1").arg(phoneName)
+            return n > 1
+                ? qsTr("Sending %1 items to %2").arg(n).arg(phoneName)
+                : qsTr("Sending to %1").arg(phoneName)
         }
         if (!AppController.edgeDropOnline) {
             return qsTr("No phone connected")
         }
         return AppController.edgeDropOpenOnDevice
-            ? qsTr("Drop to send & open on %1").arg(phoneName)
+            ? qsTr("Drop to send and open on %1").arg(phoneName)
             : qsTr("Drop to send to %1").arg(phoneName)
     }
 

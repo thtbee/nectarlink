@@ -248,6 +248,9 @@ fn start_worker() -> Option<WorkerHandle> {
         Ok(Some(tid)) => Some(WorkerHandle { tid, cancelled }),
         Ok(None) => None,
         Err(_) => {
+            tracing::warn!(
+                "screen-edge drop took over 5 s to start; it stays off until it's turned on again or a phone reconnects"
+            );
             cancelled.store(true, Ordering::Release);
             if let Ok(Some(tid)) = rx.try_recv() {
                 // SAFETY: `tid` is our worker thread that just became ready before seeing `cancelled`.
@@ -299,6 +302,9 @@ fn worker_main(ready: std::sync::mpsc::SyncSender<Option<u32>>, cancelled: Arc<A
     if cancelled.load(Ordering::Acquire)
         || TRIGGER_HWND.compare_exchange(0, hwnd.0 as isize, Ordering::AcqRel, Ordering::Acquire).is_err()
     {
+        if !cancelled.load(Ordering::Acquire) {
+            tracing::warn!("screen-edge drop didn't start: an earlier start is still shutting down");
+        }
         cleanup_worker(hwnd, hook);
         let _ = ready.send(None);
         return;
