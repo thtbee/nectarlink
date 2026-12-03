@@ -53,17 +53,22 @@ internal object AppCallRules {
     /**
      * Whether a call notification shows a ringing call: CallStyle says so,
      * or it rings over the lock screen (a full-screen intent), or one of its
-     * buttons is called Answer, or it has two or more buttons and none of
-     * them hangs up (Decline and Answer in a language the word lists don't
-     * have). A call with no such sign, such as an outgoing one with only Hang
-     * up, or Mute and Hang up, never looks like one that rang, and can't end
-     * as a missed call. [phase] decides on a running timer first.
+     * buttons is called Answer, or it has exactly two buttons and neither is
+     * an in-call one (Decline and Answer in a language the word lists don't
+     * have). In-call buttons are hang up, mute, speaker, hold and keypad, so a
+     * call under way with Mute and Speaker, or with a hang-up word, doesn't
+     * ring. A call with no such sign never looks like one that rang, and can't
+     * end as a missed call. [phase] decides on a running timer first.
+     *
+     * The two-button case is a guess: a connected call whose buttons are in
+     * words none of the lists have would still ring here. Such a call usually
+     * shows its timer, which [phase] takes as answered.
      */
     fun ringing(callType: Int, fullScreen: Boolean, titles: List<String>): Boolean = when (callType) {
         CALL_TYPE_INCOMING, CALL_TYPE_SCREENING -> true
         CALL_TYPE_NONE -> fullScreen ||
             titles.any { matches(it, ANSWER) } ||
-            (titles.size >= 2 && titles.none { matches(it, HANG_UP) })
+            (titles.size == 2 && titles.none { matches(it, HANG_UP) || matches(it, IN_CALL) })
         else -> false
     }
 
@@ -86,11 +91,21 @@ internal object AppCallRules {
         "decline", "reject", "hang up", "end", "dismiss", "ignore", "rechazar", "colgar", "recusar",
         "desligar", "encerrar", "ablehnen", "auflegen", "beenden", "отклонить", "завершить", "сбросить",
         "reddet", "kapat", "từ chối", "kết thúc", "拒绝", "挂断", "结束",
+        "raccrocher", "rozłącz", "zakończ", "riattacca", "terminar", "завершити", "akhiri", "通話終了", "終了",
     )
     /** The [END] words that end a call under way, not decline a ringing one. */
     private val HANG_UP = listOf(
         "hang up", "end", "colgar", "desligar", "encerrar", "auflegen", "beenden", "завершить",
         "kapat", "kết thúc", "挂断", "结束",
+        "raccrocher", "rozłącz", "zakończ", "riattacca", "terminar", "завершити", "akhiri", "通話終了", "終了",
+    )
+    /** Other buttons only a call under way shows: mute, speaker, hold, keypad. */
+    private val IN_CALL = listOf(
+        "mute", "unmute", "speaker", "hold", "keypad",
+        "silenciar", "altavoz", "alto-falante", "stummschalten", "lautsprecher", "halten",
+        "muet", "haut-parleur", "wycisz", "głośnik", "без звука", "динамик", "динамік",
+        "sessiz", "hoparlör", "tắt tiếng", "loa", "bisukan",
+        "ミュート", "スピーカー", "保留", "静音", "免提", "扬声器",
     )
 
     /** Whole words, so "end" isn't found in "Send"; scripts without spaces (Chinese) by substring. */
