@@ -482,6 +482,14 @@
     <string name="pc_mirror_sound_on_phone">Ses telefonda</string>
     <string name="pc_mirror_sound_on_phone_desc">Bilgisayarın sesi, Telefonda oynat gibi burada çalar. Bilgisayar böyle ayarlandıysa sesini kapatır.</string>
     <string name="pc_mirror_viewport_desc">%1$s ekranı</string>
+    <string name="pc_mirror_viewport_desc_mouse">%1$s ekranı, fare işaretçisi modu</string>
+    <string name="pc_mirror_show_controls">Kontrolleri göster</string>
+    <string name="pc_mirror_mode_touch">Dokunma</string>
+    <string name="pc_mirror_mode_mouse">Fare</string>
+    <string name="pc_mirror_mode_touch_desc">Kontrol: dokunma. Fare işaretçisi kullanmak için dokunun</string>
+    <string name="pc_mirror_mode_mouse_desc">Kontrol: fare işaretçisi. Tıkladığınız yere doğrudan dokunmak için dokunun</string>
+    <string name="pc_mirror_mouse_hint">İşaretçiyi taşımak için sürükleyin. Tıklamak için dokunun, seçmek için basılı tutup sürükleyin, kaydırmak veya yakınlaştırmak için iki parmak kullanın.</string>
+    <string name="pc_mirror_left_click">Sol tık</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">Kaydet</string>

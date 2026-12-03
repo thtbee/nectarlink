@@ -482,6 +482,14 @@
     <string name="pc_mirror_sound_on_phone">Ton auf dem Gerät</string>
     <string name="pc_mirror_sound_on_phone_desc">Der Ton des PCs wird hier abgespielt, wie bei „Auf dem Gerät abspielen“. Der PC schaltet sich stumm, wenn er so eingestellt ist.</string>
     <string name="pc_mirror_viewport_desc">Bildschirm von %1$s</string>
+    <string name="pc_mirror_viewport_desc_mouse">Bildschirm von %1$s, Mauszeigermodus</string>
+    <string name="pc_mirror_show_controls">Steuerung einblenden</string>
+    <string name="pc_mirror_mode_touch">Touch</string>
+    <string name="pc_mirror_mode_mouse">Maus</string>
+    <string name="pc_mirror_mode_touch_desc">Steuerung: Touch. Tippen, um einen Mauszeiger zu verwenden</string>
+    <string name="pc_mirror_mode_mouse_desc">Steuerung: Mauszeiger. Tippen, um direkt anzutippen</string>
+    <string name="pc_mirror_mouse_hint">Ziehen bewegt den Zeiger. Tippen klickt, halten und ziehen markiert, zwei Finger scrollen oder zoomen.</string>
+    <string name="pc_mirror_left_click">Linksklick</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">Aufnehmen</string>
