@@ -21,12 +21,12 @@ Sheet {
     }
 
     readonly property var apps: {
-        if (Mirror.appsDevice !== deviceId)
+        if (!sheet.visible || Mirror.appsDevice !== deviceId)
             return []
         try { return JSON.parse(Mirror.apps) } catch (e) { return [] }
     }
     readonly property var recent: {
-        if (Mirror.appsDevice !== deviceId)
+        if (!sheet.visible || Mirror.appsDevice !== deviceId)
             return []
         try { return JSON.parse(Mirror.recentApps) } catch (e) { return [] }
     }
@@ -194,6 +194,7 @@ Sheet {
                                     anchors.fill: parent
                                     source: recentCell.modelData.icon
                                     sourceSize: Qt.size(76, 76)
+                                    asynchronous: true
                                     smooth: true
                                     mipmap: true
                                     visible: status === Image.Ready
@@ -263,6 +264,8 @@ Sheet {
             cellWidth: Math.floor(width / Math.max(1, Math.floor(width / 112)))
             cellHeight: 104
             boundsBehavior: Flickable.StopAtBounds
+            reuseItems: true
+            cacheBuffer: 320
             delegate: Item {
                 id: cell
                 required property var modelData
@@ -305,6 +308,7 @@ Sheet {
                             anchors.fill: parent
                             source: cell.modelData.icon
                             sourceSize: Qt.size(88, 88)
+                            asynchronous: true
                             smooth: true
                             mipmap: true
                             visible: status === Image.Ready

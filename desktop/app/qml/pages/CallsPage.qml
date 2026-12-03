@@ -356,6 +356,8 @@ Item {
                 visible: page.callLog.length > 0 || PhoneCall.logStatus === "ready"
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                reuseItems: true
+                cacheBuffer: 480
                 model: page.shownCalls
                 onAtYEndChanged: if (atYEnd && PhoneCall.moreLog && count > 0) PhoneCall.loadOlder()
                 delegate: CallRow {
@@ -442,6 +444,8 @@ Item {
                 visible: page.contacts.length > 0 || PhoneCall.contactsStatus === "ready"
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                reuseItems: true
+                cacheBuffer: 480
                 model: page.shownContacts
                 delegate: ContactRow {
                     width: contactList.width

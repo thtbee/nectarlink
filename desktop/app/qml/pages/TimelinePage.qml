@@ -424,6 +424,8 @@ Item {
         x: headerCol.x
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        reuseItems: true
+        cacheBuffer: 640
         spacing: 8
         model: TimelineModel
         visible: TimelineModel.count > 0
