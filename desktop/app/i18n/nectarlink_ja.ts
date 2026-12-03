@@ -8733,6 +8733,22 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>More</source>
         <translation>その他</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1122"/>
+        <source>Remove %1</source>
+        <translation>%1 を削除</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1158"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1194"/>
+        <source>Add another recipient</source>
+        <translation>別の宛先を追加</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1205"/>
+        <source>Add recipient</source>
+        <translation>宛先を追加</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>
