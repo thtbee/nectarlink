@@ -24,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.theme.glassModalContainerColor
@@ -135,7 +135,7 @@ internal object WhatsNew {
 @Composable
 internal fun WhatsNewButton() {
     val context = LocalContext.current
-    val pending by WhatsNew.pending.collectAsState()
+    val pending by WhatsNew.pending.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var summary by remember { mutableStateOf<WhatsNew.Summary?>(null) }
     var open by remember { mutableStateOf(false) }
