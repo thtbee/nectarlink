@@ -1618,6 +1618,13 @@
     <string name="report_entry_body">Sag uns, was schiefgelaufen ist. Du siehst den ganzen Bericht, bevor er irgendwohin geht.</string>
     <string name="channel_report_requests">Anfragen für Problemberichte</string>
     <string name="report_log_request_title">%1$s fragt nach dem Protokoll dieses Telefons</string>
+    <string name="channel_permission_asks">Anfragen zum Erlauben</string>
+    <string name="permission_ask_power_title">%1$s bittet um mehr Leistung</string>
+    <string name="permission_ask_power_text">Tippe, um eine höhere Leistungsstufe für NectarLink zu wählen.</string>
+    <string name="permission_ask_permission_title">%1$s bittet um eine Berechtigung</string>
+    <string name="permission_ask_permission_text">Tippe, um zu sehen, was NectarLink braucht, und es zu erlauben.</string>
+    <string name="permission_ask_allow_title">%1$s bittet dich, es zu erlauben</string>
+    <string name="permission_ask_allow_text">Tippe, um zu sehen, was dieses Telefon dem PC erlaubt, und schalte ein, was er braucht.</string>
     <string name="report_log_request_text">Für einen Problembericht, den du erstellst. Das Protokoll enthält keine Namen, Nachrichten, Dateien, Nummern oder Adressen. Du siehst den ganzen Bericht, bevor er gesendet wird.</string>
     <string name="report_log_share">Teilen</string>
     <string name="report_log_dont_share">Nicht teilen</string>

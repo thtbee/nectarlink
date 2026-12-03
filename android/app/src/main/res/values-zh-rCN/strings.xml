@@ -1476,6 +1476,13 @@
     <string name="report_entry_body">告诉我们出了什么问题。报告发出前，你会看到它的全部内容。</string>
     <string name="channel_report_requests">问题报告请求</string>
     <string name="report_log_request_title">%1$s 请求此手机的日志</string>
+    <string name="channel_permission_asks">允许请求</string>
+    <string name="permission_ask_power_title">%1$s 请求更高权限级别</string>
+    <string name="permission_ask_power_text">点按为 NectarLink 选择更高的权限级别。</string>
+    <string name="permission_ask_permission_title">%1$s 请求一项权限</string>
+    <string name="permission_ask_permission_text">点按查看 NectarLink 需要什么并允许。</string>
+    <string name="permission_ask_allow_title">%1$s 请求你允许</string>
+    <string name="permission_ask_allow_text">点按查看此手机允许那台电脑做什么，并开启它需要的功能。</string>
     <string name="report_log_request_text">用于你正在制作的问题报告。日志中没有名称、消息、文件、号码或地址。发送前你会看到完整报告。</string>
     <string name="report_log_share">分享</string>
     <string name="report_log_dont_share">不分享</string>

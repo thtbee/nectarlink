@@ -1630,6 +1630,13 @@
     <string name="report_entry_body">Розкажіть, що пішло не так. Ви побачите весь звіт, перш ніж він кудись піде.</string>
     <string name="channel_report_requests">Запити на звіти про проблеми</string>
     <string name="report_log_request_title">%1$s просить журнал цього телефона</string>
+    <string name="channel_permission_asks">Запити на дозвіл</string>
+    <string name="permission_ask_power_title">%1$s просить більше можливостей</string>
+    <string name="permission_ask_power_text">Торкніться, щоб вибрати вищий рівень можливостей для NectarLink.</string>
+    <string name="permission_ask_permission_title">%1$s просить дозвіл</string>
+    <string name="permission_ask_permission_text">Торкніться, щоб побачити, що потрібно NectarLink, і дозволити це.</string>
+    <string name="permission_ask_allow_title">%1$s просить дозволити</string>
+    <string name="permission_ask_allow_text">Торкніться, щоб побачити, що цей телефон дозволяє тому ПК, і ввімкніть потрібне.</string>
     <string name="report_log_request_text">Для звіту про проблему, який ви створюєте. У журналі немає імен, повідомлень, файлів, номерів чи адрес. Ви побачите весь звіт перед надсиланням.</string>
     <string name="report_log_share">Поділитися</string>
     <string name="report_log_dont_share">Не ділитися</string>

@@ -1617,6 +1617,13 @@
     <string name="report_entry_body">Neyin ters gittiğini anlat. Rapor bir yere gitmeden önce tamamını görürsün.</string>
     <string name="channel_report_requests">Sorun raporu istekleri</string>
     <string name="report_log_request_title">%1$s bu telefonun günlüğünü istiyor</string>
+    <string name="channel_permission_asks">İzin istekleri</string>
+    <string name="permission_ask_power_title">%1$s daha fazla güç istiyor</string>
+    <string name="permission_ask_power_text">NectarLink için daha yüksek bir güç düzeyi seçmek üzere dokunun.</string>
+    <string name="permission_ask_permission_title">%1$s bir izin istiyor</string>
+    <string name="permission_ask_permission_text">NectarLink\'in neye ihtiyacı olduğunu görmek ve izin vermek için dokunun.</string>
+    <string name="permission_ask_allow_title">%1$s izin vermenizi istiyor</string>
+    <string name="permission_ask_allow_text">Bu telefonun o bilgisayara neye izin verdiğini görmek için dokunun ve gerekenleri açın.</string>
     <string name="report_log_request_text">Hazırladığın bir sorun raporu için. Günlükte ad, mesaj, dosya, numara veya adres yoktur. Rapor gönderilmeden önce tamamını görürsün.</string>
     <string name="report_log_share">Paylaş</string>
     <string name="report_log_dont_share">Paylaşma</string>

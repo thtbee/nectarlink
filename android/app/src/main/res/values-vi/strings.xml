@@ -1543,6 +1543,13 @@
     <string name="report_entry_body">Cho chúng tôi biết có gì không ổn. Bạn sẽ xem toàn bộ báo cáo trước khi gửi đi.</string>
     <string name="channel_report_requests">Yêu cầu báo cáo sự cố</string>
     <string name="report_log_request_title">%1$s yêu cầu nhật ký của điện thoại này</string>
+    <string name="channel_permission_asks">Yêu cầu cho phép</string>
+    <string name="permission_ask_power_title">%1$s yêu cầu thêm quyền năng</string>
+    <string name="permission_ask_power_text">Chạm để chọn mức quyền năng cao hơn cho NectarLink.</string>
+    <string name="permission_ask_permission_title">%1$s yêu cầu một quyền</string>
+    <string name="permission_ask_permission_text">Chạm để xem NectarLink cần gì và cho phép.</string>
+    <string name="permission_ask_allow_title">%1$s yêu cầu bạn cho phép</string>
+    <string name="permission_ask_allow_text">Chạm để xem điện thoại này cho máy tính đó làm gì, rồi bật những gì nó cần.</string>
     <string name="report_log_request_text">Dành cho báo cáo sự cố bạn đang tạo. Nhật ký không có tên, tin nhắn, tệp, số điện thoại hay địa chỉ. Bạn sẽ xem toàn bộ báo cáo trước khi gửi.</string>
     <string name="report_log_share">Chia sẻ</string>
     <string name="report_log_dont_share">Không chia sẻ</string>
