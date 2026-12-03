@@ -163,24 +163,26 @@ unsafe extern "C" fn input_callback(
     _num_packets: u32,
     _packet_descs: *const c_void,
 ) {
-    if in_user_data.is_null() || in_aq.is_null() || in_buffer.is_null() {
-        return;
-    }
-    // SAFETY: `in_user_data` is the `Shared` kept alive until after `AudioQueueDispose`.
-    let shared = unsafe { &*(in_user_data as *const Shared) };
-    if shared.stopping.load(Ordering::Acquire) {
-        return;
-    }
-    // SAFETY: a buffer of this queue, holding `m_audio_data_byte_size` bytes of sound.
-    let buffer = unsafe { &*in_buffer };
-    let len = buffer.m_audio_data_byte_size as usize;
-    if !buffer.m_audio_data.is_null() && len > 0 {
-        // SAFETY: as above.
-        let pcm = unsafe { slice::from_raw_parts(buffer.m_audio_data.cast::<u8>(), len) }.to_vec();
-        let _ = shared.pcm.send(pcm);
-    }
-    // SAFETY: the queue and buffer are valid and the queue isn't stopping.
-    let _ = unsafe { AudioQueueEnqueueBuffer(in_aq, in_buffer, 0, ptr::null()) };
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if in_user_data.is_null() || in_aq.is_null() || in_buffer.is_null() {
+            return;
+        }
+        // SAFETY: `in_user_data` is the `Shared` kept alive until after `AudioQueueDispose`.
+        let shared = unsafe { &*(in_user_data as *const Shared) };
+        if shared.stopping.load(Ordering::Acquire) {
+            return;
+        }
+        // SAFETY: a buffer of this queue, holding `m_audio_data_byte_size` bytes of sound.
+        let buffer = unsafe { &*in_buffer };
+        let len = buffer.m_audio_data_byte_size as usize;
+        if !buffer.m_audio_data.is_null() && len > 0 {
+            // SAFETY: as above.
+            let pcm = unsafe { slice::from_raw_parts(buffer.m_audio_data.cast::<u8>(), len) }.to_vec();
+            let _ = shared.pcm.send(pcm);
+        }
+        // SAFETY: the queue and buffer are valid and the queue isn't stopping.
+        let _ = unsafe { AudioQueueEnqueueBuffer(in_aq, in_buffer, 0, ptr::null()) };
+    }));
 }
 
 impl Recorder {

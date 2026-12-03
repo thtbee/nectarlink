@@ -890,48 +890,55 @@ mod imp {
     }
 
     #[cfg(windows)]
+    fn catch_callback(f: impl FnOnce()) {
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+    }
+
+    #[cfg(windows)]
     unsafe extern "system" fn on_fetch_placeholders(
         callback_info: *const CF_CALLBACK_INFO,
         _callback_parameters: *const CF_CALLBACK_PARAMETERS,
     ) {
-        // SAFETY: callback_info is provided by Windows cfapi.
-        let Some((root, rel_path, connection_key, transfer_key, request_key)) =
-            (unsafe { callback_root_and_path(callback_info) })
-        else {
-            return;
-        };
-        // Already gone from the phone (a folder on its way to the Recycle
-        // Bin): what's on the PC is all there is to list.
-        if is_gone(&root, &rel_path) {
-            transfer_placeholders(connection_key, transfer_key, request_key, &rel_path, &[]);
-            return;
-        }
-
-        core_host::spawn(async move {
-            let Some(node) = core_host::node() else {
-                ack_placeholders_failed(
-                    connection_key,
-                    transfer_key,
-                    request_key,
-                    STATUS_CLOUD_NETWORK_UNAVAILABLE,
-                );
+        catch_callback(|| {
+            // SAFETY: callback_info is provided by Windows cfapi.
+            let Some((root, rel_path, connection_key, transfer_key, request_key)) =
+                (unsafe { callback_root_and_path(callback_info) })
+            else {
                 return;
             };
-            match node.storage_list(root.device, &rel_path).await {
-                Ok(entries) => {
-                    lock(&root.populated_dirs).insert(rel_path.clone());
-                    transfer_placeholders(connection_key, transfer_key, request_key, &rel_path, &entries);
-                }
-                Err(e) => {
-                    tracing::debug!(
-                        device = %root.device.short(),
-                        error = %e,
-                        "fetch placeholders failed"
-                    );
-                    let status = failure_status(root.device, &e);
-                    ack_placeholders_failed(connection_key, transfer_key, request_key, status);
-                }
+            // Already gone from the phone (a folder on its way to the Recycle
+            // Bin): what's on the PC is all there is to list.
+            if is_gone(&root, &rel_path) {
+                transfer_placeholders(connection_key, transfer_key, request_key, &rel_path, &[]);
+                return;
             }
+
+            core_host::spawn(async move {
+                let Some(node) = core_host::node() else {
+                    ack_placeholders_failed(
+                        connection_key,
+                        transfer_key,
+                        request_key,
+                        STATUS_CLOUD_NETWORK_UNAVAILABLE,
+                    );
+                    return;
+                };
+                match node.storage_list(root.device, &rel_path).await {
+                    Ok(entries) => {
+                        lock(&root.populated_dirs).insert(rel_path.clone());
+                        transfer_placeholders(connection_key, transfer_key, request_key, &rel_path, &entries);
+                    }
+                    Err(e) => {
+                        tracing::debug!(
+                            device = %root.device.short(),
+                            error = %e,
+                            "fetch placeholders failed"
+                        );
+                        let status = failure_status(root.device, &e);
+                        ack_placeholders_failed(connection_key, transfer_key, request_key, status);
+                    }
+                }
+            });
         });
     }
 
@@ -1106,129 +1113,131 @@ mod imp {
         callback_info: *const CF_CALLBACK_INFO,
         callback_parameters: *const CF_CALLBACK_PARAMETERS,
     ) {
-        // SAFETY: callback_info and callback_parameters are provided by Windows cfapi.
-        let Some((root, rel_path, connection_key, transfer_key, request_key)) =
-            (unsafe { callback_root_and_path(callback_info) })
-        else {
-            return;
-        };
-        let Some(params) = (unsafe { callback_parameters.as_ref() }) else {
-            return;
-        };
-        // SAFETY: Union variant matches CF_CALLBACK_TYPE_FETCH_DATA.
-        let fetch = unsafe { params.Anonymous.FetchData };
-        let required_offset = fetch.RequiredFileOffset.max(0) as u64;
-        let required_length = fetch.RequiredLength.max(0) as u64;
-
-        core_host::spawn(async move {
-            let Some(node) = core_host::node() else {
-                ack_data_failed(
-                    connection_key,
-                    transfer_key,
-                    request_key,
-                    required_offset as i64,
-                    STATUS_CLOUD_NETWORK_UNAVAILABLE,
-                );
+        catch_callback(|| {
+            // SAFETY: callback_info and callback_parameters are provided by Windows cfapi.
+            let Some((root, rel_path, connection_key, transfer_key, request_key)) =
+                (unsafe { callback_root_and_path(callback_info) })
+            else {
                 return;
             };
+            let Some(params) = (unsafe { callback_parameters.as_ref() }) else {
+                return;
+            };
+            // SAFETY: Union variant matches CF_CALLBACK_TYPE_FETCH_DATA.
+            let fetch = unsafe { params.Anonymous.FetchData };
+            let required_offset = fetch.RequiredFileOffset.max(0) as u64;
+            let required_length = fetch.RequiredLength.max(0) as u64;
 
-            let (meta, mut recv) = match node
-                .storage_read_stream(root.device, &rel_path, required_offset, Some(required_length))
-                .await
-            {
-                Ok(res) => res,
-                Err(e) => {
-                    tracing::debug!(
-                        device = %root.device.short(),
-                        error = %e,
-                        "fetch data stream failed"
-                    );
+            core_host::spawn(async move {
+                let Some(node) = core_host::node() else {
                     ack_data_failed(
                         connection_key,
                         transfer_key,
                         request_key,
                         required_offset as i64,
-                        failure_status(root.device, &e),
+                        STATUS_CLOUD_NETWORK_UNAVAILABLE,
+                    );
+                    return;
+                };
+
+                let (meta, mut recv) = match node
+                    .storage_read_stream(root.device, &rel_path, required_offset, Some(required_length))
+                    .await
+                {
+                    Ok(res) => res,
+                    Err(e) => {
+                        tracing::debug!(
+                            device = %root.device.short(),
+                            error = %e,
+                            "fetch data stream failed"
+                        );
+                        ack_data_failed(
+                            connection_key,
+                            transfer_key,
+                            request_key,
+                            required_offset as i64,
+                            failure_status(root.device, &e),
+                        );
+                        return;
+                    }
+                };
+                let total_size = meta.size;
+
+                if required_length == 0 {
+                    let _ = transfer_data_chunk(
+                        connection_key,
+                        transfer_key,
+                        request_key,
+                        &[],
+                        required_offset as i64,
+                        STATUS_SUCCESS,
                     );
                     return;
                 }
-            };
-            let total_size = meta.size;
 
-            if required_length == 0 {
-                let _ = transfer_data_chunk(
-                    connection_key,
-                    transfer_key,
-                    request_key,
-                    &[],
-                    required_offset as i64,
-                    STATUS_SUCCESS,
-                );
-                return;
-            }
+                let mut current_offset = required_offset;
+                let mut remaining = required_length;
+                let mut buf = Vec::with_capacity(HYDRATE_CHUNK_BYTES);
 
-            let mut current_offset = required_offset;
-            let mut remaining = required_length;
-            let mut buf = Vec::with_capacity(HYDRATE_CHUNK_BYTES);
-
-            while remaining > 0 {
-                let want = (remaining as usize).min(HYDRATE_CHUNK_BYTES);
-                buf.clear();
-                while buf.len() < want {
-                    match recv.read_chunk(want - buf.len()).await {
-                        Ok(Some(chunk)) => buf.extend_from_slice(&chunk),
-                        Ok(None) => break,
-                        Err(e) => {
-                            tracing::debug!(error = %e, "hydration stream read error");
-                            ack_data_failed(
-                                connection_key,
-                                transfer_key,
-                                request_key,
-                                current_offset as i64,
-                                STATUS_CLOUD_NETWORK_UNAVAILABLE,
-                            );
-                            return;
+                while remaining > 0 {
+                    let want = (remaining as usize).min(HYDRATE_CHUNK_BYTES);
+                    buf.clear();
+                    while buf.len() < want {
+                        match recv.read_chunk(want - buf.len()).await {
+                            Ok(Some(chunk)) => buf.extend_from_slice(&chunk),
+                            Ok(None) => break,
+                            Err(e) => {
+                                tracing::debug!(error = %e, "hydration stream read error");
+                                ack_data_failed(
+                                    connection_key,
+                                    transfer_key,
+                                    request_key,
+                                    current_offset as i64,
+                                    STATUS_CLOUD_NETWORK_UNAVAILABLE,
+                                );
+                                return;
+                            }
                         }
                     }
-                }
-                if buf.is_empty() {
-                    break;
-                }
-                let len = buf.len() as u64;
-                let completed = (current_offset + len).min(total_size);
-                // SAFETY: valid connection_key and transfer_key during active fetch.
-                let _ = unsafe {
-                    CfReportProviderProgress(
+                    if buf.is_empty() {
+                        break;
+                    }
+                    let len = buf.len() as u64;
+                    let completed = (current_offset + len).min(total_size);
+                    // SAFETY: valid connection_key and transfer_key during active fetch.
+                    let _ = unsafe {
+                        CfReportProviderProgress(
+                            connection_key,
+                            transfer_key,
+                            total_size as i64,
+                            completed as i64,
+                        )
+                    };
+                    if !transfer_data_chunk(
                         connection_key,
                         transfer_key,
-                        total_size as i64,
-                        completed as i64,
-                    )
-                };
-                if !transfer_data_chunk(
-                    connection_key,
-                    transfer_key,
-                    request_key,
-                    &buf,
-                    current_offset as i64,
-                    STATUS_SUCCESS,
-                ) {
-                    return;
+                        request_key,
+                        &buf,
+                        current_offset as i64,
+                        STATUS_SUCCESS,
+                    ) {
+                        return;
+                    }
+                    current_offset += len;
+                    remaining = remaining.saturating_sub(len);
                 }
-                current_offset += len;
-                remaining = remaining.saturating_sub(len);
-            }
-            // The phone's stream ended short: Explorer hears it now, instead
-            // of waiting out its own timeout.
-            if remaining > 0 {
-                ack_data_failed(
-                    connection_key,
-                    transfer_key,
-                    request_key,
-                    current_offset as i64,
-                    STATUS_CLOUD_NETWORK_UNAVAILABLE,
-                );
-            }
+                // The phone's stream ended short: Explorer hears it now, instead
+                // of waiting out its own timeout.
+                if remaining > 0 {
+                    ack_data_failed(
+                        connection_key,
+                        transfer_key,
+                        request_key,
+                        current_offset as i64,
+                        STATUS_CLOUD_NETWORK_UNAVAILABLE,
+                    );
+                }
+            });
         });
     }
 
@@ -1275,59 +1284,61 @@ mod imp {
         callback_info: *const CF_CALLBACK_INFO,
         callback_parameters: *const CF_CALLBACK_PARAMETERS,
     ) {
-        // SAFETY: callback_info and callback_parameters are provided by Windows cfapi.
-        let Some((root, old_rel, connection_key, transfer_key, request_key)) =
-            (unsafe { callback_root_and_path(callback_info) })
-        else {
-            return;
-        };
-        let Some(cb) = (unsafe { callback_info.as_ref() }) else { return };
-        let Some(params) = (unsafe { callback_parameters.as_ref() }) else { return };
-        // SAFETY: Union variant matches CF_CALLBACK_TYPE_NOTIFY_RENAME.
-        let rename = unsafe { params.Anonymous.Rename };
-        // SAFETY: VolumeDosName and TargetPath are valid PCWSTRs.
-        let vol = unsafe { pcwstr_to_string(cb.VolumeDosName) };
-        let target_norm = unsafe { pcwstr_to_string(rename.TargetPath) };
-        let target_full = PathBuf::from(format!("{vol}{target_norm}"));
-        let new_rel = relative_path_under_root(&root.root_path, &target_full);
-        let flags = rename.Flags;
-        let is_dir = (flags.0 & CF_CALLBACK_RENAME_FLAG_IS_DIRECTORY.0) != 0;
-        // Out of the phone's folder, like into the Recycle Bin: the PC keeps
-        // it, so it leaves the phone.
-        let moving_out = new_rel.is_none()
-            && !old_rel.is_empty()
-            && (flags.0 & CF_CALLBACK_RENAME_FLAG_SOURCE_IN_SCOPE.0) != 0;
-        let to_recycle_bin = in_recycle_bin(&target_full);
-
-        core_host::spawn(async move {
-            let Some(node) = core_host::node() else {
-                ack_rename(connection_key, transfer_key, request_key, STATUS_CLOUD_NETWORK_UNAVAILABLE);
+        catch_callback(|| {
+            // SAFETY: callback_info and callback_parameters are provided by Windows cfapi.
+            let Some((root, old_rel, connection_key, transfer_key, request_key)) =
+                (unsafe { callback_root_and_path(callback_info) })
+            else {
                 return;
             };
-            let (status, leaving) = match new_rel {
-                Some(new_rel) if !old_rel.is_empty() && !new_rel.is_empty() => {
-                    // Never replacing: a phone file this folder hasn't listed yet
-                    // must not be overwritten unseen.
-                    let status = match node.storage_rename(root.device, &old_rel, &new_rel, false).await {
-                        Ok(()) => STATUS_SUCCESS,
-                        Err(nectarlink_core::Error::Offline) => STATUS_CLOUD_NETWORK_UNAVAILABLE,
-                        Err(nectarlink_core::Error::Denied) => STATUS_ACCESS_DENIED,
-                        Err(e) => {
-                            tracing::warn!(error = %e, "the phone couldn't move or rename a file");
-                            STATUS_CLOUD_UNSUCCESSFUL
-                        }
-                    };
-                    (status, None)
+            let Some(cb) = (unsafe { callback_info.as_ref() }) else { return };
+            let Some(params) = (unsafe { callback_parameters.as_ref() }) else { return };
+            // SAFETY: Union variant matches CF_CALLBACK_TYPE_NOTIFY_RENAME.
+            let rename = unsafe { params.Anonymous.Rename };
+            // SAFETY: VolumeDosName and TargetPath are valid PCWSTRs.
+            let vol = unsafe { pcwstr_to_string(cb.VolumeDosName) };
+            let target_norm = unsafe { pcwstr_to_string(rename.TargetPath) };
+            let target_full = PathBuf::from(format!("{vol}{target_norm}"));
+            let new_rel = relative_path_under_root(&root.root_path, &target_full);
+            let flags = rename.Flags;
+            let is_dir = (flags.0 & CF_CALLBACK_RENAME_FLAG_IS_DIRECTORY.0) != 0;
+            // Out of the phone's folder, like into the Recycle Bin: the PC keeps
+            // it, so it leaves the phone.
+            let moving_out = new_rel.is_none()
+                && !old_rel.is_empty()
+                && (flags.0 & CF_CALLBACK_RENAME_FLAG_SOURCE_IN_SCOPE.0) != 0;
+            let to_recycle_bin = in_recycle_bin(&target_full);
+
+            core_host::spawn(async move {
+                let Some(node) = core_host::node() else {
+                    ack_rename(connection_key, transfer_key, request_key, STATUS_CLOUD_NETWORK_UNAVAILABLE);
+                    return;
+                };
+                let (status, leaving) = match new_rel {
+                    Some(new_rel) if !old_rel.is_empty() && !new_rel.is_empty() => {
+                        // Never replacing: a phone file this folder hasn't listed yet
+                        // must not be overwritten unseen.
+                        let status = match node.storage_rename(root.device, &old_rel, &new_rel, false).await {
+                            Ok(()) => STATUS_SUCCESS,
+                            Err(nectarlink_core::Error::Offline) => STATUS_CLOUD_NETWORK_UNAVAILABLE,
+                            Err(nectarlink_core::Error::Denied) => STATUS_ACCESS_DENIED,
+                            Err(e) => {
+                                tracing::warn!(error = %e, "the phone couldn't move or rename a file");
+                                STATUS_CLOUD_UNSUCCESSFUL
+                            }
+                        };
+                        (status, None)
+                    }
+                    None if moving_out => {
+                        leave_phone_folder(&root, &node, &old_rel, is_dir, to_recycle_bin).await
+                    }
+                    _ => (STATUS_ACCESS_DENIED, None),
+                };
+                ack_rename(connection_key, transfer_key, request_key, status);
+                if let Some(leaving) = leaving {
+                    leaving.end_once_moved().await;
                 }
-                None if moving_out => {
-                    leave_phone_folder(&root, &node, &old_rel, is_dir, to_recycle_bin).await
-                }
-                _ => (STATUS_ACCESS_DENIED, None),
-            };
-            ack_rename(connection_key, transfer_key, request_key, status);
-            if let Some(leaving) = leaving {
-                leaving.end_once_moved().await;
-            }
+            });
         });
     }
 
@@ -1795,27 +1806,29 @@ mod imp {
         callback_info: *const CF_CALLBACK_INFO,
         callback_parameters: *const CF_CALLBACK_PARAMETERS,
     ) {
-        // SAFETY: callback_info is provided by Windows cfapi.
-        let Some((root, rel_path, connection_key, transfer_key, request_key)) =
-            (unsafe { callback_root_and_path(callback_info) })
-        else {
-            return;
-        };
-        // SAFETY: callback_parameters is provided by Windows cfapi; the union
-        // variant matches CF_CALLBACK_TYPE_NOTIFY_DELETE.
-        let undelete = unsafe { callback_parameters.as_ref() }.is_some_and(|p| {
-            (unsafe { p.Anonymous.Delete }.Flags.0 & CF_CALLBACK_DELETE_FLAG_IS_UNDELETE.0) != 0
+        catch_callback(|| {
+            // SAFETY: callback_info is provided by Windows cfapi.
+            let Some((root, rel_path, connection_key, transfer_key, request_key)) =
+                (unsafe { callback_root_and_path(callback_info) })
+            else {
+                return;
+            };
+            // SAFETY: callback_parameters is provided by Windows cfapi; the union
+            // variant matches CF_CALLBACK_TYPE_NOTIFY_DELETE.
+            let undelete = unsafe { callback_parameters.as_ref() }.is_some_and(|p| {
+                (unsafe { p.Anonymous.Delete }.Flags.0 & CF_CALLBACK_DELETE_FLAG_IS_UNDELETE.0) != 0
+            });
+            let status = if undelete || is_removing(&root, &rel_path) {
+                STATUS_SUCCESS
+            } else if rel_path.is_empty() {
+                STATUS_ACCESS_DENIED
+            } else if !root.online.load(Ordering::Relaxed) || core_host::node().is_none() {
+                STATUS_CLOUD_NETWORK_UNAVAILABLE
+            } else {
+                STATUS_SUCCESS
+            };
+            ack_delete(connection_key, transfer_key, request_key, status);
         });
-        let status = if undelete || is_removing(&root, &rel_path) {
-            STATUS_SUCCESS
-        } else if rel_path.is_empty() {
-            STATUS_ACCESS_DENIED
-        } else if !root.online.load(Ordering::Relaxed) || core_host::node().is_none() {
-            STATUS_CLOUD_NETWORK_UNAVAILABLE
-        } else {
-            STATUS_SUCCESS
-        };
-        ack_delete(connection_key, transfer_key, request_key, status);
     }
 
     /// A placeholder was deleted on the PC: delete it on the phone. If the
@@ -1830,22 +1843,24 @@ mod imp {
         callback_info: *const CF_CALLBACK_INFO,
         _callback_parameters: *const CF_CALLBACK_PARAMETERS,
     ) {
-        // SAFETY: callback_info is provided by Windows cfapi.
-        let Some((root, rel_path, ..)) = (unsafe { callback_root_and_path(callback_info) }) else {
-            return;
-        };
-        if rel_path.is_empty() || is_removing(&root, &rel_path) {
-            return;
-        }
-        if std::fs::symlink_metadata(root.root_path.join(rel_path.replace('/', "\\"))).is_ok() {
-            return;
-        }
-        core_host::spawn(async move {
-            let Some(node) = core_host::node() else { return };
-            if delete_status(node.storage_delete(root.device, &rel_path, true).await) != STATUS_SUCCESS {
-                let parent = rel_path.rsplit_once('/').map_or("", |(dir, _)| dir).to_owned();
-                refresh_folder(root, &parent).await;
+        catch_callback(|| {
+            // SAFETY: callback_info is provided by Windows cfapi.
+            let Some((root, rel_path, ..)) = (unsafe { callback_root_and_path(callback_info) }) else {
+                return;
+            };
+            if rel_path.is_empty() || is_removing(&root, &rel_path) {
+                return;
             }
+            if std::fs::symlink_metadata(root.root_path.join(rel_path.replace('/', "\\"))).is_ok() {
+                return;
+            }
+            core_host::spawn(async move {
+                let Some(node) = core_host::node() else { return };
+                if delete_status(node.storage_delete(root.device, &rel_path, true).await) != STATUS_SUCCESS {
+                    let parent = rel_path.rsplit_once('/').map_or("", |(dir, _)| dir).to_owned();
+                    refresh_folder(root, &parent).await;
+                }
+            });
         });
     }
 

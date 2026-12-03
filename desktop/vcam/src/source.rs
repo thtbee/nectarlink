@@ -5,14 +5,17 @@
 
 #![allow(unsafe_code, clippy::not_unsafe_ptr_arg_deref)]
 
-use std::sync::{
-    Arc, Mutex, Weak,
-    atomic::{AtomicU32, Ordering},
+use std::{
+    panic::{AssertUnwindSafe, catch_unwind},
+    sync::{
+        Arc, Mutex, Weak,
+        atomic::{AtomicU32, Ordering},
+    },
 };
 
 use windows::{
     Win32::{
-        Foundation::{E_INVALIDARG, E_POINTER, ERROR_SET_NOT_FOUND, S_OK},
+        Foundation::{E_INVALIDARG, E_POINTER, E_UNEXPECTED, ERROR_SET_NOT_FOUND, S_OK},
         Media::{
             KernelStreaming::{
                 IKsControl, IKsControl_Impl, KSCAMERAPROFILE_Legacy, KSIDENTIFIER, PINNAME_VIDEO_CAPTURE,
@@ -50,6 +53,11 @@ use windows::{
 
 use crate::gpu::GpuReader;
 use crate::shm::{DEFAULT_MAPPING_NAME, SharedFrameMapping, bgrx_to_nv12, render_placeholder_bgrx};
+
+/// Runs `f`, turning a panic into `E_UNEXPECTED` instead of unwinding across COM.
+fn guarded<T>(f: impl FnOnce() -> windows::core::Result<T>) -> windows::core::Result<T> {
+    catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|_| Err(E_UNEXPECTED.into()))
+}
 
 /// Active DLL object/lock counter for `DllCanUnloadNow`.
 pub static ACTIVE_OBJECTS: AtomicU32 = AtomicU32::new(0);
@@ -289,14 +297,16 @@ impl IMFMediaEventGenerator_Impl for VcamMediaSource_Impl {
         &self,
         dwflags: MEDIA_EVENT_GENERATOR_GET_EVENT_FLAGS,
     ) -> windows::core::Result<IMFMediaEvent> {
-        let events = {
-            let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
-            if guard.state == SourceState::Shutdown {
-                return Err(MF_E_SHUTDOWN.into());
-            }
-            guard.events.clone()
-        };
-        unsafe { events.GetEvent(dwflags.0) }
+        guarded(|| {
+            let events = {
+                let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
+                if guard.state == SourceState::Shutdown {
+                    return Err(MF_E_SHUTDOWN.into());
+                }
+                guard.events.clone()
+            };
+            unsafe { events.GetEvent(dwflags.0) }
+        })
     }
 
     fn BeginGetEvent(
@@ -304,22 +314,26 @@ impl IMFMediaEventGenerator_Impl for VcamMediaSource_Impl {
         pcallback: Ref<'_, windows::Win32::Media::MediaFoundation::IMFAsyncCallback>,
         punkstate: Ref<'_, IUnknown>,
     ) -> windows::core::Result<()> {
-        let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.state == SourceState::Shutdown {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        unsafe { guard.events.BeginGetEvent(pcallback.as_ref(), punkstate.as_ref()) }
+        guarded(|| {
+            let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.state == SourceState::Shutdown {
+                return Err(MF_E_SHUTDOWN.into());
+            }
+            unsafe { guard.events.BeginGetEvent(pcallback.as_ref(), punkstate.as_ref()) }
+        })
     }
 
     fn EndGetEvent(
         &self,
         presult: Ref<'_, windows::Win32::Media::MediaFoundation::IMFAsyncResult>,
     ) -> windows::core::Result<IMFMediaEvent> {
-        let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.state == SourceState::Shutdown {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        unsafe { guard.events.EndGetEvent(presult.as_ref()) }
+        guarded(|| {
+            let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.state == SourceState::Shutdown {
+                return Err(MF_E_SHUTDOWN.into());
+            }
+            unsafe { guard.events.EndGetEvent(presult.as_ref()) }
+        })
     }
 
     fn QueueEvent(
@@ -329,30 +343,36 @@ impl IMFMediaEventGenerator_Impl for VcamMediaSource_Impl {
         hrstatus: HRESULT,
         pvvalue: *const PROPVARIANT,
     ) -> windows::core::Result<()> {
-        let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.state == SourceState::Shutdown {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        unsafe { guard.events.QueueEventParamVar(met, guidextendedtype, hrstatus, pvvalue) }
+        guarded(|| {
+            let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.state == SourceState::Shutdown {
+                return Err(MF_E_SHUTDOWN.into());
+            }
+            unsafe { guard.events.QueueEventParamVar(met, guidextendedtype, hrstatus, pvvalue) }
+        })
     }
 }
 
 impl IMFMediaSource_Impl for VcamMediaSource_Impl {
     fn GetCharacteristics(&self) -> windows::core::Result<u32> {
-        let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.state == SourceState::Shutdown {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        // MFMEDIASOURCE_IS_LIVE = 0x1
-        Ok(0x1)
+        guarded(|| {
+            let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.state == SourceState::Shutdown {
+                return Err(MF_E_SHUTDOWN.into());
+            }
+            // MFMEDIASOURCE_IS_LIVE = 0x1
+            Ok(0x1)
+        })
     }
 
     fn CreatePresentationDescriptor(&self) -> windows::core::Result<IMFPresentationDescriptor> {
-        let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.state == SourceState::Shutdown {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        unsafe { guard.pd.Clone() }
+        guarded(|| {
+            let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.state == SourceState::Shutdown {
+                return Err(MF_E_SHUTDOWN.into());
+            }
+            unsafe { guard.pd.Clone() }
+        })
     }
 
     fn Start(
@@ -361,101 +381,115 @@ impl IMFMediaSource_Impl for VcamMediaSource_Impl {
         pguidtimeformat: *const GUID,
         pvarstartposition: *const PROPVARIANT,
     ) -> windows::core::Result<()> {
-        if ppresentationdescriptor.is_null() {
-            return Err(E_POINTER.into());
-        }
-        if !pguidtimeformat.is_null() {
-            let guid = unsafe { *pguidtimeformat };
-            if guid != GUID::zeroed() {
-                return Err(E_INVALIDARG.into());
+        guarded(|| {
+            if ppresentationdescriptor.is_null() {
+                return Err(E_POINTER.into());
             }
-        }
-        let mut guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.state == SourceState::Shutdown {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        let Some(stream) = guard.stream.clone() else {
-            return Err(MF_E_SHUTDOWN.into());
-        };
-        let event_type = if guard.ever_started { MEUpdatedStream } else { MENewStream };
-        guard.ever_started = true;
-        guard.state = SourceState::Started;
+            if !pguidtimeformat.is_null() {
+                let guid = unsafe { *pguidtimeformat };
+                if guid != GUID::zeroed() {
+                    return Err(E_INVALIDARG.into());
+                }
+            }
+            let mut guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.state == SourceState::Shutdown {
+                return Err(MF_E_SHUTDOWN.into());
+            }
+            let Some(stream) = guard.stream.clone() else {
+                return Err(MF_E_SHUTDOWN.into());
+            };
+            let event_type = if guard.ever_started { MEUpdatedStream } else { MENewStream };
+            guard.ever_started = true;
+            guard.state = SourceState::Started;
 
-        unsafe {
-            let unk: IUnknown = stream.cast()?;
-            guard.events.QueueEventParamUnk(event_type.0 as u32, &GUID::zeroed(), S_OK, &unk)?;
-            let empty = PROPVARIANT::default();
-            let pos = if pvarstartposition.is_null() { &empty } else { &*pvarstartposition };
-            guard.events.QueueEventParamVar(MESourceStarted.0 as u32, &GUID::zeroed(), S_OK, pos)?;
-            let stream_impl: &VcamMediaStream = stream.as_impl();
-            stream_impl.on_start(pos)?;
-        }
-        Ok(())
+            unsafe {
+                let unk: IUnknown = stream.cast()?;
+                guard.events.QueueEventParamUnk(event_type.0 as u32, &GUID::zeroed(), S_OK, &unk)?;
+                let empty = PROPVARIANT::default();
+                let pos = if pvarstartposition.is_null() { &empty } else { &*pvarstartposition };
+                guard.events.QueueEventParamVar(MESourceStarted.0 as u32, &GUID::zeroed(), S_OK, pos)?;
+                let stream_impl: &VcamMediaStream = stream.as_impl();
+                stream_impl.on_start(pos)?;
+            }
+            Ok(())
+        })
     }
 
     fn Stop(&self) -> windows::core::Result<()> {
-        let mut guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.state == SourceState::Shutdown {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        guard.state = SourceState::Stopped;
-        if let Some(stream) = guard.stream.clone() {
-            let stream_impl: &VcamMediaStream = unsafe { stream.as_impl() };
-            stream_impl.on_stop()?;
-        }
-        let empty = PROPVARIANT::default();
-        unsafe { guard.events.QueueEventParamVar(MESourceStopped.0 as u32, &GUID::zeroed(), S_OK, &empty) }
+        guarded(|| {
+            let mut guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.state == SourceState::Shutdown {
+                return Err(MF_E_SHUTDOWN.into());
+            }
+            guard.state = SourceState::Stopped;
+            if let Some(stream) = guard.stream.clone() {
+                let stream_impl: &VcamMediaStream = unsafe { stream.as_impl() };
+                stream_impl.on_stop()?;
+            }
+            let empty = PROPVARIANT::default();
+            unsafe {
+                guard.events.QueueEventParamVar(MESourceStopped.0 as u32, &GUID::zeroed(), S_OK, &empty)
+            }
+        })
     }
 
     fn Pause(&self) -> windows::core::Result<()> {
-        let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.state == SourceState::Shutdown {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        Err(windows::Win32::Media::MediaFoundation::MF_E_INVALID_STATE_TRANSITION.into())
+        guarded(|| {
+            let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.state == SourceState::Shutdown {
+                return Err(MF_E_SHUTDOWN.into());
+            }
+            Err(windows::Win32::Media::MediaFoundation::MF_E_INVALID_STATE_TRANSITION.into())
+        })
     }
 
     fn Shutdown(&self) -> windows::core::Result<()> {
-        self.core.shutdown()
+        guarded(|| self.core.shutdown())
     }
 }
 
 impl IMFMediaSourceEx_Impl for VcamMediaSource_Impl {
     fn GetSourceAttributes(&self) -> windows::core::Result<IMFAttributes> {
-        let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.state == SourceState::Shutdown {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        Ok(guard.attrs.clone())
+        guarded(|| {
+            let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.state == SourceState::Shutdown {
+                return Err(MF_E_SHUTDOWN.into());
+            }
+            Ok(guard.attrs.clone())
+        })
     }
 
     fn GetStreamAttributes(&self, dwstreamidentifier: u32) -> windows::core::Result<IMFAttributes> {
-        if dwstreamidentifier != 0 {
-            return Err(E_INVALIDARG.into());
-        }
-        let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.state == SourceState::Shutdown {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        let Some(stream) = guard.stream.as_ref() else {
-            return Err(MF_E_SHUTDOWN.into());
-        };
-        let stream_impl: &VcamMediaStream = unsafe { stream.as_impl() };
-        Ok(stream_impl.attributes())
+        guarded(|| {
+            if dwstreamidentifier != 0 {
+                return Err(E_INVALIDARG.into());
+            }
+            let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.state == SourceState::Shutdown {
+                return Err(MF_E_SHUTDOWN.into());
+            }
+            let Some(stream) = guard.stream.as_ref() else {
+                return Err(MF_E_SHUTDOWN.into());
+            };
+            let stream_impl: &VcamMediaStream = unsafe { stream.as_impl() };
+            Ok(stream_impl.attributes())
+        })
     }
 
     fn SetD3DManager(&self, manager: Ref<'_, IUnknown>) -> windows::core::Result<()> {
-        let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
-        let stream = guard.stream.as_ref().ok_or(MF_E_SHUTDOWN)?;
-        let stream_impl: &VcamMediaStream = unsafe { stream.as_impl() };
-        let mut inner = stream_impl.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(allocator) = &inner.sample_allocator {
-            unsafe {
-                allocator.SetDirectXManager(manager.as_ref())?;
+        guarded(|| {
+            let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
+            let stream = guard.stream.as_ref().ok_or(MF_E_SHUTDOWN)?;
+            let stream_impl: &VcamMediaStream = unsafe { stream.as_impl() };
+            let mut inner = stream_impl.inner.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(allocator) = &inner.sample_allocator {
+                unsafe {
+                    allocator.SetDirectXManager(manager.as_ref())?;
+                }
             }
-        }
-        inner.d3d_manager = manager.as_ref().cloned();
-        Ok(())
+            inner.d3d_manager = manager.as_ref().cloned();
+            Ok(())
+        })
     }
 }
 
@@ -466,10 +500,12 @@ impl IMFGetService_Impl for VcamMediaSource_Impl {
         _riid: *const GUID,
         ppvobject: *mut *mut std::ffi::c_void,
     ) -> windows::core::Result<()> {
-        if !ppvobject.is_null() {
-            unsafe { *ppvobject = std::ptr::null_mut() };
-        }
-        Err(MF_E_UNSUPPORTED_SERVICE.into())
+        guarded(|| {
+            if !ppvobject.is_null() {
+                unsafe { *ppvobject = std::ptr::null_mut() };
+            }
+            Err(MF_E_UNSUPPORTED_SERVICE.into())
+        })
     }
 }
 
@@ -482,10 +518,12 @@ impl IKsControl_Impl for VcamMediaSource_Impl {
         _datalength: u32,
         bytesreturned: *mut u32,
     ) -> windows::core::Result<()> {
-        if !bytesreturned.is_null() {
-            unsafe { *bytesreturned = 0 };
-        }
-        Err(HRESULT::from_win32(ERROR_SET_NOT_FOUND.0).into())
+        guarded(|| {
+            if !bytesreturned.is_null() {
+                unsafe { *bytesreturned = 0 };
+            }
+            Err(HRESULT::from_win32(ERROR_SET_NOT_FOUND.0).into())
+        })
     }
 
     fn KsMethod(
@@ -496,10 +534,12 @@ impl IKsControl_Impl for VcamMediaSource_Impl {
         _datalength: u32,
         bytesreturned: *mut u32,
     ) -> windows::core::Result<()> {
-        if !bytesreturned.is_null() {
-            unsafe { *bytesreturned = 0 };
-        }
-        Err(HRESULT::from_win32(ERROR_SET_NOT_FOUND.0).into())
+        guarded(|| {
+            if !bytesreturned.is_null() {
+                unsafe { *bytesreturned = 0 };
+            }
+            Err(HRESULT::from_win32(ERROR_SET_NOT_FOUND.0).into())
+        })
     }
 
     fn KsEvent(
@@ -510,10 +550,12 @@ impl IKsControl_Impl for VcamMediaSource_Impl {
         _datalength: u32,
         bytesreturned: *mut u32,
     ) -> windows::core::Result<()> {
-        if !bytesreturned.is_null() {
-            unsafe { *bytesreturned = 0 };
-        }
-        Err(HRESULT::from_win32(ERROR_SET_NOT_FOUND.0).into())
+        guarded(|| {
+            if !bytesreturned.is_null() {
+                unsafe { *bytesreturned = 0 };
+            }
+            Err(HRESULT::from_win32(ERROR_SET_NOT_FOUND.0).into())
+        })
     }
 }
 
@@ -523,17 +565,19 @@ impl IMFSampleAllocatorControl_Impl for VcamMediaSource_Impl {
         dwoutputstreamid: u32,
         pallocator: Ref<'_, IUnknown>,
     ) -> windows::core::Result<()> {
-        if dwoutputstreamid != 0 {
-            return Err(MF_E_INVALIDSTREAMNUMBER.into());
-        }
-        let pallocator = pallocator.ok()?;
-        let allocator: IMFVideoSampleAllocator = pallocator.cast()?;
-        let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
-        let Some(stream) = guard.stream.as_ref() else {
-            return Err(MF_E_SHUTDOWN.into());
-        };
-        let stream_impl: &VcamMediaStream = unsafe { stream.as_impl() };
-        stream_impl.set_sample_allocator(allocator)
+        guarded(|| {
+            if dwoutputstreamid != 0 {
+                return Err(MF_E_INVALIDSTREAMNUMBER.into());
+            }
+            let pallocator = pallocator.ok()?;
+            let allocator: IMFVideoSampleAllocator = pallocator.cast()?;
+            let guard = self.core.inner.lock().unwrap_or_else(|e| e.into_inner());
+            let Some(stream) = guard.stream.as_ref() else {
+                return Err(MF_E_SHUTDOWN.into());
+            };
+            let stream_impl: &VcamMediaStream = unsafe { stream.as_impl() };
+            stream_impl.set_sample_allocator(allocator)
+        })
     }
 
     fn GetAllocatorUsage(
@@ -542,17 +586,19 @@ impl IMFSampleAllocatorControl_Impl for VcamMediaSource_Impl {
         pdwinputstreamid: *mut u32,
         peusage: *mut MFSampleAllocatorUsage,
     ) -> windows::core::Result<()> {
-        if dwoutputstreamid != 0 {
-            return Err(MF_E_INVALIDSTREAMNUMBER.into());
-        }
-        if pdwinputstreamid.is_null() || peusage.is_null() {
-            return Err(E_POINTER.into());
-        }
-        unsafe {
-            *pdwinputstreamid = dwoutputstreamid;
-            *peusage = windows::Win32::Media::MediaFoundation::MFSampleAllocatorUsage_UsesCustomAllocator;
-        }
-        Ok(())
+        guarded(|| {
+            if dwoutputstreamid != 0 {
+                return Err(MF_E_INVALIDSTREAMNUMBER.into());
+            }
+            if pdwinputstreamid.is_null() || peusage.is_null() {
+                return Err(E_POINTER.into());
+            }
+            unsafe {
+                *pdwinputstreamid = dwoutputstreamid;
+                *peusage = windows::Win32::Media::MediaFoundation::MFSampleAllocatorUsage_UsesCustomAllocator;
+            }
+            Ok(())
+        })
     }
 }
 
@@ -788,14 +834,16 @@ impl IMFMediaEventGenerator_Impl for VcamMediaStream_Impl {
         &self,
         dwflags: MEDIA_EVENT_GENERATOR_GET_EVENT_FLAGS,
     ) -> windows::core::Result<IMFMediaEvent> {
-        let events = {
-            let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-            if guard.shutdown {
-                return Err(MF_E_SHUTDOWN.into());
-            }
-            guard.events.clone()
-        };
-        unsafe { events.GetEvent(dwflags.0) }
+        guarded(|| {
+            let events = {
+                let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+                if guard.shutdown {
+                    return Err(MF_E_SHUTDOWN.into());
+                }
+                guard.events.clone()
+            };
+            unsafe { events.GetEvent(dwflags.0) }
+        })
     }
 
     fn BeginGetEvent(
@@ -803,22 +851,26 @@ impl IMFMediaEventGenerator_Impl for VcamMediaStream_Impl {
         pcallback: Ref<'_, windows::Win32::Media::MediaFoundation::IMFAsyncCallback>,
         punkstate: Ref<'_, IUnknown>,
     ) -> windows::core::Result<()> {
-        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.shutdown {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        unsafe { guard.events.BeginGetEvent(pcallback.as_ref(), punkstate.as_ref()) }
+        guarded(|| {
+            let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.shutdown {
+                return Err(MF_E_SHUTDOWN.into());
+            }
+            unsafe { guard.events.BeginGetEvent(pcallback.as_ref(), punkstate.as_ref()) }
+        })
     }
 
     fn EndGetEvent(
         &self,
         presult: Ref<'_, windows::Win32::Media::MediaFoundation::IMFAsyncResult>,
     ) -> windows::core::Result<IMFMediaEvent> {
-        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.shutdown {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        unsafe { guard.events.EndGetEvent(presult.as_ref()) }
+        guarded(|| {
+            let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.shutdown {
+                return Err(MF_E_SHUTDOWN.into());
+            }
+            unsafe { guard.events.EndGetEvent(presult.as_ref()) }
+        })
     }
 
     fn QueueEvent(
@@ -828,204 +880,218 @@ impl IMFMediaEventGenerator_Impl for VcamMediaStream_Impl {
         hrstatus: HRESULT,
         pvvalue: *const PROPVARIANT,
     ) -> windows::core::Result<()> {
-        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.shutdown {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        unsafe { guard.events.QueueEventParamVar(met, guidextendedtype, hrstatus, pvvalue) }
+        guarded(|| {
+            let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.shutdown {
+                return Err(MF_E_SHUTDOWN.into());
+            }
+            unsafe { guard.events.QueueEventParamVar(met, guidextendedtype, hrstatus, pvvalue) }
+        })
     }
 }
 
 impl IMFMediaStream_Impl for VcamMediaStream_Impl {
     fn GetMediaSource(&self) -> windows::core::Result<IMFMediaSource> {
-        let source_core = {
+        guarded(|| {
+            let source_core = {
+                let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+                if guard.shutdown {
+                    return Err(MF_E_SHUTDOWN.into());
+                }
+                guard.source.clone()
+            };
+            let core = source_core.upgrade().ok_or_else(|| windows::core::Error::from(MF_E_SHUTDOWN))?;
+            if core.is_shutdown() {
+                return Err(MF_E_SHUTDOWN.into());
+            }
+            let source_ex: IMFMediaSourceEx = VcamMediaSource { _guard: ObjectGuard::new(), core }.into();
+            source_ex.cast()
+        })
+    }
+
+    fn GetStreamDescriptor(&self) -> windows::core::Result<IMFStreamDescriptor> {
+        guarded(|| {
             let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
             if guard.shutdown {
                 return Err(MF_E_SHUTDOWN.into());
             }
-            guard.source.clone()
-        };
-        let core = source_core.upgrade().ok_or_else(|| windows::core::Error::from(MF_E_SHUTDOWN))?;
-        if core.is_shutdown() {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        let source_ex: IMFMediaSourceEx = VcamMediaSource { _guard: ObjectGuard::new(), core }.into();
-        source_ex.cast()
-    }
-
-    fn GetStreamDescriptor(&self) -> windows::core::Result<IMFStreamDescriptor> {
-        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.shutdown {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        Ok(guard.sd.clone())
+            Ok(guard.sd.clone())
+        })
     }
 
     fn RequestSample(&self, punktoken: Ref<'_, IUnknown>) -> windows::core::Result<()> {
-        // Requests may arrive much faster than the advertised frame rate,
-        // especially with GPU output. Pace repeated frames against QPC
-        // without holding `self.inner` across `thread::sleep`.
-        let (due, sleep_dur) = {
-            let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        guarded(|| {
+            // Requests may arrive much faster than the advertised frame rate,
+            // especially with GPU output. Pace repeated frames against QPC
+            // without holding `self.inner` across `thread::sleep`.
+            let (due, sleep_dur) = {
+                let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+                if guard.shutdown {
+                    return Err(MF_E_SHUTDOWN.into());
+                }
+                if guard.state != MF_STREAM_STATE_RUNNING {
+                    return Err(E_INVALIDARG.into());
+                }
+                let now = unsafe { MFGetSystemTime() };
+                let due = guard.last_sample_time.saturating_add(SAMPLE_DURATION_100NS);
+                let sleep_dur =
+                    (now < due).then(|| std::time::Duration::from_nanos((due - now) as u64 * 100));
+                (due, sleep_dur)
+            };
+            if let Some(dur) = sleep_dur {
+                std::thread::sleep(dur);
+            }
+
+            let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
             if guard.shutdown {
                 return Err(MF_E_SHUTDOWN.into());
             }
             if guard.state != MF_STREAM_STATE_RUNNING {
                 return Err(E_INVALIDARG.into());
             }
-            let now = unsafe { MFGetSystemTime() };
-            let due = guard.last_sample_time.saturating_add(SAMPLE_DURATION_100NS);
-            let sleep_dur = (now < due).then(|| std::time::Duration::from_nanos((due - now) as u64 * 100));
-            (due, sleep_dur)
-        };
-        if let Some(dur) = sleep_dur {
-            std::thread::sleep(dur);
-        }
-
-        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.shutdown {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        if guard.state != MF_STREAM_STATE_RUNNING {
-            return Err(E_INVALIDARG.into());
-        }
-        if guard.mapping.is_none() {
-            guard.mapping = SharedFrameMapping::for_camera(&self.mapping_name).ok().map(Arc::new);
-        }
-
-        unsafe {
-            let handler = guard.sd.GetMediaTypeHandler()?;
-            let mt = handler.GetCurrentMediaType()?;
-            let subtype = mt.GetGUID(&MF_MT_SUBTYPE)?;
-            let frame_size = mt.GetUINT64(&MF_MT_FRAME_SIZE)?;
-            let width = ((frame_size >> 32) as u32).max(1);
-            let height = (frame_size as u32).max(1);
-
-            let bgrx_len = (width as usize) * (height as usize) * 4;
-            let out_bytes = if subtype == MFVideoFormat_NV12 {
-                (width as usize) * (height as usize) * 3 / 2
-            } else {
-                bgrx_len
-            };
-
-            if guard.owns_allocator && !guard.gpu_allocator_attempted {
-                let device =
-                    guard.gpu_reader.as_mut().and_then(|reader| reader.active_device().ok().flatten());
-                if let Some(device) = device {
-                    guard.gpu_allocator_attempted = true;
-                    if let Ok((allocator, manager)) = owned_allocator(Some(&device))
-                        && initialize_allocator(&allocator, &mt, true).is_ok()
-                    {
-                        if let Some(previous) = guard.sample_allocator.replace(allocator) {
-                            guard.retired_allocators.push(previous);
-                        }
-                        guard.d3d_manager = manager;
-                    }
-                }
+            if guard.mapping.is_none() {
+                guard.mapping = SharedFrameMapping::for_camera(&self.mapping_name).ok().map(Arc::new);
             }
-            let allocator = match guard.sample_allocator.as_ref() {
-                Some(allocator) => allocator,
-                None => {
-                    return Err(E_POINTER.into());
-                }
-            };
-            let sample = allocator.AllocateSample()?;
-            let buffer = sample.GetBufferByIndex(0)?;
-            let sample_time = MFGetSystemTime().max(due);
-            guard.last_sample_time = sample_time;
-            let gpu_written = if subtype == MFVideoFormat_NV12 {
-                if let Some(reader) = &mut guard.gpu_reader {
-                    match reader.write_nv12(&buffer, width, height) {
-                        Ok(written) => written,
-                        Err(error) => {
-                            reader.disable_with_error(&error);
-                            false
+
+            unsafe {
+                let handler = guard.sd.GetMediaTypeHandler()?;
+                let mt = handler.GetCurrentMediaType()?;
+                let subtype = mt.GetGUID(&MF_MT_SUBTYPE)?;
+                let frame_size = mt.GetUINT64(&MF_MT_FRAME_SIZE)?;
+                let width = ((frame_size >> 32) as u32).max(1);
+                let height = (frame_size as u32).max(1);
+
+                let bgrx_len = (width as usize) * (height as usize) * 4;
+                let out_bytes = if subtype == MFVideoFormat_NV12 {
+                    (width as usize) * (height as usize) * 3 / 2
+                } else {
+                    bgrx_len
+                };
+
+                if guard.owns_allocator && !guard.gpu_allocator_attempted {
+                    let device =
+                        guard.gpu_reader.as_mut().and_then(|reader| reader.active_device().ok().flatten());
+                    if let Some(device) = device {
+                        guard.gpu_allocator_attempted = true;
+                        if let Ok((allocator, manager)) = owned_allocator(Some(&device))
+                            && initialize_allocator(&allocator, &mt, true).is_ok()
+                        {
+                            if let Some(previous) = guard.sample_allocator.replace(allocator) {
+                                guard.retired_allocators.push(previous);
+                            }
+                            guard.d3d_manager = manager;
                         }
                     }
-                } else {
-                    false
                 }
-            } else {
-                false
-            };
-            if !gpu_written {
-                if guard.bgrx_scratch.len() < bgrx_len {
-                    guard.bgrx_scratch.resize(bgrx_len, 0);
-                }
-                let inner: &mut StreamInner = &mut guard;
-                let gpu_rgb = if let Some(reader) = &mut inner.gpu_reader {
-                    match reader.read_bgrx(width, height, &mut inner.bgrx_scratch[..bgrx_len]) {
-                        Ok(read) => read,
-                        Err(error) => {
-                            reader.disable_with_error(&error);
-                            false
+                let allocator = match guard.sample_allocator.as_ref() {
+                    Some(allocator) => allocator,
+                    None => {
+                        return Err(E_POINTER.into());
+                    }
+                };
+                let sample = allocator.AllocateSample()?;
+                let buffer = sample.GetBufferByIndex(0)?;
+                let sample_time = MFGetSystemTime().max(due);
+                guard.last_sample_time = sample_time;
+                let gpu_written = if subtype == MFVideoFormat_NV12 {
+                    if let Some(reader) = &mut guard.gpu_reader {
+                        match reader.write_nv12(&buffer, width, height) {
+                            Ok(written) => written,
+                            Err(error) => {
+                                reader.disable_with_error(&error);
+                                false
+                            }
                         }
+                    } else {
+                        false
                     }
                 } else {
                     false
                 };
-                if !gpu_rgb {
-                    if let Some(mapping) = guard.mapping.clone() {
-                        mapping.read_bgrx(width, height, &mut guard.bgrx_scratch[..bgrx_len]);
-                    } else {
-                        render_placeholder_bgrx(&mut guard.bgrx_scratch[..bgrx_len], width, height, "");
+                if !gpu_written {
+                    if guard.bgrx_scratch.len() < bgrx_len {
+                        guard.bgrx_scratch.resize(bgrx_len, 0);
                     }
-                }
-                if (buffer.GetMaxLength()? as usize) < out_bytes {
-                    return Err(E_INVALIDARG.into());
-                }
-                let buffer2d: windows::core::Result<IMF2DBuffer2> = buffer.cast();
-                match buffer2d {
-                    Ok(buffer2d) => {
-                        let mut scanline0 = std::ptr::null_mut();
-                        let mut pitch = 0i32;
-                        let mut buffer_start = std::ptr::null_mut();
-                        let mut buffer_length = 0u32;
-                        buffer2d.Lock2DSize(
-                            MF2DBuffer_LockFlags_Write,
-                            &mut scanline0,
-                            &mut pitch,
-                            &mut buffer_start,
-                            &mut buffer_length,
-                        )?;
-
-                        let inner: &mut StreamInner = &mut guard;
-                        let write_result = write_locked_2d_buffer(
-                            subtype,
-                            (width, height),
-                            Locked2DBuffer { scanline0, pitch, buffer_start, buffer_length },
-                            &inner.bgrx_scratch[..bgrx_len],
-                            &mut inner.nv12_scratch,
-                        );
-                        let unlock_result = buffer2d.Unlock2D();
-                        write_result?;
-                        unlock_result?;
-                    }
-                    Err(_) => {
-                        let mut ptr = std::ptr::null_mut();
-                        buffer.Lock(&mut ptr, None, None)?;
-                        let dst = std::slice::from_raw_parts_mut(ptr, out_bytes);
-                        if subtype == MFVideoFormat_NV12 {
-                            bgrx_to_nv12(&guard.bgrx_scratch[..bgrx_len], width, height, dst);
-                        } else {
-                            dst.copy_from_slice(&guard.bgrx_scratch[..bgrx_len]);
+                    let inner: &mut StreamInner = &mut guard;
+                    let gpu_rgb = if let Some(reader) = &mut inner.gpu_reader {
+                        match reader.read_bgrx(width, height, &mut inner.bgrx_scratch[..bgrx_len]) {
+                            Ok(read) => read,
+                            Err(error) => {
+                                reader.disable_with_error(&error);
+                                false
+                            }
                         }
-                        buffer.Unlock()?;
-                        buffer.SetCurrentLength(out_bytes as u32)?;
+                    } else {
+                        false
+                    };
+                    if !gpu_rgb {
+                        if let Some(mapping) = guard.mapping.clone() {
+                            mapping.read_bgrx(width, height, &mut guard.bgrx_scratch[..bgrx_len]);
+                        } else {
+                            render_placeholder_bgrx(&mut guard.bgrx_scratch[..bgrx_len], width, height, "");
+                        }
+                    }
+                    if (buffer.GetMaxLength()? as usize) < out_bytes {
+                        return Err(E_INVALIDARG.into());
+                    }
+                    let buffer2d: windows::core::Result<IMF2DBuffer2> = buffer.cast();
+                    match buffer2d {
+                        Ok(buffer2d) => {
+                            let mut scanline0 = std::ptr::null_mut();
+                            let mut pitch = 0i32;
+                            let mut buffer_start = std::ptr::null_mut();
+                            let mut buffer_length = 0u32;
+                            buffer2d.Lock2DSize(
+                                MF2DBuffer_LockFlags_Write,
+                                &mut scanline0,
+                                &mut pitch,
+                                &mut buffer_start,
+                                &mut buffer_length,
+                            )?;
+
+                            let inner: &mut StreamInner = &mut guard;
+                            let write_result = write_locked_2d_buffer(
+                                subtype,
+                                (width, height),
+                                Locked2DBuffer { scanline0, pitch, buffer_start, buffer_length },
+                                &inner.bgrx_scratch[..bgrx_len],
+                                &mut inner.nv12_scratch,
+                            );
+                            let unlock_result = buffer2d.Unlock2D();
+                            write_result?;
+                            unlock_result?;
+                        }
+                        Err(_) => {
+                            let mut ptr = std::ptr::null_mut();
+                            buffer.Lock(&mut ptr, None, None)?;
+                            let dst = std::slice::from_raw_parts_mut(ptr, out_bytes);
+                            if subtype == MFVideoFormat_NV12 {
+                                bgrx_to_nv12(&guard.bgrx_scratch[..bgrx_len], width, height, dst);
+                            } else {
+                                dst.copy_from_slice(&guard.bgrx_scratch[..bgrx_len]);
+                            }
+                            buffer.Unlock()?;
+                            buffer.SetCurrentLength(out_bytes as u32)?;
+                        }
                     }
                 }
-            }
-            sample.SetSampleTime(sample_time)?;
-            sample.SetSampleDuration(SAMPLE_DURATION_100NS)?;
-            sample.SetUINT32(&MFSampleExtension_CleanPoint, 1)?;
-            if let Some(token) = punktoken.as_ref() {
-                sample.SetUnknown(&MFSampleExtension_Token, token)?;
-            }
+                sample.SetSampleTime(sample_time)?;
+                sample.SetSampleDuration(SAMPLE_DURATION_100NS)?;
+                sample.SetUINT32(&MFSampleExtension_CleanPoint, 1)?;
+                if let Some(token) = punktoken.as_ref() {
+                    sample.SetUnknown(&MFSampleExtension_Token, token)?;
+                }
 
-            let sample_unk: IUnknown = sample.cast()?;
-            guard.events.QueueEventParamUnk(MEMediaSample.0 as u32, &GUID::zeroed(), S_OK, &sample_unk)?;
-        }
-        Ok(())
+                let sample_unk: IUnknown = sample.cast()?;
+                guard.events.QueueEventParamUnk(
+                    MEMediaSample.0 as u32,
+                    &GUID::zeroed(),
+                    S_OK,
+                    &sample_unk,
+                )?;
+            }
+            Ok(())
+        })
     }
 }
 
@@ -1117,7 +1183,7 @@ unsafe fn write_locked_2d_buffer(
 
 impl IMFMediaStream2_Impl for VcamMediaStream_Impl {
     fn SetStreamState(&self, value: MF_STREAM_STATE) -> windows::core::Result<()> {
-        match value {
+        guarded(|| match value {
             MF_STREAM_STATE_RUNNING => {
                 let empty = PROPVARIANT::default();
                 self.on_start(&empty)
@@ -1125,15 +1191,17 @@ impl IMFMediaStream2_Impl for VcamMediaStream_Impl {
             MF_STREAM_STATE_PAUSED => self.on_pause(),
             MF_STREAM_STATE_STOPPED => self.on_stop(),
             _ => Err(E_INVALIDARG.into()),
-        }
+        })
     }
 
     fn GetStreamState(&self) -> windows::core::Result<MF_STREAM_STATE> {
-        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.shutdown {
-            return Err(MF_E_SHUTDOWN.into());
-        }
-        Ok(guard.state)
+        guarded(|| {
+            let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.shutdown {
+                return Err(MF_E_SHUTDOWN.into());
+            }
+            Ok(guard.state)
+        })
     }
 }
 
@@ -1170,46 +1238,52 @@ impl IMFActivate_Impl for VcamMediaSourceActivate_Impl {
         riid: *const GUID,
         ppv: *mut *mut std::ffi::c_void,
     ) -> windows::core::Result<()> {
-        if ppv.is_null() {
-            return Err(E_POINTER.into());
-        }
-        unsafe {
-            *ppv = std::ptr::null_mut();
-        }
-        if riid.is_null() {
-            return Err(E_INVALIDARG.into());
-        }
-
-        let mut source = self.source.lock().unwrap_or_else(|e| e.into_inner());
-        let needs_create = match source.as_ref() {
-            Some(existing) => {
-                let src_impl: &VcamMediaSource = unsafe { existing.as_impl() };
-                src_impl.is_shutdown()
+        guarded(|| {
+            if ppv.is_null() {
+                return Err(E_POINTER.into());
             }
-            None => true,
-        };
-        if needs_create {
-            let created = VcamMediaSource::new_with_mapping(DEFAULT_MAPPING_NAME)?;
-            let source_attrs = unsafe { created.GetSourceAttributes() }?;
-            merge_attributes(&self.attrs, &source_attrs)?;
-            source.replace(created);
-        }
-        let source = source.as_ref().expect("source created above");
-        let unknown: IUnknown = source.cast()?;
-        unsafe { unknown.query(riid, ppv).ok() }
+            unsafe {
+                *ppv = std::ptr::null_mut();
+            }
+            if riid.is_null() {
+                return Err(E_INVALIDARG.into());
+            }
+
+            let mut source = self.source.lock().unwrap_or_else(|e| e.into_inner());
+            let needs_create = match source.as_ref() {
+                Some(existing) => {
+                    let src_impl: &VcamMediaSource = unsafe { existing.as_impl() };
+                    src_impl.is_shutdown()
+                }
+                None => true,
+            };
+            if needs_create {
+                let created = VcamMediaSource::new_with_mapping(DEFAULT_MAPPING_NAME)?;
+                let source_attrs = unsafe { created.GetSourceAttributes() }?;
+                merge_attributes(&self.attrs, &source_attrs)?;
+                source.replace(created);
+            }
+            let source = source.as_ref().ok_or(E_UNEXPECTED)?;
+            let unknown: IUnknown = source.cast()?;
+            unsafe { unknown.query(riid, ppv).ok() }
+        })
     }
 
     fn ShutdownObject(&self) -> windows::core::Result<()> {
-        let cached = self.source.lock().unwrap_or_else(|e| e.into_inner()).take();
-        if let Some(source) = cached {
-            unsafe { source.Shutdown()? };
-        }
-        Ok(())
+        guarded(|| {
+            let cached = self.source.lock().unwrap_or_else(|e| e.into_inner()).take();
+            if let Some(source) = cached {
+                unsafe { source.Shutdown()? };
+            }
+            Ok(())
+        })
     }
 
     fn DetachObject(&self) -> windows::core::Result<()> {
-        let _ = self.source.lock().unwrap_or_else(|e| e.into_inner()).take();
-        Ok(())
+        guarded(|| {
+            let _ = self.source.lock().unwrap_or_else(|e| e.into_inner()).take();
+            Ok(())
+        })
     }
 }
 
@@ -1219,43 +1293,45 @@ impl IMFAttributes_Impl for VcamMediaSourceActivate_Impl {
         key: *const GUID,
         value: *mut windows::Win32::System::Com::StructuredStorage::PROPVARIANT,
     ) -> windows::core::Result<()> {
-        unsafe { self.attrs.GetItem(key, Some(value)) }
+        guarded(|| unsafe { self.attrs.GetItem(key, Some(value)) })
     }
     fn GetItemType(
         &self,
         key: *const GUID,
     ) -> windows::core::Result<windows::Win32::Media::MediaFoundation::MF_ATTRIBUTE_TYPE> {
-        unsafe { self.attrs.GetItemType(key) }
+        guarded(|| unsafe { self.attrs.GetItemType(key) })
     }
     fn CompareItem(
         &self,
         key: *const GUID,
         value: *const windows::Win32::System::Com::StructuredStorage::PROPVARIANT,
     ) -> windows::core::Result<BOOL> {
-        unsafe { self.attrs.CompareItem(key, value) }
+        guarded(|| unsafe { self.attrs.CompareItem(key, value) })
     }
     fn Compare(
         &self,
         theirs: Ref<'_, IMFAttributes>,
         match_type: windows::Win32::Media::MediaFoundation::MF_ATTRIBUTES_MATCH_TYPE,
     ) -> windows::core::Result<BOOL> {
-        let theirs = theirs.ok()?;
-        unsafe { self.attrs.Compare(theirs, match_type) }
+        guarded(|| {
+            let theirs = theirs.ok()?;
+            unsafe { self.attrs.Compare(theirs, match_type) }
+        })
     }
     fn GetUINT32(&self, key: *const GUID) -> windows::core::Result<u32> {
-        unsafe { self.attrs.GetUINT32(key) }
+        guarded(|| unsafe { self.attrs.GetUINT32(key) })
     }
     fn GetUINT64(&self, key: *const GUID) -> windows::core::Result<u64> {
-        unsafe { self.attrs.GetUINT64(key) }
+        guarded(|| unsafe { self.attrs.GetUINT64(key) })
     }
     fn GetDouble(&self, key: *const GUID) -> windows::core::Result<f64> {
-        unsafe { self.attrs.GetDouble(key) }
+        guarded(|| unsafe { self.attrs.GetDouble(key) })
     }
     fn GetGUID(&self, key: *const GUID) -> windows::core::Result<GUID> {
-        unsafe { self.attrs.GetGUID(key) }
+        guarded(|| unsafe { self.attrs.GetGUID(key) })
     }
     fn GetStringLength(&self, key: *const GUID) -> windows::core::Result<u32> {
-        unsafe { self.attrs.GetStringLength(key) }
+        guarded(|| unsafe { self.attrs.GetStringLength(key) })
     }
     fn GetString(
         &self,
@@ -1264,15 +1340,17 @@ impl IMFAttributes_Impl for VcamMediaSourceActivate_Impl {
         size: u32,
         length: *mut u32,
     ) -> windows::core::Result<()> {
-        if value.0.is_null() && size != 0 {
-            return Err(E_POINTER.into());
-        }
-        let buffer = if value.0.is_null() {
-            &mut []
-        } else {
-            unsafe { std::slice::from_raw_parts_mut(value.0, size as usize) }
-        };
-        unsafe { self.attrs.GetString(key, buffer, Some(length)) }
+        guarded(|| {
+            if value.0.is_null() && size != 0 {
+                return Err(E_POINTER.into());
+            }
+            let buffer = if value.0.is_null() {
+                &mut []
+            } else {
+                unsafe { std::slice::from_raw_parts_mut(value.0, size as usize) }
+            };
+            unsafe { self.attrs.GetString(key, buffer, Some(length)) }
+        })
     }
     fn GetAllocatedString(
         &self,
@@ -1280,10 +1358,10 @@ impl IMFAttributes_Impl for VcamMediaSourceActivate_Impl {
         value: *mut PWSTR,
         length: *mut u32,
     ) -> windows::core::Result<()> {
-        unsafe { self.attrs.GetAllocatedString(key, value, length) }
+        guarded(|| unsafe { self.attrs.GetAllocatedString(key, value, length) })
     }
     fn GetBlobSize(&self, key: *const GUID) -> windows::core::Result<u32> {
-        unsafe { self.attrs.GetBlobSize(key) }
+        guarded(|| unsafe { self.attrs.GetBlobSize(key) })
     }
     fn GetBlob(
         &self,
@@ -1292,15 +1370,17 @@ impl IMFAttributes_Impl for VcamMediaSourceActivate_Impl {
         size: u32,
         actual: *mut u32,
     ) -> windows::core::Result<()> {
-        if value.is_null() && size != 0 {
-            return Err(E_POINTER.into());
-        }
-        let buffer = if value.is_null() {
-            &mut []
-        } else {
-            unsafe { std::slice::from_raw_parts_mut(value, size as usize) }
-        };
-        unsafe { self.attrs.GetBlob(key, buffer, Some(actual)) }
+        guarded(|| {
+            if value.is_null() && size != 0 {
+                return Err(E_POINTER.into());
+            }
+            let buffer = if value.is_null() {
+                &mut []
+            } else {
+                unsafe { std::slice::from_raw_parts_mut(value, size as usize) }
+            };
+            unsafe { self.attrs.GetBlob(key, buffer, Some(actual)) }
+        })
     }
     fn GetAllocatedBlob(
         &self,
@@ -1308,7 +1388,7 @@ impl IMFAttributes_Impl for VcamMediaSourceActivate_Impl {
         value: *mut *mut u8,
         size: *mut u32,
     ) -> windows::core::Result<()> {
-        unsafe { self.attrs.GetAllocatedBlob(key, value, size) }
+        guarded(|| unsafe { self.attrs.GetAllocatedBlob(key, value, size) })
     }
     fn GetUnknown(
         &self,
@@ -1316,56 +1396,63 @@ impl IMFAttributes_Impl for VcamMediaSourceActivate_Impl {
         riid: *const GUID,
         value: *mut *mut std::ffi::c_void,
     ) -> windows::core::Result<()> {
-        let unknown: IUnknown = unsafe { self.attrs.GetUnknown(key) }?;
-        unsafe { unknown.query(riid, value).ok() }
+        guarded(|| {
+            let unknown: IUnknown = unsafe { self.attrs.GetUnknown(key) }?;
+            unsafe { unknown.query(riid, value).ok() }
+        })
     }
     fn SetItem(
         &self,
         key: *const GUID,
         value: *const windows::Win32::System::Com::StructuredStorage::PROPVARIANT,
     ) -> windows::core::Result<()> {
-        unsafe { self.attrs.SetItem(key, value) }
+        guarded(|| unsafe { self.attrs.SetItem(key, value) })
     }
     fn DeleteItem(&self, key: *const GUID) -> windows::core::Result<()> {
-        unsafe { self.attrs.DeleteItem(key) }
+        guarded(|| unsafe { self.attrs.DeleteItem(key) })
     }
     fn DeleteAllItems(&self) -> windows::core::Result<()> {
-        unsafe { self.attrs.DeleteAllItems() }
+        guarded(|| unsafe { self.attrs.DeleteAllItems() })
     }
     fn SetUINT32(&self, key: *const GUID, value: u32) -> windows::core::Result<()> {
-        unsafe { self.attrs.SetUINT32(key, value) }
+        guarded(|| unsafe { self.attrs.SetUINT32(key, value) })
     }
     fn SetUINT64(&self, key: *const GUID, value: u64) -> windows::core::Result<()> {
-        unsafe { self.attrs.SetUINT64(key, value) }
+        guarded(|| unsafe { self.attrs.SetUINT64(key, value) })
     }
     fn SetDouble(&self, key: *const GUID, value: f64) -> windows::core::Result<()> {
-        unsafe { self.attrs.SetDouble(key, value) }
+        guarded(|| unsafe { self.attrs.SetDouble(key, value) })
     }
     fn SetGUID(&self, key: *const GUID, value: *const GUID) -> windows::core::Result<()> {
-        unsafe { self.attrs.SetGUID(key, value) }
+        guarded(|| unsafe { self.attrs.SetGUID(key, value) })
     }
     fn SetString(&self, key: *const GUID, value: &PCWSTR) -> windows::core::Result<()> {
-        unsafe { self.attrs.SetString(key, *value) }
+        guarded(|| unsafe { self.attrs.SetString(key, *value) })
     }
     fn SetBlob(&self, key: *const GUID, value: *const u8, size: u32) -> windows::core::Result<()> {
-        if value.is_null() && size != 0 {
-            return Err(E_POINTER.into());
-        }
-        let buffer =
-            if value.is_null() { &[] } else { unsafe { std::slice::from_raw_parts(value, size as usize) } };
-        unsafe { self.attrs.SetBlob(key, buffer) }
+        guarded(|| {
+            if value.is_null() && size != 0 {
+                return Err(E_POINTER.into());
+            }
+            let buffer = if value.is_null() {
+                &[]
+            } else {
+                unsafe { std::slice::from_raw_parts(value, size as usize) }
+            };
+            unsafe { self.attrs.SetBlob(key, buffer) }
+        })
     }
     fn SetUnknown(&self, key: *const GUID, value: Ref<'_, IUnknown>) -> windows::core::Result<()> {
-        unsafe { self.attrs.SetUnknown(key, value.as_ref()) }
+        guarded(|| unsafe { self.attrs.SetUnknown(key, value.as_ref()) })
     }
     fn LockStore(&self) -> windows::core::Result<()> {
-        unsafe { self.attrs.LockStore() }
+        guarded(|| unsafe { self.attrs.LockStore() })
     }
     fn UnlockStore(&self) -> windows::core::Result<()> {
-        unsafe { self.attrs.UnlockStore() }
+        guarded(|| unsafe { self.attrs.UnlockStore() })
     }
     fn GetCount(&self) -> windows::core::Result<u32> {
-        unsafe { self.attrs.GetCount() }
+        guarded(|| unsafe { self.attrs.GetCount() })
     }
     fn GetItemByIndex(
         &self,
@@ -1373,11 +1460,13 @@ impl IMFAttributes_Impl for VcamMediaSourceActivate_Impl {
         key: *mut GUID,
         value: *mut windows::Win32::System::Com::StructuredStorage::PROPVARIANT,
     ) -> windows::core::Result<()> {
-        unsafe { self.attrs.GetItemByIndex(index, key, Some(value)) }
+        guarded(|| unsafe { self.attrs.GetItemByIndex(index, key, Some(value)) })
     }
     fn CopyAllItems(&self, dest: Ref<'_, IMFAttributes>) -> windows::core::Result<()> {
-        let dest = dest.ok()?;
-        unsafe { self.attrs.CopyAllItems(dest) }
+        guarded(|| {
+            let dest = dest.ok()?;
+            unsafe { self.attrs.CopyAllItems(dest) }
+        })
     }
 }
 
@@ -1413,29 +1502,33 @@ impl IClassFactory_Impl for VcamClassFactory_Impl {
         riid: *const GUID,
         ppvobject: *mut *mut std::ffi::c_void,
     ) -> windows::core::Result<()> {
-        if ppvobject.is_null() {
-            return Err(E_POINTER.into());
-        }
-        unsafe { *ppvobject = std::ptr::null_mut() };
-        if !punkouter.is_null() {
-            return Err(windows::Win32::Foundation::CLASS_E_NOAGGREGATION.into());
-        }
-        if riid.is_null() {
-            return Err(E_INVALIDARG.into());
-        }
-        let activate = VcamMediaSourceActivate::new()?;
-        let activate: IMFActivate = activate.into();
-        let unk: IUnknown = activate.cast()?;
-        unsafe { unk.query(riid, ppvobject).ok() }
+        guarded(|| {
+            if ppvobject.is_null() {
+                return Err(E_POINTER.into());
+            }
+            unsafe { *ppvobject = std::ptr::null_mut() };
+            if !punkouter.is_null() {
+                return Err(windows::Win32::Foundation::CLASS_E_NOAGGREGATION.into());
+            }
+            if riid.is_null() {
+                return Err(E_INVALIDARG.into());
+            }
+            let activate = VcamMediaSourceActivate::new()?;
+            let activate: IMFActivate = activate.into();
+            let unk: IUnknown = activate.cast()?;
+            unsafe { unk.query(riid, ppvobject).ok() }
+        })
     }
 
     fn LockServer(&self, flock: BOOL) -> windows::core::Result<()> {
-        if flock.as_bool() {
-            ACTIVE_OBJECTS.fetch_add(1, Ordering::Relaxed);
-        } else {
-            ACTIVE_OBJECTS.fetch_sub(1, Ordering::Relaxed);
-        }
-        Ok(())
+        guarded(|| {
+            if flock.as_bool() {
+                ACTIVE_OBJECTS.fetch_add(1, Ordering::Relaxed);
+            } else {
+                ACTIVE_OBJECTS.fetch_sub(1, Ordering::Relaxed);
+            }
+            Ok(())
+        })
     }
 }
 
@@ -1540,5 +1633,12 @@ mod tests {
             .unwrap();
             assert!(buf[..32].iter().all(|&b| b == 0xAA));
         }
+    }
+
+    #[test]
+    fn guarded_turns_a_panic_into_e_unexpected() {
+        let err: windows::core::Result<()> = guarded(|| panic!("boom"));
+        assert_eq!(err.unwrap_err().code(), E_UNEXPECTED);
+        assert_eq!(guarded(|| Ok(42u32)).unwrap(), 42);
     }
 }
