@@ -444,10 +444,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
 /// Serves an incoming `storage/read` stream on the phone (`docs/protocol/storage.md` §4.1).
 pub(crate) async fn serve_read(
     shared: Arc<Shared>,
-    peer: DeviceId,
+    session: &Session,
     mut send: SendStream,
     mut recv: RecvStream,
 ) {
+    let peer = session.peer;
     let Ok(Ok(Some(bytes))) = tokio::time::timeout(STREAM_TIMEOUT, read_frame(&mut recv)).await else {
         return;
     };
@@ -463,6 +464,15 @@ pub(crate) async fn serve_read(
             return;
         }
     };
+    if serves_phone_storage(&shared)
+        && shared.toggle_on(&peer, TOGGLE)
+        && let Err(refusal) =
+            crate::proximity::check(&shared, session, crate::proximity::Trusted::Storage).await
+    {
+        let _ = write_frame(&mut send, &refusal.reply_to(env.id).to_cbor()).await;
+        let _ = send.finish();
+        return;
+    }
     if let Err((code, msg)) = check_phone_allowed(&shared, &peer, STORAGE_READ) {
         let reply = Envelope::error(code, msg).reply_to(env.id);
         let _ = write_frame(&mut send, &reply.to_cbor()).await;
@@ -597,10 +607,11 @@ fn staging_file_path(shared: &Shared, peer: &DeviceId, offer: &StorageWriteOffer
 /// Serves an incoming `storage/write` stream on the phone (`docs/protocol/storage.md` §4.2).
 pub(crate) async fn serve_write(
     shared: Arc<Shared>,
-    peer: DeviceId,
+    session: &Session,
     mut send: SendStream,
     mut recv: RecvStream,
 ) {
+    let peer = session.peer;
     let Ok(Ok(Some(bytes))) = tokio::time::timeout(STREAM_TIMEOUT, read_frame(&mut recv)).await else {
         return;
     };
@@ -616,6 +627,15 @@ pub(crate) async fn serve_write(
             return;
         }
     };
+    if serves_phone_storage(&shared)
+        && shared.toggle_on(&peer, TOGGLE)
+        && let Err(refusal) =
+            crate::proximity::check(&shared, session, crate::proximity::Trusted::Storage).await
+    {
+        let _ = write_frame(&mut send, &refusal.reply_to(env.id).to_cbor()).await;
+        let _ = send.finish();
+        return;
+    }
     if let Err((code, msg)) = check_phone_allowed(&shared, &peer, STORAGE_WRITE) {
         let reply = Envelope::error(code, msg).reply_to(env.id);
         let _ = write_frame(&mut send, &reply.to_cbor()).await;
