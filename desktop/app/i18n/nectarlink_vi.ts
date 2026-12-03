@@ -8738,6 +8738,22 @@ Nó cần gì
         <source>More</source>
         <translation>Thêm</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1122"/>
+        <source>Remove %1</source>
+        <translation>Gỡ %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1158"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1194"/>
+        <source>Add another recipient</source>
+        <translation>Thêm người nhận khác</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1205"/>
+        <source>Add recipient</source>
+        <translation>Thêm người nhận</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>

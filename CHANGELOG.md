@@ -156,6 +156,11 @@ change things that need a step from you, and its notes say so.
   [@jed84](https://github.com/jed84) for the idea
   ([#913](https://github.com/thtbee/nectarlink/issues/913),
   [#975](https://github.com/thtbee/nectarlink/pull/975)).
+- **Several people in a new text.** New message in Messages takes more than one person: add
+  each from the suggestions, or type a number and press Enter or a comma, and remove one with
+  its chip's button. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#720](https://github.com/thtbee/nectarlink/issues/720),
+  [#974](https://github.com/thtbee/nectarlink/pull/974)).
 - **Post-quantum encryption for connections.** The link between your devices and LocalSend
   transfers now agree their keys with X25519MLKEM768, which pairs the usual X25519 with the
   post-quantum ML-KEM, so traffic recorded today stays private even if a quantum computer can one

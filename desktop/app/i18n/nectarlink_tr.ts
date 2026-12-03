@@ -8765,6 +8765,22 @@ Neler gerekir
         <source>More</source>
         <translation>Daha fazla</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1122"/>
+        <source>Remove %1</source>
+        <translation>%1 alıcısını kaldır</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1158"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1194"/>
+        <source>Add another recipient</source>
+        <translation>Başka bir alıcı ekle</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1205"/>
+        <source>Add recipient</source>
+        <translation>Alıcı ekle</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>
