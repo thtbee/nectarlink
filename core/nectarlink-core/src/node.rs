@@ -1486,17 +1486,25 @@ impl Shared {
     }
 
     /// Stores what a peer announced it allows this device, and recomputes
-    /// its matrix.
+    /// its matrix. The matrix goes out even when it's the same (a switch
+    /// behind another one that's off changes nothing in it), so Settings
+    /// shows what the peer allows now.
     pub(crate) fn peer_allows_changed(&self, peer: &DeviceId, allows: Vec<String>) {
         let allows = features::sanitize_allows(allows);
         let changed = lock(&self.peer_allows).insert(*peer, allows.clone()).as_ref() != Some(&allows);
         if changed {
-            self.refresh_capabilities(peer);
+            self.emit_capabilities(peer, true);
         }
     }
 
     /// Recomputes a device's capability matrix and emits it if it changed.
     pub fn refresh_capabilities(&self, peer: &DeviceId) {
+        self.emit_capabilities(peer, false);
+    }
+
+    /// Recomputes a device's capability matrix and emits it if it changed,
+    /// or `always`.
+    fn emit_capabilities(&self, peer: &DeviceId, always: bool) {
         let matrix = match self.capability_matrix(peer) {
             Ok(matrix) => matrix,
             Err(Error::NotPaired) => return,
@@ -1506,7 +1514,7 @@ impl Shared {
             }
         };
         let changed = lock(&self.matrices).insert(*peer, matrix.clone()).as_ref() != Some(&matrix);
-        if changed {
+        if changed || always {
             self.emit(NodeEvent::Capabilities(matrix));
         }
     }

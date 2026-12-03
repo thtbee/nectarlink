@@ -11048,6 +11048,23 @@ async fn a_pc_sees_what_the_phone_allows_and_can_ask_for_it() {
     })
     .await;
 
+    // A switch behind one that's already off changes nothing in the matrix,
+    // but the matrix goes out again, so the PC's Settings shows it.
+    for toggle in ["clipboard", "clipboard_receive"] {
+        phone.node.set_device_toggle(pc_id, toggle, false).unwrap();
+        loop {
+            wait_for(&mut pc, toggle, |e| match e {
+                NodeEvent::Capabilities(m) if m.device == phone_id => Some(()),
+                _ => None,
+            })
+            .await;
+            let allows = pc.node.peer_permissions(phone_id).unwrap().allows.unwrap_or_default();
+            if !allows.contains(toggle) {
+                break;
+            }
+        }
+    }
+
     // A phone that doesn't offer perm.ask isn't asked.
     assert!(matches!(phone.node.ask_peer(pc_id, "power").await, Err(Error::Unsupported)));
 }
