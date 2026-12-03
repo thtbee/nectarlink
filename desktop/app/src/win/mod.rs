@@ -50,6 +50,7 @@ pub mod toast;
 pub mod tray;
 mod tray_hook;
 pub mod unlock;
+pub mod update_off;
 pub mod usb_driver;
 pub mod vcam;
 pub mod wallpaper;

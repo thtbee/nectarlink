@@ -414,6 +414,11 @@ struct Options {
     /// The same after the administrator prompt, with no task: the channel
     /// to follow (`--update-elevated <channel>`, see `updater`).
     update_elevated: Option<String>,
+    /// The installer's step (Windows, elevated): set up where each account
+    /// keeps its "off" for updates that install by themselves
+    /// (`--set-up-update-choices`, see `win::update_off`).
+    #[cfg(windows)]
+    set_up_update_choices: bool,
     /// The installer's window (`--setup --installer <setup.exe>`, see `setup`).
     setup: Option<PathBuf>,
     /// The uninstaller's window (`--remove [--installed <folder>]`).
@@ -517,6 +522,11 @@ fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(iter: I) -> Op
                 in_share = false;
                 options.update_elevated =
                     Some(args.next().and_then(|a| a.into_string().ok()).unwrap_or_default());
+            }
+            #[cfg(windows)]
+            Some(win::update_off::SET_UP_ARG) => {
+                in_share = false;
+                options.set_up_update_choices = true;
             }
             Some(updater::UPDATED_ARG) => {
                 in_share = false;
@@ -786,6 +796,16 @@ fn main() -> ExitCode {
     }
     if let Some(channel) = &options.update_elevated {
         return updater::run_elevated(Some(channel.as_str()));
+    }
+    #[cfg(windows)]
+    if options.set_up_update_choices {
+        return match win::update_off::set_up() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("nectarlink: update choices: {e}");
+                ExitCode::FAILURE
+            }
+        };
     }
     if options.register_vcam {
         return match win::vcam::register_hklm() {
@@ -1288,6 +1308,15 @@ mod tests {
         assert!(
             parse_options_from(["--minimized"].into_iter().map(OsString::from)).update_elevated.is_none()
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn parse_options_recognizes_the_update_choices_step() {
+        let opts = parse_options_from([win::update_off::SET_UP_ARG].into_iter().map(OsString::from));
+        assert!(opts.set_up_update_choices);
+        assert!(!opts.update_service);
+        assert!(!parse_options_from(["--minimized"].into_iter().map(OsString::from)).set_up_update_choices);
     }
 
     #[test]

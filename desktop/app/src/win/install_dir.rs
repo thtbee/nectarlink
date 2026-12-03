@@ -225,7 +225,7 @@ pub(crate) fn security(folder: &Path) -> Option<(String, Vec<Ace>)> {
     result
 }
 
-fn sid_string(sid: PSID) -> Option<String> {
+pub(crate) fn sid_string(sid: PSID) -> Option<String> {
     let mut text = PWSTR::null();
     // SAFETY: `sid` is a valid SID; the string is freed below.
     unsafe { ConvertSidToStringSidW(sid, &mut text) }.ok()?;

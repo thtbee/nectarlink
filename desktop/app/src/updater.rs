@@ -10,9 +10,11 @@
 //! Any signed-in user may start it, so updates need no prompt. With
 //! automatic updates on, the app starts it at a quiet moment (nobody at the
 //! PC, nothing being mirrored, sent or called); "Update" starts it right
-//! away. With them off, the app says so in a file beside the downloads and
-//! the task installs nothing; "Update" then asks for an administrator, as
-//! it does without the task (a copy installed before it existed).
+//! away. An account that turns them off says so with a registry key of its
+//! own, which only it or an administrator can remove (`win/update_off.rs`);
+//! while any account's is there the task installs nothing, and "Update"
+//! asks for an administrator, as it does without the task (a copy installed
+//! before it existed).
 //!
 //! Whatever starts the task, it installs only an official build for the
 //! PC's channel that is newer than the installed one and matches its
@@ -200,44 +202,95 @@ fn read_service_channel() -> Option<Channel> {
     Channel::parse(&read_small_file(&service_channel_file())?)
 }
 
-/// Where the app tells the update task whether updates install by
-/// themselves on this PC.
+/// The file where versions before per-account choices kept whether updates
+/// install by themselves: `on` or `off`, the last choice anyone made. Its
+/// `off` still counts; nothing writes it any more, and a choice clears it.
 #[cfg(windows)]
-fn service_auto_file() -> PathBuf {
+fn legacy_auto_file() -> PathBuf {
     staging_dir().with_file_name("update-auto")
 }
 
-/// Tells the update task whether it may install by itself, for every
-/// account on this PC: the last choice anyone made.
+/// Whether updates may install by themselves on this PC, as the update task
+/// finds it. The app reads it the same way, and asks for an administrator
+/// when the task wouldn't install.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct MachineAuto {
+    /// The place for each account's "off" is there, and set up so that
+    /// only that account or an administrator can lift it.
+    trusted: bool,
+    /// Some account turned automatic installs off.
+    someone_off: bool,
+    /// The shared file from earlier versions: `Some(false)` is an "off" from then.
+    legacy: Option<bool>,
+}
+
+impl MachineAuto {
+    /// Why the task installs nothing, for its log; `None` when it may install.
+    /// Without a trusted place for them, an account's "off" could have been
+    /// lifted by another account, so nothing installs by itself.
+    fn refusal(self) -> Option<&'static str> {
+        if !self.trusted {
+            Some("the place for each account's choice isn't set up; not installing by itself")
+        } else if self.someone_off || self.legacy == Some(false) {
+            Some("automatic updates are off on this PC")
+        } else {
+            None
+        }
+    }
+
+    fn task_installs(self) -> bool {
+        self.refusal().is_none()
+    }
+}
+
 #[cfg(windows)]
-fn write_service_auto(on: bool) {
-    let path = service_auto_file();
-    if read_small_file(&path).and_then(|v| parse_service_auto(&v)) == Some(on) {
+fn machine_auto() -> MachineAuto {
+    let marked = crate::win::update_off::state();
+    MachineAuto {
+        trusted: marked.trusted,
+        someone_off: marked.anyone_off,
+        legacy: read_small_file(&legacy_auto_file()).and_then(|v| parse_service_auto(&v)),
+    }
+}
+
+/// No update task elsewhere: the service only runs when an administrator
+/// starts it.
+#[cfg(not(windows))]
+fn machine_auto() -> MachineAuto {
+    MachineAuto { trusted: true, someone_off: false, legacy: None }
+}
+
+/// Whether the update task would install now.
+fn task_may_install() -> bool {
+    machine_auto().task_installs()
+}
+
+/// Records this account's choice for the update task: its own "off" marker,
+/// added or removed (`win/update_off.rs`). A choice the user just
+/// made (`chosen`) also clears the shared file earlier versions kept.
+#[cfg(windows)]
+fn write_machine_auto(on: bool, chosen: bool) {
+    if chosen {
+        let legacy = legacy_auto_file();
+        if is_regular_file(&legacy)
+            && let Err(e) = std::fs::remove_file(&legacy)
+        {
+            tracing::warn!(error = %e, "couldn't clear the earlier shared update switch");
+        }
+    }
+    if !crate::win::update_off::is_set_up() {
+        // Set up by the installer where the update task is; not there for
+        // a copy run from its folder.
+        tracing::debug!("no place for this account's update choice");
         return;
     }
-    let written = path
-        .parent()
-        .map_or(Ok(()), std::fs::create_dir_all)
-        .and_then(|()| std::fs::write(&path, if on { "on" } else { "off" }));
-    if let Err(e) = written {
+    if let Err(e) = crate::win::update_off::set_mine(!on) {
         tracing::warn!(error = %e, "the update task won't know whether updates install by themselves");
     }
 }
 
 #[cfg(not(windows))]
-fn write_service_auto(_on: bool) {}
-
-/// Whether the update task may install: `Some(false)` once someone turned
-/// automatic updates off, `None` when nobody chose (on, as before).
-#[cfg(windows)]
-fn read_service_auto() -> Option<bool> {
-    parse_service_auto(&read_small_file(&service_auto_file())?)
-}
-
-#[cfg(not(windows))]
-fn read_service_auto() -> Option<bool> {
-    None
-}
+fn write_machine_auto(_on: bool, _chosen: bool) {}
 
 /// `on` or `off`; anything else is no choice at all.
 #[cfg_attr(not(any(windows, test)), allow(dead_code))]
@@ -307,14 +360,13 @@ pub fn set_auto_install(on: bool) {
     AUTO_INSTALL.store(on, Ordering::Relaxed);
 }
 
-/// Tells the update task whether updates install by themselves on this PC
-/// (`on`: automatic checks and installs are both on). `chosen`: the user
-/// just changed it. At startup only "off" is passed on, so that one
-/// account's default never undoes what another account turned off.
+/// Tells the update task whether this account lets updates install by
+/// themselves (`on`: automatic checks and installs are both on). Each
+/// account's "off" is its own, holds for the whole PC, and only that account
+/// or an administrator can lift it, so it's passed on at every start as well
+/// as when the user changes it (`chosen`).
 pub fn set_machine_auto(on: bool, chosen: bool) {
-    if chosen || !on {
-        write_service_auto(on);
-    }
+    write_machine_auto(on, chosen);
 }
 
 /// Whether this copy updates itself (an installed one, not a build run
@@ -363,6 +415,7 @@ pub fn start() {
                     && available().is_some()
                     && quiet()
                     && task_registered()
+                    && task_may_install()
                 {
                     tracing::info!("installing the update at a quiet moment");
                     let staged = available().map(|update| stage(&update, |_, _| {}));
@@ -707,9 +760,9 @@ pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
         tracing::warn!(error = %e, "update download failed");
         e.for_user()
     })?;
-    // With automatic updates off on this PC the task installs nothing, so
-    // the installer asks for an administrator instead.
-    if task_registered() && read_service_auto() != Some(false) {
+    // With automatic updates off on this PC (any account's choice) the task
+    // installs nothing, so the installer asks for an administrator instead.
+    if task_registered() && task_may_install() {
         match install_with_task(true) {
             Ok(()) => return Ok(()),
             Err(e) => {
@@ -984,8 +1037,8 @@ pub fn run_service() -> ExitCode {
                 .and_then(|mut f| std::io::Write::write_all(&mut f, line.as_bytes()));
         }
     };
-    if read_service_auto() == Some(false) {
-        log("automatic updates are off on this PC");
+    if let Some(why) = machine_auto().refusal() {
+        log(why);
         return ExitCode::SUCCESS;
     }
     if let Some(channel) = read_service_channel() {
@@ -2055,6 +2108,22 @@ mod tests {
         for other in ["", "no", "0", "false", "offf"] {
             assert_eq!(parse_service_auto(other), None, "{other}");
         }
+    }
+
+    #[test]
+    fn the_task_installs_only_when_no_account_turned_it_off() {
+        let auto = |trusted, someone_off, legacy| MachineAuto { trusted, someone_off, legacy };
+        assert!(auto(true, false, None).task_installs());
+        assert!(auto(true, false, Some(true)).task_installs());
+        // Any account's "off", or one from the shared file of earlier versions.
+        assert!(!auto(true, true, None).task_installs());
+        assert!(!auto(true, true, Some(true)).task_installs(), "another account's \"on\" doesn't lift it");
+        assert!(!auto(true, false, Some(false)).task_installs());
+        // A folder anyone could remove a marker from can't say nobody turned it off.
+        assert!(!auto(false, false, None).task_installs());
+        assert!(!auto(false, false, Some(true)).task_installs());
+        assert_eq!(auto(true, true, None).refusal(), Some("automatic updates are off on this PC"));
+        assert_ne!(auto(false, false, None).refusal(), auto(true, true, None).refusal());
     }
 
     #[test]
