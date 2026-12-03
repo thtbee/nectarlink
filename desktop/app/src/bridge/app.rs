@@ -597,6 +597,10 @@ pub mod qobject {
         /// Show the main window (tray click, second launch).
         #[qsignal]
         fn activate_requested(self: Pin<&mut AppController>);
+        /// Show the main window when hidden/minimized, or hide/close it when visible (#914).
+        #[qsignal]
+        #[cxx_name = "toggleMainRequested"]
+        fn toggle_main_requested(self: Pin<&mut AppController>);
         /// Quit now: save the window's place and end the app.
         #[qsignal]
         fn quit_requested(self: Pin<&mut AppController>);
@@ -1397,26 +1401,53 @@ pub(crate) fn format_tray_device_summary(name: &str, b: &nectarlink_core::Batter
     parts.join(" · ")
 }
 
+fn dispatch_tray_click(qt: &CxxQtThread<qobject::AppController>, action: crate::settings::TrayClickAction) {
+    use crate::settings::TrayClickAction;
+    match action {
+        TrayClickAction::None => {}
+        TrayClickAction::Open => {
+            let _ = qt.queue(|object| object.activate_requested());
+        }
+        TrayClickAction::ToggleWindow => {
+            let _ = qt.queue(|object| object.toggle_main_requested());
+        }
+        TrayClickAction::Flyout => {
+            let _ = qt.queue(|object| object.toggle_media_flyout());
+        }
+        TrayClickAction::PlayPause => crate::media::toggle_play_pause_current(),
+        TrayClickAction::Shelf => {
+            let _ = qt.queue(|object| object.toggle_shelf());
+        }
+        TrayClickAction::CommandPalette => {
+            let results = crate::command_palette::open();
+            let _ = qt.queue(move |mut object| {
+                object.as_mut().set_command_palette_results(QString::from(&results));
+                object.as_mut().set_command_palette_open(true);
+                object.activate_requested();
+            });
+        }
+        other => {
+            if let Some(page) = other.page() {
+                let _ = qt.queue(move |mut object| {
+                    object.as_mut().set_current_page(QString::from(page));
+                    object.activate_requested();
+                });
+            }
+        }
+    }
+}
+
 fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEvent) {
     match event {
         tray::TrayEvent::Open => {
             let _ = qt.queue(|object| object.activate_requested());
         }
-        tray::TrayEvent::LeftClick => match crate::settings::tray_left_click() {
-            crate::settings::TrayLeftAction::Open => {
-                let _ = qt.queue(|object| object.activate_requested());
-            }
-            crate::settings::TrayLeftAction::Flyout => {
-                let _ = qt.queue(|object| object.toggle_media_flyout());
-            }
-        },
-        tray::TrayEvent::MiddleClick => match crate::settings::tray_middle_click() {
-            crate::settings::TrayMiddleAction::None => {}
-            crate::settings::TrayMiddleAction::PlayPause => crate::media::toggle_play_pause_current(),
-            crate::settings::TrayMiddleAction::Flyout => {
-                let _ = qt.queue(|object| object.toggle_media_flyout());
-            }
-        },
+        tray::TrayEvent::LeftClick => dispatch_tray_click(qt, crate::settings::tray_left_click()),
+        tray::TrayEvent::DoubleLeftClick => dispatch_tray_click(qt, crate::settings::tray_double_click()),
+        tray::TrayEvent::MiddleClick => dispatch_tray_click(qt, crate::settings::tray_middle_click()),
+        tray::TrayEvent::DoubleMiddleClick => {
+            dispatch_tray_click(qt, crate::settings::tray_middle_double_click());
+        }
         tray::TrayEvent::HoverOpen => {
             if crate::settings::tray_hover() == crate::settings::TrayHoverAction::Flyout {
                 let _ = qt.queue(|object| object.open_media_flyout(true));

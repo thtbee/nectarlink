@@ -1183,7 +1183,7 @@ void linux_tray_setup(
             if (reason == QSystemTrayIcon::Trigger)
                 pushTrayAction("LEFT_CLICK");
             else if (reason == QSystemTrayIcon::DoubleClick)
-                pushTrayAction("OPEN");
+                pushTrayAction("DOUBLE_LEFT_CLICK");
             else if (reason == QSystemTrayIcon::MiddleClick)
                 pushTrayAction("MIDDLE_CLICK");
 #else

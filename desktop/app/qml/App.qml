@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import QtQuick.Window
 import QtQml
 import QtQml.Models
 import app.nectarlink
@@ -160,6 +161,18 @@ QtObject {
         }
     }
 
+    function toggleMain() {
+        if (mainLoader.active && mainLoader.item && mainLoader.item.visible
+                && mainLoader.item.visibility !== Window.Minimized) {
+            if (Preferences.closeToTray && AppController.hasTray())
+                mainLoader.item.closeAfterAll()
+            else
+                mainLoader.item.showMinimized()
+        } else {
+            showMain()
+        }
+    }
+
     // Every Quit (#814): at once when nothing live would stop, otherwise the
     // main window opens to ask. Without a window to ask in, it quits.
     readonly property QuitFlow quitFlow: QuitFlow {}
@@ -221,6 +234,7 @@ QtObject {
     readonly property Connections controller: Connections {
         target: AppController
         function onActivateRequested() { app.showMain() }
+        function onToggleMainRequested() { app.toggleMain() }
         function onQuitAsked() { app.askToQuit() }
         function onQuitRequested() {
             if (mainLoader.active && mainLoader.item)

@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Customize every tray click action.** Left-click, double-click, middle-click, and (on Windows)
+  middle double-click for the tray icon can each open NectarLink, toggle the main window, show
+  Now playing, play or pause media, toggle File Shelf, open Command Palette, jump straight to a
+  page (Messages, Calls, Notifications, Photos, Apps, or Deck), or do nothing, configurable under
+  **Settings › General** ([#914](https://github.com/thtbee/nectarlink/issues/914)).
 - **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
   taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
   **Settings › General**; Left, Center and Right work there too. Thanks to

@@ -17,7 +17,9 @@ use crate::bridge::native::ffi;
 pub enum TrayEvent {
     Open,
     LeftClick,
+    DoubleLeftClick,
     MiddleClick,
+    DoubleMiddleClick,
     HoverOpen,
     HoverClose,
     Wheel(i32),

@@ -16011,6 +16011,96 @@ What it needs
         <source>Lock PC when phone moves away</source>
         <translation>手机离开时锁定电脑</translation>
     </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="35"/>
+        <source>Show or hide window</source>
+        <translation>显示或隐藏窗口</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="38"/>
+        <source>File Shelf</source>
+        <translation>文件暂存架</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="39"/>
+        <source>Command Palette</source>
+        <translation>命令面板</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="40"/>
+        <source>Open Messages</source>
+        <translation>打开消息</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="41"/>
+        <source>Open Calls</source>
+        <translation>打开通话</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="42"/>
+        <source>Open Notifications</source>
+        <translation>打开通知</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="43"/>
+        <source>Open Photos</source>
+        <translation>打开照片</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="44"/>
+        <source>Open Apps</source>
+        <translation>打开应用</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="45"/>
+        <source>Open Deck</source>
+        <translation>打开控制台</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3734"/>
+        <source>Tray left-click: %1</source>
+        <translation>托盘左键点击：%1</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3745"/>
+        <source>Tray double-click</source>
+        <translation>托盘双击</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3746"/>
+        <source>Double-click action for the tray icon.</source>
+        <translation>双击托盘图标时执行的操作。</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3752"/>
+        <source>Tray double-click: %1</source>
+        <translation>托盘双击：%1</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3764"/>
+        <source>Playback controls apply to what&apos;s playing. The phone comes first when both play.</source>
+        <translation>播放控制作用于当前正在播放的媒体。电脑和手机同时播放时优先控制手机。</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3770"/>
+        <source>Tray middle-click: %1</source>
+        <translation>托盘中键点击：%1</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3786"/>
+        <source>Tray middle double-click</source>
+        <translation>托盘中键双击</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3787"/>
+        <source>Double-middle-click action for the tray icon.</source>
+        <translation>中键双击托盘图标时执行的操作。</translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="3793"/>
+        <source>Tray middle double-click: %1</source>
+        <translation>托盘中键双击：%1</translation>
+    </message>
 </context>
 <context>
     <name>Setup</name>
