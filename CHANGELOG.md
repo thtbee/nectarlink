@@ -244,7 +244,9 @@ change things that need a step from you, and its notes say so.
   buttons on Nectar Island and in the tray's Now playing are bigger targets. The tray icon is
   drawn for the taskbar's own display scale and follows high contrast themes, and the .exe has
   an icon for every size Windows asks for. On Linux, the packages bring the icon at every size
-  and put the one-color tray icon where panels look for it.
+  and put the one-color tray icon where panels look for it. Photos, Deck, Refresh, Scan document,
+  the Features guide and Shortcuts and rules have the same icons in Settings as everywhere else,
+  and Scan document shows a scanner icon on Home, in Photos and in the command palette.
 
 ### Fixed
 

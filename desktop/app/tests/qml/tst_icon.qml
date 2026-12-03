@@ -105,6 +105,16 @@ Item {
             compare(text.font.variableAxes["opsz"], 40)
         }
 
+        function test_a_surface_can_pick_its_own_optical_size() {
+            const text = root.glyph(icon)
+            icon.size = 20
+            icon.opticalSize = 24
+            compare(text.font.variableAxes["opsz"], 24)
+            compare(icon.pixelSize, 20)
+            icon.opticalSize = Qt.binding(() => Theme.iconOpticalSize(icon.pixelSize))
+            compare(text.font.variableAxes["opsz"], 20)
+        }
+
         function test_weight_and_grade_come_from_the_tokens() {
             const text = root.glyph(icon)
             compare(text.font.variableAxes["wght"], Theme.iconWeight)

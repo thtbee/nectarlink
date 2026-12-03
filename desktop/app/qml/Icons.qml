@@ -91,7 +91,7 @@ QtObject {
     readonly property string rewind10: "\ue059" // replay_10
     readonly property string ring: "\ue7f7" // notifications_active
     readonly property string rotate: "\uf2d5" // screen_rotation
-    readonly property string scan: "\ue5fa" // document_scanner
+    readonly property string scan: "\uf206" // qr_code_scanner
     readonly property string screenOff: "\ue201" // mobile_off
     readonly property string search: "\uef7a" // search
     readonly property string send: "\ue163" // send
