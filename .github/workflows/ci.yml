@@ -15,9 +15,12 @@ on:
 permissions:
   contents: read
 
+# A newer run on the same branch or pull request cancels the older one. On main
+# that skips commits a later push already covers; Canary and Nightly only need
+# the latest passing run.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
