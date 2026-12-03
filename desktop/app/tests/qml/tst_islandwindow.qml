@@ -77,6 +77,7 @@ Item {
             NotificationList.count = 0
             NotificationList.latestApp = ""
             NotificationList.latestTitle = ""
+            Preferences.nectarIslandPosition = "center"
             ring(false)
             activateSpy.clear()
         }
@@ -175,6 +176,52 @@ Item {
             verify(island.x > center)
             Preferences.nectarIslandPosition = "center"
             compare(island.x, center)
+        }
+
+        function test_changing_position_keeps_collapsed_pill_size_and_inside_input_region() {
+            start("t1", "video.mp4")
+            tryVerify(() => island.visible)
+            compare(island.expanded, false)
+            const pill = root.findByObjectName(island.contentItem, "islandPill")
+            verify(pill !== null)
+
+            for (const where of ["center", "left", "right", "left", "center", "right", "center"]) {
+                Preferences.nectarIslandPosition = where
+                compare(pill.width, island.closedPill.width, where + ": width stays collapsed")
+                compare(pill.height, island.closedPill.height, where + ": height stays collapsed")
+                const expectedX = where === "left" ? 10
+                    : (where === "right" ? island.width - pill.width - 10 : Math.round((island.width - pill.width) / 2))
+                compare(pill.x, expectedX, where + ": pill x")
+                verify(containsRect(island.inputRect, pill.x - 3, pill.y - 2, pill.width + 6, pill.height + 4),
+                       where + ": inside input region")
+            }
+        }
+
+        function test_changing_position_slides_horizontally_when_motion_is_on() {
+            Preferences.nectarIslandPosition = "left"
+            const leftX = island.x
+            Preferences.nectarIslandPosition = "center"
+            const centerX = island.x
+            verify(leftX < centerX)
+
+            AppController.reduceMotion = false
+            try {
+                start("t1", "video.mp4")
+                tryVerify(() => island.visible)
+                waitForRendering(island.contentItem)
+                const pill = root.findByObjectName(island.contentItem, "islandPill")
+                verify(pill !== null)
+
+                Preferences.nectarIslandPosition = "left"
+                if (!island.onWayland) {
+                    compare(island.animating, true, "restarts repaint clock during slide")
+                    tryCompare(island, "x", leftX, 2000)
+                }
+                compare(pill.width, island.closedPill.width)
+            } finally {
+                AppController.reduceMotion = true
+                Preferences.nectarIslandPosition = "center"
+            }
         }
 
         function test_a_notification_says_which_app_it_is_from() {

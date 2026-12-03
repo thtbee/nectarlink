@@ -474,6 +474,14 @@ Window {
     x: position === "left" ? areaX + 6
         : (position === "right" ? areaX + areaW - width - 6 : areaX + Math.round((areaW - width) / 2))
     y: areaY + 8
+    onPositionChanged: {
+        if (visible && hasActivity && !Theme.reduceMotion && !onWayland)
+            transitionSettle.restart()
+    }
+    Behavior on x {
+        enabled: !Theme.reduceMotion && islandWin.visible && islandWin.hasActivity && !islandWin.onWayland
+        NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+    }
 
     // The window has room for the open pill. Only the pill takes the pointer;
     // the clear rest lets clicks through to the apps under it (#840).
@@ -491,7 +499,7 @@ Window {
     function pillInputRect(where, winW, winH, open) {
         const w = open ? openPill.width : closedPill.width
         const h = open ? openPill.height : closedPill.height
-        // The pill's margins in the window (pillBg's anchors).
+        // The pill's margins in the window (pillBg's x).
         const left = where === "left" ? 10 : (where === "right" ? winW - 10 - w : (winW - w) / 2)
         const top = 2
         // The halo is 3 px out; OutBack overshoots by up to a tenth of the change.
@@ -711,11 +719,8 @@ Window {
             objectName: "islandPill"
             anchors.top: parent.top
             anchors.topMargin: 2
-            anchors.horizontalCenter: islandWin.position === "left" || islandWin.position === "right" ? undefined : parent.horizontalCenter
-            anchors.left: islandWin.position === "left" ? parent.left : undefined
-            anchors.right: islandWin.position === "right" ? parent.right : undefined
-            anchors.leftMargin: 10
-            anchors.rightMargin: 10
+            x: islandWin.position === "left" ? 10
+                : (islandWin.position === "right" ? parent.width - width - 10 : Math.round((parent.width - width) / 2))
             width: islandWin.pillWidth
             height: islandWin.pillHeight
             radius: height / 2
