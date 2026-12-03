@@ -297,6 +297,16 @@ enum UploadLookup {
     Found(usize, PathBuf, u64, Option<String>, CancellationToken, String),
 }
 
+/// Compares two upload tokens in time that doesn't depend on where they differ.
+fn tokens_match(expected: &str, given: &str) -> bool {
+    let (a, b) = (expected.as_bytes(), given.as_bytes());
+    let mut diff = a.len() ^ b.len();
+    for i in 0..a.len().max(b.len()) {
+        diff |= usize::from(a.get(i).copied().unwrap_or(0) ^ b.get(i).copied().unwrap_or(0));
+    }
+    diff == 0
+}
+
 impl UploadSession {
     fn is_from_sender(&self, ip: IpAddr) -> bool {
         self.peer_ip == ip.to_canonical()
@@ -311,12 +321,7 @@ impl UploadSession {
         match self.files.iter_mut().enumerate().find(|(_, f)| f.file_id == file_id) {
             None => UploadLookup::NotFound,
             // Two uploads of one file at once would write the same part file.
-            Some((_, spec))
-                if ring::constant_time::verify_slices_are_equal(spec.token.as_bytes(), token.as_bytes())
-                    .is_err()
-                    || spec.uploaded
-                    || spec.uploading =>
-            {
+            Some((_, spec)) if !tokens_match(&spec.token, token) || spec.uploaded || spec.uploading => {
                 UploadLookup::Forbidden
             }
             Some((idx, spec)) => {
@@ -3244,6 +3249,15 @@ mod tests {
         assert_eq!(announce_interval(true), ANNOUNCE_INTERVAL);
         assert_eq!(announce_interval(false), ANNOUNCE_SCREEN_OFF);
         assert!(ANNOUNCE_SCREEN_OFF > ANNOUNCE_INTERVAL);
+    }
+
+    #[test]
+    fn upload_tokens_match_only_when_equal() {
+        assert!(tokens_match("abc123", "abc123"));
+        assert!(!tokens_match("abc123", "abc124"));
+        assert!(!tokens_match("abc123", "abc12"));
+        assert!(!tokens_match("abc123", ""));
+        assert!(tokens_match("", ""));
     }
 
     #[test]
