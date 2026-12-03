@@ -58,6 +58,13 @@ change things that need a step from you, and its notes say so.
   ([#733](https://github.com/thtbee/nectarlink/issues/733), [#785](https://github.com/thtbee/nectarlink/issues/785)).
 - **Island size.** Nectar Island can be smaller or larger than the rest of the app, under
   **Settings › General**, Nectar Island ([#785](https://github.com/thtbee/nectarlink/issues/785)).
+- **Open a link on another PC.** A paired PC's page on Home has **Open a link**, with the copied
+  link or address filled in, and it opens in that PC's browser. That PC can turn it off with **Open
+  links from this PC** in Settings › Files. The Shelf and text shared to a PC no longer say phone
+  when they're going to a PC. Thanks to [@BraveMomo](https://github.com/BraveMomo)
+  ([#731](https://github.com/thtbee/nectarlink/issues/731)) and
+  [@ManuZhu0728](https://github.com/ManuZhu0728)
+  ([#432](https://github.com/thtbee/nectarlink/discussions/432)).
 - **Pick Fluent's backdrop.** The Fluent theme can show Mica, Mica Alt (more of your wallpaper's
   color), Acrylic or no backdrop, under Settings, Appearance, as Windows 11 draws them for its own
   apps. Mica stays the default.
