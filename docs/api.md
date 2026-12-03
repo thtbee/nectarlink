@@ -10,7 +10,7 @@ NectarLink for Windows includes an opt-in, loopback-only HTTP/JSON API (`127.0.0
 
 ## 1. Enabling the API & Discovering the Token
 
-The Local API is **off by default**. Enable it in **Settings → Local automation API** (or set `"localApiEnabled": true` in `%LOCALAPPDATA%\Nectarlink\desktop-settings.json`).
+The Local API is **off by default**. Enable it in **Settings → Connection → Local automation API** (or set `"localApiEnabled": true` in `%LOCALAPPDATA%\Nectarlink\desktop-settings.json`).
 
 When enabled, NectarLink binds strictly to `127.0.0.1:<localApiPort>` (default `53320`) and writes `<data-dir>\api-token.json` (`%LOCALAPPDATA%\Nectarlink\api-token.json`):
 
@@ -250,7 +250,7 @@ separated by newlines) or the link.
 ### Notifications and messages
 
 These two are off even when the API is on. Turn on **Notifications and
-messages** under **Settings → Local automation API** (`"localApiPrivate": true`
+messages** under **Settings → Connection → Local automation API** (`"localApiPrivate": true`
 in `desktop-settings.json`). Until then both answer `403`
 (`{"ok":false,"error":"not_allowed"}`). Both take an optional `?device=` (an
 ID, the start of one, or part of a device's name); a device that isn't paired

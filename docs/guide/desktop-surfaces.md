@@ -15,10 +15,10 @@ Beyond the main window, NectarLink integrates into Windows 11 with fast, low-ove
 | **Now playing from the tray icon** | Right-click the tray icon and pick **Now playing**. Left-click, middle-click, hover and the mouse wheel can be set up in PC **Settings › General**. |
 | **`Timeline`** | Enabled by default on both Windows and Android (retains up to 5,000 items or 90 days by default). |
 | **`Command Palette` (`Ctrl+Alt+Space`)** | Windows 11 app running (window open or in the system tray). |
-| **Rich `Handoff` (links, maps, video timestamps, documents)** | `Standard` power level. **Files** toggle enabled in **Settings › Devices**. |
+| **Rich `Handoff` (links, maps, video timestamps, documents)** | `Standard` power level. **Files** toggle enabled in PC **Settings › Files**. |
 | **`notify-when` task alerts & CLI (`nectarlink`)** | Windows 11 app running in the same user session. |
-| **Trigger-action automations** | Configured in PC **Settings › Shortcuts & Rules › Trigger-action rules**. |
-| **Local automation API (`127.0.0.1:53320`)** | Turn on **Local automation API** in PC **Settings › Connection & About** (off by default). |
+| **Trigger-action automations** | Configured in PC **Settings › Shortcuts and rules › Trigger-action rules**. |
+| **Local automation API (`127.0.0.1:53320`)** | Turn on **Local automation API** in PC **Settings › Connection** (off by default). |
 
 ## Step-by-Step Use
 
@@ -99,7 +99,7 @@ Press **`Ctrl+Alt+Space`** from anywhere in Windows to open NectarLink's `Comman
 
 `Handoff` lets you start reading, watching, navigating, or editing on one device and continue immediately on the other:
 
-- **Web links**: Share any URL from your phone's browser to your PC via the Android share sheet (or send a URL from your PC via the `Command Palette` or `nectarlink send <url>`). The phone shows the link and the PC it goes to; after you tap **Open**, it opens in the default browser on the receiving device. Each device can turn off opening links from the other in **Settings › Devices**.
+- **Web links**: Share any URL from your phone's browser to your PC via the Android share sheet (or send a URL from your PC via the `Command Palette` or `nectarlink send <url>`). The phone shows the link and the PC it goes to; after you tap **Open**, it opens in the default browser on the receiving device. Each device can turn off opening links from the other, in PC **Settings › Files** and in the phone's **Settings › Devices**.
 - **Maps and street addresses**: Share a Google Maps link or `geo:` location URI between devices to open that location directly in Maps.
 - **Video links with playback timestamp**: When you share a YouTube, Vimeo, or Twitch link (or run `nectarlink send <url> --at-seconds 142`), NectarLink attaches the current playback position so the receiving device offers a **Continue watching** action that resumes the video at the exact second you left off.
 - **Documents (`--open` / `Shift+Drop`)**: Hold **`Shift`** while dropping a document onto NectarLink (or run `nectarlink send report.pdf --open`) to transfer the file and open it automatically in the default viewer on the receiving device as soon as the transfer finishes.
@@ -123,7 +123,7 @@ When you start a long build, test run, render, or download on your PC and want t
 
 You can automate routine actions between your phone and PC without writing scripts:
 
-1. Open PC **Settings › Shortcuts & Rules** and scroll to the **Trigger-action rules** card.
+1. Open PC **Settings › Shortcuts and rules** and scroll to the **Trigger-action rules** card.
 2. Click one of the quick presets (**Lock PC on disconnect** or **Pause media on ring**) or add custom rules combining a trigger and an action:
    - **Triggers**: `When phone connects`, `When phone disconnects`, `When phone rings`, `When call ends`, `When phone battery is low`, `When phone is charged`.
    - **Actions**: `Lock this PC`, `Sleep this PC`, `Pause PC media`, `Resume PC media`, `Mute PC audio`, `Unmute PC audio`, `Show notification`, `Run command`.
@@ -133,7 +133,7 @@ You can automate routine actions between your phone and PC without writing scrip
 
 For power users who use **PowerToys Command Palette**, **AutoHotkey**, **Raycast**, **Flow Launcher**, or custom PowerShell/Python scripts, NectarLink includes an opt-in local HTTP/JSON API:
 
-1. Open PC **Settings › Connection & About** and turn on **Local automation API** (default port `53320`).
+1. Open PC **Settings › Connection** and turn on **Local automation API** (default port `53320`).
 2. NectarLink binds strictly to loopback (`127.0.0.1:53320`, never exposed on LAN) and writes a random 256-bit Bearer token to `%LOCALAPPDATA%\Nectarlink\api-token.json`.
 3. Every request must include `Authorization: Bearer <token>`, and any request carrying a browser `Origin` header is rejected with `403 Forbidden` to prevent cross-site browser attacks.
 4. Available endpoints (see [`docs/api.md`](../api.md) for full request/response schemas and PowerShell/`curl` examples):
@@ -164,11 +164,11 @@ Control what plays on your phone or this PC without opening the main window.
 ## What the Options Do
 
 - **Nectar Island** and **Island triggers** (`Settings › General` on PC, default: **Off**): Enables the top-of-screen activity pill and selects which triggers (`Calls`, `Transfers`, `Media`, `Alerts`) expand it.
-- **Command palette / File shelf / Take photo / Scan document shortcuts** (`Settings › Shortcuts & Rules` on PC): Customizes the global Windows hotkeys (`Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, `Ctrl+Alt+D`), with a **Reset** button next to each.
-- **Trigger-action rules** (`Settings › Shortcuts & Rules` on PC): Manages "When X, Do Y" automation rules.
-- **Cross-device timeline** (`Settings › Storage & Privacy` on PC and `Settings › Features & Data › Data & storage` on Android, default: **90d**): Sets auto-purge retention (**30d**, **90d**, **1y**, or **All** up to 5,000 items) and provides a **Clear** button.
+- **Command palette / File shelf / Take photo / Scan document shortcuts** (`Settings › Shortcuts and rules` on PC): Customizes the global Windows hotkeys (`Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, `Ctrl+Alt+D`), with a **Reset** button next to each.
+- **Trigger-action rules** (`Settings › Shortcuts and rules` on PC): Manages "When X, Do Y" automation rules.
+- **Cross-device timeline** (`Settings › Storage and privacy` on PC and `Settings › Features & Data › Data & storage` on Android, default: **90d**): Sets auto-purge retention (**30d**, **90d**, **1y**, or **All** up to 5,000 items) and provides a **Clear** button.
 - **Tray left-click / middle-click / hover / mouse wheel** (`Settings › General` on PC, defaults: **Open NectarLink**, **Nothing**, **Off**, **Nothing**): What the tray icon does besides its right-click menu.
-- **Local automation API** (`Settings › Connection & About` on PC, default: **Off**, port `53320`): Starts or stops the localhost HTTP server and configures its TCP port (`1024` to `65535`).
+- **Local automation API** (`Settings › Connection` on PC, default: **Off**, port `53320`): Starts or stops the localhost HTTP server and configures its TCP port (`1024` to `65535`).
 
 ## Data and Privacy
 
@@ -177,6 +177,6 @@ Control what plays on your phone or this PC without opening the main window.
 
 ## Limits
 
-- **Global Hotkey Conflicts**: If another Windows application has already registered `Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, or `Ctrl+Alt+D` as a system-wide hotkey, you can assign any non-conflicting `Ctrl`/`Alt`/`Shift`/`Win` key combination in **Settings › Shortcuts & Rules**.
+- **Global Hotkey Conflicts**: If another Windows application has already registered `Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, or `Ctrl+Alt+D` as a system-wide hotkey, you can assign any non-conflicting `Ctrl`/`Alt`/`Shift`/`Win` key combination in **Settings › Shortcuts and rules**.
 - **No Windows Widgets board widget yet**: NectarLink doesn't offer a widget in the Windows 11 `Win+W` Widgets board. The taskbar **Jump List** works on all installs, and on Android the **PC at a glance**, **Now playing**, **Quick actions** and **From your PC** home-screen widgets work on all devices.
 - **Tray hover and mouse wheel are Windows only**: On Linux the tray icon reports clicks but not hover or scrolling, so those two settings aren't shown. The tray settings aren't on macOS yet.

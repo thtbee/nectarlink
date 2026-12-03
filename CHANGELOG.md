@@ -8,7 +8,21 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
-- **Play one thing at a time.** Turn on **Play one at a time** in **Settings › General** and
+- **Settings by feature, on one page if you like.** Settings has 22 sections in three groups:
+  your devices, the features (Calls, Messages, Notifications, Photos, Files, Clipboard, Screen,
+  Camera, Sound and media, Control, and Lock, unlock and wake) and the app. Each feature has a card
+  for every paired device with its switches, so a phone's camera switch sits under Camera, not in
+  a list of 20. A switch the phone hasn't allowed yet is greyed with the reason, and **Ask on
+  phone** sends the phone a notification that opens the right screen. **Permissions** shows what
+  each device allows, and a section is marked **Needs permission** when something you turned on
+  can't work yet.
+  **Appearance › Settings layout** offers **One page**, where every section folds open in place
+  and search finds settings in folded ones; narrow windows always use it, and after this update
+  Settings asks once whether to try it. Links to the old sections still land in the right place.
+  Thanks to [@kedar284](https://github.com/kedar284) and
+  [@decipher3114](https://github.com/decipher3114)
+  ([#813](https://github.com/thtbee/nectarlink/issues/813), [#293](https://github.com/thtbee/nectarlink/issues/293)).
+- **Play one thing at a time.** Turn on **Play one at a time** in **Settings › Sound and media** and
   pressing Play on Now playing, in the tray flyout or on Nectar Island pauses whatever else is
   playing on the PC and your phones. It's off by default, so several players can still play
   together. Thanks to [@jed84](https://github.com/jed84) for the idea
@@ -19,15 +33,15 @@ change things that need a step from you, and its notes say so.
   the phone can be picked this way too. The card remembers which view you chose. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#869](https://github.com/thtbee/nectarlink/issues/869)).
-- **Plain Now playing.** Turn on **Plain Now playing** in **Settings › General** for a calm card
-  on Home and in the tray flyout: no glow from the artwork, just the app's own colors, with a
+- **Plain Now playing.** Turn on **Plain Now playing** in **Settings › Sound and media** for a calm
+  card on Home and in the tray flyout: no glow from the artwork, just the app's own colors, with a
   touch of your accent color in the flyout. It's off by default. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#909](https://github.com/thtbee/nectarlink/issues/909)).
-- **Player buttons in your order.** When several players run on the PC, their buttons on Now
-  playing no longer have to shift as apps open and close: choose **A to Z** or **Custom** for
-  **Player order** in **Settings › General**. With **Custom**, drag a button to where you want
-  it, or press `Ctrl` with an arrow key, and the order is remembered. Thanks to
+- **Player buttons in your order.** When several players run on the PC, their buttons on Now playing
+  no longer have to shift as apps open and close: choose **A to Z** or **Custom** for **Player
+  order** in **Settings › Sound and media**. With **Custom**, drag a button to where you want it, or
+  press `Ctrl` with an arrow key, and the order is remembered. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#910](https://github.com/thtbee/nectarlink/issues/910)).
 - **Search Chinese names by pinyin.** The Apps page, the Apps drawer, Calls, Messages and the
@@ -52,7 +66,7 @@ change things that need a step from you, and its notes say so.
   Turn it off with the **PC battery** notification category in Android's settings. Thanks to
   Ari Knight on Discord for asking.
 - **Photo thumbnails can go when the phone does.** Turn on **Clear photo thumbnails when
-  disconnected** in Settings › Storage & Privacy and the PC removes a phone's cached photo
+  disconnected** in Settings › Storage and privacy and the PC removes a phone's cached photo
   thumbnails and previews as soon as it disconnects, and any left from last time when NectarLink
   starts, for a PC other people use. Off by default. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) and

@@ -6,7 +6,7 @@ If your phone and PC cannot find each other, disconnect when your phone screen t
 
 NectarLink includes a built-in diagnostic tool on Windows that automatically detects the most common network blockers and fixes what it can.
 
-1. On your PC, open **Settings › Connection & About**.
+1. On your PC, open **Settings › Connection**.
 2. Next to **Connection Doctor**, click **Check**.
 3. The `Connection Doctor` inspects four things and shows plain-language results with action buttons:
    - **Windows or Linux Firewall**: Checks whether `nectarlink-desktop` is allowed to receive incoming UDP (QUIC) and mDNS packets (Windows Firewall on Windows, or `ufw` / `firewalld` on Linux). If a firewall rule is missing or blocked, click **Fix** to register the rule (requires Administrator / Polkit approval).
@@ -130,7 +130,7 @@ Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) co
 
 ### `NectarLink Webcam` Does Not Appear in Zoom, Teams, Meet, or OBS
 
-1. Open NectarLink on your PC and go to **Settings › Camera & Audio**.
+1. Open NectarLink on your PC and go to **Settings › Camera**.
 2. Check the **Virtual camera add-on** row. If it shows **Set up** instead of **Ready**, click **Set up** and approve the Windows Administrator prompt.
 3. Restart Zoom, Teams, your web browser, or OBS so the application refreshes its list of Windows Media Foundation video capture devices.
 
@@ -140,6 +140,6 @@ Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) co
 
 ## 8. Reporting a Problem
 
-On your PC, open **Settings › Connection & About** and click **Report a problem** (also at the bottom of the `Connection Doctor`). Pick what it's about, say what happened, and NectarLink adds what helps us find the cause: app and system versions, what the Doctor checked, how features have been doing, recent crashes and the recent activity log. You see the whole report before anything leaves your PC, and you can leave any part out. **Send** files it as an issue for you and tells you its number, with no GitHub account needed; if the PC is offline, it goes out by itself later. **Open on GitHub** opens a new issue with the short parts filled in and copies the report to paste into it. Reports are public on GitHub.
+On your PC, open **Settings › Help and about** and click **Report a problem** (also at the bottom of the `Connection Doctor`). Pick what it's about, say what happened, and NectarLink adds what helps us find the cause: app and system versions, what the Doctor checked, how features have been doing, recent crashes and the recent activity log. You see the whole report before anything leaves your PC, and you can leave any part out. **Send** files it as an issue for you and tells you its number, with no GitHub account needed; if the PC is offline, it goes out by itself later. **Open on GitHub** opens a new issue with the short parts filled in and copies the report to paste into it. Reports are public on GitHub.
 
-The report holds no names, messages, files, numbers or addresses from NectarLink: the log is written that way from the start ([privacy](privacy-and-security.md)). **Open logs** next to it opens the log folder itself. For a problem that comes and goes, such as a phone on a USB cable that doesn't come back, turn on **Detailed log** and use **View the log** (both in **Settings › Connection & About**) to see each step as it happens, then include the log in the report.
+The report holds no names, messages, files, numbers or addresses from NectarLink: the log is written that way from the start ([privacy](privacy-and-security.md)). **Open logs**, next to the version in the same section, opens the log folder itself. For a problem that comes and goes, such as a phone on a USB cable that doesn't come back, turn on **Detailed log** and use **View the log** (both in **Settings › Connection**) to see each step as it happens, then include the log in the report.
