@@ -79,6 +79,7 @@ Both the Windows app and the Android app keep an optional encrypted local **Clip
 - **Background clipboard access** (`Settings › Features & Data › Clipboard`): Guides you through enabling Wireless Debugging (`Elevated`) so phone-to-PC clipboard sync runs automatically in the background.
 - **Suggest actions for copied text** (`Settings › Features & Data › Clipboard`, default: **On**): Shows context chips when text arrives from your PC.
 - **Clipboard history** (`Settings › Features & Data › Data & storage`, default: **On**): Toggles the encrypted 50-item local history on your phone and lets you clear it.
+- **Clipboard sync only while I'm near** (`Settings › PCs › <PC>`, default: **Off**): Automatic clipboard sync with that PC pauses both ways while the phone is away from it. Sending a copy yourself still works.
 
 ## Data and Privacy
 
