@@ -1270,7 +1270,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
                 p.save();
             })
             .release();
-        self.as_mut().on_nectar_island_calls_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_nectar_island_calls_changed(|p| {
+                crate::settings::set_nectar_island_calls(p.nectar_island_calls);
+                p.save();
+            })
+            .release();
         self.as_mut().on_nectar_island_transfers_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_media_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_notifications_changed(|p| p.save()).release();
@@ -1279,7 +1284,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_nectar_island_look_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_pc_media_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_step_aside_changed(|p| p.save()).release();
-        self.as_mut().on_menu_bar_status_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_menu_bar_status_changed(|p| {
+                crate::settings::set_menu_bar_status(p.menu_bar_status);
+                p.save();
+            })
+            .release();
         self.as_mut()
             .on_stream_pc_audio_to_phone_changed(|p| {
                 crate::settings::set_stream_pc_audio_to_phone(p.stream_pc_audio_to_phone);

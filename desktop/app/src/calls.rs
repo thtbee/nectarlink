@@ -368,7 +368,32 @@ fn phone_name(device: DeviceId) -> String {
     core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"))
 }
 
+/// Whether Nectar Island shows the call where it can be seen, so its
+/// notification is left out: one surface per call. Only on a Mac, where the
+/// Island's card or pill has Answer and Hang up and the notification's
+/// buttons would only repeat them; elsewhere both show, as they always have.
+fn island_shows_call() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        use crate::{menu_bar_island, settings};
+        let style =
+            menu_bar_island::Style::from_settings(settings::nectar_island(), settings::menu_bar_status());
+        menu_bar_island::island_shows_call(
+            style,
+            settings::nectar_island_calls(),
+            crate::win::tray::item_in_sight(),
+        )
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        false
+    }
+}
+
 fn show_ringing(device: DeviceId, call: &CallState, silenced: bool) {
+    if island_shows_call() {
+        return;
+    }
     let mut actions = Vec::new();
     if can_control_call(device, call) {
         actions.push((CALL_ANSWER.to_owned(), tr!("Calls", "Answer")));
@@ -406,6 +431,9 @@ fn show_ringing(device: DeviceId, call: &CallState, silenced: bool) {
 /// (for a phone whose calls the PC controls).
 fn show_in_progress(device: DeviceId, call: &CallState) {
     notified(|n| n.insert(device, call.id.clone()));
+    if island_shows_call() {
+        return;
+    }
     let mut actions = Vec::new();
     if let Some(controls) = &call.controls {
         actions.push(if controls.muted {

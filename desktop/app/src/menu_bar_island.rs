@@ -134,6 +134,38 @@ pub fn look(live: &Live) -> Look {
     }
 }
 
+/// How the Island shows on a Mac.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Style {
+    Off,
+    /// On NectarLink's menu bar item, with its card under it.
+    MenuBar,
+    /// The floating pill below the menu bar.
+    Floating,
+}
+
+impl Style {
+    /// From the settings: the floating pill while that's on, else the menu
+    /// bar while that is.
+    pub fn from_settings(floating: bool, menu_bar: bool) -> Style {
+        match (floating, menu_bar) {
+            (true, _) => Style::Floating,
+            (false, true) => Style::MenuBar,
+            (false, false) => Style::Off,
+        }
+    }
+}
+
+/// Whether the Island shows a call where it can be seen, so the call's
+/// notification is left out (one surface per call): the Island on with its
+/// Calls, and NectarLink's menu bar item in sight. Otherwise (a full-screen
+/// app, the menu bar set to hide, the item hidden or behind the camera
+/// housing) the card can't open under the item and the pill isn't over
+/// full-screen apps, so the notification rings.
+pub fn island_shows_call(style: Style, calls: bool, item_in_sight: bool) -> bool {
+    style != Style::Off && calls && item_in_sight
+}
+
 /// Where a card `width` wide opens under the menu bar item: centred under
 /// `anchor` (the item), kept on its screen (`monitor`), just below the menu
 /// bar (`work`'s top). All `(x, y, width, height)` in the same units.
@@ -248,6 +280,28 @@ mod tests {
         // About 7 points a digit in the menu bar's font, 16 for the glyph and 10 of margins.
         let widest_clock = call_clock(36_000).chars().count() as f64;
         assert!(16.0 + 10.0 + widest_clock * 7.0 <= LIVE_WIDTH_CAP);
+    }
+
+    #[test]
+    fn the_floating_pill_wins_over_the_menu_bar() {
+        assert_eq!(Style::from_settings(true, true), Style::Floating);
+        assert_eq!(Style::from_settings(true, false), Style::Floating);
+        assert_eq!(Style::from_settings(false, true), Style::MenuBar);
+        assert_eq!(Style::from_settings(false, false), Style::Off);
+    }
+
+    #[test]
+    fn a_call_the_island_shows_in_sight_gets_no_notification() {
+        assert!(island_shows_call(Style::MenuBar, true, true));
+        assert!(island_shows_call(Style::Floating, true, true));
+    }
+
+    #[test]
+    fn a_call_rings_as_a_notification_when_the_island_cant_show_it() {
+        assert!(!island_shows_call(Style::Off, true, true), "the Island is off");
+        assert!(!island_shows_call(Style::MenuBar, false, true), "its Calls are off");
+        assert!(!island_shows_call(Style::MenuBar, true, false), "the item is out of sight");
+        assert!(!island_shows_call(Style::Floating, true, false), "a full-screen app or the menu bar hidden");
     }
 
     #[test]

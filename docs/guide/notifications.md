@@ -39,6 +39,16 @@ Notifications that report ongoing progress or live time stay pinned at the top o
 - **Ongoing Progress Bars**: Downloads, uploads, and system tasks update their percentage bar in place.
 - **Chronometers and Countdowns**: Active kitchen timers, stopwatches, and ongoing workout timers tick every second in the feed (and in `Nectar Island` when enabled).
 
+### Notifications on a Mac
+
+On a Mac, phone notifications are Mac notifications, with the phone app's icon or the sender's picture beside them, and they follow Focus like any app's.
+
+- Hover a notification for the phone's action buttons and **Reply** (macOS may put them under **Options**). Clearing one in Notification Center clears it on the phone too.
+- Progress, like a download or a delivery, updates the same notification in Notification Center without popping up again.
+- macOS asks once, the first time NectarLink shows one. If you choose **Don't Allow**, NectarLink shows none (they're still in the feed), and Home and **Notifications** say so, with **Turn on** to open **System Settings › Notifications**.
+- Until you've answered, and when NectarLink isn't run as an app (built from source and started from a terminal), notifications are plain ones without buttons.
+- With `Nectar Island`'s **Alerts** on as a floating pill, a new notification shows in the pill instead of as a notification; in the menu bar, notifications stay notifications.
+
 ### One-Time Verification Codes (OTPs)
 
 When an incoming notification or SMS contains a 4-to-8-digit one-time verification code:
