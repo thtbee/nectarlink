@@ -4253,6 +4253,16 @@
         <source>Pair a new device</source>
         <translation>Yeni cihaz eşleştir</translation>
     </message>
+    <message>
+        <location filename="../../qml/components/DeviceMenu.qml" line="195"/>
+        <source>Unpin from sidebar</source>
+        <translation>Kenar çubuğundan kaldır</translation>
+    </message>
+    <message>
+        <location filename="../../qml/components/DeviceMenu.qml" line="195"/>
+        <source>Pin to sidebar</source>
+        <translation>Kenar çubuğuna sabitle</translation>
+    </message>
 </context>
 <context>
     <name>DevicePillBar</name>
@@ -8369,6 +8379,21 @@ Neler gerekir
         <comment>Side rail label; keep it short</comment>
         <translation>Bildirimler</translation>
     </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="976"/>
+        <source>Move up</source>
+        <translation>Yukarı taşı</translation>
+    </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="978"/>
+        <source>Move down</source>
+        <translation>Aşağı taşı</translation>
+    </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="979"/>
+        <source>Unpin from sidebar</source>
+        <translation>Kenar çubuğundan kaldır</translation>
+    </message>
 </context>
 <context>
     <name>Media</name>
@@ -11596,6 +11621,33 @@ Neler gerekir
         <location filename="../qml/pages/PhotosPage.qml" line="1709"/>
         <source>Select photo</source>
         <translation>Fotoğrafı seç</translation>
+    </message>
+</context>
+<context>
+    <name>PinnedDevicesRail</name>
+    <message numerus="yes">
+        <location filename="../../qml/components/PinnedDevicesRail.qml" line="174"/>
+        <source>%1, %n new</source>
+        <translation>
+            <numerusform>%1, %n yeni</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../qml/components/PinnedDevicesRail.qml" line="291"/>
+        <source>More devices, %n new</source>
+        <translation>
+            <numerusform>Diğer cihazlar, %n yeni</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../qml/components/PinnedDevicesRail.qml" line="292"/>
+        <source>More devices</source>
+        <translation>Diğer cihazlar</translation>
+    </message>
+    <message>
+        <location filename="../../qml/components/PinnedDevicesRail.qml" line="324"/>
+        <source>More</source>
+        <translation>Diğer</translation>
     </message>
 </context>
 <context>

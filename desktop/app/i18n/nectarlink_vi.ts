@@ -4238,6 +4238,16 @@
         <source>Pair a new device</source>
         <translation>Ghép nối thiết bị mới</translation>
     </message>
+    <message>
+        <location filename="../../qml/components/DeviceMenu.qml" line="195"/>
+        <source>Unpin from sidebar</source>
+        <translation>Bỏ ghim khỏi thanh bên</translation>
+    </message>
+    <message>
+        <location filename="../../qml/components/DeviceMenu.qml" line="195"/>
+        <source>Pin to sidebar</source>
+        <translation>Ghim vào thanh bên</translation>
+    </message>
 </context>
 <context>
     <name>DevicePillBar</name>
@@ -8342,6 +8352,21 @@ Nó cần gì
         <comment>Side rail label; keep it short</comment>
         <translation>Thông báo</translation>
     </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="976"/>
+        <source>Move up</source>
+        <translation>Di chuyển lên</translation>
+    </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="978"/>
+        <source>Move down</source>
+        <translation>Di chuyển xuống</translation>
+    </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="979"/>
+        <source>Unpin from sidebar</source>
+        <translation>Bỏ ghim khỏi thanh bên</translation>
+    </message>
 </context>
 <context>
     <name>Media</name>
@@ -11565,6 +11590,33 @@ Nó cần gì
         <location filename="../qml/pages/PhotosPage.qml" line="1709"/>
         <source>Select photo</source>
         <translation>Chọn ảnh</translation>
+    </message>
+</context>
+<context>
+    <name>PinnedDevicesRail</name>
+    <message numerus="yes">
+        <location filename="../../qml/components/PinnedDevicesRail.qml" line="174"/>
+        <source>%1, %n new</source>
+        <translation>
+            <numerusform>%1, %n mục mới</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../qml/components/PinnedDevicesRail.qml" line="291"/>
+        <source>More devices, %n new</source>
+        <translation>
+            <numerusform>Thiết bị khác, %n mục mới</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../qml/components/PinnedDevicesRail.qml" line="292"/>
+        <source>More devices</source>
+        <translation>Thiết bị khác</translation>
+    </message>
+    <message>
+        <location filename="../../qml/components/PinnedDevicesRail.qml" line="324"/>
+        <source>More</source>
+        <translation>Thêm</translation>
     </message>
 </context>
 <context>

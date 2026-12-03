@@ -75,6 +75,7 @@ const QML: &[&str] = &[
     "qml/components/CrashCard.qml",
     "qml/components/DeviceMenu.qml",
     "qml/components/DevicePillBar.qml",
+    "qml/components/PinnedDevicesRail.qml",
     "qml/components/RoundedImage.qml",
     "qml/components/Segmented.qml",
     "qml/components/ScrollRail.qml",

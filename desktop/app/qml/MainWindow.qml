@@ -741,6 +741,12 @@ NativeWindow {
                 color: Theme.graphite ? Theme.surface : Theme.primaryContent
             }
         }
+        // Pinned-device budget computed strictly from constant nav metrics so
+        // `navColumn.chipRoom -> spacing -> height` stays loop-free.
+        readonly property int minNavHeight: navColumn.children.length > 0
+            ? navColumn.children.length * navColumn.children[0].implicitHeight + navColumn.gaps * 2 : 0
+        readonly property int pinBudget: Math.max(0, pairButton.y - (navColumn.y + minNavHeight + 18))
+        readonly property int maxPinnedShown: pinBudget < 52 ? 0 : Math.min(4, Math.floor((pinBudget + 6) / 58))
         Column {
             id: navColumn
             anchors.horizontalCenter: parent.horizontalCenter
@@ -754,8 +760,13 @@ NativeWindow {
                 const items = children.length > 0 ? children.length * children[0].implicitHeight : 0
                 return Math.max(0, pairButton.y - y - 10 - items)
             }
-            readonly property int chipRoom: DeviceList.count > 0
-                ? deviceChip.height + deviceChip.anchors.bottomMargin + 8 : 0
+            readonly property int chipRoom: {
+                if (DeviceList.count <= 0)
+                    return 0
+                if (pinnedDevicesRail.visible)
+                    return pinnedDevicesRail.implicitHeight + pinnedDevicesRail.anchors.bottomMargin + 8
+                return deviceChip.height + deviceChip.anchors.bottomMargin + 8
+            }
             spacing: {
                 const withChip = Math.floor((roomForGaps - chipRoom) / gaps)
                 if (withChip >= 4)
@@ -868,9 +879,9 @@ NativeWindow {
         // The device the pages show: click to pick another.
         FocusScope {
             id: deviceChip
-            // Only where it fits under the pages: a short window has no room (the
-            // pages switch devices too).
-            visible: DeviceList.count > 0 && navColumn.y + navColumn.height + 8 + height + anchors.bottomMargin <= pairButton.y
+            // Only where it fits under the pages and no pinned devices replace it (#873).
+            visible: DeviceList.count > 0 && !pinnedDevicesRail.hasPinned
+                && navColumn.y + navColumn.height + 8 + height + anchors.bottomMargin <= pairButton.y
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: pairButton.top
             anchors.bottomMargin: 14
@@ -881,9 +892,15 @@ NativeWindow {
             Accessible.name: window.otherDevicesBadge > 0
                 ? qsTr("Device: %1. Switch device, %n new on the others", "", window.otherDevicesBadge).arg(window.currentDeviceName)
                 : qsTr("Device: %1. Switch device").arg(window.currentDeviceName)
-            Accessible.onPressAction: deviceMenu.open()
+            Accessible.onPressAction: {
+                deviceMenu.unpinnedOnly = false
+                deviceMenu.hiddenIds = []
+                deviceMenu.open()
+            }
             Keys.onPressed: (event) => {
                 if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                    deviceMenu.unpinnedOnly = false
+                    deviceMenu.hiddenIds = []
                     deviceMenu.open()
                     event.accepted = true
                 }
@@ -944,7 +961,43 @@ NativeWindow {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Theme.controlCursor
-                onClicked: deviceMenu.open()
+                onClicked: {
+                    deviceMenu.unpinnedOnly = false
+                    deviceMenu.hiddenIds = []
+                    deviceMenu.open()
+                }
+            }
+        }
+        PinnedDevicesRail {
+            id: pinnedDevicesRail
+            visible: DeviceList.count > 0 && hasPinned && maxVisiblePins > 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: pairButton.top
+            anchors.bottomMargin: 10
+            current: window.currentDeviceIndex
+            badges: window.deviceBadges
+            menuOpen: deviceMenu.opened && deviceMenu.unpinnedOnly
+            maxVisiblePins: {
+                const needMore = DeviceList.count > Math.min(pinnedDevicesRail.pinnedItems.length, rail.maxPinnedShown)
+                const afterMore = needMore ? Math.max(0, rail.pinBudget - 52) : rail.pinBudget
+                return afterMore < 52 ? 0 : Math.min(4, Math.floor((afterMore + 6) / 58))
+            }
+            onPicked: (index) => window.selectDevice(index)
+            onMoreRequested: {
+                deviceMenu.unpinnedOnly = true
+                deviceMenu.hiddenIds = pinnedDevicesRail.shownPinIds
+                deviceMenu.open()
+            }
+            onContextMenuRequested: (source, mx, my, devId, pinIdx, pinCount) => {
+                pinContextMenu.deviceId = devId
+                pinContextMenu.pinIndex = pinIdx
+                const entries = []
+                if (pinIdx > 0)
+                    entries.push({ key: "up", label: qsTr("Move up"), icon: Icons.chevronUp, danger: false })
+                if (pinIdx < pinCount - 1)
+                    entries.push({ key: "down", label: qsTr("Move down"), icon: Icons.chevronDown, danger: false })
+                entries.push({ key: "unpin", label: qsTr("Unpin from sidebar"), icon: Icons.pin, danger: false })
+                pinContextMenu.openAt(source, mx, my, entries)
             }
         }
         IconButton {
@@ -1374,21 +1427,37 @@ NativeWindow {
         }
     }
 
+    function selectDevice(index) {
+        AppController.currentDevice = index
+        if (window.page === "notifications") {
+            const pickedId = DeviceList.deviceIdAt(index)
+            window.notificationsDeviceFilter = pickedId
+            if (pageLoader.item && "deviceFilter" in pageLoader.item)
+                pageLoader.item.deviceFilter = pickedId
+        }
+    }
+
     // ---- Overlays ----
     DeviceMenu {
         id: deviceMenu
         current: window.currentDeviceIndex
         badges: window.deviceBadges
-        onPicked: (index) => {
-            AppController.currentDevice = index
-            if (window.page === "notifications") {
-                const pickedId = DeviceList.deviceIdAt(index)
-                window.notificationsDeviceFilter = pickedId
-                if (pageLoader.item && "deviceFilter" in pageLoader.item)
-                    pageLoader.item.deviceFilter = pickedId
-            }
-        }
+        onPicked: (index) => window.selectDevice(index)
         onPairRequested: window.openPairing()
+    }
+    ContextMenu {
+        id: pinContextMenu
+        z: 96
+        property string deviceId: ""
+        property int pinIndex: 0
+        onChosen: (key) => {
+            if (key === "up")
+                pinnedDevicesRail.movePin(deviceId, pinIndex - 1)
+            else if (key === "down")
+                pinnedDevicesRail.movePin(deviceId, pinIndex + 1)
+            else if (key === "unpin")
+                pinnedDevicesRail.togglePin(deviceId)
+        }
     }
     // The rail's badges count for the device shown; the Calls page showing
     // is looking at its missed calls.

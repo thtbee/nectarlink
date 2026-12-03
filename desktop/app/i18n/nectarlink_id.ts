@@ -4170,6 +4170,16 @@
         <source>Pair a new device</source>
         <translation>Pasangkan perangkat baru</translation>
     </message>
+    <message>
+        <location filename="../../qml/components/DeviceMenu.qml" line="195"/>
+        <source>Unpin from sidebar</source>
+        <translation>Lepas sematan dari bilah samping</translation>
+    </message>
+    <message>
+        <location filename="../../qml/components/DeviceMenu.qml" line="195"/>
+        <source>Pin to sidebar</source>
+        <translation>Sematkan ke bilah samping</translation>
+    </message>
 </context>
 <context>
     <name>DevicePillBar</name>
@@ -8269,6 +8279,21 @@ Kebutuhannya
         <comment>Side rail label; keep it short</comment>
         <translation>Notifikasi</translation>
     </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="976"/>
+        <source>Move up</source>
+        <translation>Naikkan</translation>
+    </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="978"/>
+        <source>Move down</source>
+        <translation>Turunkan</translation>
+    </message>
+    <message>
+        <location filename="../../qml/MainWindow.qml" line="979"/>
+        <source>Unpin from sidebar</source>
+        <translation>Lepas sematan dari bilah samping</translation>
+    </message>
 </context>
 <context>
     <name>Media</name>
@@ -11484,6 +11509,33 @@ Kebutuhannya
         <location filename="../qml/pages/PhotosPage.qml" line="1709"/>
         <source>Select photo</source>
         <translation>Pilih foto</translation>
+    </message>
+</context>
+<context>
+    <name>PinnedDevicesRail</name>
+    <message numerus="yes">
+        <location filename="../../qml/components/PinnedDevicesRail.qml" line="174"/>
+        <source>%1, %n new</source>
+        <translation>
+            <numerusform>%1, %n baru</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../qml/components/PinnedDevicesRail.qml" line="291"/>
+        <source>More devices, %n new</source>
+        <translation>
+            <numerusform>Perangkat lainnya, %n baru</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../qml/components/PinnedDevicesRail.qml" line="292"/>
+        <source>More devices</source>
+        <translation>Perangkat lainnya</translation>
+    </message>
+    <message>
+        <location filename="../../qml/components/PinnedDevicesRail.qml" line="324"/>
+        <source>More</source>
+        <translation>Lainnya</translation>
     </message>
 </context>
 <context>

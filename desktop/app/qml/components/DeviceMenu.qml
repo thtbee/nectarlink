@@ -11,8 +11,55 @@ Item {
     property int current: 0
     // What's waiting on each device, by device ID.
     property var badges: ({})
+    // When opened via "More devices", hide devices already pinned in the rail
+    // to avoid showing duplicates (#873).
+    property bool unpinnedOnly: false
+    property var hiddenIds: []
     signal picked(int index)
     signal pairRequested
+
+    readonly property var pinnedIds: {
+        try {
+            const parsed = JSON.parse(Preferences.pinnedDevices)
+            return Array.isArray(parsed) ? parsed : []
+        } catch (e) {
+            return []
+        }
+    }
+    readonly property var hiddenSet: unpinnedOnly ? (hiddenIds.length > 0 ? hiddenIds : pinnedIds) : []
+    readonly property int visibleDeviceCount: {
+        const rev = DeviceList.revision
+        if (rev < 0)
+            return 0
+        let count = 0
+        for (let i = 0; i < DeviceList.count; i++) {
+            if (hiddenSet.indexOf(DeviceList.deviceIdAt(i)) < 0)
+                count++
+        }
+        return count
+    }
+
+    function isPinned(id) {
+        return pinnedIds.indexOf(id) >= 0
+    }
+    function togglePin(id) {
+        const next = []
+        let removed = false
+        for (let i = 0; i < pinnedIds.length; i++) {
+            const entry = String(pinnedIds[i] || "").trim()
+            if (entry.length === 0)
+                continue
+            if (entry === id) {
+                removed = true
+                continue
+            }
+            if (next.indexOf(entry) < 0)
+                next.push(entry)
+        }
+        if (!removed && id.length > 0)
+            next.push(id)
+        Preferences.pinnedDevices = JSON.stringify(next)
+    }
 
     function open() {
         opened = true
@@ -41,8 +88,8 @@ Item {
         x: Theme.railWidth + 8
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 18
-        width: 280
-        height: list.contentHeight + pair.height + 16
+        width: 304
+        height: list.height + pair.height + 16
         radius: Theme.radiusLg
         color: Theme.surfaceContainerHigh
         border.width: 1
@@ -62,7 +109,8 @@ Item {
             id: list
             x: 8; y: 8
             width: parent.width - 16
-            height: contentHeight
+            height: Math.max(0, menu.visibleDeviceCount * 52)
+            clip: true
             interactive: false
             model: DeviceList
             delegate: Item {
@@ -73,9 +121,12 @@ Item {
                 required property string kind
                 required property string model
                 required property bool online
+                readonly property bool pinned: menu.isPinned(deviceId)
+                readonly property bool hiddenByPin: menu.unpinnedOnly && menu.hiddenSet.indexOf(deviceId) >= 0
+                visible: !hiddenByPin
                 width: list.width
-                height: 52
-                activeFocusOnTab: true
+                height: hiddenByPin ? 0 : 52
+                activeFocusOnTab: !hiddenByPin
                 readonly property bool selected: index === menu.current
                 Accessible.role: Accessible.MenuItem
                 readonly property int waiting: menu.badges[deviceId] || 0
@@ -140,13 +191,33 @@ Item {
                 }
                 StatusDot {
                     id: status
-                    anchors.right: parent.right
-                    anchors.rightMargin: 14
+                    anchors.right: pinBtn.left
+                    anchors.rightMargin: 6
                     anchors.verticalCenter: parent.verticalCenter
                     online: row.online
                 }
+                IconButton {
+                    id: pinBtn
+                    objectName: "pinDevice_" + row.deviceId
+                    anchors.right: parent.right
+                    anchors.rightMargin: 6
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 30; height: 30
+                    iconPath: Icons.pin
+                    iconSize: 15
+                    tonal: row.pinned
+                    label: row.pinned ? qsTr("Unpin from sidebar") : qsTr("Pin to sidebar")
+                    onClicked: menu.togglePin(row.deviceId)
+                }
                 HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: row.pick() }
+                TapHandler {
+                    onTapped: (eventPoint) => {
+                        const p = pinBtn.mapFromItem(row, eventPoint.position)
+                        if (p.x >= 0 && p.y >= 0 && p.x <= pinBtn.width && p.y <= pinBtn.height)
+                            return
+                        row.pick()
+                    }
+                }
             }
         }
 

@@ -773,6 +773,26 @@ static NICKNAMES: std::sync::Mutex<Option<std::collections::HashMap<String, Stri
 /// Most apps pinned on one phone.
 pub const MAX_PINNED_APPS: usize = 24;
 
+/// Paired devices pinned to the left navigation rail at most (#873).
+pub const MAX_PINNED_DEVICES: usize = 16;
+
+/// A pinned-device list, tidied: trimmed, no blank or overlong IDs, each once,
+/// at most [`MAX_PINNED_DEVICES`].
+pub fn normalize_pinned_devices(ids: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for raw in ids {
+        let id = raw.trim().to_owned();
+        if id.is_empty() || id.len() > 128 || out.contains(&id) {
+            continue;
+        }
+        out.push(id);
+        if out.len() == MAX_PINNED_DEVICES {
+            break;
+        }
+    }
+    out
+}
+
 static PINNED_APPS: std::sync::Mutex<Option<std::collections::HashMap<String, Vec<String>>>> =
     std::sync::Mutex::new(None);
 
@@ -1167,6 +1187,9 @@ pub struct Settings {
     /// Apps pinned to the top of Apps (#477), by device ID: package names.
     #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty", alias = "pinned_apps")]
     pub pinned_apps: std::collections::HashMap<String, Vec<String>>,
+    /// Paired devices pinned to the left navigation rail (#873), by device ID in display order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "pinned_devices")]
+    pub pinned_devices: Vec<String>,
     /// Start when the user signs in. Unset until the user chooses: then an
     /// installed copy starts with Windows and a build run from its folder
     /// doesn't.
@@ -1540,6 +1563,7 @@ impl Default for Settings {
             keep_screen_off: Vec::new(),
             device_nicknames: std::collections::HashMap::new(),
             pinned_apps: std::collections::HashMap::new(),
+            pinned_devices: Vec::new(),
             start_with_windows: None,
             recordings_folder: None,
             recordings_format: RecordingFormat::default(),
@@ -1661,6 +1685,7 @@ impl Settings {
         self.media_player_custom_order =
             normalize_player_ids(std::mem::take(&mut self.media_player_custom_order));
         self.screen_edge_drop_side = normalize_edge_drop_side(&self.screen_edge_drop_side);
+        self.pinned_devices = normalize_pinned_devices(std::mem::take(&mut self.pinned_devices));
         self.walkthrough_step = self.walkthrough_step.min(6);
         self.window_screen = self.window_screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
         self.window_width = self.window_width.clamp(MIN_WINDOW_WIDTH, MAX_WINDOW_WIDTH);
@@ -1861,6 +1886,33 @@ mod tests {
     }
 
     #[test]
+    fn pinned_devices_are_normalized_trimmed_and_persisted() {
+        let tidied = normalize_pinned_devices(vec![
+            " dev-1 ".into(),
+            "".into(),
+            "   ".into(),
+            "dev-2".into(),
+            "dev-1".into(),
+            "x".repeat(129),
+        ]);
+        assert_eq!(tidied, ["dev-1", "dev-2"]);
+
+        let many: Vec<String> = (0..MAX_PINNED_DEVICES + 4).map(|i| format!("dev-{i}")).collect();
+        assert_eq!(normalize_pinned_devices(many).len(), MAX_PINNED_DEVICES);
+
+        let dir = tempfile::tempdir().unwrap();
+        let def = Settings::default();
+        assert!(def.pinned_devices.is_empty());
+        assert!(!serde_json::to_string(&def).unwrap().contains("pinnedDevices"));
+
+        let settings =
+            Settings { pinned_devices: vec!["dev-2".into(), "dev-1".into()], ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        let loaded = Settings::load(dir.path());
+        assert_eq!(loaded.pinned_devices, ["dev-2", "dev-1"]);
+    }
+
+    #[test]
     fn fluent_backdrop_is_one_windows_draws() {
         for kind in FLUENT_BACKDROPS {
             assert_eq!(normalize_fluent_backdrop(kind), kind);
@@ -2030,6 +2082,7 @@ mod tests {
                 "abc".to_owned(),
                 vec!["com.example.notes".to_owned()],
             )]),
+            pinned_devices: vec!["abc".to_owned(), "xyz".to_owned()],
             start_with_windows: Some(true),
             recordings_folder: Some(PathBuf::from(r"C:\Recordings")),
             recordings_format: RecordingFormat::Flac,

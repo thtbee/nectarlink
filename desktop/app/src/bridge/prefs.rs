@@ -105,6 +105,8 @@ pub mod qobject {
         #[qproperty(QString, media_player_order, cxx_name = "mediaPlayerOrder")]
         /// The custom order, as a JSON array of player IDs (#910).
         #[qproperty(QString, media_player_custom_order, cxx_name = "mediaPlayerCustomOrder")]
+        /// Paired devices pinned to the left navigation rail, as a JSON array of IDs (#873).
+        #[qproperty(QString, pinned_devices, cxx_name = "pinnedDevices")]
         /// How Settings is laid out (#813): "sidebar" or "one_page".
         #[qproperty(QString, settings_layout, cxx_name = "settingsLayout")]
         /// An update armed the one-time offer to try the one-page Settings.
@@ -573,6 +575,7 @@ pub struct PreferencesRust {
     media_solid_colour: bool,
     media_player_order: QString,
     media_player_custom_order: QString,
+    pinned_devices: QString,
     settings_layout: QString,
     settings_layout_offer: bool,
     settings_layout_offer_done: bool,
@@ -744,6 +747,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         let custom_order =
             serde_json::to_string(&settings.media_player_custom_order).unwrap_or_else(|_| "[]".into());
         self.as_mut().set_media_player_custom_order(QString::from(&custom_order));
+        let pinned = serde_json::to_string(&settings.pinned_devices).unwrap_or_else(|_| "[]".into());
+        self.as_mut().set_pinned_devices(QString::from(&pinned));
         self.as_mut().set_settings_layout(QString::from(&settings.settings_layout));
         self.as_mut().set_settings_layout_offer(settings.settings_layout_offer);
         self.as_mut().rust_mut().settings_layout_offer_done = settings.settings_layout_offer_done;
@@ -893,6 +898,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_media_solid_colour_changed(|p| p.save()).release();
         self.as_mut().on_media_player_order_changed(|p| p.save()).release();
         self.as_mut().on_media_player_custom_order_changed(|p| p.save()).release();
+        self.as_mut().on_pinned_devices_changed(|p| p.save()).release();
         self.as_mut().on_settings_layout_changed(|p| p.save()).release();
         self.as_mut().on_close_to_tray_changed(|p| p.save()).release();
         self.as_mut().on_close_choice_made_changed(|p| p.save()).release();
@@ -1984,6 +1990,9 @@ impl qobject::Preferences {
             keep_screen_off: crate::settings::keep_screen_off_phones(),
             device_nicknames: crate::settings::device_nicknames(),
             pinned_apps: crate::settings::pinned_apps_all(),
+            pinned_devices: crate::settings::normalize_pinned_devices(
+                serde_json::from_str(&String::from(&p.pinned_devices)).unwrap_or_default(),
+            ),
             start_with_windows: p.start_choice,
             recordings_folder: p.custom_recordings_folder.clone(),
             recordings_format: RecordingFormat::from_str_lossy(&String::from(&p.recordings_format)),
