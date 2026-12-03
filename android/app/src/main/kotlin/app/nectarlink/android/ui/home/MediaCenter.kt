@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.collapse
@@ -433,6 +434,7 @@ private fun PhoneVolume(
     onStopSound: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val audio = remember(context) { context.getSystemService(AudioManager::class.java) }
     val max = remember(audio) { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
     var volume by remember(audio) { mutableFloatStateOf(audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()) }
@@ -503,8 +505,8 @@ private fun PhoneVolume(
             thisPhoneSubtitle = stringResource(R.string.media_where_phone_speaker),
             otherOutputsTitle = stringResource(R.string.media_where_other_outputs),
             pcSubtitle = stringResource(R.string.media_where_phone_on_pc),
-            waitingSubtitle = { name -> context.getString(R.string.media_where_waiting, name) },
-            disabledSubtitle = { name -> context.getString(R.string.phone_sound_on_pc_off, name) },
+            waitingSubtitle = { name -> resources.getString(R.string.media_where_waiting, name) },
+            disabledSubtitle = { name -> resources.getString(R.string.phone_sound_on_pc_off, name) },
         )
         WhereItPlaysSheet(
             targets = targets,
