@@ -448,6 +448,12 @@ pub fn tray_anchor() -> Option<TrayAnchor> {
     let raw = TRAY_HWND.load(Ordering::Acquire);
     let hwnd = HWND(raw as *mut _);
     let rect = if raw != 0 { refresh_icon_rect(hwnd, None)? } else { return None };
+    anchor_for_rect(rect)
+}
+
+/// A tray icon's anchor from its screen rectangle: the monitor it's on, that
+/// monitor's work area and scale factor. Also for the media tray icon (#911).
+pub(super) fn anchor_for_rect(rect: RECT) -> Option<TrayAnchor> {
     let center = POINT { x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 };
     // SAFETY: Standard Win32 monitor and DPI queries.
     unsafe {
@@ -885,15 +891,30 @@ fn refresh_icon() {
 
 /// Builds an HICON from the mark rendered at the small-icon size.
 fn create_icon() -> windows::core::Result<HICON> {
-    // SAFETY: GetSystemMetrics has no preconditions.
-    let size = unsafe { GetSystemMetrics(SM_CXSMICON) }.clamp(16, 64) as usize;
+    let size = small_icon_size();
     let rgba = if ONE_COLOUR.load(Ordering::Acquire) {
-        // Black on a light taskbar, white on a dark one.
-        let ink = if super::taskbar_light() { [0x1c, 0x1b, 0x1f] } else { [0xff, 0xff, 0xff] };
-        crate::mark::render_glyph(size, ink)
+        crate::mark::render_glyph(size, taskbar_ink())
     } else {
         crate::mark::render(size)
     };
+    icon_from_rgba(&rgba, size)
+}
+
+/// The tray's icon size in pixels (the small-icon size, 16 to 64).
+pub(super) fn small_icon_size() -> usize {
+    // SAFETY: GetSystemMetrics has no preconditions.
+    unsafe { GetSystemMetrics(SM_CXSMICON) }.clamp(16, 64) as usize
+}
+
+/// The ink for a one-colour tray icon: black on a light taskbar, white on a dark one.
+pub(super) fn taskbar_ink() -> [u8; 3] {
+    if super::taskbar_light() { [0x1c, 0x1b, 0x1f] } else { [0xff, 0xff, 0xff] }
+}
+
+/// An HICON from straight-alpha RGBA, `size`×`size`, row by row. The caller
+/// destroys it.
+pub(super) fn icon_from_rgba(rgba: &[u8], size: usize) -> windows::core::Result<HICON> {
+    debug_assert_eq!(rgba.len(), size * size * 4);
     // SAFETY: a top-down 32-bit DIB of `size`×`size`; we write exactly
     // size*size*4 bytes into its pixel buffer, then hand both bitmaps to
     // CreateIconIndirect, which copies them, and delete ours.
@@ -1312,7 +1333,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
 /// Windows only draws them dark for an app that asks, through uxtheme's
 /// unnamed `SetPreferredAppMode` (ordinal 135 since Windows 10 1903, which
 /// File Explorer and Notepad use too); `FlushMenuThemes` (136) applies it.
-fn menus_follow_dark_mode() {
+pub(super) fn menus_follow_dark_mode() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         // Ordinal 135 meant something else before build 18362.
