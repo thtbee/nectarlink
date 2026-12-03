@@ -1184,6 +1184,8 @@ fn main() -> ExitCode {
     quit.at(Step::Agents);
     agents::stop();
     quit.at(Step::Beacon);
+    #[cfg(windows)]
+    win::edge_drop::stop();
     win::ble_beacon::stop();
     quit.at(Step::Webcam);
     webcam::shutdown();
