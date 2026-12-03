@@ -721,6 +721,13 @@ pub struct AppControllerRust {
     selected: Option<(DeviceId, i32)>,
     last_tray_tooltip: String,
     tray: Option<tray::Tray>,
+    /// The media tray icon (#911), while it's turned on.
+    #[cfg(any(windows, target_os = "linux"))]
+    media_tray: Option<win::media_tray::MediaTray>,
+    /// Now playing was opened from the media tray icon, so it goes next to
+    /// that icon instead of the main one.
+    #[cfg(windows)]
+    media_flyout_from_media_tray: bool,
 }
 
 /// The controller's thread handle, so other threads (second launch) can
@@ -1222,13 +1229,58 @@ impl cxx_qt::Initialize for qobject::AppController {
             resume_notifications: tr!("App", "Resume phone notifications"),
             quit: tr!("App", "Quit NectarLink"),
         };
+        #[cfg(any(windows, target_os = "linux"))]
+        super::subscribe(qt.clone(), Changes::MEDIA | Changes::DEVICES, Self::refresh_media_tray);
         match tray::Tray::create("NectarLink", labels, move |event| on_tray_event(&qt, event)) {
             Ok(tray) => {
                 tray.set_notifications_paused(crate::notifications::paused());
-                self.rust_mut().tray = Some(tray);
+                self.as_mut().rust_mut().tray = Some(tray);
             }
             Err(e) => tracing::warn!(error = %e, "no tray icon"),
         }
+        #[cfg(any(windows, target_os = "linux"))]
+        self.refresh_media_tray();
+    }
+}
+
+/// The media tray icon was turned on or off, or set to stay when nothing
+/// plays (#911). Any thread.
+pub fn media_tray_settings_changed() {
+    #[cfg(any(windows, target_os = "linux"))]
+    {
+        if let Some(qt) = controller() {
+            let _ = qt.queue(|object| object.refresh_media_tray());
+        }
+    }
+}
+
+/// A click or menu pick on the media tray icon (#911). It acts on the player
+/// the tray acts on now, which the icon shows.
+#[cfg(any(windows, target_os = "linux"))]
+fn on_media_tray_event(qt: &CxxQtThread<qobject::AppController>, event: crate::media_tray::Event) {
+    use crate::media_tray::{Event, NowPlaying, click_action, menu_action};
+    let item = match event {
+        Event::OpenNowPlaying => {
+            let _ = qt.queue(|mut object| {
+                #[cfg(windows)]
+                {
+                    object.as_mut().rust_mut().media_flyout_from_media_tray = true;
+                }
+                object.as_mut().open_media_flyout(false);
+            });
+            return;
+        }
+        other => other,
+    };
+    let Some(player) = crate::media::current_player() else { return };
+    let now = NowPlaying::from_view(&player, None);
+    let action = match item {
+        Event::Click(click) => click_action(Some(&now), click),
+        Event::Menu(command) => menu_action(Some(&now), command),
+        Event::OpenNowPlaying => None,
+    };
+    if let Some(action) = action {
+        crate::media::command(now.device, now.player_id, action, None);
     }
 }
 
@@ -1830,6 +1882,41 @@ impl qobject::AppController {
         }
         if tooltip_changed {
             self.as_mut().rust_mut().last_tray_tooltip = tooltip;
+        }
+    }
+
+    /// Adds, updates or removes the media tray icon (#911) from what's
+    /// playing and its settings.
+    #[cfg(any(windows, target_os = "linux"))]
+    fn refresh_media_tray(mut self: Pin<&mut Self>) {
+        if !crate::settings::media_tray() {
+            // Dropping it removes the icon.
+            if self.rust().media_tray.is_some() {
+                self.as_mut().rust_mut().media_tray = None;
+            }
+            return;
+        }
+        let now = crate::media::current_player().map(|player| {
+            let phone = if player.device == crate::media::LOCAL_DEVICE {
+                None
+            } else {
+                core_host::host().hub.read(|s| s.name_of(&player.device))
+            };
+            crate::media_tray::NowPlaying::from_view(&player, phone)
+        });
+        let view = crate::media_tray::view(now.as_ref(), crate::settings::media_tray_keep());
+        if self.rust().media_tray.is_none() {
+            let qt = self.qt_thread();
+            match win::media_tray::MediaTray::create(move |event| on_media_tray_event(&qt, event)) {
+                Ok(icon) => self.as_mut().rust_mut().media_tray = Some(icon),
+                Err(e) => {
+                    tracing::debug!(error = %e, "no media tray icon");
+                    return;
+                }
+            }
+        }
+        if let Some(icon) = self.rust().media_tray.as_ref() {
+            icon.show(&view);
         }
     }
 
@@ -2799,6 +2886,10 @@ impl qobject::AppController {
 
     pub fn close_media_flyout(mut self: Pin<&mut Self>, from_focus_loss: bool) {
         win::tray::set_flyout_watching(false);
+        #[cfg(windows)]
+        {
+            self.as_mut().rust_mut().media_flyout_from_media_tray = false;
+        }
         if from_focus_loss {
             self.as_mut().rust_mut().media_flyout_closed_at = Some(std::time::Instant::now());
         } else {
@@ -2811,12 +2902,26 @@ impl qobject::AppController {
         self.as_mut().set_media_flyout_no_activate(false);
     }
 
+    /// The tray icon Now playing goes next to: the media icon when it was
+    /// opened from there (#911, Windows), else the main one.
+    fn flyout_anchor(&self) -> Option<tray::TrayAnchor> {
+        #[cfg(windows)]
+        {
+            if self.rust().media_flyout_from_media_tray
+                && let Some(anchor) = win::media_tray::anchor()
+            {
+                return Some(anchor);
+            }
+        }
+        win::tray::tray_anchor()
+    }
+
     pub fn media_flyout_position(&self, width: i32, height: i32) -> QMap<QMapPair_QString_QVariant> {
         let mut map = QMap::<QMapPair_QString_QVariant>::default();
         if width <= 0 || height <= 0 {
             return map;
         }
-        if let Some(info) = win::tray::tray_anchor() {
+        if let Some(info) = self.flyout_anchor() {
             let ratio = flyout_pixel_ratio(info.dpr, qt_scale_factor());
             let scale = |v: i32| (f64::from(v) / ratio).round() as i32;
             let logical = |(x, y, w, h): (i32, i32, i32, i32)| (scale(x), scale(y), scale(w), scale(h));
@@ -2837,7 +2942,7 @@ impl qobject::AppController {
         if width <= 0 || height <= 0 {
             return;
         }
-        if let Some(info) = win::tray::tray_anchor() {
+        if let Some(info) = self.flyout_anchor() {
             let ratio = flyout_pixel_ratio(info.dpr, qt_scale_factor());
             let (px, py) =
                 native_flyout_position(info.anchor, info.monitor, info.work, (width, height), ratio);

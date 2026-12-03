@@ -22,6 +22,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("mark-read-on-phone", "messages"),
     ("media-time", "sound"),
     ("tray-media", "general"),
+    ("media-tray", "general"),
     ("island-edge", "general"),
     ("play-one-at-a-time", "sound"),
     ("media-solid-colour", "sound"),

@@ -126,6 +126,20 @@ void linux_tray_teardown();
 rust::String linux_tray_wait_action(uint32_t timeout_ms);
 bool linux_tray_is_available();
 rust::Vec<int32_t> linux_tray_anchor();
+// The media tray icon (#911), a second QSystemTrayIcon on Linux; nothing elsewhere.
+void linux_media_tray_show(
+    rust::Str icon_name,
+    rust::Str icon_path,
+    rust::Str tooltip,
+    rust::Str previous_label,
+    bool previous_enabled,
+    rust::Str play_pause_label,
+    bool play_pause_enabled,
+    rust::Str next_label,
+    bool next_enabled,
+    rust::Str open_label);
+void linux_media_tray_hide();
+rust::String linux_media_tray_wait_action(uint32_t timeout_ms);
 
 bool linux_work_area(int32_t &x, int32_t &y, int32_t &w, int32_t &h);
 bool linux_screen_geometry(int32_t &x, int32_t &y, int32_t &w, int32_t &h);

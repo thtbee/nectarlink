@@ -1,0 +1,553 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The media tray icon (#911): an optional second tray icon, beside
+//! NectarLink's own, for what's playing on a phone or this PC. Its tooltip
+//! says what plays and where, a left-click plays or pauses, a middle-click
+//! skips to the next track, and its right-click menu has Previous, Play or
+//! Pause, Next and Open Now playing. It goes away when nothing plays, unless
+//! the user keeps it.
+//!
+//! This file works out what the icon shows from the player the tray acts on
+//! (`media::current_player`, the same one the main tray icon's middle-click
+//! and wheel use). The platform icons draw it: `win::media_tray` on Windows
+//! and Linux; the menu bar on macOS has none.
+
+use nectarlink_core::{DeviceId, MediaAction};
+
+use crate::{i18n::tr, state::PlayerView};
+
+/// The most of each part the tooltip shows, in characters: Windows cuts a
+/// tray tooltip at 127, and the last line, where it plays, must still fit.
+const TITLE_CHARS: usize = 36;
+const ARTIST_CHARS: usize = 30;
+/// The app's name and the phone's name.
+const NAME_CHARS: usize = 20;
+
+/// Where the player is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Source {
+    /// A paired phone, by its name when the app knows it.
+    Phone(Option<String>),
+    /// This PC.
+    Pc,
+}
+
+/// The player the media icon shows and acts on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NowPlaying {
+    pub device: DeviceId,
+    pub player_id: String,
+    pub app: String,
+    pub title: Option<String>,
+    pub artist: Option<String>,
+    pub source: Source,
+    pub playing: bool,
+    pub can_play: bool,
+    pub can_pause: bool,
+    pub can_next: bool,
+    pub can_previous: bool,
+}
+
+impl NowPlaying {
+    /// From a player as the hub has it. `phone_name` is the phone's name for
+    /// a phone's player (unused for this PC's, `media::LOCAL_DEVICE`).
+    pub fn from_view(view: &PlayerView, phone_name: Option<String>) -> Self {
+        let player = &view.player;
+        let can = |action: &str| player.actions.iter().any(|a| a == action);
+        let text =
+            |value: Option<&String>| value.map(|t| t.trim()).filter(|t| !t.is_empty()).map(str::to_owned);
+        NowPlaying {
+            device: view.device,
+            player_id: player.id.clone(),
+            app: player.app.trim().to_owned(),
+            title: text(player.title.as_ref()),
+            artist: text(player.artist.as_ref()),
+            source: if view.device == crate::media::LOCAL_DEVICE {
+                Source::Pc
+            } else {
+                Source::Phone(phone_name.filter(|n| !n.trim().is_empty()))
+            },
+            playing: player.playing,
+            can_play: can(MediaAction::Play.as_str()),
+            can_pause: can(MediaAction::Pause.as_str()),
+            can_next: can(MediaAction::Next.as_str()),
+            can_previous: can(MediaAction::Previous.as_str()),
+        }
+    }
+
+    /// Whether Play or Pause, whichever comes next, can be done.
+    fn can_play_pause(&self) -> bool {
+        if self.playing { self.can_pause } else { self.can_play }
+    }
+}
+
+/// How the icon looks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Glyph {
+    /// Something plays: the Pause sign, what a click does.
+    Playing,
+    /// It's paused: the Play sign.
+    Paused,
+    /// Nothing plays and the user keeps the icon: a faint Play sign.
+    Idle,
+}
+
+/// A menu item.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Item {
+    pub label: String,
+    pub enabled: bool,
+}
+
+/// The right-click menu, in order (a separator before Open Now playing).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Menu {
+    pub previous: Item,
+    pub play_pause: Item,
+    pub next: Item,
+    pub open: Item,
+}
+
+/// Everything the platform icon shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct View {
+    /// Whether the icon is in the tray at all.
+    pub visible: bool,
+    pub tooltip: String,
+    pub glyph: Glyph,
+    pub menu: Menu,
+}
+
+/// What the icon shows for `now` (the player, if any). `keep` keeps it in
+/// the tray when nothing plays.
+pub fn view(now: Option<&NowPlaying>, keep: bool) -> View {
+    let Some(now) = now else {
+        return View {
+            visible: keep,
+            tooltip: tr!("MediaTray", "Nothing playing"),
+            glyph: Glyph::Idle,
+            menu: Menu {
+                previous: Item { label: tr!("MediaTray", "Previous"), enabled: false },
+                play_pause: Item { label: tr!("MediaTray", "Play"), enabled: false },
+                next: Item { label: tr!("MediaTray", "Next"), enabled: false },
+                open: open_item(),
+            },
+        };
+    };
+    View {
+        visible: true,
+        tooltip: tooltip(now),
+        glyph: if now.playing { Glyph::Playing } else { Glyph::Paused },
+        menu: Menu {
+            previous: Item { label: tr!("MediaTray", "Previous"), enabled: now.can_previous },
+            play_pause: Item {
+                label: if now.playing { tr!("MediaTray", "Pause") } else { tr!("MediaTray", "Play") },
+                enabled: now.can_play_pause(),
+            },
+            next: Item { label: tr!("MediaTray", "Next"), enabled: now.can_next },
+            open: open_item(),
+        },
+    }
+}
+
+fn open_item() -> Item {
+    Item { label: tr!("MediaTray", "Open Now playing"), enabled: true }
+}
+
+/// The tooltip: the title, the artist, then the app and where it plays,
+/// one per line.
+fn tooltip(now: &NowPlaying) -> String {
+    let app = if now.app.is_empty() { tr!("MediaTray", "A player") } else { clip(&now.app, NAME_CHARS) };
+    let mut source = match &now.source {
+        Source::Pc => tr!("MediaTray", "%1 on this PC", app),
+        Source::Phone(Some(name)) => tr!("MediaTray", "%1 on %2", app, clip(name, NAME_CHARS)),
+        Source::Phone(None) => tr!("MediaTray", "%1 on your phone", app),
+    };
+    if !now.playing {
+        source = format!("{source} · {}", tr!("MediaTray", "Paused"));
+    }
+    let mut lines = Vec::with_capacity(3);
+    if let Some(title) = &now.title {
+        lines.push(clip(title, TITLE_CHARS));
+        if let Some(artist) = now.artist.as_ref().filter(|a| *a != title) {
+            lines.push(clip(artist, ARTIST_CHARS));
+        }
+    }
+    lines.push(source);
+    lines.join("\n")
+}
+
+/// `text` cut to `max` characters, with an ellipsis when it was longer.
+fn clip(text: &str, max: usize) -> String {
+    if text.chars().count() <= max {
+        return text.to_owned();
+    }
+    let mut out: String = text.chars().take(max.saturating_sub(1)).collect();
+    out.truncate(out.trim_end().len());
+    out.push('…');
+    out
+}
+
+/// A click on the media icon.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Click {
+    /// Left: play or pause.
+    Primary,
+    /// Middle: the next track.
+    Middle,
+}
+
+/// What `click` asks of `now`'s player, if it can do it.
+pub fn click_action(now: Option<&NowPlaying>, click: Click) -> Option<MediaAction> {
+    let now = now?;
+    match click {
+        Click::Primary if now.playing && now.can_pause => Some(MediaAction::Pause),
+        Click::Primary if !now.playing && now.can_play => Some(MediaAction::Play),
+        Click::Middle if now.can_next => Some(MediaAction::Next),
+        _ => None,
+    }
+}
+
+/// What a menu item asks of `now`'s player, if it can do it.
+pub fn menu_action(now: Option<&NowPlaying>, item: MenuCommand) -> Option<MediaAction> {
+    let now = now?;
+    match item {
+        MenuCommand::Previous if now.can_previous => Some(MediaAction::Previous),
+        MenuCommand::PlayPause => click_action(Some(now), Click::Primary),
+        MenuCommand::Next if now.can_next => Some(MediaAction::Next),
+        _ => None,
+    }
+}
+
+/// A media item picked in the right-click menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MenuCommand {
+    Previous,
+    PlayPause,
+    Next,
+}
+
+/// What the user did with the media icon.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Event {
+    Click(Click),
+    Menu(MenuCommand),
+    /// Open Now playing, from the menu.
+    OpenNowPlaying,
+}
+
+/// The icon's picture, drawn in code like the app's mark (`mark.rs`), so it's
+/// sharp at every tray size. The shapes follow the app's Play and Pause icons
+/// (`Icons.play`, `Icons.pause` in `qml/Icons.qml`) on their 24-unit grid.
+/// Everything that draws the media icon goes through [`glyph::render`] and
+/// [`glyph::svg`], so a new icon set changes only this module.
+pub mod glyph {
+    use super::Glyph;
+
+    /// A shape on the 24-unit grid: everything within `round` units of it is
+    /// inside, which rounds its corners.
+    enum Shape {
+        Triangle([(f32, f32); 3], f32),
+        /// x, y, width, height.
+        Rect([f32; 4], f32),
+    }
+
+    /// The Play sign: a rounded triangle, nudged left so it looks centred.
+    const PLAY: &[Shape] = &[Shape::Triangle([(6.8, 5.6), (17.3, 12.0), (6.8, 18.4)], 1.6)];
+    /// The Pause sign: two rounded bars.
+    const PAUSE: &[Shape] =
+        &[Shape::Rect([6.0, 5.0, 3.0, 14.0], 1.0), Shape::Rect([15.0, 5.0, 3.0, 14.0], 1.0)];
+    /// How strong the Idle sign is.
+    const IDLE_ALPHA: f32 = 0.5;
+    /// Supersampling grid per pixel (SS×SS samples) for smooth edges.
+    const SS: usize = 4;
+
+    fn shapes(glyph: Glyph) -> (&'static [Shape], f32) {
+        match glyph {
+            Glyph::Playing => (PAUSE, 1.0),
+            Glyph::Paused => (PLAY, 1.0),
+            Glyph::Idle => (PLAY, IDLE_ALPHA),
+        }
+    }
+
+    /// `glyph` as straight-alpha RGBA in `ink`, row by row, `size`×`size`.
+    /// The Windows icon draws it.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn render(glyph: Glyph, size: usize, ink: [u8; 3]) -> Vec<u8> {
+        let (shapes, strength) = shapes(glyph);
+        let unit = 24.0 / size as f32;
+        let mut out = vec![0u8; size * size * 4];
+        for py in 0..size {
+            for px in 0..size {
+                let mut inside = 0usize;
+                for sy in 0..SS {
+                    for sx in 0..SS {
+                        let x = (px as f32 + (sx as f32 + 0.5) / SS as f32) * unit;
+                        let y = (py as f32 + (sy as f32 + 0.5) / SS as f32) * unit;
+                        if shapes.iter().any(|s| s.covers((x, y))) {
+                            inside += 1;
+                        }
+                    }
+                }
+                if inside == 0 {
+                    continue;
+                }
+                let i = (py * size + px) * 4;
+                out[i..i + 3].copy_from_slice(&ink);
+                out[i + 3] = ((inside as f32 / (SS * SS) as f32) * strength * 255.0).round() as u8;
+            }
+        }
+        out
+    }
+
+    /// `glyph` as a symbolic SVG icon in the panel's text color, which
+    /// desktops that recolor tray icons (KDE Plasma) match to their own.
+    /// The Linux icon uses it.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    pub fn svg(glyph: Glyph) -> String {
+        let (shapes, strength) = shapes(glyph);
+        let mut body = String::new();
+        for shape in shapes {
+            match shape {
+                Shape::Triangle([a, b, c], round) => body.push_str(&format!(
+                    "<path d=\"M{} {}L{} {}L{} {}Z\" stroke=\"currentColor\" stroke-width=\"{}\" stroke-linejoin=\"round\"/>",
+                    a.0,
+                    a.1,
+                    b.0,
+                    b.1,
+                    c.0,
+                    c.1,
+                    round * 2.0
+                )),
+                Shape::Rect([x, y, w, h], round) => body.push_str(&format!(
+                    "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"{}\"/>",
+                    x - round,
+                    y - round,
+                    w + round * 2.0,
+                    h + round * 2.0,
+                    round
+                )),
+            }
+        }
+        format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\">\
+             <style>.ColorScheme-Text{{color:#232629;}}</style>\
+             <g class=\"ColorScheme-Text\" fill=\"currentColor\" opacity=\"{strength}\">{body}</g></svg>\n"
+        )
+    }
+
+    impl Shape {
+        fn covers(&self, p: (f32, f32)) -> bool {
+            match *self {
+                Shape::Triangle([a, b, c], round) => {
+                    in_triangle(p, a, b, c)
+                        || dist_to_segment(p, a, b) <= round
+                        || dist_to_segment(p, b, c) <= round
+                        || dist_to_segment(p, c, a) <= round
+                }
+                Shape::Rect([x, y, w, h], round) => {
+                    let dx = (x - p.0).max(p.0 - (x + w)).max(0.0);
+                    let dy = (y - p.1).max(p.1 - (y + h)).max(0.0);
+                    (dx * dx + dy * dy).sqrt() <= round
+                }
+            }
+        }
+    }
+
+    fn in_triangle(p: (f32, f32), a: (f32, f32), b: (f32, f32), c: (f32, f32)) -> bool {
+        let side = |u: (f32, f32), v: (f32, f32)| (v.0 - u.0) * (p.1 - u.1) - (v.1 - u.1) * (p.0 - u.0);
+        let (d1, d2, d3) = (side(a, b), side(b, c), side(c, a));
+        let negative = d1 < 0.0 || d2 < 0.0 || d3 < 0.0;
+        let positive = d1 > 0.0 || d2 > 0.0 || d3 > 0.0;
+        !(negative && positive)
+    }
+
+    fn dist_to_segment(p: (f32, f32), a: (f32, f32), b: (f32, f32)) -> f32 {
+        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+        let len2 = dx * dx + dy * dy;
+        let t =
+            if len2 == 0.0 { 0.0 } else { (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / len2).clamp(0.0, 1.0) };
+        let (qx, qy) = (a.0 + t * dx, a.1 + t * dy);
+        ((p.0 - qx).powi(2) + (p.1 - qy).powi(2)).sqrt()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn player(device: DeviceId, playing: bool, actions: &[&str]) -> PlayerView {
+        PlayerView {
+            device,
+            player: nectarlink_core::MediaPlayer {
+                id: "com.spotify.music".into(),
+                app: "Spotify".into(),
+                title: Some("Clair de lune".into()),
+                artist: Some("Debussy".into()),
+                album: None,
+                playing,
+                duration: None,
+                position: None,
+                actions: actions.iter().map(|a| (*a).to_owned()).collect(),
+                art_key: None,
+                art: None,
+            },
+            art: None,
+            at: std::time::UNIX_EPOCH,
+        }
+    }
+
+    const ALL: &[&str] = &["play", "pause", "next", "previous"];
+
+    fn phone() -> DeviceId {
+        DeviceId([7; 32])
+    }
+
+    #[test]
+    fn the_tooltip_says_what_plays_and_where() {
+        let now = NowPlaying::from_view(&player(phone(), true, ALL), Some("Pixel 9".into()));
+        assert_eq!(view(Some(&now), false).tooltip, "Clair de lune\nDebussy\nSpotify on Pixel 9");
+
+        let pc =
+            NowPlaying::from_view(&player(crate::media::LOCAL_DEVICE, true, ALL), Some("ignored".into()));
+        assert_eq!(pc.source, Source::Pc);
+        assert_eq!(view(Some(&pc), false).tooltip, "Clair de lune\nDebussy\nSpotify on this PC");
+
+        let unnamed = NowPlaying::from_view(&player(phone(), true, ALL), Some("  ".into()));
+        assert_eq!(unnamed.source, Source::Phone(None));
+        assert!(view(Some(&unnamed), false).tooltip.ends_with("Spotify on your phone"));
+    }
+
+    #[test]
+    fn a_paused_player_says_so_and_shows_play() {
+        let now = NowPlaying::from_view(&player(phone(), false, ALL), Some("Pixel 9".into()));
+        let v = view(Some(&now), false);
+        assert!(v.tooltip.ends_with("Spotify on Pixel 9 · Paused"), "{}", v.tooltip);
+        assert_eq!(v.glyph, Glyph::Paused);
+        assert_eq!(v.menu.play_pause.label, "Play");
+        let playing = NowPlaying { playing: true, ..now };
+        let v = view(Some(&playing), false);
+        assert_eq!(v.glyph, Glyph::Playing);
+        assert_eq!(v.menu.play_pause.label, "Pause");
+    }
+
+    #[test]
+    fn without_a_title_the_tooltip_is_one_line() {
+        let mut p = player(phone(), true, ALL);
+        p.player.title = Some("   ".into());
+        let now = NowPlaying::from_view(&p, Some("Pixel 9".into()));
+        assert_eq!(now.title, None);
+        assert_eq!(view(Some(&now), false).tooltip, "Spotify on Pixel 9");
+    }
+
+    #[test]
+    fn the_artist_isnt_repeated_and_long_text_is_cut() {
+        let mut p = player(phone(), true, ALL);
+        p.player.artist = p.player.title.clone();
+        let now = NowPlaying::from_view(&p, Some("Pixel 9".into()));
+        assert_eq!(view(Some(&now), false).tooltip, "Clair de lune\nSpotify on Pixel 9");
+
+        let long = "A".repeat(200);
+        p.player.title = Some(long.clone());
+        p.player.artist = Some("B".repeat(200));
+        let now = NowPlaying::from_view(&p, Some(long));
+        let tip = view(Some(&now), false).tooltip;
+        // Windows shows 127 characters of a tray tooltip; the last line must survive.
+        assert!(tip.chars().count() <= 127, "{} chars", tip.chars().count());
+        assert!(tip.ends_with("…"), "{tip}");
+        assert_eq!(tip.lines().count(), 3);
+        // Paused too.
+        let paused = NowPlaying { playing: false, ..now };
+        let tip = view(Some(&paused), false).tooltip;
+        assert!(tip.chars().count() <= 127, "{} chars", tip.chars().count());
+        assert!(tip.ends_with("Paused"), "{tip}");
+    }
+
+    #[test]
+    fn the_menu_offers_only_what_the_player_can_do() {
+        let now = NowPlaying::from_view(&player(phone(), true, &["pause", "next"]), None);
+        let m = view(Some(&now), false).menu;
+        assert!(!m.previous.enabled);
+        assert!(m.play_pause.enabled);
+        assert!(m.next.enabled);
+        assert!(m.open.enabled);
+        assert_eq!(m.open.label, "Open Now playing");
+
+        // Paused, and it can't play: Play is greyed.
+        let stuck = NowPlaying::from_view(&player(phone(), false, &["pause"]), None);
+        assert!(!view(Some(&stuck), false).menu.play_pause.enabled);
+    }
+
+    #[test]
+    fn nothing_playing_hides_the_icon_unless_kept() {
+        let hidden = view(None, false);
+        assert!(!hidden.visible);
+        let kept = view(None, true);
+        assert!(kept.visible);
+        assert_eq!(kept.tooltip, "Nothing playing");
+        assert_eq!(kept.glyph, Glyph::Idle);
+        assert!(!kept.menu.previous.enabled && !kept.menu.play_pause.enabled && !kept.menu.next.enabled);
+        assert!(kept.menu.open.enabled, "Now playing opens even with nothing in it");
+
+        let now = NowPlaying::from_view(&player(phone(), false, ALL), None);
+        assert!(view(Some(&now), false).visible, "a paused player still shows");
+    }
+
+    #[test]
+    fn clicks_play_pause_and_skip() {
+        let playing = NowPlaying::from_view(&player(phone(), true, ALL), None);
+        assert_eq!(click_action(Some(&playing), Click::Primary), Some(MediaAction::Pause));
+        assert_eq!(click_action(Some(&playing), Click::Middle), Some(MediaAction::Next));
+        let paused = NowPlaying { playing: false, ..playing.clone() };
+        assert_eq!(click_action(Some(&paused), Click::Primary), Some(MediaAction::Play));
+        assert_eq!(click_action(None, Click::Primary), None);
+
+        let bare = NowPlaying::from_view(&player(phone(), true, &[]), None);
+        assert_eq!(click_action(Some(&bare), Click::Primary), None);
+        assert_eq!(click_action(Some(&bare), Click::Middle), None);
+
+        assert_eq!(menu_action(Some(&playing), MenuCommand::Previous), Some(MediaAction::Previous));
+        assert_eq!(menu_action(Some(&playing), MenuCommand::PlayPause), Some(MediaAction::Pause));
+        assert_eq!(menu_action(Some(&paused), MenuCommand::PlayPause), Some(MediaAction::Play));
+        assert_eq!(menu_action(Some(&playing), MenuCommand::Next), Some(MediaAction::Next));
+        assert_eq!(menu_action(Some(&bare), MenuCommand::Previous), None);
+        assert_eq!(menu_action(None, MenuCommand::Next), None);
+    }
+
+    fn pixel(img: &[u8], size: usize, x: usize, y: usize) -> [u8; 4] {
+        let i = (y * size + x) * 4;
+        [img[i], img[i + 1], img[i + 2], img[i + 3]]
+    }
+
+    #[test]
+    fn the_glyphs_are_one_ink_and_tell_playing_from_paused() {
+        for size in [16, 20, 24, 32, 48] {
+            for g in [Glyph::Playing, Glyph::Paused, Glyph::Idle] {
+                let img = glyph::render(g, size, [255, 255, 255]);
+                assert_eq!(img.len(), size * size * 4);
+                assert_eq!(pixel(&img, size, 0, 0)[3], 0, "{g:?} corner at {size}");
+                assert!(img.chunks(4).all(|p| p[3] == 0 || p[..3] == [255, 255, 255]), "{g:?} at {size}");
+            }
+            let c = size / 2;
+            // Pause has a gap in the middle; Play is solid there.
+            let pause = glyph::render(Glyph::Playing, size, [255, 255, 255]);
+            assert_eq!(pixel(&pause, size, c, c)[3], 0, "the gap between the bars at {size}");
+            let play = glyph::render(Glyph::Paused, size, [255, 255, 255]);
+            assert_eq!(pixel(&play, size, c, c)[3], 255, "the triangle's middle at {size}");
+            let idle = glyph::render(Glyph::Idle, size, [255, 255, 255]);
+            let a = pixel(&idle, size, c, c)[3];
+            assert!(a > 0 && a < 200, "the idle sign is faint at {size}: {a}");
+        }
+    }
+
+    #[test]
+    fn the_svg_icons_follow_the_panel_color() {
+        for g in [Glyph::Playing, Glyph::Paused, Glyph::Idle] {
+            let svg = glyph::svg(g);
+            assert!(svg.starts_with("<svg"), "{svg}");
+            assert!(svg.contains("ColorScheme-Text") && svg.contains("currentColor"), "{svg}");
+        }
+        assert_eq!(glyph::svg(Glyph::Playing).matches("<rect").count(), 2);
+        assert!(glyph::svg(Glyph::Paused).contains("<path"));
+        assert!(glyph::svg(Glyph::Idle).contains("opacity=\"0.5\""));
+    }
+}
