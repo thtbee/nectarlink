@@ -12350,6 +12350,17 @@ What it needs
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2404"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2423"/>
+        <source>Follow phone</source>
+        <translation>跟随手机</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2400"/>
+        <source>Use the phone's settings or set the quality here for the next stream.</source>
+        <translation>使用手机上的设置，或在此设置下一次串流的画质。</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="6038"/>
         <source>Copy</source>
         <translation>复制</translation>

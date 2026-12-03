@@ -12346,6 +12346,17 @@ Neler gerekir
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2404"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2423"/>
+        <source>Follow phone</source>
+        <translation>Telefon ayarlarını kullan</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2400"/>
+        <source>Use the phone's settings or set the quality here for the next stream.</source>
+        <translation>Telefonun ayarlarını kullanın veya sonraki yayının kalitesini buradan ayarlayın.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="6038"/>
         <source>Copy</source>
         <translation>Kopyala</translation>

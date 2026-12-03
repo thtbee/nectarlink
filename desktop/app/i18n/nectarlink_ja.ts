@@ -12306,6 +12306,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2404"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2423"/>
+        <source>Follow phone</source>
+        <translation>スマートフォンに従う</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2400"/>
+        <source>Use the phone's settings or set the quality here for the next stream.</source>
+        <translation>スマートフォンの設定を使うか、次回の配信の画質をここで指定します。</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="6038"/>
         <source>Copy</source>
         <translation>コピー</translation>

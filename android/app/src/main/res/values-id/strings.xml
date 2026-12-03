@@ -1740,4 +1740,16 @@
     <string name="proximity_ask_phone_toggle">%1$s ingin mengubah pengaturan ponsel ini, tetapi ponsel ini tidak tahu apakah sedang dekat. Izinkan sekali?</string>
     <string name="channel_proximity_asks">Permintaan untuk mengubah batasan saat pergi</string>
     <string name="proximity_settings_asked">%1$s meminta untuk mengubah apa yang dibatasi ponsel ini saat kamu pergi</string>
+    <string name="pc_mirror_source_unavailable">Sumber ini tidak tersedia. Pilih lagi yang ingin dibagikan.</string>
+    <string name="pc_mirror_zoom">Perbesar</string>
+    <string name="pc_mirror_choose_source">Pilih yang ingin dibagikan</string>
+    <string name="pc_mirror_entire_screen">Seluruh layar</string>
+    <string name="pc_mirror_primary_screen">Layar utama</string>
+    <string name="pc_mirror_displays_error">Daftar layar tidak dapat dimuat.</string>
+    <string name="pc_mirror_windows_error">Daftar aplikasi tidak dapat dimuat.</string>
+    <string name="pc_mirror_no_windows">Tidak ada jendela aplikasi yang dapat dibagikan.</string>
+    <string name="pc_mirror_applications">Aplikasi</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Laju bingkai</string>
+    <string name="pc_mirror_fps">%1$d fps</string>
 </resources>

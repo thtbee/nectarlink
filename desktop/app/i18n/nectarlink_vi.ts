@@ -12315,6 +12315,17 @@ Nó cần gì
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2404"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2423"/>
+        <source>Follow phone</source>
+        <translation>Theo điện thoại</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2400"/>
+        <source>Use the phone's settings or set the quality here for the next stream.</source>
+        <translation>Dùng cài đặt của điện thoại hoặc đặt chất lượng cho lần phát tiếp theo tại đây.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="6038"/>
         <source>Copy</source>
         <translation>Sao chép</translation>

@@ -33,6 +33,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculateCentroidSize
 import androidx.compose.foundation.gestures.calculatePan
@@ -51,7 +52,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -63,11 +69,16 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -90,9 +101,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -113,6 +126,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -137,6 +151,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.SCREEN_FRAME_RATES
+import app.nectarlink.android.ui.SCREEN_RESOLUTIONS
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.nectarSwitchColors
@@ -276,6 +292,15 @@ object PcMirrorMath {
     ): Pair<Float, Float>? {
         val viewport = computeVideoViewport(containerWidth, containerHeight, videoAspect)
         return mapTouchToNormalized(touchX, touchY, viewport, clampOutside)
+    }
+
+    fun appRailWidth(sideMargin: Dp, rightInset: Dp): Dp {
+        val rightMargin = sideMargin - rightInset
+        return when {
+            rightMargin >= MIN_RAIL_WIDTH -> rightMargin.coerceAtMost(RAIL_TILE_MAX_WIDTH)
+            rightMargin >= COMPACT_APP_RAIL_WIDTH -> COMPACT_APP_RAIL_WIDTH
+            else -> 0.dp
+        }
     }
 
     /** The most the PC's screen zooms in. */
@@ -424,6 +449,7 @@ private fun isSystemAutoRotateOn(context: Context): Boolean =
  */
 /** How wide the space beside the picture has to be to hold the controls. */
 private val MIN_RAIL_WIDTH = 72.dp
+private val COMPACT_APP_RAIL_WIDTH = 56.dp
 
 /** The tallest and shortest a full-screen control gets. */
 private val RAIL_TILE_MAX = 56.dp
@@ -431,7 +457,6 @@ private val RAIL_TILE_MIN = 40.dp
 private val RAIL_TILE_MAX_WIDTH = 132.dp
 private val RAIL_GAP = 6.dp
 private val RAIL_SHAPE = RoundedCornerShape(12.dp)
-
 /**
  * A column of full-screen controls in the space beside the picture. Both
  * columns share one tile size ([tiles] is the longer one's count), so the two
@@ -442,6 +467,7 @@ private fun FullScreenRail(
     width: Dp,
     tiles: Int,
     modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 6.dp,
     content: @Composable ColumnScope.(tileHeight: Dp) -> Unit,
 ) {
     BoxWithConstraints(
@@ -458,7 +484,7 @@ private fun FullScreenRail(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 6.dp, vertical = vertical),
+                .padding(horizontal = horizontalPadding, vertical = vertical),
             verticalArrangement = Arrangement.spacedBy(RAIL_GAP, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -473,9 +499,10 @@ private fun RailButton(
     height: Dp,
     selected: Boolean = false,
     description: String = label,
+    floating: Boolean = false,
     onClick: () -> Unit,
 ) {
-    RailTile(height = height, selected = selected, description = description, onClick = onClick) {
+    RailTile(height = height, selected = selected, description = description, onClick = onClick, floating = floating) {
         // One word stays whole on one line and shrinks to fit; two words may
         // take two lines, broken between them.
         val words = label.trim().split(' ').count { it.isNotEmpty() }
@@ -528,14 +555,24 @@ private fun RailTile(
     selected: Boolean,
     description: String,
     onClick: () -> Unit,
+    emphasizeSelection: Boolean = false,
+    floating: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     Surface(
         onClick = onClick,
         shape = RAIL_SHAPE,
-        // Selected reads like the bar's tonal Enter button: light on the black.
-        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.White.copy(alpha = 0.08f),
-        contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else Color.White,
+        color = when {
+            !selected && floating -> Color(0xCC14161B)
+            !selected -> Color.White.copy(alpha = 0.08f)
+            emphasizeSelection -> Color.White
+            else -> MaterialTheme.colorScheme.secondaryContainer
+        },
+        contentColor = when {
+            !selected -> Color.White
+            emphasizeSelection -> Color.Black
+            else -> MaterialTheme.colorScheme.onSecondaryContainer
+        },
         modifier = Modifier
             // A wide black margin (a tablet, a narrow PC screen) doesn't stretch them into slabs.
             .widthIn(max = RAIL_TILE_MAX_WIDTH)
@@ -561,9 +598,17 @@ fun PcMirrorView(
     isFullScreen: Boolean = false,
     onFullScreenChange: (Boolean) -> Unit = {},
     watch: String? = null,
+    window: String? = null,
+    selectedDisplay: Int? = null,
+    onDisplayChange: (Int) -> Unit = {},
+    onChooseSource: (() -> Unit)? = null,
+    sourceSelectionTick: Int = 0,
     onTap: () -> Unit = {},
     touchpadSensitivity: Float? = null,
     onStatus: (Core.RemoteAccess) -> Unit = {},
+    resolution: Int = if (watch != null) 1080 else 720,
+    frameRate: Int = 30,
+    onStreamQuality: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val pc = core.state.collectAsState().value.devices.firstOrNull { it.id == pcId }
@@ -577,24 +622,30 @@ fun PcMirrorView(
     val mirrorConfig by core.pcMirrorConfig.collectAsStateWithLifecycle()
     val failedPc by core.pcMirrorCaptureFailed.collectAsStateWithLifecycle()
     val captureFailed = failedPc == pcId
+    val chooseAfterFailure = onChooseSource
     val activeConfig = mirrorConfig?.takeIf { it.pcId == pcId }
     val effectiveCodec = activeConfig?.codec ?: "h264"
 
-    // Video looks its best at 1080p; the PC's desktop starts at 720p.
-    var highQuality by rememberSaveable { mutableStateOf(watch != null) }
     // Sound on phone: the PC's sound with its screen, from a PC that sends it.
     val pcSendsSound = pc?.has(PcViewerSound.CAPABILITY) == true
-    val soundOffered = PcViewerSound.offered(watching = watch != null, pcSends = pcSendsSound)
+    val soundOffered = PcViewerSound.offered(watching = watch != null || window != null, pcSends = pcSendsSound)
     var soundOn by remember { mutableStateOf(PcViewerSound.isOn(context)) }
-    val withSound = PcViewerSound.asks(soundOn, watching = watch != null, pcSends = pcSendsSound)
+    val withSound = PcViewerSound.asks(soundOn, watching = watch != null || window != null, pcSends = pcSendsSound)
+    val controlsEnabled = watch == null && window == null
+    val inlineWindow = window != null && !isFullScreen
     var showKeyboardBar by rememberSaveable { mutableStateOf(false) }
     // Full screen only: the screen moves the pointer like a touchpad, for precision.
     var touchpadMode by rememberSaveable { mutableStateOf(false) }
-    val touchpadActive = isFullScreen && touchpadMode && touchpadSensitivity != null && watch == null
+    val touchpadActive = isFullScreen && touchpadMode && touchpadSensitivity != null && controlsEnabled
     var typed by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
+    LaunchedEffect(window, sourceSelectionTick) {
+        showKeyboardBar = false
+        typed = TextFieldValue("")
+    }
     // Pinched in on the PC's screen. Touchpad mode moves the PC's own pointer,
     // so it shows the whole screen.
-    var zoom by remember(pcId) { mutableStateOf(PcZoom()) }
+    var zoom by remember(pcId, window, sourceSelectionTick, inlineWindow) { mutableStateOf(PcZoom()) }
+    var appZoomEnabled by remember(pcId, window, isFullScreen) { mutableStateOf(false) }
     LaunchedEffect(touchpadActive) { if (touchpadActive) zoom = PcZoom() }
 
     var viewingSession by remember(core, pcId, watch) { mutableStateOf<Any?>(null) }
@@ -623,26 +674,25 @@ fun PcMirrorView(
     val session = viewingSession
     val canView = session != null && (watch != null || pc?.online == true)
     var requestTick by remember(pcId) { mutableIntStateOf(0) }
-    // A return from the background, a reconnect, or Try again starts without a selection.
-    val attempt = remember(core, pcId, watch, session, canView, requestTick) { Any() }
+    val attempt = remember(core, pcId, watch, session, canView, requestTick, sourceSelectionTick) { Any() }
     var surface by remember { mutableStateOf<Surface?>(null) }
     var hasRenderedFrame by remember(attempt) { mutableStateOf(false) }
     var initialRequestFinished by remember(attempt) { mutableStateOf(false) }
     var reconnectTick by remember { mutableIntStateOf(0) }
     // Portal IDs are scoped to the current grant, not to the Activity or the PC.
     var displays by remember(attempt) { mutableStateOf<List<PcDisplay>>(emptyList()) }
-    var display by remember(attempt) { mutableStateOf<Int?>(null) }
+    var display by remember(attempt) { mutableStateOf(selectedDisplay) }
     LaunchedEffect(attempt, hasRenderedFrame, captureFailed) {
-        if (canView && watch == null && hasRenderedFrame && !captureFailed && displays.isEmpty()) {
+        if (canView && controlsEnabled && hasRenderedFrame && !captureFailed && displays.isEmpty()) {
             val available = core.pcDisplays(pcId)
             ensureActive()
-            if (viewingSession === session) displays = available
+            if (viewingSession === session && available != null) displays = available
         }
     }
     // The screen that streams. With none asked for, that's the PC's main one.
     val screenIndex = ScreenSwipeMath.currentIndex(displays, display, { it.id.toInt() }, { it.primary })
     val currentScreenIndex by rememberUpdatedState(screenIndex)
-    val showScreens = canView && watch == null && !captureFailed && displays.size > 1
+    val showScreens = canView && controlsEnabled && !captureFailed && displays.size > 1
     // Each switch to another screen is one generation: the request and the decoder
     // restart together for it, in whichever order their effects run.
     var streamGen by remember(attempt) { mutableIntStateOf(0) }
@@ -658,7 +708,9 @@ fun PcMirrorView(
         // that may never have sent one.
         streamGate = StreamGate(gen = streamGen + 1, since = core.pcMirrorConfigSeq(), display = screen.id.toInt())
         display = screen.id.toInt()
+        onDisplayChange(screen.id.toInt())
         streamGen++
+        zoom = PcZoom()
     }
     val swipeScope = rememberCoroutineScope()
     val swipe = remember { ScreenSwipeState(swipeScope) }
@@ -756,7 +808,7 @@ fun PcMirrorView(
 
     // Listen to physical orientation via OrientationEventListener so auto-rotate into and out of
     // full-screen works even while requestedOrientation is locked to SENSOR_LANDSCAPE.
-    DisposableEffect(context) {
+    DisposableEffect(context, controlsEnabled) {
         val listener = object : OrientationEventListener(context) {
             override fun onOrientationChanged(orientation: Int) {
                 if (orientation == ORIENTATION_UNKNOWN) return
@@ -798,7 +850,7 @@ fun PcMirrorView(
             }
         }
         // Watching stays full screen, however the phone is held.
-        if (watch == null && listener.canDetectOrientation()) {
+        if (controlsEnabled && listener.canDetectOrientation()) {
             listener.enable()
         }
         onDispose {
@@ -808,8 +860,8 @@ fun PcMirrorView(
 
     // Also follow configuration orientation changes when system auto-rotate is enabled
     // (for example, emulator window rotation).
-    LaunchedEffect(configuration.orientation, autoRotateEnabled) {
-        if (!autoRotateEnabled || watch != null) return@LaunchedEffect
+    LaunchedEffect(configuration.orientation, autoRotateEnabled, controlsEnabled) {
+        if (!autoRotateEnabled || !controlsEnabled) return@LaunchedEffect
         if (
             configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
             !isFullScreen &&
@@ -828,10 +880,10 @@ fun PcMirrorView(
     var appliedFullScreen by remember { mutableStateOf(false) }
 
     // Apply orientation and immersive system bars for full-screen vs portrait.
-    LaunchedEffect(isFullScreen, autoRotateEnabled, suppressAutoEnterInLandscape, view) {
+    LaunchedEffect(isFullScreen, window, autoRotateEnabled, suppressAutoEnterInLandscape, view) {
         val activity = context as? Activity ?: return@LaunchedEffect
-        val window = activity.window ?: return@LaunchedEffect
-        val controller = WindowCompat.getInsetsController(window, view)
+        val activityWindow = activity.window ?: return@LaunchedEffect
+        val controller = WindowCompat.getInsetsController(activityWindow, view)
 
         if (isFullScreen) {
             appliedFullScreen = true
@@ -841,7 +893,7 @@ fun PcMirrorView(
             controller.hide(WindowInsetsCompat.Type.systemBars())
         } else if (appliedFullScreen) {
             controller.show(WindowInsetsCompat.Type.systemBars())
-            activity.requestedOrientation = if (!autoRotateEnabled || suppressAutoEnterInLandscape) {
+            activity.requestedOrientation = if (window == null && (!autoRotateEnabled || suppressAutoEnterInLandscape)) {
                 ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             } else {
                 initialRequestedOrientation
@@ -876,7 +928,7 @@ fun PcMirrorView(
 
     // Focus the text field and open the IME when the keyboard bar is toggled on.
     LaunchedEffect(showKeyboardBar) {
-        if (showKeyboardBar) {
+        if (watch == null && showKeyboardBar) {
             runCatching { keyboardFocusRequester.requestFocus() }
             keyboardController?.show()
         } else {
@@ -884,30 +936,43 @@ fun PcMirrorView(
         }
     }
 
-    val maxSize = if (highQuality) 1920 else 1280
-    val bitrate = if (highQuality) 8_000_000 else 4_000_000
+    val maxSize = when (resolution) {
+        480 -> 854
+        1080 -> 1920
+        else -> 1280
+    }
+    val baseBitrate = when (resolution) {
+        480 -> 2_000_000
+        1080 -> 8_000_000
+        else -> 4_000_000
+    }
+    val bitrate = if (frameRate > 30) baseBitrate * 3 / 2 else baseBitrate
 
-    LaunchedEffect(attempt, maxSize, bitrate, streamGen, withSound) {
+    LaunchedEffect(attempt, maxSize, frameRate, bitrate, streamGen, withSound) {
         if (!canView || viewingSession !== session) return@LaunchedEffect
         val initialRequest = !initialRequestFinished
         if (!initialRequest && captureFailed) return@LaunchedEffect
         // Another screen: the old one's cached frame and format don't belong to it.
         val switching = streamGen != startedGen[0]
         startedGen[0] = streamGen
+        if (!switching) {
+            streamGate = StreamGate(gen = streamGen, since = core.pcMirrorConfigSeq(), display = display)
+        }
         hasRenderedFrame = false
         android.util.Log.i(
             "PcMirrorView",
-            "startPcMirror maxSize=$maxSize fps=30 bitrate=$bitrate sound=$withSound",
+            "startPcMirror maxSize=$maxSize fps=$frameRate bitrate=$bitrate sound=$withSound",
         )
         val request = core.startPcMirror(
             pcId,
             maxSize = maxSize,
-            fps = 30,
+            fps = frameRate,
             bitrate = bitrate,
             watch = watch,
             display = display,
-            clearCachedVideo = initialRequest || switching,
+            clearCachedVideo = true,
             sound = withSound,
+            window = window,
         ) ?: return@LaunchedEffect
         asked = true
         if (initialRequest) {
@@ -929,6 +994,7 @@ fun PcMirrorView(
         useSoftwareDecoder,
         reconnectTick,
         streamGen,
+        streamGate,
         captureFailed,
         initialRequestFinished,
     ) {
@@ -1202,7 +1268,20 @@ fun PcMirrorView(
             ).left.toDp()
         }
     }
-    val useRails = isFullScreen && watch == null && railWidth >= MIN_RAIL_WIDTH
+    val useRails = isFullScreen && controlsEnabled && !captureFailed && railWidth >= MIN_RAIL_WIDTH
+    val appFullScreen = window != null && watch == null && isFullScreen
+    val safeDrawing = WindowInsets.safeDrawing
+    val layoutDirection = LocalLayoutDirection.current
+    val rightInset = with(LocalDensity.current) { safeDrawing.getRight(this, layoutDirection).toDp() }
+    val appRailWidth = PcMirrorMath.appRailWidth(railWidth, rightInset)
+    val appHasSideControls = appFullScreen && appRailWidth > 0.dp
+    val appVideoPadding = appRailWidth + rightInset
+    fun toggleAppZoom() {
+        appZoomEnabled = !appZoomEnabled
+        if (!appZoomEnabled) zoom = PcZoom()
+        bumpOverlay()
+    }
+    val appZoomLabel = stringResource(R.string.pc_mirror_zoom)
     val viewportDescription = stringResource(R.string.pc_mirror_viewport_desc, pcName)
     val fullScreenLabel = stringResource(R.string.pc_mirror_fullscreen)
     val exitFullScreenLabel = stringResource(R.string.pc_mirror_exit_fullscreen)
@@ -1218,20 +1297,25 @@ fun PcMirrorView(
     val keyboardLabel = stringResource(
         if (showKeyboardBar) R.string.pc_mirror_hide_keyboard else R.string.pc_mirror_keyboard,
     )
-    val qualityShortLabel = stringResource(
-        if (highQuality) R.string.pc_mirror_quality_1080p else R.string.pc_mirror_quality_720p,
-    )
-    val qualityA11yLabel = stringResource(R.string.pc_mirror_quality_desc, qualityShortLabel)
+    val qualityShortLabel = pcMirrorResolutionLabel(resolution)
+    val qualityLabel = pcMirrorQualityLabel(resolution, frameRate)
+    val qualityA11yLabel = stringResource(R.string.pc_mirror_quality_desc, qualityLabel)
     // The screen on show, or on its way after a swipe.
     val shownScreen = if (showScreens) swipe.anchor.coerceIn(0, displays.size - 1) else screenIndex
     val screenLabel = stringResource(R.string.pc_mirror_screen, shownScreen + 1)
     val screenA11yLabel = stringResource(R.string.pc_mirror_screen_desc, shownScreen + 1, displays.size)
+    val canUseVideo = canView && hasRenderedFrame && !captureFailed
+    val currentCanZoom by rememberUpdatedState(canUseVideo)
+    val canSendInput = controlsEnabled && canUseVideo && !swipe.awaitingFrame
+    val currentCanSendInput by rememberUpdatedState(canSendInput)
 
     // Unified Column so AndroidView(TextureView) stays in the exact same composition slot
     // across portrait and full-screen landscape transitions.
     Column(
         modifier = modifier
-            .fillMaxSize()
+            .then(
+                if (inlineWindow) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
+            )
             .then(
                 if (isFullScreen) {
                     Modifier
@@ -1257,14 +1341,45 @@ fun PcMirrorView(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .then(
+                        if (appHasSideControls) {
+                            Modifier.padding(horizontal = appVideoPadding)
+                                .clipToBounds()
+                        } else {
+                            Modifier
+                        },
+                    )
                     .semantics { contentDescription = viewportDescription }
-                    .pointerInput(pcId, watch, touchpadActive, touchpadSensitivity, gestures) {
+                    .pointerInput(appFullScreen, appHasSideControls) {
+                        if (appFullScreen && !appHasSideControls) {
+                            detectTapGestures { bumpOverlay() }
+                        }
+                    }
+                    .pointerInput(
+                        pcId, window, display, resolution, frameRate, watch,
+                        touchpadActive, touchpadSensitivity, gestures, appZoomEnabled,
+                    ) {
+                        if (window != null) {
+                            if (appZoomEnabled) {
+                                detectTransformGestures { centroid, pan, factor, _ ->
+                                    if (currentCanZoom) {
+                                        val viewport = PcMirrorMath.computeVideoViewport(
+                                            size.width.toFloat(), size.height.toFloat(), currentAspect,
+                                        )
+                                        zoom = PcMirrorMath.pinch(
+                                            zoom, viewport, centroid.x, centroid.y, factor, pan.x, pan.y,
+                                        )
+                                    }
+                                }
+                            }
+                            return@pointerInput
+                        }
                         if (watch != null) {
                             // Watching: nothing goes to the PC.
                             detectTapGestures(onTap = { onTap() })
                             return@pointerInput
                         }
-                        if (touchpadActive && touchpadSensitivity != null) {
+                        if (touchpadActive && currentCanSendInput) {
                             touchpadGestures(
                                 pcId = pcId,
                                 core = core,
@@ -1297,7 +1412,9 @@ fun PcMirrorView(
                             val downTime = System.currentTimeMillis()
                             val downPos = first.position
                             // A touch on the black bars beside the picture doesn't click its edge.
-                            val initialMapped = if (viewport.contains(downPos.x, downPos.y)) pcPoint(downPos) else null
+                            val initialMapped = if (currentCanSendInput && viewport.contains(downPos.x, downPos.y)) {
+                                pcPoint(downPos)
+                            } else null
                             val touchStartedInVideo = initialMapped != null
                             var lastX = initialMapped?.first ?: 0.5f
                             var lastY = initialMapped?.second ?: 0.5f
@@ -1567,6 +1684,7 @@ fun PcMirrorView(
                         )
                         // Zoomed, inside the picture's own frame: the bars beside it stay put.
                         .graphicsLayer {
+                            alpha = if (hasRenderedFrame && !captureFailed) 1f else 0f
                             transformOrigin = TransformOrigin(0f, 0f)
                             scaleX = zoom.scale
                             scaleY = zoom.scale
@@ -1654,28 +1772,39 @@ fun PcMirrorView(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp))
                             .padding(horizontal = 20.dp, vertical = 16.dp),
                     ) {
                         if (captureFailed) {
                             Text(
-                                text = stringResource(R.string.pc_mirror_capture_failed),
+                                text = stringResource(
+                                    if (chooseAfterFailure != null) R.string.pc_mirror_source_unavailable
+                                    else R.string.pc_mirror_capture_failed,
+                                ),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
-                            TextButton(onClick = { requestTick++ }) {
-                                Text(stringResource(R.string.action_try_again))
+                            if (chooseAfterFailure != null) {
+                                TextButton(onClick = {
+                                    if (isFullScreen) exitFullScreen(fromManualCollapse = true)
+                                    chooseAfterFailure()
+                                }) {
+                                    Text(stringResource(R.string.pc_mirror_choose_source))
+                                }
+                            } else {
+                                TextButton(onClick = { requestTick++ }) {
+                                    Text(stringResource(R.string.action_try_again))
+                                }
                             }
                         } else {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(28.dp),
                                 strokeWidth = 2.5.dp,
-                                color = Color.White,
                             )
                             Text(
                                 text = stringResource(R.string.pc_mirror_connecting, pcName),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -1712,8 +1841,7 @@ fun PcMirrorView(
                 )
             }
 
-            // Expand button in the corner of the portrait viewer
-            if (!isFullScreen && watch == null) {
+            if (watch == null && !captureFailed && !isFullScreen && !inlineWindow) {
                 IconButton(
                     onClick = { enterFullScreen(fromButton = true) },
                     colors = IconButtonDefaults.iconButtonColors(
@@ -1724,9 +1852,62 @@ fun PcMirrorView(
                         .align(Alignment.BottomEnd)
                         .padding(10.dp)
                         .size(38.dp)
-                        .semantics { contentDescription = fullScreenLabel },
+                        .semantics {
+                            contentDescription = fullScreenLabel
+                        },
                 ) {
                     ExpandCollapseIcon(isFullScreen = false)
+                }
+            }
+
+            if (appFullScreen) {
+                val floating = !appHasSideControls
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = appHasSideControls || overlayVisible || captureFailed,
+                    enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180)),
+                    exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(220)),
+                    modifier = Modifier.align(AbsoluteAlignment.CenterRight)
+                        .windowInsetsPadding(safeDrawing.only(WindowInsetsSides.Right + WindowInsetsSides.Vertical)),
+                ) {
+                    FullScreenRail(
+                        width = if (floating) COMPACT_APP_RAIL_WIDTH else appRailWidth,
+                        tiles = if (captureFailed) 1 else 3,
+                        horizontalPadding = if (appRailWidth >= MIN_RAIL_WIDTH) 6.dp else 4.dp,
+                    ) { height ->
+                        if (!captureFailed) {
+                            RailTile(
+                                height,
+                                selected = appZoomEnabled,
+                                description = appZoomLabel,
+                                emphasizeSelection = true,
+                                floating = floating,
+                                onClick = ::toggleAppZoom,
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    ZoomInIcon()
+                                    Text(
+                                        appZoomLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 11.sp),
+                                    )
+                                }
+                            }
+                            RailButton(qualityShortLabel, height, description = qualityA11yLabel, floating = floating) {
+                                bumpOverlay()
+                                onStreamQuality()
+                            }
+                        }
+                        RailTile(
+                            height,
+                            selected = false,
+                            description = exitFullScreenLabel,
+                            floating = floating,
+                            onClick = { exitFullScreen(fromManualCollapse = true) },
+                        ) {
+                            ExpandCollapseIcon(isFullScreen = true)
+                        }
+                    }
                 }
             }
 
@@ -1750,8 +1931,7 @@ fun PcMirrorView(
                     RailButton(switchWindowLabel, h) { core.remoteKey(pcId, "tab", listOf("alt"), onStatus) }
                     RailButton(undoLabel, h) { core.remoteKey(pcId, "undo", onStatus = onStatus) }
                     RailButton(qualityShortLabel, h, description = qualityA11yLabel) {
-                        highQuality = !highQuality
-                        reconnectTick++
+                        onStreamQuality()
                     }
                     if (showScreens) {
                         RailButton(screenLabel, h, description = screenA11yLabel) { nextScreen() }
@@ -1768,7 +1948,7 @@ fun PcMirrorView(
             }
 
             // Slim overlay row in full screen: appears on tap and fades out after 3 s
-            if (isFullScreen && watch == null && !useRails) {
+            if (isFullScreen && controlsEnabled && !captureFailed && !useRails) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = overlayVisible,
                     enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180)),
@@ -1914,8 +2094,7 @@ fun PcMirrorView(
                             TextButton(
                                 onClick = {
                                     bumpOverlay()
-                                    highQuality = !highQuality
-                                    reconnectTick++
+                                    onStreamQuality()
                                 },
                                 colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
@@ -1947,9 +2126,28 @@ fun PcMirrorView(
             }
         }
 
+        if (inlineWindow && watch == null) {
+            Row(
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedButton(
+                    onClick = onStreamQuality,
+                    modifier = Modifier.semantics { contentDescription = qualityA11yLabel },
+                ) { FitLabel(qualityLabel) }
+                if (!captureFailed) {
+                    IconButton(
+                        onClick = { enterFullScreen(fromButton = true) },
+                        modifier = Modifier.semantics { contentDescription = fullScreenLabel },
+                    ) { ExpandCollapseIcon(isFullScreen = false) }
+                }
+            }
+        }
+
         // Keyboard input bar: sits below the weight(1f) video container inside an imePadding() Column,
         // so opening the IME shifts the video up and never covers the picture.
-        if (showKeyboardBar) {
+        if (controlsEnabled && !captureFailed && showKeyboardBar) {
             val typePlaceholder = stringResource(R.string.remote_type_placeholder, pcName)
             val enterLabel = stringResource(R.string.pc_mirror_enter)
             val backspaceLabel = stringResource(R.string.pc_mirror_backspace)
@@ -1958,6 +2156,7 @@ fun PcMirrorView(
             // typed so the keyboard can autocorrect; a correction goes over as
             // Backspaces and the new word.
             fun type(next: TextFieldValue) {
+                if (!canSendInput) return
                 val diff = typingDiff(typed.text, next.text)
                 repeat(diff.backspaces) { core.sendPcMirrorInput(pcId, MirrorInputEvent.Key("backspace")) }
                 if (diff.added.isNotEmpty()) core.sendPcMirrorInput(pcId, MirrorInputEvent.Text(diff.added))
@@ -1965,6 +2164,7 @@ fun PcMirrorView(
             }
 
             fun pressEnter() {
+                if (!canSendInput) return
                 core.sendPcMirrorInput(pcId, MirrorInputEvent.Key("enter"))
                 typed = TextFieldValue("")
             }
@@ -2021,6 +2221,7 @@ fun PcMirrorView(
                 }
                 OutlinedButton(
                     onClick = {
+                        if (!canSendInput) return@OutlinedButton
                         val text = typed.text
                         if (text.isEmpty()) {
                             core.sendPcMirrorInput(pcId, MirrorInputEvent.Key("backspace"))
@@ -2039,7 +2240,7 @@ fun PcMirrorView(
         }
 
         // Portrait action bar
-        if (!isFullScreen && watch == null) {
+        if (!isFullScreen && controlsEnabled && !captureFailed) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -2082,8 +2283,7 @@ fun PcMirrorView(
                 }
                 OutlinedButton(
                     onClick = {
-                        highQuality = !highQuality
-                        reconnectTick++
+                        onStreamQuality()
                     },
                     modifier = Modifier.semantics { contentDescription = qualityA11yLabel },
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
@@ -2125,6 +2325,98 @@ private fun SoundOnPhoneRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit
         }
         // The whole row is the switch, for touch and for TalkBack.
         Switch(checked = checked, onCheckedChange = null, colors = nectarSwitchColors())
+    }
+}
+
+@Composable
+private fun pcMirrorResolutionLabel(resolution: Int): String = stringResource(
+    when (resolution) {
+        480 -> R.string.pc_mirror_quality_480p
+        1080 -> R.string.pc_mirror_quality_1080p
+        else -> R.string.pc_mirror_quality_720p
+    },
+)
+
+@Composable
+internal fun pcMirrorQualityLabel(resolution: Int, frameRate: Int): String =
+    pcMirrorResolutionLabel(resolution) + " · " + stringResource(R.string.pc_mirror_fps, frameRate)
+
+@Composable
+internal fun PcMirrorQualityPicker(
+    resolution: Int,
+    frameRate: Int,
+    onDismiss: () -> Unit,
+    onApply: (Int, Int) -> Unit,
+) {
+    var pendingResolution by rememberSaveable(resolution) { mutableIntStateOf(resolution) }
+    var pendingFrameRate by rememberSaveable(frameRate) { mutableIntStateOf(frameRate) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.pc_mirror_quality_desc, pcMirrorQualityLabel(pendingResolution, pendingFrameRate))) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PcMirrorResolutionChoices(pendingResolution) { pendingResolution = it }
+                PcMirrorFrameRateChoices(pendingFrameRate) { pendingFrameRate = it }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onApply(pendingResolution, pendingFrameRate) }) {
+                Text(stringResource(R.string.action_done))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+internal fun PcMirrorResolutionChoices(selected: Int, onSelect: (Int) -> Unit) {
+    StreamQualityChoices(
+        stringResource(R.string.webcam_resolution_label), SCREEN_RESOLUTIONS, selected, onSelect,
+    ) { pcMirrorResolutionLabel(it) }
+}
+
+@Composable
+internal fun PcMirrorFrameRateChoices(selected: Int, onSelect: (Int) -> Unit) {
+    StreamQualityChoices(
+        stringResource(R.string.pc_mirror_frame_rate), SCREEN_FRAME_RATES, selected, onSelect,
+    ) { stringResource(R.string.pc_mirror_fps, it) }
+}
+
+@Composable
+private fun StreamQualityChoices(
+    title: String,
+    choices: List<Int>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    label: @Composable (Int) -> String,
+) {
+    Text(title, style = MaterialTheme.typography.titleSmall)
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        choices.forEachIndexed { index, value ->
+            SegmentedButton(
+                selected = value == selected,
+                onClick = { onSelect(value) },
+                shape = SegmentedButtonDefaults.itemShape(index, choices.size),
+                modifier = Modifier.weight(1f),
+                icon = {},
+            ) { FitLabel(label(value)) }
+        }
+    }
+}
+
+@Composable
+private fun ZoomInIcon() {
+    val color = LocalContentColor.current
+    Canvas(Modifier.size(28.dp).padding(3.dp)) {
+        val center = Offset(size.width * 0.42f, size.height * 0.42f)
+        val radius = size.minDimension * 0.28f
+        val strokeWidth = 1.8.dp.toPx()
+        drawCircle(color, radius, center, style = Stroke(strokeWidth))
+        val handleStart = center + Offset(radius * 0.71f, radius * 0.71f)
+        drawLine(color, handleStart, Offset(size.width * 0.87f, size.height * 0.87f), strokeWidth, StrokeCap.Round)
+        val half = radius * 0.48f
+        drawLine(color, center - Offset(half, 0f), center + Offset(half, 0f), strokeWidth, StrokeCap.Round)
+        drawLine(color, center - Offset(0f, half), center + Offset(0f, half), strokeWidth, StrokeCap.Round)
     }
 }
 

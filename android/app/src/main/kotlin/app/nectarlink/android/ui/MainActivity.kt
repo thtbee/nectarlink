@@ -929,6 +929,8 @@ private fun App(
                 val dev = state.device(route.pcId) ?: return@AnimatedContent
                 BackHandler { remotePcId = null }
                 val sensitivity by preferences.touchpadSensitivity.collectAsStateWithLifecycle()
+                val screenResolution by preferences.screenResolution.collectAsStateWithLifecycle()
+                val screenFrameRate by preferences.screenFrameRate.collectAsStateWithLifecycle()
                 Scaffold(
                     contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                     snackbarHost = { SnackbarHost(snackbar) },
@@ -938,6 +940,8 @@ private fun App(
                         core = core,
                         sensitivity = sensitivity,
                         initialMode = remoteInitialMode,
+                        defaultResolution = screenResolution,
+                        defaultFrameRate = screenFrameRate,
                         onBack = { remotePcId = null },
                         modifier = Modifier.fillMaxSize().padding(padding),
                     )
@@ -980,6 +984,8 @@ private fun App(
                     val recorderInitial = remember { RecorderService.currentSession() }
                     val recorderSession by recorderFlow.collectAsStateWithLifecycle(recorderInitial)
                     val touchpadSensitivity by preferences.touchpadSensitivity.collectAsStateWithLifecycle()
+                    val screenResolution by preferences.screenResolution.collectAsStateWithLifecycle()
+                    val screenFrameRate by preferences.screenFrameRate.collectAsStateWithLifecycle()
                     val suggestClipboardActions by preferences.suggestClipboardActions.collectAsStateWithLifecycle()
                     val showNowPlaying by preferences.showNowPlaying.collectAsStateWithLifecycle()
                     val volumeKeysControlPc by preferences.volumeKeysControlPc.collectAsStateWithLifecycle()
@@ -1215,6 +1221,10 @@ private fun App(
                                     onAppearance = preferences::update,
                                     touchpadSensitivity = touchpadSensitivity,
                                     onTouchpadSensitivity = preferences::updateTouchpadSensitivity,
+                                    screenResolution = screenResolution,
+                                    onScreenResolution = preferences::updateScreenResolution,
+                                    screenFrameRate = screenFrameRate,
+                                    onScreenFrameRate = preferences::updateScreenFrameRate,
                                     onUnpair = core::unpair,
                                     onPairNew = { pairing = true },
                                     onAccessChanged = core::refreshNotificationAccess,

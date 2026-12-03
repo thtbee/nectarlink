@@ -186,6 +186,14 @@ pub fn sane_mirror_fps(fps: u32) -> u32 {
     if matches!(fps, 30 | 60 | 90 | 120) { fps } else { 60 }
 }
 
+pub fn sane_pc_screen_resolution(resolution: i32) -> i32 {
+    if matches!(resolution, 480 | 720 | 1080) { resolution } else { 0 }
+}
+
+pub fn sane_pc_screen_fps(fps: i32) -> i32 {
+    if matches!(fps, 15 | 30 | 60) { fps } else { 0 }
+}
+
 fn default_island_position() -> String {
     "center".into()
 }
@@ -371,6 +379,7 @@ static AWAY_MODE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool:
 static FLOW_FOLLOW_CLIPBOARD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static MIRROR_QUALITY: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 static MIRROR_FPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(60);
+static PC_SCREEN_QUALITY: std::sync::Mutex<(i32, i32)> = std::sync::Mutex::new((0, 0));
 static SYNC_PASSWORDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static KEEP_POPUPS_PAUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// Held while settings are written, and while they're read for a change.
@@ -412,6 +421,17 @@ pub fn mirror_fps() -> u32 {
 
 pub fn set_mirror_fps(fps: u32) {
     MIRROR_FPS.store(sane_mirror_fps(fps), std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The PC's outgoing screen quality overrides, zero to follow the phone.
+#[cfg(any(windows, target_os = "linux"))]
+pub fn pc_screen_quality() -> (i32, i32) {
+    *PC_SCREEN_QUALITY.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+pub fn set_pc_screen_quality(resolution: i32, fps: i32) {
+    *PC_SCREEN_QUALITY.lock().unwrap_or_else(|e| e.into_inner()) =
+        (sane_pc_screen_resolution(resolution), sane_pc_screen_fps(fps));
 }
 
 pub fn set_mirror_quality(quality: &str) {
@@ -987,6 +1007,9 @@ pub struct Settings {
     /// Play on phone: mute this PC's speakers while a phone watches its
     /// playback (the phone still gets the sound).
     pub mute_while_watched: bool,
+    /// Outgoing PC screen share, with zero following the phone.
+    pub pc_screen_resolution: i32,
+    pub pc_screen_fps: i32,
     /// This PC's name on other devices, or "" for its hostname (#648).
     pub own_name: String,
     /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
@@ -1401,6 +1424,8 @@ impl Default for Settings {
             pause_media_on_call: true,
             exclusive_playback: false,
             mute_while_watched: true,
+            pc_screen_resolution: 0,
+            pc_screen_fps: 0,
             own_name: String::new(),
             language: String::new(),
             media_time: "remaining".into(),
@@ -1583,6 +1608,7 @@ impl Settings {
         crate::state::set_history_days(self.notification_history_days);
         set_mirror_quality(&self.mirror_quality);
         set_mirror_fps(self.mirror_fps);
+        set_pc_screen_quality(self.pc_screen_resolution, self.pc_screen_fps);
         set_flow_follow_clipboard(self.flow_follow_clipboard);
         set_phone_beside(&self.phone_beside, &self.phone_beside_side);
         set_folder_sync_rules(self.folder_sync_rules.clone());
@@ -1857,6 +1883,8 @@ mod tests {
             pause_media_on_call: false,
             exclusive_playback: true,
             mute_while_watched: false,
+            pc_screen_resolution: 1080,
+            pc_screen_fps: 60,
             own_name: "Study PC".into(),
             language: "zh_CN".into(),
             media_time: "both".into(),

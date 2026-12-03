@@ -468,7 +468,9 @@
     <string name="remote_mode_screen">Tela</string>
     <string name="pc_mirror_connecting">Conectando a %1$s…</string>
     <string name="pc_mirror_capture_failed">Falha ao compartilhar a tela. Desbloqueie o PC, confira as permissões de compartilhamento e tente novamente.</string>
+    <string name="pc_mirror_source_unavailable">Esta fonte não está disponível. Escolha novamente o que compartilhar.</string>
     <string name="pc_mirror_fullscreen">Tela inteira</string>
+    <string name="pc_mirror_zoom">Zoom</string>
     <string name="pc_mirror_exit_fullscreen">Sair da tela inteira</string>
     <string name="pc_mirror_right_click">Clique direito</string>
     <string name="pc_mirror_task_view">Visão de Tarefas</string>
@@ -1830,4 +1832,14 @@
     <string name="proximity_ask_phone_toggle">%1$s quer mudar as configurações deste celular, mas este celular não sabe se está por perto. Permitir uma vez?</string>
     <string name="channel_proximity_asks">Pedidos para mudar os limites quando você está longe</string>
     <string name="proximity_settings_asked">%1$s pede para mudar o que este celular limita quando você está longe</string>
+    <string name="pc_mirror_choose_source">Escolher o que compartilhar</string>
+    <string name="pc_mirror_entire_screen">Tela inteira</string>
+    <string name="pc_mirror_primary_screen">Tela principal</string>
+    <string name="pc_mirror_displays_error">Não foi possível carregar as telas.</string>
+    <string name="pc_mirror_windows_error">Não foi possível carregar as janelas. Tente novamente.</string>
+    <string name="pc_mirror_no_windows">Nenhuma janela aberta para compartilhar.</string>
+    <string name="pc_mirror_applications">Aplicativos</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Taxa de quadros</string>
+    <string name="pc_mirror_fps">%1$d fps</string>
 </resources>

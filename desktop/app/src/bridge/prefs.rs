@@ -86,6 +86,8 @@ pub mod qobject {
         #[qproperty(bool, exclusive_playback, cxx_name = "exclusivePlayback")]
         /// Mute this PC while a phone watches its playback (Play on phone).
         #[qproperty(bool, mute_while_watched, cxx_name = "muteWhileWatched")]
+        #[qproperty(i32, pc_screen_resolution)]
+        #[qproperty(i32, pc_screen_fps, cxx_name = "pcScreenFps")]
         /// This PC's name on other devices, or "" for its hostname (#648).
         #[qproperty(QString, own_name, cxx_name = "ownName")]
         /// The app's language: "" for the system's, "en", "zh_CN".
@@ -538,6 +540,8 @@ pub struct PreferencesRust {
     pause_media_on_call: bool,
     exclusive_playback: bool,
     mute_while_watched: bool,
+    pc_screen_resolution: i32,
+    pc_screen_fps: i32,
     own_name: QString,
     language: QString,
     ui_language: QString,
@@ -695,6 +699,10 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_exclusive_playback(settings.exclusive_playback);
         crate::media::set_exclusive_playback(settings.exclusive_playback);
         self.as_mut().set_mute_while_watched(settings.mute_while_watched);
+        self.as_mut().set_pc_screen_resolution(crate::settings::sane_pc_screen_resolution(
+            settings.pc_screen_resolution,
+        ));
+        self.as_mut().set_pc_screen_fps(crate::settings::sane_pc_screen_fps(settings.pc_screen_fps));
         self.as_mut().set_own_name(QString::from(&settings.own_name));
         self.as_mut().set_language(QString::from(&settings.language));
         self.as_mut().set_ui_language(QString::from(&crate::i18n::effective(&settings.language)));
@@ -962,6 +970,18 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_mute_while_watched_changed(|p| {
                 crate::pc_mirror::set_mute_while_watched(p.mute_while_watched);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_pc_screen_resolution_changed(|p| {
+                crate::settings::set_pc_screen_quality(p.pc_screen_resolution, p.pc_screen_fps);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_pc_screen_fps_changed(|p| {
+                crate::settings::set_pc_screen_quality(p.pc_screen_resolution, p.pc_screen_fps);
                 p.save();
             })
             .release();
@@ -1849,6 +1869,8 @@ impl qobject::Preferences {
             pause_media_on_call: p.pause_media_on_call,
             exclusive_playback: p.exclusive_playback,
             mute_while_watched: p.mute_while_watched,
+            pc_screen_resolution: crate::settings::sane_pc_screen_resolution(p.pc_screen_resolution),
+            pc_screen_fps: crate::settings::sane_pc_screen_fps(p.pc_screen_fps),
             own_name: String::from(&p.own_name).trim().to_owned(),
             language: String::from(&p.language),
             media_time: String::from(&p.media_time),

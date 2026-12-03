@@ -462,7 +462,9 @@
     <string name="remote_mode_screen">画面</string>
     <string name="pc_mirror_connecting">%1$sに接続中…</string>
     <string name="pc_mirror_capture_failed">画面共有に失敗しました。PCのロックを解除し、共有権限を確認してもう一度お試しください。</string>
+    <string name="pc_mirror_source_unavailable">この共有元は利用できません。共有する対象を選び直してください。</string>
     <string name="pc_mirror_fullscreen">全画面表示</string>
+    <string name="pc_mirror_zoom">ズーム</string>
     <string name="pc_mirror_exit_fullscreen">全画面表示を終了</string>
     <string name="pc_mirror_right_click">右クリック</string>
     <string name="pc_mirror_task_view">タスクビュー</string>
@@ -1820,4 +1822,14 @@
     <string name="proximity_ask_phone_toggle">%1$s がこのスマートフォンの設定を変更しようとしていますが、このスマートフォンは近くにあるか判断できません。今回のみ許可しますか？</string>
     <string name="channel_proximity_asks">離れているときの制限の変更リクエスト</string>
     <string name="proximity_settings_asked">%1$s が、離れているときにこのスマートフォンが制限する内容の変更を求めています</string>
+    <string name="pc_mirror_choose_source">共有する内容を選択</string>
+    <string name="pc_mirror_entire_screen">画面全体</string>
+    <string name="pc_mirror_primary_screen">メイン画面</string>
+    <string name="pc_mirror_displays_error">画面を読み込めませんでした。</string>
+    <string name="pc_mirror_windows_error">ウィンドウを読み込めませんでした。もう一度お試しください。</string>
+    <string name="pc_mirror_no_windows">共有できるウィンドウがありません。</string>
+    <string name="pc_mirror_applications">アプリ</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">フレームレート</string>
+    <string name="pc_mirror_fps">%1$d fps</string>
 </resources>

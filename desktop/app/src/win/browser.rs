@@ -31,9 +31,10 @@ use windows::{
             },
             HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext},
             WindowsAndMessaging::{
-                EnumWindows, GW_OWNER, GetWindow, GetWindowTextW, GetWindowThreadProcessId, HWND_BOTTOM,
-                IsIconic, IsWindowVisible, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-                SetWindowPos, ShowWindow,
+                EnumWindows, GW_OWNER, GWL_EXSTYLE, GetClassNameW, GetWindow, GetWindowLongW, GetWindowTextW,
+                GetWindowThreadProcessId, HWND_BOTTOM, IsIconic, IsWindowVisible, SW_SHOWNOACTIVATE,
+                SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos, ShowWindow, WS_EX_LAYERED,
+                WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
             },
         },
     },
@@ -125,6 +126,78 @@ pub struct Window {
 /// to back.
 pub fn windows() -> Vec<Window> {
     listed(false)
+}
+
+/// Identity of a currently visible top-level window. Include its owner
+/// thread and process so a stale request can't pick a different process.
+pub fn shareable_id(hwnd: HWND) -> Option<String> {
+    if !shown(hwnd, false) {
+        return None;
+    }
+    let mut pid = 0;
+    // SAFETY: queries the owner of this handle; stale handles return zero.
+    let thread = unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+    (thread != 0 && pid != 0 && pid != std::process::id())
+        .then(|| format!("{:x}:{pid:x}:{thread:x}", hwnd.0 as usize))
+}
+
+pub fn shareable_windows(previews: bool) -> Vec<nectarlink_core::MirrorWindow> {
+    static SNAPSHOTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let capture = previews.then(|| SNAPSHOTS.try_lock().ok()).flatten();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let mut remaining = 480 * 1024;
+    windows()
+        .into_iter()
+        .filter_map(|window| {
+            let title = window.title.trim().chars().filter(|c| !c.is_control()).take(240).collect::<String>();
+            if title.trim().is_empty() || !is_app_window(window.hwnd) {
+                return None;
+            }
+            let id = shareable_id(window.hwnd)?;
+            let preview =
+                if capture.is_some() && remaining >= 48 * 1024 && std::time::Instant::now() < deadline {
+                    window_thumbnail(window.hwnd).unwrap_or_default()
+                } else {
+                    Vec::new()
+                };
+            remaining -= preview.len();
+            Some(nectarlink_core::MirrorWindow { id, title, preview })
+        })
+        .take(nectarlink_protocol::messages::mirror::MAX_WINDOWS)
+        .collect()
+}
+
+fn window_thumbnail(hwnd: HWND) -> Option<Vec<u8>> {
+    let frame = frame_of(hwnd)?;
+    let (w, h) = (frame.right - frame.left, frame.bottom - frame.top);
+    let scale = (192.0 / w as f64).min(120.0 / h as f64).min(1.0);
+    let width = ((w as f64 * scale) as u32).max(1);
+    let height = ((h as f64 * scale) as u32).max(1);
+    let crop = RECT { left: 0, top: 0, right: w, bottom: h };
+    let mut capture = super::window_capture::WindowCapture::open(hwnd, false).ok()?;
+    let mut bgra = Vec::new();
+    for _ in 0..6 {
+        if capture.capture(crop, width, height, &mut bgra) {
+            let bytes = super::image::encode_png(&super::image::Bitmap { width, height, bgra }).ok()?;
+            return (bytes.len() <= 48 * 1024).then_some(bytes);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(12));
+    }
+    None
+}
+
+fn is_app_window(hwnd: HWND) -> bool {
+    let mut class = [0u16; 128];
+    // SAFETY: queries this handle and bounds the class name to the supplied buffer.
+    let (style, len) = unsafe { (GetWindowLongW(hwnd, GWL_EXSTYLE) as u32, GetClassNameW(hwnd, &mut class)) };
+    let click_through = (WS_EX_LAYERED | WS_EX_TRANSPARENT).0;
+    len > 0
+        && style & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE).0 == 0
+        && style & click_through != click_through
+        && !matches!(
+            String::from_utf16_lossy(&class[..len as usize]).as_str(),
+            "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd"
+        )
 }
 
 /// As [`windows`], with minimized ones too: a minimized player still plays.

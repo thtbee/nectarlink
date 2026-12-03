@@ -339,7 +339,11 @@ pub trait Platform: Send + Sync + 'static {
 
     /// This PC's screens, the main one first, for a phone to pick the one it
     /// views (`mirror.displays`). None where it can only share the main one.
-    fn mirror_displays(&self) -> Vec<crate::MirrorDisplay> {
+    fn mirror_windows(&self, _previews: bool) -> Vec<crate::MirrorWindow> {
+        Vec::new()
+    }
+
+    fn mirror_displays(&self, _want_previews: bool) -> Vec<crate::MirrorDisplay> {
         Vec::new()
     }
 

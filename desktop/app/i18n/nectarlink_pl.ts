@@ -12384,6 +12384,17 @@ Wymagania
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2404"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2423"/>
+        <source>Follow phone</source>
+        <translation>Według telefonu</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2400"/>
+        <source>Use the phone's settings or set the quality here for the next stream.</source>
+        <translation>Użyj ustawień telefonu lub ustaw tutaj jakość następnej transmisji.</translation>
+    </message>
+    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="6038"/>
         <source>Copy</source>
         <translation>Kopiuj</translation>

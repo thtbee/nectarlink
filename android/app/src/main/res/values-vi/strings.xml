@@ -461,7 +461,9 @@
 <string name="remote_mode_screen">Màn hình</string>
 <string name="pc_mirror_connecting">Đang kết nối với %1$s…</string>
 <string name="pc_mirror_capture_failed">Không thể chia sẻ màn hình. Hãy mở khóa PC, kiểm tra quyền chia sẻ và thử lại.</string>
+<string name="pc_mirror_source_unavailable">Nguồn này không khả dụng. Hãy chọn lại nội dung muốn chia sẻ.</string>
 <string name="pc_mirror_fullscreen">Toàn màn hình</string>
+<string name="pc_mirror_zoom">Thu phóng</string>
 <string name="pc_mirror_exit_fullscreen">Thoát toàn màn hình</string>
 <string name="pc_mirror_right_click">Chuột phải</string>
 <string name="pc_mirror_task_view">Task View</string>
@@ -1755,4 +1757,14 @@
     <string name="proximity_ask_phone_toggle">%1$s muốn thay đổi cài đặt của điện thoại này, nhưng điện thoại này không biết mình có ở gần không. Cho phép một lần?</string>
     <string name="channel_proximity_asks">Yêu cầu thay đổi giới hạn khi vắng mặt</string>
     <string name="proximity_settings_asked">%1$s muốn thay đổi những gì điện thoại này giới hạn khi bạn đi vắng</string>
+    <string name="pc_mirror_choose_source">Chọn nội dung chia sẻ</string>
+    <string name="pc_mirror_entire_screen">Toàn bộ màn hình</string>
+    <string name="pc_mirror_primary_screen">Màn hình chính</string>
+    <string name="pc_mirror_displays_error">Không tải được danh sách màn hình.</string>
+    <string name="pc_mirror_windows_error">Không tải được danh sách cửa sổ. Hãy thử lại.</string>
+    <string name="pc_mirror_no_windows">Không có cửa sổ đang mở để chia sẻ.</string>
+    <string name="pc_mirror_applications">Ứng dụng</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Tốc độ khung hình</string>
+    <string name="pc_mirror_fps">%1$d fps</string>
 </resources>

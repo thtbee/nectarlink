@@ -467,7 +467,9 @@
     <string name="remote_mode_screen">Ekran</string>
     <string name="pc_mirror_connecting">Bağlanılıyor: %1$s…</string>
     <string name="pc_mirror_capture_failed">Ekran paylaşımı başarısız oldu. Bilgisayarın kilidini açın, paylaşım izinlerini kontrol edin ve tekrar deneyin.</string>
+    <string name="pc_mirror_source_unavailable">Bu kaynak kullanılamıyor. Ne paylaşmak istediğinizi tekrar seçin.</string>
     <string name="pc_mirror_fullscreen">Tam ekran</string>
+    <string name="pc_mirror_zoom">Yakınlaştır</string>
     <string name="pc_mirror_exit_fullscreen">Tam ekrandan çık</string>
     <string name="pc_mirror_right_click">Sağ tık</string>
     <string name="pc_mirror_task_view">Görev Görünümü</string>
@@ -1829,4 +1831,14 @@
     <string name="proximity_ask_phone_toggle">%1$s bu telefonun ayarlarını değiştirmek istiyor, ancak bu telefon yakında olup olmadığını anlayamıyor. Bir kez izin verilsin mi?</string>
     <string name="channel_proximity_asks">Uzaktayken sınırları değiştirme istekleri</string>
     <string name="proximity_settings_asked">%1$s, uzaktayken bu telefonun neleri sınırladığını değiştirmek istiyor</string>
+    <string name="pc_mirror_choose_source">Paylaşılacak içeriği seç</string>
+    <string name="pc_mirror_entire_screen">Tüm ekran</string>
+    <string name="pc_mirror_primary_screen">Ana ekran</string>
+    <string name="pc_mirror_displays_error">Ekranlar yüklenemedi.</string>
+    <string name="pc_mirror_windows_error">Pencereler yüklenemedi. Tekrar dene.</string>
+    <string name="pc_mirror_no_windows">Paylaşılabilecek açık pencere yok.</string>
+    <string name="pc_mirror_applications">Uygulamalar</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Kare hızı</string>
+    <string name="pc_mirror_fps">%1$d fps</string>
 </resources>

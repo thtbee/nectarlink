@@ -11878,6 +11878,17 @@ What it needs
 <context>
     <name>SettingsPage</name>
     <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2404"/>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2423"/>
+        <source>Follow phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="2400"/>
+        <source>Use the phone's settings or set the quality here for the next stream.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../../qml/pages/SettingsPage.qml" line="6038"/>
         <source>Copy</source>
         <translation type="unfinished"></translation>

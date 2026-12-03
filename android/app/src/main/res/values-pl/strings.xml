@@ -477,7 +477,9 @@
     <string name="remote_mode_screen">Ekran</string>
     <string name="pc_mirror_connecting">Łączenie z %1$s…</string>
     <string name="pc_mirror_capture_failed">Nie udało się udostępnić ekranu. Odblokuj komputer, sprawdź uprawnienia do udostępniania i spróbuj ponownie.</string>
+    <string name="pc_mirror_source_unavailable">To źródło jest niedostępne. Wybierz ponownie, co chcesz udostępnić.</string>
     <string name="pc_mirror_fullscreen">Pełny ekran</string>
+    <string name="pc_mirror_zoom">Powiększenie</string>
     <string name="pc_mirror_exit_fullscreen">Wyjdź z pełnego ekranu</string>
     <string name="pc_mirror_right_click">Kliknięcie prawym przyciskiem</string>
     <string name="pc_mirror_task_view">Widok zadań</string>
@@ -1844,4 +1846,14 @@
     <string name="proximity_ask_phone_toggle">%1$s chce zmienić ustawienia tego telefonu, ale ten telefon nie wie, czy jest w pobliżu. Zezwolić raz?</string>
     <string name="channel_proximity_asks">Prośby o zmianę ograniczeń pod nieobecność</string>
     <string name="proximity_settings_asked">%1$s prosi o zmianę tego, co ten telefon ogranicza pod Twoją nieobecność</string>
+    <string name="pc_mirror_choose_source">Wybierz, co udostępnić</string>
+    <string name="pc_mirror_entire_screen">Cały ekran</string>
+    <string name="pc_mirror_primary_screen">Ekran główny</string>
+    <string name="pc_mirror_displays_error">Nie udało się wczytać ekranów.</string>
+    <string name="pc_mirror_windows_error">Nie udało się wczytać okien. Spróbuj ponownie.</string>
+    <string name="pc_mirror_no_windows">Brak otwartych okien do udostępnienia.</string>
+    <string name="pc_mirror_applications">Aplikacje</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Liczba klatek na sekundę</string>
+    <string name="pc_mirror_fps">%1$d kl./s</string>
 </resources>

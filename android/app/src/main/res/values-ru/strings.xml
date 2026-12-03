@@ -464,7 +464,9 @@
     <string name="remote_mode_screen">Экран</string>
     <string name="pc_mirror_connecting">Подключение к %1$s…</string>
     <string name="pc_mirror_capture_failed">Не удалось показать экран. Разблокируйте ПК, проверьте разрешения на показ экрана и попробуйте снова.</string>
+    <string name="pc_mirror_source_unavailable">Этот источник недоступен. Выберите, чем поделиться, ещё раз.</string>
     <string name="pc_mirror_fullscreen">Полный экран</string>
+    <string name="pc_mirror_zoom">Масштаб</string>
     <string name="pc_mirror_exit_fullscreen">Выйти из полноэкранного режима</string>
     <string name="pc_mirror_right_click">Правый щелчок</string>
     <string name="pc_mirror_task_view">Представление задач</string>
@@ -1702,4 +1704,14 @@
     <string name="proximity_ask_phone_toggle">%1$s хочет изменить настройки этого телефона, но этот телефон не может определить, рядом ли он. Разрешить один раз?</string>
     <string name="channel_proximity_asks">Запросы на изменение ограничений при отсутствии</string>
     <string name="proximity_settings_asked">%1$s просит изменить, что этот телефон ограничивает, когда вас нет рядом</string>
+    <string name="pc_mirror_choose_source">Выберите, чем поделиться</string>
+    <string name="pc_mirror_entire_screen">Весь экран</string>
+    <string name="pc_mirror_primary_screen">Основной экран</string>
+    <string name="pc_mirror_displays_error">Не удалось загрузить экраны.</string>
+    <string name="pc_mirror_windows_error">Не удалось загрузить окна. Попробуйте ещё раз.</string>
+    <string name="pc_mirror_no_windows">Нет открытых окон для показа.</string>
+    <string name="pc_mirror_applications">Приложения</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Частота кадров</string>
+    <string name="pc_mirror_fps">%1$d кадр/с</string>
 </resources>

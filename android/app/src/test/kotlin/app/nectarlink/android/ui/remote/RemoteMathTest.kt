@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.remote
 
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -175,6 +176,24 @@ class RemoteMathTest {
         val bottomRight = PcMirrorMath.mapTouchToNormalized(2160f, 1080f, vp, clampOutside = false)!!
         assertEquals(1f, bottomRight.first, 1e-5f)
         assertEquals(1f, bottomRight.second, 1e-5f)
+    }
+
+    @Test
+    fun appControlsFitTheRightMarginAndFallBackWhenItIsTooNarrow() {
+        assertEquals(80.dp, PcMirrorMath.appRailWidth(90.dp, 10.dp))
+        assertEquals(132.dp, PcMirrorMath.appRailWidth(180.dp, 0.dp))
+        assertEquals(56.dp, PcMirrorMath.appRailWidth(58.dp, 0.dp))
+        assertEquals(0.dp, PcMirrorMath.appRailWidth(58.dp, 40.dp))
+        assertEquals(0.dp, PcMirrorMath.appRailWidth(0.dp, 0.dp))
+    }
+
+    @Test
+    fun pcMirrorMatchingAspectFillsTheViewport() {
+        val viewport = PcMirrorMath.computeVideoViewport(1920f, 1080f, 16f / 9f)
+        assertEquals(0f, viewport.left, 1e-3f)
+        assertEquals(0f, viewport.top, 1e-3f)
+        assertEquals(1920f, viewport.width, 1e-3f)
+        assertEquals(1080f, viewport.height, 1e-3f)
     }
 
     @Test

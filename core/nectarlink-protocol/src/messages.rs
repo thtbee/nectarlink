@@ -122,6 +122,7 @@ pub mod types {
     pub const MIRROR_NOTICE: &str = "mirror.notice";
     /// Phone → PC: its screens (an empty `MirrorDisplays` asks; answered with one).
     pub const MIRROR_DISPLAYS: &str = "mirror.displays";
+    pub const MIRROR_WINDOWS: &str = "mirror.windows";
     pub const POINTER_ENTER: &str = "pointer.enter";
     pub const POINTER_MOVE: &str = "pointer.move";
     pub const POINTER_WHERE: &str = "pointer.where";
@@ -1609,6 +1610,9 @@ pub mod mirror {
     pub const MAX_DISPLAYS: usize = 16;
     /// Highest secondary Android user profile id (`user_id` / `app_user`).
     pub const MAX_APP_USER: u32 = 100_000;
+    pub const WINDOWS: &str = "mirror.windows";
+    pub const MAX_WINDOWS: usize = 64;
+    pub const MAX_DISPLAY_PREVIEW_BYTES: usize = 48 * 1024;
 }
 
 /// Whether `name` looks like an Android package name.
@@ -1701,11 +1705,26 @@ pub struct MirrorStart {
     /// when `None`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app_user: Option<u32>,
+    /// An opaque PC window id from `mirror.windows`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<String>,
 }
 
 impl MirrorStart {
     /// The screen without an app, or an app with a session of its own.
     pub fn is_valid(&self) -> bool {
+        if let Some(window) = &self.window {
+            return valid_mirror_window_id(window)
+                && self.session == mirror::SCREEN
+                && self.app.is_none()
+                && self.app_user.is_none()
+                && self.watch.is_none()
+                && self.display.is_none()
+                && !self.audio
+                && !self.sound_only
+                && !self.stay_awake
+                && !self.screen_off;
+        }
         if self.sound_only {
             // The phone's own sound: no app, no player, nothing about the screen.
             return self.session == mirror::SCREEN
@@ -1829,12 +1848,17 @@ pub struct MirrorDisplay {
     /// The PC's main screen.
     #[serde(default)]
     pub primary: bool,
+    /// A small monitor snapshot when the requester asks for previews.
+    #[serde(default, with = "serde_bytes", skip_serializing_if = "Vec::is_empty")]
+    pub preview: Vec<u8>,
 }
 
 /// Answer to `mirror.displays` (an empty body asks): the PC's screens, the
 /// main one first.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MirrorDisplays {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub want_previews: bool,
     #[serde(default)]
     pub displays: Vec<MirrorDisplay>,
 }
@@ -1842,10 +1866,45 @@ pub struct MirrorDisplays {
 impl MirrorDisplays {
     pub fn is_valid(&self) -> bool {
         self.displays.len() <= mirror::MAX_DISPLAYS
-            && self
-                .displays
-                .iter()
-                .all(|d| d.width > 0 && d.height > 0 && d.width <= 65_536 && d.height <= 65_536)
+            && self.displays.iter().all(|d| {
+                d.width > 0
+                    && d.height > 0
+                    && d.width <= 65_536
+                    && d.height <= 65_536
+                    && d.preview.len() <= mirror::MAX_DISPLAY_PREVIEW_BYTES
+            })
+    }
+}
+
+/// A selectable window on a paired PC.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MirrorWindow {
+    pub id: String,
+    pub title: String,
+    #[serde(default, with = "serde_bytes", skip_serializing_if = "Vec::is_empty")]
+    pub preview: Vec<u8>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MirrorWindows {
+    #[serde(default)]
+    pub want_previews: bool,
+    #[serde(default)]
+    pub windows: Vec<MirrorWindow>,
+}
+
+fn valid_mirror_window_id(id: &str) -> bool {
+    (1..=64).contains(&id.len()) && id.bytes().all(|c| c.is_ascii_hexdigit() || c == b':')
+}
+
+impl MirrorWindows {
+    pub fn is_valid(&self) -> bool {
+        self.windows.len() <= mirror::MAX_WINDOWS
+            && self.windows.iter().all(|w| {
+                valid_mirror_window_id(&w.id)
+                    && (1..=1024).contains(&w.title.len())
+                    && w.preview.len() <= 48 * 1024
+            })
     }
 }
 
@@ -6157,6 +6216,7 @@ name"
             sound_only: true,
             display: None,
             app_user: None,
+            window: None,
         };
         assert!(sound.is_valid());
         assert!(!MirrorStart { audio: false, ..sound.clone() }.is_valid(), "the sound is the point");
@@ -7713,6 +7773,7 @@ name"
             sound_only: false,
             display: None,
             app_user: None,
+            window: None,
         };
         assert!(screen.is_valid());
         // Watching is of the PC's screen session only, never with an app.
@@ -7785,13 +7846,31 @@ name"
         };
         let env = crate::Envelope::new(types::MIRROR_APPS, &apps).unwrap();
         assert_eq!(env.body::<PhoneApps>().unwrap(), apps);
+
+        let window = MirrorStart { window: Some("123:456:789".into()), audio: false, ..plain.clone() };
+        assert!(window.is_valid());
+        let env = Envelope::new(types::MIRROR_START, &window).unwrap();
+        assert_eq!(env.body::<MirrorStart>().unwrap(), window);
+        assert!(!MirrorStart { display: Some(1), ..window.clone() }.is_valid());
+        assert!(!MirrorStart { audio: true, ..window.clone() }.is_valid());
+        assert!(!MirrorStart { window: Some(String::new()), ..window }.is_valid());
         let many = MirrorDisplays {
             displays: (0..=mirror::MAX_DISPLAYS as u32)
-                .map(|id| MirrorDisplay { id, width: 1920, height: 1080, primary: id == 0 })
+                .map(|id| MirrorDisplay {
+                    id,
+                    width: 1920,
+                    height: 1080,
+                    primary: id == 0,
+                    preview: Vec::new(),
+                })
                 .collect(),
+            ..Default::default()
         };
         assert!(!many.is_valid(), "at most MAX_DISPLAYS");
-        assert!(MirrorDisplays { displays: many.displays[..2].to_vec() }.is_valid());
+        let mut two = MirrorDisplays { displays: many.displays[..2].to_vec(), ..Default::default() };
+        assert!(two.is_valid());
+        two.displays[0].preview.resize(mirror::MAX_DISPLAY_PREVIEW_BYTES + 1, 0);
+        assert!(!two.is_valid(), "preview must fit the byte limit");
         let mut bytes = Vec::new();
         ciborium::into_writer(&plain, &mut bytes).unwrap();
         let back: MirrorStart = ciborium::from_reader(bytes.as_slice()).unwrap();
