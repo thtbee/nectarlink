@@ -239,6 +239,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **No crash when Android restarts notification access in the background.** Starting `ConnectionService`
+  from a background listener could arm Android's 5-second foreground-service timer while the service
+  was already running or waiting on lazy `Core` initialization; it now skips duplicate background
+  restarts, promotes to foreground immediately before initializing `Core`, and satisfies the
+  foreground contract before stopping on early-quit races
+  ([#980](https://github.com/thtbee/nectarlink/issues/980)).
 - **The phone's sound on the PC no longer uses the network while nothing plays.** It sent raw
   sound all the time, about 1.6 Mbit/s even in silence. Now it sends only while there is sound.
   Thanks to randoom on Discord for spotting it.
