@@ -247,6 +247,8 @@ change things that need a step from you, and its notes say so.
   and put the one-color tray icon where panels look for it. Photos, Deck, Refresh, Scan document,
   the Features guide and Shortcuts and rules have the same icons in Settings as everywhere else,
   and Scan document shows a scanner icon on Home, in Photos and in the command palette.
+  Settings › Appearance has its own lighter, larger outlined icons; the rest of Settings keeps
+  the icons it has today.
 
 ### Fixed
 

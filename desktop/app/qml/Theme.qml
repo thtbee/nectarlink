@@ -365,6 +365,10 @@ QtObject {
     readonly property int icon2xl: iconTokens.sizes["2xl"]
     readonly property var iconRamp: [icon2xs, iconXs, iconSm, iconMd, iconLg, iconXl, icon2xl]
     readonly property int iconWeight: iconTokens.weight
+    // Settings › Appearance's lighter, larger glyphs: their weight and the
+    // optical size they're drawn at, whatever their size.
+    readonly property int iconLightWeight: iconTokens.light.weight
+    readonly property int iconLightOpticalSize: iconTokens.light.opticalSize
     // Grade: lighter strokes for light ink on a dark surface, which looks heavier.
     readonly property int iconGradeLight: iconTokens.grade.light
     readonly property int iconGradeDark: iconTokens.grade.dark

@@ -10,11 +10,13 @@ import app.nectarlink
 Item {
     id: header
     // A StrokeIcons path or an Icons glyph (SettingsIcon), with the glyph's
-    // size, weight and optical size (0: the ramp rule).
+    // size, weight and optical size (0: the ramp rule). lightIcon draws it
+    // in Settings › Appearance's lighter set: wght 300 at opsz 24.
     property string iconPath
+    property bool lightIcon: false
     property real iconSize: 20
-    property real iconWeight: Theme.iconWeight
-    property real iconOpticalSize: 0
+    property real iconWeight: lightIcon ? Theme.iconLightWeight : Theme.iconWeight
+    property real iconOpticalSize: lightIcon ? Theme.iconLightOpticalSize : 0
     property string title
     property string subtitle
     property bool open: false
