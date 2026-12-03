@@ -8743,6 +8743,22 @@ Qué necesitas
         <source>More</source>
         <translation>Más</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1122"/>
+        <source>Remove %1</source>
+        <translation>Eliminar %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1158"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1194"/>
+        <source>Add another recipient</source>
+        <translation>Añadir otro destinatario</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1205"/>
+        <source>Add recipient</source>
+        <translation>Añadir destinatario</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>

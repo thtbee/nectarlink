@@ -8683,6 +8683,22 @@ What it needs
         <source>More</source>
         <translation>Більше</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1122"/>
+        <source>Remove %1</source>
+        <translation>Вилучити %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1158"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1194"/>
+        <source>Add another recipient</source>
+        <translation>Додати ще отримувача</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1205"/>
+        <source>Add recipient</source>
+        <translation>Додати отримувача</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>

@@ -8787,6 +8787,22 @@ Wymagania
         <source>More</source>
         <translation>Więcej</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1122"/>
+        <source>Remove %1</source>
+        <translation>Usuń %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1158"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1194"/>
+        <source>Add another recipient</source>
+        <translation>Dodaj kolejnego odbiorcę</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1205"/>
+        <source>Add recipient</source>
+        <translation>Dodaj odbiorcę</translation>
+    </message>
 </context>
 <context>
     <name>Mirror</name>

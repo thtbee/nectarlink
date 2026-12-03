@@ -149,6 +149,9 @@ change things that need a step from you, and its notes say so.
   running in the background) or **Cancel transfer**. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#962](https://github.com/thtbee/nectarlink/pull/962)).
+- **Multiple recipients when composing a new SMS.** In Messages, add one or more contacts or phone
+  numbers with **+**, Enter, or a comma while writing a new text, and remove any recipient chip
+  before sending ([#720](https://github.com/thtbee/nectarlink/issues/720)).
 - **Post-quantum encryption for connections.** The link between your devices and LocalSend
   transfers now agree their keys with X25519MLKEM768, which pairs the usual X25519 with the
   post-quantum ML-KEM, so traffic recorded today stays private even if a quantum computer can one

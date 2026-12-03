@@ -15,6 +15,77 @@ Item {
     property string deviceName
     // Writing to someone new (no conversation open).
     property bool composing: false
+    // Recipients chosen for a new text ({ name, number }); `toField` holds the
+    // recipient currently being typed.
+    property var composeRecipients: []
+
+    function hasRecipient(number) {
+        const clean = (number || "").trim()
+        return clean.length > 0 && composeRecipients.some(r => r.number === clean)
+    }
+
+    function addRecipient(number, name) {
+        const raw = (number || "").split(/[,;]/)
+        let added = false
+        let next = composeRecipients.slice()
+        const single = raw.filter(p => p.trim().length > 0).length === 1
+        const label = single ? (name || "").trim() : ""
+        for (let i = 0; i < raw.length; i++) {
+            const n = raw[i].trim()
+            if (n.length === 0 || next.some(r => r.number === n))
+                continue
+            next.push({ name: label, number: n })
+            added = true
+        }
+        if (added)
+            composeRecipients = next
+        return added
+    }
+
+    function removeRecipient(index) {
+        if (index < 0 || index >= composeRecipients.length)
+            return
+        const next = composeRecipients.slice()
+        next.splice(index, 1)
+        composeRecipients = next
+    }
+
+    function commitRecipientInput() {
+        const q = toField.text.trim()
+        if (q.length === 0)
+            return false
+        if (!/\d/.test(q) && recipientMatches.length > 0)
+            addRecipient(recipientMatches[0].number, recipientMatches[0].name)
+        else
+            addRecipient(q, "")
+        toField.text = ""
+        return true
+    }
+
+    function allComposeNumbers() {
+        const out = []
+        for (let i = 0; i < composeRecipients.length; i++) {
+            const n = composeRecipients[i].number
+            if (n.length > 0 && out.indexOf(n) < 0)
+                out.push(n)
+        }
+        const q = toField.text.trim()
+        if (q.length > 0) {
+            if (!/\d/.test(q) && recipientMatches.length > 0) {
+                const n = recipientMatches[0].number
+                if (n.length > 0 && out.indexOf(n) < 0)
+                    out.push(n)
+            } else {
+                const parts = q.split(/[,;]/)
+                for (let i = 0; i < parts.length; i++) {
+                    const p = parts[i].trim()
+                    if (p.length > 0 && out.indexOf(p) < 0)
+                        out.push(p)
+                }
+            }
+        }
+        return out
+    }
 
     readonly property var threads: { try { return JSON.parse(Messages.threads) } catch (e) { return [] } }
     readonly property var messages: { try { return JSON.parse(Messages.messages) } catch (e) { return [] } }
@@ -83,8 +154,8 @@ Item {
             for (let j = 0; j < nums.length && out.length < 6; j++) {
                 const num = nums[j].number || ""
                 const label = nums[j].label || ""
-                // Don't show a suggestion if its number is already selected verbatim.
-                if (num === toField.text.trim()) continue
+                // Don't show a suggestion if its number is already selected.
+                if (page.hasRecipient(num) || num === toField.text.trim()) continue
                 // Digits typed as "06 12" or "+33 6 12" find "+33 6 12 34 56 78".
                 const numDigits = num.replace(/\D/g, "")
                 const digitsMatch = queryDigits.length >= 3
@@ -152,6 +223,7 @@ Item {
     function closeChat() {
         Messages.closeThread()
         composing = false
+        composeRecipients = []
         toField.text = ""
     }
 
@@ -324,7 +396,15 @@ Item {
     function applyComposeTarget() {
         if (Messages.composeTo.length > 0) {
             composing = true
-            toField.text = Messages.composeTo
+            composeRecipients = []
+            toField.text = ""
+            const parts = Messages.composeTo.split(/[,;]/).map(s => s.trim()).filter(s => s.length > 0)
+            if (parts.length === 1)
+                addRecipient(parts[0], Messages.composeName)
+            else {
+                for (let i = 0; i < parts.length; i++)
+                    addRecipient(parts[i], "")
+            }
             // A first message that didn't go out comes back to the box.
             const unsentKey = deviceId + "|to:" + Messages.composeTo
             const unsent = Messages.draft(unsentKey)
@@ -336,6 +416,7 @@ Item {
             Qt.callLater(() => composer.focusText())
         } else if (Messages.thread.length > 0) {
             composing = false
+            composeRecipients = []
         }
     }
 
@@ -357,6 +438,7 @@ Item {
             page.resetMessages()
             if (Messages.thread.length > 0) {
                 page.composing = false
+                page.composeRecipients = []
                 Qt.callLater(() => composer.focusText())
             }
         }
@@ -456,10 +538,11 @@ Item {
     function startNew() {
         Messages.closeThread()
         composing = true
+        composeRecipients = []
         toField.text = ""
         toField.forceActiveFocus()
     }
-    onDeviceIdChanged: { dropPending(true); composing = false; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
+    onDeviceIdChanged: { dropPending(true); composing = false; composeRecipients = []; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
 
     // What was typed in each conversation, so text written for one is never
     // sent to another and comes back when you return to it. Kept by the app,
@@ -835,7 +918,7 @@ Item {
             id: chatHeader
             visible: !!page.openThread || page.composing
             width: parent.width
-            height: 64
+            height: page.composing ? Math.max(64, composeHeaderRow.implicitHeight + 24) : 64
             IconButton {
                 id: backButton
                 anchors.left: parent.left
@@ -972,39 +1055,158 @@ Item {
                     onClicked: page.askDelete("messages", msgSel.inOrder(page.messageOrder))
                 }
             }
-            // New message: who to.
-            Row {
+            // New message: who to (one or more recipients).
+            Item {
+                id: composeHeaderRow
                 anchors.left: backButton.right
                 anchors.leftMargin: 8
                 anchors.right: parent.right
-                anchors.rightMargin: 24
+                anchors.rightMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 12
+                height: implicitHeight
+                implicitHeight: Math.max(36, Math.max(composeToLabel.implicitHeight, composeHeaderFlow.implicitHeight, addRecipientButton.height))
                 visible: page.composing
-                Txt { anchors.verticalCenter: parent.verticalCenter; text: qsTr("To"); role: "title" }
-                TextInput {
-                    id: toField
+                Txt {
+                    id: composeToLabel
+                    anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 40
-                    font.family: Theme.fontUi
-                    font.pixelSize: 15
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primaryContainer
-                    selectedTextColor: Theme.primaryContainerContent
-                    clip: true
-                    Accessible.name: qsTr("Name or phone number")
-                    Keys.onReturnPressed: {
-                        if (page.recipientMatches.length > 0 && !/\d/.test(toField.text)) {
-                            toField.text = page.recipientMatches[0].number
+                    text: qsTr("To")
+                    role: "title"
+                }
+                Flow {
+                    id: composeHeaderFlow
+                    objectName: "composeRecipientsFlow"
+                    anchors.left: composeToLabel.right
+                    anchors.leftMargin: 12
+                    anchors.right: addRecipientButton.left
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+
+                    Repeater {
+                        model: page.composeRecipients
+                        delegate: Rectangle {
+                            id: rcChip
+                            required property int index
+                            required property var modelData
+                            readonly property string labelText: modelData.name && modelData.name.length > 0
+                                ? modelData.name : modelData.number
+                            objectName: "recipientChip_" + index
+                            height: 28
+                            width: Math.min(composeHeaderFlow.width, rcLabel.implicitWidth + 32)
+                            radius: 14
+                            color: Theme.secondaryContainer
+                            border.width: Theme.graphite || Theme.glass ? 1 : 0
+                            border.color: Theme.outlineVariant
+                            Txt {
+                                id: rcLabel
+                                anchors.left: parent.left
+                                anchors.leftMargin: 10
+                                anchors.right: rcRemove.left
+                                anchors.rightMargin: 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                role: "label"
+                                elide: Text.ElideRight
+                                color: Theme.secondaryContainerContent
+                                text: rcChip.labelText
+                            }
+                            Item {
+                                id: rcRemove
+                                objectName: "removeRecipientBtn_" + rcChip.index
+                                anchors.right: parent.right
+                                anchors.rightMargin: 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 18; height: 18
+                                activeFocusOnTab: true
+                                Accessible.role: Accessible.Button
+                                Accessible.name: qsTr("Remove %1").arg(rcChip.labelText)
+                                Accessible.onPressAction: page.removeRecipient(rcChip.index)
+                                Icon {
+                                    anchors.centerIn: parent
+                                    width: 11; height: 11
+                                    path: Icons.close
+                                    color: rcRemoveMouse.containsMouse
+                                        ? Theme.secondaryContainerContent
+                                        : Theme.surfaceContentVariant
+                                }
+                                MouseArea {
+                                    id: rcRemoveMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: page.removeRecipient(rcChip.index)
+                                }
+                            }
                         }
-                        composer.focusText()
                     }
-                    Txt {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: Theme.hintShown(toField)
-                        role: "body"
-                        muted: true
-                        text: qsTr("Name or phone number")
+
+                    TextInput {
+                        id: toField
+                        objectName: "toField"
+                        width: page.composeRecipients.length === 0
+                            ? composeHeaderFlow.width
+                            : Math.max(Math.min(composeHeaderFlow.width, 160), Math.min(composeHeaderFlow.width, 220))
+                        height: 28
+                        verticalAlignment: TextInput.AlignVCenter
+                        font.family: Theme.fontUi
+                        font.pixelSize: 15
+                        color: Theme.surfaceContent
+                        selectionColor: Theme.primaryContainer
+                        selectedTextColor: Theme.primaryContainerContent
+                        clip: true
+                        Accessible.name: page.composeRecipients.length > 0
+                            ? qsTr("Add another recipient")
+                            : qsTr("Name or phone number")
+                        onTextChanged: {
+                            if (text.indexOf(",") < 0 && text.indexOf(";") < 0)
+                                return
+                            const parts = text.split(/[,;]/)
+                            const trailing = parts.pop()
+                            for (let i = 0; i < parts.length; i++)
+                                page.addRecipient(parts[i], "")
+                            text = trailing.trimStart()
+                        }
+                        Keys.onReturnPressed: {
+                            if (toField.text.trim().length > 0)
+                                page.commitRecipientInput()
+                            else if (page.composeRecipients.length > 0)
+                                composer.focusText()
+                        }
+                        Keys.onEnterPressed: {
+                            if (toField.text.trim().length > 0)
+                                page.commitRecipientInput()
+                            else if (page.composeRecipients.length > 0)
+                                composer.focusText()
+                        }
+                        Keys.onPressed: (event) => {
+                            if (event.key === Qt.Key_Backspace && toField.text.length === 0
+                                && page.composeRecipients.length > 0) {
+                                page.removeRecipient(page.composeRecipients.length - 1)
+                                event.accepted = true
+                            }
+                        }
+                        Txt {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: Theme.hintShown(toField)
+                            role: "body"
+                            muted: true
+                            text: page.composeRecipients.length > 0
+                                ? qsTr("Add another recipient")
+                                : qsTr("Name or phone number")
+                        }
+                    }
+                }
+                IconButton {
+                    id: addRecipientButton
+                    objectName: "addRecipientButton"
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconPath: Icons.plus
+                    label: qsTr("Add recipient")
+                    enabled: toField.text.trim().length > 0
+                    onClicked: {
+                        page.commitRecipientInput()
+                        toField.forceActiveFocus()
                     }
                 }
             }
@@ -1044,8 +1246,9 @@ Item {
                         Accessible.name: modelData.name + ", " + modelData.number
                         Accessible.onPressAction: choose()
                         function choose() {
-                            toField.text = modelData.number
-                            composer.focusText()
+                            page.addRecipient(modelData.number, modelData.name)
+                            toField.text = ""
+                            toField.forceActiveFocus()
                         }
                         Keys.onPressed: (event) => {
                             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
@@ -1263,16 +1466,16 @@ Item {
                 && !hasAttachmentError
                 && (isChat ? Messages.currentCanReply : page.ready)
                 && (input.text.trim().length > 0 || validAttachment)
-                && (!page.composing || toField.text.trim().length > 0)
+                && (!page.composing || page.composeRecipients.length > 0 || toField.text.trim().length > 0)
             function focusText() { input.forceActiveFocus() }
             function send() {
                 if (!canSend)
                     return
                 if (page.composing) {
-                    // A name typed in To is its contact's number, as Return makes it.
-                    if (!/\d/.test(toField.text) && page.recipientMatches.length > 0)
-                        toField.text = page.recipientMatches[0].number
-                    Messages.sendTo(toField.text.trim(), input.text)
+                    const recipients = page.allComposeNumbers()
+                    if (recipients.length === 0)
+                        return
+                    Messages.sendTo(recipients.join(", "), input.text)
                 }
                 else
                     Messages.send(input.text)
@@ -1281,6 +1484,7 @@ Item {
                 input.text = ""
                 Messages.saveDraft(page.draftKey, "")
                 page.composing = false
+                page.composeRecipients = []
                 toField.text = ""
             }
             anchors.left: parent.left
@@ -1348,6 +1552,7 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 TextEdit {
                     id: input
+                    objectName: "composeBodyInput"
                     width: inputScroll.width
                     wrapMode: TextEdit.Wrap
                     readOnly: composer.inputDisabled
@@ -1400,6 +1605,7 @@ Item {
             }
             IconButton {
                 id: sendButton
+                objectName: "composeSendButton"
                 anchors.right: parent.right
                 anchors.rightMargin: 6
                 anchors.bottom: parent.bottom
@@ -1446,6 +1652,7 @@ Item {
         Accessible.onPressAction: open()
         function open() {
             page.composing = false
+            page.composeRecipients = []
             Messages.openThread(thread.id)
         }
         // A click: Ctrl (Cmd) toggles it, Shift selects up to it, and while
