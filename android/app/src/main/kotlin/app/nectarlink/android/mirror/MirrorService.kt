@@ -503,6 +503,8 @@ class MirrorService : Service() {
     }
 
     private fun stopSharing() {
+        val stoppedPc = pcId
+        stoppedPc?.let { SoftKeyboardHider.onSessionEnded(it) }
         releaseRotation()
         stayAwake = false
         screenOff = false
