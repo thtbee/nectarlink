@@ -80,7 +80,6 @@ final class SharedFrameReader {
         let uid = geteuid()
         let shmName = "nectarlink_shm_\(uid)_\(defaultMappingName)"
         urls.append(URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(shmName))
-        urls.append(URL(fileURLWithPath: "/tmp").appendingPathComponent(shmName))
         return urls
     }
 
@@ -94,13 +93,18 @@ final class SharedFrameReader {
         }
         lastOpenAttempt = now
 
+        let uid = geteuid()
         for url in Self.candidatePaths() {
             let opened = open(url.path, O_RDONLY | O_NOFOLLOW)
             if opened < 0 {
                 continue
             }
             var st = stat()
-            if fstat(opened, &st) != 0 || st.st_size < Int64(Self.totalMappingBytes) {
+            if fstat(opened, &st) != 0
+                || (st.st_mode & S_IFMT) != S_IFREG
+                || st.st_uid != uid
+                || st.st_size < Int64(Self.totalMappingBytes)
+            {
                 close(opened)
                 continue
             }
@@ -157,8 +161,14 @@ final class SharedFrameReader {
             let height = Int(Self.loadUInt32(base, Offset.height))
             let stride = Int(Self.loadUInt32(base, Offset.stride))
             let ts = Self.loadUInt64(base, Offset.timestampUs)
-            let byteCount = stride * height
-            guard width > 0, height > 0, stride >= width * 4, byteCount <= Self.maxFrameBytes else {
+            guard width > 0, width <= Self.maxWidth,
+                  height > 0, height <= Self.maxHeight,
+                  stride >= width * 4
+            else {
+                return nil
+            }
+            let (byteCount, overflow) = stride.multipliedReportingOverflow(by: height)
+            guard !overflow, byteCount > 0, byteCount <= Self.maxFrameBytes else {
                 return nil
             }
 
