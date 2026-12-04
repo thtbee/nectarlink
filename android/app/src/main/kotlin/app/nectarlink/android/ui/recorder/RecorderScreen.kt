@@ -72,6 +72,7 @@ import app.nectarlink.android.core.Device
 import app.nectarlink.android.recorder.DeliveryState
 import app.nectarlink.android.recorder.RecorderService
 import app.nectarlink.android.recorder.SavedRecording
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalAppFonts
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import kotlin.math.sin
@@ -168,7 +169,7 @@ fun RecorderScreen(
             ) {
                 IconButton(onClick = onBack) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_back),
+                        painter = painterResource(NectarIcons.Back),
                         contentDescription = stringResource(R.string.action_back),
                     )
                 }

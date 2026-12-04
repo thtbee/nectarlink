@@ -28,6 +28,19 @@ change things that need a step from you, and its notes say so.
   ([#476](https://github.com/thtbee/nectarlink/issues/476),
   [#900](https://github.com/thtbee/nectarlink/issues/900),
   [#913](https://github.com/thtbee/nectarlink/issues/913)).
+- **One icon set across the Android app.** Every screen, widget and Quick Settings tile on the phone
+  now uses Material Symbols Rounded with the same metaphors as the PC app (paper-plane send,
+  dashboard Deck, Material gear and USB), filled icons for selected tabs, active toggles and
+  playback controls, and right-to-left mirroring for directional icons. The notification icon and
+  themed monochrome launcher icon now keep a clear gap around the center drop.
+- **Hide the phone's on-screen keyboard while typing from your PC.** While `Assist` is running on
+  the phone (including with **Assist only while a PC uses the phone**), Android keeps its on-screen
+  keyboard out of the way while you type on the phone from your PC, through **Type on phone**,
+  screen mirroring, or the mouse over the screen edge. It comes back as soon as typing stops, the
+  mirror closes, the connection drops, Assist stops, or after 30 seconds without PC keys. Turn it
+  off under **Settings › Permissions › Control from your PC › Hide the phone's keyboard while
+  typing from your PC** on the phone. Thanks to [@Marigo001](https://github.com/Marigo001) for
+  asking ([#921](https://github.com/thtbee/nectarlink/issues/921)).
 - **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
   taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
   **Settings › General**; Left, Center and Right work there too. Thanks to
@@ -439,6 +452,12 @@ change things that need a step from you, and its notes say so.
   from outside the Play Store. Since many banking apps check as they start, before NectarLink
   can see them, the card and the pause notification point to the app's shortcut, which pauses
   first. Thanks to [@jed84](https://github.com/jed84) ([#931](https://github.com/thtbee/nectarlink/issues/931)).
+- **Pause for banking apps offers Assist only while a PC uses the phone.** The first time you add a
+  banking app to Pause with `Elevated` set up, an inline card offers to turn on **Assist only while
+  a PC uses the phone** (**Turn on** / **Not now**) so the accessibility helper stays off between
+  sessions. It never turns itself on, asks only once per device, and can still be changed later in
+  Settings. Thanks to [@jed84](https://github.com/jed84)
+  ([#931](https://github.com/thtbee/nectarlink/issues/931)).
 - **App windows take clicks again on a locked Xiaomi, Redmi or POCO phone.** HyperOS puts an app
   window to sleep along with the phone, so clicks and scrolls in it did nothing until the phone was
   unlocked, while typing still worked. Now a click or scroll in a window wakes the phone first, its

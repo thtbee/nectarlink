@@ -49,6 +49,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -82,6 +83,7 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -105,6 +107,8 @@ import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.services.client.NectarlinkServiceContract
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.pairing.PairingActions
 import app.nectarlink.android.ui.pairing.QrScanner
 import app.nectarlink.android.ui.theme.LocalGlassTheme
@@ -1250,16 +1254,12 @@ private fun PermissionsStepContent(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             if (spec.granted) {
-                                val checkPath = remember { Path() }
-                                Canvas(modifier = Modifier.size(14.dp)) {
-                                    drawCheckGlyph(
-                                        path = checkPath,
-                                        center = Offset(size.width * 0.5f, size.height * 0.5f),
-                                        size = size.minDimension * 0.42f,
-                                        color = contentColor,
-                                        strokeWidth = 2.dp.toPx(),
-                                    )
-                                }
+                                Icon(
+                                    painter = painterResource(NectarIcons.Check),
+                                    contentDescription = null,
+                                    tint = contentColor,
+                                    modifier = Modifier.size(NectarIconSize.Xs),
+                                )
                             } else {
                                 Text(
                                     text = stringResource(R.string.walkthrough_perm_pill_number, idx + 1),
