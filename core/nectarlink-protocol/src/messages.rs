@@ -1619,6 +1619,19 @@ pub mod mirror {
     pub const MAX_PREVIEW_BYTES: usize = 48 * 1024;
 }
 
+/// What a phone says about the system it runs on, as capabilities
+/// (docs/protocol/capabilities.md). Older peers ignore them.
+pub mod platform {
+    /// Offered by phones that run on Huawei's HarmonyOS (#541): the
+    /// Android-based versions (4 and older) and the Android app layer of
+    /// HarmonyOS 5 and later.
+    pub const HARMONY: &str = "os.harmony";
+    /// Offered by phones where the system doesn't let NectarLink's
+    /// accessibility service (Assist) run, so `mirror.input` can't come
+    /// from Assist: HarmonyOS 5 and later (#541).
+    pub const ASSIST_BLOCKED: &str = "input.assist_blocked";
+}
+
 /// What a PC may ask a phone to do to one of its apps (`mirror.apps.manage`,
 /// #762), and the phone's reasons for saying no.
 pub mod app_manage {
