@@ -44,6 +44,12 @@ pub struct DeviceFact {
     /// The addresses it last announced over mDNS.
     pub mdns_addrs: Vec<std::net::SocketAddr>,
     pub dial_failures: u32,
+    /// Whether this PC reconnects to it by itself (off after Disconnect or
+    /// Stop reconnecting on Home).
+    pub reconnect: bool,
+    /// The phone turned this PC away the last time it dialed: reconnecting
+    /// to this PC is off on the phone.
+    pub declined_by_peer: bool,
 }
 
 /// Whether this PC can reach phones on a USB cable.
@@ -98,6 +104,8 @@ pub fn gather() -> Facts {
                     mdns_seen_ago_secs: diag.mdns_seen_ago_secs,
                     mdns_addrs: diag.mdns_addrs,
                     dial_failures: diag.dial_failures,
+                    reconnect: d.reconnect,
+                    declined_by_peer: diag.declined_by_peer,
                 }
             })
             .collect()
@@ -392,16 +400,52 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
     // Each phone.
     for (i, d) in facts.devices.iter().enumerate() {
         let name = &d.name;
-        let ap_isolated = (!matches!(d.link, LinkState::Online { .. })
-            || matches!(d.link, LinkState::Online { path: ConnectionPath::Relay, .. }))
+        let suffix = if i == 0 { String::new() } else { format!("-{i}") };
+        let online = matches!(d.link, LinkState::Online { .. });
+        // Kept apart on purpose, on this PC or on the phone: the network isn't
+        // what's in the way, whatever earlier dials ran into (#964).
+        let reconnect_off = !online && !d.reconnect;
+        let phone_declined = !online && d.reconnect && d.declined_by_peer;
+        let ap_isolated = !reconnect_off
+            && !phone_declined
+            && (!online || matches!(d.link, LinkState::Online { path: ConnectionPath::Relay, .. }))
             && d.mdns_seen_ago_secs.is_some_and(|s| s <= 120)
             && d.dial_failures >= 1;
+        if reconnect_off {
+            checks.push(check(
+                &format!("reconnect-off{suffix}"),
+                Outcome::Warn,
+                tr!("Doctor", "Not reconnecting to %1", name),
+                tr!(
+                    "Doctor",
+                    "Disconnect or Stop reconnecting was used for %1, so this PC doesn't connect to it \
+                     and turns it away when it tries. Select Reconnect on Home to connect again.",
+                    name
+                ),
+                None,
+            ));
+        } else if phone_declined {
+            checks.push(check(
+                &format!("phone-declined{suffix}"),
+                Outcome::Fail,
+                tr!("Doctor", "%1 is turning this PC away", name),
+                tr!(
+                    "Doctor",
+                    "This PC reaches %1, but reconnecting to this PC is off on it. On the phone, open \
+                     NectarLink and tap Reconnect for this PC.",
+                    name
+                ),
+                None,
+            ));
+        }
         // A network numbered outside the private ranges (#131): NectarLink
         // before 0.1.5 refused it without Connect over mobile data, which
         // looks the same from here as a router keeping devices apart.
         let direct =
             matches!(d.link, LinkState::Online { path: ConnectionPath::Lan | ConnectionPath::Usb, .. });
         let outside_private = !direct
+            && !reconnect_off
+            && !phone_declined
             && d.mdns_seen_ago_secs.is_some_and(|s| s <= 120)
             && !d.mdns_addrs.is_empty()
             && d.mdns_addrs.iter().all(|a| !nectarlink_core::is_lan_ip(a.ip()));
@@ -586,6 +630,8 @@ mod tests {
             mdns_seen_ago_secs: None,
             mdns_addrs: Vec::new(),
             dial_failures: 0,
+            reconnect: true,
+            declined_by_peer: false,
         }
     }
 
@@ -684,6 +730,8 @@ mod tests {
             mdns_seen_ago_secs: Some(15),
             mdns_addrs: vec!["192.168.1.55:4242".parse().unwrap()],
             dial_failures: 2,
+            reconnect: true,
+            declined_by_peer: false,
         }];
         let checks = diagnose(&f, 1_000);
         let ap = checks.iter().find(|c| c.id == "ap-isolation").expect("ap-isolation check present");
@@ -721,6 +769,53 @@ mod tests {
         assert!(!checks_stale.iter().any(|c| c.id == "ap-isolation"));
     }
 
+    /// A phone kept apart on purpose isn't AP isolation, even with earlier
+    /// failed dials and a fresh mDNS sighting (#964).
+    #[test]
+    fn reconnecting_off_on_either_side_is_reported_instead_of_ap_isolation() {
+        let mut f = facts();
+        let mut phone = device_fact("Tab M8", LinkState::Offline { last_seen: Some(900) });
+        phone.mdns_seen_ago_secs = Some(10);
+        phone.mdns_addrs = vec!["192.168.1.55:4242".parse().unwrap()];
+        phone.dial_failures = 3;
+        f.devices = vec![phone];
+        assert!(diagnose(&f, 1_000).iter().any(|c| c.id == "ap-isolation"), "the baseline is AP isolation");
+
+        // Stop reconnecting on this PC.
+        f.devices[0].reconnect = false;
+        let checks = diagnose(&f, 1_000);
+        assert!(!checks.iter().any(|c| c.id == "ap-isolation"), "{checks:?}");
+        let off = checks.iter().find(|c| c.id == "reconnect-off").expect("reconnect-off check present");
+        assert_eq!(off.outcome, Outcome::Warn);
+        assert_eq!(off.title, "Not reconnecting to Tab M8");
+        assert!(off.detail.contains("Reconnect on Home"), "{}", off.detail);
+        assert!(!checks.iter().any(|c| c.id == "phone-declined"));
+
+        // Reconnecting off on the phone: it answered and turned this PC away.
+        f.devices[0].reconnect = true;
+        f.devices[0].declined_by_peer = true;
+        let checks = diagnose(&f, 1_000);
+        assert!(!checks.iter().any(|c| c.id == "ap-isolation"), "{checks:?}");
+        let declined =
+            checks.iter().find(|c| c.id == "phone-declined").expect("phone-declined check present");
+        assert_eq!(declined.outcome, Outcome::Fail);
+        assert_eq!(declined.title, "Tab M8 is turning this PC away");
+        assert!(declined.detail.contains("tap Reconnect"), "{}", declined.detail);
+        assert!(!checks.iter().any(|c| c.id == "reconnect-off"));
+
+        // Connected again: neither shows.
+        f.devices[0].link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 };
+        f.devices[0].reconnect = false;
+        let checks = diagnose(&f, 1_000);
+        assert!(!checks.iter().any(|c| c.id == "reconnect-off" || c.id == "phone-declined"), "{checks:?}");
+
+        // A second phone gets numbered ids.
+        let mut second = device_fact("Pixel", LinkState::Offline { last_seen: None });
+        second.reconnect = false;
+        f.devices.push(second);
+        assert!(diagnose(&f, 1_000).iter().any(|c| c.id == "reconnect-off-1"));
+    }
+
     #[test]
     fn oem_battery_guides_match_all_seven_manufacturers_individually() {
         let cases = [
@@ -747,6 +842,8 @@ mod tests {
                 mdns_seen_ago_secs: None,
                 mdns_addrs: Vec::new(),
                 dial_failures: 0,
+                reconnect: true,
+                declined_by_peer: false,
             }];
             let checks = diagnose(&f, 600);
             let oem_checks: Vec<_> = checks.iter().filter(|c| c.id.starts_with("oem-battery-")).collect();

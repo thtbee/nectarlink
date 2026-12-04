@@ -1127,6 +1127,32 @@ Item {
                                     }
                                 }
                             }
+                            // Kept in the sidebar, a click away (#873).
+                            ListRow {
+                                id: railRow
+                                width: parent.width
+                                // Paired ones only: those are what count toward the limit.
+                                readonly property var pinned: {
+                                    let ids = []
+                                    try { ids = JSON.parse(Preferences.railDevices || "[]") } catch (e) { ids = [] }
+                                    return Array.isArray(ids) && DeviceList.revision >= 0
+                                        ? ids.filter(id => DeviceList.rowOf(id) >= 0) : []
+                                }
+                                readonly property bool isPinned: pinned.indexOf(deviceCard.deviceId) >= 0
+                                readonly property bool full: !isPinned && pinned.length >= Preferences.maxRailDevices()
+                                iconPath: Icons.pin
+                                newKey: "pin-to-sidebar"
+                                title: qsTr("Pin to the sidebar")
+                                description: railRow.full
+                                    ? qsTr("Up to %n devices can be pinned.", "", Preferences.maxRailDevices())
+                                    : qsTr("Keeps it in the sidebar, for switching in one click.")
+                                Toggle {
+                                    label: qsTr("Pin %1 to the sidebar", "%1 is a device name").arg(deviceCard.name)
+                                    checked: railRow.isPinned
+                                    enabled: !railRow.full
+                                    onToggled: (on) => Preferences.setRailPinned(deviceCard.deviceId, on)
+                                }
+                            }
                             // Set on the phone (#862): read-only here.
                             ListRow {
                                 width: parent.width
