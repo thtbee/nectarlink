@@ -11998,3 +11998,25 @@ async fn mirroring_needs_the_phone_near_and_stops_when_it_moves_away() {
     assert_eq!(notice.as_deref(), Some(nectarlink_core::proximity::NOTICE_PHONE_AWAY));
     assert_eq!(walked, Some(true), "moved away");
 }
+
+/// PC sound goes to the phone as PCM over the session, unchanged: the rate,
+/// the channels and every byte (moved from scale_tests.rs, #1053).
+#[tokio::test(flavor = "multi_thread")]
+async fn pc_audio_pcm_arrives_intact() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    let pcm: Vec<u8> = (0..1920).map(|i| (i % 251) as u8).collect();
+    pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, pcm.clone()).await.expect("send PCM");
+    let (from, rate, channels, got) = wait_for(&mut phone, "PCM frame", |e| match e {
+        NodeEvent::PcAudioFrame { device, sample_rate, channels, pcm } => {
+            Some((*device, *sample_rate, *channels, pcm.clone()))
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!((from, rate, channels), (pc_id, 48_000, 2));
+    assert_eq!(got, pcm);
+}

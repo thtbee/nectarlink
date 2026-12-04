@@ -15,10 +15,10 @@ members = [
     "desktop/shellmenu",
     "desktop/vcam",
     "tools/xtask",
-    "spikes/s1-qt-rust",
 ]
-# Patched crates, used through [patch.crates-io] below.
-exclude = ["third_party"]
+# Patched crates, used through [patch.crates-io] below; the Qt spike builds on
+# its own (its qt_full features would otherwise unify into the app's cxx-qt-lib).
+exclude = ["third_party", "spikes"]
 
 [workspace.package]
 version = "0.1.6"
@@ -100,10 +100,11 @@ missing_debug_implementations = "warn"
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
 
-# Debug builds: full debug info for our crates, line tables only for
-# dependencies (backtraces still name their lines). Keeps target/debug from
-# growing by gigabytes per rebuild.
-[profile.dev.package."*"]
+# Debug builds: line tables only, for our crates and dependencies alike.
+# Backtraces and crash reports still name their lines; full debug info made
+# the Windows linker write multi-GB PDBs, peak in RAM and grow target/debug by
+# gigabytes per rebuild (#1053).
+[profile.dev]
 debug = "line-tables-only"
 
 [profile.release]

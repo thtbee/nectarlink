@@ -6,6 +6,9 @@ edition = "2024"
 publish = false
 license = "GPL-3.0-or-later"
 
+# Not a workspace member (see the root Cargo.toml): built on its own.
+[workspace]
+
 [dependencies]
 cxx = "1"
 cxx-qt = "0.10"
