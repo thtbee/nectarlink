@@ -37,22 +37,35 @@ pub fn title(t: &Transfer) -> String {
 
 /// Sends files and folders to a device; the transfer list shows how it goes.
 pub fn send(device: DeviceId, paths: Vec<PathBuf>) {
-    send_with_mode(device, paths, false, None);
+    send_with_mode(device, paths, Arrival::Save, None);
 }
 
 /// Like [`send`], and once they're on their way to a device that's online,
 /// shows `sent`: what to do on the phone (apps to install, #762).
 pub fn send_saying(device: DeviceId, paths: Vec<PathBuf>, sent: String) {
-    send_with_mode(device, paths, false, Some(sent));
+    send_with_mode(device, paths, Arrival::Save, Some(sent));
 }
 
 /// Hands off a document to a device and asks the receiver to open it with its
 /// default app once it arrives.
 pub fn send_handoff(device: DeviceId, paths: Vec<PathBuf>) {
-    send_with_mode(device, paths, true, None);
+    send_with_mode(device, paths, Arrival::Open, None);
 }
 
-fn send_with_mode(device: DeviceId, paths: Vec<PathBuf>, handoff: bool, sent: Option<String>) {
+/// Sends the drop to the phone's system share chooser when it arrives.
+#[cfg(windows)]
+pub fn send_share(device: DeviceId, paths: Vec<PathBuf>) {
+    send_with_mode(device, paths, Arrival::Share, None);
+}
+
+enum Arrival {
+    Save,
+    Open,
+    #[cfg(windows)]
+    Share,
+}
+
+fn send_with_mode(device: DeviceId, paths: Vec<PathBuf>, arrival: Arrival, sent: Option<String>) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
         let files = match tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths)).await {
@@ -64,10 +77,11 @@ fn send_with_mode(device: DeviceId, paths: Vec<PathBuf>, handoff: bool, sent: Op
             Ok(Err(e)) => return show_message(describe(&e)),
             Err(_) => return,
         };
-        let res = if handoff {
-            node.send_handoff_files(device, files).await
-        } else {
-            node.send_files(device, files).await
+        let res = match arrival {
+            Arrival::Save => node.send_files(device, files).await,
+            Arrival::Open => node.send_handoff_files(device, files).await,
+            #[cfg(windows)]
+            Arrival::Share => node.send_share_files(device, files).await,
         };
         match res {
             Ok(transfer_id) => {

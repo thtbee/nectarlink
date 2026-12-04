@@ -547,6 +547,9 @@ pub struct Transfer {
     /// True when the sender handed off a single document that should open with
     /// the default app once it arrives (`docs/protocol/files.md`).
     pub open_on_arrival: bool,
+    /// True when the sender wants the receiver to open the system Share sheet
+    /// once the files arrive (`docs/protocol/files.md`).
+    pub share_on_arrival: bool,
 }
 
 /// Never prints file names (protocol v0 §11).
@@ -2806,6 +2809,7 @@ impl From<core::Transfer> for Transfer {
             recording: t.recording,
             markers: t.markers.into_iter().map(Into::into).collect(),
             open_on_arrival: t.open_on_arrival,
+            share_on_arrival: t.share_on_arrival,
         }
     }
 }
@@ -4724,6 +4728,14 @@ impl NectarlinkNode {
         let id = parse_id(&id)?;
         let node = self.node.clone();
         self.run(async move { Ok(node.send_handoff_files(id, files).await?) }).await
+    }
+
+    /// Sends files and asks the receiver to show its share chooser on arrival.
+    pub async fn send_share_files(&self, id: String, files: Vec<FileToSend>) -> Result<String> {
+        let files = files_to_send(files)?;
+        let id = parse_id(&id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.send_share_files(id, files).await?) }).await
     }
 
     /// Sends a voice recording and its markers to a paired PC; returns the
