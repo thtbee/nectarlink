@@ -65,6 +65,7 @@ mod palette;
 mod pc_audio_stream;
 mod pc_battery;
 mod pc_mirror;
+mod pc_mute;
 mod pc_notifications;
 mod pc_storage;
 mod phone_files;
@@ -1016,6 +1017,9 @@ fn main() -> ExitCode {
     win::media_sessions::start(media::local_changed);
     deck::init(&data_dir);
     let settings = settings::Settings::load(&data_dir);
+    // Speakers muted for a phone when NectarLink last stopped come back (#1082).
+    pc_mute::recover();
+    pc_mute::set_wanted(settings.mute_while_watched);
     settings.apply_runtime();
     clipboard::set_auto_send(settings.auto_clipboard);
     clipboard::set_history_enabled(settings.clipboard_history);
@@ -1032,7 +1036,6 @@ fn main() -> ExitCode {
     calls::set_pause_media_on_call(settings.pause_media_on_call);
     media::set_exclusive_playback(settings.exclusive_playback);
     discord_presence::set_enabled(settings.discord_presence);
-    pc_mirror::set_mute_while_watched(settings.mute_while_watched);
     recordings::init(&settings);
     send_to::set_enabled(settings.send_to_menu);
     battery::set_enabled(settings.battery_alerts);
@@ -1244,6 +1247,7 @@ fn main() -> ExitCode {
     mirror::stop_decoders();
     quit.at(Step::PcSound);
     pc_audio_stream::set_enabled(false);
+    pc_mute::close();
     quit.at(Step::PcMirror);
     pc_mirror::stop_all();
     quit.at(Step::Photos);

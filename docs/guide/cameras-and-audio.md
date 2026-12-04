@@ -82,6 +82,7 @@ If your desktop PC lacks speakers, or you want to walk around the room while lis
      The first time a phone asks, the PC asks you first, since everything it plays, calls included, would go to that phone: **Allow** for this time, or **Allow for this device**.
 2. Both switches stay synchronized in real time. Your PC captures system playback via Windows WASAPI loopback and streams it as uncompressed 16-bit PCM in small QUIC datagrams. The phone plays it through a regular media `AudioTrack`, so its own speaker tuning and sound effects still apply, and keeps about 40 ms buffered to absorb Wi-Fi jitter.
    - Audio goes to the phone that turned **Use phone as speaker** on. When you turn it on from the PC, it goes to the first connected phone.
+   - On Windows, your PC's own speakers go quiet while the phone plays its sound, so you don't hear it twice, and come back as they were when it stops, when the phone disconnects or when NectarLink quits. If NectarLink crashes meanwhile, they come back at its next start. Speakers you had muted stay muted. Turn off **Mute this PC while a phone plays its sound** in **Settings › Sound and media** to keep both playing. While NectarLink plays your phone's sound or a call on the PC, the PC's speakers stay on.
 3. From the **PC audio** card on your phone (or in `Deck`), you can also adjust your PC's master volume slider, toggle mute, and switch between your PC's connected audio output devices.
 
 #### The other way: your phone's sound on the PC
@@ -111,6 +112,7 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
 ## What the Options Do
 
 - **Stream PC audio to phone** (`Settings › Sound and media` on PC, default: **Off**): Streams real-time Windows system audio to your connected phone.
+- **Mute this PC while a phone plays its sound** (`Settings › Sound and media` on PC, Windows and Linux, default: **On**): Mutes the PC's speakers while a phone plays its sound and puts them back afterwards. On Linux it applies to **Play on phone** and **Sound on phone**, not to **Phone as speaker**.
 - **Pause media during calls** (`Settings › Calls` on PC, default: **On**): Auto-pauses PC media playback when your phone rings or is in a call.
 - **Virtual camera add-on** (`Settings › Camera` on PC): Registers or removes the Windows 11 `NectarLink Webcam` Media Foundation virtual camera.
 - **Phone** (`Settings › Camera` on PC, shown when multiple phones are paired): Selects which paired phone is used for the webcam.

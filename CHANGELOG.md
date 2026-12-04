@@ -125,6 +125,14 @@ change things that need a step from you, and its notes say so.
   paused or skipped from NectarLink, or picked in **Now playing**, instead of another paused app.
   A player that starts playing still takes over. Thanks to [@jed84](https://github.com/jed84) for
   asking ([#1083](https://github.com/thtbee/nectarlink/issues/1083)).
+- **The PC goes quiet while a phone plays its sound.** On Windows, while **Stream PC audio to
+  phone**, **Play on phone** or **Sound on phone** sends the PC's sound to a phone, the PC's own
+  speakers are muted so you don't hear it twice. They come back as they were when the sound
+  stops, the phone disconnects or NectarLink quits, and at the next start after a crash. Speakers
+  you had muted stay muted. Turn off **Mute this PC while a phone plays its sound**, now in
+  **Settings › Sound and media**, to keep both playing. On Linux it covers Play on phone and Sound
+  on phone, as before. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#1082](https://github.com/thtbee/nectarlink/issues/1082)).
 - **What's playing as your Discord status.** Turn on **Show what's playing in Discord** in
   **Settings › Sound and media** and Discord shows "Listening to" with the title, the artist and
   the time of what's playing on your phone or this PC. It goes through the Discord app on the PC,
@@ -304,8 +312,8 @@ change things that need a step from you, and its notes say so.
 - **Sound on phone while viewing the PC's screen.** Viewing the PC's screen from the phone used
   to come without sound. Turn on **Sound on phone** under the picture and the PC's sound plays on
   the phone too, the way Play on phone sends it, until you leave the screen view. The PC mutes
-  its own speakers meanwhile if **Mute this PC while a phone watches** is on there, as it does for
-  Play on phone. Off by default and remembered; the PC needs this version too.
+  its own speakers meanwhile if **Mute this PC while a phone plays its sound** is on there, as it
+  does for Play on phone. Off by default and remembered; the PC needs this version too.
 - **One-time codes don't linger, and a shortcut types the latest one.** A code copied
   automatically now comes off the PC's clipboard after 45 seconds, unless anything was copied
   since; turn off **Clear copied codes** to keep it. On Linux that needs a Wayland desktop such

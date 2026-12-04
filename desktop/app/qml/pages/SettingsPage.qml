@@ -2454,6 +2454,8 @@ Item {
 
                 Card {
                     width: parent.width
+                    // Its rows aren't on a Mac, where a phone can't view this PC's screen yet.
+                    visible: pcScreenResolutionRow.visible
                     Column {
                         width: parent.width
                         Txt { text: qsTr("This PC's screen on your phones"); role: "label"; muted: true; bottomPadding: 4 }
@@ -2493,18 +2495,6 @@ Item {
                                 ]
                                 value: String(Preferences.pcScreenFps)
                                 onPicked: (value) => Preferences.pcScreenFps = Number(value)
-                            }
-                        }
-                        Divider { width: parent.width; visible: pcScreenFpsRow.visible }
-                        ListRow {
-                            width: parent.width
-                            iconPath: StrokeIcons.soundOff
-                            title: qsTr("Mute this PC while a phone watches")
-                            description: qsTr("With Play on phone or Sound on phone, the phone still gets the sound.")
-                            Toggle {
-                                label: qsTr("Mute this PC while a phone watches")
-                                checked: Preferences.muteWhileWatched
-                                onToggled: (on) => Preferences.muteWhileWatched = on
                             }
                         }
                     }
@@ -2865,6 +2855,24 @@ Item {
                                 label: qsTr("Stream PC audio to phone")
                                 checked: Preferences.streamPcAudioToPhone
                                 onToggled: (on) => Preferences.streamPcAudioToPhone = on
+                            }
+                        }
+                        Divider { width: parent.width; visible: muteWhilePlayedRow.visible }
+                        // This PC goes quiet while a phone plays its sound (#1082). On
+                        // Linux only Play on phone and Sound on phone mute it; a Mac, nothing yet.
+                        ListRow {
+                            id: muteWhilePlayedRow
+                            width: parent.width
+                            visible: Qt.platform.os !== "osx"
+                            iconPath: StrokeIcons.soundOff
+                            title: qsTr("Mute this PC while a phone plays its sound")
+                            description: Qt.platform.os === "windows"
+                                ? qsTr("With Stream PC audio to phone, Play on phone or Sound on phone. The phone still gets the sound, and this PC's speakers come back when it stops.")
+                                : qsTr("With Play on phone or Sound on phone. The phone still gets the sound, and this PC's speakers come back when it stops.")
+                            Toggle {
+                                label: qsTr("Mute this PC while a phone plays its sound")
+                                checked: Preferences.muteWhileWatched
+                                onToggled: (on) => Preferences.muteWhileWatched = on
                             }
                         }
                         Divider { width: parent.width }

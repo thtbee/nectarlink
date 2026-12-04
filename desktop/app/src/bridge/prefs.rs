@@ -96,7 +96,8 @@ pub mod qobject {
         #[qproperty(bool, exclusive_playback, cxx_name = "exclusivePlayback")]
         /// What's playing as the Discord status (#925).
         #[qproperty(bool, discord_presence, cxx_name = "discordPresence")]
-        /// Mute this PC while a phone watches its playback (Play on phone).
+        /// Mute this PC while a phone plays its sound (#1082): Stream PC audio
+        /// to phone, Play on phone or Sound on phone.
         #[qproperty(bool, mute_while_watched, cxx_name = "muteWhileWatched")]
         #[qproperty(i32, pc_screen_resolution)]
         #[qproperty(i32, pc_screen_fps, cxx_name = "pcScreenFps")]
@@ -881,7 +882,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_settings_layout(QString::from(&settings.settings_layout));
         self.as_mut().set_settings_layout_offer(settings.settings_layout_offer);
         self.as_mut().rust_mut().settings_layout_offer_done = settings.settings_layout_offer_done;
-        crate::pc_mirror::set_mute_while_watched(settings.mute_while_watched);
+        crate::pc_mute::set_wanted(settings.mute_while_watched);
         crate::calls::set_pause_media_on_call(settings.pause_media_on_call);
         self.as_mut().set_sync_dnd(settings.sync_dnd);
         crate::notifications::set_sync_dnd(settings.sync_dnd);
@@ -1171,7 +1172,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
             .release();
         self.as_mut()
             .on_mute_while_watched_changed(|p| {
-                crate::pc_mirror::set_mute_while_watched(p.mute_while_watched);
+                crate::pc_mute::set_wanted(p.mute_while_watched);
                 p.save();
             })
             .release();

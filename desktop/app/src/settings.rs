@@ -1391,8 +1391,9 @@ pub struct Settings {
     /// after these.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub media_player_custom_order: Vec<String>,
-    /// Play on phone: mute this PC's speakers while a phone watches its
-    /// playback (the phone still gets the sound).
+    /// Mute this PC's speakers while a phone plays its sound (#1082): Stream
+    /// PC audio to phone, Play on phone and Sound on phone (the phone still
+    /// gets the sound). The name is from when only Play on phone did.
     pub mute_while_watched: bool,
     /// Outgoing PC screen share, with zero following the phone.
     pub pc_screen_resolution: i32,
