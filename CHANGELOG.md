@@ -319,6 +319,16 @@ change things that need a step from you, and its notes say so.
 - **Proximity notices when the last Bluetooth reading goes stale.** A phone already away now
   shows "not heard" (or "can't tell" when the PC can't send its beacon) once its last weak
   reading is too old, instead of keeping the old reason. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Calling apps with long account ids show up in the PC's SIM choice.** A phone account id over
+  64 bytes made the phone's whole SIM list fail on the PC; such ids now get a short stable id
+  instead. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Long call numbers arrive whole.** SIP addresses and other numbers over 64 bytes were cut short
+  in the PC's call window. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Contacts show all their numbers.** The phone sent at most 8 numbers per contact; it now sends
+  up to 16, as many as the PC takes. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Photos without a taken date sort by when they were saved.** Some phones store an unknown
+  taken date as zero, which put those photos at January 1970 in the PC's gallery. Thanks to
+  [@TheFootlessBird](https://github.com/TheFootlessBird).
 - **The buttons on the PC's screen stop covering its bottom edge on the phone.** Tapping the
   picture no longer brings them back; a small handle at the top edge does, and more phones get
   them beside the picture. The keys row in full screen is slimmer and closes with the phone's
