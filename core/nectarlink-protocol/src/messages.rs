@@ -4003,7 +4003,9 @@ impl FilesOffer {
         } else {
             (1..=files::MAX_FILES).contains(&self.files.len()) && self.markers.is_empty()
         };
-        is_valid_transfer_id(&self.id) && files_ok && self.files.iter().all(FileEntry::is_valid)
+        let handoff_ok = !self.open_on_arrival
+            || (!self.recording && self.files.len() == 1 && self.files[0].folder.is_none());
+        is_valid_transfer_id(&self.id) && files_ok && handoff_ok && self.files.iter().all(FileEntry::is_valid)
     }
 
     pub fn total_size(&self) -> u64 {
@@ -7101,6 +7103,25 @@ name"
         assert!(FilesControl { id: "abcdefghijklmnop".into() }.is_valid());
         assert!(!FilesControl { id: "short".into() }.is_valid());
         assert!(!FilesControl { id: "abcdefghijklmnop!".into() }.is_valid());
+    }
+
+    #[test]
+    fn open_on_arrival_offers_keep_their_document_shape() {
+        let file = |folder| FileEntry { name: "guide.pdf".into(), size: 10, folder, blake3: None };
+        let offer = |files, recording| FilesOffer {
+            id: "abcdefghijklmnop".into(),
+            files,
+            recording,
+            markers: Vec::new(),
+            open_on_arrival: true,
+        };
+        assert!(offer(vec![file(None)], false).is_valid());
+        assert!(!offer(vec![file(None), file(None)], false).is_valid(), "only one document opens on arrival");
+        assert!(
+            !offer(vec![file(Some("Trip".into()))], false).is_valid(),
+            "folder files are not handoff documents"
+        );
+        assert!(!offer(vec![file(None)], true).is_valid(), "recordings are not handoff documents");
     }
 
     #[test]
