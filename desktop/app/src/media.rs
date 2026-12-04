@@ -405,10 +405,10 @@ fn pick_current_view<'a>(
         |p: &PlayerView| remembered.is_some_and(|(device, id)| p.device == device && p.player.id == id);
     let all = || phone_players.iter().chain(local_players);
     all()
-        .find(|p| p.player.playing && is_remembered(*p))
+        .find(|p| p.player.playing && is_remembered(p))
         .or_else(|| phone_players.iter().find(|p| p.player.playing))
         .or_else(|| local_players.iter().find(|p| p.player.playing))
-        .or_else(|| all().find(|p| is_remembered(*p)))
+        .or_else(|| all().find(|p| is_remembered(p)))
         .or_else(|| phone_players.first())
         .or_else(|| local_players.first())
 }
