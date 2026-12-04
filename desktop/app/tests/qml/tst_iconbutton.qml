@@ -53,7 +53,7 @@ Item {
                 const child = item.children[i]
                 if (!child.visible)
                     continue
-                if (child.hasOwnProperty("path") && child.hasOwnProperty("filled"))
+                if (child.hasOwnProperty("name") && child.hasOwnProperty("filled"))
                     count++
                 count += visibleIcons(child)
             }
