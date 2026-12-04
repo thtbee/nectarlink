@@ -39,6 +39,48 @@ pub struct CoreHost {
 }
 
 static HOST: OnceLock<CoreHost> = OnceLock::new();
+/// Wakes background tasks that sleep while no paired device is online.
+static ONLINE_WAKE: Notify = Notify::const_new();
+/// Wakes [`watch_received_folder`] when the chosen received folder changes.
+static RECEIVED_FOLDER_WAKE: Notify = Notify::const_new();
+
+/// Whether at least one paired device is online.
+pub fn has_online_device() -> bool {
+    HOST.get()
+        .is_some_and(|h| h.hub.read(|s| s.devices.iter().any(|d| matches!(d.link, LinkState::Online { .. }))))
+}
+
+/// Returns once `ready()` holds, looking again each time `wake` wakes its
+/// waiters. The wake-up is registered before each look, so a `notify_waiters`
+/// that comes between a look and the wait isn't lost.
+pub async fn wait_until(wake: &Notify, ready: impl Fn() -> bool) {
+    loop {
+        let woken = wake.notified();
+        tokio::pin!(woken);
+        woken.as_mut().enable();
+        if ready() {
+            return;
+        }
+        woken.await;
+    }
+}
+
+/// Returns once at least one paired device is online: tasks with nothing to
+/// do for an offline phone sleep here instead of waking now and then.
+pub async fn wait_for_online_device() {
+    wait_until(&ONLINE_WAKE, has_online_device).await;
+}
+
+/// Wakes the tasks waiting for a device to come online. Call after the hub
+/// has the new link.
+fn notify_online_waiters() {
+    ONLINE_WAKE.notify_waiters();
+}
+
+/// Wakes [`watch_received_folder`]: the received folder setting changed.
+pub fn wake_received_folder() {
+    RECEIVED_FOLDER_WAKE.notify_one();
+}
 
 /// The running host. Panics if called before [`start`].
 pub fn host() -> &'static CoreHost {
@@ -407,11 +449,26 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         changes
     });
     host.started.notify_waiters();
+    if has_online_device() {
+        notify_online_waiters();
+    }
 
     host.runtime.spawn(async {
         let mut sent_by_peer: std::collections::HashMap<nectarlink_core::DeviceId, PcActiveSent> =
             std::collections::HashMap::new();
         loop {
+            let online_peers: Vec<_> = host.hub.read(|s| {
+                s.devices
+                    .iter()
+                    .filter(|d| matches!(d.link, LinkState::Online { .. }))
+                    .map(|d| d.id)
+                    .collect()
+            });
+            if online_peers.is_empty() {
+                sent_by_peer.clear();
+                wait_for_online_device().await;
+                continue;
+            }
             tokio::time::sleep(std::time::Duration::from_secs(15)).await;
             let Some(node) = self::node() else { continue };
             let online_peers: Vec<_> = host.hub.read(|s| {
@@ -566,6 +623,20 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     if change == Some(LinkChange::RoundTrip) {
         return;
     }
+    if matches!(event, nectarlink_core::NodeEvent::LinkChanged { link: LinkState::Online { .. }, .. }) {
+        notify_online_waiters();
+    }
+    if matches!(
+        event,
+        nectarlink_core::NodeEvent::LinkChanged { .. }
+            | nectarlink_core::NodeEvent::DeviceAdded(_)
+            | nectarlink_core::NodeEvent::DeviceRemoved(_)
+            | nectarlink_core::NodeEvent::Capabilities(_)
+            | nectarlink_core::NodeEvent::PeerPowerChanged { .. }
+            | nectarlink_core::NodeEvent::Proximity { .. }
+    ) {
+        crate::win::ble_beacon::wake();
+    }
     crate::media::on_event(event);
     crate::notifications::update_toasts(event);
     crate::clipboard::on_event(event);
@@ -669,38 +740,50 @@ fn check_writing(looks: u32, last: Option<(&Path, bool)>, chosen: &Path, there: 
 /// go. Whether it's there is looked at every check; whether it takes files,
 /// every minute and whenever it comes back.
 async fn watch_received_folder() {
-    let mut tick = tokio::time::interval(RECEIVED_FOLDER_CHECK);
-    tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     // The folder last looked at, whether it was there, and whether it takes files.
     let mut last: Option<(PathBuf, bool, bool)> = None;
     let mut looks: u32 = 0;
     loop {
-        tick.tick().await;
-        looks = looks.wrapping_add(1);
+        // A change of folder wakes the wait below; it keeps the wake-up for a
+        // change made while this looks.
+        let changed = RECEIVED_FOLDER_WAKE.notified();
         let Some(chosen) = crate::settings::received_folder() else {
+            // No folder chosen: nothing to watch until one is.
             last = None;
+            looks = 0;
+            changed.await;
             continue;
         };
-        // A network folder can take a while to answer: not on the runtime's threads.
+        // The first look is at once (at startup, or when a folder is chosen).
+        looks = looks.wrapping_add(1);
+        look_at_received_folder(chosen, looks, &mut last).await;
+        tokio::select! {
+            () = tokio::time::sleep(RECEIVED_FOLDER_CHECK) => {}
+            () = changed => {}
+        }
+    }
+}
+
+/// One look at the chosen folder for [`watch_received_folder`].
+async fn look_at_received_folder(chosen: PathBuf, looks: u32, last: &mut Option<(PathBuf, bool, bool)>) {
+    // A network folder can take a while to answer: not on the runtime's threads.
+    let probe = chosen.clone();
+    let Ok(there) = tokio::task::spawn_blocking(move || probe.is_dir()).await else { return };
+    let usable = if check_writing(looks, last.as_ref().map(|(d, t, _)| (d.as_path(), *t)), &chosen, there) {
         let probe = chosen.clone();
-        let Ok(there) = tokio::task::spawn_blocking(move || probe.is_dir()).await else { continue };
-        let usable = if check_writing(looks, last.as_ref().map(|(d, t, _)| (d.as_path(), *t)), &chosen, there)
-        {
-            let probe = chosen.clone();
-            tokio::task::spawn_blocking(move || crate::settings::folder_is_writable(&probe))
-                .await
-                .unwrap_or(false)
-        } else {
-            there && last.as_ref().is_some_and(|(_, _, usable)| *usable)
-        };
-        last = Some((chosen, there, usable));
-        // Something to do only when it no longer matches where files go now.
-        if usable == downloads_dir_passed_over() {
-            let was = downloads_dir_passed_over();
-            let passed_over = tokio::task::spawn_blocking(refresh_downloads_dir).await.unwrap_or(was);
-            if passed_over != was {
-                host().hub.changed(Changes::PREFS);
-            }
+        tokio::task::spawn_blocking(move || crate::settings::folder_is_writable(&probe))
+            .await
+            .unwrap_or(false)
+    } else {
+        there && last.as_ref().is_some_and(|(_, _, usable)| *usable)
+    };
+    *last = Some((chosen, there, usable));
+    // Something to do only when it no longer matches where files go now.
+    if usable == downloads_dir_passed_over() {
+        let was = downloads_dir_passed_over();
+        let passed_over = tokio::task::spawn_blocking(refresh_downloads_dir).await.unwrap_or(was);
+        if passed_over != was {
+            host().hub.changed(Changes::PREFS);
         }
     }
 }
@@ -835,6 +918,55 @@ pub fn shutdown() {
         if done.is_err() {
             tracing::warn!("core shutdown timed out");
         }
+    }
+}
+
+#[cfg(test)]
+mod wake_tests {
+    use super::*;
+    use std::sync::atomic::{AtomicBool, AtomicUsize};
+
+    #[tokio::test]
+    async fn a_wake_between_the_look_and_the_wait_is_not_lost() {
+        let wake = Notify::new();
+        let looks = AtomicUsize::new(0);
+        // The state changes and wakes its waiters right after the first look,
+        // before the wait: a wake-up registered only after the look would miss
+        // it, and with `notify_waiters` nothing is kept for later.
+        let waited = tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            wait_until(&wake, || {
+                if looks.fetch_add(1, Ordering::SeqCst) == 0 {
+                    wake.notify_waiters();
+                    false
+                } else {
+                    true
+                }
+            }),
+        )
+        .await;
+        assert!(waited.is_ok(), "the wake-up was lost");
+        assert_eq!(looks.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn waiting_ends_at_once_when_ready_and_on_a_later_wake() {
+        let wake = std::sync::Arc::new(Notify::new());
+        wait_until(&wake, || true).await;
+
+        let ready = std::sync::Arc::new(AtomicBool::new(false));
+        let (w, r) = (wake.clone(), ready.clone());
+        tokio::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            r.store(true, Ordering::SeqCst);
+            w.notify_waiters();
+        });
+        let waited = tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            wait_until(&wake, || ready.load(Ordering::SeqCst)),
+        )
+        .await;
+        assert!(waited.is_ok());
     }
 }
 

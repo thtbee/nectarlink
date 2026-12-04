@@ -1170,7 +1170,6 @@ impl cxx_qt::Initialize for qobject::AppController {
             qt.clone(),
             Changes::STATUS
                 | Changes::DEVICES
-                | Changes::DEVICE_METRICS
                 | Changes::CAPABILITIES
                 | Changes::RINGING
                 | Changes::REMOTE
@@ -1178,6 +1177,9 @@ impl cxx_qt::Initialize for qobject::AppController {
                 | Changes::QUEUE,
             Self::refresh,
         );
+        // Round trips, battery and proximity change often and only show in the
+        // tray's tooltip here, so they don't run the whole refresh.
+        super::subscribe(qt.clone(), Changes::DEVICE_METRICS, Self::refresh_tray_tooltip);
         super::subscribe(qt.clone(), Changes::UPDATE, |mut object| {
             // Its name for people: "0.1.5", or "Nightly 7 (Amber Clover)".
             let version = crate::updater::available().map(|u| u.title()).unwrap_or_default();
@@ -1538,6 +1540,8 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
         }
         tray::TrayEvent::Resumed => {
             tracing::info!("resumed from sleep; reconnecting");
+            crate::pc_battery::wake();
+            crate::win::ble_beacon::wake();
             if let Some(node) = core_host::node() {
                 core_host::spawn(async move { node.network_changed().await });
             }
@@ -1658,6 +1662,24 @@ fn refresh_wallpaper_colors(qt: CxxQtThread<qobject::AppController>) {
     if let Err(e) = spawned {
         tracing::warn!(error = %e, "can't start reading the wallpaper's colors");
     }
+}
+
+/// With one phone connected, the tray shows its battery and signal strength.
+fn tray_battery(connected: &[&crate::state::DeviceView]) -> Option<String> {
+    match connected {
+        [one] => one.battery.as_ref().map(|b| format_tray_device_summary(&one.info.name, b)),
+        _ => None,
+    }
+}
+
+/// Queued items still to go (waiting or being sent).
+fn waiting_in_queue(s: &crate::state::AppState) -> usize {
+    s.send_queue
+        .iter()
+        .filter(|i| {
+            matches!(i.status, nectarlink_core::QueueStatus::Waiting | nectarlink_core::QueueStatus::Sending)
+        })
+        .count()
 }
 
 fn phone_colors_json(devices: &[crate::state::DeviceView]) -> String {
@@ -1795,6 +1817,48 @@ impl qobject::AppController {
         QString::from(action)
     }
 
+    /// The tray's tooltip alone, for changes to round trips, battery and
+    /// proximity that nothing else here shows.
+    fn refresh_tray_tooltip(self: Pin<&mut Self>) {
+        let (devices, online, battery, waiting_count) = core_host::host().hub.read(|s| {
+            let connected: Vec<_> =
+                s.devices.iter().filter(|d| matches!(d.link, LinkState::Online { .. })).collect();
+            (s.devices.len(), connected.len(), tray_battery(&connected), waiting_in_queue(s))
+        });
+        self.apply_tray_tooltip(devices, online, battery, waiting_count);
+    }
+
+    fn apply_tray_tooltip(
+        mut self: Pin<&mut Self>,
+        devices: usize,
+        online: usize,
+        battery: Option<String>,
+        waiting_count: usize,
+    ) {
+        let mut tooltip = match (devices, online) {
+            (0, _) => tr!("App", "NectarLink · no devices paired"),
+            (_, 0) => tr!("App", "NectarLink · not connected"),
+            (_, 1) => battery.map_or_else(
+                || tr!("App", "NectarLink · 1 device connected"),
+                |b| tr!("App", "NectarLink · %1", b),
+            ),
+            (_, n) => tr!("App", "NectarLink · %1 devices connected", n),
+        };
+        if waiting_count > 0 {
+            tooltip.push_str(&format!(" · {waiting_count} waiting"));
+        }
+        let tooltip_changed = self.rust().last_tray_tooltip != tooltip;
+        if let Some(tray) = self.rust().tray.as_ref() {
+            tray.set_find_phone_enabled(devices > 0);
+            if tooltip_changed {
+                tray.set_tooltip(&tooltip);
+            }
+        }
+        if tooltip_changed {
+            self.as_mut().rust_mut().last_tray_tooltip = tooltip;
+        }
+    }
+
     fn refresh(mut self: Pin<&mut Self>) {
         let hub = &core_host::host().hub;
         let pc_beacon = hub.read(|s| s.own_beacon.map_or("", |b| b.as_str()));
@@ -1844,25 +1908,12 @@ impl qobject::AppController {
                 .ok()
                 .and_then(|i| s.devices.get(i))
                 .is_some_and(|d| matches!(d.link, LinkState::Online { .. }));
-            // With one phone connected, the tray shows its battery and signal strength.
-            let battery = match connected.as_slice() {
-                [one] => one.battery.as_ref().map(|b| format_tray_device_summary(&one.info.name, b)),
-                _ => None,
-            };
+            let battery = tray_battery(&connected);
             let wake_adapter = s.wake.primary().map(|a| a.label.clone()).unwrap_or_default();
             let wake_state = s.wake.state_str();
             let wake_wired = s.wake.primary().is_some_and(|a| a.wired);
             let phone_colors = phone_colors_json(&s.devices);
-            let waiting_count = s
-                .send_queue
-                .iter()
-                .filter(|i| {
-                    matches!(
-                        i.status,
-                        nectarlink_core::QueueStatus::Waiting | nectarlink_core::QueueStatus::Sending
-                    )
-                })
-                .count();
+            let waiting_count = waiting_in_queue(s);
             (
                 s.core_status(),
                 s.devices.len(),
@@ -1948,28 +1999,7 @@ impl qobject::AppController {
         self.as_mut().set_caps_revision(caps_version as i32);
         self.as_mut().set_phone_toggles_revision(toggles_version as i32);
 
-        let mut tooltip = match (devices, online) {
-            (0, _) => tr!("App", "NectarLink · no devices paired"),
-            (_, 0) => tr!("App", "NectarLink · not connected"),
-            (_, 1) => battery.map_or_else(
-                || tr!("App", "NectarLink · 1 device connected"),
-                |b| tr!("App", "NectarLink · %1", b),
-            ),
-            (_, n) => tr!("App", "NectarLink · %1 devices connected", n),
-        };
-        if waiting_count > 0 {
-            tooltip.push_str(&format!(" · {waiting_count} waiting"));
-        }
-        let tooltip_changed = self.rust().last_tray_tooltip != tooltip;
-        if let Some(tray) = self.rust().tray.as_ref() {
-            tray.set_find_phone_enabled(devices > 0);
-            if tooltip_changed {
-                tray.set_tooltip(&tooltip);
-            }
-        }
-        if tooltip_changed {
-            self.as_mut().rust_mut().last_tray_tooltip = tooltip;
-        }
+        self.apply_tray_tooltip(devices, online, battery, waiting_count);
     }
 
     /// Adds, updates or removes the media tray icon (#911) from what's

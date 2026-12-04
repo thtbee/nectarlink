@@ -1494,14 +1494,36 @@ pub fn trigger_sync_now() {
     });
 }
 
+static POLLER_WAKE: tokio::sync::Notify = tokio::sync::Notify::const_new();
+
+/// Wakes the background folder-sync poller (e.g. after rules change).
+pub fn wake_poller() {
+    POLLER_WAKE.notify_one();
+}
+
 /// Starts a periodic background task that runs enabled folder sync rules.
 pub fn start_poller() {
     core_host::spawn(async {
-        let mut interval = tokio::time::interval(Duration::from_secs(60));
         loop {
-            interval.tick().await;
+            let wake = POLLER_WAKE.notified();
+            let has_enabled = settings::folder_sync_rules().iter().any(|r| r.enabled);
+            if !has_enabled {
+                wake.await;
+                continue;
+            }
+            if !core_host::has_online_device() {
+                tokio::select! {
+                    () = core_host::wait_for_online_device() => {}
+                    () = wake => {}
+                }
+                continue;
+            }
             if let Some(node) = core_host::node() {
                 let _ = sync_now(&node, false).await;
+            }
+            tokio::select! {
+                () = tokio::time::sleep(Duration::from_secs(60)) => {}
+                () = POLLER_WAKE.notified() => {}
             }
         }
     });

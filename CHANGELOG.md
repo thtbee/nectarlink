@@ -628,6 +628,12 @@ change things that need a step from you, and its notes say so.
   icon to bring it back ([#814](https://github.com/thtbee/nectarlink/issues/814)).
 - **Cmd+Q on a Mac quits the way the menu bar's Quit does,** asking first when something would
   stop ([#814](https://github.com/thtbee/nectarlink/issues/814)).
+- **The PC app wakes up far less while nothing is happening.** With no phone online it no longer
+  checks the battery, folder sync, the Bluetooth beacon, media players, radios and the lock screen
+  every few seconds; each waits for a phone to come online or for something to change. An idle
+  virtual camera no longer redraws its card 30 times a second, the device and transfer lists
+  update only what changed, and sending many files or receiving a phone's conversations takes
+  fewer steps.
 
 ## 0.1.6 (2026-12-02)
 

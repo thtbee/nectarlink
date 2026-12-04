@@ -185,7 +185,7 @@ const NOTIFICATION_HISTORY_MAX: usize = 1000;
 /// This device's networks as the OS last reported them (`Shared::own_nets`).
 struct LocalNetworks {
     at: std::time::Instant,
-    nets: Vec<netdev::ipnet::IpNet>,
+    nets: Arc<[netdev::ipnet::IpNet]>,
     gateways: Vec<crate::session::Gateway>,
 }
 
@@ -256,8 +256,9 @@ pub(crate) struct Shared {
     /// ([`Node::set_lan_addresses`]). Empty: the one the OS picks.
     mdns_addresses: Arc<std::sync::RwLock<std::collections::BTreeSet<std::net::Ipv4Addr>>>,
     /// This device's own networks (interface address and prefix) and the
-    /// routers its default interface goes through, read again once they're a
-    /// few seconds old (`own_networks`, `default_gateways`).
+    /// routers its default interface goes through, read again once they're
+    /// half a minute old or the network changed (`own_networks`,
+    /// `default_gateways`).
     own_nets: Mutex<Option<LocalNetworks>>,
     /// Paired devices seen on a direct path at this device's default gateway,
     /// with that gateway: this device is on their hotspot, so every packet to
@@ -927,24 +928,28 @@ impl Shared {
     }
 
     /// This device's own networks: the address and prefix of each interface
-    /// that's up, from the OS (never the outside address a relay sees). Read
-    /// at most every few seconds, since sessions ask on every heartbeat.
-    pub(crate) fn own_networks(&self) -> Vec<netdev::ipnet::IpNet> {
-        self.local_networks(|local| local.nets.clone())
+    /// that's up, from the OS (never the outside address a relay sees). Sessions
+    /// ask on every heartbeat, so the list is shared rather than copied.
+    pub(crate) fn own_networks(&self) -> Arc<[netdev::ipnet::IpNet]> {
+        // Longer than the 7 s a session's heartbeat evidence covers.
+        self.local_networks(Duration::from_secs(30), |local| Arc::clone(&local.nets))
     }
 
     /// The routers this device's default interface sends through (an IPv4
     /// and an IPv6 one, usually), from the OS. Empty when the OS doesn't say.
     pub(crate) fn default_gateways(&self) -> Vec<crate::session::Gateway> {
-        self.local_networks(|local| local.gateways.clone())
+        // Fresher: the hotspot check (`is_current_gateway`) admits a peer at
+        // this router, and on a Mac nothing reports joining a new network.
+        self.local_networks(Duration::from_secs(5), |local| local.gateways.clone())
     }
 
-    /// Reads `own_nets`, asking the OS again once it's a few seconds old.
-    fn local_networks<T>(&self, read: impl FnOnce(&LocalNetworks) -> T) -> T {
-        const FRESH: Duration = Duration::from_secs(5);
+    /// Reads `own_nets`, asking the OS again once it's older than `fresh`. It's
+    /// dropped at once when the platform reports a network change
+    /// ([`Node::network_changed`]).
+    fn local_networks<T>(&self, fresh: Duration, read: impl FnOnce(&LocalNetworks) -> T) -> T {
         let mut cached = lock(&self.own_nets);
         if let Some(local) = cached.as_ref()
-            && local.at.elapsed() < FRESH
+            && local.at.elapsed() < fresh
         {
             return read(local);
         }
@@ -962,8 +967,15 @@ impl Shared {
             nets.extend(nic.ipv4.into_iter().map(netdev::ipnet::IpNet::V4));
             nets.extend(nic.ipv6.into_iter().map(netdev::ipnet::IpNet::V6));
         }
-        let local = cached.insert(LocalNetworks { at: std::time::Instant::now(), nets, gateways });
+        let local =
+            cached.insert(LocalNetworks { at: std::time::Instant::now(), nets: nets.into(), gateways });
         read(local)
+    }
+
+    /// Forgets the cached [`own_networks`](Self::own_networks), so the next
+    /// caller reads them from the OS.
+    pub(crate) fn forget_own_networks(&self) {
+        *lock(&self.own_nets) = None;
     }
 
     /// The kinds of path a connection has (relay, usb, v4-private, v6-global
@@ -2983,6 +2995,7 @@ impl Node {
     /// from sleep). Paths are re-checked and offline devices are dialed right
     /// away instead of after their backoff. Harmless when nothing changed.
     pub async fn network_changed(&self) {
+        self.shared.forget_own_networks();
         self.shared.endpoint.network_change().await;
         // A network that just came up may be what mDNS was waiting for (#466).
         if self.shared.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)
@@ -3196,16 +3209,18 @@ impl Node {
 
     /// Like [`connected`](Self::connected), but waits up to [`STREAM_RECONNECT_WAIT`]
     /// for a connection that just dropped or was replaced to come back.
+    ///
+    /// Woken when a session starts or ends (`queue_notify`), not by polling.
     async fn connected_soon(&self, peer: &DeviceId) -> Result<Arc<Session>> {
         let deadline = tokio::time::Instant::now() + STREAM_RECONNECT_WAIT;
-        loop {
+        let found = wait_until_notified(&self.shared.queue_notify, deadline, &self.shared.cancel, || {
             match self.connected(peer) {
-                Err(Error::Offline) if tokio::time::Instant::now() < deadline => {
-                    tokio::time::sleep(Duration::from_millis(100)).await;
-                }
-                other => return other,
+                Err(Error::Offline) => None,
+                other => Some(other),
             }
-        }
+        })
+        .await;
+        found.unwrap_or(Err(Error::Offline))
     }
 
     // ---- Capabilities ----
@@ -6526,6 +6541,35 @@ fn add_internet_lookups(endpoint: &Endpoint) -> Result<()> {
     Ok(())
 }
 
+/// Waits until `check` returns `Some`, checking again each time `notify` wakes
+/// its waiters, and gives up (`None`) at `deadline` or on `cancel`.
+///
+/// The wake-up is registered before each check, so a `notify_waiters` that
+/// lands between a failed check and the wait is not lost.
+pub(crate) async fn wait_until_notified<T>(
+    notify: &Notify,
+    deadline: tokio::time::Instant,
+    cancel: &CancellationToken,
+    mut check: impl FnMut() -> Option<T>,
+) -> Option<T> {
+    loop {
+        let notified = notify.notified();
+        tokio::pin!(notified);
+        notified.as_mut().enable();
+        if let Some(found) = check() {
+            return Some(found);
+        }
+        if tokio::time::Instant::now() >= deadline {
+            return None;
+        }
+        tokio::select! {
+            () = &mut notified => {}
+            () = cancel.cancelled() => return None,
+            () = tokio::time::sleep_until(deadline) => {}
+        }
+    }
+}
+
 struct ActivePeerQueueGuard {
     weak: Weak<Shared>,
     peer: DeviceId,
@@ -6577,7 +6621,11 @@ fn run_queue_coordinator(weak: Weak<Shared>, cancel: CancellationToken) {
                 }
             }
             let online_peers: Vec<DeviceId> = shared.live_sessions().into_iter().map(|s| s.peer).collect();
-            let sleep_dur = match shared.store.next_queue_wake_ms(&online_peers).ok().flatten() {
+            // A lane with a worker on it is that worker's to retry; its guard wakes
+            // this loop when it stops. Counting its due retries here made this loop
+            // spin every 50 ms for as long as the worker stayed busy.
+            let busy_lanes = lock(&shared.queue_active_peers).clone();
+            let sleep_dur = match shared.store.next_queue_wake_ms(&online_peers, &busy_lanes).ok().flatten() {
                 Some(wake_ms) if wake_ms <= now_ms => Some(Duration::from_millis(50)),
                 Some(wake_ms) => Some(Duration::from_millis((wake_ms - now_ms) as u64)),
                 None => None,
@@ -7244,5 +7292,75 @@ mod seen_on_lan_tests {
         // Outside the private ranges: only an mDNS sighting makes it home.
         assert!(!crate::session::is_lan_ip(ip));
         assert!(crate::session::is_lan_peer_ip(ip, &[addr]));
+    }
+}
+
+#[cfg(test)]
+mod wake_tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[tokio::test]
+    async fn a_wake_between_the_check_and_the_wait_is_not_lost() {
+        let notify = Notify::new();
+        let cancel = CancellationToken::new();
+        let checks = AtomicUsize::new(0);
+        // The first check fails and the state changes right after it, before the
+        // wait starts: exactly the window a wake-up registered after the check
+        // would miss, leaving the wait to run into the far deadline.
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(60);
+        let found = tokio::time::timeout(
+            Duration::from_secs(5),
+            wait_until_notified(&notify, deadline, &cancel, || {
+                if checks.fetch_add(1, Ordering::SeqCst) == 0 {
+                    notify.notify_waiters();
+                    None
+                } else {
+                    Some("connected")
+                }
+            }),
+        )
+        .await
+        .expect("the wake-up was lost");
+        assert_eq!(found, Some("connected"));
+        assert_eq!(checks.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn waiting_gives_up_at_the_deadline_and_on_cancel() {
+        let notify = Notify::new();
+        let cancel = CancellationToken::new();
+        let deadline = tokio::time::Instant::now() + Duration::from_millis(50);
+        let found: Option<()> = wait_until_notified(&notify, deadline, &cancel, || None).await;
+        assert_eq!(found, None);
+
+        cancel.cancel();
+        let far = tokio::time::Instant::now() + Duration::from_secs(60);
+        let found: Option<()> =
+            tokio::time::timeout(Duration::from_secs(5), wait_until_notified(&notify, far, &cancel, || None))
+                .await
+                .expect("cancel ends the wait");
+        assert_eq!(found, None);
+    }
+
+    #[tokio::test]
+    async fn a_later_wake_from_another_task_ends_the_wait() {
+        let notify = Arc::new(Notify::new());
+        let cancel = CancellationToken::new();
+        let ready = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (n, r) = (notify.clone(), ready.clone());
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            r.store(true, Ordering::SeqCst);
+            n.notify_waiters();
+        });
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(60);
+        let found = tokio::time::timeout(
+            Duration::from_secs(5),
+            wait_until_notified(&notify, deadline, &cancel, || ready.load(Ordering::SeqCst).then_some(())),
+        )
+        .await
+        .expect("the wake-up ends the wait well before the deadline");
+        assert_eq!(found, Some(()));
     }
 }
