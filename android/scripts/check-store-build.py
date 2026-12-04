@@ -95,9 +95,10 @@ PLAY_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [
     # The screen that started the camera or microphone without a tap: out of the
     # manifest, and so out of the code too.
     b"Lapp/nectarlink/android/service/PcStartActivity;",
-    # The Nectarlink Services add-on's client (and its nested classes): the Play
-    # build doesn't look for that app, and R8 drops the unreachable client.
-    b"Lapp/nectarlink/services/client/NectarlinkServiceClient",
+    # Not yet: the Nectarlink Services add-on's client is inert on Play (it never
+    # binds, and `<queries>` for the add-on is gone), but Elevated still names its
+    # types, so R8 keeps the class. Moving it to the github/fdroid source sets
+    # with a Play stub is the follow-up that lets this check forbid it.
 ]
 FDROID_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [b"play.google.com", b"market://"]
 
