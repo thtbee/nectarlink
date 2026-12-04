@@ -1500,17 +1500,6 @@ fn request(window: Window, mut options: MirrorStart) {
         if let Some(stop) = sound_stop {
             stop.await;
         }
-        // A mirrored stream with sound also creates the phone's remote volume
-        // session. Give it the saved level first; the control stream keeps the
-        // two messages in order (#882).
-        if options.audio {
-            let level = crate::settings::phone_sound_volume();
-            if let Err(e) = node.mirror_volume(window.device, level).await
-                && !matches!(e, Error::Unsupported)
-            {
-                tracing::debug!(error = %e, "couldn't tell the phone its sound volume");
-            }
-        }
         if let Err(e) = node.mirror_start(window.device, options).await {
             let reason = match e {
                 Error::Denied => tr!("Mirror", "Mirroring is turned off for this phone."),
