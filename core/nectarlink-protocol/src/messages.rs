@@ -5706,6 +5706,10 @@ pub struct DiagCrash {
     /// The version code (0.1.7 phones).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub build: Option<u64>,
+    /// How the phone's memory looked when it ran out: sizes in MB and
+    /// counts, never contents (0.1.7 phones).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory: Option<String>,
 }
 
 /// What became of the log a `diag.ask` asked for.
@@ -5774,7 +5778,7 @@ impl DiagPart {
             for s in [&mut c.sig, &mut c.kind, &mut c.location, &mut c.message, &mut c.version] {
                 cut(s);
             }
-            for s in [&mut c.frames, &mut c.cause].into_iter().flatten() {
+            for s in [&mut c.frames, &mut c.cause, &mut c.memory].into_iter().flatten() {
                 cut(s);
             }
         }
@@ -8933,6 +8937,7 @@ name"
             frames: Some("app.nectarlink.android.X.y:12".into()),
             cause: Some("android.widget.Toast.<init>:3".into()),
             build: Some(10_700),
+            memory: Some("max 256 MB, total 256 MB, free 0 MB".into()),
         };
         let wire = crate::Envelope::new(types::DIAG_PART, &new).unwrap().to_cbor();
         let env = crate::Envelope::from_cbor(&wire).unwrap();
@@ -8950,7 +8955,7 @@ name"
         };
         let wire = crate::Envelope::new(types::DIAG_PART, &from_old).unwrap().to_cbor();
         let read: DiagCrash = crate::Envelope::from_cbor(&wire).unwrap().body().unwrap();
-        assert_eq!((read.frames, read.cause, read.build), (None, None, None));
+        assert_eq!((read.frames, read.cause, read.build, read.memory), (None, None, None, None));
     }
 
     #[test]
@@ -8969,6 +8974,7 @@ name"
                 DiagCrash {
                     frames: Some(long.clone()),
                     cause: Some(long.clone()),
+                    memory: Some(long.clone()),
                     ..DiagCrash::default()
                 };
                 9
@@ -8979,6 +8985,7 @@ name"
         assert!(part.crashes.iter().all(|c| {
             c.frames.as_ref().is_some_and(|f| f.len() == diag::MAX_TEXT)
                 && c.cause.as_ref().is_some_and(|f| f.len() == diag::MAX_TEXT)
+                && c.memory.as_ref().is_some_and(|f| f.len() == diag::MAX_TEXT)
         }));
         assert_eq!(part.facts.os.chars().count(), diag::MAX_TEXT);
         assert_eq!(part.facts.hardware.len(), diag::MAX_ITEMS);

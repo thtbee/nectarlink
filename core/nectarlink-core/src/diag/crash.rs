@@ -61,6 +61,10 @@ pub struct CrashRecord {
     /// The version code (the phone's): builds with one version name told apart.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub build: Option<u64>,
+    /// How the phone's memory looked when it ran out (an `OutOfMemoryError`):
+    /// sizes in MB and counts, never contents. Not part of the signature.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory: Option<String>,
 }
 
 /// How the previous run ended.
@@ -200,6 +204,7 @@ fn panic_record(
         frames: None,
         cause: None,
         build: None,
+        memory: None,
     }
 }
 
@@ -568,6 +573,7 @@ mod tests {
             frames: None,
             cause: None,
             build: None,
+            memory: None,
         };
         fs::create_dir_all(dir.path().join(CRASH_DIR)).unwrap();
         for c in [
@@ -609,7 +615,7 @@ mod tests {
         .unwrap();
         fs::write(
             crashes.join("00000000002-aaaaaaaaaaaa.json"),
-            r#"{"sig":"aaaaaaaaaaaa","kind":"exception","location":"app.nectarlink.android.X.y","message":"java.lang.IllegalStateException","version":"0.1.7","at":2,"thread":"main","frames":"app.nectarlink.android.X.y:12","cause":"android.widget.Toast.<init>:3","build":10700}"#,
+            r#"{"sig":"aaaaaaaaaaaa","kind":"exception","location":"app.nectarlink.android.X.y","message":"java.lang.IllegalStateException","version":"0.1.7","at":2,"thread":"main","frames":"app.nectarlink.android.X.y:12","cause":"android.widget.Toast.<init>:3","build":10700,"memory":"max 256 MB, total 256 MB, free 0 MB, native 88 MB, binder proxies 6012, threads 143"}"#,
         )
         .unwrap();
         let kept = records(dir.path());
@@ -617,10 +623,17 @@ mod tests {
         assert_eq!(kept[0].frames.as_deref(), Some("app.nectarlink.android.X.y:12"));
         assert_eq!(kept[0].cause.as_deref(), Some("android.widget.Toast.<init>:3"));
         assert_eq!(kept[0].build, Some(10_700));
-        assert_eq!((&kept[1].frames, &kept[1].cause, kept[1].build), (&None, &None, None));
+        assert_eq!(
+            kept[0].memory.as_deref(),
+            Some("max 256 MB, total 256 MB, free 0 MB, native 88 MB, binder proxies 6012, threads 143")
+        );
+        assert_eq!(
+            (&kept[1].frames, &kept[1].cause, kept[1].build, &kept[1].memory),
+            (&None, &None, None, &None)
+        );
         // A record without them is written as before.
         let json = serde_json::to_string(&kept[1]).unwrap();
-        assert!(!json.contains("frames") && !json.contains("build"), "{json}");
+        assert!(!json.contains("frames") && !json.contains("build") && !json.contains("memory"), "{json}");
     }
 
     #[test]
@@ -638,6 +651,7 @@ mod tests {
             frames: None,
             cause: None,
             build: None,
+            memory: None,
         };
         fs::create_dir_all(dir.path().join(CRASH_DIR)).unwrap();
         fs::write(dir.path().join(CRASH_DIR).join("caught.json"), serde_json::to_vec(&caught).unwrap())

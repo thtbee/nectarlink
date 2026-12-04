@@ -284,6 +284,9 @@ impl Report {
                     if let Some(cause) = &c.cause {
                         let _ = writeln!(out, "  - cause: {cause}");
                     }
+                    if let Some(memory) = &c.memory {
+                        let _ = writeln!(out, "  - memory: {memory}");
+                    }
                 }
             }
         }
@@ -585,6 +588,7 @@ mod tests {
             cause: frames
                 .map(|_| "androidx.compose.ui.layout.LayoutNodeSubcompositionsState.subcompose:1499".into()),
             build,
+            memory: None,
         };
         r.devices[0].crashes = vec![crash(Some("app.nectarlink.android.X.y:12"), Some(10_700))];
         let text = r.render();
@@ -602,6 +606,35 @@ mod tests {
         let text = r.render();
         assert!(text.contains("(version 0.1.7, 1970-01-01 00:00 UTC)\n"), "{text}");
         assert!(!text.contains("frames:") && !text.contains("cause:"), "{text}");
+        assert!(!text.contains("memory:"), "{text}");
+    }
+
+    #[test]
+    fn a_phone_out_of_memory_crash_shows_how_its_memory_looked() {
+        let mut r = report();
+        r.devices[0].crashes = vec![CrashRecord {
+            sig: "0123456789ab".into(),
+            kind: "exception".into(),
+            location: "app.nectarlink.android.X.y".into(),
+            message: "java.lang.OutOfMemoryError".into(),
+            thread: None,
+            version: "0.1.7".into(),
+            at: 0,
+            frames: None,
+            cause: None,
+            build: None,
+            memory: Some(
+                "max 256 MB, total 256 MB, free 0 MB, native 88 MB, binder proxies 6012, threads 143".into(),
+            ),
+        }];
+        let text = r.render();
+        assert!(
+            text.contains(
+                "java.lang.OutOfMemoryError (version 0.1.7, 1970-01-01 00:00 UTC)\n  \
+                 - memory: max 256 MB, total 256 MB, free 0 MB, native 88 MB, binder proxies 6012, threads 143\n"
+            ),
+            "{text}"
+        );
     }
 
     #[test]

@@ -6313,6 +6313,7 @@ pub fn record_crash(kind: String, location: String, message: String, thread: Opt
         frames: None,
         cause: None,
         build: None,
+        memory: None,
     };
     crash::record(&record);
     core::diag::health::count(core::diag::health::Feature::Crash, core::diag::health::Code::Ok);

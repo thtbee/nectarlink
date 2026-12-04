@@ -65,6 +65,31 @@ class GuardedPlatformTest {
     }
 
     @Test
+    fun `running out of memory is thrown on after naming the method`() {
+        val oom = OutOfMemoryError()
+        val fatal = mutableListOf<Pair<String, Throwable>>()
+        val caught = mutableListOf<String>()
+        val guarded = GuardedPlatform(platformThrowing(oom), onFatal = { what, err -> fatal += what to err }) { what, _ ->
+            caught += what
+        }
+
+        assertSame(oom, runCatching { guarded.photoThumbs(listOf("1")) }.exceptionOrNull())
+        assertSame(oom, runCatching { guarded.dismissNotification("key-1") }.exceptionOrNull())
+        assertSame(oom, runCatching { guarded.storageList("/") }.exceptionOrNull())
+
+        assertEquals(listOf("photoThumbs", "dismissNotification", "storageList"), fatal.map { it.first })
+        assertTrue(fatal.all { it.second === oom })
+        assertEquals(emptyList<String>(), caught)
+    }
+
+    @Test
+    fun `a failing fatal recorder never hides the error`() {
+        val oom = OutOfMemoryError()
+        val guarded = GuardedPlatform(platformThrowing(oom), onFatal = { _, _ -> throw OutOfMemoryError("again") })
+        assertSame(oom, runCatching { guarded.startRinging() }.exceptionOrNull())
+    }
+
+    @Test
     fun `notification callbacks catch non-Exception Throwables`() {
         val recorded = mutableListOf<String>()
         val guarded = GuardedPlatform(platformThrowing(AssertionError("boom"))) { what, _ ->

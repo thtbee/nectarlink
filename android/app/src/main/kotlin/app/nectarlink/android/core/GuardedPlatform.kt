@@ -45,23 +45,42 @@ import java.io.IOException
  * catch `Exception` into `Failed`, so wrapping them here records the crash
  * (excluding expected `IOException`s from storage) and returns a clean reason
  * without raw exception text.
+ *
+ * A `VirtualMachineError` (out of memory, mostly) isn't answered: it's
+ * thrown on, since nothing after it can be trusted, but [onFatal] records
+ * which method it came from first (#1054), since the core only sees that
+ * a callback failed.
  */
 internal class GuardedPlatform internal constructor(
     private val inner: Platform,
+    private val onFatal: (String, VirtualMachineError) -> Unit = { _, _ -> },
     private val onError: (String, Throwable) -> Unit = { _, _ -> },
 ) : Platform {
     constructor(context: Context, inner: Platform) : this(
         inner = inner,
+        onFatal = context.applicationContext.let { appContext ->
+            { what, error -> Crashes.fatal(appContext, what, error) }
+        },
         onError = context.applicationContext.let { appContext ->
             { what, error -> Crashes.caught(appContext, "Platform.$what", error) }
         },
     )
 
+    /** Records [error] from [what] with [onFatal], which must not get in the way of throwing it on. */
+    private fun fatal(what: String, error: VirtualMachineError): VirtualMachineError {
+        try {
+            onFatal(what, error)
+        } catch (_: Throwable) {
+            // The heap may be full: the error itself matters more.
+        }
+        return error
+    }
+
     private inline fun <T> guard(what: String, fallback: T, block: () -> T): T =
         try {
             block()
         } catch (e: VirtualMachineError) {
-            throw e
+            throw fatal(what, e)
         } catch (e: Throwable) {
             onError(what, e)
             fallback
@@ -77,7 +96,7 @@ internal class GuardedPlatform internal constructor(
         try {
             block()
         } catch (e: VirtualMachineError) {
-            throw e
+            throw fatal(what, e)
         } catch (e: Throwable) {
             if (isExpected(e)) throw e
             if (shouldRecord(e)) onError(what, e)
