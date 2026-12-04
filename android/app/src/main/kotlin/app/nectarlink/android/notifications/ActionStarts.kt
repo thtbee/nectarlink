@@ -15,23 +15,20 @@ internal object ActionStarts {
      */
     fun options(displayId: Int? = null): Bundle? {
         val opts = ActivityOptions.makeBasic()
-        var configured = false
-        if (displayId != null && displayId >= 0) {
-            opts.setLaunchDisplayId(displayId)
-            configured = true
+        val targetDisplay = displayId?.takeIf { it >= 0 }
+        if (targetDisplay != null) {
+            opts.setLaunchDisplayId(targetDisplay)
         }
-        val mode = when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA -> ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> {
-                @Suppress("DEPRECATION")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            @Suppress("DEPRECATION")
+            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
+            } else {
                 ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
             }
-            else -> null
-        }
-        if (mode != null) {
             opts.setPendingIntentBackgroundActivityStartMode(mode)
-            configured = true
+            return opts.toBundle()
         }
-        return if (configured) opts.toBundle() else null
+        return if (targetDisplay != null) opts.toBundle() else null
     }
 }

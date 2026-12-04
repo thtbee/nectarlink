@@ -9481,6 +9481,7 @@ async fn a_phone_can_only_list_and_view_windows_from_a_pc_that_shares_its_screen
         sound_only: false,
         display: None,
         window: Some("123:456:789".into()),
+        notification_key: None,
         app_user: None,
     };
 
@@ -9594,6 +9595,7 @@ async fn a_phone_viewing_a_pc_asks_for_its_sound_only_where_it_is_sent() {
         display: None,
         app_user: None,
         window: None,
+        notification_key: None,
     };
 
     let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_VIEW]).await;
@@ -12047,6 +12049,7 @@ async fn mirroring_needs_the_phone_near_and_stops_when_it_moves_away() {
         display: None,
         app_user: None,
         window: None,
+        notification_key: None,
     };
 
     let control_room = ProximitySettings { control: true, ..Default::default() };

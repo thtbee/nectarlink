@@ -1787,6 +1787,7 @@ impl MirrorStart {
                 && self.session == mirror::SCREEN
                 && self.app.is_none()
                 && self.app_user.is_none()
+                && self.notification_key.is_none()
                 && self.watch.is_none()
                 && self.display.is_none()
                 && !self.audio
