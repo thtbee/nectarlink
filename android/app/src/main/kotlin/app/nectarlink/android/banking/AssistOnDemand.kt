@@ -131,7 +131,7 @@ object AssistOnDemand {
             alreadyOffered = saved.getBoolean(BANKING_OFFERED, false),
             assistOnDemandEnabled = isEnabled(context),
             elevatedSetUp = Elevated.isSetUp(),
-            canChangeSettings = BankingPause.canChangeSettings(context),
+            canChangeSettings = AssistOffer.settingsReachable(BankingPause.canChangeSettings(context), BuildConfig.PLAY),
             hideElevated = hideElevated,
         )
         if (!shouldOffer) return

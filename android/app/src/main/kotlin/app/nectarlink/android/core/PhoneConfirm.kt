@@ -110,7 +110,12 @@ internal object PhoneConfirm {
         // app it may open too, but Android can drop that start without a word, so the
         // notification still comes.
         if (inFront() && runCatching { context.startActivity(intent) }.isSuccess) return
+        notify(context, key, intent, title, text)
+        // After the notification, so the screen that opens clears it rather than racing it.
         if (PcCompanion.isAssociated(context)) runCatching { context.startActivity(intent) }
+    }
+
+    private fun notify(context: Context, key: String, intent: Intent, title: String, text: String) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         ) {

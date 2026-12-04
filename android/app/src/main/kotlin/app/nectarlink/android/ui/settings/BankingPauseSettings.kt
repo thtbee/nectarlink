@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.banking.AssistOffer
 import app.nectarlink.android.banking.AssistOnDemand
@@ -156,7 +157,8 @@ internal fun BankingPauseAccess(hideElevated: Boolean = false) {
                     hasAppsNow = chosen.isNotEmpty(),
                     assistOnDemandEnabled = assistOnDemandEnabled,
                     elevatedSetUp = elevatedSetUp,
-                    canChangeSettings = canChange,
+                    // The Play build grants the permission once it's on (AssistOffer.settingsReachable).
+                    canChangeSettings = AssistOffer.settingsReachable(canChange, BuildConfig.PLAY),
                     hideElevated = hideElevated,
                 )
             ) {

@@ -7,6 +7,14 @@ package app.nectarlink.android.banking
  */
 internal object AssistOffer {
     /**
+     * Whether Assist on demand could change secure settings, for the offer: the
+     * permission is there, or this is the Google Play build, whose Elevated gives
+     * itself the permission only once something that writes secure settings is on
+     * (the banking app just picked, or this offer accepted).
+     */
+    fun settingsReachable(canChangeSettings: Boolean, play: Boolean): Boolean = canChangeSettings || play
+
+    /**
      * Whether updating the banking Pause list should arm the one-time offer.
      *
      * Offered only when the user adds their first banking app (list goes from
