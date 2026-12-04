@@ -409,6 +409,11 @@ change things that need a step from you, and its notes say so.
   was denied" whether the switch was off on the PC or on the phone, or the two weren't on a direct
   connection. It now says which, and what to turn on. Thanks to
   [@lukee12zakk](https://github.com/lukee12zakk) ([#808](https://github.com/thtbee/nectarlink/issues/808)).
+- **The phone reconnects on its own after a force close or a Wi-Fi change while offline.** It could
+  miss a Wi-Fi change when no PC was connected, miss the PC showing up on the local network, or drop
+  a wake that came in while it was already trying, and then wait for its next retry. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1052](https://github.com/thtbee/nectarlink/pull/1052)).
 - **What you copy on the PC reaches the phone's clipboard while it's plugged in with Elevated on.**
   The phone counted those copies as written even when Elevated hadn't put them on its clipboard,
   which happened often over USB. It now waits for Elevated to say the copy is there, and puts it
