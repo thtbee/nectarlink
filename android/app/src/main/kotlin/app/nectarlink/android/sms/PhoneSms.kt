@@ -197,7 +197,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
     private fun mms(thread: Long, before: Long?, limit: Int): List<SmsMessage> {
         val columns = arrayOf(Telephony.Mms._ID, Telephony.Mms.DATE, Telephony.Mms.MESSAGE_BOX, Telephony.Mms.SUBSCRIPTION_ID)
         // MMS dates are in seconds.
-        val (selection, args) = page(Telephony.Mms.THREAD_ID, Telephony.Mms.DATE, thread, before?.div(1000))
+        val (selection, args) = page(Telephony.Mms.THREAD_ID, Telephony.Mms.DATE, thread, before?.let { mmsCutoffSeconds(it) })
         return queryWithSim(Telephony.Mms.CONTENT_URI, columns, selection, args, "${Telephony.Mms.DATE} DESC")?.use { c ->
             buildList {
                 while (size < limit && c.moveToNext()) {
@@ -227,6 +227,10 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             }
         }.orEmpty()
     }
+
+    /** The MMS seconds cutoff for a protocol milliseconds cutoff: an MMS inside the cutoff's second counts as older. */
+    internal fun mmsCutoffSeconds(beforeMs: Long): Long =
+        Math.floorDiv(beforeMs, 1000L) + if (Math.floorMod(beforeMs, 1000L) == 0L) 0 else 1
 
     /** Selection for a thread's messages, before a date when paging back. */
     private fun page(threadColumn: String, dateColumn: String, thread: Long, before: Long?): Pair<String, Array<String>> =
