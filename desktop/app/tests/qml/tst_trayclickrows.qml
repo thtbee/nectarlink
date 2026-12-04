@@ -56,6 +56,16 @@ Item {
             return rows.actions.map((a) => a.value)
         }
 
+        // Picks an option the way a keyboard user does: focus it, press Space.
+        // (Synthetic mouse clicks don't reach items inside a Sheet's Flickable
+        // in this offscreen test window.)
+        function choose(value) {
+            const option = sheet.optionFor(value)
+            verify(option !== null, value + " is offered")
+            option.forceActiveFocus()
+            keyClick(Qt.Key_Space)
+        }
+
         function openFor(row) {
             const button = buttonIn(row)
             verify(button !== null, row.title)
@@ -121,7 +131,7 @@ Item {
 
         function test_a_pick_in_the_sheet_is_for_that_row_only() {
             openFor(rows.doubleClickRow)
-            mouseClick(sheet.optionFor("mirror"))
+            choose("mirror")
             compare(Preferences.trayDoubleClick, "mirror")
             compare(sheet.opened, false, "picking closes the sheet")
             compare(Preferences.trayLeftClick, "open", "the left-click keeps its choice")
@@ -129,7 +139,7 @@ Item {
             tryCompare(sheet, "visible", false)
 
             openFor(rows.middleDoubleClickRow)
-            mouseClick(sheet.optionFor("page:deck"))
+            choose("page:deck")
             compare(Preferences.trayMiddleDoubleClick, "page:deck")
             compare(Preferences.trayDoubleClick, "mirror")
         }
