@@ -17,14 +17,16 @@ FocusScope {
 
     readonly property bool hasText: text.length > 0
     readonly property string effectiveTip: label.length > 0 ? label : text
+    property bool _tipShown: false
+    property bool _tipLoaded: false
 
     implicitWidth: hasText ? contentRow.implicitWidth + 24 : 34
     implicitHeight: 34
     activeFocusOnTab: true
     opacity: enabled ? 1 : 0.38
-    Component.onDestruction: tooltipPill.shown = false
-    onVisibleChanged: if (!visible) { tooltipPill.shown = false; tipAutoHide.stop() }
-    onEnabledChanged: if (!enabled) { tooltipPill.shown = false; tipAutoHide.stop() }
+    Component.onDestruction: _tipShown = false
+    onVisibleChanged: if (!visible) { _tipShown = false; tipAutoHide.stop() }
+    onEnabledChanged: if (!enabled) { _tipShown = false; tipAutoHide.stop() }
 
     Accessible.role: Accessible.Button
     Accessible.name: hasText ? text : label
@@ -62,18 +64,10 @@ FocusScope {
             opacity: mouse.pressed ? 0.14 : (mouse.containsMouse ? 0.08 : 0)
             Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
         }
-        Icon {
-            visible: !button.hasText
-            anchors.centerIn: parent
-            width: button.iconSize; height: button.iconSize
-            path: button.iconPath
-            color: button.iconColor
-        }
         Row {
             id: contentRow
-            visible: button.hasText
             anchors.centerIn: parent
-            spacing: 6
+            spacing: button.hasText ? 6 : 0
             Icon {
                 visible: button.iconPath.length > 0
                 anchors.verticalCenter: parent.verticalCenter
@@ -82,6 +76,7 @@ FocusScope {
                 color: button.iconColor
             }
             Txt {
+                visible: button.hasText
                 anchors.verticalCenter: parent.verticalCenter
                 text: button.text
                 role: "label"
@@ -115,11 +110,13 @@ FocusScope {
         id: tipTimer
         interval: 450
         repeat: false
-        running: mouse.containsMouse && !mouse.pressed && button.enabled && button.visible && button.effectiveTip.length > 0 && !tooltipPill.shown
+        running: mouse.containsMouse && !mouse.pressed && button.enabled && button.visible && button.effectiveTip.length > 0 && !button._tipShown
         onTriggered: {
             if (mouse.containsMouse && button.visible) {
-                tooltipPill.reposition()
-                tooltipPill.shown = true
+                button._tipLoaded = true
+                if (tooltipLoader.item)
+                    tooltipLoader.item.reposition()
+                button._tipShown = true
                 tipAutoHide.restart()
             }
         }
@@ -129,50 +126,58 @@ FocusScope {
         id: tipAutoHide
         interval: 2400
         repeat: false
-        onTriggered: tooltipPill.shown = false
+        onTriggered: button._tipShown = false
     }
 
-    Rectangle {
-        id: tooltipPill
-        property bool shown: false
-        // Always in the window's top layer: its position is worked out there
-        // before it shows (attached to the button until visible, it came out
-        // at the window's top-left corner).
-        parent: button.Window.contentItem ? button.Window.contentItem : button
-        onParentChanged: if (shown) reposition()
-        z: 1000
-        visible: opacity > 0 && button.effectiveTip.length > 0
-        opacity: shown && mouse.containsMouse && !mouse.pressed && button.visible && button.enabled ? 1 : 0
-        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
-        width: Math.min(tipText.implicitWidth + 18, 300)
-        height: tipText.implicitHeight + 10
-        radius: Theme.graphite ? Theme.radiusXs : Theme.radiusSm
-        color: Theme.graphite ? Theme.surface : Theme.surfaceContainerHighest
-        border.width: 1
-        border.color: Theme.outlineVariant
-        onWidthChanged: if (shown) reposition()
+    Loader {
+        id: tooltipLoader
+        active: button._tipLoaded && button.effectiveTip.length > 0
+        sourceComponent: Component {
+            Rectangle {
+                id: tooltipPill
+                property bool shown: button._tipShown
+                // Always in the window's top layer: its position is worked out there
+                // before it shows (attached to the button until visible, it came out
+                // at the window's top-left corner).
+                parent: button.Window.contentItem ? button.Window.contentItem : button
+                onParentChanged: if (shown) reposition()
+                onShownChanged: if (shown) reposition()
+                Component.onCompleted: if (shown) reposition()
+                z: 1000
+                visible: opacity > 0 && button.effectiveTip.length > 0
+                opacity: shown && mouse.containsMouse && !mouse.pressed && button.visible && button.enabled ? 1 : 0
+                Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
+                width: Math.min(tipText.implicitWidth + 18, 300)
+                height: tipText.implicitHeight + 10
+                radius: Theme.graphite ? Theme.radiusXs : Theme.radiusSm
+                color: Theme.graphite ? Theme.surface : Theme.surfaceContainerHighest
+                border.width: 1
+                border.color: Theme.outlineVariant
+                onWidthChanged: if (shown) reposition()
 
-        function reposition() {
-            const host = parent
-            if (!host || host.width <= 0 || host.height <= 0)
-                return
-            const w = width
-            const h = height
-            const below = button.mapToItem(host, button.width / 2, button.height + 6)
-            const above = button.mapToItem(host, button.width / 2, -h - 6)
-            const maxX = Math.max(8, host.width - w - 8)
-            x = Math.round(Math.max(8, Math.min(maxX, below.x - w / 2)))
-            y = Math.round((below.y + h + 8 <= host.height) ? below.y : Math.max(8, above.y))
-        }
+                function reposition() {
+                    const host = parent
+                    if (!host || host.width <= 0 || host.height <= 0)
+                        return
+                    const w = width
+                    const h = height
+                    const below = button.mapToItem(host, button.width / 2, button.height + 6)
+                    const above = button.mapToItem(host, button.width / 2, -h - 6)
+                    const maxX = Math.max(8, host.width - w - 8)
+                    x = Math.round(Math.max(8, Math.min(maxX, below.x - w / 2)))
+                    y = Math.round((below.y + h + 8 <= host.height) ? below.y : Math.max(8, above.y))
+                }
 
-        Txt {
-            id: tipText
-            anchors.centerIn: parent
-            width: Math.min(implicitWidth, 282)
-            elide: Text.ElideRight
-            role: "caption"
-            color: Theme.surfaceContent
-            text: button.effectiveTip
+                Txt {
+                    id: tipText
+                    anchors.centerIn: parent
+                    width: Math.min(implicitWidth, 282)
+                    elide: Text.ElideRight
+                    role: "caption"
+                    color: Theme.surfaceContent
+                    text: button.effectiveTip
+                }
+            }
         }
     }
 
@@ -181,9 +186,9 @@ FocusScope {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onContainsMouseChanged: if (!containsMouse) tooltipPill.shown = false
+        onContainsMouseChanged: if (!containsMouse) button._tipShown = false
         onClicked: {
-            tooltipPill.shown = false
+            button._tipShown = false
             button.clicked()
         }
     }

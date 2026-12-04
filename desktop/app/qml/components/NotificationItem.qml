@@ -278,6 +278,7 @@ Item {
             anchors.fill: parent
             source: item.iconUrl
             sourceSize: Qt.size(64, 64)
+            asynchronous: true
             smooth: true
             mipmap: true
             visible: status === Image.Ready

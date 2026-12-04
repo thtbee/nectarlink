@@ -51,7 +51,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
@@ -189,11 +192,15 @@ private fun WatchScreen(
     // Where it is: the phone's own player for a file, else the PC player's
     // timeline (moving on between its updates), ticking while the controls show.
     val timelines by core.pcMedia.timelines.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var now by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
-    LaunchedEffect(controls) {
-        while (controls) {
-            now = android.os.SystemClock.elapsedRealtime()
-            delay(TICK_MS)
+    LaunchedEffect(controls, lifecycle) {
+        if (!controls) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (controls) {
+                now = android.os.SystemClock.elapsedRealtime()
+                delay(TICK_MS)
+            }
         }
     }
     val timeline = timelines["$pcId/$player"]

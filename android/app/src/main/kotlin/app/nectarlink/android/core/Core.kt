@@ -92,6 +92,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -636,8 +637,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 it.start(currentRunScope)
             }
             refreshDataRetention()
-            app.nectarlink.android.clipboard.DirectShareTargets.sync(context, _state.value.devices)
-            app.nectarlink.android.widget.Widgets.refreshAll(context, _state.value)
             currentRunScope.launch(Dispatchers.IO) {
                 // A rename in Android's settings reaches the PCs right away,
                 // not at the next start (#87).
@@ -661,27 +660,25 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             currentRunScope.launch(Dispatchers.IO) {
                 _state
                     .map { s ->
-                        s.devices.map { d -> listOf(d.id, d.name, d.online, d.canWake, d.wakeState) }
+                        s.devices.map { d -> Triple(d.id, d.name, d.online) }
                     }
                     .distinctUntilChanged()
                     .collect {
-                        val s = _state.value
-                        app.nectarlink.android.clipboard.DirectShareTargets.sync(context, s.devices)
-                        app.nectarlink.android.widget.Widgets.refreshAll(context, s)
+                        app.nectarlink.android.clipboard.DirectShareTargets.sync(context, _state.value.devices)
                     }
             }
             currentRunScope.launch(Dispatchers.IO) {
-                // The widgets also show a PC's battery, the last clip and the last file a PC sent.
+                // One collector for everything the widgets show; a burst of changes
+                // makes one redraw 120 ms after the first (the first one draws at once).
+                var first = true
                 _state
-                    .map { s ->
-                        listOf(
-                            s.devices.map { d -> listOf(d.battery?.level, d.battery?.charging) },
-                            s.clipboardHistory.filter { it.incoming }.maxByOrNull { it.timestamp }?.id,
-                            s.timeline.firstOrNull { it.incoming }?.id,
-                        )
-                    }
+                    .map { widgetInputs(it) }
                     .distinctUntilChanged()
-                    .collect { app.nectarlink.android.widget.Widgets.refreshAll(context, _state.value) }
+                    .collectLatest {
+                        if (!first) delay(120L)
+                        first = false
+                        app.nectarlink.android.widget.Widgets.refreshAll(context, _state.value)
+                    }
             }
             currentRunScope.launch(Dispatchers.Default) {
                 // The volume buttons reach a PC whose volume this phone may set.
@@ -694,19 +691,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     }
                     .distinctUntilChanged()
                     .collect { pcMedia.levels(it) }
-            }
-            currentRunScope.launch(Dispatchers.IO) {
-                var first = true
-                _state
-                    .map { s ->
-                        s.devices.map { d -> listOf(d.id, d.online, d.deckState?.volume, d.deckState?.muted) }
-                    }
-                    .distinctUntilChanged()
-                    .collect {
-                        if (!first) delay(120L)
-                        first = false
-                        app.nectarlink.android.widget.Widgets.refreshAll(context, _state.value)
-                    }
             }
             val initialInputEnabled = InputService.running || InputService.enabled(context)
             val initialElevated = Elevated.helperRunning
@@ -744,22 +728,20 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 network.start()
                 if (NotificationListener.hasAccess(context)) phoneMedia.start()
                 if (PhoneCalls.canFollow(context) || PhoneCalls.canReadLog(context)) calls.start()
-                if (PhoneContacts.canRead(context)) contacts.start()
-                if (PhoneSms.canRead(context)) sms.start()
+                // smsAccess is in the key so a texts permission change looks again.
                 _state
-                    .map { s -> s.devices.any { it.online } to s.photoAccess }
+                    .map { s -> listOf(s.devices.any { it.online }, s.photoAccess, s.contactsAccess, s.smsAccess) }
                     .distinctUntilChanged()
-                    .collect { (anyOnline, hasPhotoAccess) ->
+                    .collect { (anyOnline, hasPhotoAccess, hasContactsAccess, _) ->
                         if (anyOnline) {
                             signal.start()
                             toggles.start()
-                            if (hasPhotoAccess) photos.start() else photos.stop()
                         } else {
                             signal.stop()
                             toggles.stop()
-                            photos.stop()
                             NotificationListener.setPcActive(false)
                         }
+                        applyWatchers(PhoneWatchers.of(anyOnline, hasPhotoAccess, hasContactsAccess, PhoneSms.canRead(context)))
                     }
             }
             currentRunScope.launch {
@@ -889,6 +871,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         enqueueNotificationOp { it.updatePower(powerLevel(), capabilities(_state.value.notificationAccess)) }
     }
 
+    /** Starts or stops the photo, contact and text observers (on the main thread). */
+    private fun applyWatchers(watchers: PhoneWatchers) {
+        if (watchers.photos) photos.start() else photos.stop()
+        if (watchers.contacts) contacts.start() else contacts.stop()
+        if (watchers.sms) sms.start() else sms.stop()
+    }
+
     /**
      * Re-checks notification access and background restrictions (the user
      * may have changed them in Settings) and asks Android to reconnect the listener if it's allowed
@@ -980,12 +969,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     val currentScope = runScope
                     if (node != null && currentScope != null) {
                         currentScope.launch(Dispatchers.Main) {
+                            val anyOnline = _state.value.devices.any { it.online }
                             if (granted) phoneMedia.start() else phoneMedia.stop()
-                            if (_state.value.devices.any { it.online }) toggles.start() else toggles.stop()
-                            if (photoAccess) photos.start() else photos.stop()
+                            if (anyOnline) toggles.start() else toggles.stop()
                             if (PhoneCalls.canFollow(context) || PhoneCalls.canReadLog(context)) calls.start() else calls.stop()
-                            if (contactsAccess) contacts.start() else contacts.stop()
-                            if (PhoneSms.canRead(context)) sms.start() else sms.stop()
+                            applyWatchers(PhoneWatchers.of(anyOnline, photoAccess, contactsAccess, PhoneSms.canRead(context)))
                         }
                         enqueueNotificationOp {
                             it.updatePower(powerLevel(), capabilities(_state.value.notificationAccess))

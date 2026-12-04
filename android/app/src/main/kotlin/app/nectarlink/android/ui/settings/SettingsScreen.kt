@@ -49,7 +49,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -813,7 +812,7 @@ fun SettingsScreen(
                                         modifier = Modifier.semantics { contentDescription = autoStartTitle },
                                     )
                                 }
-                                val mirrorAsk by app.nectarlink.android.mirror.MirrorAsk.pcs(context).collectAsState()
+                                val mirrorAsk by app.nectarlink.android.mirror.MirrorAsk.pcs(context).collectAsStateWithLifecycle()
                                 val mirrorAskTitle = stringResource(R.string.mirror_ask_toggle)
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -832,7 +831,7 @@ fun SettingsScreen(
                                     )
                                 }
                                 // Clearing and turning apps off from this PC (#762): off until the user says.
-                                val manageApps by app.nectarlink.android.mirror.AppManage.pcs(context).collectAsState()
+                                val manageApps by app.nectarlink.android.mirror.AppManage.pcs(context).collectAsStateWithLifecycle()
                                 val manageAppsTitle = stringResource(R.string.manage_apps_toggle)
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -876,8 +875,8 @@ fun SettingsScreen(
                                     modifier = Modifier.semantics { contentDescription = linksTitle },
                                 )
                             }
-                            val notShared by app.nectarlink.android.clipboard.ClipboardPeers.notShared(context).collectAsState()
-                            val notAccepted by app.nectarlink.android.clipboard.ClipboardPeers.notAccepted(context).collectAsState()
+                            val notShared by app.nectarlink.android.clipboard.ClipboardPeers.notShared(context).collectAsStateWithLifecycle()
+                            val notAccepted by app.nectarlink.android.clipboard.ClipboardPeers.notAccepted(context).collectAsStateWithLifecycle()
                             val clipShareTitle = stringResource(R.string.clip_share_toggle)
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.weight(1f).padding(end = 12.dp)) {

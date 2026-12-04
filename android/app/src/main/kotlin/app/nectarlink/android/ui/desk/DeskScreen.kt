@@ -63,7 +63,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
@@ -109,12 +112,15 @@ fun DeskScreen(
         }
     }
 
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var minuteBucket by remember { mutableLongStateOf(System.currentTimeMillis() / 60_000L) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            val now = System.currentTimeMillis()
-            minuteBucket = now / 60_000L
-            delay((60_000L - (now % 60_000L)).coerceIn(1_000L, 60_000L))
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val now = System.currentTimeMillis()
+                minuteBucket = now / 60_000L
+                delay((60_000L - (now % 60_000L)).coerceIn(1_000L, 60_000L))
+            }
         }
     }
 
@@ -552,14 +558,17 @@ private fun DeskActionButton(
 
 @Composable
 private fun DeskClockDisplay(style: DeskStyle) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     // Without seconds shown, waking once a minute is enough.
     val step = if (style.seconds) 1_000L else 60_000L
-    LaunchedEffect(step) {
-        while (true) {
-            val current = System.currentTimeMillis()
-            nowMs = current
-            delay((step - (current % step)).coerceIn(100L, step))
+    LaunchedEffect(step, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val current = System.currentTimeMillis()
+                nowMs = current
+                delay((step - (current % step)).coerceIn(100L, step))
+            }
         }
     }
 

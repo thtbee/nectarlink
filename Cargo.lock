@@ -2730,6 +2730,7 @@ dependencies = [
  "ab_glyph",
  "embed-resource",
  "libc",
+ "sha2",
  "windows",
  "windows-core",
 ]
