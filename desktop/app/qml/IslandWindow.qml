@@ -484,6 +484,9 @@ Window {
     // floating pill is the other style, chosen in Settings. Notifications stay
     // banners here.
     readonly property bool inMenuBar: onMac && !Preferences.nectarIsland && Preferences.menuBarStatus
+    // On in either style, the pill or the menu bar item: it follows transfers
+    // and media either way.
+    readonly property bool following: Preferences.nectarIsland || inMenuBar
     // Opened from the item, and opened for a ringing call.
     property bool panelOpen: false
     property bool panelForRing: false
@@ -914,7 +917,7 @@ Window {
         // Hidden repeaters inside Item scope so QtQuick instantiates delegates cleanly
         Repeater {
             id: mediaRepeater
-            model: Preferences.nectarIsland ? MediaList : null
+            model: islandWin.following ? MediaList : null
             onItemAdded: islandWin.recomputeMedia()
             onItemRemoved: islandWin.recomputeMedia()
             delegate: Item {
@@ -950,7 +953,7 @@ Window {
 
         Repeater {
             id: transferRepeater
-            model: Preferences.nectarIsland ? TransferList : null
+            model: islandWin.following ? TransferList : null
             onItemAdded: islandWin.recomputeTransfer()
             onItemRemoved: islandWin.recomputeTransfer()
             delegate: Item {
