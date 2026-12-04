@@ -458,14 +458,12 @@ impl MdnsAddressLookup {
                             ?peer_info,
                             "adding endpoint to Mdns address book"
                         );
-                        let mut resolved = false;
-                        if let Some(senders) = senders.get(&discovered_endpoint_id) {
-                            trace!(?item, senders = senders.len(), "sending AddressLookupItem");
-                            resolved = true;
-                            for sender in senders.values() {
-                                sender.send(Ok(item.clone())).await.ok();
-                            }
-                        }
+                        let resolved = deliver_to_resolvers(
+                            &mut senders,
+                            &discovered_endpoint_id,
+                            &item,
+                        )
+                        .await;
 
                         // only send endpoints to the `subscriber` if they weren't explicitly resolved
                         // in other words, endpoints sent to the `subscribers` should only be the ones that
@@ -617,6 +615,47 @@ fn lookup_duration(cadence: Duration) -> Duration {
             .saturating_add(cadence / 5)
             .saturating_add(Duration::from_secs(5)),
     )
+}
+
+/// Explicit `resolve` subscribers indexed by peer and request ID (NectarLink patch).
+type ResolverSenders = HashMap<
+    PublicKey,
+    HashMap<usize, mpsc::Sender<Result<AddressLookupItem, AddressLookupError>>>,
+>;
+
+/// Delivers a newly discovered item to any live explicit resolvers for
+/// `endpoint_id`, pruning senders whose receivers were already dropped
+/// (NectarLink patch).
+///
+/// Returns `true` only if at least one live resolver actually received `item`;
+/// if every waiting resolver had already timed out and closed its receiver,
+/// returns `false` so passive subscribers still hear about the sighting.
+async fn deliver_to_resolvers(
+    senders: &mut ResolverSenders,
+    endpoint_id: &PublicKey,
+    item: &AddressLookupItem,
+) -> bool {
+    let mut resolved = false;
+    let mut empty = false;
+    if let Some(peer_senders) = senders.get_mut(endpoint_id) {
+        trace!(?item, senders = peer_senders.len(), "sending AddressLookupItem");
+        let mut closed = Vec::new();
+        for (&id, sender) in peer_senders.iter() {
+            if sender.send(Ok(item.clone())).await.is_ok() {
+                resolved = true;
+            } else {
+                closed.push(id);
+            }
+        }
+        for id in closed {
+            peer_senders.remove(&id);
+        }
+        empty = peer_senders.is_empty();
+    }
+    if empty {
+        senders.remove(endpoint_id);
+    }
+    resolved
 }
 
 /// Caches the latest discovery item for an endpoint.

@@ -376,11 +376,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             // Tethering alone is handled: applyDialing asked the core to look
             // again if its addresses changed.
             if (!defaultNetworkChanged.getAndSet(false)) return@launch
-            if (!rechecked && (lastSignal.wifiBars != null || _state.value.awayMode)) {
-                node?.networkChanged()
+            val currentLinks = links
+            val currentState = _state.value
+            if (LocalLinks.shouldRecheckNetwork(currentLinks, currentState.awayMode, rechecked)) {
+                runCatching { node?.networkChanged() }
             }
             // A new Wi-Fi network turns wireless debugging off; Elevated turns it back on.
-            if (!Elevated.running && lastSignal.wifiBars != null) Elevated.onNetworkChanged()
+            if (!Elevated.running && currentLinks.wifi) Elevated.onNetworkChanged()
         }
     }
 
@@ -2081,13 +2083,25 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
-    /** NectarLink was opened: look for PCs again, even after giving up. */
+    /** NectarLink was opened: look for PCs again, even after giving up or while backing off. */
     fun retryReconnecting() {
         onDialing {
             if (reconnect.gaveUp) {
                 reconnect.reset()
                 cancelGiveUpCheck()
                 applyDialing()
+            } else {
+                val currentState = _state.value
+                if (LocalLinks.shouldNudgeOnResume(
+                        hasOfflineReconnectingPeer = currentState.devices.any { !it.isAndroid && !it.online && it.reconnect },
+                        hasNetwork = currentState.hasNetwork,
+                        awayMode = currentState.awayMode,
+                        usbOnly = currentState.usbOnly,
+                        dialingPaused = currentState.dialingPause != null,
+                    )
+                ) {
+                    reconnectIfOffline()
+                }
             }
         }
     }
@@ -2938,10 +2952,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         // Not only when a device shows offline: while the phone slept, its own
         // timers stood still, so a PC that already dropped it still shows online
         // here. networkChanged pings the live sessions (2 s) and redials the rest.
+        val currentNode = node ?: return
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastReconnectCheck < RECONNECT_CHECK_EVERY_MS) return
         lastReconnectCheck = now
-        scope.launch { runCatching { node?.networkChanged() } }
+        scope.launch { runCatching { currentNode.networkChanged() } }
     }
 
     private var lastReconnectCheck = Long.MIN_VALUE / 2

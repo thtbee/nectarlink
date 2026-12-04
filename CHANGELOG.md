@@ -381,6 +381,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The phone reconnects on its own after a force close, a Wi-Fi change while offline, or reopening
+  the app.** While offline, Android's network monitor skipped notifying the core on Wi-Fi changes
+  because the signal monitor only runs while a PC is online; a timed-out mDNS lookup could also
+  suppress later LAN sightings for the reconnect loop, and wakes arriving mid-dial or while backed
+  off did not reset the retry delay.
 - **What you copy on the PC reaches the phone's clipboard while it's plugged in with Elevated on.**
   The phone counted those copies as written even when Elevated hadn't put them on its clipboard,
   which happened often over USB. It now waits for Elevated to say the copy is there, and puts it
