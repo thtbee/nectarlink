@@ -259,6 +259,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A crash report says which part of the PC app crashed when Qt called into it.** Those reports
+  only said "panic in ffi function" and hid the rest, which is the name of the function in
+  NectarLink's code. They keep that name now. Thanks to whoever sent the report
+  ([#851](https://github.com/thtbee/nectarlink/issues/851)).
 - **The phone's sound on the PC no longer uses the network while nothing plays.** It sent raw
   sound all the time, about 1.6 Mbit/s even in silence. Now it sends only while there is sound.
   Thanks to randoom on Discord for spotting it.
