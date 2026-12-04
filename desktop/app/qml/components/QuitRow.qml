@@ -47,13 +47,12 @@ Rectangle {
         spacing: 12
         Icon {
             anchors.verticalCenter: parent.verticalCenter
-            width: 18
-            height: 18
-            path: Icons.power
+            size: 20
+            name: Icons.power
             color: quitRow.fg
         }
         Txt {
-            width: parent.width - 30
+            width: parent.width - 32
             anchors.verticalCenter: parent.verticalCenter
             role: "label"
             size: 13

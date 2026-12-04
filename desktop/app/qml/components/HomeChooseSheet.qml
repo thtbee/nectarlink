@@ -126,10 +126,9 @@ Sheet {
                             opacity: itemRow.locked ? 0.5 : 1
                             Icon {
                                 anchors.centerIn: parent
-                                width: 14; height: 14
+                                size: 16
                                 visible: itemRow.checked
-                                stroke: 2.4
-                                path: Icons.check
+                                name: Icons.check
                                 color: Theme.graphite ? Theme.surface : Theme.primaryContent
                             }
                         }

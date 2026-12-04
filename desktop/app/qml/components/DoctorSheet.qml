@@ -96,8 +96,8 @@ Sheet {
                                  : Qt.alpha(Theme.error, 0.16)
                             Icon {
                                 anchors.centerIn: parent
-                                width: 16; height: 16
-                                path: row.modelData.outcome === "ok" ? Icons.check : Icons.warning
+                                size: 18
+                                name: row.modelData.outcome === "ok" ? Icons.check : Icons.warning
                                 color: row.modelData.outcome === "ok" ? Theme.secondaryContainerContent
                                      : row.modelData.outcome === "warn" ? Theme.warning : Theme.error
                             }

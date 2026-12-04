@@ -402,8 +402,8 @@ VideoView::VideoView(QQuickItem *parent)
     : QQuickItem(parent)
 {
     setFlag(ItemHasContents, true);
-    QGuiApplication::instance()->installNativeEventFilter(this);
 #ifdef _WIN32
+    QGuiApplication::instance()->installNativeEventFilter(this);
     m_gpuCheckTimer.setSingleShot(true);
     m_gpuCheckTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_gpuCheckTimer, &QTimer::timeout, this, [this]() {
@@ -423,7 +423,9 @@ VideoView::VideoView(QQuickItem *parent)
 
 VideoView::~VideoView()
 {
+#ifdef _WIN32
     QGuiApplication::instance()->removeNativeEventFilter(this);
+#endif
     std::lock_guard guard(lock);
     views.erase(std::remove(views.begin(), views.end(), this), views.end());
 }

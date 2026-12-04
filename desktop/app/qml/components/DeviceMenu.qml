@@ -226,7 +226,8 @@ Item {
                         id: plusIcon
                         x: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        path: Icons.plus
+                        size: Theme.iconLg
+                        name: Icons.plus
                         color: Theme.surfaceContentVariant
                     }
                     Txt {

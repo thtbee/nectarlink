@@ -77,7 +77,7 @@ Per paired device:
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
-| **Mark texts read on the phone** | **Off** | When you read an SMS conversation on your PC it is marked read on the phone too, so the phone's unread count and notification match. NectarLink presses the messaging app's own **Mark as read** button on the conversation's notification (needs notification access), and dismisses the notification if the app has no such button. With `Elevated` it also marks the texts read in the phone's messages directly. Nothing happens when the conversation has no notification on the phone and `Elevated` is off. |
+| **Sync read state with the phone** | **Off** | When you read an SMS conversation on your PC it is marked read on the phone too, so the phone's unread count and notification match. NectarLink presses the messaging app's own **Mark as read** button on the conversation's notification (needs notification access), and dismisses the notification if the app has no such button. With `Elevated` it also marks the texts read in the phone's messages directly. Nothing happens when the conversation has no notification on the phone and `Elevated` is off. Marking a conversation unread here marks it unread on the phone too (with `Elevated`), and only with this on. |
 | **Show chat apps in Messages** | **On** | Includes conversations from messaging apps like Telegram and WhatsApp alongside SMS. Their notifications still show when it's off. |
 
 ---
@@ -135,11 +135,12 @@ Per paired device:
 | **Show the phone in File Explorer** (`storage`) | **Off** (and the phone's own **Browse this phone's storage in File Explorer** for this PC) | Mounting the phone's storage under `%USERPROFILE%\Nectarlink\<Phone name>` via Windows Cloud Files (includes an **Open** button when enabled), and allowing the phone to browse shared PC folders when **Your PC in your pocket** is also turned on. |
 | **Voice recordings** (`recordings`) | **On** | Receiving voice notes recorded on the phone. |
 | **Open links from this phone** (`links`) | **On** | Opening the web links and map locations this phone sends in your browser. Turned off, the phone hears that links are off for it here. |
+| **Open links from this PC** (`links`) | **On** | The same for another paired PC: links it sends with **Open a link** open in your browser. Turned off, that PC is told links are off for it here. |
 | **Remote PC file access** (`remote_files`) | **Off** | Allowing storage browsing when the phone and PC are connected over mobile data / relay (**Connect over mobile data**) rather than your local Wi-Fi network. |
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
-| **File Explorer Send to** | **On** (default) | Adds your paired phones to the right-click **Send to** menu in Windows File Explorer. |
+| **File Explorer Send to** | **On** (default) | Adds your paired phones and PCs to the right-click **Send to** menu in Windows File Explorer. |
 | **Screen-edge file drop** | **Off** (default) | Windows only. Drag files to the edge of the screen and a pill slides out there; drop them on it to send them to your phone, or hold `Shift` to send and open them on the phone. Only while a phone is connected, and not over fullscreen apps. |
 | **Drop edge** | **Right** (default), **Left** | Which edge of the screen the pill comes out from. Shows while **Screen-edge file drop** is on. |
 | **Save received files in** | `Downloads\Nectarlink` (default); **Choose folder** / **Reset to default** | The folder files from your devices are saved in. If the folder you chose isn't there or can't take files, they go to `Downloads\Nectarlink` and NectarLink tells you once. Mirror screenshots and recordings stay in `Downloads\Nectarlink`. |
@@ -193,6 +194,7 @@ Per paired device:
 | **Enter sends messages**, **Right-click is a long press** | **Off** | How the keyboard and mouse act in mirroring and app windows. |
 | **Toolbar in mirroring and app windows**, **Toolbar layout**, **Toolbar beside the picture** | On, **Top bar**, Off | Whether the window's toolbar shows, as a row, a side bar or compact, and whether it gets its own strip beside the picture. |
 | **Mute this PC while a phone watches** | **On** | With **Play on phone**, the phone still gets the sound. |
+| **Resolution**, **Frame rate** *(under This PC's screen on your phones)* | **Follow phone** | The quality of the next stream when a phone views this PC: 480p, 720p or 1080p, and 15, 30 or 60 frames a second. **Follow phone** uses what the phone asks for; anything else wins over the phone's choice. |
 
 ---
 
@@ -236,7 +238,7 @@ Per paired device:
 | **Plain Now playing** | **Off** | Now playing on Home and in the tray flyout uses the app's colors instead of the artwork's. |
 | **Player order** | **Automatic** | The order of this PC's player buttons in Now playing: **Automatic**, **A to Z** or **Custom**. With **Custom**, drag a button there to move it. |
 | **Stream PC audio to phone** | **Off** (default) | Streams real-time Windows system audio (uncompressed 16-bit stereo) to your connected phone so you can listen through your phone's speakers or headphones. |
-| **Phone sound buffer** | **Medium** | A bigger buffer smooths phone sound on a busy Wi-Fi, with a little more delay. |
+| **Phone sound buffer** | **Low** | A bigger buffer smooths phone sound on a busy Wi-Fi, with a little more delay. |
 | **Phone as microphone** and **Microphone volume** | Off, 100% | Starts the phone's microphone into an output; with a virtual audio cable, apps pick its other end as a microphone. |
 | **Ring sound** | Default sound, or a file you pick | What plays when your phone rings this PC to find it. **Choose file** picks a WAV, MP3, OGG or FLAC file (WAV, MP3, FLAC, AIFF or M4A on a Mac). **Play** tries it for five seconds, and **Use default** goes back to the system alarm sound. If the file is moved or won't play, the default sound rings instead. |
 
@@ -318,6 +320,8 @@ Language, startup, the tray and Nectar Island.
 | **Tray middle double-click** *(Windows and Linux)* | **Nothing** | The same choices for two quick middle-clicks, and the same rule: one middle-click only waits when this does something different from it. |
 | **Tray hover** *(Windows)* | **Off** | Shows the **Now playing** flyout after a short pause over the tray icon, without taking focus. It replaces the icon's tooltip. |
 | **Tray mouse wheel** *(Windows)* | **Nothing** | Scrolling over the tray icon changes the volume of what's playing, 5% per notch, the phone first when both play. |
+| **Media tray icon** *(Windows and Linux)* | **Off** | A second tray icon, beside NectarLink's, for what's playing on your phone or this PC. Its tooltip says what plays and where; click to play or pause, middle-click for the next track, right-click for **Previous**, **Play** or **Pause**, **Next** and **Open Now playing**. On Windows 11 it may start with the hidden icons. |
+| **Keep it when nothing plays** *(shown when Media tray icon is On)* | **Off** | Keeps the media tray icon, faint, when nothing plays. Off, it goes away until something plays. |
 | **Plain Now playing** | **Off** | Now playing on Home and in the tray flyout keeps the app's own colors, with no glow from the artwork behind it. In the flyout the card takes a calm surface with a touch of your accent color. Graphite already looks this way. |
 | **Player order** | **Automatic** | The order of this PC's player buttons on the **Now playing** card: as Windows or Linux lists them (**Automatic**), by name (**A to Z**), or your own (**Custom**). With **Custom**, drag a button on the card to move it, or focus it and press `Ctrl` with the left or right arrow; NectarLink remembers the order, and players it hasn't seen yet go at the end. |
 | **Play one at a time** | **Off** | Pressing Play in NectarLink (Now playing on Home, the tray flyout, Nectar Island) pauses everything else playing on this PC and your phones. Players you start in their own apps aren't affected. |
@@ -390,7 +394,7 @@ The Doctor, the network, the API and logs.
 | **Network interface** *(Linux)* | System default | Which network interface local connections and relays use. |
 | **Iroh relay servers** | **Manage** button | Active routes, their latency, and the relay servers in use. |
 | **Local automation API** | **Off** (default port `53320`) | Starts the loopback-only HTTP/JSON server (`127.0.0.1:<port>`) for PowerToys, AutoHotkey, and scripts, and writes the 256-bit Bearer token to `%LOCALAPPDATA%\Nectarlink\api-token.json`. |
-| **Notifications and messages** *(with the API on)* | **Off** | Tools using the API can also read your phones' notifications and conversations. Apps you hide stay hidden. |
+| **Notifications and messages** *(with the API on)* | **Off** | Tools using the API can also read your phones' notifications, conversations, call history and photos. Apps you hide stay hidden. |
 | **Detailed log** | Toggle, **Off** by default | Also logs what the USB cable, the connection and a call's sound do, step by step, to find out why something doesn't connect. The log still holds no names, numbers, messages, files or addresses. Turn it off again when you're done: it fills the log's two files faster. |
 | **View the log** | **View** button | Shows the end of this app's log, updating as it goes, with a box to show only the lines with a word (`usb`, `heartbeat`, `call`…), **Copy** and **Open folder**. |
 
@@ -490,6 +494,7 @@ Each permission row shows its live state (**On** / **Allowed** vs **Off**) and a
 | :--- | :--- | :--- |
 | **Clipboard › Background clipboard access** | **Allow** / **Manage** | Opens the `Elevated` Wireless Debugging setup so clipboard changes on your phone sync to your PC automatically in the background. |
 | **Clipboard › Suggest actions for copied text** | **On** (default) | Shows context chips (**Open**, **Open in Maps**, **Call**, **Track**, **Email**) when text arrives from your PC. |
+| **Screen › Resolution**, **Frame rate** | `480p`, `720p` (default), `1080p`; `15`, `30` (default), `60` fps | What a new stream of your PC's screen starts with. The quality button in **Control PC › Screen** changes it while you watch. |
 | **Control your PC › Touchpad speed** | `0.5x` to `2.5x` (`1.0x` default) | Adjusts the pointer sensitivity of the remote touchpad when controlling your PC from your phone. |
 | **LocalSend › LocalSend** | **Off** (default) | Enables sending and receiving files with nearby LocalSend devices on your Wi-Fi network (always prompts before saving incoming files). |
 | **Data & storage › Notification history** | Informational summary | Explains that notifications are mirrored live to paired PCs and not stored a second time on the phone. |

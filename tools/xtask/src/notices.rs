@@ -2,7 +2,7 @@
 //! `cargo xtask notices <out> [--target <triple>]`: the third-party notices
 //! shipped with the Windows app. Every crate compiled into the app (normal
 //! dependencies for that target; not build or dev ones) with its license
-//! and the license files it ships, then Qt and the bundled fonts.
+//! and the license files it ships, then Qt, the bundled fonts and the icons.
 
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
@@ -60,6 +60,7 @@ pub fn run(args: &[&str]) -> Result<()> {
     )?;
     write_qt(&mut text, &root)?;
     write_fonts(&mut text, &root)?;
+    write_icons(&mut text, &root)?;
     writeln!(text, "\nRust crates ({} in this build)\n{}", crates.len(), "-".repeat(30))?;
     for c in &crates {
         writeln!(text, "\n{} {}  ·  {}", c.name, c.version, c.license)?;
@@ -198,9 +199,36 @@ fn write_fonts(text: &mut String, root: &Path) -> Result<()> {
     Ok(())
 }
 
+fn write_icons(text: &mut String, root: &Path) -> Result<()> {
+    writeln!(text, "\nIcons\n-----")?;
+    writeln!(
+        text,
+        "The app's icons are Material Symbols Rounded by Google, cut down to the glyphs\n\
+         it uses (MaterialSymbolsRounded-NL.ttf, compiled into the app), under the\n\
+         Apache License, version 2.0 (below). Settings still draws some icons from\n\
+         Lucide, under the ISC License (below). The Discord, X and GitHub marks are from\n\
+         Simple Icons (CC0 1.0) and belong to their owners."
+    )?;
+    let apache =
+        fs::read_to_string(root.join("LICENSES/Apache-2.0.txt")).context("reading the Apache license")?;
+    writeln!(text, "\n--- Material Symbols (Apache-2.0) ---\n{}", apache.trim_end())?;
+    let lucide =
+        fs::read_to_string(root.join("LICENSES/Lucide-ISC.txt")).context("reading Lucide's license")?;
+    writeln!(text, "\n--- Lucide (ISC) ---\n{}", lucide.trim_end())?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_icon_licenses_are_in_the_notices() {
+        let mut text = String::new();
+        write_icons(&mut text, &crate::repo_root()).unwrap();
+        assert!(text.contains("Material Symbols") && text.contains("Apache License"));
+        assert!(text.contains("Lucide") && text.contains("ISC License"));
+    }
 
     #[test]
     fn recognizes_license_files() {

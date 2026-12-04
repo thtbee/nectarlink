@@ -177,9 +177,8 @@ Window {
 
                     Icon {
                         anchors.centerIn: parent
-                        width: 15
-                        height: 15
-                        path: AppController.edgeDropSent ? Icons.check : Icons.send
+                        size: Theme.iconXs
+                        name: AppController.edgeDropSent ? Icons.check : Icons.send
                         color: AppController.edgeDropSent ? Theme.primaryContent : Theme.primary
                     }
                 }

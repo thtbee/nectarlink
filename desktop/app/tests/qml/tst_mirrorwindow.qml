@@ -153,6 +153,25 @@ Item {
             compare(target.localUrls({ hasUrls: false, supportedActions: Qt.CopyAction }), [])
         }
 
+        function test_an_app_that_keeps_turning_back_stops_turning_the_window() {
+            // #1040: the phone flipped an app's picture between portrait and
+            // landscape several times a second, and each flip turned the
+            // window and sent the phone another resize.
+            mirror.lastTurn = 0
+            mirror.quickTurns = 0
+            const t = 1000000
+            verify(mirror.followTurn(t))
+            verify(mirror.followTurn(t + 500))
+            verify(!mirror.followTurn(t + 800))
+            verify(!mirror.followTurn(t + 1100))
+            verify(!mirror.followTurn(t + 3000))
+            // Settled for a while: an app that turns (#126) is followed again.
+            verify(mirror.followTurn(t + 3000 + mirror.quickTurnMs))
+            verify(mirror.followTurn(t + 3000 + 3 * mirror.quickTurnMs))
+            mirror.lastTurn = 0
+            mirror.quickTurns = 0
+        }
+
         function test_top_bar_shows_every_button() {
             verify(button("Lock phone").visible)
             verify(button("Save screenshot (Ctrl+S)").visible)

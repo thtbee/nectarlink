@@ -55,6 +55,7 @@ private:
 #ifdef Q_OS_MACOS
     void followPointer();
     QTimer m_pointerTimer;
+    int m_lastIgnore = -1; // -1 unknown, 0 false, 1 true
 #endif
 
     QPointer<QWindow> m_window;

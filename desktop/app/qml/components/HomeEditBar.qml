@@ -42,8 +42,8 @@ Rectangle {
                 visible: width > 120
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 18; height: 18
-                    path: Icons.edit
+                    size: 20
+                    name: Icons.edit
                     color: Theme.primary
                 }
                 Txt {

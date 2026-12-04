@@ -149,8 +149,8 @@ Item {
                         opacity: entry.pickable ? 1 : 0.45
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 16; height: 16
-                            path: entry.modelData.checked === true ? Icons.check : (entry.modelData.icon || "")
+                            size: 18
+                            name: entry.modelData.checked === true ? Icons.check : (entry.modelData.icon || "")
                             color: entry.modelData.danger ? Theme.error
                                 : entry.modelData.checked === true ? Theme.primary : Theme.surfaceContentVariant
                         }

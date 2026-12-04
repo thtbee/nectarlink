@@ -14,7 +14,7 @@ Item {
     FoldHeader {
         id: header
         width: 600
-        iconPath: Icons.settingsCall
+        iconPath: StrokeIcons.settingsCall
         title: "Calls"
         subtitle: "Answer and place calls on this PC"
         onToggled: open = !open

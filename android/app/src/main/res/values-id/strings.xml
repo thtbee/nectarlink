@@ -674,6 +674,9 @@
     <string name="remote_air_hint">Tahan bantalan dan miringkan ponsel untuk menggerakkan penunjuk · Ketuk bantalan untuk klik · Seret dua jari untuk menggulir</string>
     <string name="remote_air_no_gyro_title">Ponsel ini tidak punya giroskop</string>
     <string name="remote_air_no_gyro_text">Air mouse memakai giroskop untuk mengikuti kemiringan ponsel. Gunakan mode Touchpad.</string>
+    <string name="remote_scroll_strip">Roda gulir: seret ke atas atau ke bawah untuk menggulir di PC</string>
+    <string name="remote_scroll_up">Gulir ke atas</string>
+    <string name="remote_scroll_down">Gulir ke bawah</string>
     <string name="remote_left_click">Kiri</string>
     <string name="remote_right_click">Kanan</string>
     <string name="remote_middle_click">Tengah</string>
@@ -1851,4 +1854,16 @@
     <string name="settings_reset_home_all">Atur ulang Beranda di semua perangkat</string>
     <string name="settings_reset_home_all_hint">Mengembalikan kartu dan urutan bawaan untuk setiap perangkat yang dipasangkan.</string>
     <string name="settings_reset_home_all_snackbar">Beranda diatur ulang di semua perangkat</string>
+    <string name="pc_mirror_source_unavailable">Sumber ini tidak tersedia. Pilih lagi yang ingin dibagikan.</string>
+    <string name="pc_mirror_zoom">Perbesar</string>
+    <string name="pc_mirror_choose_source">Pilih yang ingin dibagikan</string>
+    <string name="pc_mirror_entire_screen">Seluruh layar</string>
+    <string name="pc_mirror_primary_screen">Layar utama</string>
+    <string name="pc_mirror_displays_error">Daftar layar tidak dapat dimuat.</string>
+    <string name="pc_mirror_windows_error">Daftar aplikasi tidak dapat dimuat.</string>
+    <string name="pc_mirror_no_windows">Tidak ada jendela aplikasi yang dapat dibagikan.</string>
+    <string name="pc_mirror_applications">Aplikasi</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Laju bingkai</string>
+    <string name="pc_mirror_fps">%1$d fps</string>
 </resources>

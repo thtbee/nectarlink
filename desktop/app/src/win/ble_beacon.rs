@@ -30,12 +30,21 @@ use windows::{
 
 /// Bluetooth SIG test/internal company identifier used for NectarLink beacon frames.
 pub const COMPANY_ID: u16 = 0xFFFF;
-/// How often the frame is checked: whether one is needed (a phone setting
-/// up "Wake when PC is nearby" asks just before Android looks for it), and
-/// the window's new tag (every 15 minutes).
+/// How often the frame is checked while starting or recovering from an error.
 const CHECK_EVERY: Duration = Duration::from_secs(5);
+/// How often the beacon checks in while cleanly broadcasting (the rotating tag
+/// changes every 15 minutes, and `StatusChanged` wakes immediately on abort).
+const BROADCASTING_CHECK: Duration = Duration::from_secs(30);
+/// How often the beacon checks in while no paired phone needs it (woken
+/// immediately on device connect, proximity update, or resume).
+const IDLE_CHECK: Duration = Duration::from_secs(60);
 
-type Stop = Arc<(Mutex<bool>, Condvar)>;
+struct Control {
+    stopped: bool,
+    wake_gen: u64,
+}
+
+type Stop = Arc<(Mutex<Control>, Condvar)>;
 
 static WORKER: Mutex<Option<(Stop, JoinHandle<()>)>> = Mutex::new(None);
 
@@ -55,23 +64,32 @@ fn start_with(
     if worker.is_some() {
         return;
     }
-    let stop: Stop = Arc::new((Mutex::new(false), Condvar::new()));
+    let stop: Stop = Arc::new((Mutex::new(Control { stopped: false, wake_gen: 0 }), Condvar::new()));
     let flag = stop.clone();
     let spawned = std::thread::Builder::new().name("ble-beacon".into()).spawn(move || {
-        let mut beacon = Beacon::<Publisher>::default();
+        let mut beacon = Beacon::<Publisher>::with_wake(flag.clone());
         let mut reported = None;
         loop {
+            let wake_seen = flag.0.lock().unwrap_or_else(|e| e.into_inner()).wake_gen;
             beacon.show(frame());
             let state = beacon.health(adapter());
             if reported != Some(state) {
                 reported = Some(state);
                 report(state);
             }
-            let (stopped, wake) = &*flag;
-            let guard = stopped.lock().unwrap_or_else(|e| e.into_inner());
-            let (guard, _) =
-                wake.wait_timeout_while(guard, CHECK_EVERY, |s| !*s).unwrap_or_else(|e| e.into_inner());
-            if *guard {
+            let wait = if beacon.frame.is_none() {
+                IDLE_CHECK
+            } else if state == PcBeacon::Broadcasting {
+                BROADCASTING_CHECK
+            } else {
+                CHECK_EVERY
+            };
+            let (ctrl, wake) = &*flag;
+            let guard = ctrl.lock().unwrap_or_else(|e| e.into_inner());
+            let (guard, _) = wake
+                .wait_timeout_while(guard, wait, |c| !c.stopped && c.wake_gen == wake_seen)
+                .unwrap_or_else(|e| e.into_inner());
+            if guard.stopped {
                 break;
             }
         }
@@ -83,12 +101,24 @@ fn start_with(
     }
 }
 
+/// Wakes the beacon worker to re-check immediately (e.g. after a phone
+/// connects, proximity changes, or the PC resumes from sleep).
+pub fn wake() {
+    let worker = WORKER.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((stop, _)) = worker.as_ref() {
+        let (ctrl, wake) = &**stop;
+        let mut guard = ctrl.lock().unwrap_or_else(|e| e.into_inner());
+        guard.wake_gen = guard.wake_gen.wrapping_add(1);
+        wake.notify_all();
+    }
+}
+
 /// Stops the beacon, if it's running.
 pub fn stop() {
     let worker = WORKER.lock().unwrap_or_else(|e| e.into_inner()).take();
     if let Some((stop, handle)) = worker {
-        let (stopped, wake) = &*stop;
-        *stopped.lock().unwrap_or_else(|e| e.into_inner()) = true;
+        let (ctrl, wake) = &*stop;
+        ctrl.lock().unwrap_or_else(|e| e.into_inner()).stopped = true;
         wake.notify_all();
         let _ = handle.join();
     }
@@ -149,7 +179,17 @@ struct Beacon<A: Advert = Publisher> {
 
 impl Default for Beacon<Publisher> {
     fn default() -> Self {
-        Self::with(Box::new(|frame: &[u8; FRAME_LEN]| Publisher::start(frame).map_err(|e| e.to_string())))
+        Self::with(Box::new(|frame: &[u8; FRAME_LEN]| {
+            Publisher::start(frame, None).map_err(|e| e.to_string())
+        }))
+    }
+}
+
+impl Beacon<Publisher> {
+    fn with_wake(wake: Stop) -> Self {
+        Self::with(Box::new(move |frame: &[u8; FRAME_LEN]| {
+            Publisher::start(frame, Some(wake.clone())).map_err(|e| e.to_string())
+        }))
     }
 }
 
@@ -226,7 +266,7 @@ struct Publisher {
 }
 
 impl Publisher {
-    fn start(frame: &[u8; FRAME_LEN]) -> windows::core::Result<Self> {
+    fn start(frame: &[u8; FRAME_LEN], wake: Option<Stop>) -> windows::core::Result<Self> {
         let writer = DataWriter::new()?;
         writer.WriteBytes(frame)?;
         let buffer = writer.DetachBuffer()?;
@@ -243,10 +283,23 @@ impl Publisher {
             BluetoothLEAdvertisementPublisher,
             BluetoothLEAdvertisementPublisherStatusChangedEventArgs,
         >::new(move |_, args| {
-            if let Some(args) = args.as_ref()
-                && args.Status()? == BluetoothLEAdvertisementPublisherStatus::Aborted
-            {
-                *slot.lock().unwrap_or_else(|e| e.into_inner()) = Some(format!("{:?}", args.Error()?));
+            if let Some(args) = args.as_ref() {
+                let status = args.Status()?;
+                if status == BluetoothLEAdvertisementPublisherStatus::Aborted {
+                    *slot.lock().unwrap_or_else(|e| e.into_inner()) = Some(format!("{:?}", args.Error()?));
+                }
+                if matches!(
+                    status,
+                    BluetoothLEAdvertisementPublisherStatus::Started
+                        | BluetoothLEAdvertisementPublisherStatus::Aborted
+                        | BluetoothLEAdvertisementPublisherStatus::Stopped
+                ) && let Some(stop) = wake.as_ref()
+                {
+                    let (ctrl, cv) = &**stop;
+                    let mut guard = ctrl.lock().unwrap_or_else(|e| e.into_inner());
+                    guard.wake_gen = guard.wake_gen.wrapping_add(1);
+                    cv.notify_all();
+                }
             }
             Ok(())
         }))?;

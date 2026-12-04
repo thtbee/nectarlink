@@ -1,24 +1,60 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! This PC's own battery, for phones: a laptop's level and whether it
 //! charges show on the PC's card, in the PC widget and on the Desk clock.
-//! Read once a minute; the core passes it on only when it changes.
+//! Read once a minute while a device is online; the core passes it on only
+//! when it changes.
 
 use std::time::Duration;
 
 use nectarlink_core::Battery;
 
-/// How often the battery is read.
+/// How often the battery is read while a device is online.
 const EVERY: Duration = Duration::from_secs(60);
+/// How often a PC that has no battery is looked at again (one may still turn
+/// up, a UPS plugged in later).
+const NO_BATTERY_EVERY: Duration = Duration::from_secs(600);
+/// Failed reads in a row before the PC is taken for one without a battery: a
+/// laptop's read can fail now and then.
+const NO_BATTERY_AFTER: u32 = 3;
+static WAKE: tokio::sync::Notify = tokio::sync::Notify::const_new();
 
-/// Reads the battery now and then for as long as `node` runs.
+/// Reads the battery at once (the power source changed, or the PC woke up).
+pub fn wake() {
+    WAKE.notify_one();
+}
+
+/// How long until the next read, after `misses` failed reads in a row.
+fn next_read(misses: u32) -> Duration {
+    if misses < NO_BATTERY_AFTER { EVERY } else { NO_BATTERY_EVERY }
+}
+
+/// Reads the battery now and then while a device is online, for as long as
+/// `node` runs.
 pub fn spawn(node: nectarlink_core::Node) {
     crate::core_host::spawn(async move {
+        let mut misses = 0;
         loop {
-            let battery = tokio::task::spawn_blocking(read).await.ok().flatten();
-            if let Some(battery) = battery {
-                node.update_battery(battery).await;
+            // Keeps a wake-up that comes while this reads (`notify_one`).
+            let wake = WAKE.notified();
+            match tokio::task::spawn_blocking(read).await.ok().flatten() {
+                Some(battery) => {
+                    misses = 0;
+                    node.update_battery(battery).await;
+                }
+                None => misses = u32::saturating_add(misses, 1),
             }
-            tokio::time::sleep(EVERY).await;
+            if crate::core_host::has_online_device() {
+                tokio::select! {
+                    () = tokio::time::sleep(next_read(misses)) => {}
+                    () = wake => {}
+                }
+            } else {
+                // Nobody to tell: asleep until a device comes online.
+                tokio::select! {
+                    () = crate::core_host::wait_for_online_device() => {}
+                    () = wake => {}
+                }
+            }
         }
     });
 }
@@ -144,6 +180,16 @@ pub fn read() -> Option<Battery> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_failed_read_keeps_a_laptop_on_the_minute() {
+        assert_eq!(next_read(0), EVERY);
+        assert_eq!(next_read(1), EVERY);
+        assert_eq!(next_read(NO_BATTERY_AFTER - 1), EVERY);
+        // A PC that never answers is looked at rarely.
+        assert_eq!(next_read(NO_BATTERY_AFTER), NO_BATTERY_EVERY);
+        assert_eq!(next_read(u32::MAX), NO_BATTERY_EVERY);
+    }
 
     #[test]
     fn windows_desktop_without_a_battery_sends_none() {

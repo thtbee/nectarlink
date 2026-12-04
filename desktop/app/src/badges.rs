@@ -147,10 +147,9 @@ fn new_texts(
     }
 }
 
-/// What a phone's conversations add to its badge. Each counts once: its new
-/// texts (or new chat messages), or one when it was marked unread here with
-/// none. Not the open conversation, which is being read, nor what was deleted
-/// here, nor the chats of apps hidden on the PC (#700). `texts_base` and
+/// What a phone's conversations add to its badge: their new texts (or new chat
+/// messages). Marked unread here adds nothing: that's only shown bold. Not the
+/// open conversation, which is being read, nor what was deleted here, nor the chats of apps hidden on the PC (#700). `texts_base` and
 /// `chats_base` are what was there at first, `None` until the phone was read.
 #[allow(clippy::too_many_arguments)]
 fn total(
@@ -168,7 +167,7 @@ fn total(
         .filter(|c| open != Some(c.id.as_str()))
         .map(|c| {
             let new = texts_base.map_or(0, |base| new_texts(c, base, seen, local.cleared_at(&c.id)));
-            local.unread_of(&c.id, c.date, new)
+            local.counted_of(&c.id, c.date, new)
         })
         .sum();
     let chats: u32 = chats
@@ -178,7 +177,7 @@ fn total(
             let new = chats_base.map_or(0, |base| {
                 if t.updated_ms > base.get(&t.thread_id).copied().unwrap_or(0) { t.unread } else { 0 }
             });
-            local.unread_of(&t.thread_id, t.updated_ms, new)
+            local.counted_of(&t.thread_id, t.updated_ms, new)
         })
         .sum();
     texts + chats
@@ -530,7 +529,7 @@ mod tests {
     }
 
     #[test]
-    fn a_conversation_marked_unread_counts_once() {
+    fn a_conversation_marked_unread_is_only_bold_and_not_counted() {
         let base = HashMap::new();
         let none = HashMap::new();
         let mut local = Local::default();
@@ -543,15 +542,12 @@ mod tests {
         };
         // Two new texts and three chat messages: marked unread adds nothing on top.
         assert_eq!(count(&local), 5);
-        // With nothing new, each marked one is one.
+        // With nothing new, marked ones don't count.
         let quiet = vec![conversation("1", 300, 0, Some(vec![]))];
         let read = vec![chat("chat:wa:maya", "wa", 50, 0)];
         let hidden = BTreeSet::new();
-        assert_eq!(total(&quiet, Some(&base), &none, &read, Some(&base), &hidden, None, &local), 2);
-        // Even before the phone was first read.
-        assert_eq!(total(&quiet, None, &none, &read, None, &hidden, None, &local), 2);
-        // The open one is being read.
-        assert_eq!(total(&quiet, None, &none, &read, None, &hidden, Some("1"), &local), 1);
+        assert_eq!(total(&quiet, Some(&base), &none, &read, Some(&base), &hidden, None, &local), 0);
+        assert_eq!(total(&quiet, None, &none, &read, None, &hidden, None, &local), 0);
     }
 
     #[test]

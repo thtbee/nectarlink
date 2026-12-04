@@ -270,9 +270,12 @@ fn share(files: Vec<PathBuf>, url: Option<String>, text: Option<String>) {
             crate::links::send_to(device_id, url);
         }
         if let Some(text) = text.filter(|t| !t.trim().is_empty()) {
-            let is_online = core_host::host().hub.read(|s| {
-                s.device(&device_id)
-                    .is_some_and(|d| matches!(d.link, nectarlink_core::LinkState::Online { .. }))
+            let (is_online, to_pc) = core_host::host().hub.read(|s| {
+                let device = s.device(&device_id);
+                (
+                    device.is_some_and(|d| matches!(d.link, nectarlink_core::LinkState::Online { .. })),
+                    device.is_some_and(|d| d.is_pc()),
+                )
             });
             match node.send_clipboard(device_id, text).await {
                 Ok(()) => {
@@ -281,7 +284,11 @@ fn share(files: Vec<PathBuf>, url: Option<String>, text: Option<String>) {
                             device: TOAST_GROUP.into(),
                             key: "share-text".into(),
                             title: tr!("SendTo", "Sent to %1", device_name),
-                            body: tr!("SendTo", "Copied to your phone's clipboard."),
+                            body: if to_pc {
+                                tr!("SendTo", "Copied to the clipboard there.")
+                            } else {
+                                tr!("SendTo", "Copied to your phone's clipboard.")
+                            },
                             attribution: "NectarLink".into(),
                             icon: None,
                             image: None,

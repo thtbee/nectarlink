@@ -92,8 +92,8 @@ Sheet {
                             id: actionIcon
                             x: 12
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 18; height: 18
-                            path: option.modelData.icon || ""
+                            size: Theme.iconSm
+                            name: option.modelData.icon || ""
                             color: option.picked ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
                         }
                         Txt {
@@ -113,9 +113,9 @@ Sheet {
                             anchors.right: parent.right
                             anchors.rightMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 18; height: 18
+                            size: Theme.iconSm
                             visible: option.picked
-                            path: Icons.check
+                            name: Icons.check
                             color: Theme.secondaryContainerContent
                         }
                         HoverHandler { id: hover; cursorShape: Theme.controlCursor }

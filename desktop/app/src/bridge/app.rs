@@ -457,9 +457,16 @@ pub mod qobject {
         /// Runs the suggested action for the most recently received clipboard item.
         #[qinvokable]
         fn run_clip_suggestion(self: &AppController);
-        /// Hands off a web link, video URL (with timestamp), `geo:` URI, or street address to a phone.
+        /// Hands off a web link, video URL (with timestamp), `geo:` URI, or
+        /// street address to a paired phone or PC, which opens it.
         #[qinvokable]
-        fn open_link_on_phone(self: &AppController, device: &QString, text: &QString);
+        #[cxx_name = "openLinkOn"]
+        fn open_link_on(self: &AppController, device: &QString, text: &QString);
+        /// What's on the clipboard, if it's a link or address that can be
+        /// handed off (trimmed), or "" (#731).
+        #[qinvokable]
+        #[cxx_name = "copiedLink"]
+        fn copied_link(self: &AppController) -> QString;
         /// Whether `text` is a web link, video URL, `geo:` URI, or street address that can be handed off.
         #[qinvokable]
         fn is_handoff_text(self: &AppController, text: &QString) -> bool;
@@ -749,6 +756,13 @@ pub struct AppControllerRust {
     selected: Option<(DeviceId, i32)>,
     last_tray_tooltip: String,
     tray: Option<tray::Tray>,
+    /// The media tray icon (#911), while it's turned on.
+    #[cfg(any(windows, target_os = "linux"))]
+    media_tray: Option<win::media_tray::MediaTray>,
+    /// Now playing was opened from the media tray icon, so it goes next to
+    /// that icon instead of the main one.
+    #[cfg(windows)]
+    media_flyout_from_media_tray: bool,
 }
 
 /// The controller's thread handle, so other threads (second launch) can
@@ -1167,7 +1181,6 @@ impl cxx_qt::Initialize for qobject::AppController {
             qt.clone(),
             Changes::STATUS
                 | Changes::DEVICES
-                | Changes::DEVICE_METRICS
                 | Changes::CAPABILITIES
                 | Changes::RINGING
                 | Changes::REMOTE
@@ -1175,6 +1188,9 @@ impl cxx_qt::Initialize for qobject::AppController {
                 | Changes::QUEUE,
             Self::refresh,
         );
+        // Round trips, battery and proximity change often and only show in the
+        // tray's tooltip here, so they don't run the whole refresh.
+        super::subscribe(qt.clone(), Changes::DEVICE_METRICS, Self::refresh_tray_tooltip);
         super::subscribe(qt.clone(), Changes::UPDATE, |mut object| {
             // Its name for people: "0.1.5", or "Nightly 7 (Amber Clover)".
             let version = crate::updater::available().map(|u| u.title()).unwrap_or_default();
@@ -1250,13 +1266,58 @@ impl cxx_qt::Initialize for qobject::AppController {
             resume_notifications: tr!("App", "Resume phone notifications"),
             quit: tr!("App", "Quit NectarLink"),
         };
+        #[cfg(any(windows, target_os = "linux"))]
+        super::subscribe(qt.clone(), Changes::MEDIA | Changes::DEVICES, Self::refresh_media_tray);
         match tray::Tray::create("NectarLink", labels, move |event| on_tray_event(&qt, event)) {
             Ok(tray) => {
                 tray.set_notifications_paused(crate::notifications::paused());
-                self.rust_mut().tray = Some(tray);
+                self.as_mut().rust_mut().tray = Some(tray);
             }
             Err(e) => tracing::warn!(error = %e, "no tray icon"),
         }
+        #[cfg(any(windows, target_os = "linux"))]
+        self.refresh_media_tray();
+    }
+}
+
+/// The media tray icon was turned on or off, or set to stay when nothing
+/// plays (#911). Any thread.
+pub fn media_tray_settings_changed() {
+    #[cfg(any(windows, target_os = "linux"))]
+    {
+        if let Some(qt) = controller() {
+            let _ = qt.queue(|object| object.refresh_media_tray());
+        }
+    }
+}
+
+/// A click or menu pick on the media tray icon (#911). It acts on the player
+/// the tray acts on now, which the icon shows.
+#[cfg(any(windows, target_os = "linux"))]
+fn on_media_tray_event(qt: &CxxQtThread<qobject::AppController>, event: crate::media_tray::Event) {
+    use crate::media_tray::{Event, NowPlaying, click_action, menu_action};
+    let item = match event {
+        Event::OpenNowPlaying => {
+            let _ = qt.queue(|mut object| {
+                #[cfg(windows)]
+                {
+                    object.as_mut().rust_mut().media_flyout_from_media_tray = true;
+                }
+                object.as_mut().open_media_flyout(false);
+            });
+            return;
+        }
+        other => other,
+    };
+    let Some(player) = crate::media::current_player() else { return };
+    let now = NowPlaying::from_view(&player, None);
+    let action = match item {
+        Event::Click(click) => click_action(Some(&now), click),
+        Event::Menu(command) => menu_action(Some(&now), command),
+        Event::OpenNowPlaying => None,
+    };
+    if let Some(action) = action {
+        crate::media::command(now.device, now.player_id, action, None);
     }
 }
 
@@ -1490,6 +1551,8 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
         }
         tray::TrayEvent::Resumed => {
             tracing::info!("resumed from sleep; reconnecting");
+            crate::pc_battery::wake();
+            crate::win::ble_beacon::wake();
             if let Some(node) = core_host::node() {
                 core_host::spawn(async move { node.network_changed().await });
             }
@@ -1610,6 +1673,24 @@ fn refresh_wallpaper_colors(qt: CxxQtThread<qobject::AppController>) {
     if let Err(e) = spawned {
         tracing::warn!(error = %e, "can't start reading the wallpaper's colors");
     }
+}
+
+/// With one phone connected, the tray shows its battery and signal strength.
+fn tray_battery(connected: &[&crate::state::DeviceView]) -> Option<String> {
+    match connected {
+        [one] => one.battery.as_ref().map(|b| format_tray_device_summary(&one.info.name, b)),
+        _ => None,
+    }
+}
+
+/// Queued items still to go (waiting or being sent).
+fn waiting_in_queue(s: &crate::state::AppState) -> usize {
+    s.send_queue
+        .iter()
+        .filter(|i| {
+            matches!(i.status, nectarlink_core::QueueStatus::Waiting | nectarlink_core::QueueStatus::Sending)
+        })
+        .count()
 }
 
 fn phone_colors_json(devices: &[crate::state::DeviceView]) -> String {
@@ -1747,6 +1828,48 @@ impl qobject::AppController {
         QString::from(action)
     }
 
+    /// The tray's tooltip alone, for changes to round trips, battery and
+    /// proximity that nothing else here shows.
+    fn refresh_tray_tooltip(self: Pin<&mut Self>) {
+        let (devices, online, battery, waiting_count) = core_host::host().hub.read(|s| {
+            let connected: Vec<_> =
+                s.devices.iter().filter(|d| matches!(d.link, LinkState::Online { .. })).collect();
+            (s.devices.len(), connected.len(), tray_battery(&connected), waiting_in_queue(s))
+        });
+        self.apply_tray_tooltip(devices, online, battery, waiting_count);
+    }
+
+    fn apply_tray_tooltip(
+        mut self: Pin<&mut Self>,
+        devices: usize,
+        online: usize,
+        battery: Option<String>,
+        waiting_count: usize,
+    ) {
+        let mut tooltip = match (devices, online) {
+            (0, _) => tr!("App", "NectarLink · no devices paired"),
+            (_, 0) => tr!("App", "NectarLink · not connected"),
+            (_, 1) => battery.map_or_else(
+                || tr!("App", "NectarLink · 1 device connected"),
+                |b| tr!("App", "NectarLink · %1", b),
+            ),
+            (_, n) => tr!("App", "NectarLink · %1 devices connected", n),
+        };
+        if waiting_count > 0 {
+            tooltip.push_str(&format!(" · {waiting_count} waiting"));
+        }
+        let tooltip_changed = self.rust().last_tray_tooltip != tooltip;
+        if let Some(tray) = self.rust().tray.as_ref() {
+            tray.set_find_phone_enabled(devices > 0);
+            if tooltip_changed {
+                tray.set_tooltip(&tooltip);
+            }
+        }
+        if tooltip_changed {
+            self.as_mut().rust_mut().last_tray_tooltip = tooltip;
+        }
+    }
+
     fn refresh(mut self: Pin<&mut Self>) {
         let hub = &core_host::host().hub;
         let pc_beacon = hub.read(|s| s.own_beacon.map_or("", |b| b.as_str()));
@@ -1796,25 +1919,12 @@ impl qobject::AppController {
                 .ok()
                 .and_then(|i| s.devices.get(i))
                 .is_some_and(|d| matches!(d.link, LinkState::Online { .. }));
-            // With one phone connected, the tray shows its battery and signal strength.
-            let battery = match connected.as_slice() {
-                [one] => one.battery.as_ref().map(|b| format_tray_device_summary(&one.info.name, b)),
-                _ => None,
-            };
+            let battery = tray_battery(&connected);
             let wake_adapter = s.wake.primary().map(|a| a.label.clone()).unwrap_or_default();
             let wake_state = s.wake.state_str();
             let wake_wired = s.wake.primary().is_some_and(|a| a.wired);
             let phone_colors = phone_colors_json(&s.devices);
-            let waiting_count = s
-                .send_queue
-                .iter()
-                .filter(|i| {
-                    matches!(
-                        i.status,
-                        nectarlink_core::QueueStatus::Waiting | nectarlink_core::QueueStatus::Sending
-                    )
-                })
-                .count();
+            let waiting_count = waiting_in_queue(s);
             (
                 s.core_status(),
                 s.devices.len(),
@@ -1900,27 +2010,41 @@ impl qobject::AppController {
         self.as_mut().set_caps_revision(caps_version as i32);
         self.as_mut().set_phone_toggles_revision(toggles_version as i32);
 
-        let mut tooltip = match (devices, online) {
-            (0, _) => tr!("App", "NectarLink · no devices paired"),
-            (_, 0) => tr!("App", "NectarLink · not connected"),
-            (_, 1) => battery.map_or_else(
-                || tr!("App", "NectarLink · 1 device connected"),
-                |b| tr!("App", "NectarLink · %1", b),
-            ),
-            (_, n) => tr!("App", "NectarLink · %1 devices connected", n),
-        };
-        if waiting_count > 0 {
-            tooltip.push_str(&format!(" · {waiting_count} waiting"));
+        self.apply_tray_tooltip(devices, online, battery, waiting_count);
+    }
+
+    /// Adds, updates or removes the media tray icon (#911) from what's
+    /// playing and its settings.
+    #[cfg(any(windows, target_os = "linux"))]
+    fn refresh_media_tray(mut self: Pin<&mut Self>) {
+        if !crate::settings::media_tray() {
+            // Dropping it removes the icon.
+            if self.rust().media_tray.is_some() {
+                self.as_mut().rust_mut().media_tray = None;
+            }
+            return;
         }
-        let tooltip_changed = self.rust().last_tray_tooltip != tooltip;
-        if let Some(tray) = self.rust().tray.as_ref() {
-            tray.set_find_phone_enabled(devices > 0);
-            if tooltip_changed {
-                tray.set_tooltip(&tooltip);
+        let now = crate::media::current_player().map(|player| {
+            let phone = if player.device == crate::media::LOCAL_DEVICE {
+                None
+            } else {
+                core_host::host().hub.read(|s| s.name_of(&player.device))
+            };
+            crate::media_tray::NowPlaying::from_view(&player, phone)
+        });
+        let view = crate::media_tray::view(now.as_ref(), crate::settings::media_tray_keep());
+        if self.rust().media_tray.is_none() {
+            let qt = self.qt_thread();
+            match win::media_tray::MediaTray::create(move |event| on_media_tray_event(&qt, event)) {
+                Ok(icon) => self.as_mut().rust_mut().media_tray = Some(icon),
+                Err(e) => {
+                    tracing::debug!(error = %e, "no media tray icon");
+                    return;
+                }
             }
         }
-        if tooltip_changed {
-            self.as_mut().rust_mut().last_tray_tooltip = tooltip;
+        if let Some(icon) = self.rust().media_tray.as_ref() {
+            icon.show(&view);
         }
     }
 
@@ -2053,10 +2177,14 @@ impl qobject::AppController {
         }
     }
 
-    pub fn open_link_on_phone(&self, device: &QString, text: &QString) {
+    pub fn open_link_on(&self, device: &QString, text: &QString) {
         if let Some(id) = super::parse_device(device) {
             crate::links::send_to(id, String::from(text));
         }
+    }
+
+    pub fn copied_link(&self) -> QString {
+        QString::from(&crate::links::copied_handoff_text().unwrap_or_default())
     }
 
     pub fn is_handoff_text(&self, text: &QString) -> bool {
@@ -2900,6 +3028,10 @@ impl qobject::AppController {
 
     pub fn close_media_flyout(mut self: Pin<&mut Self>, from_focus_loss: bool) {
         win::tray::set_flyout_watching(false);
+        #[cfg(windows)]
+        {
+            self.as_mut().rust_mut().media_flyout_from_media_tray = false;
+        }
         if from_focus_loss {
             self.as_mut().rust_mut().media_flyout_closed_at = Some(std::time::Instant::now());
         } else {
@@ -2912,12 +3044,26 @@ impl qobject::AppController {
         self.as_mut().set_media_flyout_no_activate(false);
     }
 
+    /// The tray icon Now playing goes next to: the media icon when it was
+    /// opened from there (#911, Windows), else the main one.
+    fn flyout_anchor(&self) -> Option<tray::TrayAnchor> {
+        #[cfg(windows)]
+        {
+            if self.rust().media_flyout_from_media_tray
+                && let Some(anchor) = win::media_tray::anchor()
+            {
+                return Some(anchor);
+            }
+        }
+        win::tray::tray_anchor()
+    }
+
     pub fn media_flyout_position(&self, width: i32, height: i32) -> QMap<QMapPair_QString_QVariant> {
         let mut map = QMap::<QMapPair_QString_QVariant>::default();
         if width <= 0 || height <= 0 {
             return map;
         }
-        if let Some(info) = win::tray::tray_anchor() {
+        if let Some(info) = self.flyout_anchor() {
             let ratio = flyout_pixel_ratio(info.dpr, qt_scale_factor());
             let scale = |v: i32| (f64::from(v) / ratio).round() as i32;
             let logical = |(x, y, w, h): (i32, i32, i32, i32)| (scale(x), scale(y), scale(w), scale(h));
@@ -2938,7 +3084,7 @@ impl qobject::AppController {
         if width <= 0 || height <= 0 {
             return;
         }
-        if let Some(info) = win::tray::tray_anchor() {
+        if let Some(info) = self.flyout_anchor() {
             let ratio = flyout_pixel_ratio(info.dpr, qt_scale_factor());
             let (px, py) =
                 native_flyout_position(info.anchor, info.monitor, info.work, (width, height), ratio);
@@ -3792,6 +3938,9 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
     use nectarlink_core::{ClipboardItemKind, Direction, TimelineKind, TimelineQuery, TransferState};
 
     let (device_opt, device_name, online) = resolve_shelf_device(current_device_idx);
+    // Another PC takes what's dropped as well (#731); the Shelf names it then.
+    let device_is_pc =
+        device_opt.is_some_and(|d| core_host::host().hub.read(|s| s.device(&d).is_some_and(|v| v.is_pc())));
     let node = core_host::node();
 
     let mut latest_photo: Option<serde_json::Value> = None;
@@ -4037,6 +4186,7 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
         "hasDevice": device_opt.is_some(),
         "deviceId": device_opt.map(|d| d.to_string()).unwrap_or_default(),
         "deviceName": device_name,
+        "deviceIsPc": device_is_pc,
         "online": online,
         "latestPhoto": latest_photo.unwrap_or(serde_json::Value::Null),
         "latestScreenshot": latest_screenshot.unwrap_or(serde_json::Value::Null),
@@ -4181,9 +4331,12 @@ fn watch_home(device: Option<DeviceId>) {
 }
 
 pub(crate) fn update_home_sms(device: DeviceId, threads: &[nectarlink_core::SmsThread]) {
-    // What was deleted on this PC doesn't count; marked unread counts one.
+    // What was deleted on this PC doesn't count, nor does what is only unread (bold in the list):
+    // the new texts, which the phone has a notification for, do.
     let local = crate::messages_local::read(device);
-    let unread_of = |t: &nectarlink_core::SmsThread| local.unread_of(&t.id, t.date, t.unread);
+    let unread_of = |t: &nectarlink_core::SmsThread| {
+        local.counted_of(&t.id, t.date, t.fresh.map_or(t.unread, |f| f.min(t.unread)))
+    };
     let changed = home_store(|s| {
         let entry = s.devices.entry(device).or_default();
         let unread_messages: u32 = threads.iter().map(unread_of).sum();
