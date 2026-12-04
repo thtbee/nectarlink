@@ -430,6 +430,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink stays off the recent apps screen, so clearing that screen can\'t close it by accident.</string>
     <string name="settings_assist_on_demand">Assist only while a PC uses the phone</string>
     <string name="settings_assist_on_demand_hint">With Elevated, Assist turns on while a PC shows this phone or types on it, and off a little after. For apps that won\'t open while an accessibility service is on.</string>
+    <string name="settings_hide_phone_keyboard">Hide the phone\'s keyboard while typing from your PC</string>
+    <string name="settings_hide_phone_keyboard_hint">Keeps the on-screen keyboard out of the way while a PC types on this phone, and brings it back once you stop. Needs Assist.</string>
     <string name="settings_touchpad_sensitivity">Touchpad speed</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">Touchpad</string>

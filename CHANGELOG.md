@@ -33,6 +33,14 @@ change things that need a step from you, and its notes say so.
   dashboard Deck, Material gear and USB), filled icons for selected tabs, active toggles and
   playback controls, and right-to-left mirroring for directional icons. The notification icon and
   themed monochrome launcher icon now keep a clear gap around the center drop.
+- **Hide the phone's on-screen keyboard while typing from your PC.** While `Assist` is running on
+  the phone (including with **Assist only while a PC uses the phone**), Android keeps its on-screen
+  keyboard out of the way while you type on the phone from your PC, through **Type on phone**,
+  screen mirroring, or the mouse over the screen edge. It comes back as soon as typing stops, the
+  mirror closes, the connection drops, Assist stops, or after 30 seconds without PC keys. Turn it
+  off under **Settings › Permissions › Control from your PC › Hide the phone's keyboard while
+  typing from your PC** on the phone. Thanks to [@Marigo001](https://github.com/Marigo001) for
+  asking ([#921](https://github.com/thtbee/nectarlink/issues/921)).
 - **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
   taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
   **Settings › General**; Left, Center and Right work there too. Thanks to

@@ -197,6 +197,8 @@ object AssistOnDemand {
                 main.postDelayed(turnOff, OFF_DELAY_MS)
             }
             AssistDecider.Action.TURN_OFF -> runCatching {
+                // Restore the soft keyboard before turning Assist off (#921).
+                app.nectarlink.android.mirror.SoftKeyboardHider.onReset()
                 // Saved first, so the service comes back even if the app stops right after.
                 prefs(context).edit(commit = true) { putBoolean(OFF_BY_US, true) }
                 set(context, false)
