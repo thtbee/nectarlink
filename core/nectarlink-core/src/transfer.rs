@@ -2549,13 +2549,27 @@ pub(crate) fn move_file(from: &Path, to: &Path) -> std::io::Result<()> {
 }
 
 /// Deletes partly received files nobody resumed in time.
-pub(crate) fn clean_incoming(dir: &Path) {
+fn is_stale_incoming(entry: &std::fs::DirEntry) -> bool {
     let is_stale = |entry: &std::fs::DirEntry| {
         entry
             .metadata()
             .and_then(|m| m.modified())
             .is_ok_and(|t| t.elapsed().unwrap_or_default() > KEEP_PARTIAL)
     };
+    if !is_stale(entry) {
+        return false;
+    }
+    if !entry.file_type().is_ok_and(|t| t.is_dir()) {
+        return true;
+    }
+    // Writing more bytes to a `.part` file does not change its folder's
+    // modification time. A resumed transfer is recent when its parts are.
+    std::fs::read_dir(entry.path()).is_ok_and(|entries| entries.flatten().all(|e| is_stale(&e)))
+}
+
+/// Deletes partly received files nobody resumed in time.
+pub(crate) fn clean_incoming(dir: &Path) {
+    let is_stale = is_stale_incoming;
     let Ok(peers) = std::fs::read_dir(dir) else { return };
     for peer in peers.flatten() {
         let path = peer.path();
@@ -2858,6 +2872,25 @@ mod tests {
         assert_eq!(std::fs::read(second.join("b.txt")).unwrap(), b"b");
         assert_eq!(std::fs::read(first.join("Sub_").join("c.txt")).unwrap(), b"c");
         assert_eq!(std::fs::read(first.join("Sub_ (2)").join("d.txt")).unwrap(), b"d");
+    }
+
+    #[test]
+    fn recently_written_parts_keep_an_old_offer_folder_resumable() {
+        let dir = tempfile::tempdir().unwrap();
+        let peer = DeviceId([7; 32]).to_string();
+        let offer = dir.path().join(peer).join("offer");
+        std::fs::create_dir_all(&offer).unwrap();
+        let part = offer.join("0.part");
+        std::fs::write(&part, b"resume me").unwrap();
+        let old = std::time::SystemTime::now() - KEEP_PARTIAL - Duration::from_secs(60);
+        filetime_backdate_dir(&offer, old).unwrap();
+
+        clean_incoming(dir.path());
+        assert_eq!(std::fs::read(&part).unwrap(), b"resume me", "the recent part keeps the offer");
+
+        std::fs::File::options().write(true).open(&part).unwrap().set_modified(old).unwrap();
+        clean_incoming(dir.path());
+        assert!(!offer.exists(), "once the part is stale too, the offer goes");
     }
 
     #[test]
