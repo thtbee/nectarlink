@@ -257,6 +257,10 @@ change things that need a step from you, and its notes say so.
 - **Proximity notices when the last Bluetooth reading goes stale.** A phone already away now
   shows "not heard" (or "can't tell" when the PC can't send its beacon) once its last weak
   reading is too old, instead of keeping the old reason. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **What you change for an AI agent while it waits for your OK counts.** Pausing it, giving it a
+  new key, taking a permission away, read-only, or turning agent access off while its approval
+  window is open now stops the action, even if you then approve it. Thanks to
+  [@TheFootlessBird](https://github.com/TheFootlessBird).
 - **The buttons on the PC's screen stop covering its bottom edge on the phone.** Tapping the
   picture no longer brings them back; a small handle at the top edge does, and more phones get
   them beside the picture. The keys row in full screen is slimmer and closes with the phone's
