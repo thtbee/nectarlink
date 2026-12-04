@@ -28,6 +28,9 @@ class Preferences(context: Context) {
     private val _showNowPlaying = MutableStateFlow(prefs.getBoolean(SHOW_NOW_PLAYING, true))
     val showNowPlaying: StateFlow<Boolean> = _showNowPlaying.asStateFlow()
 
+    private val _pcMediaNotification = MutableStateFlow(prefs.getBoolean(PC_MEDIA_NOTIFICATION, true))
+    val pcMediaNotification: StateFlow<Boolean> = _pcMediaNotification.asStateFlow()
+
     private val _volumeKeysControlPc = MutableStateFlow(prefs.getBoolean(VOLUME_KEYS_CONTROL_PC, true))
     val volumeKeysControlPc: StateFlow<Boolean> = _volumeKeysControlPc.asStateFlow()
 
@@ -171,6 +174,12 @@ class Preferences(context: Context) {
         _showNowPlaying.value = enabled
     }
 
+    fun updatePcMediaNotification(enabled: Boolean) {
+        prefs.edit { putBoolean(PC_MEDIA_NOTIFICATION, enabled) }
+        _pcMediaNotification.value = enabled
+        (appContext as? app.nectarlink.android.NectarlinkApplication)?.core?.pcMedia?.showNotification(enabled)
+    }
+
     fun updateVolumeKeysControlPc(enabled: Boolean) {
         prefs.edit { putBoolean(VOLUME_KEYS_CONTROL_PC, enabled) }
         _volumeKeysControlPc.value = enabled
@@ -239,6 +248,7 @@ class Preferences(context: Context) {
         private const val TOUCHPAD_SENSITIVITY = "touchpad_sensitivity"
         private const val SUGGEST_CLIPBOARD_ACTIONS = "suggest_clipboard_actions"
         private const val SHOW_NOW_PLAYING = "show_now_playing"
+        private const val PC_MEDIA_NOTIFICATION = "pc_media_notification"
         private const val VOLUME_KEYS_CONTROL_PC = "volume_keys_control_pc"
         private const val QUIET_WHILE_USING_PC = "quiet_while_using_pc"
         private const val PC_SOUND_BUFFER_MS = "pc_sound_buffer_ms"
@@ -315,6 +325,11 @@ class Preferences(context: Context) {
                 .getSharedPreferences("appearance", Context.MODE_PRIVATE)
                 .getInt(PC_SOUND_BUFFER_MS, MIN_SOUND_BUFFER_MS)
                 .coerceIn(MIN_SOUND_BUFFER_MS, MAX_SOUND_BUFFER_MS)
+
+        fun isPcMediaNotificationEnabled(context: Context): Boolean =
+            context.applicationContext
+                .getSharedPreferences("appearance", Context.MODE_PRIVATE)
+                .getBoolean(PC_MEDIA_NOTIFICATION, true)
 
         fun isVolumeKeysControlPcEnabled(context: Context): Boolean =
             context.applicationContext

@@ -407,6 +407,8 @@
     <string name="action_remote_pc">Controlar o PC</string>
     <string name="action_back">Voltar</string>
     <string name="settings_remote">Controlar o PC</string>
+    <string name="settings_pc_media_notification">Mostrar mídia do PC nas notificações</string>
+    <string name="settings_pc_media_notification_hint">Mostra o que está tocando no seu PC nas notificações e nos controles de mídia do celular. “Tocando agora” no app e os widgets continuam funcionando quando desativado.</string>
     <string name="settings_volume_keys_control_pc">Botões de volume controlam o PC</string>
     <string name="settings_volume_keys_control_pc_hint">Enquanto o PC toca música ou vídeo, os botões de volume do celular mudam o volume do PC.</string>
     <string name="settings_pc_sound_buffer">Buffer do som do PC</string>

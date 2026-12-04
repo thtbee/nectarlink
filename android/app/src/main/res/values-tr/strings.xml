@@ -406,6 +406,8 @@
     <string name="action_remote_pc">Bilgisayarı kontrol et</string>
     <string name="action_back">Geri</string>
     <string name="settings_remote">Bilgisayarınızı kontrol edin</string>
+    <string name="settings_pc_media_notification">Bilgisayar medyasını bildirimlerde göster</string>
+    <string name="settings_pc_media_notification_hint">Bilgisayarınızda çalan medyayı telefonunuzun bildirimlerinde ve medya denetimlerinde gösterir. Kapatıldığında uygulamadaki “Şimdi çalıyor” ve araç takımları çalışmaya devam eder.</string>
     <string name="settings_volume_keys_control_pc">Ses düğmeleri bilgisayarınızı kontrol eder</string>
     <string name="settings_volume_keys_control_pc_hint">Bilgisayarınız müzik veya video çalarken telefonunuzun ses düğmeleri bilgisayarın ses düzeyini değiştirir.</string>
     <string name="settings_pc_sound_buffer">Bilgisayar sesi arabelleği</string>

@@ -8,6 +8,9 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Hide PC media notifications on Android.** Turn off **Show PC media in notifications** under
+  **Settings › Control your PC** to keep what plays on your PC out of Android's notifications and
+  media controls while keeping **Now playing** in the app and home-screen widgets working.
 - **Mark all as read in Messages.** The check mark next to **Refresh** marks every conversation
   read on the PC, or only the ones the filter shows (SMS or one app), and clears the badges. With
   **Mark texts read on the phone** on, the phone marks those texts read too. Thanks to

@@ -79,6 +79,7 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("clipboard", R.string.settings_clipboard_screenshots),
     SettingsSearchEntry("remote", R.string.settings_remote),
     SettingsSearchEntry("remote", R.string.settings_touchpad_sensitivity),
+    SettingsSearchEntry("remote", R.string.settings_pc_media_notification),
     SettingsSearchEntry("remote", R.string.settings_volume_keys_control_pc),
     SettingsSearchEntry("remote", R.string.settings_pc_sound_buffer),
     SettingsSearchEntry("localsend", R.string.settings_localsend_title),

@@ -401,6 +401,8 @@
     <string name="action_remote_pc">PCの操作</string>
     <string name="action_back">戻る</string>
     <string name="settings_remote">PCを操作する</string>
+    <string name="settings_pc_media_notification">PCのメディアを通知に表示</string>
+    <string name="settings_pc_media_notification_hint">PCで再生中のメディアをスマートフォンの通知やメディアコントロールに表示します。オフにしてもアプリ内の「再生中」やウィジェットは引き続き使えます。</string>
     <string name="settings_volume_keys_control_pc">音量ボタンでPCを操作</string>
     <string name="settings_volume_keys_control_pc_hint">PCで音楽や動画を再生している間、スマートフォンの音量ボタンでPCの音量を変更できます。</string>
     <string name="settings_pc_sound_buffer">PCのサウンドのバッファー</string>
