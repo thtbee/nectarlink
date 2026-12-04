@@ -6164,6 +6164,34 @@ async fn a_folder_too_big_for_one_answer_is_listed_whole() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn pc_storage_changes_are_not_hidden_by_the_pc_browser_toggle() {
+    use nectarlink_core::{FolderStorage, STORAGE_READ, STORAGE_WRITE};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    let storage_root = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(storage_root.path().join("Documents")).unwrap();
+    *pc.platform.storage.lock().unwrap() = Some(FolderStorage::new(storage_root.path()));
+
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // On a PC this toggle means "browse that phone here", not "share this PC's
+    // folders" (#862): it stays off while the phone browses the PC.
+    assert!(pc.node.device_toggles(phone_id).unwrap().contains(&("storage", false)));
+    with_timeout("list PC root", phone.node.storage_list(pc_id, "")).await.unwrap();
+    with_timeout("make a PC folder", phone.node.storage_mkdir(pc_id, "Projects")).await.unwrap();
+
+    let changed = wait_for(&mut phone, "PC storage changed on root", |e| match e {
+        NodeEvent::StorageChanged { device, path } if *device == pc_id => Some(path.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(changed, "");
+    assert!(storage_root.path().join("Projects").is_dir());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_security() {
     use nectarlink_core::{FolderStorage, STORAGE_MOUNT, STORAGE_READ, STORAGE_WRITE};
 

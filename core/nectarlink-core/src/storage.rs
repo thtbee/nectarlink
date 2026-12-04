@@ -242,7 +242,10 @@ pub(crate) async fn notify_changed(shared: &Arc<Shared>, path: String) {
         return;
     };
     for peer in peers {
-        if shared.toggle_on(&peer, TOGGLE)
+        // A phone's `storage` toggle gates access to the phone. On a PC the
+        // same toggle means browsing that phone here, so it must not silence
+        // changes in the PC folders the phone is allowed to browse.
+        if (!serves_phone_storage(shared) || shared.toggle_on(&peer, TOGGLE))
             && let Some(session) = shared.session(&peer)
         {
             if session.path() == crate::ConnectionPath::Relay && !shared.toggle_on(&peer, REMOTE_FILES_TOGGLE)
