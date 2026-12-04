@@ -460,6 +460,14 @@ change things that need a step from you, and its notes say so.
   color pills ran past the edge of Appearance. They now wrap onto more lines, and a very long name
   ends in "…". Thanks to [@jed84](https://github.com/jed84) for reporting it
   ([#1065](https://github.com/thtbee/nectarlink/issues/1065)).
+- **The PC's mouse stays on a phone beside it until you bring it back.** With **Beside this PC**,
+  on a phone that can't tell the PC where its pointer is (Android 13 and older), the mouse came
+  back to the PC as soon as it moved a little towards the PC's side, anywhere on the phone's
+  screen, so the phone's pointer kept showing and going. It now comes back at the edge facing the
+  PC, or with Ctrl+Alt+Esc. While the mouse is on the phone, the PC also puts its own cursor back
+  in place if something moves it, which could send the phone's pointer off to one side whichever
+  way the mouse moved. Thanks to [@Marigo001](https://github.com/Marigo001)
+  ([#892](https://github.com/thtbee/nectarlink/issues/892)).
 - **Banking apps no longer see NectarLink's accessibility helper while Assist is off.** Android
   showed every app the helper as installed even when it was turned off, and some banking apps,
   mBank among them, refuse to log in while an app from outside the Play Store has one. NectarLink

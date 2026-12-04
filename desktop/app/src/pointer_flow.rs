@@ -155,6 +155,21 @@ pub struct OnPhone {
     /// Counts sent towards the edge facing the PC since the phone last said
     /// where its pointer was (never below 0).
     towards_exit: i32,
+    /// The phone said it can't tell where its pointer is (Android 13 and
+    /// older list no mouse position): only the count says, so it's asked
+    /// only where the count puts the pointer at the edge facing the PC.
+    count_only: bool,
+}
+
+/// The phone's answer to "where is your pointer?".
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Answer {
+    /// It's there.
+    At(PointerAt),
+    /// The phone can't tell (Android 13 and older list no mouse position).
+    CantSay,
+    /// No answer: the phone refused, failed, or didn't answer in time.
+    Failed,
 }
 
 /// What the phone's answer to "where is your pointer?" means.
@@ -168,6 +183,9 @@ pub enum Report {
     /// edge since: the phone's pointer isn't moving (or isn't showing), so the
     /// mouse comes back rather than staying lost on the phone.
     Stuck,
+    /// No answer at all: the mouse comes back rather than staying lost on a
+    /// phone that may not be taking it.
+    NoAnswer,
 }
 
 impl OnPhone {
@@ -188,6 +206,7 @@ impl OnPhone {
             carry_y: 0.0,
             last_report: None,
             towards_exit: 0,
+            count_only: false,
         }
     }
 
@@ -210,7 +229,9 @@ impl OnPhone {
             PointerEdge::Right => (counts_x as i32, dx > 0 && self.x >= max_x),
         };
         self.towards_exit = (self.towards_exit + towards).max(0);
-        let pushing_out = at_edge || (towards > 0 && self.towards_exit >= CHECK_COUNTS);
+        // A phone that can't say where its pointer is can't correct the
+        // count on the way, so it's asked only at the edge.
+        let pushing_out = at_edge || (!self.count_only && towards > 0 && self.towards_exit >= CHECK_COUNTS);
         Step { dx: counts_x as i32, dy: counts_y as i32, pushing_out }
     }
 
@@ -220,6 +241,39 @@ impl OnPhone {
         match self.edge {
             PointerEdge::Left => at.x <= 1.0,
             PointerEdge::Right => at.x >= max_x - 1.0,
+        }
+    }
+
+    /// What the phone's answer to "where is your pointer?" means for the mouse.
+    ///
+    /// A phone that can't say is asked on the way towards the PC too (every
+    /// [`CHECK_COUNTS`]), long before the count reaches the edge: that answer
+    /// brings the mouse back only where the count puts the pointer at the edge
+    /// facing the PC, and from then on only the edge asks (#892).
+    pub fn answered(&mut self, answer: Answer) -> Report {
+        match answer {
+            Answer::At(at) => self.reported(at),
+            Answer::CantSay => {
+                self.count_only = true;
+                self.towards_exit = 0;
+                if self.counted_at_exit() { Report::AtExit } else { Report::Elsewhere }
+            }
+            Answer::Failed => Report::NoAnswer,
+        }
+    }
+
+    /// Whether only the PC's count says where the phone's pointer is (the
+    /// phone said it can't).
+    pub fn count_only(&self) -> bool {
+        self.count_only
+    }
+
+    /// Whether the PC's count puts the pointer at the edge facing the PC.
+    fn counted_at_exit(&self) -> bool {
+        let max_x = self.screen.width.max(1) as f32 - 1.0;
+        match self.edge {
+            PointerEdge::Left => self.x <= 0.0,
+            PointerEdge::Right => self.x >= max_x,
         }
     }
 
@@ -611,6 +665,41 @@ mod tests {
         // Away from the PC never asks.
         let mut away = OnPhone::new(phone(), PointerEdge::Left, 0.5);
         assert!(!away.moved(400, 0).pushing_out);
+    }
+
+    #[test]
+    fn a_phone_that_cant_say_keeps_the_mouse_until_the_count_reaches_the_edge() {
+        // Phone on the PC's right: the mouse goes back out at its left edge.
+        let mut on = OnPhone::new(phone(), Side::Right.phone_edge(), 0.5);
+        // Well into the phone, then 40 counts back towards the PC: it asks.
+        on.moved(1000, 0);
+        let step = on.moved(-80, 0);
+        assert!(step.pushing_out);
+        // The phone can't say (Android 13): the count is far from the edge,
+        // so the mouse stays on the phone (#892).
+        assert_eq!(on.answered(Answer::CantSay), Report::Elsewhere);
+        assert!(on.count_only());
+        // From now on it isn't asked on the way, however far it goes.
+        for _ in 0..9 {
+            assert!(!on.moved(-80, 0).pushing_out, "asked again on the way");
+        }
+        assert!(!on.moved(80, 0).pushing_out);
+        // At the edge, pushing on, it asks, and the count brings it back.
+        on.moved(-10_000, 0);
+        assert!(on.moved(-4, 0).pushing_out, "at the edge it still asks");
+        assert_eq!(on.answered(Answer::CantSay), Report::AtExit);
+    }
+
+    #[test]
+    fn a_phone_that_doesnt_answer_gives_the_mouse_back() {
+        let mut on = OnPhone::new(phone(), PointerEdge::Left, 0.5);
+        on.moved(400, 0);
+        assert_eq!(on.answered(Answer::Failed), Report::NoAnswer);
+        assert!(!on.count_only(), "no answer isn't the phone saying it can't tell");
+        // A phone that answers is followed as before.
+        let at = PointerAt { x: 300.0, y: 900.0 };
+        assert_eq!(on.answered(Answer::At(at)), Report::Elsewhere);
+        assert_eq!(on.answered(Answer::At(PointerAt { x: 0.0, y: 900.0 })), Report::AtExit);
     }
 
     #[test]
