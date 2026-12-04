@@ -6,7 +6,8 @@ import app.nectarlink
 // tap or a joystick; drag moves one; click one, then press the key (or
 // mouse button) for it. All of it works from the keyboard too: Tab picks
 // an item, the arrows nudge it, Enter waits for its key, Delete removes
-// it, Ctrl+Z undoes, the menu key adds. Nothing is saved until Done.
+// it, Ctrl+Z undoes, the menu key adds. Nothing is saved until Done, and
+// Esc or Cancel asks before throwing changes away.
 FocusScope {
     id: editor
     // Where the picture is, in this item.
@@ -27,6 +28,10 @@ FocusScope {
     // A key that couldn't be used, said in the bar until the next key.
     property string refusal: ""
     property var undoStack: []
+    // The profile as begin() got it, to tell whether there's anything to lose.
+    property string startedAs: ""
+    // Asking before unsaved changes are thrown away (Esc or Cancel).
+    property bool confirmingDiscard: false
 
     readonly property var directions: ["up", "left", "down", "right"]
     readonly property string help: refusal.length > 0 ? refusal
@@ -51,13 +56,16 @@ FocusScope {
         waiting = ""
         refusal = ""
         undoStack = []
+        confirmingDiscard = false
+        startedAs = profileJson()
         takeKeys()
     }
 
-    // The keyboard to the items, not the name box (which keeps its focus
-    // in this scope otherwise).
+    // The keyboard to the items, not the name box or a button (which keep
+    // their focus in this scope otherwise, hidden or not).
     function takeKeys() {
-        nameInput.focus = false
+        for (const control of [nameInput, doneBtn, cancelBtn, discardBtn, keepEditingBtn])
+            control.focus = false
         forceActiveFocus()
     }
 
@@ -208,6 +216,31 @@ FocusScope {
     }
     readonly property bool editingName: nameInput.activeFocus
 
+    function hasChanges() {
+        return profileJson() !== startedAs
+    }
+
+    // Esc or Cancel: closes straight away with nothing to lose, and asks
+    // first otherwise.
+    function requestCancel() {
+        if (!hasChanges()) {
+            cancelled()
+            return
+        }
+        waiting = ""
+        refusal = ""
+        confirmingDiscard = true
+        keepEditingBtn.forceActiveFocus()
+    }
+    function keepEditing() {
+        confirmingDiscard = false
+        takeKeys()
+    }
+    function discard() {
+        confirmingDiscard = false
+        cancelled()
+    }
+
     function finish() {
         if (name.trim().length === 0) {
             nameInput.forceActiveFocus()
@@ -228,6 +261,14 @@ FocusScope {
     }
 
     Keys.onPressed: (event) => {
+        // The discard prompt keeps the keyboard: its buttons take Tab
+        // (between the two), Enter and Space; Esc keeps editing.
+        if (confirmingDiscard) {
+            if (event.key === Qt.Key_Escape)
+                keepEditing()
+            event.accepted = true
+            return
+        }
         // Ctrl+S is Done, F2 the name and Esc with nothing selected Cancel,
         // so the editor can be finished from the keyboard too.
         const save = event.key === Qt.Key_S && (event.modifiers & Qt.ControlModifier)
@@ -277,7 +318,7 @@ FocusScope {
             if (selected >= 0)
                 selected = -1
             else
-                cancelled()
+                requestCancel()
         }
         else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
             const it = selected >= 0 ? items[selected] : null
@@ -515,7 +556,7 @@ FocusScope {
                 text: editor.help
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
-                onTextChanged: if (typeof Accessible.announce === "function" && editor.visible) Accessible.announce(text)
+                onTextChanged: if (typeof Accessible.announce === "function" && editor.visible) Accessible.announce(editor.help)
             }
             Row {
                 width: parent.width
@@ -562,7 +603,69 @@ FocusScope {
                     size: "sm"
                     variant: "tonal"
                     text: qsTr("Cancel")
-                    onClicked: editor.cancelled()
+                    onClicked: editor.requestCancel()
+                }
+            }
+        }
+    }
+
+    // Discard changes? Over the whole editor, which it keeps from the mouse.
+    Rectangle {
+        anchors.fill: parent
+        visible: editor.confirmingDiscard
+        z: 50
+        color: Qt.rgba(0, 0, 0, 0.5)
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            hoverEnabled: true
+            onWheel: (wheel) => wheel.accepted = true
+        }
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 32, 320)
+            height: discardColumn.implicitHeight + 32
+            radius: Theme.radiusLg
+            color: Qt.rgba(0.1, 0.1, 0.1, 0.96)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.12)
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: discardText.text
+            Column {
+                id: discardColumn
+                anchors.fill: parent
+                anchors.margins: 16
+                spacing: 16
+                Txt {
+                    id: discardText
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    role: "body"
+                    color: "white"
+                    text: qsTr("Discard changes?")
+                }
+                Row {
+                    anchors.right: parent.right
+                    spacing: 8
+                    Button {
+                        id: discardBtn
+                        objectName: "discardButton"
+                        size: "sm"
+                        variant: "tonal"
+                        text: qsTr("Discard")
+                        KeyNavigation.tab: keepEditingBtn
+                        KeyNavigation.backtab: keepEditingBtn
+                        onClicked: editor.discard()
+                    }
+                    Button {
+                        id: keepEditingBtn
+                        objectName: "keepEditingButton"
+                        size: "sm"
+                        text: qsTr("Keep editing")
+                        KeyNavigation.tab: discardBtn
+                        KeyNavigation.backtab: discardBtn
+                        onClicked: editor.keepEditing()
+                    }
                 }
             }
         }

@@ -8170,99 +8170,114 @@ Nó cần gì
 <context>
     <name>KeymapEditor</name>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="33"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="38"/>
         <source>Press a key or mouse button for this tap. Esc cancels.</source>
         <translation>Nhấn một phím hoặc nút chuột cho điểm chạm này. Esc để hủy.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="34"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="39"/>
         <source>Press a key for up. Esc cancels.</source>
         <translation>Nhấn một phím cho hướng lên. Esc để hủy.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="35"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="40"/>
         <source>Press a key for left. Esc cancels.</source>
         <translation>Nhấn một phím cho hướng trái. Esc để hủy.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="36"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="41"/>
         <source>Press a key for down. Esc cancels.</source>
         <translation>Nhấn một phím cho hướng xuống. Esc để hủy.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="37"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="42"/>
         <source>Press a key for right. Esc cancels.</source>
         <translation>Nhấn một phím cho hướng phải. Esc để hủy.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="38"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="43"/>
         <source>Right-click the picture to add. Drag to move. Click an item, then press a key to set it.</source>
         <translation>Nhấp chuột phải vào hình để thêm. Kéo để di chuyển. Nhấp vào một mục rồi nhấn phím để gán.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="160"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="167"/>
         <source>%1 turns key mapping on and off. Pick another key.</source>
         <translation>%1 dùng để bật và tắt gán phím. Hãy chọn phím khác.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="164"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="171"/>
         <source>A joystick takes keys, not mouse buttons. Pick a key.</source>
         <translation>Cần điều khiển chỉ nhận phím, không nhận nút chuột. Hãy chọn một phím.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="214"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="246"/>
         <source>Give the profile a name.</source>
         <translation>Hãy đặt tên cho hồ sơ.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="225"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="257"/>
         <source>Add tap here</source>
         <translation>Thêm điểm chạm ở đây</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="226"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="258"/>
         <source>Add joystick here</source>
         <translation>Thêm cần điều khiển ở đây</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="343"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="385"/>
         <source>Joystick, keys %1, %2, %3, %4, %5% across, %6% down</source>
         <translation>Cần điều khiển, phím %1, %2, %3, %4, cách trái %5%, cách trên %6%</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="344"/>
-        <location filename="../qml/components/KeymapEditor.qml" line="344"/>
-        <location filename="../qml/components/KeymapEditor.qml" line="345"/>
-        <location filename="../qml/components/KeymapEditor.qml" line="345"/>
-        <location filename="../qml/components/KeymapEditor.qml" line="348"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="386"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="386"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="387"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="387"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="390"/>
         <source>not set</source>
         <translation>chưa đặt</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="347"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="389"/>
         <source>Tap, key %1, %2% across, %3% down</source>
         <translation>Điểm chạm, phím %1, cách trái %2%, cách trên %3%</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="468"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="510"/>
         <source>Drag to resize the joystick</source>
         <translation>Kéo để đổi kích thước cần điều khiển</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="544"/>
-        <location filename="../qml/components/KeymapEditor.qml" line="550"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="586"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="592"/>
         <source>Profile name</source>
         <translation>Tên hồ sơ</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="557"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="599"/>
         <source>Done</source>
         <translation>Xong</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="564"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="606"/>
         <source>Cancel</source>
         <translation>Hủy</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/KeymapEditor.qml" line="646"/>
+        <source>Discard changes?</source>
+        <translation>Bỏ các thay đổi?</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/KeymapEditor.qml" line="656"/>
+        <source>Discard</source>
+        <translation>Bỏ</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/KeymapEditor.qml" line="663"/>
+        <source>Keep editing</source>
+        <translation>Tiếp tục sửa</translation>
     </message>
 </context>
 <context>

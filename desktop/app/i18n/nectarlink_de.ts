@@ -8195,99 +8195,114 @@ Voraussetzungen
 <context>
     <name>KeymapEditor</name>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="33"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="38"/>
         <source>Press a key or mouse button for this tap. Esc cancels.</source>
         <translation>Drücke eine Taste oder Maustaste für diesen Tipp-Punkt. Esc bricht ab.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="34"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="39"/>
         <source>Press a key for up. Esc cancels.</source>
         <translation>Drücke eine Taste für oben. Esc bricht ab.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="35"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="40"/>
         <source>Press a key for left. Esc cancels.</source>
         <translation>Drücke eine Taste für links. Esc bricht ab.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="36"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="41"/>
         <source>Press a key for down. Esc cancels.</source>
         <translation>Drücke eine Taste für unten. Esc bricht ab.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="37"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="42"/>
         <source>Press a key for right. Esc cancels.</source>
         <translation>Drücke eine Taste für rechts. Esc bricht ab.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="38"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="43"/>
         <source>Right-click the picture to add. Drag to move. Click an item, then press a key to set it.</source>
         <translation>Rechtsklick auf das Bild fügt etwas hinzu. Ziehen verschiebt. Klicke auf ein Element und drücke dann eine Taste, um sie festzulegen.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="160"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="167"/>
         <source>%1 turns key mapping on and off. Pick another key.</source>
         <translation>%1 schaltet die Tastenbelegung ein und aus. Wähle eine andere Taste.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="164"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="171"/>
         <source>A joystick takes keys, not mouse buttons. Pick a key.</source>
         <translation>Ein Joystick nimmt Tasten, keine Maustasten. Wähle eine Taste.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="214"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="246"/>
         <source>Give the profile a name.</source>
         <translation>Gib dem Profil einen Namen.</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="225"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="257"/>
         <source>Add tap here</source>
         <translation>Tipp-Punkt hier hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="226"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="258"/>
         <source>Add joystick here</source>
         <translation>Joystick hier hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="343"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="385"/>
         <source>Joystick, keys %1, %2, %3, %4, %5% across, %6% down</source>
         <translation>Joystick, Tasten %1, %2, %3, %4, %5 % von links, %6 % von oben</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="344"/>
-        <location filename="../qml/components/KeymapEditor.qml" line="344"/>
-        <location filename="../qml/components/KeymapEditor.qml" line="345"/>
-        <location filename="../qml/components/KeymapEditor.qml" line="345"/>
-        <location filename="../qml/components/KeymapEditor.qml" line="348"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="386"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="386"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="387"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="387"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="390"/>
         <source>not set</source>
         <translation>nicht festgelegt</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="347"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="389"/>
         <source>Tap, key %1, %2% across, %3% down</source>
         <translation>Tipp-Punkt, Taste %1, %2 % von links, %3 % von oben</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="468"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="510"/>
         <source>Drag to resize the joystick</source>
         <translation>Ziehen, um die Größe des Joysticks zu ändern</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="544"/>
-        <location filename="../qml/components/KeymapEditor.qml" line="550"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="586"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="592"/>
         <source>Profile name</source>
         <translation>Profilname</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="557"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="599"/>
         <source>Done</source>
         <translation>Fertig</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="564"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="606"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/KeymapEditor.qml" line="646"/>
+        <source>Discard changes?</source>
+        <translation>Änderungen verwerfen?</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/KeymapEditor.qml" line="656"/>
+        <source>Discard</source>
+        <translation>Verwerfen</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/KeymapEditor.qml" line="663"/>
+        <source>Keep editing</source>
+        <translation>Weiter bearbeiten</translation>
     </message>
 </context>
 <context>

@@ -199,6 +199,74 @@ Item {
             compare(JSON.parse(editor.savedJson[0]).name, "x")
         }
 
+        // Unsaved changes are asked about first; Esc on the prompt keeps editing.
+        function test_escape_asks_before_discarding_changes() {
+            editor.selected = 0
+            keyClick(Qt.Key_Right)
+            keyClick(Qt.Key_Escape)
+            compare(editor.selected, -1)
+            keyClick(Qt.Key_Escape)
+            verify(editor.confirmingDiscard)
+            compare(editor.cancels, 0)
+            const keep = findItem(editor, (i) => i.objectName === "keepEditingButton")
+            const discard = findItem(editor, (i) => i.objectName === "discardButton")
+            verify(keep.activeFocus)
+
+            // Esc keeps editing, with the change still there.
+            keyClick(Qt.Key_Escape)
+            verify(!editor.confirmingDiscard)
+            compare(editor.cancels, 0)
+            verify(editor.activeFocus)
+            fuzzyCompare(editor.items[0].x, 0.81, 1e-6)
+
+            // Enter on the focused Keep editing does the same.
+            keyClick(Qt.Key_Escape)
+            verify(editor.confirmingDiscard)
+            keyClick(Qt.Key_Return)
+            verify(!editor.confirmingDiscard)
+            compare(editor.cancels, 0)
+            verify(!keep.activeFocus)
+            keyClick(Qt.Key_Tab)
+            compare(editor.selected, 0)
+            keyClick(Qt.Key_Escape)
+
+            // Tab reaches Discard, and Enter there throws the change away.
+            keyClick(Qt.Key_Escape)
+            keyClick(Qt.Key_Tab)
+            verify(discard.activeFocus)
+            keyClick(Qt.Key_Tab)
+            verify(keep.activeFocus)
+            keyClick(Qt.Key_Backtab, Qt.ShiftModifier)
+            verify(discard.activeFocus)
+            keyClick(Qt.Key_Return)
+            verify(!editor.confirmingDiscard)
+            compare(editor.cancels, 1)
+            compare(editor.savedJson.length, 0)
+        }
+
+        function test_cancel_asks_only_with_changes() {
+            editor.requestCancel()
+            compare(editor.cancels, 1)
+            verify(!editor.confirmingDiscard)
+
+            editor.begin(profile)
+            editor.name = "Renamed"
+            editor.requestCancel()
+            verify(editor.confirmingDiscard)
+            compare(editor.cancels, 1)
+            mouseClick(findItem(editor, (i) => i.objectName === "discardButton"))
+            compare(editor.cancels, 2)
+
+            // A change undone is nothing to lose.
+            editor.begin(profile)
+            editor.selected = 0
+            keyClick(Qt.Key_Delete)
+            keyClick(Qt.Key_Z, Qt.ControlModifier)
+            editor.requestCancel()
+            verify(!editor.confirmingDiscard)
+            compare(editor.cancels, 3)
+        }
+
         function test_escape_clears_the_selection_then_cancels() {
             editor.selected = 0
             keyClick(Qt.Key_Escape)

@@ -8189,99 +8189,114 @@ What it needs
 <context>
     <name>KeymapEditor</name>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="33"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="38"/>
         <source>Press a key or mouse button for this tap. Esc cancels.</source>
         <translation>为此点按按下一个键或鼠标按钮。按 Esc 取消。</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="34"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="39"/>
         <source>Press a key for up. Esc cancels.</source>
         <translation>按下用于向上的键。按 Esc 取消。</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="35"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="40"/>
         <source>Press a key for left. Esc cancels.</source>
         <translation>按下用于向左的键。按 Esc 取消。</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="36"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="41"/>
         <source>Press a key for down. Esc cancels.</source>
         <translation>按下用于向下的键。按 Esc 取消。</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="37"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="42"/>
         <source>Press a key for right. Esc cancels.</source>
         <translation>按下用于向右的键。按 Esc 取消。</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="38"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="43"/>
         <source>Right-click the picture to add. Drag to move. Click an item, then press a key to set it.</source>
         <translation>右键点击画面即可添加。拖动可移动。点击某一项后按下一个键即可设置。</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="160"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="167"/>
         <source>%1 turns key mapping on and off. Pick another key.</source>
         <translation>%1 用于开关按键映射。请换一个键。</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="164"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="171"/>
         <source>A joystick takes keys, not mouse buttons. Pick a key.</source>
         <translation>摇杆只能使用键盘按键，不能用鼠标按钮。请选择一个键。</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="214"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="246"/>
         <source>Give the profile a name.</source>
         <translation>请为配置命名。</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="225"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="257"/>
         <source>Add tap here</source>
         <translation>在此添加点按</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="226"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="258"/>
         <source>Add joystick here</source>
         <translation>在此添加摇杆</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="343"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="385"/>
         <source>Joystick, keys %1, %2, %3, %4, %5% across, %6% down</source>
         <translation>摇杆，按键 %1、%2、%3、%4，距左 %5%，距顶 %6%</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="344"/>
-        <location filename="../qml/components/KeymapEditor.qml" line="344"/>
-        <location filename="../qml/components/KeymapEditor.qml" line="345"/>
-        <location filename="../qml/components/KeymapEditor.qml" line="345"/>
-        <location filename="../qml/components/KeymapEditor.qml" line="348"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="386"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="386"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="387"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="387"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="390"/>
         <source>not set</source>
         <translation>未设置</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="347"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="389"/>
         <source>Tap, key %1, %2% across, %3% down</source>
         <translation>点按，按键 %1，距左 %2%，距顶 %3%</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="468"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="510"/>
         <source>Drag to resize the joystick</source>
         <translation>拖动以调整摇杆大小</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="544"/>
-        <location filename="../qml/components/KeymapEditor.qml" line="550"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="586"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="592"/>
         <source>Profile name</source>
         <translation>配置名称</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="557"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="599"/>
         <source>Done</source>
         <translation>完成</translation>
     </message>
     <message>
-        <location filename="../qml/components/KeymapEditor.qml" line="564"/>
+        <location filename="../qml/components/KeymapEditor.qml" line="606"/>
         <source>Cancel</source>
         <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/KeymapEditor.qml" line="646"/>
+        <source>Discard changes?</source>
+        <translation>要放弃更改吗？</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/KeymapEditor.qml" line="656"/>
+        <source>Discard</source>
+        <translation>放弃</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/KeymapEditor.qml" line="663"/>
+        <source>Keep editing</source>
+        <translation>继续编辑</translation>
     </message>
 </context>
 <context>
