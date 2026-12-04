@@ -24,6 +24,8 @@ The **Photos** page on your PC gives you instant access to your phone's camera r
 3. Photos are grouped chronologically by day. As you scroll, NectarLink streams lightweight thumbnails from your phone and caches them locally so scrolling stays responsive even across galleries with 10,000+ photos.
 4. Additionally, the **Home** screen and the slide-out `Shelf` edge panel (`Ctrl+Alt+S`) always show quick cards for your phone's **Latest photo** and **Latest screenshot**.
 
+The **Files** choice at the top of the left column shows the phone's folders instead, with all its files, not only photos: see [Browsing the Phone's Files in NectarLink](files-and-transfers.md#browsing-the-phones-files-in-nectarlink).
+
 ### Viewing Full-Resolution Photos
 
 1. Click any thumbnail in the **Photos** grid to open the full-resolution viewer inside NectarLink.

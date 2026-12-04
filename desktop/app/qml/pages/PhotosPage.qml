@@ -7,6 +7,8 @@ import app.nectarlink
 // GridView of thumbnails grouped by day on the right, multi-select, Save (to
 // a chosen folder or Downloads\Nectarlink), Copy to clipboard, Open in the
 // Windows Photos app, and an in-app viewer with arrow-key navigation.
+// When the phone shares its storage, a Photos | Files switch heads the left
+// column, and Files shows the phone's folders (PhoneFilesPane, #761).
 Item {
     id: page
     property bool active: false
@@ -16,6 +18,27 @@ Item {
     readonly property var albums: { try { return JSON.parse(Photos.albums) } catch (e) { return [] } }
     readonly property var photosFeature: AppController.capsRevision >= 0 && page.deviceId.length > 0
         ? AppController.featureState(page.deviceId, "files.recent_photos") : ({})
+    // The phone's files, a view of this page when the phone offers them; one
+    // that's offered but locked still shows, to say what unlocks it.
+    readonly property var filesFeature: AppController.capsRevision >= 0 && page.deviceId.length > 0
+        ? AppController.featureState(page.deviceId, "files.browse_phone") : ({})
+    readonly property bool filesOffered: filesFeature.state === "available" || filesFeature.state === "locked"
+        || filesFeature.state === "partial"
+    readonly property bool showingFiles: filesOffered && PhoneFiles.section === "files"
+    // The Photos shortcuts work only while the photos are shown.
+    readonly property bool photosActive: active && !showingFiles
+    readonly property var sections: [
+        { value: "photos", label: qsTr("Photos") },
+        { value: "files", label: qsTr("Files") }
+    ]
+    function showSection(value) {
+        if (value === "files") {
+            confirmDelete = false
+            confirmViewerDelete = false
+            viewerIndex = -1
+        }
+        PhoneFiles.section = value
+    }
 
     // Multi-select state: map of itemId -> true, and ordered array of selected IDs.
     property var selectedMap: ({})
@@ -365,10 +388,12 @@ Item {
             viewerIndex = -1
     }
 
+    // The gallery loads while it's shown: the Files view lists nothing from it.
     function load() {
-        if (active && deviceId.length > 0)
+        if (active && deviceId.length > 0 && !showingFiles)
             Photos.open(deviceId)
     }
+    onShowingFilesChanged: load()
 
     onActiveChanged: {
         if (active) {
@@ -408,17 +433,17 @@ Item {
     // Keyboard shortcuts for viewer navigation and selection.
     Shortcut {
         sequence: "Left"
-        enabled: page.active && page.viewerStep(-1) >= 0
+        enabled: page.photosActive && page.viewerStep(-1) >= 0
         onActivated: page.stepViewer(-1)
     }
     Shortcut {
         sequence: "Right"
-        enabled: page.active && page.viewerStep(1) >= 0
+        enabled: page.photosActive && page.viewerStep(1) >= 0
         onActivated: page.stepViewer(1)
     }
     Shortcut {
         sequence: "Esc"
-        enabled: page.active && (page.viewerIndex >= 0 || page.selectedCount > 0 || page.selectMode)
+        enabled: page.photosActive && (page.viewerIndex >= 0 || page.selectedCount > 0 || page.selectMode)
         onActivated: {
             if (page.viewerIndex >= 0) {
                 if (page.confirmViewerDelete)
@@ -434,12 +459,12 @@ Item {
     }
     Shortcut {
         sequences: [StandardKey.Delete]
-        enabled: page.active && viewer.opened && !Photos.saving
+        enabled: page.photosActive && viewer.opened && !Photos.saving
         onActivated: page.deleteViewed()
     }
     Shortcut {
         sequences: [StandardKey.Copy]
-        enabled: page.active && (
+        enabled: page.photosActive && (
             (page.viewerIndex >= 0 && page.viewedItem !== null && !page.viewedItem.isVideo)
             || (page.selectedCount === 1 && !page.singleSelectedIsVideo)
         )
@@ -483,7 +508,7 @@ Item {
         anchors.centerIn: parent
         width: Math.min(parent.width - Theme.contentPadding * 2, 420)
         spacing: 12
-        visible: page.phoneOffline
+        visible: page.phoneOffline && !page.showingFiles
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
             size: 40
@@ -512,7 +537,7 @@ Item {
     // ---- Left pane: Albums list ----
     Item {
         id: albumPane
-        visible: !page.phoneOffline
+        visible: !page.phoneOffline && !page.showingFiles
         width: page.width < 760 ? 200 : 248
         height: parent.height
 
@@ -524,9 +549,20 @@ Item {
                 anchors.left: parent.left
                 anchors.leftMargin: 18
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !page.filesOffered
                 role: "label"
                 muted: true
                 text: qsTr("Albums")
+            }
+            Segmented {
+                objectName: "photosSections"
+                anchors.left: parent.left
+                anchors.leftMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                visible: page.filesOffered
+                options: page.sections
+                value: "photos"
+                onPicked: (value) => page.showSection(value)
             }
             IconButton {
                 anchors.right: parent.right
@@ -594,7 +630,7 @@ Item {
     // ---- Right pane: Toolbar + Virtualized GridView ----
     Item {
         id: gridPane
-        visible: !page.phoneOffline
+        visible: !page.phoneOffline && !page.showingFiles
         anchors.left: albumPane.right
         anchors.right: parent.right
         height: parent.height
@@ -1786,6 +1822,19 @@ Item {
                 }
             }
         }
+    }
+
+    // ---- The phone's files ----
+    PhoneFilesPane {
+        id: filesPane
+        objectName: "photosFiles"
+        anchors.fill: parent
+        visible: page.showingFiles
+        active: page.active && page.showingFiles
+        deviceId: page.deviceId
+        deviceName: page.deviceName
+        sections: page.sections
+        onSectionPicked: (value) => page.showSection(value)
     }
 
     Rectangle {

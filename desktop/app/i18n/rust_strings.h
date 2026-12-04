@@ -650,6 +650,37 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Obs", "OBS: %1"), // desktop/app/src/obs.rs
     QT_TRANSLATE_NOOP("Obs", "The service on that port isn't OBS."), // desktop/app/src/obs.rs
     QT_TRANSLATE_NOOP("PcMirror", "Can't find the player's window. Play the video on this PC again, then turn on Play on phone."), // desktop/app/src/pc_mirror.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "%1 could run a program on this PC, so it doesn't open from here. Save it to the PC first if you trust it."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "%1 couldn't be brought over."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "%1 couldn't be deleted."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "%1 couldn't be sent."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "%1 is too large to open from here. Save it to the PC instead."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "A name can't have / or \\ in it, or be . or .."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Deleted %1 items."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Deleted %1."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Deleted 1 item."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Moved %1 items to the phone's trash and deleted %2."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Moved %1 items to the phone's trash."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Moved %1 to the phone's trash."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Moved 1 item to the phone's trash."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "New folder"), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Nothing was saved."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Nothing was sent."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Saved %1 files to %2."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Saved %1 to %2."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Saved 1 file to %1."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Sent %1 files to the phone."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Sent %1 to the phone."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Sent 1 file to the phone."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Some were left out: one Save takes up to %1 files, %2 folders deep."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "That's gone from the phone."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "The phone couldn't do that."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "The phone doesn't let this PC change its files."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "The phone doesn't share its files with this PC."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "The phone isn't connected."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "There's already something called %1 here."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "This PC couldn't write the file."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Type a name."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneInstall", "Android said: %1"), // desktop/app/src/bridge/phone_install.rs
     QT_TRANSLATE_NOOP("PhoneInstall", "Another build of NectarLink is on this phone"), // desktop/app/src/bridge/phone_install.rs
     QT_TRANSLATE_NOOP("PhoneInstall", "Check this PC's internet connection and try again. (%1)"), // desktop/app/src/bridge/phone_install.rs

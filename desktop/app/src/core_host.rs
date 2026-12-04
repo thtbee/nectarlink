@@ -649,6 +649,7 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     crate::calls::on_event(event);
     crate::messages::on_event(event);
     crate::phone_picker::on_event(event);
+    crate::phone_files::on_event(event);
     crate::chat::on_event(event);
     crate::badges::on_event(event);
     crate::mirror::on_event(event);

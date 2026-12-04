@@ -60,6 +60,7 @@ mod pc_battery;
 mod pc_mirror;
 mod pc_notifications;
 mod pc_storage;
+mod phone_files;
 mod phone_install;
 mod phone_mic;
 mod phone_picker;
@@ -1214,6 +1215,7 @@ fn main() -> ExitCode {
     quit.at(Step::Photos);
     photos::clear_shared_files();
     phone_picker::clean_up();
+    phone_files::clean_up();
     quit.at(Step::LocalApi);
     local_api::stop();
     quit.at(Step::Agents);

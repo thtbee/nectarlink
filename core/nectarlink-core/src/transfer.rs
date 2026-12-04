@@ -2457,7 +2457,7 @@ fn quarantine_value(unix_secs: u64) -> String {
 /// View. Best effort: a volume without alternate data streams or extended
 /// attributes (FAT32, say) takes no mark.
 #[cfg_attr(target_os = "macos", allow(unsafe_code))]
-pub(crate) fn mark_from_elsewhere(path: &Path) {
+pub fn mark_from_elsewhere(path: &Path) {
     #[cfg(windows)]
     {
         let mut stream = path.as_os_str().to_owned();

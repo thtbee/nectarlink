@@ -1063,7 +1063,8 @@ NativeWindow {
                     : window.page === "chat" ? qsTr("Chat with %1").arg(window.currentDeviceName)
                     : window.page === "messages" ? qsTr("Messages")
                     : window.page === "calls" ? qsTr("Calls")
-                    : window.page === "photos" ? qsTr("Photos")
+                    : window.page === "photos"
+                        ? (pageLoader.item && pageLoader.item.showingFiles === true ? qsTr("Files") : qsTr("Photos"))
                     : window.page === "apps" ? qsTr("Apps")
                     : window.page === "deck" ? qsTr("Deck")
                     : window.page === "guide" ? qsTr("Features guide")
