@@ -169,6 +169,14 @@ QtObject {
     readonly property color errorContainer: Qt.tint(surfaceContainerHigh, Qt.rgba(error.r, error.g, error.b, dark ? 0.22 : 0.14))
     readonly property color errorContainerContent: surfaceContent
 
+    // Menus sit above content. Keep the Glass tint over an opaque surface so
+    // photos and the desktop wallpaper never bleed through the text.
+    readonly property color menuSurface: glass ? Qt.tint(surfaceContainerHigh, cardColor) : surfaceContainerHigh
+    readonly property color menuHighlight: primaryContainer
+    readonly property color menuHighlightContent: primaryContainerContent
+    readonly property color menuDisabled: Qt.tint(menuSurface, Qt.rgba(
+        surfaceContentVariant.r, surfaceContentVariant.g, surfaceContentVariant.b, 0.58))
+
     // ---- Component colors (docs/design/assets/nl.css) ----
     // Hive: nearly opaque, so the comb shows through as texture without
     // ever crossing text.

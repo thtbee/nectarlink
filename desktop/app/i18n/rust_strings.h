@@ -785,25 +785,36 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("PhotoBackup", "Update NectarLink on %1 to back up its photos."), // desktop/app/src/photo_backup.rs
     QT_TRANSLATE_NOOP("PhotoBackup", "Waiting for %1"), // desktop/app/src/bridge/photo_backup.rs
     QT_TRANSLATE_NOOP("PhotoBackup", "Waiting for Wi-Fi"), // desktop/app/src/bridge/photo_backup.rs
-    QT_TRANSLATE_NOOP("Photos", "%1 of %2 couldn't be moved to %3. They're in %4."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "%1 saved · %2 failed to save · %3 not fetched"), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Copied to clipboard."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Copy"), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Couldn't download all selected items. The phone originals were kept."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Couldn't open the share window. Try Save instead."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Couldn't prepare the clipboard. Downloaded items are in Downloads."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Couldn't set the clipboard. The phone originals were kept."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Deleted %1 of %2."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "From %1"), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Move stopped after saving %1 of %2 items. The phone originals were kept."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Moved %1 items to %2."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Moved 1 item to %1."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "New photo"), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "New screenshot"), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "No recent photos found on the phone."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Opening latest photo…"), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Save"), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Saved %1 items to %2."), // desktop/app/src/photos.rs
-    QT_TRANSLATE_NOOP("Photos", "Saved %1 to %2."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Saved 1 item to %1."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Saved to %1. Check the phone's trash to confirm which originals were moved."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Saved to %1. Moved %2 of %3 originals to the phone's trash."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Select at most %1 items at once."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Select at most %1 items to share at once."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "That photo isn't on the phone anymore."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "The phone doesn't share photos or files with this PC."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "The phone isn't connected right now."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later)."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "The photo couldn't be copied to the clipboard."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "The photo couldn't be copied. It's in %1."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Update NectarLink on the phone to move originals. You can still save a copy."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("PlayOnPhone", "Connect your phone to play on it."), // desktop/app/src/play_on_phone.rs
     QT_TRANSLATE_NOOP("PlayOnPhone", "Media is turned off for %1."), // desktop/app/src/play_on_phone.rs
     QT_TRANSLATE_NOOP("PlayOnPhone", "Opening in %1 on %2. Tap the notification there."), // desktop/app/src/play_on_phone.rs

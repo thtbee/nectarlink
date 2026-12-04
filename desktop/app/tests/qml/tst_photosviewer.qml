@@ -50,16 +50,29 @@ Item {
             AppController.featureStates = { "files.browse_phone": { state: "available" } }
             AppController.capsRevision++
             verify(page.filesOffered)
+            page.toggleSelect("p0", 0, false)
             page.openViewer(0)
             page.showSection("files")
             verify(page.showingFiles)
             verify(!page.photosActive, "the photo shortcuts rest")
             compare(page.viewerIndex, -1, "the viewer closes")
             verify(find(page, "photosFiles").visible)
+            const menu = findChild(page, "photosContextMenu")
+            page.forceActiveFocus()
+            keyClick(Qt.Key_F10, Qt.ShiftModifier)
+            compare(menu.opened, false)
+            keyClick(Qt.Key_Escape)
+            compare(page.selectedIds, ["p0"])
+
             page.showSection("photos")
             verify(!page.showingFiles)
             verify(page.photosActive)
             verify(!find(page, "photosFiles").visible)
+            page.forceActiveFocus()
+            keyClick(Qt.Key_F10, Qt.ShiftModifier)
+            tryCompare(menu, "opened", true)
+            keyClick(Qt.Key_Escape)
+            tryCompare(menu, "opened", false)
             AppController.featureStates = ({})
             AppController.capsRevision++
             verify(!page.filesOffered, "a phone that doesn't offer files shows no switch")
@@ -231,6 +244,14 @@ Item {
             button.clicked()
             compare(Photos.deleted, ["p0"])
             compare(page.viewerId, "p1")
+        }
+
+        function test_select_loaded_respects_the_gallery_limit() {
+            Photos.fill(520)
+            page.selectAllLoaded()
+            compare(page.selectedCount, Photos.selectionLimit())
+            verify(page.selectedIds.indexOf("p499") >= 0)
+            verify(page.selectedIds.indexOf("p500") < 0)
         }
     }
 }

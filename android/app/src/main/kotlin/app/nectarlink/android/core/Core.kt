@@ -2826,6 +2826,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (notificationAccess) NOTIFICATION_CAPABILITIES + MEDIA_CAPABILITIES else emptyList()) +
             (if (notificationAccess && NotificationListener.canReadSensitive(context)) listOf("notify.sensitive") else emptyList()) +
             (if (_state.value.photoAccess) PHOTO_CAPABILITIES else emptyList()) +
+            (if (_state.value.photoAccess && RecentPhotos.canTrash()) listOf("photos.trash") else emptyList()) +
             (if (PhoneCalls.canFollow(context)) listOf("call.state") else emptyList()) +
             (if (PhoneCalls.canControl(context)) listOf("call.control") else emptyList()) +
             (if (PhoneCalls.canControl(context) && CallCompanion.allowed(context)) listOf("call.incall") else emptyList()) +
@@ -3953,7 +3954,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
         val CLIPBOARD_CAPABILITIES = listOf("clip.write", "clip.share", "mirror.capture", "mirror.view")
         /** With access to the phone's photos. */
-        val PHOTO_CAPABILITIES = listOf("photos.read")
+        val PHOTO_CAPABILITIES = listOf("photos.read", "photos.trash-check")
     }
 }
 

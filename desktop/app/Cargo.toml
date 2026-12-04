@@ -48,6 +48,7 @@ tracing-subscriber.workspace = true
 unicode-normalization.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+tempfile.workspace = true
 # A phone's Gamepad as an Xbox 360 controller, through the ViGEmBus driver.
 vigem-client = "0.1.4"
 # For the COM callbacks that `windows::core::implement` generates.

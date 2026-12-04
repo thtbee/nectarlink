@@ -30,6 +30,10 @@ change things that need a step from you, and its notes say so.
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for building it and to
   [@Del235](https://github.com/Del235) for asking
   ([#986](https://github.com/thtbee/nectarlink/issues/986)).
+- **Copy and move phone photos from the PC.** Copy several originals into File Explorer on
+  Windows. Save large selections in batches with progress, or use **Move** to save the
+  originals and then send them to the phone's trash. Thanks to
+  [@w-rakeeb](https://github.com/w-rakeeb) ([#860](https://github.com/thtbee/nectarlink/pull/860)).
 - **Set the PC's volume from the phone's sound banner.** While the phone's sound plays on the PC,
   the banner on Home has a **Volume** slider next to **Stop**, so an app that takes the volume
   buttons no longer leaves you without a control. It sets the same level as the PC's **Phone

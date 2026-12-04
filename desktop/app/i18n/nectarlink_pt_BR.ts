@@ -13607,87 +13607,77 @@ O que precisa
 <context>
     <name>Photos</name>
     <message>
-        <location filename="rust_strings.h" line="788"/>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
-        <translation>%1 de %2 não puderam ser movidos para %3. Eles estão em %4.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="789"/>
         <source>Copied to clipboard.</source>
         <translation>Copiado para a área de transferência.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="791"/>
+        <location filename="rust_strings.h" line="792"/>
         <source>Couldn&apos;t open the share window. Try Save instead.</source>
         <translation>Não foi possível abrir a janela de compartilhamento. Tente Salvar.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="793"/>
+        <location filename="rust_strings.h" line="796"/>
         <source>From %1</source>
         <translation>De %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="794"/>
+        <location filename="rust_strings.h" line="800"/>
         <source>New photo</source>
         <translation>Nova foto</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="795"/>
+        <location filename="rust_strings.h" line="801"/>
         <source>New screenshot</source>
         <translation>Nova captura de tela</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="796"/>
+        <location filename="rust_strings.h" line="802"/>
         <source>No recent photos found on the phone.</source>
         <translation>Nenhuma foto recente encontrada no celular.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="797"/>
+        <location filename="rust_strings.h" line="803"/>
         <source>Opening latest photo…</source>
         <translation>Abrindo a foto mais recente…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="799"/>
+        <location filename="rust_strings.h" line="805"/>
         <source>Saved %1 items to %2.</source>
         <translation>%1 itens salvos em %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="800"/>
-        <source>Saved %1 to %2.</source>
-        <translation>%1 salvo em %2.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="804"/>
+        <location filename="rust_strings.h" line="814"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>O celular manteve os arquivos. Para apagá-los do PC, é preciso permitir o acesso a todos os arquivos no celular (Android 11 ou posterior).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="792"/>
+        <location filename="rust_strings.h" line="795"/>
         <source>Deleted %1 of %2.</source>
         <translation>%1 de %2 itens excluídos.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="801"/>
+        <location filename="rust_strings.h" line="811"/>
         <source>That photo isn&apos;t on the phone anymore.</source>
         <translation>Essa foto não está mais no celular.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="802"/>
+        <location filename="rust_strings.h" line="812"/>
         <source>The phone doesn&apos;t share photos or files with this PC.</source>
         <translation>O celular não está compartilhando fotos nem arquivos com este PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="803"/>
+        <location filename="rust_strings.h" line="813"/>
         <source>The phone isn&apos;t connected right now.</source>
         <translation>O celular não está conectado no momento.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="805"/>
+        <location filename="rust_strings.h" line="815"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Não foi possível copiar a foto para a área de transferência.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="806"/>
+        <location filename="rust_strings.h" line="816"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>Não foi possível copiar a foto. Ela está em %1.</translation>
     </message>
@@ -13705,326 +13695,517 @@ O que precisa
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="798"/>
+        <location filename="rust_strings.h" line="804"/>
         <source>Save</source>
         <translation>Salvar</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="791"/>
+        <source>Couldn&apos;t download all selected items. The phone originals were kept.</source>
+        <translation>Não foi possível baixar todos os itens. Os originais continuam no celular.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="793"/>
+        <source>Couldn&apos;t prepare the clipboard. Downloaded items are in Downloads.</source>
+        <translation>Não foi possível preparar a área de transferência. Os arquivos estão em Downloads.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="794"/>
+        <source>Couldn&apos;t set the clipboard. The phone originals were kept.</source>
+        <translation>Não foi possível gravar na área de transferência. Os originais continuam no celular.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="797"/>
+        <source>Move stopped after saving %1 of %2 items. The phone originals were kept.</source>
+        <translation>A movimentação parou após salvar %1 de %2 itens. Os originais continuam no celular.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="798"/>
+        <source>Moved %1 items to %2.</source>
+        <translation>%1 itens movidos para %2.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="799"/>
+        <source>Moved 1 item to %1.</source>
+        <translation>1 item movido para %1.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="817"/>
+        <source>Update NectarLink on the phone to move originals. You can still save a copy.</source>
+        <translation>Atualize o NectarLink no celular para mover os originais. Você ainda pode salvar uma cópia.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="788"/>
+        <source>%1 saved · %2 failed to save · %3 not fetched</source>
+        <translation>%1 salvos · %2 com falha ao salvar · %3 não baixados</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="806"/>
+        <source>Saved 1 item to %1.</source>
+        <translation>1 item salvo em %1.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="807"/>
+        <source>Saved to %1. Check the phone&apos;s trash to confirm which originals were moved.</source>
+        <translation>Itens salvos em %1. Verifique a lixeira do celular para confirmar quais originais foram movidos.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="808"/>
+        <source>Saved to %1. Moved %2 of %3 originals to the phone&apos;s trash.</source>
+        <translation>Itens salvos em %1. %2 de %3 originais foram movidos para a lixeira do celular.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="809"/>
+        <source>Select at most %1 items at once.</source>
+        <translation>Selecione até %1 itens de uma vez.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="810"/>
+        <source>Select at most %1 items to share at once.</source>
+        <translation>Selecione até %1 itens para compartilhar.</translation>
     </message>
 </context>
 <context>
     <name>PhotosPage</name>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="137"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="596"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="174"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="855"/>
         <source>All photos</source>
         <translation>Todas as fotos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="141"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="178"/>
         <source>Album</source>
         <translation>Álbum</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="166"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="181"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="203"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="218"/>
         <source>Today</source>
         <translation>Hoje</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="167"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="182"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="204"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="219"/>
         <source>Yesterday</source>
         <translation>Ontem</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="205"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="242"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="206"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="243"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="206"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="243"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="206"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="243"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="206"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="243"/>
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="486"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="692"/>
         <source>Choose default folder for saved photos</source>
         <translation>Escolha a pasta padrão para salvar as fotos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="493"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="707"/>
         <source>Save to folder</source>
         <translation>Salvar na pasta</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="31"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="522"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="33"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="781"/>
         <source>Photos</source>
         <translation>Fotos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="32"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="34"/>
         <source>Files</source>
         <translation>Arquivos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="523"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="915"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="782"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1180"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 não está conectado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="532"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="791"/>
         <source>Pair your phone to browse photos and albums.</source>
         <translation>Pareie seu celular para explorar fotos e álbuns.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="533"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="929"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="792"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1194"/>
         <source>Connect %1 to view photos.</source>
         <translation>Conecte %1 para ver fotos.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="555"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="814"/>
         <source>Albums</source>
         <translation>Álbuns</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="572"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="831"/>
         <source>Refresh</source>
         <translation>Atualizar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="670"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="931"/>
         <source>%1+ items</source>
         <translation>%1+ itens</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="671"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="932"/>
         <source>1 item</source>
         <translation>1 item</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="671"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="932"/>
         <source>%1 items</source>
         <translation>%1 itens</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="697"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="676"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="747"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="958"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="707"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="968"/>
         <source>Photo</source>
         <translation>Foto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="707"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="968"/>
         <source>Take photo</source>
         <translation>Tirar foto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="717"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="978"/>
         <source>Scan</source>
         <translation>Digitalizar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="717"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="978"/>
         <source>Scan document</source>
         <translation>Digitalizar documento</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="742"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1003"/>
         <source>Select</source>
         <translation>Selecionar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="758"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1023"/>
         <source>Cancel selection</source>
         <translation>Cancelar seleção</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="766"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1033"/>
         <source>%1 selected</source>
         <translation>%1 selecionado(s)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="767"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1034"/>
         <source>Select items</source>
         <translation>Selecionar itens</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="767"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1034"/>
         <source>Click items to select</source>
         <translation>Clique nos itens para selecioná-los</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="775"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1042"/>
         <source>Select all</source>
         <translation>Selecionar tudo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="775"/>
-        <source>Select first 500</source>
-        <translation>Selecionar os primeiros 500</translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="793"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1225"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="605"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1060"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1684"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="807"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1239"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="638"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1119"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1755"/>
         <source>Share</source>
         <translation>Compartilhar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="821"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="597"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1073"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="837"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1268"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="650"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="678"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1131"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1711"/>
         <source>Delete</source>
         <translation>Excluir</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="858"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1088"/>
         <source>Save (%1)</source>
         <translation>Salvar (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="859"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1281"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="617"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1089"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1723"/>
         <source>Save</source>
         <translation>Salvar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="870"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1292"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="631"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1109"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1742"/>
         <source>Save to folder…</source>
         <translation>Salvar na pasta…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="837"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1268"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="667"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1131"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1711"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>Mover para a lixeira do celular?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="51"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="54"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="53"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="56"/>
         <source>Press again to move it to the phone&apos;s trash</source>
         <translation>Pressione de novo para mover para a lixeira do celular</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="53"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="55"/>
         <source>Press again to move them to the phone&apos;s trash</source>
         <translation>Pressione de novo para mover os itens para a lixeira do celular</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="913"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1178"/>
         <source>Photos are off for %1</source>
         <translation>O compartilhamento de fotos está desativado para %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="914"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1179"/>
         <source>Allow photos on %1</source>
         <translation>Permitir acesso a fotos em %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="916"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1181"/>
         <source>Couldn&apos;t load photos</source>
         <translation>Não foi possível carregar as fotos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="925"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1190"/>
         <source>Enable Photos in Settings.</source>
         <translation>Ative Fotos em Configurações.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="927"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1192"/>
         <source>Grant photos permission on %1.</source>
         <translation>Permita o acesso a fotos em %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="930"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1195"/>
         <source>Unable to load photos.</source>
         <translation>Não foi possível carregar as fotos.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="942"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1207"/>
         <source>Try again</source>
         <translation>Tentar de novo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="964"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1229"/>
         <source>No photos or videos</source>
         <translation>Nenhuma foto ou vídeo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1172"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1632"/>
         <source>Back to gallery</source>
         <translation>Voltar à galeria</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1252"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1403"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1696"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1867"/>
         <source>Play video</source>
         <translation>Reproduzir vídeo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1252"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1696"/>
         <source>Open in Photos</source>
         <translation>Abrir no app Fotos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1354"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1818"/>
         <source>This photo&apos;s format can&apos;t be shown here at full size. Open in Photos shows it.</source>
         <translation>O formato desta foto não pode ser mostrado aqui em tamanho real. Abrir no app Fotos mostra a foto.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1381"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1845"/>
         <source>Loading full resolution…</source>
         <translation>Carregando resolução completa…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1454"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1918"/>
         <source>Previous photo</source>
         <translation>Foto anterior</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1467"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1931"/>
         <source>Next photo</source>
         <translation>Próxima foto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1555"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="2019"/>
         <source>%1</source>
         <translation>%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1752"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="2216"/>
         <source>Select photo</source>
         <translation>Selecionar foto</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="624"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="735"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="749"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1101"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1734"/>
+        <source>Move</source>
+        <translation>Mover</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="671"/>
+        <source>Move %1 selected items to the phone&apos;s trash.</source>
+        <translation>Mover %1 itens selecionados para a lixeira do celular.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="741"/>
+        <source>Save %1 selected items to %2, then move the originals to the phone&apos;s trash.</source>
+        <translation>Salvar %1 itens selecionados em %2 e depois mover os originais para a lixeira do celular.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1032"/>
+        <source>%1 selected · limit reached</source>
+        <translation>%1 selecionados · limite atingido</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1041"/>
+        <source>Select first %1</source>
+        <translation>Selecionar os primeiros %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1042"/>
+        <source>Select loaded (%1)</source>
+        <translation>Selecionar carregados (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1430"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1482"/>
+        <source>Transfers</source>
+        <translation>Transferências</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1480"/>
+        <source>Moving %1 items</source>
+        <translation>Movendo %1 itens</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1481"/>
+        <source>Saving %1 items</source>
+        <translation>Salvando %1 itens</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1482"/>
+        <source>Transfers · %1</source>
+        <translation>Transferências · %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1491"/>
+        <source>To %1</source>
+        <translation>Para %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1510"/>
+        <source>Batch %1/%2 · %3 saved · %4 queued</source>
+        <translation>Lote %1/%2 · %3 salvos · %4 na fila</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1521"/>
+        <source>Preparing or finishing photos…</source>
+        <translation>Preparando ou finalizando as fotos…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1550"/>
+        <source>Paused</source>
+        <translation>Pausado</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1551"/>
+        <source>Waiting for %1</source>
+        <translation>Aguardando %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1552"/>
+        <source>%1% · %2 / %3</source>
+        <translation>%1% · %2 / %3</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1553"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1553"/>
+        <source>0 B</source>
+        <translation>0 B</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1554"/>
+        <source>%1/s</source>
+        <translation>%1/s</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1563"/>
+        <source>Resume</source>
+        <translation>Retomar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1563"/>
+        <source>Pause</source>
+        <translation>Pausar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1570"/>
+        <source>Cancel transfer</source>
+        <translation>Cancelar transferência</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1581"/>
+        <source>Transfer progress</source>
+        <translation>Progresso da transferência</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1582"/>
+        <source>%1%</source>
+        <translation>%1%</translation>
     </message>
 </context>
 <context>

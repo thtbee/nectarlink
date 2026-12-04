@@ -1220,6 +1220,8 @@ fn main() -> ExitCode {
     quit.at(Step::PcMirror);
     pc_mirror::stop_all();
     quit.at(Step::Photos);
+    #[cfg(windows)]
+    win::clipboard::clear_photo_copy();
     photos::clear_shared_files();
     phone_picker::clean_up();
     phone_files::clean_up();
