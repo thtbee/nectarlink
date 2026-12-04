@@ -195,12 +195,18 @@ Item {
         }
     }
 
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
+
     Timer {
         id: feedClock
         property int minutes: 0
         interval: 60000
         repeat: true
-        running: page.active && page.visibleRowCount > 0
+        running: page.active && page.windowShown && page.visibleRowCount > 0
+        onRunningChanged: if (running) minutes++
         onTriggered: minutes++
     }
 

@@ -158,17 +158,19 @@ private fun PathComb(
             val stroke = Stroke(width = 1.2f * density)
             val o = origin(size)
             val glowRadius = 150f * density
+            val glowBrush = androidx.compose.ui.graphics.Brush.radialGradient(
+                listOf(glow.copy(alpha = glow.alpha * 0.32f), Color.Transparent),
+                center = o,
+                radius = glowRadius,
+            )
             onDrawBehind {
                 val breathe = 0.78f + 0.22f * sin(time() * 2f * PI.toFloat() / Tokens.COMB_BREATH_SECONDS) * pulse
                 drawPath(path, line.copy(alpha = line.alpha * breathe), style = stroke)
                 drawCircle(
-                    brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                        listOf(glow.copy(alpha = glow.alpha * 0.32f * breathe), Color.Transparent),
-                        center = o,
-                        radius = glowRadius,
-                    ),
+                    brush = glowBrush,
                     radius = glowRadius,
                     center = o,
+                    alpha = breathe,
                 )
             }
         },

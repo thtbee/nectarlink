@@ -139,6 +139,27 @@ NativeWindow {
     readonly property string currentDeviceName: DeviceList.count > 0 && DeviceList.revision >= 0
         ? DeviceList.deviceNameAt(currentDeviceIndex) : ""
 
+    // Devices pinned to the sidebar (#873) that are still paired, by ID, in
+    // the user's order. Read again with the rows, so one that's unpaired or
+    // paired again comes and goes.
+    readonly property var railPinned: {
+        let ids = []
+        try { ids = JSON.parse(Preferences.railDevices || "[]") } catch (e) { ids = [] }
+        if (!Array.isArray(ids) || DeviceList.count === 0 || DeviceList.revision < 0)
+            return []
+        return ids.filter((id, i) => typeof id === "string" && ids.indexOf(id) === i && DeviceList.rowOf(id) >= 0)
+    }
+    // Shows a device on the pages: from the rail's pins or the device list.
+    function pickDevice(index) {
+        AppController.currentDevice = index
+        if (window.page === "notifications") {
+            const pickedId = DeviceList.deviceIdAt(index)
+            window.notificationsDeviceFilter = pickedId
+            if (pageLoader.item && "deviceFilter" in pageLoader.item)
+                pageLoader.item.deviceFilter = pickedId
+        }
+    }
+
     // What's waiting on each device, and on all but the one shown.
     readonly property var deviceBadges: { try { return JSON.parse(AppController.deviceBadges) } catch (e) { return ({}) } }
     readonly property int otherDevicesBadge: {
@@ -539,60 +560,73 @@ NativeWindow {
         }
 
         // Fixed-resolution 256x256 ambient mesh + blur so window resizing never
-        // reallocates full-window GPU blur FBOs on every pixel.
-        Item {
-            id: glassColorMesh
-            width: 256
-            height: 256
-            visible: false
-            layer.enabled: glassMeshBlur.visible && window.visible && window.visibility !== Window.Minimized
-            layer.textureSize: Qt.size(256, 256)
-            layer.smooth: true
+        // reallocates full-window GPU blur FBOs on every pixel. Loaded only while
+        // the ambient backdrop shows, so other themes hold no blur buffers at all.
+        Loader {
+            anchors.fill: parent
+            active: artworkAmbient.visible
+            sourceComponent: Component {
+                Item {
+                    anchors.fill: parent
 
-            Rectangle {
-                width: 174; height: 174; radius: 87
-                x: -31; y: -42
-                color: Theme.primary
-                opacity: Theme.dark ? 0.56 : 0.44
-                Behavior on color { ColorAnimation { duration: 480 } }
-            }
-            Rectangle {
-                width: 154; height: 154; radius: 77
-                x: 123; y: 56
-                color: Theme.primaryContainer
-                opacity: Theme.dark ? 0.62 : 0.52
-                Behavior on color { ColorAnimation { duration: 480 } }
-            }
-            Rectangle {
-                width: 138; height: 138; radius: 69
-                x: 31; y: 128
-                color: Theme.secondaryContainer
-                opacity: Theme.dark ? 0.54 : 0.46
-                Behavior on color { ColorAnimation { duration: 480 } }
-            }
-            Rectangle {
-                width: 108; height: 108; radius: 54
-                x: 159; y: -15
-                color: Qt.lighter(Theme.primary, 1.35)
-                opacity: Theme.dark ? 0.34 : 0.28
-                Behavior on color { ColorAnimation { duration: 480 } }
-            }
-        }
+                    Item {
+                        id: glassColorMesh
+                        width: 256
+                        height: 256
+                        visible: false
+                        layer.enabled: glassMeshBlur.visible && window.visible
+                            && window.visibility !== Window.Minimized
+                            && window.visibility !== Window.Hidden
+                        layer.textureSize: Qt.size(256, 256)
+                        layer.smooth: true
 
-        MultiEffect {
-            id: glassMeshBlur
-            width: 256
-            height: 256
-            source: glassColorMesh
-            visible: Theme.glass
-            autoPaddingEnabled: false
-            blurEnabled: true
-            blurMax: 48
-            blur: 1.0
-            saturation: Theme.dark ? 0.42 : 0.30
-            transform: Scale {
-                xScale: artworkAmbient.width / 256
-                yScale: artworkAmbient.height / 256
+                        Rectangle {
+                            width: 174; height: 174; radius: 87
+                            x: -31; y: -42
+                            color: Theme.primary
+                            opacity: Theme.dark ? 0.56 : 0.44
+                            Behavior on color { ColorAnimation { duration: 480 } }
+                        }
+                        Rectangle {
+                            width: 154; height: 154; radius: 77
+                            x: 123; y: 56
+                            color: Theme.primaryContainer
+                            opacity: Theme.dark ? 0.62 : 0.52
+                            Behavior on color { ColorAnimation { duration: 480 } }
+                        }
+                        Rectangle {
+                            width: 138; height: 138; radius: 69
+                            x: 31; y: 128
+                            color: Theme.secondaryContainer
+                            opacity: Theme.dark ? 0.54 : 0.46
+                            Behavior on color { ColorAnimation { duration: 480 } }
+                        }
+                        Rectangle {
+                            width: 108; height: 108; radius: 54
+                            x: 159; y: -15
+                            color: Qt.lighter(Theme.primary, 1.35)
+                            opacity: Theme.dark ? 0.34 : 0.28
+                            Behavior on color { ColorAnimation { duration: 480 } }
+                        }
+                    }
+
+                    MultiEffect {
+                        id: glassMeshBlur
+                        width: 256
+                        height: 256
+                        source: glassColorMesh
+                        visible: Theme.glass
+                        autoPaddingEnabled: false
+                        blurEnabled: true
+                        blurMax: 48
+                        blur: 1.0
+                        saturation: Theme.dark ? 0.42 : 0.30
+                        transform: Scale {
+                            xScale: artworkAmbient.width / 256
+                            yScale: artworkAmbient.height / 256
+                        }
+                    }
+                }
             }
         }
 
@@ -744,6 +778,16 @@ NativeWindow {
             readonly property int chipRoom: DeviceList.count > 0
                 ? deviceChip.height + deviceChip.anchors.bottomMargin + 8 : 0
             spacing: {
+                if (deviceStack.active) {
+                    // Pinned devices (#873) come first: room for them with
+                    // their names if the gaps keep 2 px, else without; the
+                    // gaps get what's left.
+                    const room = roomForGaps + 10 - deviceStack.anchors.topMargin - deviceStack.anchors.bottomMargin
+                    const withNames = Math.floor((room - deviceStack.fullNeed) / gaps)
+                    if (withNames >= 2)
+                        return Math.min(8, withNames)
+                    return Math.max(2, Math.min(8, Math.floor((room - deviceStack.compactNeed) / gaps)))
+                }
                 const withChip = Math.floor((roomForGaps - chipRoom) / gaps)
                 if (withChip >= 4)
                     return Math.min(8, withChip)
@@ -857,7 +901,8 @@ NativeWindow {
             id: deviceChip
             // Only where it fits under the pages: a short window has no room (the
             // pages switch devices too).
-            visible: DeviceList.count > 0 && navColumn.y + navColumn.height + 8 + height + anchors.bottomMargin <= pairButton.y
+            visible: DeviceList.count > 0 && !deviceStack.active
+                && navColumn.y + navColumn.height + 8 + height + anchors.bottomMargin <= pairButton.y
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: pairButton.top
             anchors.bottomMargin: 14
@@ -933,6 +978,27 @@ NativeWindow {
                 cursorShape: Theme.controlCursor
                 onClicked: deviceMenu.open()
             }
+        }
+        // With devices pinned (#873), they stand here in place of the chip:
+        // each one a click away, More for the rest.
+        RailDeviceStack {
+            id: deviceStack
+            readonly property bool active: window.railPinned.length > 0
+            visible: active
+            anchors.top: navColumn.bottom
+            anchors.topMargin: 8
+            anchors.bottom: pairButton.top
+            anchors.bottomMargin: 14
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Theme.railWidth
+            pinnedIds: active ? window.railPinned : []
+            currentIndex: window.currentDeviceIndex
+            badges: window.deviceBadges
+            menuOpen: deviceMenu.opened
+            onPicked: (row) => window.pickDevice(row)
+            onMoreRequested: deviceMenu.open()
+            // The last pin was unpinned from the keyboard: the chip is back.
+            onFocusReleased: if (deviceChip.visible) deviceChip.forceActiveFocus(Qt.TabFocusReason)
         }
         IconButton {
             id: pairButton
@@ -1047,12 +1113,20 @@ NativeWindow {
                         color: Theme.error
                         opacity: 0
                         SequentialAnimation on opacity {
-                            running: sharingPill.shown && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
+                            running: sharingPill.shown && sharingPill.visible
+                                && window.visible
+                                && window.visibility !== Window.Minimized
+                                && window.visibility !== Window.Hidden
+                                && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
                             loops: Animation.Infinite
                             NumberAnimation { from: 0.45; to: 0; duration: 1400; easing.type: Easing.OutCubic }
                         }
                         SequentialAnimation on scale {
-                            running: sharingPill.shown && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
+                            running: sharingPill.shown && sharingPill.visible
+                                && window.visible
+                                && window.visibility !== Window.Minimized
+                                && window.visibility !== Window.Hidden
+                                && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
                             loops: Animation.Infinite
                             NumberAnimation { from: 1; to: 2.4; duration: 1400; easing.type: Easing.OutCubic }
                         }
@@ -1358,15 +1432,10 @@ NativeWindow {
         id: deviceMenu
         current: window.currentDeviceIndex
         badges: window.deviceBadges
-        onPicked: (index) => {
-            AppController.currentDevice = index
-            if (window.page === "notifications") {
-                const pickedId = DeviceList.deviceIdAt(index)
-                window.notificationsDeviceFilter = pickedId
-                if (pageLoader.item && "deviceFilter" in pageLoader.item)
-                    pageLoader.item.deviceFilter = pickedId
-            }
-        }
+        pinned: window.railPinned
+        excluded: deviceStack.active ? deviceStack.shownIds : []
+        folded: deviceStack.active ? deviceStack.foldedIds : []
+        onPicked: (index) => window.pickDevice(index)
         onPairRequested: window.openPairing()
     }
     // The rail's badges count for the device shown; the Calls page showing

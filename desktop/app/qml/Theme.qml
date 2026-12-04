@@ -293,10 +293,10 @@ QtObject {
     readonly property bool cjk: /^(zh|ja|ko)/.test(Preferences.uiLanguage)
     // Bundled with the app (assets/fonts).
     // Fluent uses Windows' own Segoe UI Variable where it's installed.
+    readonly property var _fontFamilies: Qt.fontFamilies()
     function firstFont(names, fallback) {
-        const have = Qt.fontFamilies()
         for (let i = 0; i < names.length; i++) {
-            if (have.indexOf(names[i]) >= 0)
+            if (_fontFamilies.indexOf(names[i]) >= 0)
                 return names[i]
         }
         return fallback
@@ -346,7 +346,7 @@ QtObject {
     function textPx(size) { return Math.max(1, Math.round(size * textScale)) }
     // Caption button glyphs: Segoe Fluent Icons ships with Windows 11 only;
     // Windows 10's Segoe MDL2 Assets has the same code points.
-    readonly property string captionIconFont: Qt.fontFamilies().indexOf("Segoe Fluent Icons") >= 0
+    readonly property string captionIconFont: _fontFamilies.indexOf("Segoe Fluent Icons") >= 0
         ? "Segoe Fluent Icons" : "Segoe MDL2 Assets"
     readonly property var typography: Tokens.data.typography
     readonly property var labelStyle: graphite ? Tokens.data.themes.graphite.label

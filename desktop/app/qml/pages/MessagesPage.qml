@@ -840,6 +840,7 @@ Item {
             anchors.bottom: parent.bottom
             width: parent.width
             clip: true
+            cacheBuffer: 480
             boundsBehavior: Flickable.StopAtBounds
             model: threadModel
             delegate: ThreadRow {
@@ -2243,7 +2244,9 @@ Item {
                     id: msgPreviewImg
                     anchors.fill: parent
                     anchors.margins: 8
-                    source: msgImagePreviewSheet.imageUrl
+                    source: msgImagePreviewSheet.visible ? msgImagePreviewSheet.imageUrl : ""
+                    sourceSize: Qt.size(1360, 960)
+                    asynchronous: true
                     fillMode: Image.PreserveAspectFit
                     smooth: true
                     mipmap: true
