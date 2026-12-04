@@ -12,6 +12,7 @@ package app.nectarlink.android.core
 internal data class LocalLinks(
     val local: Boolean,
     val mdnsAddresses: List<String>,
+    val wifi: Boolean = false,
 ) {
     companion object {
         /** Until the first check: as if there were a network, as before it was checked at all. */
@@ -63,6 +64,32 @@ internal data class LocalLinks(
          */
         fun mdnsAddresses(tether: List<String>, lanNetworks: List<String>): List<String> =
             if (tether.isEmpty()) emptyList() else (tether + lanNetworks).distinct().sorted()
+
+        /**
+         * Whether a default-network change should ask the core to re-check paths
+         * and redial offline PCs (skipped when [alreadyRechecked] by an mDNS
+         * address update, when USB-only is on, or when only mobile data is up
+         * with Away mode off).
+         */
+        fun shouldRecheckNetwork(
+            links: LocalLinks,
+            awayMode: Boolean,
+            usbOnly: Boolean,
+            alreadyRechecked: Boolean,
+        ): Boolean = !alreadyRechecked && !usbOnly && (links.local || awayMode)
+
+        /**
+         * Whether opening/resuming the app should nudge offline auto-reconnecting
+         * PCs instead of waiting out their exponential backoff.
+         */
+        fun shouldNudgeOnResume(
+            hasOfflineReconnectingPeer: Boolean,
+            hasNetwork: Boolean,
+            awayMode: Boolean,
+            usbOnly: Boolean,
+            dialingPaused: Boolean,
+        ): Boolean =
+            hasOfflineReconnectingPeer && !usbOnly && !dialingPaused && (hasNetwork || awayMode)
 
         /** 10/8, 172.16/12 and 192.168/16: what a hotspot or tethering hands out. */
         internal fun isPrivateIpv4(address: String): Boolean {

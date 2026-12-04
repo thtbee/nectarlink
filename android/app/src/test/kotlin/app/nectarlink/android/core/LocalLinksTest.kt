@@ -107,4 +107,76 @@ class LocalLinksTest {
             assertFalse(it, LocalLinks.isPrivateIpv4(it))
         }
     }
+
+    @Test
+    fun networkChangeRechecksOnLocalLinksWithoutSignalMonitor() {
+        val wifi = LocalLinks(local = true, mdnsAddresses = emptyList(), wifi = true)
+        val vpnOnly = LocalLinks(local = true, mdnsAddresses = emptyList(), wifi = false)
+        val mobileOnly = LocalLinks(local = false, mdnsAddresses = emptyList(), wifi = false)
+
+        assertTrue(LocalLinks.shouldRecheckNetwork(wifi, awayMode = false, usbOnly = false, alreadyRechecked = false))
+        assertTrue(LocalLinks.shouldRecheckNetwork(vpnOnly, awayMode = false, usbOnly = false, alreadyRechecked = false))
+        assertFalse(LocalLinks.shouldRecheckNetwork(wifi, awayMode = false, usbOnly = false, alreadyRechecked = true))
+        assertFalse(LocalLinks.shouldRecheckNetwork(wifi, awayMode = true, usbOnly = true, alreadyRechecked = false))
+        assertFalse(LocalLinks.shouldRecheckNetwork(mobileOnly, awayMode = false, usbOnly = false, alreadyRechecked = false))
+        assertTrue(LocalLinks.shouldRecheckNetwork(mobileOnly, awayMode = true, usbOnly = false, alreadyRechecked = false))
+    }
+
+    @Test
+    fun resumeNudgesOnlyWhenAnOfflineReconnectingPeerCanBeReached() {
+        assertTrue(
+            LocalLinks.shouldNudgeOnResume(
+                hasOfflineReconnectingPeer = true,
+                hasNetwork = true,
+                awayMode = false,
+                usbOnly = false,
+                dialingPaused = false,
+            ),
+        )
+        assertTrue(
+            LocalLinks.shouldNudgeOnResume(
+                hasOfflineReconnectingPeer = true,
+                hasNetwork = false,
+                awayMode = true,
+                usbOnly = false,
+                dialingPaused = false,
+            ),
+        )
+        assertFalse(
+            LocalLinks.shouldNudgeOnResume(
+                hasOfflineReconnectingPeer = false,
+                hasNetwork = true,
+                awayMode = true,
+                usbOnly = false,
+                dialingPaused = false,
+            ),
+        )
+        assertFalse(
+            LocalLinks.shouldNudgeOnResume(
+                hasOfflineReconnectingPeer = true,
+                hasNetwork = true,
+                awayMode = true,
+                usbOnly = true,
+                dialingPaused = false,
+            ),
+        )
+        assertFalse(
+            LocalLinks.shouldNudgeOnResume(
+                hasOfflineReconnectingPeer = true,
+                hasNetwork = true,
+                awayMode = false,
+                usbOnly = false,
+                dialingPaused = true,
+            ),
+        )
+        assertFalse(
+            LocalLinks.shouldNudgeOnResume(
+                hasOfflineReconnectingPeer = true,
+                hasNetwork = false,
+                awayMode = false,
+                usbOnly = false,
+                dialingPaused = false,
+            ),
+        )
+    }
 }

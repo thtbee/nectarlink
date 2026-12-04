@@ -2195,6 +2195,35 @@ impl Shared {
     }
 }
 
+/// Awaits `dial_fut`, interrupting it (returning `None`) if `usb_ready()` becomes true
+/// on a wake notification. If a non-USB wake arrives while `dial_fut` is still pending
+/// and `dial_fut` eventually returns `Err`, re-notifies `wake` so the caller does not
+/// sleep through its backoff with a dropped wake.
+async fn await_dial_with_wake<T, E>(
+    dial_fut: impl std::future::Future<Output = std::result::Result<T, E>>,
+    wake: &Notify,
+    mut usb_ready: impl FnMut() -> bool,
+) -> Option<std::result::Result<T, E>> {
+    tokio::pin!(dial_fut);
+    let mut woke_during_dial = false;
+    loop {
+        tokio::select! {
+            res = &mut dial_fut => {
+                if res.is_err() && woke_during_dial {
+                    wake.notify_one();
+                }
+                return Some(res);
+            }
+            _ = wake.notified() => {
+                if usb_ready() {
+                    return None;
+                }
+                woke_during_dial = true;
+            }
+        }
+    }
+}
+
 /// Dials `peer`, interrupting an in-flight non-USB dial if a USB tunnel comes up while waiting.
 async fn dial_with_usb_interrupt(
     node: &Arc<Shared>,
@@ -2205,18 +2234,17 @@ async fn dial_with_usb_interrupt(
     if had_usb {
         return Some(node.dial(peer).await);
     }
-    let dial_fut = node.dial(peer);
-    tokio::pin!(dial_fut);
-    loop {
-        tokio::select! {
-            res = &mut dial_fut => return Some(res),
-            _ = wake.notified() => {
-                if node.usb_peer_addr(&peer).is_some() && node.session(&peer).is_none() {
-                    return None;
-                }
-            }
-        }
-    }
+    await_dial_with_wake(node.dial(peer), wake, || {
+        node.usb_peer_addr(&peer).is_some() && node.session(&peer).is_none()
+    })
+    .await
+}
+
+/// Returns the backoff for the next retry after a failed dial: resets to
+/// [`BACKOFF_MIN`] when woken early by a network change, LAN sighting or
+/// explicit reconnect, otherwise doubles up to [`BACKOFF_MAX`].
+fn next_dial_backoff(backoff: Duration, woken: bool) -> Duration {
+    if woken { BACKOFF_MIN } else { (backoff * 2).min(BACKOFF_MAX) }
 }
 
 /// Keeps one paired device connected: waits while a session is alive,
@@ -2328,12 +2356,12 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
         }
         // Up to 20% jitter so many devices don't retry in lockstep.
         let jitter = backoff.mul_f64(rand::random::<f64>() * 0.2);
-        tokio::select! {
-            _ = tokio::time::sleep(backoff + jitter) => {}
-            _ = wake.notified() => {}
+        let woken = tokio::select! {
+            _ = tokio::time::sleep(backoff + jitter) => false,
+            _ = wake.notified() => true,
             _ = cancel.cancelled() => return,
-        }
-        backoff = (backoff * 2).min(BACKOFF_MAX);
+        };
+        backoff = next_dial_backoff(backoff, woken);
     }
 }
 
@@ -7365,6 +7393,157 @@ mod seen_on_lan_tests {
         // Outside the private ranges: only an mDNS sighting makes it home.
         assert!(!crate::session::is_lan_ip(ip));
         assert!(crate::session::is_lan_peer_ip(ip, &[addr]));
+    }
+
+    #[tokio::test]
+    async fn closed_mdns_resolver_does_not_swallow_passive_discovery() {
+        use n0_future::StreamExt;
+
+        let id_probe_a = iroh::SecretKey::from_bytes(&[10; 32]).public();
+        let id_probe_b = iroh::SecretKey::from_bytes(&[20; 32]).public();
+        let probe_svc = format!("nlprobe{}", std::process::id());
+        let Ok(probe_listener) = MdnsAddressLookup::builder()
+            .service_name(probe_svc.clone())
+            .advertise(false)
+            .discovery_cadence(Duration::from_millis(500))
+            .build(id_probe_a)
+        else {
+            return;
+        };
+        let Ok(probe_announcer) = MdnsAddressLookup::builder()
+            .service_name(probe_svc)
+            .advertise(true)
+            .discovery_cadence(Duration::from_millis(500))
+            .build(id_probe_b)
+        else {
+            return;
+        };
+        let mut probe_events = probe_listener.subscribe().await;
+        let probe_data =
+            EndpointData::from_iter([iroh::TransportAddr::Ip("192.168.1.41:54320".parse().unwrap())]);
+        probe_announcer.publish(&probe_data);
+        let multicast_works = tokio::time::timeout(Duration::from_secs(2), async {
+            while let Some(event) = probe_events.next().await {
+                if let DiscoveryEvent::Discovered { endpoint_info, .. } = event
+                    && endpoint_info.endpoint_id == id_probe_b
+                {
+                    return true;
+                }
+            }
+            false
+        })
+        .await;
+        if multicast_works != Ok(true) {
+            return;
+        }
+        drop((probe_events, probe_listener, probe_announcer));
+
+        let id_a = iroh::SecretKey::from_bytes(&[11; 32]).public();
+        let id_b = iroh::SecretKey::from_bytes(&[22; 32]).public();
+        let service = format!("nltest{}", std::process::id());
+        let listener = MdnsAddressLookup::builder()
+            .service_name(service.clone())
+            .advertise(false)
+            .discovery_cadence(Duration::from_secs(30))
+            .build(id_a)
+            .expect("listener mdns");
+        let announcer = MdnsAddressLookup::builder()
+            .service_name(service)
+            .advertise(true)
+            .discovery_cadence(Duration::from_millis(500))
+            .build(id_b)
+            .expect("announcer mdns");
+
+        let mut events = listener.subscribe().await;
+        // Start an explicit resolve (as `Endpoint::connect` does during `dial`)
+        // and drop its stream before any mDNS packet arrives (simulating
+        // `DIAL_TIMEOUT` expiring before `lookup_duration(MDNS_SLOW)`).
+        let mut resolve_stream = listener.resolve(id_b).expect("resolve stream");
+        let _ = tokio::time::timeout(Duration::from_millis(50), resolve_stream.next()).await;
+        drop(resolve_stream);
+
+        let data = EndpointData::from_iter([iroh::TransportAddr::Ip("192.168.1.42:54321".parse().unwrap())]);
+        announcer.publish(&data);
+
+        let found = tokio::time::timeout(Duration::from_secs(5), async {
+            while let Some(event) = events.next().await {
+                if let DiscoveryEvent::Discovered { endpoint_info, .. } = event
+                    && endpoint_info.endpoint_id == id_b
+                {
+                    return true;
+                }
+            }
+            false
+        })
+        .await;
+
+        assert_eq!(found, Ok(true), "dead resolve sender swallowed passive mDNS discovery");
+    }
+
+    #[test]
+    fn next_dial_backoff_resets_when_woken_and_doubles_on_timeout() {
+        assert_eq!(next_dial_backoff(BACKOFF_MIN, false), Duration::from_secs(2));
+        assert_eq!(next_dial_backoff(Duration::from_secs(64), false), BACKOFF_MAX);
+        assert_eq!(next_dial_backoff(BACKOFF_MAX, false), BACKOFF_MAX);
+        assert_eq!(next_dial_backoff(BACKOFF_MAX, true), BACKOFF_MIN);
+        assert_eq!(next_dial_backoff(Duration::from_secs(32), true), BACKOFF_MIN);
+    }
+
+    #[tokio::test]
+    async fn await_dial_with_wake_preserves_non_usb_wake_on_error_and_interrupts_on_usb() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        // 1. Non-USB wake during a pending dial that fails must re-arm `wake`.
+        let wake = Arc::new(Notify::new());
+        let (tx, rx) = tokio::sync::oneshot::channel::<std::result::Result<(), ()>>();
+        let wake_clone = wake.clone();
+        let dial_task = tokio::spawn(async move {
+            await_dial_with_wake(async move { rx.await.unwrap() }, &wake_clone, || false).await
+        });
+        tokio::task::yield_now().await;
+        wake.notify_one();
+        tokio::task::yield_now().await;
+        tx.send(Err(())).unwrap();
+        assert_eq!(dial_task.await.unwrap(), Some(Err(())));
+        assert!(
+            tokio::time::timeout(Duration::from_millis(50), wake.notified()).await.is_ok(),
+            "wake arriving during a failed dial must not be lost"
+        );
+
+        // 2. Non-USB wake during a dial that succeeds must not leave a stale permit.
+        let wake = Arc::new(Notify::new());
+        let (tx, rx) = tokio::sync::oneshot::channel::<std::result::Result<(), ()>>();
+        let wake_clone = wake.clone();
+        let dial_task = tokio::spawn(async move {
+            await_dial_with_wake(async move { rx.await.unwrap() }, &wake_clone, || false).await
+        });
+        tokio::task::yield_now().await;
+        wake.notify_one();
+        tokio::task::yield_now().await;
+        tx.send(Ok(())).unwrap();
+        assert_eq!(dial_task.await.unwrap(), Some(Ok(())));
+        assert!(
+            tokio::time::timeout(Duration::from_millis(30), wake.notified()).await.is_err(),
+            "successful dial must not re-arm wake"
+        );
+
+        // 3. USB becoming ready interrupts the pending non-USB dial immediately.
+        let wake = Arc::new(Notify::new());
+        let usb = Arc::new(AtomicBool::new(false));
+        let wake_clone = wake.clone();
+        let usb_clone = usb.clone();
+        let dial_task = tokio::spawn(async move {
+            await_dial_with_wake(
+                std::future::pending::<std::result::Result<(), ()>>(),
+                &wake_clone,
+                move || usb_clone.load(Ordering::SeqCst),
+            )
+            .await
+        });
+        tokio::task::yield_now().await;
+        usb.store(true, Ordering::SeqCst);
+        wake.notify_one();
+        assert_eq!(tokio::time::timeout(Duration::from_secs(1), dial_task).await.unwrap().unwrap(), None);
     }
 }
 
