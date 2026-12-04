@@ -12,10 +12,15 @@ mod id;
 pub mod messages;
 pub mod pairing;
 mod video;
+#[cfg(test)]
+mod wire_compat;
 
 pub use envelope::Envelope;
 pub use error::{ErrorCode, ProtocolError};
-pub use frame::{MAX_FRAME_LEN, decode_frame, encode_frame, read_frame, write_frame};
+pub use frame::{
+    MAX_FRAME_LEN, MAX_FRAME_PREFIX_LEN, decode_frame, encode_frame, encode_frame_prefix, read_frame,
+    read_frame_buf, write_frame,
+};
 pub use id::{DeviceId, ParseDeviceIdError};
 pub use messages::LinuxUnlockChallenge;
 pub use video::{MAX_VIDEO_PACKET, PacketKind, VideoPacket, read_video_packet, video_packet_header};

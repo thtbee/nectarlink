@@ -2,7 +2,7 @@
 //! Starting a program with administrator rights (the UAC prompt) and
 //! following it (the installer and uninstaller, `crate::setup`).
 
-use std::path::Path;
+use std::{path::Path, time::Duration};
 
 use windows::{
     Win32::{
@@ -34,12 +34,20 @@ unsafe impl Send for Process {}
 impl Process {
     /// The exit code once it has exited.
     pub fn exit_code(&self) -> Option<u32> {
+        self.wait(Duration::ZERO)
+    }
+
+    /// Waits up to `limit` for it to exit: its exit code, or `None` while it
+    /// still runs.
+    pub fn wait(&self, limit: Duration) -> Option<u32> {
         if self.0.is_invalid() {
             return Some(0);
         }
+        // Below INFINITE (u32::MAX), which would never return.
+        let millis = u32::try_from(limit.as_millis()).unwrap_or(u32::MAX - 1).min(u32::MAX - 1);
         // SAFETY: a valid process handle, owned by this value.
         unsafe {
-            if WaitForSingleObject(self.0, 0) != WAIT_OBJECT_0 {
+            if WaitForSingleObject(self.0, millis) != WAIT_OBJECT_0 {
                 return None;
             }
             let mut code = 1u32;
@@ -154,5 +162,17 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(20));
         };
         assert_eq!(code, 7);
+    }
+
+    #[test]
+    fn waiting_gives_the_exit_code_or_nothing_while_it_runs() {
+        let cmd = std::env::var_os("ComSpec").map_or_else(|| "cmd.exe".into(), std::path::PathBuf::from);
+        let Ok(quick) = start_directly(&cmd, "/d /c exit 5") else { panic!("cmd didn't start") };
+        assert_eq!(quick.wait(Duration::from_secs(10)), Some(5));
+        let Ok(slow) = start_directly(&cmd, "/d /c ping -n 4 127.0.0.1 >nul") else {
+            panic!("cmd didn't start")
+        };
+        assert_eq!(slow.wait(Duration::from_millis(50)), None);
+        assert_eq!(slow.wait(Duration::from_secs(20)), Some(0));
     }
 }

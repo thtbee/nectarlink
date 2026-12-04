@@ -238,6 +238,12 @@ change things that need a step from you, and its notes say so.
   against a key built into them before they trust it. Without that key, nobody can point your
   updates at another build, even someone who got into the project's GitHub releases. A feed
   whose signature doesn't hold shows as a failed check, never as "up to date".
+- **Drop files on the edge of the screen.** On Windows, turn on **Screen-edge file drop** in
+  Settings › Files and pick the left or right edge. Drag files from any window to that edge and
+  a small pill slides out; drop them on it to send them to your phone, or hold Shift to send and
+  open them there. It only comes out while a phone is connected, and never over fullscreen apps.
+  Off by default. Thanks to [@aihehye](https://github.com/aihehye)
+  ([#754](https://github.com/thtbee/nectarlink/pull/754)).
 
 ### Fixed
 
