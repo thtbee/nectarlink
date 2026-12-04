@@ -69,6 +69,8 @@ const QML: &[&str] = &[
     "qml/components/QuitSheet.qml",
     "qml/components/FirstCloseSheet.qml",
     "qml/components/CloseChoiceRow.qml",
+    "qml/components/TrayClickRows.qml",
+    "qml/components/TrayActionSheet.qml",
     "qml/components/RelaySheet.qml",
     "qml/components/ReportSheet.qml",
     "qml/components/YourReportsSheet.qml",

@@ -83,6 +83,8 @@
     <string name="control_title">Мышь и клавиатура ПК</string>
     <string name="control_on">Вкл.: пока экран показывается на ПК, оттуда можно нажимать, проводить и печатать.</string>
     <string name="control_off">Нажимайте, проводите и печатайте с ПК, пока он показывает этот экран. Включите NectarLink в специальных возможностях.</string>
+    <string name="control_harmony_blocked">Недоступно в HarmonyOS. HarmonyOS не даёт приложениям Android управлять экраном.</string>
+    <string name="elevated_harmony_unavailable">Нужна отладка по Wi-Fi из Android, а HarmonyOS не даёт её приложениям Android.</string>
     <string name="dnd_access_title">«Не беспокоить» и беззвучный режим</string>
     <string name="dnd_access_on">Вкл.: ПК может включать и выключать режим «Не беспокоить» и переводить телефон в беззвучный режим.</string>
     <string name="dnd_access_off">Разрешить ПК включать и выключать режим «Не беспокоить» и переводить телефон в беззвучный режим.</string>

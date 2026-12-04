@@ -101,6 +101,29 @@ pub(crate) fn is_on_own_link(ip: std::net::IpAddr, own_nets: &[netdev::ipnet::Ip
         })
 }
 
+/// A router this device's default interface sends through: its address and
+/// its link-layer address (all zero when the OS didn't resolve it).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Gateway {
+    pub(crate) ip: std::net::IpAddr,
+    pub(crate) mac: [u8; 6],
+}
+
+/// The router among `gateways` that `ip` is, if it's one of them.
+pub(crate) fn gateway_at(ip: std::net::IpAddr, gateways: &[Gateway]) -> Option<Gateway> {
+    let ip = ip.to_canonical();
+    gateways.iter().find(|g| g.ip == ip).copied()
+}
+
+/// Whether `seen`, a router a peer was found at, is still one this device
+/// sends through: the same address and, when both are known, the same
+/// link-layer address, so another network whose router has that address
+/// doesn't count.
+pub(crate) fn is_current_gateway(seen: &Gateway, gateways: &[Gateway]) -> bool {
+    const UNKNOWN: [u8; 6] = [0; 6];
+    gateways.iter().any(|g| g.ip == seen.ip && (g.mac == seen.mac || g.mac == UNKNOWN || seen.mac == UNKNOWN))
+}
+
 /// What kind of address a path goes to, for logs, without the address itself.
 pub(crate) fn address_kind(ip: std::net::IpAddr) -> &'static str {
     match ip.to_canonical() {
@@ -1325,9 +1348,9 @@ fn received_bytes(session: &Session) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::{
-        address_kind, asks_when_unsure, encode_outgoing_into, is_background_rpc, is_lan_ip, is_lan_peer_ip,
-        is_on_own_link, is_private_lan_ip, is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip,
-        outgoing_frame, pcm_frame_ok,
+        Gateway, address_kind, asks_when_unsure, encode_outgoing_into, gateway_at, is_background_rpc,
+        is_current_gateway, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_private_lan_ip,
+        is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, outgoing_frame, pcm_frame_ok,
     };
     use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 
@@ -1461,6 +1484,35 @@ mod tests {
         // Implausibly wide prefixes (a VPN's) don't make the internet local.
         assert!(!is_on_own_link(ip("8.8.8.8"), &[net("10.2.0.2/1")]));
         assert!(!is_on_own_link(ip("2a00::1"), &[net("2a00::5/16")]));
+    }
+
+    /// A PC on the phone's hotspot: the phone is its router, at its hotspot
+    /// address, and its mobile addresses (CLAT's 192.0.0.4, the carrier's
+    /// IPv6) are reached through it too (#945).
+    #[test]
+    fn a_peer_found_at_the_default_gateway_stays_this_devices_router_only_on_that_network() {
+        let ip = |s: &str| -> IpAddr { s.parse().unwrap() };
+        let hotspot = [
+            Gateway { ip: ip("192.168.43.1"), mac: [0x2a, 1, 2, 3, 4, 5] },
+            Gateway { ip: ip("fe80::28:1ff:fe02:304"), mac: [0x2a, 1, 2, 3, 4, 5] },
+        ];
+        // Found at the hotspot address, as IPv4 or IPv4-mapped; the mobile ones aren't routers.
+        let seen = gateway_at(ip("192.168.43.1"), &hotspot).expect("the phone is the router");
+        assert_eq!(gateway_at(ip("::ffff:192.168.43.1"), &hotspot), Some(seen));
+        assert_eq!(gateway_at(ip("192.0.0.4"), &hotspot), None);
+        assert_eq!(gateway_at(ip("2409:4060:2e8a:51c4::1a"), &hotspot), None);
+        assert!(is_current_gateway(&seen, &hotspot));
+
+        // Another network whose router has the same address isn't the phone.
+        let other_router = [Gateway { ip: ip("192.168.43.1"), mac: [0x70, 9, 8, 7, 6, 5] }];
+        assert!(!is_current_gateway(&seen, &other_router));
+        // Off the hotspot, at home: no longer its router.
+        let home = [Gateway { ip: ip("192.168.1.1"), mac: [0x70, 9, 8, 7, 6, 5] }];
+        assert!(!is_current_gateway(&seen, &home));
+        assert!(!is_current_gateway(&seen, &[]));
+        // A link-layer address the OS didn't resolve compares by address alone.
+        let unresolved = [Gateway { ip: ip("192.168.43.1"), mac: [0; 6] }];
+        assert!(is_current_gateway(&seen, &unresolved));
     }
 
     #[test]

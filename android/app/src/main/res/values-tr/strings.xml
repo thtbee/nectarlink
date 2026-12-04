@@ -89,6 +89,8 @@
     <string name="control_title">Bilgisayarınızın fare ve klavyesini kullanın</string>
     <string name="control_on">Açık: ekranınız bilgisayarınızda gösterilirken oradan dokunabilir, kaydırabilir ve yazabilirsiniz.</string>
     <string name="control_off">Bu ekranı gösterirken bilgisayarınızdan dokunun, kaydırın ve yazın. Erişilebilirlik bölümünde NectarLink\'i açın.</string>
+    <string name="control_harmony_blocked">HarmonyOS\'ta kullanılamaz. HarmonyOS, Android uygulamalarının ekranı kontrol etmesine izin vermez.</string>
+    <string name="elevated_harmony_unavailable">Android\'in Kablosuz hata ayıklama özelliği gerekir. HarmonyOS bunu Android uygulamalarına sunmaz.</string>
     <string name="dnd_access_title">Rahatsız Etmeyin ve sessiz mod</string>
     <string name="dnd_access_on">Açık: bilgisayarınız Rahatsız Etmeyin modunu açıp kapatabilir ve zili sessize alabilir.</string>
     <string name="dnd_access_off">Bilgisayarınızın Rahatsız Etmeyin modunu açıp kapatmasına ve zili sessize almasına izin verin.</string>

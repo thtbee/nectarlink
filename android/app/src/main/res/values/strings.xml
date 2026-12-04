@@ -94,6 +94,8 @@
     <string name="control_title">Use your PC\'s mouse and keyboard</string>
     <string name="control_on">On: while your screen is shown on your PC, you can tap, swipe and type from there.</string>
     <string name="control_off">Tap, swipe and type from your PC while it shows this screen. Turn on NectarLink in Accessibility.</string>
+    <string name="control_harmony_blocked">Not available on HarmonyOS. HarmonyOS doesn\'t let Android apps control the screen.</string>
+    <string name="elevated_harmony_unavailable">Needs Android\'s Wireless debugging, which HarmonyOS doesn\'t offer to Android apps.</string>
     <string name="dnd_access_title">Do Not Disturb and silent mode</string>
     <string name="dnd_access_on">On: your PC can turn Do Not Disturb on or off and set the ringer to silent.</string>
     <string name="dnd_access_off">Let your PC turn Do Not Disturb on or off and set the ringer to silent.</string>

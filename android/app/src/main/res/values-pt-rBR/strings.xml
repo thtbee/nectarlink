@@ -89,6 +89,8 @@
     <string name="control_title">Usar o mouse e o teclado do PC</string>
     <string name="control_on">Ativado. Com a tela do celular espelhada no PC, você pode tocar, deslizar e digitar por lá.</string>
     <string name="control_off">Toque, deslize e digite pelo PC enquanto ele mostra esta tela. Ative o NectarLink em Acessibilidade.</string>
+    <string name="control_harmony_blocked">Indisponível no HarmonyOS. O HarmonyOS não deixa apps Android controlarem a tela.</string>
+    <string name="elevated_harmony_unavailable">Precisa da Depuração por Wi-Fi do Android, que o HarmonyOS não oferece a apps Android.</string>
     <string name="dnd_access_title">Não perturbe e modo silencioso</string>
     <string name="dnd_access_on">Ativado. O PC pode ativar ou desativar o Não perturbe e silenciar o toque do celular.</string>
     <string name="dnd_access_off">Permita que o PC ative ou desative o Não perturbe e silencie o toque do celular.</string>

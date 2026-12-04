@@ -225,8 +225,13 @@ pub(crate) struct Shared {
     /// tell the one running to stop.
     #[allow(clippy::type_complexity)]
     pub(crate) incoming_turns: Mutex<HashMap<String, (Arc<tokio::sync::Mutex<()>>, CancellationToken)>>,
-    /// Consecutive direct/QUIC dial failures per peer since last connected.
+    /// Consecutive dials per peer since last connected that didn't reach it
+    /// directly: no answer, or only a path that isn't allowed. A dial the
+    /// peer answered and then refused isn't one: the network worked.
     dial_failures: Mutex<HashMap<DeviceId, u32>>,
+    /// Peers whose last answer to a dial was "reconnect off": the user
+    /// turned reconnecting to this device off on that one.
+    declined_by_peer: Mutex<std::collections::HashSet<DeviceId>>,
     /// The last capability matrix emitted per device, to emit only changes.
     matrices: Mutex<HashMap<DeviceId, CapabilityMatrix>>,
     /// The toggles each peer has on for this device, as it last announced
@@ -245,9 +250,14 @@ pub(crate) struct Shared {
     /// ([`Node::set_lan_addresses`]). Empty: the one the OS picks.
     mdns_addresses: Arc<std::sync::RwLock<std::collections::BTreeSet<std::net::Ipv4Addr>>>,
     /// This device's own networks (interface address and prefix, and whether
-    /// it's a USB network), read again once they're a few seconds old
-    /// (`own_networks`, [`crate::session::Session::path`]).
+    /// it's a USB network) and the routers its default interface goes
+    /// through, read again once they're a few seconds old (`own_networks`,
+    /// `default_gateways`, [`crate::session::Session::path`]).
     pub(crate) local_nets: Arc<crate::usb_net::LocalNetworks>,
+    /// Paired devices seen on a direct path at this device's default gateway,
+    /// with that gateway: this device is on their hotspot, so every packet to
+    /// any of their addresses goes to them first (#945).
+    router_peers: Mutex<HashMap<DeviceId, crate::session::Gateway>>,
     relay_settings: Mutex<RelaySettings>,
     relay_map: RelayMap,
     /// Wakes the task that keeps the relays iroh checks against in line with
@@ -918,7 +928,13 @@ impl Shared {
     /// that's up, from the OS (never the outside address a relay sees). Read
     /// at most every few seconds, since sessions ask on every heartbeat.
     pub(crate) fn own_networks(&self) -> Vec<netdev::ipnet::IpNet> {
-        self.local_nets.get().iter().map(|n| n.net).collect()
+        self.local_nets.get().nets.iter().map(|n| n.net).collect()
+    }
+
+    /// The routers this device's default interface sends through (an IPv4
+    /// and an IPv6 one, usually), from the OS. Empty when the OS doesn't say.
+    pub(crate) fn default_gateways(&self) -> Vec<crate::session::Gateway> {
+        self.local_nets.get().gateways.clone()
     }
 
     /// The kinds of path a connection has (relay, usb, v4-private, v6-global
@@ -974,19 +990,34 @@ impl Shared {
         // Any direct LAN (or USB) path will do: a connection often reports its
         // relay path first while the direct one comes up.
         let peer = crate::device_id(&conn.remote_id());
-        conn.paths().iter().any(|p| {
-            !p.is_relay()
-                && match p.remote_addr() {
-                    iroh::TransportAddr::Ip(addr) => {
-                        if self.is_usb_addr(addr) {
-                            self.is_usb_addr_for(&peer, addr)
-                        } else {
-                            self.is_allowed_peer_ip(&peer, addr.ip())
-                        }
-                    }
-                    _ => false,
-                }
-        })
+        let direct: Vec<SocketAddr> = conn
+            .paths()
+            .iter()
+            .filter(|p| !p.is_relay())
+            .filter_map(|p| match p.remote_addr() {
+                iroh::TransportAddr::Ip(addr) => Some(*addr),
+                _ => None,
+            })
+            .collect();
+        let (usb, ip): (Vec<SocketAddr>, Vec<SocketAddr>) =
+            direct.into_iter().partition(|a| self.is_usb_addr(a));
+        if usb.iter().any(|a| self.is_usb_addr_for(&peer, a)) {
+            return true;
+        }
+        if ip.is_empty() {
+            return false;
+        }
+        // On the peer's hotspot, iroh keeps one direct path and may pick the
+        // peer's mobile address over its hotspot one; that path still goes
+        // straight to the peer, as its router (#945).
+        let gateways = self.default_gateways();
+        if let Some(gateway) = ip.iter().find_map(|a| crate::session::gateway_at(a.ip(), &gateways)) {
+            lock(&self.router_peers).insert(peer, gateway);
+        }
+        ip.iter().any(|a| self.is_allowed_peer_ip(&peer, a.ip()))
+            || lock(&self.router_peers)
+                .get(&peer)
+                .is_some_and(|g| crate::session::is_current_gateway(g, &gateways))
     }
 
     pub(crate) async fn wait_connection_allowed(&self, conn: &Connection) -> bool {
@@ -1688,6 +1719,8 @@ impl Shared {
         lock(&self.links).remove(peer);
         lock(&self.lan_seen).remove(peer);
         lock(&self.dial_failures).remove(peer);
+        lock(&self.declined_by_peer).remove(peer);
+        lock(&self.router_peers).remove(peer);
         lock(&self.matrices).remove(peer);
         lock(&self.peer_allows).remove(peer);
         lock(&self.remote).remove_peer(peer);
@@ -1751,7 +1784,7 @@ impl Shared {
         // this device stays disconnected from that one.
         if !self.reconnects(&peer) {
             tracing::debug!(peer = %peer.short(), "refusing session: reconnecting is off for this device");
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), b"reconnect off");
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
             return None;
         }
         let is_usb = self.is_usb_connection(&conn);
@@ -1812,6 +1845,7 @@ impl Shared {
         sessions.insert(peer, session.clone());
         drop(sessions);
         lock(&self.dial_failures).remove(&peer);
+        lock(&self.declined_by_peer).remove(&peer);
 
         tracing::info!(peer = %peer.short(), path = ?session.path(), "connected");
         let allow_wan = self.away_mode();
@@ -1974,25 +2008,63 @@ impl Shared {
             // No cable, and nothing else may be tried.
             return Err(Error::Offline);
         }
-        let conn = tokio::time::timeout(DIAL_TIMEOUT, self.endpoint.connect(addr, ALPN_SESSION))
-            .await
-            .map_err(|_| Error::Timeout)?
-            .map_err(crate::error::net)?;
+        let conn = match tokio::time::timeout(DIAL_TIMEOUT, self.endpoint.connect(addr, ALPN_SESSION)).await {
+            Ok(Ok(conn)) => conn,
+            Ok(Err(e)) => {
+                self.count_unreached_dial(peer);
+                return Err(crate::error::net(e));
+            }
+            Err(_) => {
+                self.count_unreached_dial(peer);
+                return Err(Error::Timeout);
+            }
+        };
         let mut guard = CloseOnDrop(Some(conn));
         let conn_ref = guard.0.as_ref().expect("connection present");
-        if !self.verify_usb_connection(conn_ref).await || !self.wait_connection_allowed(conn_ref).await {
+        let usb_verified = self.verify_usb_connection(conn_ref).await;
+        if !usb_verified || !self.wait_connection_allowed(conn_ref).await {
             tracing::debug!(peer = %peer.short(), "refusing outgoing session on non-LAN path while away_mode is off");
             if let Some(c) = guard.0.take() {
                 c.close(VarInt::from_u32(CLOSE_NORMAL), b"away mode disabled");
             }
+            if usb_verified {
+                // Reached, but over no direct path this device may use.
+                self.count_unreached_dial(peer);
+            }
             return Err(Error::Offline);
         }
         let hello = session::local_hello(self);
-        let (send, recv, remote) = session::handshake_dialer(conn_ref, &hello).await?;
+        let (send, recv, remote) = match session::handshake_dialer(conn_ref, &hello).await {
+            Ok(parts) => parts,
+            Err(e) => {
+                self.note_dial_refusal(peer, conn_ref);
+                return Err(e);
+            }
+        };
         let conn = guard.0.take().expect("connection present");
-        self.register_session(conn, self.id, (send, recv), remote)
-            .or_else(|| self.session(&peer))
-            .ok_or(Error::Offline)
+        let answered = conn.clone();
+        match self.register_session(conn, self.id, (send, recv), remote).or_else(|| self.session(&peer)) {
+            Some(session) => Ok(session),
+            None => {
+                self.note_dial_refusal(peer, &answered);
+                Err(Error::Offline)
+            }
+        }
+    }
+
+    /// Counts a dial that didn't reach `peer` directly, for the Connection
+    /// Doctor's AP isolation check.
+    fn count_unreached_dial(&self, peer: DeviceId) {
+        *lock(&self.dial_failures).entry(peer).or_insert(0) += 1;
+    }
+
+    /// Remembers that `peer` turned this dial away because reconnecting to
+    /// this device is off on it (`reconnect off`, from its accept or its
+    /// `register_session`).
+    fn note_dial_refusal(&self, peer: DeviceId, conn: &Connection) {
+        if closed_as_reconnect_off(conn) {
+            lock(&self.declined_by_peer).insert(peer);
+        }
     }
 
     /// Verifies a newly connected USB tunnel by completing a QUIC TLS 1.3 handshake
@@ -2171,7 +2243,7 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
             let Some(result) = dial_with_usb_interrupt(&again, peer, &wake).await else {
                 continue;
             };
-            let ok = handle_dial_result(&again, result, peer, &mut backoff);
+            let ok = handle_dial_result(result, peer, &mut backoff);
             drop(again);
             if ok {
                 continue;
@@ -2180,7 +2252,7 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
             let Some(result) = dial_with_usb_interrupt(&node, peer, &wake).await else {
                 continue;
             };
-            let ok = handle_dial_result(&node, result, peer, &mut backoff);
+            let ok = handle_dial_result(result, peer, &mut backoff);
             drop(node);
             if ok {
                 continue;
@@ -2198,21 +2270,28 @@ async fn maintain(shared: Weak<Shared>, peer: DeviceId, wake: Arc<Notify>, cance
 }
 
 /// Returns true if the dial succeeded (backoff is reset once the session stays up >= 15s).
-fn handle_dial_result(
-    shared: &Shared,
-    result: Result<Arc<Session>>,
-    peer: DeviceId,
-    backoff: &mut Duration,
-) -> bool {
+fn handle_dial_result(result: Result<Arc<Session>>, peer: DeviceId, backoff: &mut Duration) -> bool {
     match result {
         Ok(_) => true,
         Err(e) => {
-            *lock(&shared.dial_failures).entry(peer).or_insert(0) += 1;
             tracing::debug!(peer = %peer.short(), error = %e, retry_in = ?backoff, "dial failed");
             false
         }
     }
 }
+
+/// Whether the other device closed `conn` because reconnecting to this one is
+/// off on it.
+fn closed_as_reconnect_off(conn: &Connection) -> bool {
+    matches!(
+        conn.close_reason(),
+        Some(iroh::endpoint::ConnectionError::ApplicationClosed(close))
+            if close.error_code == VarInt::from_u32(CLOSE_NORMAL) && close.reason.as_ref() == RECONNECT_OFF
+    )
+}
+
+/// The reason a device gives when it turns away one it isn't reconnecting to.
+const RECONNECT_OFF: &[u8] = b"reconnect off";
 
 /// Accepts `nectarlink/0` sessions from paired devices.
 #[derive(Debug, Clone)]
@@ -2238,7 +2317,7 @@ impl ProtocolHandler for SessionProtocol {
         // turned off while a handshake runs.)
         if !shared.reconnects(&peer) {
             tracing::debug!(peer = %peer.short(), "refusing incoming session: reconnecting is off for this device");
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), b"reconnect off");
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
             return Err(AcceptError::from_err(Error::Declined));
         }
         if !shared.wait_connection_allowed(&conn).await {
@@ -2410,6 +2489,7 @@ impl Node {
             lan_retrying: std::sync::atomic::AtomicBool::new(false),
             incoming_turns: Mutex::new(HashMap::new()),
             dial_failures: Mutex::new(HashMap::new()),
+            declined_by_peer: Mutex::new(std::collections::HashSet::new()),
             matrices: Mutex::new(HashMap::new()),
             peer_allows: Mutex::new(HashMap::new()),
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
@@ -2417,6 +2497,7 @@ impl Node {
             local_network: std::sync::atomic::AtomicBool::new(true),
             mdns_addresses: Arc::default(),
             local_nets: Default::default(),
+            router_peers: Mutex::new(HashMap::new()),
             relay_settings: Mutex::new(relay_settings),
             relay_map,
             relay_scope: Arc::new(Notify::new()),
@@ -3191,7 +3272,7 @@ impl Node {
             lock(&self.shared.dial_failures).remove(&peer);
             self.shared.wake_supervisor(&peer);
         } else if let Some(session) = self.shared.session(&peer) {
-            session.close(CLOSE_NORMAL, b"reconnect off");
+            session.close(CLOSE_NORMAL, RECONNECT_OFF);
         }
         self.shared.emit(NodeEvent::ReconnectChanged { device: peer, on });
         self.shared.relay_scope.notify_one();
@@ -5851,7 +5932,8 @@ impl Node {
             None => (None, Vec::new()),
         };
         let dial_failures = lock(&self.shared.dial_failures).get(peer).copied().unwrap_or(0);
-        PeerDiagnostics { mdns_seen_ago_secs, mdns_addrs, dial_failures }
+        let declined_by_peer = lock(&self.shared.declined_by_peer).contains(peer);
+        PeerDiagnostics { mdns_seen_ago_secs, mdns_addrs, dial_failures, declined_by_peer }
     }
 
     /// Records a LAN discovery sighting for `peer` (e.g. from mDNS or LocalSend).
@@ -5872,8 +5954,13 @@ pub struct PeerDiagnostics {
     pub mdns_seen_ago_secs: Option<u64>,
     /// Last LAN IP/port addresses announced by this peer over mDNS.
     pub mdns_addrs: Vec<SocketAddr>,
-    /// Consecutive direct/QUIC dial failures since the peer last connected.
+    /// Consecutive dials since the peer last connected that didn't reach it
+    /// directly (no answer, or no direct path).
     pub dial_failures: u32,
+    /// The peer's last answer to a dial was that reconnecting to this device
+    /// is off on it.
+    #[serde(default)]
+    pub declined_by_peer: bool,
 }
 
 /// Summary of locally stored history and cache counts for the Privacy & Data settings UI.

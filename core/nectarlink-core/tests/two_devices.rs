@@ -1824,6 +1824,13 @@ async fn stop_reconnecting_keeps_a_device_disconnected_until_turned_back_on() {
         }
     };
     never_online(&mut pc, phone_id);
+    // The PC reached the phone each time: its Connection Doctor learns the
+    // phone turned it away, and doesn't count the dials as unreachable
+    // (which it would call AP isolation, #964).
+    let diag = pc.node.peer_diagnostics(&phone_id);
+    assert!(diag.declined_by_peer, "the PC knows the phone has reconnecting off: {diag:?}");
+    assert_eq!(diag.dial_failures, 0, "answered dials aren't unreachable ones");
+    assert!(!phone.node.peer_diagnostics(&pc_id).declined_by_peer, "the phone's own switch isn't a refusal");
 
     // Kept across a restart.
     phone.node.shutdown().await;
@@ -1840,6 +1847,7 @@ async fn stop_reconnecting_keeps_a_device_disconnected_until_turned_back_on() {
     wait_online(&mut phone, pc_id).await;
     wait_online(&mut pc, phone_id).await;
     assert!(phone.node.paired_devices().unwrap()[0].reconnect);
+    assert!(!pc.node.peer_diagnostics(&phone_id).declined_by_peer, "cleared once they connect");
     with_timeout("ring after reconnecting", pc.node.ring(phone_id, true)).await.expect("ring works again");
 }
 
@@ -8611,6 +8619,7 @@ async fn battery_signal_strength_and_peer_diagnostics_flow() {
     assert!(diag.mdns_seen_ago_secs.is_some_and(|s| s < 5));
     assert_eq!(diag.mdns_addrs, vec![lan_addr]);
     assert_eq!(diag.dial_failures, 2);
+    assert!(!diag.declined_by_peer);
 
     // 3. Unpairing clears LAN sighting and dial failure diagnostics for the peer.
     with_timeout("unpair", pc.node.unpair(phone_id)).await.unwrap();

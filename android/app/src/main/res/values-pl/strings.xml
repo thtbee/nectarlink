@@ -89,6 +89,8 @@
     <string name="control_title">Używaj myszy i klawiatury komputera</string>
     <string name="control_on">Włączone: gdy ekran telefonu jest wyświetlany na komputerze, możesz z niego dotykać, przesuwać i pisać.</string>
     <string name="control_off">Dotykaj, przesuwaj i pisz z komputera, gdy wyświetla ten ekran. Włącz NectarLink w ustawieniach ułatwień dostępu.</string>
+    <string name="control_harmony_blocked">Niedostępne w HarmonyOS. HarmonyOS nie pozwala aplikacjom na Androida sterować ekranem.</string>
+    <string name="elevated_harmony_unavailable">Wymaga debugowania bezprzewodowego Androida, którego HarmonyOS nie udostępnia aplikacjom na Androida.</string>
     <string name="dnd_access_title">Nie przeszkadzać i tryb cichy</string>
     <string name="dnd_access_on">Włączone: komputer może włączać i wyłączać tryb Nie przeszkadzać oraz wyciszać dzwonek.</string>
     <string name="dnd_access_off">Zezwól komputerowi na włączanie i wyłączanie trybu Nie przeszkadzać oraz wyciszanie dzwonka.</string>
