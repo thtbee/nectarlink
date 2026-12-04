@@ -124,6 +124,8 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.WakeState
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -233,7 +235,7 @@ fun RemoteScreen(
             ) {
                 IconButton(onClick = onBack) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_back),
+                        painter = painterResource(NectarIcons.Back),
                         contentDescription = stringResource(R.string.action_back),
                     )
                 }
@@ -246,7 +248,7 @@ fun RemoteScreen(
                 if (device.has("input.gamepad")) {
                     IconButton(onClick = { gamepadOpen = true }) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_gamepad),
+                            painter = painterResource(NectarIcons.Gamepad),
                             contentDescription = stringResource(R.string.gamepad_open),
                         )
                     }
@@ -1492,19 +1494,19 @@ private fun SpecialKeysBar(
 
         // Navigation & special keys row: 6 equal columns across the full width
         val keys = listOf(
-            Triple("escape", stringResource(R.string.remote_key_esc), stringResource(R.string.remote_key_esc_desc)),
-            Triple("tab", stringResource(R.string.remote_key_tab), stringResource(R.string.remote_key_tab)),
-            Triple("left", "←", stringResource(R.string.remote_key_left_desc)),
-            Triple("up", "↑", stringResource(R.string.remote_key_up_desc)),
-            Triple("down", "↓", stringResource(R.string.remote_key_down_desc)),
-            Triple("right", "→", stringResource(R.string.remote_key_right_desc)),
+            RemoteNavKey("escape", stringResource(R.string.remote_key_esc), null, stringResource(R.string.remote_key_esc_desc)),
+            RemoteNavKey("tab", stringResource(R.string.remote_key_tab), null, stringResource(R.string.remote_key_tab)),
+            RemoteNavKey("left", null, NectarIcons.ArrowLeft, stringResource(R.string.remote_key_left_desc)),
+            RemoteNavKey("up", null, NectarIcons.ArrowUp, stringResource(R.string.remote_key_up_desc)),
+            RemoteNavKey("down", null, NectarIcons.ArrowDown, stringResource(R.string.remote_key_down_desc)),
+            RemoteNavKey("right", null, NectarIcons.ArrowRight, stringResource(R.string.remote_key_right_desc)),
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            for ((key, label, a11yLabel) in keys) {
+            for (navKey in keys) {
                 Surface(
                     shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.surface,
@@ -1515,16 +1517,24 @@ private fun SpecialKeysBar(
                         .height(36.dp)
                         .semantics(mergeDescendants = true) {
                             role = Role.Button
-                            contentDescription = a11yLabel
+                            contentDescription = navKey.a11yLabel
                         }
-                        .clickable(role = Role.Button) { onKey(key, null) },
+                        .clickable(role = Role.Button) { onKey(navKey.key, null) },
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 2.dp)) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                        )
+                        if (navKey.iconRes != null) {
+                            Icon(
+                                painter = painterResource(navKey.iconRes),
+                                contentDescription = null,
+                                modifier = Modifier.size(NectarIconSize.Sm),
+                            )
+                        } else {
+                            Text(
+                                text = navKey.label.orEmpty(),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
@@ -1811,5 +1821,12 @@ private fun PresentationView(
         }
     }
 }
+
+private data class RemoteNavKey(
+    val key: String,
+    val label: String?,
+    val iconRes: Int?,
+    val a11yLabel: String,
+)
 
 /** The screen density (xxhdpi) the touchpad speeds and scroll steps were tuned at. */

@@ -217,6 +217,13 @@ data class CoreState(
     val inputAccess: Boolean = false,
     /** Whether a paired PC tried to inject mouse/keyboard input while input access is off. */
     val remoteInputRequested: Boolean = false,
+    /**
+     * Whether the phone's system won't run the accessibility service at all
+     * (HarmonyOS 5 and later, #541): nothing asks the user to turn it on.
+     */
+    val assistBlocked: Boolean = false,
+    /** Whether the phone runs HarmonyOS 5 or later, where Elevated can't be set up either. */
+    val harmonyNext: Boolean = false,
     /** Whether the user let NectarLink read and send texts (for PCs). */
     val smsAccess: Boolean = false,
     /** Whether the user let NectarLink follow and answer calls (to show them on PCs). */
@@ -503,7 +510,7 @@ data class CoreState(
         is Event.RemoteInputRequested -> if (devices.any { it.id == event.id && it.isAndroid }) {
             this
         } else {
-            copy(remoteInputRequested = !inputAccess && !elevated)
+            copy(remoteInputRequested = !inputAccess && !elevated && !assistBlocked)
         }
         // PCs only: phones announce their own photos, calls, contacts, texts, toggles, storage, screen and webcam.
         // Live PC audio frames are played directly by PcSpeakerPlayer in Core.

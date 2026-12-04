@@ -534,6 +534,11 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
         }
         nectarlink_core::NodeEvent::DeviceRemoved(device) => {
             links.forget(device);
+            // An unpaired device leaves the sidebar (#873). Preferences shows
+            // and saves that on the UI thread: no file work on this one.
+            if crate::settings::unpin_rail_device(&device.to_string()) {
+                host.hub.changed(crate::state::Changes::PREFS);
+            }
             None
         }
         _ => None,

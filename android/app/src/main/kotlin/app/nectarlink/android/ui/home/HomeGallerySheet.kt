@@ -32,10 +32,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
@@ -209,10 +212,10 @@ private fun GalleryAddRow(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Icon(
-                        imageVector = homeCardIcon(cardId),
+                        painter = painterResource(homeCardIcon(cardId)),
                         contentDescription = null,
                         tint = scheme.primary,
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(NectarIconSize.Xs),
                     )
                     Box(
                         Modifier
@@ -294,7 +297,7 @@ private fun GalleryAddRow(
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 modifier = Modifier.heightIn(min = 36.dp),
             ) {
-                Icon(PlusActionIcon, contentDescription = null, modifier = Modifier.size(15.dp))
+                Icon(painterResource(NectarIcons.Add), contentDescription = null, modifier = Modifier.size(NectarIconSize.Xs))
                 Spacer(Modifier.width(4.dp))
                 Text(stringResource(R.string.home_add), style = MaterialTheme.typography.labelMedium)
             }
@@ -326,10 +329,10 @@ private fun GalleryOnHomeRow(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Icon(
-                imageVector = homeCardIcon(card.id),
+                painter = painterResource(homeCardIcon(card.id)),
                 contentDescription = null,
                 tint = scheme.primary,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(NectarIconSize.Sm),
             )
             Spacer(Modifier.width(6.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -358,9 +361,9 @@ private fun GalleryOnHomeRow(
                 modifier = Modifier.size(34.dp),
             ) {
                 Icon(
-                    imageVector = ArrowUpIcon,
+                    painter = painterResource(NectarIcons.ArrowUp),
                     contentDescription = stringResource(R.string.home_move_up),
-                    modifier = Modifier.size(17.dp),
+                    modifier = Modifier.size(NectarIconSize.Sm),
                 )
             }
             IconButton(
@@ -369,9 +372,9 @@ private fun GalleryOnHomeRow(
                 modifier = Modifier.size(34.dp),
             ) {
                 Icon(
-                    imageVector = ArrowDownIcon,
+                    painter = painterResource(NectarIcons.ArrowDown),
                     contentDescription = stringResource(R.string.home_move_down),
-                    modifier = Modifier.size(17.dp),
+                    modifier = Modifier.size(NectarIconSize.Sm),
                 )
             }
             if (spec.hideable) {

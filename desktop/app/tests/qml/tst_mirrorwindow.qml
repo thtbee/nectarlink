@@ -95,6 +95,55 @@ Item {
             }
         }
 
+        // A HarmonyOS 5+ phone can't take the PC's taps (#541): the banner
+        // says why, and nothing asks the phone to turn control on.
+        function test_a_phone_that_cant_take_input_says_so() {
+            const windows = Mirror.windows
+            const info = JSON.parse(windows)[0]
+            const hint = find(mirror.contentItem, i => i.objectName === "mirrorHintText")
+            const notify = find(mirror.contentItem, i => i.objectName === "mirrorNotifyPhone")
+            const v = video()
+            try {
+                info.canControl = false
+                Mirror.windows = JSON.stringify([info])
+                Mirror.controlRequests = []
+                wait(20)
+                verify(hint.parent.visible, "the banner shows without control")
+                verify(hint.text.indexOf("turn on Control from your PC") >= 0)
+                verify(notify.visible)
+                verify(!button("Lock phone").visible, "no buttons that need control")
+                mouseClick(v, v.width / 2, v.height / 3)
+                compare(Mirror.controlRequests, ["test"], "a click asks the phone")
+
+                info.inputBlocked = true
+                Mirror.windows = JSON.stringify([info])
+                Mirror.controlRequests = []
+                wait(20)
+                compare(hint.text, "Pixel runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it.")
+                verify(!notify.visible, "nothing to notify")
+                verify(hint.parent.visible)
+                verify(!button("Lock phone").visible)
+                // The rotate button is labelled for the other orientation, so only one of these exists.
+                const turn = button("Turn the phone to landscape") || button("Turn the phone to portrait")
+                verify(turn === null || !turn.visible, "no turning the phone without control")
+                mouseClick(v, v.width / 2, v.height / 3)
+                v.forceActiveFocus()
+                keyClick(Qt.Key_A)
+                compare(Mirror.controlRequests, [], "a click doesn't ask the phone")
+                verify(hint.parent.visible, "the banner stays")
+
+                // Control that works anyway (Elevated) wins over the flag.
+                info.canControl = true
+                Mirror.windows = JSON.stringify([info])
+                wait(20)
+                verify(!hint.parent.visible)
+                verify(button("Lock phone").visible)
+            } finally {
+                Mirror.windows = windows
+                Mirror.controlRequests = []
+            }
+        }
+
         function test_file_drop_accepts_only_copyable_file_urls() {
             const target = find(mirror.contentItem, i => typeof i.localUrls === "function")
             const urls = ["file:///a%20file.txt", "https://example.com/photo.jpg", "file:///another.txt"]

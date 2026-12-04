@@ -92,6 +92,8 @@
     <string name="control_title">Use your PC\'s mouse and keyboard</string>
     <string name="control_on">On: while your screen is shown on your PC, you can tap, swipe and type from there.</string>
     <string name="control_off">Tap, swipe and type from your PC while it shows this screen. Turn on NectarLink in Accessibility.</string>
+    <string name="control_harmony_blocked">Not available on HarmonyOS. HarmonyOS doesn\'t let Android apps control the screen.</string>
+    <string name="elevated_harmony_unavailable">Needs Android\'s Wireless debugging, which HarmonyOS doesn\'t offer to Android apps.</string>
     <string name="dnd_access_title">Do Not Disturb and silent mode</string>
     <string name="dnd_access_on">On: your PC can turn Do Not Disturb on or off and set the ringer to silent.</string>
     <string name="dnd_access_off">Let your PC turn Do Not Disturb on or off and set the ringer to silent.</string>
@@ -430,6 +432,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink stays off the recent apps screen, so clearing that screen can\'t close it by accident.</string>
     <string name="settings_assist_on_demand">Assist only while a PC uses the phone</string>
     <string name="settings_assist_on_demand_hint">With Elevated, Assist turns on while a PC shows this phone or types on it, and off a little after. For apps that won\'t open while an accessibility service is on.</string>
+    <string name="settings_hide_phone_keyboard">Hide the phone\'s keyboard while typing from your PC</string>
+    <string name="settings_hide_phone_keyboard_hint">Keeps the on-screen keyboard out of the way while a PC types on this phone, and brings it back once you stop. Needs Assist.</string>
     <string name="settings_touchpad_sensitivity">Touchpad speed</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">Touchpad</string>
@@ -1576,6 +1580,8 @@
     <string name="banking_paused_title">Paused for a banking app</string>
     <string name="banking_paused_text">Developer options, debugging and NectarLink\'s accessibility service are off until you leave it.</string>
     <string name="banking_turn_back_on">Turn back on</string>
+    <string name="banking_assist_offer_title">Keep Assist off until a PC needs it?</string>
+    <string name="banking_assist_offer_text">With Assist only while a PC uses the phone, NectarLink\'s accessibility helper is only on while your PC controls this phone. Some banking apps need it off to open.</string>
     <string name="action_done">Done</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>
