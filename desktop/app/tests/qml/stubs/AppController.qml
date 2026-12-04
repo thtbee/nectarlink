@@ -36,6 +36,7 @@ QtObject {
     property int activateFlyoutCalls: 0
     property var lastPositionedSize: null
     signal activateRequested()
+    signal toggleMainRequested()
     signal mediaFlyoutHoverLeft()
     property var workAreaForTest: null
     function workArea() { return workAreaForTest }

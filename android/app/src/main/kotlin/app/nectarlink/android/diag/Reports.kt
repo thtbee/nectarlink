@@ -74,6 +74,11 @@ object Reports {
             add(pair("elevated", elevatedName(Elevated.state.value)))
         }
         val extra = buildList {
+            // What the HarmonyOS check read (#541), on HarmonyOS and Huawei phones.
+            app.nectarlink.android.core.HarmonyOs.reportValue(
+                app.nectarlink.android.core.HarmonyOs.detected(),
+                Build.MANUFACTURER.orEmpty(),
+            )?.let { add(pair("harmonyos", it)) }
             add(pair("battery saver", onOff(power?.isPowerSaveMode == true)))
             if (Build.VERSION.SDK_INT >= 28) {
                 val bucket = context.getSystemService(UsageStatsManager::class.java)?.appStandbyBucket

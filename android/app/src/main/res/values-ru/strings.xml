@@ -81,6 +81,8 @@
     <string name="control_title">Мышь и клавиатура ПК</string>
     <string name="control_on">Вкл.: пока экран показывается на ПК, оттуда можно нажимать, проводить и печатать.</string>
     <string name="control_off">Нажимайте, проводите и печатайте с ПК, пока он показывает этот экран. Включите NectarLink в специальных возможностях.</string>
+    <string name="control_harmony_blocked">Недоступно в HarmonyOS. HarmonyOS не даёт приложениям Android управлять экраном.</string>
+    <string name="elevated_harmony_unavailable">Нужна отладка по Wi-Fi из Android, а HarmonyOS не даёт её приложениям Android.</string>
     <string name="dnd_access_title">«Не беспокоить» и беззвучный режим</string>
     <string name="dnd_access_on">Вкл.: ПК может включать и выключать режим «Не беспокоить» и переводить телефон в беззвучный режим.</string>
     <string name="dnd_access_off">Разрешить ПК включать и выключать режим «Не беспокоить» и переводить телефон в беззвучный режим.</string>
@@ -420,6 +422,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink не показывается в недавних приложениях, поэтому очистка списка не закроет его случайно.</string>
     <string name="settings_assist_on_demand">Assist только пока ПК использует телефон</string>
     <string name="settings_assist_on_demand_hint">С Elevated Assist включается, пока ПК показывает этот телефон или печатает на нём, и выключается вскоре после этого. Для приложений, которые не открываются при включённой службе специальных возможностей.</string>
+    <string name="settings_hide_phone_keyboard">Скрывать клавиатуру телефона при вводе с ПК</string>
+    <string name="settings_hide_phone_keyboard_hint">Скрывает экранную клавиатуру, пока ПК печатает на этом телефоне, и возвращает её, как только вы перестанете печатать. Требуется Assist.</string>
     <string name="settings_touchpad_sensitivity">Скорость тачпада</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">Тачпад</string>
@@ -440,6 +444,9 @@
     <string name="gamepad_driver_text">Установите ViGEmBus на %1$s и повторите попытку. Игры увидят контроллер Xbox.</string>
     <string name="remote_air_no_gyro_title">На этом телефоне нет гироскопа</string>
     <string name="remote_air_no_gyro_text">Аэромышь следит за наклоном телефона с помощью гироскопа. Используйте режим тачпада.</string>
+    <string name="remote_scroll_strip">Колесо прокрутки: проведите вверх или вниз, чтобы прокручивать на ПК</string>
+    <string name="remote_scroll_up">Прокрутить вверх</string>
+    <string name="remote_scroll_down">Прокрутить вниз</string>
     <string name="remote_left_click">Левая</string>
     <string name="remote_right_click">Правая</string>
     <string name="remote_middle_click">Средняя</string>
@@ -472,7 +479,9 @@
     <string name="remote_mode_screen">Экран</string>
     <string name="pc_mirror_connecting">Подключение к %1$s…</string>
     <string name="pc_mirror_capture_failed">Не удалось показать экран. Разблокируйте ПК, проверьте разрешения на показ экрана и попробуйте снова.</string>
+    <string name="pc_mirror_source_unavailable">Этот источник недоступен. Выберите, чем поделиться, ещё раз.</string>
     <string name="pc_mirror_fullscreen">Полный экран</string>
+    <string name="pc_mirror_zoom">Масштаб</string>
     <string name="pc_mirror_exit_fullscreen">Выйти из полноэкранного режима</string>
     <string name="pc_mirror_right_click">Правый щелчок</string>
     <string name="pc_mirror_task_view">Представление задач</string>
@@ -1443,6 +1452,8 @@
     <string name="banking_paused_title">Пауза для банковского приложения</string>
     <string name="banking_paused_text">Параметры для разработчиков, отладка и сервис специальных возможностей NectarLink выключены, пока вы не выйдете из приложения.</string>
     <string name="banking_turn_back_on">Включить снова</string>
+    <string name="banking_assist_offer_title">Держать Assist выключенным, пока он не нужен ПК?</string>
+    <string name="banking_assist_offer_text">С настройкой «Assist только пока ПК использует телефон» служба специальных возможностей NectarLink работает только пока ваш ПК управляет этим телефоном. Некоторым банковским приложениям нужно, чтобы она была выключена при запуске.</string>
     <string name="action_done">Готово</string>
     <string name="device_name_in_profile">%1$s (%2$s)</string>
     <string name="profile_work">Рабочий</string>
@@ -1807,6 +1818,16 @@
     <string name="settings_reset_home_all">Сбросить главную на всех устройствах</string>
     <string name="settings_reset_home_all_hint">Возвращает карточки и порядок по умолчанию для каждого связанного устройства.</string>
     <string name="settings_reset_home_all_snackbar">Главная сброшена на всех устройствах</string>
+    <string name="pc_mirror_choose_source">Выберите, чем поделиться</string>
+    <string name="pc_mirror_entire_screen">Весь экран</string>
+    <string name="pc_mirror_primary_screen">Основной экран</string>
+    <string name="pc_mirror_displays_error">Не удалось загрузить экраны.</string>
+    <string name="pc_mirror_windows_error">Не удалось загрузить окна.</string>
+    <string name="pc_mirror_no_windows">Нет открытых окон для показа.</string>
+    <string name="pc_mirror_applications">Приложения</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Частота кадров</string>
+    <string name="pc_mirror_fps">%1$d кадр/с</string>
 
     <string name="disclosure_messages_title">SMS на ПК</string>
     <string name="disclosure_messages_text">NectarLink читает SMS на этом телефоне и отправляет их на связанные ПК, пока они подключены, чтобы вы могли читать их и отвечать там. Сообщения, написанные на ПК, отправляются с этого телефона.</string>

@@ -104,6 +104,8 @@ pub mod types {
     pub const SMS_CHANGED: &str = "sms.changed";
     pub const SMS_SIMS: &str = "sms.sims";
     pub const SMS_MARK_READ: &str = "sms.mark_read";
+    pub const SMS_MARK_UNREAD: &str = "sms.mark_unread";
+    pub const SMS_DELETE: &str = "sms.delete";
     pub const MIRROR_START: &str = "mirror.start";
     pub const MIRROR_STOP: &str = "mirror.stop";
     pub const MIRROR_POWER: &str = "mirror.power";
@@ -125,6 +127,7 @@ pub mod types {
     pub const MIRROR_NOTICE: &str = "mirror.notice";
     /// Phone → PC: its screens (an empty `MirrorDisplays` asks; answered with one).
     pub const MIRROR_DISPLAYS: &str = "mirror.displays";
+    pub const MIRROR_WINDOWS: &str = "mirror.windows";
     pub const POINTER_ENTER: &str = "pointer.enter";
     pub const POINTER_MOVE: &str = "pointer.move";
     pub const POINTER_WHERE: &str = "pointer.where";
@@ -1617,6 +1620,22 @@ pub mod mirror {
     pub const MAX_DISPLAYS: usize = 16;
     /// Highest secondary Android user profile id (`user_id` / `app_user`).
     pub const MAX_APP_USER: u32 = 100_000;
+    pub const WINDOWS: &str = "mirror.windows";
+    pub const MAX_WINDOWS: usize = 64;
+    pub const MAX_PREVIEW_BYTES: usize = 48 * 1024;
+}
+
+/// What a phone says about the system it runs on, as capabilities
+/// (docs/protocol/capabilities.md). Older peers ignore them.
+pub mod platform {
+    /// Offered by phones that run on Huawei's HarmonyOS (#541): the
+    /// Android-based versions (4 and older) and the Android app layer of
+    /// HarmonyOS 5 and later.
+    pub const HARMONY: &str = "os.harmony";
+    /// Offered by phones where the system doesn't let NectarLink's
+    /// accessibility service (Assist) run, so `mirror.input` can't come
+    /// from Assist: HarmonyOS 5 and later (#541).
+    pub const ASSIST_BLOCKED: &str = "input.assist_blocked";
 }
 
 /// What a PC may ask a phone to do to one of its apps (`mirror.apps.manage`,
@@ -1745,11 +1764,26 @@ pub struct MirrorStart {
     /// when `None`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app_user: Option<u32>,
+    /// An opaque PC window id from `mirror.windows`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<String>,
 }
 
 impl MirrorStart {
     /// The screen without an app, or an app with a session of its own.
     pub fn is_valid(&self) -> bool {
+        if let Some(window) = &self.window {
+            return valid_mirror_window_id(window)
+                && self.session == mirror::SCREEN
+                && self.app.is_none()
+                && self.app_user.is_none()
+                && self.watch.is_none()
+                && self.display.is_none()
+                && !self.audio
+                && !self.sound_only
+                && !self.stay_awake
+                && !self.screen_off;
+        }
         if self.sound_only {
             // The phone's own sound: no app, no player, nothing about the screen.
             return self.session == mirror::SCREEN
@@ -1873,12 +1907,17 @@ pub struct MirrorDisplay {
     /// The PC's main screen.
     #[serde(default)]
     pub primary: bool,
+    /// A small monitor snapshot when the requester asks for previews.
+    #[serde(default, with = "serde_bytes", skip_serializing_if = "Vec::is_empty")]
+    pub preview: Vec<u8>,
 }
 
 /// Answer to `mirror.displays` (an empty body asks): the PC's screens, the
 /// main one first.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MirrorDisplays {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub want_previews: bool,
     #[serde(default)]
     pub displays: Vec<MirrorDisplay>,
 }
@@ -1886,10 +1925,45 @@ pub struct MirrorDisplays {
 impl MirrorDisplays {
     pub fn is_valid(&self) -> bool {
         self.displays.len() <= mirror::MAX_DISPLAYS
-            && self
-                .displays
-                .iter()
-                .all(|d| d.width > 0 && d.height > 0 && d.width <= 65_536 && d.height <= 65_536)
+            && self.displays.iter().all(|d| {
+                d.width > 0
+                    && d.height > 0
+                    && d.width <= 65_536
+                    && d.height <= 65_536
+                    && d.preview.len() <= mirror::MAX_PREVIEW_BYTES
+            })
+    }
+}
+
+/// A selectable window on a paired PC.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MirrorWindow {
+    pub id: String,
+    pub title: String,
+    #[serde(default, with = "serde_bytes", skip_serializing_if = "Vec::is_empty")]
+    pub preview: Vec<u8>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MirrorWindows {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub want_previews: bool,
+    #[serde(default)]
+    pub windows: Vec<MirrorWindow>,
+}
+
+fn valid_mirror_window_id(id: &str) -> bool {
+    (1..=64).contains(&id.len()) && id.bytes().all(|c| c.is_ascii_hexdigit() || c == b':')
+}
+
+impl MirrorWindows {
+    pub fn is_valid(&self) -> bool {
+        self.windows.len() <= mirror::MAX_WINDOWS
+            && self.windows.iter().all(|w| {
+                valid_mirror_window_id(&w.id)
+                    && (1..=1024).contains(&w.title.len())
+                    && w.preview.len() <= mirror::MAX_PREVIEW_BYTES
+            })
     }
 }
 
@@ -2624,6 +2698,14 @@ pub mod sms {
     /// when `sms.send` asks with `group` (#720). Phones without it send a
     /// separate text to each number.
     pub const GROUP: &str = "sms.group";
+    /// Offered by phones that mark a conversation's latest received text
+    /// unread in the phone's own messages when a PC asks (`sms.mark_unread`).
+    pub const MARK_UNREAD: &str = "sms.mark_unread";
+    /// Offered by phones that delete a conversation or messages from the
+    /// phone's own messages when a PC asks (`sms.delete`).
+    pub const DELETE: &str = "sms.delete";
+    /// Most messages one `sms.delete` names.
+    pub const MAX_DELETE: usize = 100;
     /// Most conversations or messages in one answer.
     pub const MAX_PAGE: u32 = 100;
     /// A text sent from a PC: at most this many bytes.
@@ -2657,6 +2739,11 @@ pub struct SmsThread {
     /// Unread messages.
     #[serde(default)]
     pub unread: u32,
+    /// Of the unread, the new ones the phone hasn't shown as seen yet (those with a
+    /// notification, as against a conversation that is only left unread). Missing from a
+    /// phone that doesn't tell them apart: every unread one counts then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fresh: Option<u32>,
     /// The contact's photo (one-person conversations), a JPEG.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "serde_bytes")]
     pub photo: Option<Vec<u8>>,
@@ -2860,6 +2947,63 @@ impl SmsMarkRead {
     /// A conversation is the phone's number for it: digits only.
     pub fn is_valid(&self) -> bool {
         (1..=18).contains(&self.thread.len()) && self.thread.bytes().all(|b| b.is_ascii_digit())
+    }
+}
+
+/// A message's id as `sms.messages` lists it: `sms:` for a text, `mms:` for a
+/// picture message, then its number in digits.
+fn is_message_id(id: &str) -> bool {
+    let digits = id.strip_prefix("sms:").or_else(|| id.strip_prefix("mms:")).unwrap_or_default();
+    (1..=18).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// Body of `sms.mark_unread`: mark this conversation's latest received text
+/// unread, or the received text `message` (an id from `sms.messages`) names.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SmsMarkUnread {
+    pub thread: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+}
+
+impl SmsMarkUnread {
+    /// Numbers only: nothing but digits (and `mms:`) reaches the phone's shell.
+    pub fn is_valid(&self) -> bool {
+        SmsMarkRead { thread: self.thread.clone() }.is_valid()
+            && self.message.as_deref().is_none_or(is_message_id)
+    }
+}
+
+/// Body of `sms.delete`: delete a conversation, or only the messages named,
+/// from the phone's own messages. Not undoable.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SmsDelete {
+    pub thread: String,
+    /// Message ids from `sms.messages`; none: the whole conversation.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub messages: Vec<String>,
+    /// For a whole conversation, and required for it: the date (ms) of its newest message the
+    /// PC showed, so a text that arrived since isn't deleted unseen. The phone keeps everything
+    /// dated after the end of that second. Never sent with `messages`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<i64>,
+}
+
+impl SmsDelete {
+    /// Numbers only, and not a long list: nothing but digits (and `mms:`)
+    /// reaches the phone's shell. A whole conversation always has its
+    /// `before`, so nothing deletes a conversation without a bound; named
+    /// messages never have one.
+    pub fn is_valid(&self) -> bool {
+        let bounded = if self.messages.is_empty() {
+            self.before.is_some_and(|before| before > 0)
+        } else {
+            self.before.is_none()
+        };
+        SmsMarkRead { thread: self.thread.clone() }.is_valid()
+            && bounded
+            && self.messages.len() <= sms::MAX_DELETE
+            && self.messages.iter().all(|id| is_message_id(id))
     }
 }
 
@@ -6187,6 +6331,87 @@ name"
     }
 
     #[test]
+    fn marking_unread_and_deleting_name_numbers_alone() {
+        let unread = |thread: &str, message: Option<&str>| SmsMarkUnread {
+            thread: thread.into(),
+            message: message.map(Into::into),
+        };
+        assert!(unread("128", None).is_valid());
+        assert!(unread("128", Some("sms:77")).is_valid());
+        assert!(unread("128", Some("mms:77")).is_valid());
+        for bad in [
+            "",
+            "77",
+            "7 OR 1=1",
+            "mms:",
+            "mms:x",
+            "sms:7 OR 1=1",
+            "-1",
+            "sms:7;reboot",
+            "mms:1234567890123456789",
+            "mms:mms:7",
+        ] {
+            assert!(!unread("128", Some(bad)).is_valid(), "{bad:?}");
+        }
+        assert!(!unread("1 OR 1=1", None).is_valid());
+
+        let delete = |thread: &str, messages: &[&str]| SmsDelete {
+            thread: thread.into(),
+            messages: messages.iter().map(|m| m.to_string()).collect(),
+            before: None,
+        };
+        assert!(delete("128", &["sms:1", "mms:2"]).is_valid());
+        assert!(!delete("1;2", &["sms:1"]).is_valid());
+        assert!(!delete("128", &["sms:1", "mms:2) OR (1=1"]).is_valid());
+        assert!(!delete("128", &["1"]).is_valid());
+        let many: Vec<String> = (1..=sms::MAX_DELETE + 1).map(|n| format!("sms:{n}")).collect();
+        assert!(!SmsDelete { thread: "128".into(), messages: many.clone(), before: None }.is_valid());
+        assert!(
+            SmsDelete { thread: "128".into(), messages: many[..sms::MAX_DELETE].to_vec(), before: None }
+                .is_valid()
+        );
+        // A whole conversation needs its bound: there is no unbounded delete.
+        let bounded = |before| SmsDelete { thread: "128".into(), messages: vec![], before };
+        assert!(bounded(Some(1_700_000_000_000)).is_valid());
+        assert!(!bounded(None).is_valid());
+        assert!(!bounded(Some(0)).is_valid());
+        assert!(!bounded(Some(-5)).is_valid());
+        assert!(
+            !SmsDelete { thread: "1;2".into(), messages: vec![], before: Some(1_700_000_000_000) }.is_valid()
+        );
+        // Named messages are exact: a bound with them is a mistake.
+        assert!(
+            !SmsDelete {
+                thread: "128".into(),
+                messages: vec!["sms:1".into()],
+                before: Some(1_700_000_000_000)
+            }
+            .is_valid()
+        );
+    }
+
+    #[test]
+    fn marking_unread_and_deleting_round_trip_on_the_wire() {
+        use crate::Envelope;
+        let unread = SmsMarkUnread { thread: "3".into(), message: None };
+        let env = Envelope::new(types::SMS_MARK_UNREAD, &unread).unwrap().with_id(1);
+        let back = Envelope::from_cbor(&env.to_cbor()).unwrap();
+        assert_eq!(back.expect_body::<SmsMarkUnread>(types::SMS_MARK_UNREAD).unwrap(), unread);
+        // Without `messages`, a whole conversation with its bound; the empty list isn't on the wire.
+        let bounded = SmsDelete { thread: "3".into(), messages: vec![], before: Some(1_700_000_000_000) };
+        let env = Envelope::new(types::SMS_DELETE, &bounded).unwrap();
+        let Some(ciborium::Value::Map(fields)) = env.body_value().unwrap() else { panic!("not a map") };
+        assert_eq!(fields.len(), 2);
+        let back = Envelope::from_cbor(&env.to_cbor()).unwrap();
+        assert_eq!(back.expect_body::<SmsDelete>(types::SMS_DELETE).unwrap(), bounded);
+        let some =
+            SmsDelete { thread: "3".into(), messages: vec!["sms:1".into(), "mms:2".into()], before: None };
+        let env = Envelope::new(types::SMS_DELETE, &some).unwrap();
+        let back = Envelope::from_cbor(&env.to_cbor()).unwrap();
+        assert_eq!(back.expect_body::<SmsDelete>(types::SMS_DELETE).unwrap(), some);
+    }
+
+    #[test]
     fn linux_unlock_enrollment_requires_a_non_root_account() {
         let request = LinuxUnlockEnroll {
             pc: DeviceId([1; 32]),
@@ -6273,6 +6498,7 @@ name"
             sound_only: true,
             display: None,
             app_user: None,
+            window: None,
         };
         assert!(sound.is_valid());
         assert!(!MirrorStart { audio: false, ..sound.clone() }.is_valid(), "the sound is the point");
@@ -7867,6 +8093,7 @@ name"
             sound_only: false,
             display: None,
             app_user: None,
+            window: None,
         };
         assert!(screen.is_valid());
         // Watching is of the PC's screen session only, never with an app.
@@ -7942,13 +8169,42 @@ name"
         };
         let env = crate::Envelope::new(types::MIRROR_APPS, &apps).unwrap();
         assert_eq!(env.body::<PhoneApps>().unwrap(), apps);
+
+        let window = MirrorStart { window: Some("123:456:789".into()), audio: false, ..plain.clone() };
+        assert!(window.is_valid());
+        let env = Envelope::new(types::MIRROR_START, &window).unwrap();
+        assert_eq!(env.body::<MirrorStart>().unwrap(), window);
+        assert!(!MirrorStart { display: Some(1), ..window.clone() }.is_valid());
+        assert!(!MirrorStart { audio: true, ..window.clone() }.is_valid());
+        assert!(!MirrorStart { window: Some(String::new()), ..window }.is_valid());
         let many = MirrorDisplays {
             displays: (0..=mirror::MAX_DISPLAYS as u32)
-                .map(|id| MirrorDisplay { id, width: 1920, height: 1080, primary: id == 0 })
+                .map(|id| MirrorDisplay {
+                    id,
+                    width: 1920,
+                    height: 1080,
+                    primary: id == 0,
+                    preview: Vec::new(),
+                })
                 .collect(),
+            ..Default::default()
         };
         assert!(!many.is_valid(), "at most MAX_DISPLAYS");
-        assert!(MirrorDisplays { displays: many.displays[..2].to_vec() }.is_valid());
+        let mut two = MirrorDisplays { displays: many.displays[..2].to_vec(), ..Default::default() };
+        assert!(two.is_valid());
+        two.displays[0].preview.resize(mirror::MAX_PREVIEW_BYTES + 1, 0);
+        assert!(!two.is_valid(), "preview must fit the byte limit");
+        let mut windows = MirrorWindows {
+            windows: vec![MirrorWindow {
+                id: "123:456:789".into(),
+                title: "Test window".into(),
+                preview: vec![0; mirror::MAX_PREVIEW_BYTES],
+            }],
+            ..Default::default()
+        };
+        assert!(windows.is_valid(), "window previews may reach the shared limit");
+        windows.windows[0].preview.push(0);
+        assert!(!windows.is_valid(), "window previews share the display limit");
         let mut bytes = Vec::new();
         ciborium::into_writer(&plain, &mut bytes).unwrap();
         let back: MirrorStart = ciborium::from_reader(bytes.as_slice()).unwrap();

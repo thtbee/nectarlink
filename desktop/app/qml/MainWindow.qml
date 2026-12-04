@@ -139,6 +139,27 @@ NativeWindow {
     readonly property string currentDeviceName: DeviceList.count > 0 && DeviceList.revision >= 0
         ? DeviceList.deviceNameAt(currentDeviceIndex) : ""
 
+    // Devices pinned to the sidebar (#873) that are still paired, by ID, in
+    // the user's order. Read again with the rows, so one that's unpaired or
+    // paired again comes and goes.
+    readonly property var railPinned: {
+        let ids = []
+        try { ids = JSON.parse(Preferences.railDevices || "[]") } catch (e) { ids = [] }
+        if (!Array.isArray(ids) || DeviceList.count === 0 || DeviceList.revision < 0)
+            return []
+        return ids.filter((id, i) => typeof id === "string" && ids.indexOf(id) === i && DeviceList.rowOf(id) >= 0)
+    }
+    // Shows a device on the pages: from the rail's pins or the device list.
+    function pickDevice(index) {
+        AppController.currentDevice = index
+        if (window.page === "notifications") {
+            const pickedId = DeviceList.deviceIdAt(index)
+            window.notificationsDeviceFilter = pickedId
+            if (pageLoader.item && "deviceFilter" in pageLoader.item)
+                pageLoader.item.deviceFilter = pickedId
+        }
+    }
+
     // What's waiting on each device, and on all but the one shown.
     readonly property var deviceBadges: { try { return JSON.parse(AppController.deviceBadges) } catch (e) { return ({}) } }
     readonly property int otherDevicesBadge: {
@@ -734,10 +755,11 @@ NativeWindow {
             width: 38; height: 38
             radius: Theme.radiusSm
             color: Theme.graphite ? Theme.surfaceContent : Theme.primary
-            Icon {
+            PathIcon {
                 anchors.centerIn: parent
+                size: 22
                 path: Icons.mark
-                stroke: 2.4
+                largePath: Icons.markLarge
                 color: Theme.graphite ? Theme.surface : Theme.primaryContent
             }
         }
@@ -757,6 +779,16 @@ NativeWindow {
             readonly property int chipRoom: DeviceList.count > 0
                 ? deviceChip.height + deviceChip.anchors.bottomMargin + 8 : 0
             spacing: {
+                if (deviceStack.active) {
+                    // Pinned devices (#873) come first: room for them with
+                    // their names if the gaps keep 2 px, else without; the
+                    // gaps get what's left.
+                    const room = roomForGaps + 10 - deviceStack.anchors.topMargin - deviceStack.anchors.bottomMargin
+                    const withNames = Math.floor((room - deviceStack.fullNeed) / gaps)
+                    if (withNames >= 2)
+                        return Math.min(8, withNames)
+                    return Math.max(2, Math.min(8, Math.floor((room - deviceStack.compactNeed) / gaps)))
+                }
                 const withChip = Math.floor((roomForGaps - chipRoom) / gaps)
                 if (withChip >= 4)
                     return Math.min(8, withChip)
@@ -870,7 +902,8 @@ NativeWindow {
             id: deviceChip
             // Only where it fits under the pages: a short window has no room (the
             // pages switch devices too).
-            visible: DeviceList.count > 0 && navColumn.y + navColumn.height + 8 + height + anchors.bottomMargin <= pairButton.y
+            visible: DeviceList.count > 0 && !deviceStack.active
+                && navColumn.y + navColumn.height + 8 + height + anchors.bottomMargin <= pairButton.y
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: pairButton.top
             anchors.bottomMargin: 14
@@ -908,7 +941,8 @@ NativeWindow {
                         anchors.fill: parent
                         Icon {
                             anchors.centerIn: parent
-                            path: kind === "tablet" || kind === "phone" ? Icons.phone : Icons.laptop
+                            size: Theme.iconLg
+                            name: kind === "tablet" || kind === "phone" ? Icons.phone : Icons.laptop
                             color: Theme.surfaceContent
                         }
                         StatusDot {
@@ -946,6 +980,27 @@ NativeWindow {
                 cursorShape: Theme.controlCursor
                 onClicked: deviceMenu.open()
             }
+        }
+        // With devices pinned (#873), they stand here in place of the chip:
+        // each one a click away, More for the rest.
+        RailDeviceStack {
+            id: deviceStack
+            readonly property bool active: window.railPinned.length > 0
+            visible: active
+            anchors.top: navColumn.bottom
+            anchors.topMargin: 8
+            anchors.bottom: pairButton.top
+            anchors.bottomMargin: 14
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Theme.railWidth
+            pinnedIds: active ? window.railPinned : []
+            currentIndex: window.currentDeviceIndex
+            badges: window.deviceBadges
+            menuOpen: deviceMenu.opened
+            onPicked: (row) => window.pickDevice(row)
+            onMoreRequested: deviceMenu.open()
+            // The last pin was unpinned from the keyboard: the chip is back.
+            onFocusReleased: if (deviceChip.visible) deviceChip.forceActiveFocus(Qt.TabFocusReason)
         }
         IconButton {
             id: pairButton
@@ -1120,7 +1175,6 @@ NativeWindow {
                     id: paletteTopBtn
                     anchors.verticalCenter: parent.verticalCenter
                     iconPath: Icons.search
-                    iconSize: 16
                     text: qsTr("Commands")
                     label: Preferences.commandPaletteHotkey.length > 0
                         ? qsTr("Command palette (%1)").arg(Preferences.commandPaletteHotkey)
@@ -1133,7 +1187,6 @@ NativeWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: (window.page === "home" || window.page === "timeline") && AppController.hasDevices
                     iconPath: Icons.history
-                    iconSize: 16
                     text: qsTr("Timeline")
                     tonal: window.page === "timeline"
                     label: qsTr("Files, clips, links, photos, recordings and sessions")
@@ -1147,15 +1200,16 @@ NativeWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: window.page === "home" && AppController.hasDevices
                     iconPath: Icons.refresh
-                    iconSize: 16
+                    spins: true
                     label: qsTr("Refresh")
                     onClicked: {
                         AppController.syncNow()
                         if (!Theme.reduceMotion) spin.restart()
                     }
-                    RotationAnimation on rotation {
+                    NumberAnimation {
                         id: spin
-                        running: false
+                        target: refresh
+                        property: "iconRotation"
                         from: 0; to: 360
                         duration: 700
                         easing.type: Easing.OutCubic
@@ -1168,7 +1222,6 @@ NativeWindow {
                     id: whatsNewBtn
                     anchors.verticalCenter: parent.verticalCenter
                     iconPath: Icons.whatsNew
-                    iconSize: 16
                     label: qsTr("What's new")
                     dot: AppController.whatsNewPending
                     tonal: whatsNewLoader.item ? whatsNewLoader.item.opened : false
@@ -1379,15 +1432,10 @@ NativeWindow {
         id: deviceMenu
         current: window.currentDeviceIndex
         badges: window.deviceBadges
-        onPicked: (index) => {
-            AppController.currentDevice = index
-            if (window.page === "notifications") {
-                const pickedId = DeviceList.deviceIdAt(index)
-                window.notificationsDeviceFilter = pickedId
-                if (pageLoader.item && "deviceFilter" in pageLoader.item)
-                    pageLoader.item.deviceFilter = pickedId
-            }
-        }
+        pinned: window.railPinned
+        excluded: deviceStack.active ? deviceStack.shownIds : []
+        folded: deviceStack.active ? deviceStack.foldedIds : []
+        onPicked: (index) => window.pickDevice(index)
         onPairRequested: window.openPairing()
     }
     // The rail's badges count for the device shown; the Calls page showing

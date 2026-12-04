@@ -198,7 +198,7 @@ fun FeaturesGuideScreen(
                     runCatching { context.startActivity(PhoneStorage.allFilesAccessIntent(context)) }
                 }
                 GuideFixAction.OPEN_ACCESSIBILITY -> {
-                    Disclosures.before(context, Disclosures.Kind.Control) { runCatching { context.startActivity(InputService.settingsIntent()) } }
+                    Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) }
                 }
                 GuideFixAction.ENABLE_ELEVATED -> Disclosures.before(context, Disclosures.Kind.Elevated) {
                     scope.launch {

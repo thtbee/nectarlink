@@ -2043,6 +2043,7 @@ impl Platform for TerminalPlatform {
                     snippet: body.clone(),
                     date: *date,
                     unread: u32::from(*incoming),
+                    fresh: None,
                     photo: None,
                 }),
             }
@@ -3390,6 +3391,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 sound_only: false,
                 display: None,
                 app_user: None,
+                window: None,
             };
             node.mirror_start(id, options).await.context("the phone didn't ask its user")?;
             println!(
@@ -3601,6 +3603,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 sound_only: false,
                 display: None,
                 app_user: None,
+                window: None,
             };
             node.mirror_start(id, options).await.context("the PC didn't stream it")?;
             println!("Watching {player}; recording for {seconds} s after the first frame.");
@@ -5363,6 +5366,7 @@ fn describe_reason(reason: &UnsupportedReason) -> String {
             format!("needs Windows build {needs_build} or newer")
         }
         UnsupportedReason::NotOnThisDevice => "not available on this phone".into(),
+        UnsupportedReason::HarmonyOs => "HarmonyOS doesn't allow it on this phone".into(),
     }
 }
 

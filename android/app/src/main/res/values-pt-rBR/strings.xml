@@ -87,6 +87,8 @@
     <string name="control_title">Usar o mouse e o teclado do PC</string>
     <string name="control_on">Ativado. Com a tela do celular espelhada no PC, você pode tocar, deslizar e digitar por lá.</string>
     <string name="control_off">Toque, deslize e digite pelo PC enquanto ele mostra esta tela. Ative o NectarLink em Acessibilidade.</string>
+    <string name="control_harmony_blocked">Indisponível no HarmonyOS. O HarmonyOS não deixa apps Android controlarem a tela.</string>
+    <string name="elevated_harmony_unavailable">Precisa da Depuração por Wi-Fi do Android, que o HarmonyOS não oferece a apps Android.</string>
     <string name="dnd_access_title">Não perturbe e modo silencioso</string>
     <string name="dnd_access_on">Ativado. O PC pode ativar ou desativar o Não perturbe e silenciar o toque do celular.</string>
     <string name="dnd_access_off">Permita que o PC ative ou desative o Não perturbe e silencie o toque do celular.</string>
@@ -424,6 +426,8 @@
     <string name="settings_hide_from_recents_hint">O NectarLink não aparece nos apps recentes, então limpar a lista não o fecha por engano.</string>
     <string name="settings_assist_on_demand">Assist só enquanto um PC usa o celular</string>
     <string name="settings_assist_on_demand_hint">Com o Elevated, o Assist liga enquanto um PC mostra este celular ou digita nele, e desliga pouco depois. Para apps que não abrem com um serviço de acessibilidade ativo.</string>
+    <string name="settings_hide_phone_keyboard">Ocultar o teclado do celular ao digitar pelo PC</string>
+    <string name="settings_hide_phone_keyboard_hint">Mantém o teclado na tela oculto enquanto um PC digita neste celular e o traz de volta assim que você parar. Requer o Assist.</string>
     <string name="settings_touchpad_sensitivity">Velocidade do touchpad</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">Touchpad</string>
@@ -444,6 +448,9 @@
     <string name="gamepad_driver_text">Instale o ViGEmBus em %1$s e tente de novo. Os jogos verão um controle de Xbox.</string>
     <string name="remote_air_no_gyro_title">Este celular não tem giroscópio</string>
     <string name="remote_air_no_gyro_text">O mouse aéreo usa o giroscópio para acompanhar a inclinação do celular. Use o modo Touchpad.</string>
+    <string name="remote_scroll_strip">Roda de rolagem: arraste para cima ou para baixo para rolar no PC</string>
+    <string name="remote_scroll_up">Rolar para cima</string>
+    <string name="remote_scroll_down">Rolar para baixo</string>
     <string name="remote_left_click">Clique esquerdo</string>
     <string name="remote_right_click">Clique direito</string>
     <string name="remote_middle_click">Clique do meio</string>
@@ -476,7 +483,9 @@
     <string name="remote_mode_screen">Tela</string>
     <string name="pc_mirror_connecting">Conectando a %1$s…</string>
     <string name="pc_mirror_capture_failed">Falha ao compartilhar a tela. Desbloqueie o PC, confira as permissões de compartilhamento e tente novamente.</string>
+    <string name="pc_mirror_source_unavailable">Esta fonte não está disponível. Escolha novamente o que compartilhar.</string>
     <string name="pc_mirror_fullscreen">Tela inteira</string>
+    <string name="pc_mirror_zoom">Zoom</string>
     <string name="pc_mirror_exit_fullscreen">Sair da tela inteira</string>
     <string name="pc_mirror_right_click">Clique direito</string>
     <string name="pc_mirror_task_view">Visão de Tarefas</string>
@@ -1569,6 +1578,8 @@
     <string name="banking_paused_title">Pausado enquanto um app bancário está aberto</string>
     <string name="banking_paused_text">As Opções do desenvolvedor, a depuração e o serviço de Acessibilidade do NectarLink permanecem desativados até você sair do app bancário.</string>
     <string name="banking_turn_back_on">Ativar de novo</string>
+    <string name="banking_assist_offer_title">Deixar o Assist desligado até um PC precisar dele?</string>
+    <string name="banking_assist_offer_text">Com “Assist só enquanto um PC usa o celular”, o serviço de acessibilidade do NectarLink fica ligado apenas enquanto o PC controla este celular. Alguns apps bancários precisam dele desligado para abrir.</string>
     <string name="action_done">Concluído</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>
@@ -1935,6 +1946,16 @@
     <string name="settings_reset_home_all">Redefinir Início em todos os dispositivos</string>
     <string name="settings_reset_home_all_hint">Restaura os cartões e a ordem padrão para todos os dispositivos pareados.</string>
     <string name="settings_reset_home_all_snackbar">Início redefinido em todos os dispositivos</string>
+    <string name="pc_mirror_choose_source">Escolher o que compartilhar</string>
+    <string name="pc_mirror_entire_screen">Tela inteira</string>
+    <string name="pc_mirror_primary_screen">Tela principal</string>
+    <string name="pc_mirror_displays_error">Não foi possível carregar as telas.</string>
+    <string name="pc_mirror_windows_error">Não foi possível carregar as janelas.</string>
+    <string name="pc_mirror_no_windows">Nenhuma janela aberta para compartilhar.</string>
+    <string name="pc_mirror_applications">Aplicativos</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Taxa de quadros</string>
+    <string name="pc_mirror_fps">%1$d fps</string>
 
     <string name="disclosure_messages_title">SMS no PC</string>
     <string name="disclosure_messages_text">O NectarLink lê as mensagens de texto deste celular e as envia aos seus PCs pareados enquanto estão conectados, para você ler e responder por lá. As mensagens que você escreve no PC são enviadas deste celular.</string>

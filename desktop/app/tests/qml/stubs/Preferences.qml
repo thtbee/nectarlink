@@ -49,9 +49,13 @@ QtObject {
     property bool nectarIslandTransfers: true
     property int nectarIslandSize: 100
     property string trayLeftClick: "open"
+    property string trayDoubleClick: "open"
     property string trayMiddleClick: "none"
+    property string trayMiddleDoubleClick: "none"
     property string trayWheel: "none"
     property string trayHover: "off"
+    property bool mediaTray: false
+    property bool mediaTrayKeep: false
     property string newSettings: "[]"
     property var seenSections: []
     function markNewSettingsSeen(section) { seenSections = seenSections.concat([section]) }
@@ -88,4 +92,29 @@ QtObject {
     property bool closeChoiceMade: false
     property bool screenEdgeDrop: false
     property string screenEdgeDropSide: "right"
+    // Devices pinned to the sidebar (#873), as the app keeps them: a JSON
+    // list of IDs, changed only through the calls below.
+    property string railDevices: "[]"
+    function maxRailDevices() { return 8 }
+    function railList() {
+        try { return JSON.parse(railDevices) } catch (e) { return [] }
+    }
+    function setRailPinned(deviceId, on) {
+        const list = railList()
+        if (on === (list.indexOf(deviceId) >= 0))
+            return
+        if (!on)
+            railDevices = JSON.stringify(list.filter(id => id !== deviceId))
+        else if (list.length < maxRailDevices())
+            railDevices = JSON.stringify(list.concat([deviceId]))
+    }
+    function moveRailDevice(deviceId, to) {
+        const list = railList()
+        const from = list.indexOf(deviceId)
+        if (from < 0)
+            return
+        list.splice(from, 1)
+        list.splice(Math.max(0, Math.min(to, list.length)), 0, deviceId)
+        railDevices = JSON.stringify(list)
+    }
 }

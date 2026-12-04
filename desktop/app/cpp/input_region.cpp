@@ -96,10 +96,12 @@ void InputRegion::apply()
 #ifdef Q_OS_MACOS
     const bool follow = m_window->isVisible() && !wanted.isEmpty();
     if (follow && !m_pointerTimer.isActive()) {
+        m_lastIgnore = -1;
         m_pointerTimer.start();
         followPointer();
     } else if (!follow && m_pointerTimer.isActive()) {
         m_pointerTimer.stop();
+        m_lastIgnore = -1;
         if (m_window->handle())
             nl_mac_set_ignores_mouse_events(reinterpret_cast<void *>(m_window->winId()),
                 m_window->flags().testFlag(Qt::WindowTransparentForInput));
@@ -123,6 +125,10 @@ void InputRegion::followPointer()
     const QRect onScreen(m_window->mapToGlobal(r.topLeft()), r.size());
     const bool ignore = m_window->flags().testFlag(Qt::WindowTransparentForInput)
         || !onScreen.contains(QCursor::pos());
-    nl_mac_set_ignores_mouse_events(reinterpret_cast<void *>(m_window->winId()), ignore);
+    const int state = ignore ? 1 : 0;
+    if (state != m_lastIgnore) {
+        m_lastIgnore = state;
+        nl_mac_set_ignores_mouse_events(reinterpret_cast<void *>(m_window->winId()), ignore);
+    }
 }
 #endif

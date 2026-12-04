@@ -84,6 +84,8 @@
 <string name="control_title">Dùng chuột và bàn phím của PC</string>
 <string name="control_on">Bật: khi màn hình của bạn được hiển thị trên PC, bạn có thể chạm, vuốt và gõ từ đó.</string>
 <string name="control_off">Chạm, vuốt và gõ từ PC của bạn khi nó hiển thị màn hình này. Bật NectarLink trong Trợ năng.</string>
+<string name="control_harmony_blocked">Không dùng được trên HarmonyOS. HarmonyOS không cho ứng dụng Android điều khiển màn hình.</string>
+<string name="elevated_harmony_unavailable">Cần Gỡ lỗi không dây của Android, nhưng HarmonyOS không cung cấp cho ứng dụng Android.</string>
 <string name="dnd_access_title">Không làm phiền và chế độ im lặng</string>
 <string name="dnd_access_on">Bật: PC của bạn có thể bật hoặc tắt Không làm phiền và đặt chuông thành im lặng.</string>
 <string name="dnd_access_off">Cho phép PC của bạn bật hoặc tắt Không làm phiền và đặt chuông thành im lặng.</string>
@@ -417,6 +419,8 @@
 <string name="settings_hide_from_recents_hint">NectarLink không hiện trong màn hình ứng dụng gần đây, nên dọn danh sách sẽ không vô tình đóng nó.</string>
 <string name="settings_assist_on_demand">Chỉ bật Assist khi PC đang dùng điện thoại</string>
 <string name="settings_assist_on_demand_hint">Với Elevated, Assist bật khi PC đang hiển thị hoặc gõ trên điện thoại này và tắt ngay sau đó. Dành cho các ứng dụng không mở khi có dịch vụ trợ năng đang bật.</string>
+<string name="settings_hide_phone_keyboard">Ẩn bàn phím điện thoại khi gõ từ PC</string>
+<string name="settings_hide_phone_keyboard_hint">Ẩn bàn phím trên màn hình khi PC đang gõ trên điện thoại này và hiện lại ngay khi bạn dừng. Cần Assist.</string>
 <string name="settings_touchpad_sensitivity">Tốc độ Touchpad</string>
 <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
 <string name="remote_mode_touchpad">Touchpad</string>
@@ -437,6 +441,9 @@
     <string name="gamepad_driver_text">Cài ViGEmBus trên %1$s rồi thử lại. Trò chơi sẽ thấy một tay cầm Xbox.</string>
 <string name="remote_air_no_gyro_title">Điện thoại này không có con quay hồi chuyển</string>
 <string name="remote_air_no_gyro_text">Air Mouse dùng con quay hồi chuyển để theo dõi cách bạn nghiêng điện thoại. Hãy dùng chế độ Touchpad thay thế.</string>
+<string name="remote_scroll_strip">Con lăn cuộn: kéo lên hoặc xuống để cuộn trên PC</string>
+<string name="remote_scroll_up">Cuộn lên</string>
+<string name="remote_scroll_down">Cuộn xuống</string>
 <string name="remote_left_click">Trái</string>
 <string name="remote_right_click">Phải</string>
 <string name="remote_middle_click">Giữa</string>
@@ -469,7 +476,9 @@
 <string name="remote_mode_screen">Màn hình</string>
 <string name="pc_mirror_connecting">Đang kết nối với %1$s…</string>
 <string name="pc_mirror_capture_failed">Không thể chia sẻ màn hình. Hãy mở khóa PC, kiểm tra quyền chia sẻ và thử lại.</string>
+<string name="pc_mirror_source_unavailable">Nguồn này không khả dụng. Hãy chọn lại nội dung muốn chia sẻ.</string>
 <string name="pc_mirror_fullscreen">Toàn màn hình</string>
+<string name="pc_mirror_zoom">Thu phóng</string>
 <string name="pc_mirror_exit_fullscreen">Thoát toàn màn hình</string>
 <string name="pc_mirror_right_click">Chuột phải</string>
 <string name="pc_mirror_task_view">Task View</string>
@@ -1494,6 +1503,8 @@
 <string name="banking_paused_title">Đã tạm dừng vì ứng dụng ngân hàng</string>
 <string name="banking_paused_text">Tùy chọn nhà phát triển, gỡ lỗi và dịch vụ trợ năng của NectarLink sẽ tắt cho đến khi bạn rời khỏi ứng dụng.</string>
 <string name="banking_turn_back_on">Bật lại</string>
+<string name="banking_assist_offer_title">Giữ Assist tắt cho đến khi PC cần dùng?</string>
+<string name="banking_assist_offer_text">Với tùy chọn “Chỉ bật Assist khi PC đang dùng điện thoại”, dịch vụ trợ năng của NectarLink chỉ bật khi PC đang điều khiển điện thoại này. Một số ứng dụng ngân hàng cần tắt dịch vụ này mới mở được.</string>
 <string name="action_done">Xong</string>
 <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
 <string name="device_name_in_profile">%1$s (%2$s)</string>
@@ -1860,6 +1871,16 @@
     <string name="settings_reset_home_all">Đặt lại Trang chủ trên mọi thiết bị</string>
     <string name="settings_reset_home_all_hint">Khôi phục thẻ và thứ tự mặc định cho mọi thiết bị đã ghép nối.</string>
     <string name="settings_reset_home_all_snackbar">Đã đặt lại Trang chủ trên mọi thiết bị</string>
+    <string name="pc_mirror_choose_source">Chọn nội dung chia sẻ</string>
+    <string name="pc_mirror_entire_screen">Toàn bộ màn hình</string>
+    <string name="pc_mirror_primary_screen">Màn hình chính</string>
+    <string name="pc_mirror_displays_error">Không tải được danh sách màn hình.</string>
+    <string name="pc_mirror_windows_error">Không tải được danh sách cửa sổ.</string>
+    <string name="pc_mirror_no_windows">Không có cửa sổ đang mở để chia sẻ.</string>
+    <string name="pc_mirror_applications">Ứng dụng</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Tốc độ khung hình</string>
+    <string name="pc_mirror_fps">%1$d fps</string>
 
     <string name="disclosure_messages_title">SMS trên PC của bạn</string>
     <string name="disclosure_messages_text">NectarLink đọc tin nhắn văn bản trên điện thoại này và gửi chúng đến các PC đã ghép nối khi đang kết nối, để bạn đọc và trả lời ở đó. Tin nhắn bạn viết trên PC được gửi từ điện thoại này.</string>

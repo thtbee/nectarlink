@@ -52,16 +52,26 @@ Right-click a conversation (or press and hold on a touch screen) for what you ca
 
 | Action | What it does |
 | :--- | :--- |
-| **Mark as unread** | Marks the conversation unread, with a badge like any unread one, until you open it. For a message, or several selected, **Mark conversation as unread** marks the whole conversation unread, as one unread text, and takes you back to the list. |
-| **Delete** | Removes the conversation, or the message, from this PC after asking: **Removes it from this PC. It stays on your phone.** |
+| **Mark as unread** | Marks the conversation unread (shown bold, with no badge) until you open it, and on the phone too when the phone allows it and **Sync read state with the phone** is on (see below). For a message, or several selected (**Mark 3 messages as unread**), it marks those messages unread (on the phone too, as below) and takes you back to the list. |
+| **Delete** | Asks first. On a phone that can delete texts (see below) you choose **Delete here and on the phone** or **Remove from this PC only**; otherwise it **Removes it from this PC. It stays on your phone.** |
 | **Copy text** | Copies a message's text (several, oldest first, one per line, when more are selected). |
 
-**Select** (the check button above the list, and at the top of an open conversation) lets you choose several: **Ctrl+click** (**Cmd+click** on a Mac) toggles one, **Shift+click** selects everything from the last one you clicked, and once something is selected a plain click toggles too. **Ctrl+A** (**Cmd+A**) selects all, and **Esc** lets go. A toolbar shows how many are selected and offers what applies: for conversations **Mark as unread** and **Delete**; for messages **Copy text**, **Mark conversation as unread** and **Delete**. Right-click on one that is part of the selection to act on the whole selection.
+**Mark all as read** (the check mark next to **Refresh** above the list) marks every conversation the list shows read on the PC: all of them, or only SMS or one app's chats when a filter is picked. It's dimmed while it has nothing to change. With **Sync read state with the phone** on, the phone is asked to mark those texts read too; with it off, a conversation the phone still calls unread stays bold.
 
-**This is on your PC only.** Deleting and marking unread are marks NectarLink keeps on the PC. Your phone, and the other PCs paired with it, still have every conversation and message as they were.
+**Select** (the check button above the list, and at the top of an open conversation) lets you choose several: **Ctrl+click** (**Cmd+click** on a Mac) toggles one, **Shift+click** selects everything from the last one you clicked, and once something is selected a plain click toggles too. **Ctrl+A** (**Cmd+A**) selects all, and **Esc** lets go. A toolbar shows how many are selected and offers what applies: for conversations **Mark as unread** and **Delete**; for messages **Copy text**, **Mark as unread** and **Delete**. Right-click on one that is part of the selection to act on the whole selection.
+
+**On the phone too, with `Elevated`.** Android lets only the default messaging app change the phone's messages, but with the `Elevated` helper running NectarLink can do these there as well:
+
+- **Mark as unread** marks the conversation's latest received text unread on the phone, or each received message you chose. Only with **Sync read state with the phone** on (it's off by default); with it off, it stays on this PC. Some messaging apps keep their own read state and don't follow, AOSP Messaging for one.
+- **Delete** asks every time: **Delete here and on the phone** (it can't be undone) or **Remove from this PC only**. **Cancel** deletes nothing. A conversation is deleted on the phone only up to the newest text the PC showed, so a text that just arrived stays. Conversations from chat apps aren't in the phone's messages, so they're only removed from the PC.
+- If the phone couldn't delete, NectarLink says **Couldn't delete on the phone** and why, and still removes it from this PC.
+
+In the conversation list, the **badge** counts new texts, the ones the phone has a notification for. A conversation that is only unread, left so on the phone or marked here, is shown **bold** with no badge.
+
+What NectarLink keeps on this PC:
 
 - A conversation you delete from the PC is hidden up to its latest message. **A text that arrives later brings it back**, with only the messages that are newer. A message you delete stays hidden when the list is read again.
-- Deleted conversations don't count in the badge on **Messages** or on Home. When one comes back, only the texts after you deleted it count. A conversation you marked unread counts once: as one text, or as its new texts when it has some.
+- Deleted conversations don't count in the badge on **Messages** or on Home, and neither does one you marked unread: it's only shown bold, like on the phone.
 - A conversation from a chat app (a **Unified Conversation**) is also removed from the PC's own copy of it, when deleted. If the app sends the same messages again in a later notification, they stay hidden.
 - Marks are kept per phone, in `messages-local.json` in NectarLink's data folder, and are dropped when you unpair the phone. **Clear** next to **Cached messages** doesn't remove them. While another program holds the file, NectarLink leaves it as it is and saves once it can read it again. A damaged file is moved aside to `messages-local.json.bad`.
 
@@ -86,10 +96,10 @@ When an SMS or chat message contains a verification code, NectarLink displays a 
 - **Messages toggle** (`Settings › Messages` on PC, **On** by default): Allows this phone and PC to sync SMS/MMS conversations, Unified Conversations, and outgoing replies.
 - **Contacts toggle** (`Settings › Calls` on PC, **On** by default): Syncs contact names, phone numbers, and avatars so threads display people's names instead of raw numbers.
 - **Also use the Mac's Contacts** (`Settings › Calls` on a Mac, see [Calls](calls.md#what-the-options-do)): Adds the Mac's Contacts to the people a new message suggests, and names conversations the phone has no name for.
-- **Mark texts read on the phone** (`Settings › Messages` on PC, **Off** by default): Marks an SMS conversation read on the phone as well when you read it on the PC, through its messaging app's own **Mark as read** notification button (and, with `Elevated`, in the phone's messages).
+- **Sync read state with the phone** (`Settings › Messages` on PC, **Off** by default; was **Mark texts read on the phone**): Marks an SMS conversation read on the phone as well when you read it on the PC, through its messaging app's own **Mark as read** notification button (and, with `Elevated`, in the phone's messages).
 - **Show chat apps in Messages** (`Settings › Messages` on PC, **On** by default): Includes Unified Conversations from third-party messaging apps alongside SMS in **Messages**. When turned off, SMS and RCS conversations from your phone's SMS app stay in **Messages**, and notifications from chat apps keep arriving as usual.
 - **Copy one-time codes** (`Settings › Clipboard` on PC, **Off** by default): Copies verification codes from incoming SMS messages to the PC clipboard automatically.
-- **Delete and mark unread** (right-click a conversation, or **Select**, see [Deleting, Marking Unread, and Selecting](#deleting-marking-unread-and-selecting)): Only on this PC; your phone keeps everything.
+- **Delete and mark unread** (right-click a conversation, or **Select**, see [Deleting, Marking Unread, and Selecting](#deleting-marking-unread-and-selecting)): Both are on this PC, and on the phone too when it offers it (`Elevated`) and you choose it (for delete, each time; for mark unread, with **Sync read state with the phone** on). There is no archive: Android has no way for another app to archive a conversation.
 - **Cached messages** (`Settings › Storage and privacy` on PC and `Settings › Features & Data › Data & storage` on Android): Shows how many chat threads, messages, and MMS attachment bytes are cached locally, with a **Clear** button to wipe the local cache at any time.
 
 ## Data and Privacy
@@ -101,7 +111,8 @@ When an SMS or chat message contains a verification code, NectarLink displays a 
 
 ## Limits
 
-- **Delete and mark unread are only on this PC.** They don't reach the phone or another PC, and they hide what the phone lists rather than remove it: if you unpair and pair again, everything is back.
+- **Delete and mark unread are only on this PC** unless the phone does them too (see above). What is only on the PC hides what the phone lists rather than removes it: if you unpair and pair again, everything is back.
+- **Changing the phone's messages needs `Elevated`, and not every phone allows it.** NectarLink reads the change back, so a phone that ignores it shows **Couldn't delete on the phone** rather than saying it's done.
 - **Chat App Reply Window (`RemoteInput`)**: Unified Conversations from third-party apps (such as WhatsApp, Signal, or Telegram) rely on the `RemoteInput` action attached to that app's notification on Android. You can reply to a chat app conversation as long as its notification (or session action) remains active on the phone, and you cannot start a brand-new WhatsApp or Signal thread with someone who has not messaged you first.
 - **RCS Messages in Google Messages**: Android does not expose a public third-party API for reading or sending RCS messages directly through the database. RCS messages that arrive while connected appear as Unified Conversations via `MessagingStyle` notifications (supporting inline text replies), whereas messages you initiate from the **New message** composer are sent as standard SMS or MMS.
 - **Carrier MMS Size Limits**: Outgoing MMS pictures are compressed automatically to fit standard carrier MMS limits (typically 600 KB to 1.2 MB depending on your mobile operator). For full-resolution photo transfers, use [Photos](photos.md) or [Files and Transfers](files-and-transfers.md).

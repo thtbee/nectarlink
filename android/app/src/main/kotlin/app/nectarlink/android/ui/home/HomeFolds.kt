@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
@@ -25,6 +25,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -73,7 +75,6 @@ internal fun FoldableSectionTitle(
     title: String,
     folded: Boolean,
     color: Color,
-    chevron: ImageVector,
     onToggle: () -> Unit,
     top: Dp = 0.dp,
 ) {
@@ -101,10 +102,10 @@ internal fun FoldableSectionTitle(
             modifier = Modifier.weight(1f),
         )
         Icon(
-            imageVector = chevron,
+            painter = painterResource(NectarIcons.ExpandMore),
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(16.dp).rotate(if (folded) -90f else 0f),
+            modifier = Modifier.size(NectarIconSize.Xs).rotate(if (folded) -90f else 0f),
         )
     }
 }

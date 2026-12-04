@@ -21,8 +21,25 @@ use zbus::zvariant::{ObjectPath, OwnedValue};
 const ART_BYTES: u64 = 256 * 1024;
 const ACTIVE_REFRESH_INTERVAL: Duration = Duration::from_secs(3);
 const IDLE_REFRESH_INTERVAL: Duration = Duration::from_secs(10);
+/// With no phone connected and nothing playing, the players are looked at less
+/// often (MPRIS signals still wake the loop at once).
+const OFFLINE_IDLE_REFRESH_INTERVAL: Duration = Duration::from_secs(15);
+const OFFLINE_EMPTY_REFRESH_INTERVAL: Duration = Duration::from_secs(60);
 const SIGNAL_COALESCE_WINDOW: Duration = Duration::from_millis(60);
 const CALL_PAUSE_TTL: Duration = Duration::from_secs(60 * 30);
+
+/// How long to wait for an MPRIS signal before looking at the players again anyway.
+fn refresh_after(any_playing: bool, has_players: bool, phone_online: bool) -> Duration {
+    if any_playing {
+        ACTIVE_REFRESH_INTERVAL
+    } else if phone_online {
+        IDLE_REFRESH_INTERVAL
+    } else if has_players {
+        OFFLINE_IDLE_REFRESH_INTERVAL
+    } else {
+        OFFLINE_EMPTY_REFRESH_INTERVAL
+    }
+}
 
 const PLAYERCTL_FORMAT: &str = "{{playerName}}\t{{status}}\t{{mpris:trackid}}\t{{xesam:title}}\t{{xesam:artist}}\t{{xesam:album}}\t{{mpris:length}}\t{{position}}\t{{mpris:artUrl}}";
 
@@ -196,6 +213,7 @@ fn run(on_change: &OnChange) {
     loop {
         let players = snapshot(&mut art_cache);
         let any_playing = players.iter().any(|p| p.playing);
+        let has_players = !players.is_empty();
         let should_emit = match &last {
             None => true,
             Some((prev, prev_at)) => players_meaningfully_changed(prev, &players, prev_at.elapsed()),
@@ -204,7 +222,7 @@ fn run(on_change: &OnChange) {
             on_change(players.clone());
             last = Some((players, Instant::now()));
         }
-        let wait_timeout = if any_playing { ACTIVE_REFRESH_INTERVAL } else { IDLE_REFRESH_INTERVAL };
+        let wait_timeout = refresh_after(any_playing, has_players, crate::core_host::has_online_device());
         if wake_rx.recv_timeout(wait_timeout).is_ok() {
             while wake_rx.recv_timeout(SIGNAL_COALESCE_WINDOW).is_ok() {}
         }
@@ -1195,6 +1213,15 @@ fn resume_after_call_blocking() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn players_are_looked_at_as_before_while_a_phone_is_connected() {
+        assert_eq!(refresh_after(true, true, false), ACTIVE_REFRESH_INTERVAL);
+        assert_eq!(refresh_after(false, true, true), IDLE_REFRESH_INTERVAL);
+        assert_eq!(refresh_after(false, false, true), IDLE_REFRESH_INTERVAL);
+        assert_eq!(refresh_after(false, true, false), OFFLINE_IDLE_REFRESH_INTERVAL);
+        assert_eq!(refresh_after(false, false, false), OFFLINE_EMPTY_REFRESH_INTERVAL);
+    }
 
     fn sample_player(id: &str, playing: bool, position: Option<u64>) -> MediaPlayer {
         MediaPlayer {

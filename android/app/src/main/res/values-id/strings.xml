@@ -267,6 +267,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink tidak muncul di layar aplikasi terbaru, sehingga membersihkan layar itu tidak menutupnya secara tidak sengaja.</string>
     <string name="settings_assist_on_demand">Assist hanya saat PC memakai ponsel</string>
     <string name="settings_assist_on_demand_hint">Dengan Elevated, Assist menyala saat PC menampilkan ponsel ini atau mengetik di dalamnya, lalu mati beberapa saat setelahnya. Untuk aplikasi yang tidak mau terbuka saat layanan aksesibilitas aktif.</string>
+    <string name="settings_hide_phone_keyboard">Sembunyikan keyboard ponsel saat mengetik dari PC</string>
+    <string name="settings_hide_phone_keyboard_hint">Menyembunyikan keyboard di layar saat PC mengetik di ponsel ini, lalu menampilkannya lagi begitu Anda berhenti. Memerlukan Assist.</string>
     <string name="settings_touchpad_sensitivity">Kecepatan touchpad</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_data_storage_title">Data &amp; penyimpanan</string>
@@ -672,6 +674,9 @@
     <string name="remote_air_hint">Tahan bantalan dan miringkan ponsel untuk menggerakkan penunjuk · Ketuk bantalan untuk klik · Seret dua jari untuk menggulir</string>
     <string name="remote_air_no_gyro_title">Ponsel ini tidak punya giroskop</string>
     <string name="remote_air_no_gyro_text">Air mouse memakai giroskop untuk mengikuti kemiringan ponsel. Gunakan mode Touchpad.</string>
+    <string name="remote_scroll_strip">Roda gulir: seret ke atas atau ke bawah untuk menggulir di PC</string>
+    <string name="remote_scroll_up">Gulir ke atas</string>
+    <string name="remote_scroll_down">Gulir ke bawah</string>
     <string name="remote_left_click">Kiri</string>
     <string name="remote_right_click">Kanan</string>
     <string name="remote_middle_click">Tengah</string>
@@ -1333,6 +1338,8 @@
     <string name="control_title">Gunakan mouse dan keyboard PC</string>
     <string name="control_on">Aktif: saat layar ditampilkan di PC, Anda dapat mengetuk, mengusap, dan mengetik dari sana.</string>
     <string name="control_off">Ketuk, usap, dan ketik dari PC saat layar ini ditampilkan. Aktifkan NectarLink di Aksesibilitas.</string>
+    <string name="control_harmony_blocked">Tidak tersedia di HarmonyOS. HarmonyOS tidak mengizinkan aplikasi Android mengontrol layar.</string>
+    <string name="elevated_harmony_unavailable">Memerlukan Wireless debugging Android, yang tidak disediakan HarmonyOS untuk aplikasi Android.</string>
     <string name="dnd_access_title">Jangan Ganggu dan mode senyap</string>
     <string name="dnd_access_on">Aktif: PC Anda dapat mengaktifkan atau menonaktifkan Jangan Ganggu serta mengatur dering ke senyap.</string>
     <string name="dnd_access_off">Izinkan PC Anda mengaktifkan atau menonaktifkan Jangan Ganggu dan mengatur dering ke senyap.</string>
@@ -1689,6 +1696,8 @@
     <string name="banking_paused_title">Dijeda untuk aplikasi perbankan</string>
     <string name="banking_paused_text">Opsi pengembang, debugging, dan layanan aksesibilitas NectarLink nonaktif sampai Anda keluar dari aplikasi itu.</string>
     <string name="banking_turn_back_on">Nyalakan kembali</string>
+    <string name="banking_assist_offer_title">Biarkan Assist mati sampai PC membutuhkannya?</string>
+    <string name="banking_assist_offer_text">Dengan Assist hanya saat PC memakai ponsel, layanan aksesibilitas NectarLink hanya aktif saat PC Anda mengontrol ponsel ini. Beberapa aplikasi perbankan membutuhkannya mati agar bisa dibuka.</string>
 
     <!-- Chat -->
     <string name="chat_you">Anda</string>
@@ -1845,6 +1854,18 @@
     <string name="settings_reset_home_all">Atur ulang Beranda di semua perangkat</string>
     <string name="settings_reset_home_all_hint">Mengembalikan kartu dan urutan bawaan untuk setiap perangkat yang dipasangkan.</string>
     <string name="settings_reset_home_all_snackbar">Beranda diatur ulang di semua perangkat</string>
+    <string name="pc_mirror_source_unavailable">Sumber ini tidak tersedia. Pilih lagi yang ingin dibagikan.</string>
+    <string name="pc_mirror_zoom">Perbesar</string>
+    <string name="pc_mirror_choose_source">Pilih yang ingin dibagikan</string>
+    <string name="pc_mirror_entire_screen">Seluruh layar</string>
+    <string name="pc_mirror_primary_screen">Layar utama</string>
+    <string name="pc_mirror_displays_error">Daftar layar tidak dapat dimuat.</string>
+    <string name="pc_mirror_windows_error">Daftar aplikasi tidak dapat dimuat.</string>
+    <string name="pc_mirror_no_windows">Tidak ada jendela aplikasi yang dapat dibagikan.</string>
+    <string name="pc_mirror_applications">Aplikasi</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Laju bingkai</string>
+    <string name="pc_mirror_fps">%1$d fps</string>
 
     <string name="disclosure_messages_title">SMS di PC Anda</string>
     <string name="disclosure_messages_text">NectarLink membaca pesan teks di ponsel ini dan mengirimkannya ke PC yang terpasang selama terhubung, agar Anda dapat membaca dan membalasnya di sana. Pesan yang Anda tulis di PC dikirim dari ponsel ini.</string>

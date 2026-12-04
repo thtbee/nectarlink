@@ -87,6 +87,8 @@
     <string name="control_title">Maus und Tastatur deines PCs verwenden</string>
     <string name="control_on">Ein: Solange dein Bildschirm auf deinem PC angezeigt wird, kannst du von dort aus tippen, wischen und schreiben.</string>
     <string name="control_off">Tippe, wische und schreibe von deinem PC aus, während er diesen Bildschirm anzeigt. Aktiviere NectarLink in den Bedienungshilfen.</string>
+    <string name="control_harmony_blocked">Auf HarmonyOS nicht verfügbar. HarmonyOS lässt Android-Apps den Bildschirm nicht steuern.</string>
+    <string name="elevated_harmony_unavailable">Braucht das Kabellose Debugging von Android, das HarmonyOS Android-Apps nicht anbietet.</string>
     <string name="dnd_access_title">Bitte nicht stören und Lautlos-Modus</string>
     <string name="dnd_access_on">Ein: Dein PC kann „Bitte nicht stören“ ein- oder ausschalten und den Klingelton lautlos stellen.</string>
     <string name="dnd_access_off">Erlaube deinem PC, „Bitte nicht stören“ ein- oder auszuschalten und den Klingelton lautlos zu stellen.</string>
@@ -423,6 +425,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink erscheint nicht in der Übersicht der letzten Apps und wird beim Leeren nicht versehentlich geschlossen.</string>
     <string name="settings_assist_on_demand">Assist nur, während ein PC das Smartphone nutzt</string>
     <string name="settings_assist_on_demand_hint">Mit Elevated schaltet sich Assist ein, während ein PC dieses Smartphone anzeigt oder darauf tippt, und kurz danach wieder aus. Für Apps, die nicht starten, solange eine Bedienungshilfe aktiv ist.</string>
+    <string name="settings_hide_phone_keyboard">Bildschirmtastatur beim Tippen vom PC ausblenden</string>
+    <string name="settings_hide_phone_keyboard_hint">Hält die Bildschirmtastatur verborgen, während ein PC auf diesem Smartphone tippt, und zeigt sie wieder an, sobald du aufhörst. Erfordert Assist.</string>
     <string name="settings_touchpad_sensitivity">Touchpad-Geschwindigkeit</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">Touchpad</string>
@@ -443,6 +447,9 @@
     <string name="gamepad_driver_text">Installiere ViGEmBus auf %1$s und versuche es dann erneut. Spiele dort sehen einen Xbox-Controller.</string>
     <string name="remote_air_no_gyro_title">Kein Gyroskop in diesem Gerät</string>
     <string name="remote_air_no_gyro_text">Die Air-Maus nutzt ein Gyroskop, um der Neigung deines Geräts zu folgen. Verwende stattdessen den Touchpad-Modus.</string>
+    <string name="remote_scroll_strip">Scrollrad: Zum Scrollen auf dem PC nach oben oder unten ziehen</string>
+    <string name="remote_scroll_up">Nach oben scrollen</string>
+    <string name="remote_scroll_down">Nach unten scrollen</string>
     <string name="remote_left_click">Links</string>
     <string name="remote_right_click">Rechts</string>
     <string name="remote_middle_click">Mitte</string>
@@ -475,7 +482,9 @@
     <string name="remote_mode_screen">Bildschirm</string>
     <string name="pc_mirror_connecting">%1$s wird verbunden…</string>
     <string name="pc_mirror_capture_failed">Die Bildschirmfreigabe ist fehlgeschlagen. Entsperre den PC, prüfe die Freigabeberechtigungen und versuche es erneut.</string>
+    <string name="pc_mirror_source_unavailable">Diese Quelle ist nicht verfügbar. Wähle erneut aus, was du teilen möchtest.</string>
     <string name="pc_mirror_fullscreen">Vollbild</string>
+    <string name="pc_mirror_zoom">Zoom</string>
     <string name="pc_mirror_exit_fullscreen">Vollbild beenden</string>
     <string name="pc_mirror_right_click">Rechtsklick</string>
     <string name="pc_mirror_task_view">Aktive Anwendungen</string>
@@ -1569,6 +1578,8 @@
     <string name="banking_paused_title">Für eine Banking-App pausiert</string>
     <string name="banking_paused_text">Entwickleroptionen, Debugging und der Bedienungshilfendienst von NectarLink sind ausgeschaltet, bis du die App verlässt.</string>
     <string name="banking_turn_back_on">Wieder einschalten</string>
+    <string name="banking_assist_offer_title">Assist ausgeschaltet lassen, bis ein PC es braucht?</string>
+    <string name="banking_assist_offer_text">Mit „Assist nur, während ein PC das Smartphone nutzt“ ist die Bedienungshilfe von NectarLink nur aktiv, während dein PC dieses Smartphone steuert. Manche Banking-Apps brauchen das zum Öffnen.</string>
     <string name="action_done">Fertig</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>
@@ -1935,6 +1946,16 @@
     <string name="settings_reset_home_all">Startseite auf allen Geräten zurücksetzen</string>
     <string name="settings_reset_home_all_hint">Stellt die Standardkarten und -reihenfolge für jedes gekoppelte Gerät wieder her.</string>
     <string name="settings_reset_home_all_snackbar">Startseite auf allen Geräten zurückgesetzt</string>
+    <string name="pc_mirror_choose_source">Freigabe auswählen</string>
+    <string name="pc_mirror_entire_screen">Gesamter Bildschirm</string>
+    <string name="pc_mirror_primary_screen">Hauptbildschirm</string>
+    <string name="pc_mirror_displays_error">Bildschirme konnten nicht geladen werden.</string>
+    <string name="pc_mirror_windows_error">Fenster konnten nicht geladen werden.</string>
+    <string name="pc_mirror_no_windows">Keine geöffneten Fenster zum Freigeben.</string>
+    <string name="pc_mirror_applications">Anwendungen</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Bildrate</string>
+    <string name="pc_mirror_fps">%1$d fps</string>
 
     <string name="disclosure_messages_title">SMS auf deinem PC</string>
     <string name="disclosure_messages_text">NectarLink liest die SMS auf diesem Smartphone und sendet sie an deine gekoppelten PCs, solange sie verbunden sind, damit du sie dort lesen und beantworten kannst. SMS, die du am PC schreibst, werden von diesem Smartphone gesendet.</string>

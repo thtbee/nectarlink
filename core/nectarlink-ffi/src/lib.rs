@@ -193,8 +193,8 @@ pub enum FeatureStatus {
     Locked {
         upgrade: Upgrade,
     },
-    /// `reason`: "deviceKinds", "android:<release>", "windows:<build>" or
-    /// "notOnThisDevice".
+    /// `reason`: "deviceKinds", "android:<release>", "windows:<build>",
+    /// "notOnThisDevice" or "harmonyos".
     Unsupported {
         reason: String,
     },
@@ -1617,6 +1617,9 @@ pub struct SmsThread {
     /// Unix milliseconds.
     pub date: i64,
     pub unread: u32,
+    /// Of the unread, the new ones not yet seen on the phone (with a notification); None when
+    /// the phone can't tell them from the others.
+    pub fresh: Option<u32>,
     /// The contact's photo (one-person conversations): a JPEG of at most 16 KB.
     pub photo: Option<Vec<u8>>,
 }
@@ -1685,6 +1688,14 @@ pub struct CallSim {
     pub is_default: bool,
 }
 
+/// A PC window that can be viewed on the phone.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PcWindow {
+    pub id: String,
+    pub title: String,
+    pub preview: Vec<u8>,
+}
+
 /// One of a PC's screens, for picking the one to view (`mirror.displays`, #442).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct PcDisplay {
@@ -1694,6 +1705,7 @@ pub struct PcDisplay {
     pub height: u32,
     /// The PC's main screen.
     pub primary: bool,
+    pub preview: Vec<u8>,
 }
 
 /// One call in this phone's call history (docs/protocol/calls.md).
@@ -3359,6 +3371,16 @@ pub trait Platform: Send + Sync {
     /// (the phone's number for it) read in the phone's own messages. False
     /// if the phone couldn't.
     fn sms_mark_read(&self, thread: String) -> bool;
+    /// A PC asked to mark the latest received text of the conversation
+    /// `thread` (or the received text `message` names) unread in the phone's
+    /// own messages. False if the phone couldn't.
+    fn sms_mark_unread(&self, thread: String, message: Option<String>) -> bool;
+    /// A PC asked, after its user chose to, to delete the conversation
+    /// `thread` (`messages` empty) or just those of its messages (ids from the
+    /// phone's message list) from the phone's own messages. For a whole
+    /// conversation `before` is the date (ms) of the newest message the PC
+    /// showed: later ones stay. False if the phone couldn't delete them all.
+    fn sms_delete(&self, thread: String, messages: Vec<String>, before: Option<i64>) -> bool;
     /// A PC asked for a message's attachment; null when it's gone.
     fn sms_part(&self, id: String) -> Option<SmsPartData>;
     /// A PC asked to change one of this phone's quick settings (`id`: `"dnd"`,
@@ -3750,6 +3772,7 @@ impl core::Platform for PlatformAdapter {
                 snippet: t.snippet,
                 date: t.date,
                 unread: t.unread,
+                fresh: t.fresh,
                 photo: t.photo,
             })
             .collect())
@@ -3841,6 +3864,20 @@ impl core::Platform for PlatformAdapter {
     }
     fn sms_mark_read(&self, thread: &str) -> Result<(), String> {
         if self.0.sms_mark_read(thread.to_owned()) { Ok(()) } else { Err("not marked read".into()) }
+    }
+    fn sms_mark_unread(&self, thread: &str, message: Option<&str>) -> Result<(), String> {
+        if self.0.sms_mark_unread(thread.to_owned(), message.map(str::to_owned)) {
+            Ok(())
+        } else {
+            Err("not marked unread".into())
+        }
+    }
+    fn sms_delete(&self, thread: &str, messages: &[String], before: Option<i64>) -> Result<(), String> {
+        if self.0.sms_delete(thread.to_owned(), messages.to_vec(), before) {
+            Ok(())
+        } else {
+            Err("not deleted".into())
+        }
     }
     fn sms_part(&self, id: &str) -> Result<(String, Vec<u8>), String> {
         let part = self.0.sms_part(id.to_owned()).ok_or("it's gone")?;
@@ -4230,6 +4267,69 @@ impl NectarlinkNode {
     }
 }
 
+/// Events on their way to the app's listener, in order.
+enum Delivery {
+    One(Box<Event>),
+    /// The state of everything after the app fell behind.
+    Many(Vec<Event>),
+}
+
+/// How many deliveries can wait for a busy listener before the core's own
+/// event queue starts to fill (and the app is resynchronized when it lags).
+const DELIVERY_QUEUE: usize = 256;
+
+/// Starts the thread that hands events to the app's listener. The app's code
+/// (JNI on Android) runs there, never on the core's two async workers, so a
+/// slow listener can't hold up connections, and a listener may call back into
+/// blocking functions. The thread ends once the sender is dropped and what was
+/// queued has been delivered.
+fn spawn_event_delivery(
+    listener: Arc<dyn EventListener>,
+) -> std::io::Result<(tokio::sync::mpsc::Sender<Delivery>, std::thread::JoinHandle<()>)> {
+    let (tx, mut rx) = tokio::sync::mpsc::channel::<Delivery>(DELIVERY_QUEUE);
+    let thread = std::thread::Builder::new().name("nectarlink-events".into()).spawn(move || {
+        // An exception thrown by the app's listener comes back as a panic here. One
+        // bad event must not end this thread, or no event would reach the app again.
+        let deliver = |event: Event| {
+            let delivered =
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| listener.on_event(event)));
+            if delivered.is_err() {
+                tracing::error!("the app's event listener failed on an event; carrying on");
+            }
+        };
+        while let Some(batch) = rx.blocking_recv() {
+            match batch {
+                Delivery::One(event) => deliver(*event),
+                Delivery::Many(events) => events.into_iter().for_each(deliver),
+            }
+        }
+    })?;
+    Ok((tx, thread))
+}
+
+/// What an app that fell behind needs to be up to date: every device's state
+/// as it is now, then what it missed that only ever comes as events
+/// (transfers, rings and pairing). Blocking: it reads the database.
+fn resync_events(node: &Node, missed: Vec<NodeEvent>) -> Vec<Event> {
+    let devices = node.paired_devices().unwrap_or_else(|e| {
+        tracing::warn!(error = %e, "can't read paired devices to resynchronize");
+        Vec::new()
+    });
+    let mut events = Vec::with_capacity(devices.len() * 5 + 1 + missed.len());
+    for d in devices {
+        events.push(Event::LinkChanged { id: d.id.to_string(), link: d.link.into() });
+        events.push(Event::WakeInfoChanged { id: d.id.to_string(), can_wake: d.can_wake });
+        events.push(Event::ReconnectChanged { id: d.id.to_string(), on: d.reconnect });
+        events.push(Event::PeerInfoChanged { id: d.id.to_string(), info: d.info.into() });
+        if let Ok(matrix) = node.capabilities(d.id) {
+            events.push(Event::Capabilities { id: d.id.to_string(), features: features(&matrix) });
+        }
+    }
+    events.push(Event::QueueChanged);
+    events.extend(missed.into_iter().filter_map(Event::from_node));
+    events
+}
+
 #[uniffi::export]
 impl NectarlinkNode {
     /// Loads or creates this device's identity and trust store, starts
@@ -4264,53 +4364,41 @@ impl NectarlinkNode {
 
         let mut events = node.events();
         let node_for_events = node.clone();
+        // The thread runs on its own and ends when `delivery` goes.
+        let (delivery, _thread) = spawn_event_delivery(listener).map_err(|e| NectarlinkError::Internal {
+            reason: format!("can't start the event thread: {e}"),
+        })?;
         runtime.spawn(async move {
-            // An exception thrown by the app's listener comes back as a panic here. One
-            // bad event must not end this task, or no event would reach the app again.
-            let deliver = |event: Event| {
-                let delivered =
-                    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| listener.on_event(event)));
-                if delivered.is_err() {
-                    tracing::error!("the app's event listener failed on an event; carrying on");
-                }
-            };
             // What the app was given, so after a lag it gets only what it missed.
             let mut given = core::Resync::new();
             loop {
-                match events.recv().await {
+                let batch = match events.recv().await {
                     Ok(event) => {
                         given.note(&event);
-                        if let Some(ev) = Event::from_node(event) {
-                            deliver(ev);
-                        }
+                        let Some(ev) = Event::from_node(event) else { continue };
+                        Delivery::One(Box::new(ev))
                     }
                     Err(RecvError::Lagged(missed)) => {
                         tracing::warn!(missed, "event listener fell behind; resynchronizing state");
-                        let devices = node_for_events.paired_devices().unwrap_or_else(|e| {
-                            tracing::warn!(error = %e, "can't read paired devices to resynchronize");
-                            Vec::new()
-                        });
-                        for d in devices {
-                            deliver(Event::LinkChanged { id: d.id.to_string(), link: d.link.into() });
-                            deliver(Event::WakeInfoChanged { id: d.id.to_string(), can_wake: d.can_wake });
-                            deliver(Event::ReconnectChanged { id: d.id.to_string(), on: d.reconnect });
-                            deliver(Event::PeerInfoChanged { id: d.id.to_string(), info: d.info.into() });
-                            if let Ok(matrix) = node_for_events.capabilities(d.id) {
-                                deliver(Event::Capabilities {
-                                    id: d.id.to_string(),
-                                    features: features(&matrix),
-                                });
-                            }
-                        }
-                        deliver(Event::QueueChanged);
-                        // Transfers, rings and pairing only ever come as events.
-                        for event in given.missed(node_for_events.latest_state()) {
-                            if let Some(ev) = Event::from_node(event) {
-                                deliver(ev);
+                        // Read here, before any later event is passed on, so the app
+                        // never gets an event older than the state it was just given.
+                        // Off the async workers: the devices come from the database.
+                        let missed = given.missed(node_for_events.latest_state());
+                        let node = node_for_events.clone();
+                        match tokio::task::spawn_blocking(move || resync_events(&node, missed)).await {
+                            Ok(events) => Delivery::Many(events),
+                            Err(e) => {
+                                tracing::warn!(error = %e, "can't read the state to resynchronize");
+                                continue;
                             }
                         }
                     }
                     Err(RecvError::Closed) => return,
+                };
+                // Waits while the app is busy (the broadcast then lags, and the
+                // app is brought up to date as above); ends with the app's thread.
+                if delivery.send(batch).await.is_err() {
+                    return;
                 }
             }
         });
@@ -5510,6 +5598,7 @@ impl NectarlinkNode {
         watch: Option<String>,
         display: Option<u32>,
         sound: bool,
+        window: Option<String>,
     ) -> Result<()> {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();
@@ -5526,21 +5615,42 @@ impl NectarlinkNode {
             sound_only: false,
             display,
             app_user: None,
+            window,
         };
         self.run(async move { Ok(node.mirror_start(id, options).await?) }).await
     }
 
-    /// A paired PC's screens, the main one first, to pick the one to view;
-    /// empty from a PC that only shares its main one (#442).
-    pub async fn pc_displays(&self, pc_id: String) -> Result<Vec<PcDisplay>> {
+    pub async fn pc_windows(&self, pc_id: String) -> Result<Vec<PcWindow>> {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();
         self.run(async move {
             Ok(node
-                .mirror_displays(id)
+                .mirror_windows(id)
                 .await?
                 .into_iter()
-                .map(|d| PcDisplay { id: d.id, width: d.width, height: d.height, primary: d.primary })
+                .map(|w| PcWindow { id: w.id, title: w.title, preview: w.preview })
+                .collect())
+        })
+        .await
+    }
+
+    /// A paired PC's screens, the main one first, to pick the one to view;
+    /// empty from a PC that only shares its main one (#442).
+    pub async fn pc_displays(&self, pc_id: String, want_previews: bool) -> Result<Vec<PcDisplay>> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            Ok(node
+                .mirror_displays_with_previews(id, want_previews)
+                .await?
+                .into_iter()
+                .map(|d| PcDisplay {
+                    id: d.id,
+                    width: d.width,
+                    height: d.height,
+                    primary: d.primary,
+                    preview: d.preview,
+                })
                 .collect())
         })
         .await
@@ -6782,6 +6892,40 @@ pub fn report_reply_max_chars() -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Records what reaches it, and throws (as an app's exception would) on
+    /// the thread change it's told to.
+    struct Recorder {
+        seen: std::sync::Mutex<Vec<Event>>,
+        throw_on: &'static str,
+    }
+
+    impl EventListener for Recorder {
+        fn on_event(&self, event: Event) {
+            if matches!(&event, Event::SmsChanged { thread: Some(t), .. } if t == self.throw_on) {
+                panic!("the app threw");
+            }
+            self.seen.lock().unwrap().push(event);
+        }
+    }
+
+    fn sms(thread: &str) -> Event {
+        Event::SmsChanged { id: "pc".into(), thread: Some(thread.into()) }
+    }
+
+    #[test]
+    fn events_reach_the_app_in_order_on_their_own_thread_and_survive_an_exception() {
+        let recorder = Arc::new(Recorder { seen: std::sync::Mutex::default(), throw_on: "boom" });
+        let (tx, thread) = spawn_event_delivery(recorder.clone()).unwrap();
+        tx.blocking_send(Delivery::One(Box::new(sms("a")))).unwrap();
+        tx.blocking_send(Delivery::One(Box::new(sms("boom")))).unwrap();
+        tx.blocking_send(Delivery::Many(vec![Event::QueueChanged, sms("b")])).unwrap();
+        tx.blocking_send(Delivery::One(Box::new(sms("c")))).unwrap();
+        // Dropping the sender ends the thread once everything queued is delivered.
+        drop(tx);
+        thread.join().unwrap();
+        assert_eq!(*recorder.seen.lock().unwrap(), vec![sms("a"), Event::QueueChanged, sms("b"), sms("c")]);
+    }
 
     #[test]
     fn errors_map_to_actionable_variants() {

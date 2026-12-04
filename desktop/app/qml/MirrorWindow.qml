@@ -22,6 +22,9 @@ Window {
     readonly property string deviceName: info.name || ""
     readonly property string phase: info.phase || ""
     readonly property bool canControl: info.canControl === true
+    // The phone's system won't take this PC's taps and keys (HarmonyOS 5 and
+    // later, #541): view-only, said plainly, and nothing asks the phone.
+    readonly property bool inputBlocked: info.inputBlocked === true && !canControl
 
     visible: true
     // Recording and a dark phone screen show in the title, where they cover
@@ -570,7 +573,8 @@ Window {
                 if (!win.canControl) {
                     hintClose.closed = false
                     hintPulse.restart()
-                    Mirror.requestControl(win.mirrorKey)
+                    if (!win.inputBlocked)
+                        Mirror.requestControl(win.mirrorKey)
                     return
                 }
                 if (mouse.button === Qt.RightButton && !Preferences.rightClickLongPress) {
@@ -621,7 +625,8 @@ Window {
                 }
                 if (!win.canControl) {
                     hintClose.closed = false
-                    Mirror.requestControl(win.mirrorKey)
+                    if (!win.inputBlocked)
+                        Mirror.requestControl(win.mirrorKey)
                     return
                 }
                 const p = video.at(wheel.x, wheel.y)
@@ -932,10 +937,9 @@ Window {
             Accessible.name: qsTr("Drag to move the toolbar to another corner")
             Icon {
                 anchors.centerIn: parent
-                width: 14
-                height: 14
+                size: 16
                 rotation: win.sideToolbar ? 90 : 0
-                path: Icons.grip
+                name: Icons.grip
                 color: Qt.rgba(1, 1, 1, gripHover.hovered || gripDrag.active ? 0.95 : 0.6)
             }
             HoverHandler {
@@ -1263,10 +1267,9 @@ Window {
             id: rowIcon
             x: 10
             anchors.verticalCenter: parent.verticalCenter
-            width: 16
-            height: 16
+            size: 18
             visible: row.iconPath.length > 0
-            path: row.iconPath
+            name: row.iconPath
             color: row.checked ? Theme.primary : Qt.rgba(1, 1, 1, 0.87)
         }
         Txt {
@@ -1285,9 +1288,8 @@ Window {
             anchors.right: parent.right
             anchors.rightMargin: 10
             anchors.verticalCenter: parent.verticalCenter
-            width: 16
-            height: 16
-            path: Icons.check
+            size: 18
+            name: Icons.check
             color: Theme.primary
             opacity: row.checked ? 1 : 0
         }
@@ -1368,7 +1370,7 @@ Window {
             height: Math.min(menuColumn.height + 12, room)
             opacity: toolbarMenu.opened ? 1 : 0
             scale: toolbarMenu.opened || Theme.reduceMotion ? 1 : 0.96
-            Behavior on opacity { NumberAnimation { id: menuFade; duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+            Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { id: menuFade; duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
             Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
             Accessible.role: Accessible.PopupMenu
             Accessible.name: toolbarMenu.withActions ? qsTr("More") : qsTr("Toolbar layout")
@@ -1521,7 +1523,7 @@ Window {
             anchors.centerIn: parent
             width: 28
             height: 28
-            iconSize: 14
+            iconSize: Theme.iconXs
             iconPath: Icons.soundOff
             iconColor: "white"
             label: qsTr("Play the phone's sound here")
@@ -1632,20 +1634,28 @@ Window {
 
         Txt {
             id: hint
+            objectName: "mirrorHintText"
             anchors.left: parent.left
-            anchors.right: notifyPhoneBtn.left
+            anchors.right: notifyPhoneBtn.visible ? notifyPhoneBtn.left : hintClose.left
             anchors.margins: 10
             anchors.verticalCenter: parent.verticalCenter
             wrapMode: Text.WordWrap
             role: "bodySmall"
             color: "white"
-            text: qsTr("To control the phone, turn on Control from your PC in NectarLink's settings on the phone.")
+            text: win.inputBlocked
+                ? (win.deviceName.length > 0
+                    ? qsTr("%1 runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it.").arg(win.deviceName)
+                    : qsTr("This phone runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it."))
+                : qsTr("To control the phone, turn on Control from your PC in NectarLink's settings on the phone.")
         }
         Button {
             id: notifyPhoneBtn
+            objectName: "mirrorNotifyPhone"
             anchors.right: hintClose.left
             anchors.rightMargin: 4
             anchors.verticalCenter: parent.verticalCenter
+            // Nothing to ask a phone that can't turn control on (#541).
+            visible: !win.inputBlocked
             variant: "tonal"
             size: "sm"
             text: qsTr("Notify phone")
@@ -1689,8 +1699,8 @@ Window {
             Icon {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: win.phase === "ended" && !(win.info.app === true && (win.info.icon || "").length > 0)
-                width: 32; height: 32
-                path: Icons.mirror
+                size: Theme.icon2xl
+                name: Icons.mirror
                 color: Theme.surfaceContentVariant
             }
             Txt {

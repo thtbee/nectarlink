@@ -81,6 +81,8 @@
     <string name="control_title">使用电脑的鼠标和键盘</string>
     <string name="control_on">已开启：当手机屏幕显示在电脑上时，你可以从电脑上点按、滑动和输入。</string>
     <string name="control_off">在电脑显示本手机屏幕时，从电脑上点按、滑动和输入。请在无障碍设置中启用NectarLink。</string>
+    <string name="control_harmony_blocked">在 HarmonyOS 上不可用。HarmonyOS 不允许 Android 应用控制屏幕。</string>
+    <string name="elevated_harmony_unavailable">需要 Android 的无线调试，但 HarmonyOS 不向 Android 应用提供。</string>
     <string name="dnd_access_title">勿扰模式和静音模式</string>
     <string name="dnd_access_on">已开启：电脑可以开启或关闭勿扰模式，并将铃声设为静音。</string>
     <string name="dnd_access_off">允许电脑开启或关闭勿扰模式，并将铃声设为静音。</string>
@@ -409,6 +411,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink 不出现在最近任务中，清理最近任务时不会被误关。</string>
     <string name="settings_assist_on_demand">仅在电脑使用手机时开启 Assist</string>
     <string name="settings_assist_on_demand_hint">开启 Elevated 后，Assist 只在电脑显示此手机或在手机上输入时开启，结束后不久关闭。适用于开启无障碍服务时无法打开的应用。</string>
+    <string name="settings_hide_phone_keyboard">从电脑输入时隐藏手机键盘</string>
+    <string name="settings_hide_phone_keyboard_hint">当电脑在此手机上输入时保持屏幕键盘隐藏，停止输入后立即恢复。需要 Assist。</string>
     <string name="settings_touchpad_sensitivity">触控板速度</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">触控板</string>
@@ -429,6 +433,9 @@
     <string name="gamepad_driver_text">请在 %1$s 上安装 ViGEmBus，然后重试。游戏会将其识别为 Xbox 手柄。</string>
     <string name="remote_air_no_gyro_title">本手机没有陀螺仪</string>
     <string name="remote_air_no_gyro_text">空中鼠标依靠陀螺仪跟随手机的倾斜角度。请改用触控板模式。</string>
+    <string name="remote_scroll_strip">滚轮：上下拖动即可在电脑上滚动</string>
+    <string name="remote_scroll_up">向上滚动</string>
+    <string name="remote_scroll_down">向下滚动</string>
     <string name="remote_left_click">左键</string>
     <string name="remote_right_click">右键</string>
     <string name="remote_middle_click">中键</string>
@@ -461,7 +468,9 @@
     <string name="remote_mode_screen">屏幕</string>
     <string name="pc_mirror_connecting">正在连接到 %1$s…</string>
     <string name="pc_mirror_capture_failed">屏幕共享失败。请解锁电脑，检查共享权限后重试。</string>
+    <string name="pc_mirror_source_unavailable">此共享来源不可用。请重新选择要共享的内容。</string>
     <string name="pc_mirror_fullscreen">全屏</string>
+    <string name="pc_mirror_zoom">缩放</string>
     <string name="pc_mirror_exit_fullscreen">退出全屏</string>
     <string name="pc_mirror_right_click">右键单击</string>
     <string name="pc_mirror_task_view">任务视图</string>
@@ -1428,6 +1437,8 @@
     <string name="banking_paused_title">已为银行应用暂停</string>
     <string name="banking_paused_text">在你离开该应用之前，开发者选项、调试和NectarLink的无障碍服务将保持关闭。</string>
     <string name="banking_turn_back_on">重新开启</string>
+    <string name="banking_assist_offer_title">在电脑需要使用前保持 Assist 关闭？</string>
+    <string name="banking_assist_offer_text">开启“仅在电脑使用手机时开启 Assist”后，NectarLink 的无障碍服务只会在电脑控制这台手机时开启。部分银行应用需要关闭无障碍服务才能打开。</string>
     <string name="action_done">完成</string>
     <string name="device_name_in_profile">%1$s（%2$s）</string>
     <string name="profile_work">工作</string>
@@ -1793,6 +1804,16 @@
     <string name="settings_reset_home_all">在所有设备上重置主页</string>
     <string name="settings_reset_home_all_hint">为每台已配对设备恢复默认卡片和顺序。</string>
     <string name="settings_reset_home_all_snackbar">已在所有设备上重置主页</string>
+    <string name="pc_mirror_choose_source">选择共享内容</string>
+    <string name="pc_mirror_entire_screen">整个屏幕</string>
+    <string name="pc_mirror_primary_screen">主屏幕</string>
+    <string name="pc_mirror_displays_error">无法加载屏幕列表。</string>
+    <string name="pc_mirror_windows_error">无法加载窗口列表。</string>
+    <string name="pc_mirror_no_windows">没有可共享的已打开窗口。</string>
+    <string name="pc_mirror_applications">应用</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">帧率</string>
+    <string name="pc_mirror_fps">%1$d 帧/秒</string>
 
     <string name="disclosure_messages_title">在电脑上收发短信</string>
     <string name="disclosure_messages_text">连接期间，NectarLink 会读取此手机上的短信并发送到已配对的电脑，方便你在电脑上阅读和回复。你在电脑上写的短信会从此手机发出。</string>

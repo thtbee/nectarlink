@@ -87,6 +87,8 @@
     <string name="control_title">Używaj myszy i klawiatury komputera</string>
     <string name="control_on">Włączone: gdy ekran telefonu jest wyświetlany na komputerze, możesz z niego dotykać, przesuwać i pisać.</string>
     <string name="control_off">Dotykaj, przesuwaj i pisz z komputera, gdy wyświetla ten ekran. Włącz NectarLink w ustawieniach ułatwień dostępu.</string>
+    <string name="control_harmony_blocked">Niedostępne w HarmonyOS. HarmonyOS nie pozwala aplikacjom na Androida sterować ekranem.</string>
+    <string name="elevated_harmony_unavailable">Wymaga debugowania bezprzewodowego Androida, którego HarmonyOS nie udostępnia aplikacjom na Androida.</string>
     <string name="dnd_access_title">Nie przeszkadzać i tryb cichy</string>
     <string name="dnd_access_on">Włączone: komputer może włączać i wyłączać tryb Nie przeszkadzać oraz wyciszać dzwonek.</string>
     <string name="dnd_access_off">Zezwól komputerowi na włączanie i wyłączanie trybu Nie przeszkadzać oraz wyciszanie dzwonka.</string>
@@ -433,6 +435,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink nie pojawia się na ekranie ostatnich aplikacji, więc wyczyszczenie tej listy nie zamknie go przypadkowo.</string>
     <string name="settings_assist_on_demand">Włączaj Assist tylko wtedy, gdy komputer korzysta z telefonu</string>
     <string name="settings_assist_on_demand_hint">Z Elevated funkcja Assist włącza się, gdy komputer wyświetla ekran telefonu lub wpisuje na nim tekst, i wyłącza się chwilę później. Przydatne w przypadku aplikacji, które nie uruchamiają się przy włączonej usłudze ułatwień dostępu.</string>
+    <string name="settings_hide_phone_keyboard">Ukrywaj klawiaturę telefonu podczas pisania z komputera</string>
+    <string name="settings_hide_phone_keyboard_hint">Ukrywa klawiaturę ekranową, gdy komputer wpisuje tekst na tym telefonie, i przywraca ją od razu po zakończeniu pisania. Wymaga funkcji Assist.</string>
     <string name="settings_touchpad_sensitivity">Szybkość touchpada</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">Touchpad</string>
@@ -453,6 +457,9 @@
     <string name="gamepad_driver_text">Zainstaluj ViGEmBus na %1$s i spróbuj ponownie. Gry zobaczą kontroler Xbox.</string>
     <string name="remote_air_no_gyro_title">Ten telefon nie ma żyroskopu</string>
     <string name="remote_air_no_gyro_text">Mysz powietrzna korzysta z żyroskopu, aby śledzić przechylenie telefonu. Zamiast tego użyj trybu touchpada.</string>
+    <string name="remote_scroll_strip">Kółko przewijania: przeciągnij w górę lub w dół, aby przewijać na komputerze</string>
+    <string name="remote_scroll_up">Przewiń w górę</string>
+    <string name="remote_scroll_down">Przewiń w dół</string>
     <string name="remote_left_click">Lewy</string>
     <string name="remote_right_click">Prawy</string>
     <string name="remote_middle_click">Środkowy</string>
@@ -485,7 +492,9 @@
     <string name="remote_mode_screen">Ekran</string>
     <string name="pc_mirror_connecting">Łączenie z %1$s…</string>
     <string name="pc_mirror_capture_failed">Nie udało się udostępnić ekranu. Odblokuj komputer, sprawdź uprawnienia do udostępniania i spróbuj ponownie.</string>
+    <string name="pc_mirror_source_unavailable">To źródło jest niedostępne. Wybierz ponownie, co chcesz udostępnić.</string>
     <string name="pc_mirror_fullscreen">Pełny ekran</string>
+    <string name="pc_mirror_zoom">Powiększenie</string>
     <string name="pc_mirror_exit_fullscreen">Wyjdź z pełnego ekranu</string>
     <string name="pc_mirror_right_click">Kliknięcie prawym przyciskiem</string>
     <string name="pc_mirror_task_view">Widok zadań</string>
@@ -1584,6 +1593,8 @@
     <string name="banking_paused_title">Wstrzymano na czas korzystania z aplikacji bankowej</string>
     <string name="banking_paused_text">Opcje programisty, debugowanie i usługa ułatwień dostępu NectarLink pozostaną wyłączone do momentu opuszczenia tej aplikacji.</string>
     <string name="banking_turn_back_on">Włącz ponownie</string>
+    <string name="banking_assist_offer_title">Zostawić Assist wyłączone, dopóki komputer go nie potrzebuje?</string>
+    <string name="banking_assist_offer_text">Gdy opcja „Włączaj Assist tylko wtedy, gdy komputer korzysta z telefonu” jest włączona, usługa ułatwień dostępu NectarLink działa tylko wtedy, gdy komputer steruje tym telefonem. Niektóre aplikacje bankowe wymagają jej wyłączenia, aby się uruchomić.</string>
     <string name="action_done">Gotowe</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>
@@ -1949,6 +1960,16 @@
     <string name="settings_reset_home_all">Zresetuj Ekran główny na wszystkich urządzeniach</string>
     <string name="settings_reset_home_all_hint">Przywraca domyślne karty i kolejność dla każdego sparowanego urządzenia.</string>
     <string name="settings_reset_home_all_snackbar">Zresetowano Ekran główny na wszystkich urządzeniach</string>
+    <string name="pc_mirror_choose_source">Wybierz, co udostępnić</string>
+    <string name="pc_mirror_entire_screen">Cały ekran</string>
+    <string name="pc_mirror_primary_screen">Ekran główny</string>
+    <string name="pc_mirror_displays_error">Nie udało się wczytać ekranów.</string>
+    <string name="pc_mirror_windows_error">Nie udało się wczytać okien.</string>
+    <string name="pc_mirror_no_windows">Brak otwartych okien do udostępnienia.</string>
+    <string name="pc_mirror_applications">Aplikacje</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Liczba klatek na sekundę</string>
+    <string name="pc_mirror_fps">%1$d kl./s</string>
 
     <string name="disclosure_messages_title">SMS na komputerze</string>
     <string name="disclosure_messages_text">NectarLink odczytuje wiadomości SMS na tym telefonie i wysyła je do sparowanych komputerów, gdy są połączone, abyś mógł je tam czytać i na nie odpowiadać. Wiadomości napisane na komputerze są wysyłane z tego telefonu.</string>

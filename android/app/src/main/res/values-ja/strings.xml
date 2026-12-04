@@ -87,6 +87,8 @@
     <string name="control_title">PCのマウスとキーボードを使う</string>
     <string name="control_on">オン：PCに画面が表示されている間、そこからタップやスワイプ、入力が可能です。</string>
     <string name="control_off">PCにこの画面を表示している間、PCからタップ、スワイプ、入力ができます。「ユーザー補助」でNectarLinkをオンにしてください。</string>
+    <string name="control_harmony_blocked">HarmonyOSでは使えません。HarmonyOSはAndroidアプリに画面の操作を許可していません。</string>
+    <string name="elevated_harmony_unavailable">Androidのワイヤレス デバッグが必要ですが、HarmonyOSはAndroidアプリに提供していません。</string>
     <string name="dnd_access_title">サイレント モードとマナーモード</string>
     <string name="dnd_access_on">オン：PCでサイレント モードのオン/オフを切り替えたり、着信音をミュートに設定したりできます。</string>
     <string name="dnd_access_off">PCでサイレント モードのオン/オフを切り替えたり、着信音をミュートにしたりできます。</string>
@@ -418,6 +420,8 @@
     <string name="settings_hide_from_recents_hint">NectarLinkを「最近使ったアプリ」画面に表示しないため、履歴をすべてクリアしても誤って終了されることがありません。</string>
     <string name="settings_assist_on_demand">PCでスマートフォンを操作中のみ Assist を有効にする</string>
     <string name="settings_assist_on_demand_hint">Elevated を有効にすると、PCでこのスマートフォンの画面を表示中や文字入力中だけ Assist がオンになり、操作を終えると少ししてからオフになります。ユーザー補助サービスが有効だと起動しないアプリ向けです。</string>
+    <string name="settings_hide_phone_keyboard">PCから入力中はスマートフォンのキーボードを隠す</string>
+    <string name="settings_hide_phone_keyboard_hint">PCからこのスマートフォンに入力している間は画面キーボードを非表示にし、入力を終えると元に戻します。Assist が必要です。</string>
     <string name="settings_touchpad_sensitivity">タッチパッドの速度</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">タッチパッド</string>
@@ -438,6 +442,9 @@
     <string name="gamepad_driver_text">%1$s に ViGEmBus をインストールしてから、もう一度お試しください。ゲームからは Xbox コントローラーとして認識されます。</string>
     <string name="remote_air_no_gyro_title">このスマートフォンにはジャイロセンサーが搭載されていません</string>
     <string name="remote_air_no_gyro_text">エアマウスはジャイロセンサーを使用して、スマートフォンの傾きに追従します。代わりにタッチパッドモードをご利用ください。</string>
+    <string name="remote_scroll_strip">スクロールホイール：上下にドラッグするとPCでスクロールします</string>
+    <string name="remote_scroll_up">上にスクロール</string>
+    <string name="remote_scroll_down">下にスクロール</string>
     <string name="remote_left_click">左</string>
     <string name="remote_right_click">右</string>
     <string name="remote_middle_click">中ボタン</string>
@@ -470,7 +477,9 @@
     <string name="remote_mode_screen">画面</string>
     <string name="pc_mirror_connecting">%1$sに接続中…</string>
     <string name="pc_mirror_capture_failed">画面共有に失敗しました。PCのロックを解除し、共有権限を確認してもう一度お試しください。</string>
+    <string name="pc_mirror_source_unavailable">この共有元は利用できません。共有する対象を選び直してください。</string>
     <string name="pc_mirror_fullscreen">全画面表示</string>
+    <string name="pc_mirror_zoom">ズーム</string>
     <string name="pc_mirror_exit_fullscreen">全画面表示を終了</string>
     <string name="pc_mirror_right_click">右クリック</string>
     <string name="pc_mirror_task_view">タスクビュー</string>
@@ -1560,6 +1569,8 @@
     <string name="banking_paused_title">銀行アプリで一時停止中</string>
     <string name="banking_paused_text">開発者向けオプション、デバッグ、およびNectarLinkのユーザー補助サービスは、銀行アプリを閉じるまでオフになっています。</string>
     <string name="banking_turn_back_on">再度オンにする</string>
+    <string name="banking_assist_offer_title">PCが必要とするまで Assist をオフのままにしますか？</string>
+    <string name="banking_assist_offer_text">「PCでスマートフォンを操作中のみ Assist を有効にする」をオンにすると、PCがこのスマートフォンを操作している間だけ NectarLink のユーザー補助サービスが有効になります。一部の銀行アプリでは、起動するためにオフにする必要があります。</string>
     <string name="action_done">完了</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>
@@ -1925,6 +1936,16 @@
     <string name="settings_reset_home_all">すべてのデバイスでホームをリセット</string>
     <string name="settings_reset_home_all_hint">ペアリング済みのすべてのデバイスで既定のカードと順序に戻します。</string>
     <string name="settings_reset_home_all_snackbar">すべてのデバイスでホームをリセットしました</string>
+    <string name="pc_mirror_choose_source">共有する内容を選択</string>
+    <string name="pc_mirror_entire_screen">画面全体</string>
+    <string name="pc_mirror_primary_screen">メイン画面</string>
+    <string name="pc_mirror_displays_error">画面を読み込めませんでした。</string>
+    <string name="pc_mirror_windows_error">ウィンドウを読み込めませんでした。</string>
+    <string name="pc_mirror_no_windows">共有できるウィンドウがありません。</string>
+    <string name="pc_mirror_applications">アプリ</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">フレームレート</string>
+    <string name="pc_mirror_fps">%1$d fps</string>
 
     <string name="disclosure_messages_title">PCでSMS</string>
     <string name="disclosure_messages_text">NectarLinkは接続中、このスマートフォンのSMSを読み取り、ペアリング済みのPCに送ります。PCで読んだり返信したりできます。PCで書いたメッセージはこのスマートフォンから送信されます。</string>

@@ -143,13 +143,14 @@ internal fun LazyListScope.homeStatusStack(
                 primaryActionLabel = stringResource(R.string.action_stop),
                 onPrimaryAction = onStopMirror,
                 soundLevel = soundLevel?.takeIf { mirrorSession.soundOnly && it.pcId == mirrorSession.pcId },
-                secondaryActionLabel = if (!controlReady && !mirrorSession.soundOnly) {
+                // Not where the system won't run Assist (HarmonyOS 5 and later, #541).
+                secondaryActionLabel = if (!controlReady && !mirrorSession.soundOnly && !state.assistBlocked) {
                     stringResource(R.string.mirror_allow_pc_control)
                 } else {
                     null
                 },
-                onSecondaryAction = if (!controlReady) {
-                    { Disclosures.before(context, Disclosures.Kind.Control) { runCatching { context.startActivity(InputService.settingsIntent()) } } }
+                onSecondaryAction = if (!controlReady && !state.assistBlocked) {
+                    { Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) } }
                 } else {
                     null
                 },
@@ -387,14 +388,14 @@ internal fun LazyListScope.homeStatusStack(
             ) { ask.launch(LocalNetwork.PERMISSION) }
         }
     }
-    if (state.remoteInputRequested && !state.inputAccess && !state.elevated) {
+    if (state.remoteInputRequested && !state.inputAccess && !state.elevated && !state.assistBlocked) {
         item(key = "remote_input_requested", contentType = "setup") {
             val context = LocalContext.current
             SetupCard(
                 title = stringResource(R.string.remote_input_requested_title),
                 text = stringResource(R.string.remote_input_requested_text),
             ) {
-                Disclosures.before(context, Disclosures.Kind.Control) { runCatching { context.startActivity(InputService.settingsIntent()) } }
+                Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) }
             }
         }
     }
@@ -470,7 +471,8 @@ internal fun countMissingHomePermissions(state: CoreState, appsShared: Boolean =
     if (!state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_CLIPBOARD_SYNC)) {
         missingCount++
     }
-    if (!state.inputAccess &&
+    // Nothing to turn on where the system won't run Assist (#541).
+    if (!state.inputAccess && !state.assistBlocked &&
         !state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_INPUT_INJECTION)
     ) {
         missingCount++

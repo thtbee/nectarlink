@@ -898,7 +898,10 @@ object FeaturesGuideCatalog {
                 }
             },
             evaluateFixAction = { state ->
-                if (!state.inputAccess && !state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION)) {
+                // Nothing to open where the system won't run Assist (#541).
+                if (!state.inputAccess && !state.assistBlocked &&
+                    !state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION)
+                ) {
                     GuideFixAction.OPEN_ACCESSIBILITY
                 } else {
                     null
@@ -939,7 +942,7 @@ object FeaturesGuideCatalog {
                 }
             },
             evaluateFixAction = { state ->
-                if (!state.elevated && !state.hideElevated) GuideFixAction.ENABLE_ELEVATED else null
+                if (!state.elevated && !state.hideElevated && !state.harmonyNext) GuideFixAction.ENABLE_ELEVATED else null
             },
         ),
 

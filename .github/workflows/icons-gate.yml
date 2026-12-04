@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Gate A for the icon renderer (tools/icons-gate/README.md): renders the icon
+# matrix off screen on each desktop system and uploads the measurements and
+# a contact sheet. Started by hand only.
+name: Icons gate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  QT_VERSION: "6.12.0"
+
+jobs:
+  gate:
+    name: Gate A (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            host: windows
+            arch: win64_msvc2022_64
+            python: python
+          - os: ubuntu-latest
+            host: linux
+            arch: linux_gcc_64
+            python: python3
+          - os: macos-latest
+            host: mac
+            arch: clang_64
+            python: python3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Qt's system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get install -y --no-install-recommends libgl1-mesa-dev libxkbcommon-x11-0 libfontconfig1 \
+            libfreetype6 libxcb-cursor0
+      - name: Install Qt
+        uses: ./.github/actions/install-qt
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: ${{ matrix.host }}
+          arch: ${{ matrix.arch }}
+      - name: Render and measure
+        shell: bash
+        run: |
+          # A virtual environment: the runners' own Python may refuse pip installs.
+          ${{ matrix.python }} -m venv "$RUNNER_TEMP/gate-venv"
+          py="$RUNNER_TEMP/gate-venv/bin/python"
+          [ -x "$py" ] || py="$RUNNER_TEMP/gate-venv/Scripts/python.exe"
+          "$py" -m pip install "fonttools[woff]==4.68.0" "ttfautohint-py==0.6.1"
+          "$py" tools/icons-gate/gate_a.py --qt-root "$QT_ROOT_DIR" --out icons-gate
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: icons-gate-${{ matrix.os }}
+          path: icons-gate
+          retention-days: 14

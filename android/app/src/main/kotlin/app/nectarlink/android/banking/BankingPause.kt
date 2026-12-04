@@ -210,6 +210,8 @@ object BankingPause {
         if (isPaused(context) || !canChangeSettings(context)) return
         // The last try changed nothing: don't stop and start everything again every poll.
         if (!fromShortcut && SystemClock.elapsedRealtime() < retryAfterMs) return
+        // Restore the phone's on-screen keyboard before turning Assist off (#921).
+        app.nectarlink.android.mirror.SoftKeyboardHider.onReset()
         val resolver = context.contentResolver
         // Debugging and Developer options first, accessibility last.
         val settings: List<Triple<String, () -> Boolean, () -> Boolean>> = listOf(
