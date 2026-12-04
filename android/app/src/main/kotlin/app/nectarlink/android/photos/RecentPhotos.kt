@@ -165,7 +165,7 @@ internal class RecentPhotos(
 
         /** The gallery's order: when taken, or else when last written (as [dateOf]). */
         private val DATE_KEY =
-            "COALESCE(${MediaStore.MediaColumns.DATE_TAKEN}, ${MediaStore.MediaColumns.DATE_MODIFIED} * 1000)"
+            "COALESCE(NULLIF(${MediaStore.MediaColumns.DATE_TAKEN}, 0), ${MediaStore.MediaColumns.DATE_MODIFIED} * 1000)"
 
         /** Full access to images is needed to see new screenshots automatically. */
         val imagePermissions: Array<String> = when {
@@ -360,8 +360,10 @@ internal class RecentPhotos(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) "${MediaStore.MediaColumns.IS_PENDING} = 0" else null
 
         /** When it was taken (ms), or else when the file was last written; as [DATE_KEY]. */
-        private fun dateOf(cursor: Cursor, taken: Int, modified: Int): Long =
-            cursor.getLong(taken).takeIf { !cursor.isNull(taken) } ?: (cursor.getLong(modified) * 1000L)
+        private fun dateOf(cursor: Cursor, taken: Int, modified: Int): Long {
+            val takenMs = cursor.getLong(taken)
+            return if (!cursor.isNull(taken) && takenMs > 0) takenMs else cursor.getLong(modified) * 1000L
+        }
 
         /** Loads small JPEG thumbnails (<= 32 KiB, ~256 px) for a batch of item IDs. */
         fun thumbs(context: Context, ids: List<String>): List<PhotoThumb> {
