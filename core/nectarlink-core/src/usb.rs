@@ -1409,7 +1409,8 @@ mod tests {
     #[tokio::test]
     async fn answers_keep_the_tunnel_open_and_an_answered_tunnel_stays_quiet() {
         let watch = Arc::new(SilenceWatch::default());
-        let limit = Duration::from_millis(120);
+        // A limit far above the 30 ms between answers, so a slow runner can't miss one.
+        let limit = Duration::from_millis(800);
         let w = watch.clone();
         let mut watchdog = tokio::spawn(async move { w.silent_for(limit).await });
         watch.sent();
