@@ -15141,11 +15141,6 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="5178"/>
-        <source>Tools using the API can also read your phones&apos; notifications and conversations. Apps you hide stay hidden.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../../qml/pages/SettingsPage.qml" line="5235"/>
         <location filename="../../qml/pages/SettingsPage.qml" line="5421"/>
         <source>NectarLink %1</source>
@@ -15282,6 +15277,11 @@ What it needs
     <message>
         <location filename="../../qml/pages/SettingsPage.qml" line="5370"/>
         <source>Tell us what went wrong. You see the whole report before it goes anywhere.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../qml/pages/SettingsPage.qml" line="5178"/>
+        <source>Tools using the API can also read your phones&apos; notifications, conversations, call history and photos. Apps you hide stay hidden.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

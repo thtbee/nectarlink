@@ -15133,9 +15133,8 @@ O que precisa
         <translation>Notificações e mensagens</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5178"/>
         <source>Tools using the API can also read your phones&apos; notifications and conversations. Apps you hide stay hidden.</source>
-        <translation>Ferramentas que usam a API também podem ler as notificações e conversas dos seus celulares. Apps que você oculta continuam ocultos.</translation>
+        <translation type="vanished">Ferramentas que usam a API também podem ler as notificações e conversas dos seus celulares. Apps que você oculta continuam ocultos.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5235"/>
@@ -15532,6 +15531,11 @@ O que precisa
         <location filename="../qml/pages/SettingsPage.qml" line="4140"/>
         <source>Normal</source>
         <translation>Normal</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="5178"/>
+        <source>Tools using the API can also read your phones&apos; notifications, conversations, call history and photos. Apps you hide stay hidden.</source>
+        <translation>Ferramentas que usam a API também podem ler as notificações, conversas, o histórico de chamadas e as fotos dos seus celulares. Apps que você oculta continuam ocultos.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5302"/>

@@ -290,6 +290,17 @@ change things that need a step from you, and its notes say so.
   open them there. It only comes out while a phone is connected, and never over fullscreen apps.
   Off by default. Thanks to [@aihehye](https://github.com/aihehye)
   ([#754](https://github.com/thtbee/nectarlink/pull/754)).
+- **Your phone in the Noctalia panel, through the local API.** The local API (level 2) now
+  reads a phone's switches and sessions, and its Messages, Calls, Photos and Apps and the Deck a
+  page at a time, and acts on them: send a text or reply, dial, answer a call, fetch a photo, open
+  an app, run a tile, change Do Not Disturb, the ringer or Wi-Fi, stop a ring, start screen
+  mirroring or the webcam, and type on the phone. Call history and photos need **Notifications
+  and messages**, as messages do, and each action runs once, never again by itself. It's what
+  [@vladikchi](https://github.com/vladikchi)'s
+  [NectarLink plugin for Noctalia](https://github.com/vladikchi/nectarlink-plugins) uses, so the
+  plugin no longer needs a modified NectarLink. The guide has a page for Niri and Noctalia.
+  Thanks to [@vladikchi](https://github.com/vladikchi) for the plugin and the write-ups
+  ([D511](https://github.com/thtbee/nectarlink/discussions/511)).
 - **Choose what each click on the tray icon does.** Left-click, double-click, middle-click and
   middle double-click can each open NectarLink, show or hide its window, open the Command
   palette, jump to Messages, Calls, Notifications, Photos, Apps or Deck, show Now playing or the
@@ -335,6 +346,12 @@ change things that need a step from you, and its notes say so.
   Island showed an empty dark pill when hovered. The Island also crossfades between its small and
   large views without a blank frame, and switches at once when animations are off in Windows.
   Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the fix.
+- **The local API sends only to the phone it's asked to.** A `device` that matched no paired
+  phone used to go to the first online one instead. Now nothing is sent, the PC's clipboard is
+  left alone, and the answer says the phone isn't there. Ringing and the camera say so too when
+  no phone is paired, and the camera opens on the phone named rather than the first one online.
+  Thanks to [@vladikchi](https://github.com/vladikchi)
+  ([D511](https://github.com/thtbee/nectarlink/discussions/511)).
 - **A crash report says which part of the PC app crashed when Qt called into it.** Those reports
   only said "panic in ffi function" and hid the rest, which is the name of the function in
   NectarLink's code. They keep that name now. Thanks to whoever sent the report

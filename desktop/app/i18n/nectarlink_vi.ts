@@ -15096,9 +15096,8 @@ Nó cần gì
         <translation>Thông báo và tin nhắn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5178"/>
         <source>Tools using the API can also read your phones&apos; notifications and conversations. Apps you hide stay hidden.</source>
-        <translation>Các công cụ dùng API cũng đọc được thông báo và cuộc trò chuyện trên điện thoại của bạn. Ứng dụng bạn đã ẩn vẫn bị ẩn.</translation>
+        <translation type="vanished">Các công cụ dùng API cũng đọc được thông báo và cuộc trò chuyện trên điện thoại của bạn. Ứng dụng bạn đã ẩn vẫn bị ẩn.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5235"/>
@@ -15495,6 +15494,11 @@ Nó cần gì
         <location filename="../qml/pages/SettingsPage.qml" line="4140"/>
         <source>Normal</source>
         <translation>Bình thường</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="5178"/>
+        <source>Tools using the API can also read your phones&apos; notifications, conversations, call history and photos. Apps you hide stay hidden.</source>
+        <translation>Các công cụ dùng API cũng đọc được thông báo, cuộc trò chuyện, lịch sử cuộc gọi và ảnh trên điện thoại của bạn. Ứng dụng bạn đã ẩn vẫn bị ẩn.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5302"/>

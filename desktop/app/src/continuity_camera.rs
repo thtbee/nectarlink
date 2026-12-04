@@ -184,25 +184,52 @@ pub fn start(mode_raw: &str) {
 /// `preferred_index` if it is online, or the first online phone, or the
 /// preferred offline paired phone (queueing a 2-minute expiring request).
 pub fn start_for_index(preferred_index: usize, mode_raw: &str) {
+    start_on(Pick::Preferred(preferred_index), mode_raw);
+}
+
+/// Starts a Continuity Camera capture on exactly `device` (queued while it's
+/// offline), never another phone. `false` when it isn't paired or the core
+/// isn't running.
+pub fn start_for_device(device: DeviceId, mode_raw: &str) -> bool {
+    core_host::node().is_some() && start_on(Pick::Exact(device), mode_raw)
+}
+
+/// Which phone a capture goes to.
+#[derive(Debug, Clone, Copy)]
+enum Pick {
+    /// This one if it's online, else the first online one, else this one.
+    Preferred(usize),
+    /// This one only.
+    Exact(DeviceId),
+}
+
+fn start_on(pick: Pick, mode_raw: &str) -> bool {
     let mode = CameraCaptureMode::parse(mode_raw).unwrap_or(CameraCaptureMode::Photo);
-    let target = crate::win::tray::snapshot_target_window();
 
     let chosen = core_host::host().hub.read(|s| {
-        s.devices
-            .get(preferred_index)
-            .filter(|d| matches!(d.link, LinkState::Online { .. }))
-            .or_else(|| s.devices.iter().find(|d| matches!(d.link, LinkState::Online { .. })))
-            .or_else(|| s.devices.get(preferred_index))
-            .or_else(|| s.devices.first())
-            .map(|d| (d.id, d.info.name.clone(), matches!(d.link, LinkState::Online { .. })))
+        let online = |d: &&crate::state::DeviceView| matches!(d.link, LinkState::Online { .. });
+        match pick {
+            Pick::Preferred(index) => s
+                .devices
+                .get(index)
+                .filter(online)
+                .or_else(|| s.devices.iter().find(online))
+                .or_else(|| s.devices.get(index))
+                .or_else(|| s.devices.first()),
+            Pick::Exact(id) => s.devices.iter().find(|d| d.id == id),
+        }
+        .map(|d| (d.id, d.info.name.clone(), matches!(d.link, LinkState::Online { .. })))
     });
     let Some((device_id, device_name, online)) = chosen else {
-        crate::bridge::app::show_message(tr!(
-            "ContinuityCamera",
-            "Pair your phone first to take a photo or scan a document."
-        ));
-        return;
+        if matches!(pick, Pick::Preferred(_)) {
+            crate::bridge::app::show_message(tr!(
+                "ContinuityCamera",
+                "Pair your phone first to take a photo or scan a document."
+            ));
+        }
+        return false;
     };
+    let target = crate::win::tray::snapshot_target_window();
 
     let request_id = next_request_id();
     let (target_hwnd, target_title) = match target {
@@ -235,7 +262,7 @@ pub fn start_for_index(preferred_index: usize, mode_raw: &str) {
         crate::bridge::app::show_message(open_msg);
     }
 
-    let Some(node) = core_host::node() else { return };
+    let Some(node) = core_host::node() else { return true };
     core_host::spawn(async move {
         if let Some(prev) = previous {
             let _ = node.cancel_camera_capture(prev.device, prev.request_id, Some("replaced".into())).await;
@@ -277,6 +304,7 @@ pub fn start_for_index(preferred_index: usize, mode_raw: &str) {
             }
         }
     });
+    true
 }
 
 /// Cancels an in-flight Continuity Camera request from the PC side.
