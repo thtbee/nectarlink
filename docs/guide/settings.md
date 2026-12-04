@@ -387,7 +387,7 @@ The Doctor, the network, the API and logs.
 | **Network interface** *(Linux)* | System default | Which network interface local connections and relays use. |
 | **Iroh relay servers** | **Manage** button | Active routes, their latency, and the relay servers in use. |
 | **Local automation API** | **Off** (default port `53320`) | Starts the loopback-only HTTP/JSON server (`127.0.0.1:<port>`) for PowerToys, AutoHotkey, and scripts, and writes the 256-bit Bearer token to `%LOCALAPPDATA%\Nectarlink\api-token.json`. |
-| **Notifications and messages** *(with the API on)* | **Off** | Tools using the API can also read your phones' notifications and conversations. Apps you hide stay hidden. |
+| **Notifications and messages** *(with the API on)* | **Off** | Tools using the API can also read your phones' notifications, conversations, call history and photos. Apps you hide stay hidden. |
 | **Detailed log** | Toggle, **Off** by default | Also logs what the USB cable, the connection and a call's sound do, step by step, to find out why something doesn't connect. The log still holds no names, numbers, messages, files or addresses. Turn it off again when you're done: it fills the log's two files faster. |
 | **View the log** | **View** button | Shows the end of this app's log, updating as it goes, with a box to show only the lines with a word (`usb`, `heartbeat`, `call`…), **Copy** and **Open folder**. |
 

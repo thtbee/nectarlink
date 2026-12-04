@@ -199,6 +199,11 @@ pub fn state(device: &DeviceId) -> &'static str {
     state_for(active(), device)
 }
 
+/// The phone whose sound plays here, or that's being asked for it.
+pub fn target() -> Option<DeviceId> {
+    active().map(|session| session.device)
+}
+
 /// Starts or stops playing the selected phone's sound here.
 pub fn set_on(device: DeviceId, on: bool) {
     if !on {
