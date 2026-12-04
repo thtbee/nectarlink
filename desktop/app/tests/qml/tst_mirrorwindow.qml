@@ -123,7 +123,9 @@ Item {
                 verify(!notify.visible, "nothing to notify")
                 verify(hint.parent.visible)
                 verify(!button("Lock phone").visible)
-                verify(!button("Turn the phone to landscape").visible && !button("Turn the phone to portrait").visible)
+                // The rotate button is labelled for the other orientation, so only one of these exists.
+                const turn = button("Turn the phone to landscape") || button("Turn the phone to portrait")
+                verify(turn === null || !turn.visible, "no turning the phone without control")
                 mouseClick(v, v.width / 2, v.height / 3)
                 v.forceActiveFocus()
                 keyClick(Qt.Key_A)
