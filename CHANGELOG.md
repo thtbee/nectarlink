@@ -262,6 +262,16 @@ change things that need a step from you, and its notes say so.
   open them there. It only comes out while a phone is connected, and never over fullscreen apps.
   Off by default. Thanks to [@aihehye](https://github.com/aihehye)
   ([#754](https://github.com/thtbee/nectarlink/pull/754)).
+- **Choose what each click on the tray icon does.** Left-click, double-click, middle-click and
+  middle double-click can each open NectarLink, show or hide its window, open the Command
+  palette, jump to Messages, Calls, Notifications, Photos, Apps or Deck, show Now playing or the
+  Shelf, play or pause, open Send files, show the phone's screen, or do nothing; on Windows a
+  click can open the tray menu too. Set them in **Settings › General**. A double-click never runs
+  the single click's action as well, or runs it twice, and one click only waits for a second
+  when the two do different things. Thanks to [@jed84](https://github.com/jed84) for the idea
+  and [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the window, palette and
+  page actions and the middle double-click
+  ([#914](https://github.com/thtbee/nectarlink/issues/914), [#992](https://github.com/thtbee/nectarlink/pull/992)).
 
 ### Fixed
 
