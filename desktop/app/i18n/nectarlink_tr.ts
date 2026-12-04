@@ -14791,9 +14791,8 @@ Neler gerekir
         <translation>Bildirimler ve mesajlar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5120"/>
         <source>Tools using the API can also read your phones&apos; notifications and conversations. Apps you hide stay hidden.</source>
-        <translation>API&apos;yi kullanan araçlar telefonlarının bildirimlerini ve konuşmalarını da okuyabilir. Gizlediğin uygulamalar gizli kalır.</translation>
+        <translation type="vanished">API&apos;yi kullanan araçlar telefonlarının bildirimlerini ve konuşmalarını da okuyabilir. Gizlediğin uygulamalar gizli kalır.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5177"/>
@@ -15681,6 +15680,11 @@ Neler gerekir
         <location filename="../qml/pages/SettingsPage.qml" line="4082"/>
         <source>Normal</source>
         <translation>Normal</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="5120"/>
+        <source>Tools using the API can also read your phones&apos; notifications, conversations, call history and photos. Apps you hide stay hidden.</source>
+        <translation>API&apos;yi kullanan araçlar telefonlarının bildirimlerini, konuşmalarını, arama geçmişini ve fotoğraflarını da okuyabilir. Gizlediğin uygulamalar gizli kalır.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5228"/>
