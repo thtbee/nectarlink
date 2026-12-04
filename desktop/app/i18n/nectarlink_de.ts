@@ -8125,37 +8125,42 @@ Voraussetzungen
         <translation>App aktualisieren</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="36"/>
+        <location filename="../qml/components/LockChip.qml" line="37"/>
+        <source>Not on HarmonyOS</source>
+        <translation>Nicht unter HarmonyOS</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/LockChip.qml" line="38"/>
         <source>Unavailable</source>
         <translation>Nicht verfügbar</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="56"/>
+        <location filename="../qml/components/LockChip.qml" line="58"/>
         <source>On your phone, open NectarLink › Settings › Permissions › Control from your PC and turn on the Accessibility service.</source>
         <translation>Öffne auf deinem Gerät NectarLink › Einstellungen › Berechtigungen › Steuerung vom PC und aktiviere die Bedienungshilfe.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="58"/>
+        <location filename="../qml/components/LockChip.qml" line="60"/>
         <source>Needs Elevated: set it up in NectarLink › Settings › Permissions › Control from your PC, or connect the phone over USB with USB debugging allowed.</source>
         <translation>Erfordert Elevated: Richte es in NectarLink › Einstellungen › Berechtigungen › Steuerung vom PC ein oder verbinde das Telefon per USB mit aktiviertem USB-Debugging.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="70"/>
+        <location filename="../qml/components/LockChip.qml" line="72"/>
         <source>Open Settings › Camera to set up the NectarLink virtual camera add-on.</source>
         <translation>Öffne Einstellungen › Kamera, um das Add-on für die virtuelle NectarLink-Kamera einzurichten.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="72"/>
+        <location filename="../qml/components/LockChip.qml" line="74"/>
         <source>Open Settings › Connection and turn on Connect over mobile data.</source>
         <translation>Öffne Einstellungen › Verbindung und schalte „Über mobile Daten verbinden“ ein.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="74"/>
+        <location filename="../qml/components/LockChip.qml" line="76"/>
         <source>This feature is turned off for this device. Its switch is in the feature&apos;s section of Settings.</source>
         <translation>Diese Funktion ist für dieses Gerät ausgeschaltet. Ihr Schalter ist im Abschnitt der Funktion in den Einstellungen.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="76"/>
+        <location filename="../qml/components/LockChip.qml" line="78"/>
         <source>The phone hasn&apos;t allowed this for this PC yet. Settings › Permissions can ask it.</source>
         <translation>Das Smartphone hat dies für diesen PC noch nicht erlaubt. Einstellungen › Berechtigungen kann danach fragen.</translation>
     </message>
@@ -8172,27 +8177,27 @@ Voraussetzungen
         <translation type="vanished">Erfordert den erweiterten Modus: Richte Kabelloses Debugging ein oder verbinde das Gerät über USB.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="60"/>
+        <location filename="../qml/components/LockChip.qml" line="62"/>
         <source>On your phone, set NectarLink as the default SMS/Caller ID app when prompted.</source>
         <translation>Lege NectarLink auf deinem Gerät als Standard-App für SMS/Anrufer-ID fest, wenn du dazu aufgefordert wirst.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="63"/>
+        <location filename="../qml/components/LockChip.qml" line="65"/>
         <source>On your phone, open NectarLink and allow Notification access.</source>
         <translation>Öffne NectarLink auf deinem Gerät und erlaube den Benachrichtigungszugriff.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="65"/>
+        <location filename="../qml/components/LockChip.qml" line="67"/>
         <source>On your phone, open NectarLink and allow Do Not Disturb access.</source>
         <translation>Öffne NectarLink auf deinem Gerät und erlaube den Zugriff auf „Nicht stören“.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="67"/>
+        <location filename="../qml/components/LockChip.qml" line="69"/>
         <source>On your phone, open NectarLink and allow Modify system settings.</source>
         <translation>Öffne NectarLink auf deinem Gerät und erlaube das Ändern von Systemeinstellungen.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="68"/>
+        <location filename="../qml/components/LockChip.qml" line="70"/>
         <source>Open NectarLink on your phone and grant this permission in Settings.</source>
         <translation>Öffne NectarLink auf deinem Gerät und erteile diese Berechtigung in den Einstellungen.</translation>
     </message>
@@ -9350,138 +9355,138 @@ Voraussetzungen
 <context>
     <name>MirrorWindow</name>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="29"/>
+        <location filename="../qml/MirrorWindow.qml" line="32"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="30"/>
+        <location filename="../qml/MirrorWindow.qml" line="33"/>
         <source>%1 · NectarLink</source>
         <translation>%1 · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="30"/>
+        <location filename="../qml/MirrorWindow.qml" line="33"/>
         <source>Phone screen · NectarLink</source>
         <translation>Gerätebildschirm · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="31"/>
+        <location filename="../qml/MirrorWindow.qml" line="34"/>
         <source>Recording</source>
         <translation>Aufnahme</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="32"/>
+        <location filename="../qml/MirrorWindow.qml" line="35"/>
         <source>Phone screen off</source>
         <translation>Telefonbildschirm aus</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="804"/>
+        <location filename="../qml/MirrorWindow.qml" line="809"/>
         <source>Toolbar hidden. Ctrl+Shift+T shows it again.</source>
         <translation>Symbolleiste ausgeblendet. Strg+Umschalt+T zeigt sie wieder an.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="932"/>
+        <location filename="../qml/MirrorWindow.qml" line="937"/>
         <source>Drag to move the toolbar to another corner</source>
         <translation>Ziehen, um die Leiste in eine andere Ecke zu verschieben</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <location filename="../qml/MirrorWindow.qml" line="1029"/>
         <source>Copy screenshot (Ctrl+Shift+C)</source>
         <translation>Screenshot kopieren (Strg+Umschalt+C)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1034"/>
+        <location filename="../qml/MirrorWindow.qml" line="1039"/>
         <source>Save screenshot (Ctrl+S)</source>
         <translation>Screenshot speichern (Strg+S)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1041"/>
+        <location filename="../qml/MirrorWindow.qml" line="1046"/>
         <source>Stop recording (Ctrl+R)</source>
         <translation>Aufnahme beenden (Strg+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1041"/>
+        <location filename="../qml/MirrorWindow.qml" line="1046"/>
         <source>Record video (Ctrl+R)</source>
         <translation>Video aufnehmen (Strg+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1067"/>
+        <location filename="../qml/MirrorWindow.qml" line="1072"/>
         <source>Show the picture as it is</source>
         <translation>Bild unverändert zeigen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1067"/>
+        <location filename="../qml/MirrorWindow.qml" line="1072"/>
         <source>Dark picture: swap light and dark</source>
         <translation>Dunkles Bild: Hell und Dunkel tauschen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1077"/>
+        <location filename="../qml/MirrorWindow.qml" line="1082"/>
         <source>Flex mode</source>
         <translation>Flex-Modus</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1088"/>
+        <location filename="../qml/MirrorWindow.qml" line="1093"/>
         <source>Phone stays awake while mirroring (turn off)</source>
         <translation>Gerät bleibt beim Spiegeln wach (ausschalten)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1089"/>
+        <location filename="../qml/MirrorWindow.qml" line="1094"/>
         <source>Keep phone awake while mirroring</source>
         <translation>Gerät beim Spiegeln wach halten</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1100"/>
+        <location filename="../qml/MirrorWindow.qml" line="1105"/>
         <source>Turn phone screen back on</source>
         <translation>Gerätebildschirm wieder einschalten</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1101"/>
+        <location filename="../qml/MirrorWindow.qml" line="1106"/>
         <source>Turn phone screen off while mirroring</source>
         <translation>Gerätebildschirm beim Spiegeln ausschalten</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1111"/>
+        <location filename="../qml/MirrorWindow.qml" line="1116"/>
         <source>Turn the phone to portrait</source>
         <translation>Telefon ins Hochformat drehen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1111"/>
+        <location filename="../qml/MirrorWindow.qml" line="1116"/>
         <source>Turn the phone to landscape</source>
         <translation>Telefon ins Querformat drehen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1138"/>
+        <location filename="../qml/MirrorWindow.qml" line="1143"/>
         <source>Enter fullscreen (F11)</source>
         <translation>Vollbild aktivieren (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1138"/>
+        <location filename="../qml/MirrorWindow.qml" line="1143"/>
         <source>Exit fullscreen (F11)</source>
         <translation>Vollbild verlassen (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1156"/>
+        <location filename="../qml/MirrorWindow.qml" line="1161"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>Symbolleiste ausblenden (Strg+Umschalt+T)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1209"/>
+        <location filename="../qml/MirrorWindow.qml" line="1214"/>
         <source>Back (right-click)</source>
         <translation>Zurück (Rechtsklick)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1217"/>
+        <location filename="../qml/MirrorWindow.qml" line="1222"/>
         <source>Home (middle-click)</source>
         <translation>Startbildschirm (Mittelklick)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1224"/>
+        <location filename="../qml/MirrorWindow.qml" line="1229"/>
         <source>Recent apps</source>
         <translation>Letzte Apps</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1147"/>
-        <location filename="../qml/MirrorWindow.qml" line="1527"/>
+        <location filename="../qml/MirrorWindow.qml" line="1152"/>
+        <location filename="../qml/MirrorWindow.qml" line="1532"/>
         <source>Play the phone&apos;s sound here</source>
         <translation>Ton des Geräts hier abspielen</translation>
     </message>
@@ -9490,139 +9495,149 @@ Voraussetzungen
         <translation type="vanished">Ton des Geräts hier stummschalten</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1121"/>
+        <location filename="../qml/MirrorWindow.qml" line="1126"/>
         <source>Lock phone</source>
         <translation>Gerät sperren</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1131"/>
+        <location filename="../qml/MirrorWindow.qml" line="1136"/>
         <source>Don&apos;t keep on top</source>
         <translation>Nicht im Vordergrund halten</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1131"/>
+        <location filename="../qml/MirrorWindow.qml" line="1136"/>
         <source>Keep on top</source>
         <translation>Im Vordergrund halten</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1147"/>
+        <location filename="../qml/MirrorWindow.qml" line="1152"/>
         <source>Play the sound on the phone</source>
         <translation>Ton auf dem Gerät abspielen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1210"/>
+        <location filename="../qml/MirrorWindow.qml" line="1215"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1210"/>
+        <location filename="../qml/MirrorWindow.qml" line="1215"/>
         <source>Back (Esc)</source>
         <translation>Zurück (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1571"/>
+        <location filename="../qml/MirrorWindow.qml" line="1576"/>
         <source>Release to send files to %1</source>
         <translation>Loslassen, um Dateien an %1 zu senden</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1571"/>
+        <location filename="../qml/MirrorWindow.qml" line="1576"/>
         <source>phone</source>
         <translation>Gerät</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1642"/>
+        <location filename="../qml/MirrorWindow.qml" line="1650"/>
+        <source>%1 runs on HarmonyOS, which doesn&apos;t let NectarLink control its screen. You can still view it.</source>
+        <translation>%1 läuft mit HarmonyOS, das NectarLink nicht erlaubt, den Bildschirm zu steuern. Ansehen kannst du ihn trotzdem.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1651"/>
+        <source>This phone runs on HarmonyOS, which doesn&apos;t let NectarLink control its screen. You can still view it.</source>
+        <translation>Dieses Gerät läuft mit HarmonyOS, das NectarLink nicht erlaubt, den Bildschirm zu steuern. Ansehen kannst du ihn trotzdem.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1652"/>
         <source>To control the phone, turn on Control from your PC in NectarLink&apos;s settings on the phone.</source>
         <translation>Um das Gerät zu steuern, aktiviere „Vom PC aus steuern“ in den NectarLink-Einstellungen auf dem Gerät.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1651"/>
+        <location filename="../qml/MirrorWindow.qml" line="1664"/>
         <source>Notify phone</source>
         <translation>Hinweis auf Gerät senden</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1662"/>
+        <location filename="../qml/MirrorWindow.qml" line="1675"/>
         <source>Hide</source>
         <translation>Ausblenden</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1701"/>
+        <location filename="../qml/MirrorWindow.qml" line="1714"/>
         <source>Opening %1</source>
         <translation>%1 wird geöffnet</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1701"/>
+        <location filename="../qml/MirrorWindow.qml" line="1714"/>
         <source>Allow it on your phone</source>
         <translation>Auf deinem Gerät erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1702"/>
+        <location filename="../qml/MirrorWindow.qml" line="1715"/>
         <source>%1 closed</source>
         <translation>%1 geschlossen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1702"/>
+        <location filename="../qml/MirrorWindow.qml" line="1715"/>
         <source>Mirroring stopped</source>
         <translation>Spiegelung beendet</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1703"/>
+        <location filename="../qml/MirrorWindow.qml" line="1716"/>
         <source>Starting…</source>
         <translation>Wird gestartet…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1712"/>
+        <location filename="../qml/MirrorWindow.qml" line="1725"/>
         <source>Tap the notification on %1, then choose to share the entire screen.</source>
         <translation>Tippe auf die Benachrichtigung auf %1 und wähle dann die Freigabe des gesamten Bildschirms aus.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1714"/>
+        <location filename="../qml/MirrorWindow.qml" line="1727"/>
         <source>The app closed on %1.</source>
         <translation>Die App wurde auf %1 geschlossen.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1715"/>
+        <location filename="../qml/MirrorWindow.qml" line="1728"/>
         <source>The phone stopped sharing its screen.</source>
         <translation>Das Gerät hat die Bildschirmfreigabe beendet.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1722"/>
+        <location filename="../qml/MirrorWindow.qml" line="1735"/>
         <source>Open again</source>
         <translation>Erneut öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1722"/>
+        <location filename="../qml/MirrorWindow.qml" line="1735"/>
         <source>Try again</source>
         <translation>Erneut versuchen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1164"/>
-        <location filename="../qml/MirrorWindow.qml" line="1374"/>
+        <location filename="../qml/MirrorWindow.qml" line="1169"/>
+        <location filename="../qml/MirrorWindow.qml" line="1379"/>
         <source>More</source>
         <translation>Mehr</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1374"/>
-        <location filename="../qml/MirrorWindow.qml" line="1477"/>
+        <location filename="../qml/MirrorWindow.qml" line="1379"/>
+        <location filename="../qml/MirrorWindow.qml" line="1482"/>
         <source>Toolbar layout</source>
         <translation>Anordnung der Werkzeugleiste</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1483"/>
+        <location filename="../qml/MirrorWindow.qml" line="1488"/>
         <source>Top bar</source>
         <translation>Leiste oben</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1484"/>
+        <location filename="../qml/MirrorWindow.qml" line="1489"/>
         <source>Side bar</source>
         <translation>Seitenleiste</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1485"/>
+        <location filename="../qml/MirrorWindow.qml" line="1490"/>
         <source>Compact</source>
         <translation>Kompakt</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1497"/>
+        <location filename="../qml/MirrorWindow.qml" line="1502"/>
         <source>Toolbar beside the picture</source>
         <translation>Werkzeugleiste neben dem Bild</translation>
     </message>
@@ -12779,32 +12794,37 @@ Voraussetzungen
         <translation>Nicht auf diesem PC: braucht ein neueres Windows</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="159"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="161"/>
+        <source>Not on %1: HarmonyOS doesn&apos;t allow it</source>
+        <translation>Nicht auf %1: HarmonyOS erlaubt es nicht</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsLogic.qml" line="162"/>
         <source>Not on %1</source>
         <translation>Nicht auf %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="165"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="168"/>
         <source>Copies on %1 come over when you share them. Automatic needs Elevated.</source>
         <translation>Kopien auf %1 kommen an, wenn du sie teilst. Automatisch braucht Elevated.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="167"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="170"/>
         <source>Sound from some apps only. All of it needs Elevated on %1.</source>
         <translation>Ton nur von einigen Apps. Für allen Ton braucht es Elevated auf %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="169"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="172"/>
         <source>Silent mode needs Do not disturb access on %1.</source>
         <translation>Der Lautlos-Modus braucht Zugriff auf „Nicht stören“ auf %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="215"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="218"/>
         <source>Needs permission</source>
         <translation>Braucht Berechtigung</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="216"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="219"/>
         <source>Limited</source>
         <translation>Eingeschränkt</translation>
     </message>

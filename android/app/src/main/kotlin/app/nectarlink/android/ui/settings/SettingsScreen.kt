@@ -1023,12 +1023,12 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_control),
                     highlighted = pulsingSectionKey == "control",
                 ) {
-                    ControlAccess(state.inputAccess)
+                    ControlAccess(state.inputAccess, state.assistBlocked)
                     SettingRowDivider()
                     HidePhoneKeyboardSetting()
                     if (!state.hideElevated) {
                         SettingRowDivider()
-                        ElevatedAccess()
+                        ElevatedAccess(state.harmonyNext)
                     }
                     AssistOnDemandAccess(
                         state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
@@ -1842,27 +1842,38 @@ private fun WriteSettingsAccess(granted: Boolean) {
     }
 }
 
-/** Control from the PC: NectarLink's accessibility service, turned on in Android's settings. */
+/**
+ * Control from the PC: NectarLink's accessibility service, turned on in
+ * Android's settings. Where the system won't run it ([blocked], HarmonyOS 5
+ * and later, #541), it says so and offers nothing to tap.
+ */
 @Composable
-private fun ControlAccess(on: Boolean) {
+private fun ControlAccess(on: Boolean, blocked: Boolean) {
     val context = LocalContext.current
+    val unavailable = blocked && !on
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(stringResource(R.string.control_title), style = MaterialTheme.typography.titleSmall)
             Text(
-                stringResource(if (on) R.string.control_on else R.string.control_off),
+                stringResource(
+                    when {
+                        unavailable -> R.string.control_harmony_blocked
+                        on -> R.string.control_on
+                        else -> R.string.control_off
+                    },
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        val open = { runCatching { context.startActivity(InputService.settingsIntent()) }.let {} }
-        if (on) {
-            OutlinedButton(onClick = open) { Text(stringResource(R.string.action_manage)) }
-        } else {
-            Button(onClick = open) { Text(stringResource(R.string.action_allow)) }
+        val open = { InputService.openSettings(context) }
+        when {
+            unavailable -> Unit
+            on -> OutlinedButton(onClick = open) { Text(stringResource(R.string.action_manage)) }
+            else -> Button(onClick = open) { Text(stringResource(R.string.action_allow)) }
         }
     }
-    if (!on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    if (!on && !unavailable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
                 stringResource(R.string.notifications_restricted),
@@ -1928,12 +1939,32 @@ private fun AssistOnDemandAccess(elevatedRunning: Boolean, hideElevated: Boolean
     }
 }
 
-/** Elevated through the phone's own wireless debugging: real touch and keys. */
+/**
+ * Elevated through the phone's own wireless debugging: real touch and keys.
+ * On HarmonyOS 5 and later ([harmonyNext], #541) none of its ways exist, so
+ * unless it already runs, it says why and offers nothing to tap.
+ */
 @Composable
-private fun ElevatedAccess() {
+private fun ElevatedAccess(harmonyNext: Boolean) {
+    val state by Elevated.state.collectAsStateWithLifecycle()
+    if (harmonyNext && state != Elevated.State.Running && state != Elevated.State.Starting) {
+        Column(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.elevated_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.elevated_harmony_unavailable),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+    ElevatedSetup(state)
+}
+
+@Composable
+private fun ElevatedSetup(state: Elevated.State) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val state by Elevated.state.collectAsStateWithLifecycle()
     var steps by remember { mutableStateOf(false) }
     val shizukuInstalled = remember { ShizukuElevated.installed(context) }
     val failure = (state as? Elevated.State.Failed)?.reason
@@ -1973,7 +2004,7 @@ private fun ElevatedAccess() {
                                 Elevated.shizukuActive -> R.string.elevated_running_shizuku
                                 else -> R.string.elevated_running
                             }
-                            is Elevated.State.Failed -> when ((state as Elevated.State.Failed).reason) {
+                            is Elevated.State.Failed -> when (state.reason) {
                                 Elevated.Reason.NotPaired -> R.string.elevated_not_paired
                                 Elevated.Reason.RootDenied -> R.string.elevated_root_failed
                                 Elevated.Reason.ShizukuNotRunning -> R.string.elevated_shizuku_not_running

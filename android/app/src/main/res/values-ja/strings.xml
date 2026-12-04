@@ -87,6 +87,8 @@
     <string name="control_title">PCのマウスとキーボードを使う</string>
     <string name="control_on">オン：PCに画面が表示されている間、そこからタップやスワイプ、入力が可能です。</string>
     <string name="control_off">PCにこの画面を表示している間、PCからタップ、スワイプ、入力ができます。「ユーザー補助」でNectarLinkをオンにしてください。</string>
+    <string name="control_harmony_blocked">HarmonyOSでは使えません。HarmonyOSはAndroidアプリに画面の操作を許可していません。</string>
+    <string name="elevated_harmony_unavailable">Androidのワイヤレス デバッグが必要ですが、HarmonyOSはAndroidアプリに提供していません。</string>
     <string name="dnd_access_title">サイレント モードとマナーモード</string>
     <string name="dnd_access_on">オン：PCでサイレント モードのオン/オフを切り替えたり、着信音をミュートに設定したりできます。</string>
     <string name="dnd_access_off">PCでサイレント モードのオン/オフを切り替えたり、着信音をミュートにしたりできます。</string>

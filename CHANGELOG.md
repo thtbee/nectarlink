@@ -294,6 +294,11 @@ change things that need a step from you, and its notes say so.
   stopping the app, or when a PC woke it over USB after **Quit**. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the fix
   ([#980](https://github.com/thtbee/nectarlink/issues/980)).
+- **HarmonyOS phones say why the PC can't control them.** On HarmonyOS 5 and later the mirror
+  window now says HarmonyOS doesn't let NectarLink control the phone, instead of asking you to
+  turn on **Control from your PC**. The phone's Settings say the same, and problem reports note
+  which HarmonyOS the phone runs. Thanks to [@g1331](https://github.com/g1331) for the report
+  ([#541](https://github.com/thtbee/nectarlink/issues/541)).
 - **Photos Delete resets if you don't confirm.** After clicking **Delete** (or pressing `Delete`
   in the photo viewer), the **Move to the phone's trash?** prompt now resets after 5 seconds or on
   Escape, and announces the confirmation step to screen readers
