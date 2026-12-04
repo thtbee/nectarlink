@@ -282,6 +282,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **What you change for an AI agent while it waits for your OK counts.** Pausing it, giving it a
+  new key, taking a permission away or turning on read-only while its approval window is open
+  now stops the action, even if you then approve it. Thanks to
+  [@TheFootlessBird](https://github.com/TheFootlessBird).
 - **A crash report says which part of the PC app crashed when Qt called into it.** Those reports
   only said "panic in ffi function" and hid the rest, which is the name of the function in
   NectarLink's code. They keep that name now. Thanks to whoever sent the report
