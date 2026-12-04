@@ -1779,6 +1779,11 @@ pub struct Call {
     /// (#434): answered, declined and ended through that app's notification.
     #[uniffi(default = None)]
     pub app: Option<String>,
+    /// With `Ringing` and a missed `Ended`: whether this phone's Do Not
+    /// Disturb keeps the call from ringing (#1058); `Some(false)` when it
+    /// rings through. PCs following the phone's DND show no pop-up for it.
+    #[uniffi(default = None)]
+    pub quiet: Option<bool>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
@@ -5819,6 +5824,7 @@ impl NectarlinkNode {
                 can_hold: c.can_hold,
             }),
             app: call.app,
+            quiet: call.quiet,
         };
         self.run(async move { Ok(node.call_changed(call).await?) }).await
     }

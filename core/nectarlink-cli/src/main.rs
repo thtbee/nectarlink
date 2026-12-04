@@ -2237,6 +2237,7 @@ impl Platform for TerminalPlatform {
                 .load(std::sync::atomic::Ordering::Relaxed)
                 .then(|| nectarlink_core::CallControls { can_hold: true, ..Default::default() }),
             app: None,
+            quiet: None,
         };
         *CALL.lock().unwrap() = Some(call.clone());
         CALL_LOG.lock().unwrap().push(nectarlink_core::CallLogEntry {
@@ -3893,6 +3894,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 controls: (*answered && !*basic && app.is_none())
                     .then(|| nectarlink_core::CallControls { can_hold: true, ..Default::default() }),
                 app: app.clone(),
+                quiet: None,
             };
             *CALL.lock().unwrap() = Some(call.clone());
             node.call_changed(call).await.context("can't tell PCs")?;
@@ -4013,6 +4015,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                     since: Some(now - 83_000),
                     controls: Some(nectarlink_core::CallControls { can_hold: true, ..Default::default() }),
                     app: None,
+                    quiet: None,
                 };
                 *CALL.lock().unwrap() = Some(call.clone());
                 node.call_changed(call).await.context("can't tell PCs")?;

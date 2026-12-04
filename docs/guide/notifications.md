@@ -98,7 +98,7 @@ On the PC, **Settings › Notifications › Don't receive while your phone is aw
 
 All notification settings live in **Settings › Notifications** (and **Settings › Clipboard** / **Settings › Storage and privacy**) on the PC:
 
-- **Follow phone Do not disturb** (`Settings › Notifications`, default: **Off**): When turned on, your PC silences popup toasts whenever your phone is in Do Not Disturb mode. Notifications still arrive quietly in the NectarLink feed so you can read them when you want.
+- **Follow phone Do not disturb** (`Settings › Notifications`, default: **Off**): When turned on, your PC silences popup toasts whenever your phone is in Do Not Disturb mode. Notifications still arrive quietly in the NectarLink feed so you can read them when you want. Incoming calls (phone calls and calls in apps like Telegram) follow your phone the same way: a call your phone's Do Not Disturb lets through, such as a starred contact or a repeat caller if you allow those, still pops up on the PC, and the rest only show on Home and in your missed calls.
 - **Keep pop-ups paused after a restart** (`Settings › Notifications`, default: **Off**): **Pause pop-ups** on Home normally lasts until NectarLink quits. With this on, it stays paused through restarts until you press **Resume pop-ups**.
 - **Notification profile on Home**: From the Phone Controls card on PC Home, you can switch your phone's notification profile between **All**, **Priority only** (Do Not Disturb), and **Silent**.
 - **Forward PC notifications** (`Settings › Notifications`, default: **Off**): Sends the PC's alerts to connected phones. On Linux that's other apps' notifications; on Windows and macOS only your automations' alerts (see above).
