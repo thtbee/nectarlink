@@ -17,6 +17,7 @@ mod mark;
 
 const QML: &[&str] = &[
     "qml/App.qml",
+    "qml/EdgeDropWindow.qml",
     "qml/IslandWindow.qml",
     "qml/LaserOverlay.qml",
     "qml/MainWindow.qml",
@@ -73,7 +74,10 @@ const QML: &[&str] = &[
     "qml/components/YourReportsSheet.qml",
     "qml/components/CrashCard.qml",
     "qml/components/DeviceMenu.qml",
+    "qml/components/DeviceMenuRow.qml",
     "qml/components/DevicePillBar.qml",
+    "qml/components/RailDevice.qml",
+    "qml/components/RailDeviceStack.qml",
     "qml/components/RoundedImage.qml",
     "qml/components/Segmented.qml",
     "qml/components/ScrollRail.qml",

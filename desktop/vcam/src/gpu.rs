@@ -4,7 +4,10 @@
 //! Each reader owns a stable GPU snapshot. Keyed mutexes protect shared slots;
 //! a busy writer never replaces a completed snapshot with an idle placeholder.
 
-use crate::shm::{MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping, fit_bgrx_aspect, fit_nv12_aspect};
+use crate::{
+    channel::CameraChannel,
+    shm::{MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping, fit_bgrx_aspect, fit_nv12_aspect},
+};
 use std::{
     sync::atomic::{AtomicU64, Ordering},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
@@ -28,8 +31,6 @@ use windows::{
     core::{HSTRING, Interface},
 };
 
-const GLOBAL: &str = "Global\\NectarlinkVcamGpu_v1";
-const LOCAL: &str = "Local\\NectarlinkVcamGpu_v1";
 const ACCESS: u32 = DXGI_SHARED_RESOURCE_READ.0 | DXGI_SHARED_RESOURCE_WRITE.0;
 static NEXT_EPOCH: AtomicU64 = AtomicU64::new(0);
 #[path = "gpu_scale.rs"]
@@ -186,6 +187,8 @@ impl Drop for SharedSlot {
 
 /// Publisher belongs exclusively to the webcam decoder thread.
 pub struct GpuPublisher {
+    /// The camera this publisher shares textures with; none means no sharing.
+    channel: Option<CameraChannel>,
     mapping: Option<SharedFrameMapping>,
     mapping_global: bool,
     slots: Vec<SharedSlot>,
@@ -209,6 +212,7 @@ impl Default for GpuPublisher {
 impl GpuPublisher {
     pub fn new() -> Self {
         Self {
+            channel: None,
             mapping: None,
             mapping_global: false,
             slots: Vec::new(),
@@ -224,6 +228,21 @@ impl GpuPublisher {
         if let Some(m) = &self.mapping {
             m.set_idle("");
         }
+    }
+    /// Shares textures with `channel`'s camera from now on. A different
+    /// camera (or none) drops the current one's mapping and textures.
+    pub fn set_channel(&mut self, channel: Option<CameraChannel>) {
+        if self.channel == channel {
+            return;
+        }
+        self.idle();
+        self.channel = channel;
+        self.mapping = None;
+        self.mapping_global = false;
+        self.slots.clear();
+        self.shape = None;
+        self.checked = None;
+        self.unavailable = false;
     }
     /// Join a dedicated control mapping, for isolated transports and tests.
     pub fn new_with_mapping(name: &str) -> windows::core::Result<Self> {
@@ -252,15 +271,18 @@ impl GpuPublisher {
         full_range: bool,
     ) -> windows::core::Result<bool> {
         let (width, height) = dimensions;
-        if !self.mapping_global && self.checked.is_none_or(|at| at.elapsed() >= Duration::from_secs(1)) {
+        if !self.mapping_global
+            && let Some(channel) = &self.channel
+            && self.checked.is_none_or(|at| at.elapsed() >= Duration::from_secs(1))
+        {
             self.checked = Some(Instant::now());
-            if let Ok(global) = SharedFrameMapping::open_existing_control(GLOBAL) {
+            if let Ok(global) = SharedFrameMapping::open_existing_control(&channel.gpu_name()) {
                 self.idle();
                 self.mapping = Some(global);
                 self.mapping_global = true;
                 self.unavailable = false;
             } else if self.mapping.is_none() {
-                self.mapping = SharedFrameMapping::open_existing_control(LOCAL).ok();
+                self.mapping = SharedFrameMapping::open_existing_control(&channel.local_gpu_name()).ok();
             }
         }
         if self.unavailable {
@@ -297,18 +319,24 @@ impl GpuPublisher {
                 self.epoch = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos()
                     as u64
                     ^ NEXT_EPOCH.fetch_add(1, Ordering::Relaxed);
+                // The camera's owner and the Frame Server may open the
+                // textures, as with the channel's mappings. Without a channel
+                // (tests) they get this account's default access.
                 let mut sd = PSECURITY_DESCRIPTOR::default();
-                ConvertStringSecurityDescriptorToSecurityDescriptorW(
-                    windows::core::w!("D:P(A;;GA;;;SY)(A;;GA;;;LS)(A;;GA;;;BA)(A;;GRGW;;;IU)"),
-                    SDDL_REVISION_1,
-                    &mut sd,
-                    None,
-                )?;
+                if let Some(channel) = &self.channel {
+                    ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                        &HSTRING::from(channel.access_sddl()),
+                        SDDL_REVISION_1,
+                        &mut sd,
+                        None,
+                    )?;
+                }
                 let attrs = SECURITY_ATTRIBUTES {
                     nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
                     lpSecurityDescriptor: sd.0,
                     bInheritHandle: false.into(),
                 };
+                let attrs = (!sd.0.is_null()).then_some(&raw const attrs);
                 let result = (|| -> windows::core::Result<()> {
                     for slot in 0..3 {
                         let descriptor = Descriptor {
@@ -345,7 +373,7 @@ impl GpuPublisher {
                         let shared = shared.ok_or(E_FAIL)?;
                         let mutex = shared.cast()?;
                         let handle = shared.cast::<IDXGIResource1>()?.CreateSharedHandle(
-                            Some(&attrs),
+                            attrs,
                             ACCESS,
                             &descriptor.name(),
                         )?;
@@ -359,7 +387,9 @@ impl GpuPublisher {
                     }
                     Ok(())
                 })();
-                let _ = LocalFree(Some(HLOCAL(sd.0)));
+                if !sd.0.is_null() {
+                    let _ = LocalFree(Some(HLOCAL(sd.0)));
+                }
                 result?;
                 self.shape = Some(shape);
             }
@@ -429,10 +459,9 @@ impl std::fmt::Debug for GpuReader {
     }
 }
 impl GpuReader {
-    pub fn new() -> windows::core::Result<Self> {
-        let mapping = SharedFrameMapping::open_or_create_control(GLOBAL)
-            .or_else(|_| SharedFrameMapping::open_or_create_control(LOCAL))?;
-        Ok(Self::from_mapping(mapping))
+    /// Reads GPU frames published for `channel`'s camera.
+    pub fn for_channel(channel: &CameraChannel) -> windows::core::Result<Self> {
+        Ok(Self::from_mapping(SharedFrameMapping::control_for_channel(channel)?))
     }
     /// Uses an isolated metadata mapping without changing the live camera.
     pub fn new_with_mapping(name: &str) -> windows::core::Result<Self> {

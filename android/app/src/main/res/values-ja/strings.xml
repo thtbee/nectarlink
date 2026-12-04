@@ -418,6 +418,8 @@
     <string name="settings_hide_from_recents_hint">NectarLinkを「最近使ったアプリ」画面に表示しないため、履歴をすべてクリアしても誤って終了されることがありません。</string>
     <string name="settings_assist_on_demand">PCでスマートフォンを操作中のみ Assist を有効にする</string>
     <string name="settings_assist_on_demand_hint">Elevated を有効にすると、PCでこのスマートフォンの画面を表示中や文字入力中だけ Assist がオンになり、操作を終えると少ししてからオフになります。ユーザー補助サービスが有効だと起動しないアプリ向けです。</string>
+    <string name="settings_hide_phone_keyboard">PCから入力中はスマートフォンのキーボードを隠す</string>
+    <string name="settings_hide_phone_keyboard_hint">PCからこのスマートフォンに入力している間は画面キーボードを非表示にし、入力を終えると元に戻します。Assist が必要です。</string>
     <string name="settings_touchpad_sensitivity">タッチパッドの速度</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">タッチパッド</string>
@@ -1560,6 +1562,8 @@
     <string name="banking_paused_title">銀行アプリで一時停止中</string>
     <string name="banking_paused_text">開発者向けオプション、デバッグ、およびNectarLinkのユーザー補助サービスは、銀行アプリを閉じるまでオフになっています。</string>
     <string name="banking_turn_back_on">再度オンにする</string>
+    <string name="banking_assist_offer_title">PCが必要とするまで Assist をオフのままにしますか？</string>
+    <string name="banking_assist_offer_text">「PCでスマートフォンを操作中のみ Assist を有効にする」をオンにすると、PCがこのスマートフォンを操作している間だけ NectarLink のユーザー補助サービスが有効になります。一部の銀行アプリでは、起動するためにオフにする必要があります。</string>
     <string name="action_done">完了</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>

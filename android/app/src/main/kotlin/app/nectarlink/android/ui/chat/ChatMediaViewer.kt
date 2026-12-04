@@ -69,6 +69,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.home.openTimelineFile
 import app.nectarlink.android.ui.home.shareTimelineFile
+import app.nectarlink.android.ui.icons.NectarIcons
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -327,7 +328,7 @@ private fun MediaBar(attachment: ChatAttachment, caption: String, onBack: () -> 
     ) {
         IconButton(onClick = onBack) {
             Icon(
-                painter = painterResource(R.drawable.ic_back),
+                painter = painterResource(NectarIcons.Back),
                 contentDescription = stringResource(R.string.action_back),
                 tint = Color.White,
             )
@@ -354,28 +355,20 @@ private fun MediaBar(attachment: ChatAttachment, caption: String, onBack: () -> 
         if (target != null) {
             IconButton(onClick = { shareTimelineFile(context, attachment.kind, target) }) {
                 Icon(
-                    imageVector = ShareIcon,
+                    painter = painterResource(NectarIcons.Share),
                     contentDescription = stringResource(R.string.chat_action_share),
                     tint = Color.White,
                 )
             }
             IconButton(onClick = { openTimelineFile(context, attachment.kind, target) }) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_open_external),
+                    painter = painterResource(NectarIcons.OpenExternal),
                     contentDescription = stringResource(R.string.chat_action_open_with),
                     tint = Color.White,
                 )
             }
         }
     }
-}
-
-private val ShareIcon by lazy {
-    strokeIcon(
-        "ChatShare",
-        "M18,8A3,3 0 1,0 18,2A3,3 0 1,0 18,8Z M6,15A3,3 0 1,0 6,9A3,3 0 1,0 6,15Z " +
-            "M18,22A3,3 0 1,0 18,16A3,3 0 1,0 18,22Z M8.6,13.5L15.4,17.5 M15.4,6.5L8.6,10.5",
-    )
 }
 
 /** The picture at [target] (a path or a `content://` URI), upright and at most [VIEWER_PX] on its longest side. */

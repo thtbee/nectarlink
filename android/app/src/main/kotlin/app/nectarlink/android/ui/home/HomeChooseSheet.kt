@@ -24,10 +24,13 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
 
@@ -144,9 +147,9 @@ internal fun HomeChooseSheet(
                                     modifier = Modifier.size(34.dp),
                                 ) {
                                     Icon(
-                                        imageVector = ArrowUpIcon,
+                                        painter = painterResource(NectarIcons.ArrowUp),
                                         contentDescription = stringResource(R.string.home_move_up),
-                                        modifier = Modifier.size(17.dp),
+                                        modifier = Modifier.size(NectarIconSize.Sm),
                                     )
                                 }
                                 IconButton(
@@ -162,9 +165,9 @@ internal fun HomeChooseSheet(
                                     modifier = Modifier.size(34.dp),
                                 ) {
                                     Icon(
-                                        imageVector = ArrowDownIcon,
+                                        painter = painterResource(NectarIcons.ArrowDown),
                                         contentDescription = stringResource(R.string.home_move_down),
-                                        modifier = Modifier.size(17.dp),
+                                        modifier = Modifier.size(NectarIconSize.Sm),
                                     )
                                 }
                             }

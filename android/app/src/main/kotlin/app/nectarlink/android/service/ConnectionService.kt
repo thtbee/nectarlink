@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 class ConnectionService : LifecycleService() {
     private var multicastLock: WifiManager.MulticastLock? = null
     private var screenReceiver: BroadcastReceiver? = null
-    /** False when [registerScreenWake] did not stick. The poll must not idle for 15s with no wake. */
+    /** False when [registerScreenWake] did not stick. The poll must not idle or wait for the screen with no wake. */
     @Volatile private var screenWakeRegistered = false
     /** One pending screen return is enough. A burst must not queue a spin. */
     private val screenWake = Channel<Unit>(Channel.CONFLATED)
@@ -58,17 +58,20 @@ class ConnectionService : LifecycleService() {
 
     override fun onCreate() {
         super.onCreate()
-        if (Preferences.isAppQuit(this)) {
-            stopSelf()
-            return
-        }
         createConnectionChannel(this)
-        val core = (application as NectarlinkApplication).core
-        if (!startInForeground(core.state.value)) {
+        // Foreground first, even when this is about to stop. Android wants startForeground()
+        // after every startForegroundService() (a PC's USB wake after Quit is one), and stopping
+        // before it crashes the app (#980).
+        if (!startInForeground(initialStatus())) {
             stopSelf()
             return
         }
         foregroundStarted = true
+        if (Preferences.isAppQuit(this)) {
+            stopSelf()
+            return
+        }
+        runningInForeground = true
         createSecondaryChannels(this)
         multicastLock = getSystemService(WifiManager::class.java)
             ?.createMulticastLock("nectarlink-discovery")
@@ -77,35 +80,52 @@ class ConnectionService : LifecycleService() {
         registerScreenWake()
 
         lifecycleScope.launch {
-            core.state.map { Status.of(it) to (it.status is app.nectarlink.android.core.CoreStatus.Ready) }
-                .distinctUntilChanged()
-                .collect { (status, ready) ->
-                    if (ready && status.paired == 0) {
+            val core = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                (application as NectarlinkApplication).core
+            }
+            setDiscoveryLock(getSystemService(PowerManager::class.java)?.isInteractive != false)
+            launch {
+                core.state.map { Status.of(it) to (it.status is app.nectarlink.android.core.CoreStatus.Ready) }
+                    .distinctUntilChanged()
+                    .collect { (status, ready) ->
+                        if (ready && status.paired == 0) {
+                            stopSelf()
+                        } else {
+                            getSystemService(NotificationManager::class.java)
+                                .notify(ONGOING_ID, ongoingNotification(status))
+                        }
+                    }
+            }
+            // USB only: with no PC on the cable there's nothing to keep running or to show. The
+            // PC starts this again when it connects (usb.rs). The wait covers the PC's first
+            // connection after it woke the app, and a cable that's briefly out.
+            launch {
+                core.state
+                    .map { it.usbOnly && it.status is app.nectarlink.android.core.CoreStatus.Ready && it.devices.none { d -> d.online } }
+                    .distinctUntilChanged()
+                    .collectLatest { idle ->
+                        if (!idle) return@collectLatest
+                        delay(USB_IDLE_GRACE_MS)
                         stopSelf()
+                        (application as NectarlinkApplication).onUsbIdle()
+                    }
+            }
+            // USB only doesn't need Wi-Fi to stay awake for multicast.
+            launch {
+                core.state.map { it.usbOnly }.distinctUntilChanged().collect {
+                    setDiscoveryLock(getSystemService(PowerManager::class.java)?.isInteractive != false)
+                }
+            }
+            launch {
+                core.state.map { it.ringingPeer to it.ringingFrom }.distinctUntilChanged().collect { (peer, from) ->
+                    val manager = getSystemService(NotificationManager::class.java)
+                    if (peer != null) {
+                        manager.notify(RINGING_ID, ringingNotification(from.orEmpty()))
+                        if (!getSystemService(KeyguardManager::class.java).isKeyguardLocked) showRingScreen()
                     } else {
-                        getSystemService(NotificationManager::class.java)
-                            .notify(ONGOING_ID, ongoingNotification(status))
+                        manager.cancel(RINGING_ID)
                     }
                 }
-        }
-        // USB only: with no PC on the cable there's nothing to keep running or to show. The
-        // PC starts this again when it connects (usb.rs). The wait covers the PC's first
-        // connection after it woke the app, and a cable that's briefly out.
-        lifecycleScope.launch {
-            core.state
-                .map { it.usbOnly && it.status is app.nectarlink.android.core.CoreStatus.Ready && it.devices.none { d -> d.online } }
-                .distinctUntilChanged()
-                .collectLatest { idle ->
-                    if (!idle) return@collectLatest
-                    delay(USB_IDLE_GRACE_MS)
-                    stopSelf()
-                    (application as NectarlinkApplication).onUsbIdle()
-                }
-        }
-        // USB only doesn't need Wi-Fi to stay awake for multicast.
-        lifecycleScope.launch {
-            core.state.map { it.usbOnly }.distinctUntilChanged().collect {
-                setDiscoveryLock(getSystemService(PowerManager::class.java)?.isInteractive != false)
             }
         }
         // Updates while the app is in the background (they install by themselves when
@@ -119,6 +139,7 @@ class ConnectionService : LifecycleService() {
         }
         // Pause for banking apps: follow the app in front while it's set up.
         // Screen returns end the idle wait and start a fresh resume countdown.
+        // With the screen off and nothing paused, it only waits for the screen.
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.Default) {
             val context = applicationContext
             val power = getSystemService(PowerManager::class.java)
@@ -154,27 +175,28 @@ class ConnectionService : LifecycleService() {
                     PauseDecider.Action.RESUME -> BankingPause.resume(context)
                     null -> {}
                 }
-                val wait = bankingPollWaitMs(power?.isInteractive != false, screenWakeRegistered, BANKING_POLL_MS, BANKING_IDLE_MS)
+                val wait = bankingPollWaitMs(
+                    screenInteractive = power?.isInteractive != false,
+                    wakeAvailable = screenWakeRegistered,
+                    paused = BankingPause.isPaused(context),
+                    pollMs = BANKING_POLL_MS,
+                    idleMs = BANKING_IDLE_MS,
+                )
                 if (awaitScreenWake(wait, screenWake)) decider = PauseDecider()
-            }
-        }
-        lifecycleScope.launch {
-            core.state.map { it.ringingPeer to it.ringingFrom }.distinctUntilChanged().collect { (peer, from) ->
-                val manager = getSystemService(NotificationManager::class.java)
-                if (peer != null) {
-                    manager.notify(RINGING_ID, ringingNotification(from.orEmpty()))
-                    if (!getSystemService(KeyguardManager::class.java).isKeyguardLocked) showRingScreen()
-                } else {
-                    manager.cancel(RINGING_ID)
-                }
             }
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
+        val requiresForeground = intent?.getBooleanExtra(EXTRA_FOREGROUND_START, false) == true
+        if (shouldPromoteBeforeStop(requiresForeground, foregroundStarted)) {
+            createConnectionChannel(this)
+            foregroundStarted = startInForeground(initialStatus())
+            if (foregroundStarted) runningInForeground = true
+        }
         if (Preferences.isAppQuit(this)) {
-            stopSelf()
+            stopSelf(startId)
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_STOP_SERVICE) {
@@ -203,10 +225,12 @@ class ConnectionService : LifecycleService() {
     }
 
     override fun onDestroy() {
+        runningInForeground = false
+        foregroundStarted = false
         unregisterScreenWake()
         multicastLock?.runCatching { if (isHeld) release() }
         val interactive = getSystemService(PowerManager::class.java)?.isInteractive != false
-        (application as? NectarlinkApplication)?.core?.onScreenInteractiveChanged(interactive)
+        (application as? NectarlinkApplication)?.coreIfInitialized()?.onScreenInteractiveChanged(interactive)
         getSystemService(NotificationManager::class.java)?.let {
             it.cancel(ONGOING_ID)
             it.cancel(RINGING_ID)
@@ -222,9 +246,10 @@ class ConnectionService : LifecycleService() {
      * screen holds a lock of its own.
      */
     private fun setDiscoveryLock(on: Boolean) {
-        val hold = on && (application as? NectarlinkApplication)?.core?.state?.value?.usbOnly != true
+        val core = (application as? NectarlinkApplication)?.coreIfInitialized()
+        val hold = on && core?.state?.value?.usbOnly != true
         multicastLock?.runCatching { if (hold) { if (!isHeld) acquire() } else if (isHeld) release() }
-        (application as? NectarlinkApplication)?.core?.onScreenInteractiveChanged(on)
+        core?.onScreenInteractiveChanged(on)
     }
 
     /**
@@ -279,13 +304,17 @@ class ConnectionService : LifecycleService() {
         runCatching { unregisterReceiver(receiver) }
     }
 
-    private fun startInForeground(state: CoreState): Boolean = runCatching {
+    private fun initialStatus(): Status =
+        (application as? NectarlinkApplication)?.coreIfInitialized()?.state?.value?.let(Status::of)
+            ?: Status.starting(Preferences.isUsbOnlyEnabled(this))
+
+    private fun startInForeground(status: Status): Boolean = runCatching {
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
         } else {
             0
         }
-        ServiceCompat.startForeground(this, ONGOING_ID, ongoingNotification(Status.of(state)), type)
+        ServiceCompat.startForeground(this, ONGOING_ID, ongoingNotification(status), type)
     }.onFailure {
         android.util.Log.w("ConnectionService", "can't enter foreground", it)
     }.isSuccess
@@ -306,6 +335,14 @@ class ConnectionService : LifecycleService() {
                 noNetwork = !state.hasNetwork && !state.awayMode && !state.usbOnly,
                 pause = state.dialingPause.takeIf { !state.awayMode },
                 usbOnly = state.usbOnly,
+            )
+
+            fun starting(usbOnly: Boolean) = Status(
+                connected = emptyList(),
+                paired = 1,
+                noNetwork = false,
+                pause = null,
+                usbOnly = usbOnly,
             )
         }
     }
@@ -398,7 +435,7 @@ class ConnectionService : LifecycleService() {
         private const val UPDATE_WAKE_MS = 6L * 3600 * 1000
         /** How often to look at the app in front while the screen is on and Pause for banking apps is set up. */
         private const val BANKING_POLL_MS = 800L
-        /** Screen off while Pause for banking apps is active. */
+        /** Screen off while a banking pause is on, so the pause still ends after the screen goes off. */
         private const val BANKING_IDLE_MS = 15_000L
         /** Screen-on fallback while waiting for a missing banking-pause permission (e.g. `adb shell pm grant`). */
         private const val BANKING_READY_FALLBACK_MS = 180_000L
@@ -411,13 +448,21 @@ class ConnectionService : LifecycleService() {
         internal const val ACTION_USB_WAKE = "app.nectarlink.action.USB_WAKE"
         private const val USB_IDLE_GRACE_MS = 5_000L
         internal const val ACTION_STOP_SERVICE = "app.nectarlink.action.STOP_SERVICE"
+        private const val EXTRA_FOREGROUND_START = "app.nectarlink.extra.FOREGROUND_START"
+        @Volatile
+        internal var runningInForeground: Boolean = false
+
+        internal fun shouldPromoteBeforeStop(requiresForeground: Boolean, foregroundStarted: Boolean): Boolean =
+            requiresForeground && !foregroundStarted
 
         internal fun resolveStartStrategy(
             backgroundServiceEnabled: Boolean,
             usbOnlyEnabled: Boolean,
             usbConnected: Boolean,
             fromForeground: Boolean,
+            alreadyRunning: Boolean = false,
         ): StartStrategy {
+            if (alreadyRunning) return StartStrategy.SKIP
             if (!backgroundServiceEnabled) return StartStrategy.SKIP
             if (usbOnlyEnabled && !usbConnected) return StartStrategy.SKIP
             return if (fromForeground) StartStrategy.START_SERVICE else StartStrategy.START_FOREGROUND_SERVICE
@@ -445,6 +490,7 @@ class ConnectionService : LifecycleService() {
                 usbOnlyEnabled = Preferences.isUsbOnlyEnabled(context),
                 usbConnected = usbConnected(context),
                 fromForeground = fromForeground,
+                alreadyRunning = runningInForeground,
             )
             if (strategy == StartStrategy.SKIP) return
             val intent = Intent(context, ConnectionService::class.java)
@@ -456,6 +502,7 @@ class ConnectionService : LifecycleService() {
                     Log.w("ConnectionService", "can't start in foreground", it)
                 }
                 StartStrategy.START_FOREGROUND_SERVICE -> runCatching {
+                    intent.putExtra(EXTRA_FOREGROUND_START, true)
                     ContextCompat.startForegroundService(context, intent)
                 }.onFailure {
                     Log.w("ConnectionService", "can't start in background", it)
@@ -464,7 +511,7 @@ class ConnectionService : LifecycleService() {
         }
 
         private fun usbConnected(context: Context): Boolean =
-            (context.applicationContext as? NectarlinkApplication)?.core?.state?.value
+            (context.applicationContext as? NectarlinkApplication)?.coreIfInitialized()?.state?.value
                 ?.devices?.any { it.online } == true
 
         fun stop(context: Context) {

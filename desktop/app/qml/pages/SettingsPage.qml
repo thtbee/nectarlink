@@ -1106,6 +1106,32 @@ Item {
                                     }
                                 }
                             }
+                            // Kept in the sidebar, a click away (#873).
+                            ListRow {
+                                id: railRow
+                                width: parent.width
+                                // Paired ones only: those are what count toward the limit.
+                                readonly property var pinned: {
+                                    let ids = []
+                                    try { ids = JSON.parse(Preferences.railDevices || "[]") } catch (e) { ids = [] }
+                                    return Array.isArray(ids) && DeviceList.revision >= 0
+                                        ? ids.filter(id => DeviceList.rowOf(id) >= 0) : []
+                                }
+                                readonly property bool isPinned: pinned.indexOf(deviceCard.deviceId) >= 0
+                                readonly property bool full: !isPinned && pinned.length >= Preferences.maxRailDevices()
+                                iconPath: Icons.pin
+                                newKey: "pin-to-sidebar"
+                                title: qsTr("Pin to the sidebar")
+                                description: railRow.full
+                                    ? qsTr("Up to %n devices can be pinned.", "", Preferences.maxRailDevices())
+                                    : qsTr("Keeps it in the sidebar, for switching in one click.")
+                                Toggle {
+                                    label: qsTr("Pin %1 to the sidebar", "%1 is a device name").arg(deviceCard.name)
+                                    checked: railRow.isPinned
+                                    enabled: !railRow.full
+                                    onToggled: (on) => Preferences.setRailPinned(deviceCard.deviceId, on)
+                                }
+                            }
                             // Set on the phone (#862): read-only here.
                             ListRow {
                                 width: parent.width
@@ -1600,6 +1626,7 @@ Item {
                                             anchors.fill: parent
                                             source: appRow.modelData.icon
                                             sourceSize: Qt.size(56, 56)
+                                            asynchronous: true
                                             mipmap: true
                                             visible: status === Image.Ready
                                         }
@@ -1884,6 +1911,41 @@ Item {
                                 enabled: Qt.platform.os !== "osx"
                                 checked: Preferences.sendToMenu
                                 onToggled: (on) => Preferences.sendToMenu = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            newKey: "screen-edge-drop"
+                            iconPath: Icons.file
+                            title: qsTr("Screen-edge file drop")
+                            description: Qt.platform.os === "windows"
+                                ? qsTr("Slide out a drop pill when you drag files to the screen edge.")
+                                : qsTr("Windows only.")
+                            opacity: Qt.platform.os === "windows" ? 1.0 : 0.5
+                            Toggle {
+                                label: qsTr("Screen-edge file drop")
+                                enabled: Qt.platform.os === "windows"
+                                checked: Preferences.screenEdgeDrop
+                                onToggled: (on) => Preferences.screenEdgeDrop = on
+                            }
+                        }
+                        Divider {
+                            width: parent.width
+                            visible: Qt.platform.os === "windows" && Preferences.screenEdgeDrop
+                        }
+                        ListRow {
+                            width: parent.width
+                            visible: Qt.platform.os === "windows" && Preferences.screenEdgeDrop
+                            title: qsTr("Drop edge")
+                            description: qsTr("Which screen edge catches dragged files.")
+                            Segmented {
+                                options: [
+                                    { value: "left", label: qsTr("Left edge") },
+                                    { value: "right", label: qsTr("Right edge") }
+                                ]
+                                value: Preferences.screenEdgeDropSide
+                                onPicked: (val) => Preferences.screenEdgeDropSide = val
                             }
                         }
                         Divider { width: parent.width }
@@ -6012,7 +6074,17 @@ Item {
         }
     }
 
-    RelaySheet { id: relaySheet }
+    Loader {
+        id: relaySheet
+        anchors.fill: parent
+        z: 100
+        active: false
+        function open() {
+            active = true
+            if (item) item.open()
+        }
+        sourceComponent: Component { RelaySheet {} }
+    }
 
     Sheet {
         id: hotspotSheet
@@ -6295,7 +6367,13 @@ Item {
         Timer {
             interval: 2000
             repeat: true
-            running: logSheet.opened && logSheet.live
+            // Window is read off the sheet: attached to a Timer, it has no window.
+            running: logSheet.opened && logSheet.visible && logSheet.live
+                && logSheet.Window.window !== null
+                && logSheet.Window.window.visible
+                && logSheet.Window.window.visibility !== Window.Hidden
+                && logSheet.Window.window.visibility !== Window.Minimized
+            onRunningChanged: if (running) logSheet.refresh()
             onTriggered: logSheet.refresh()
         }
 
@@ -6432,7 +6510,13 @@ Item {
         Column {
             width: parent.width
             spacing: 12
-            CallAudioTestCard { width: parent.width }
+            Loader {
+                width: parent.width
+                active: callAudioTestSheet.opened || callAudioTestSheet.visible
+                sourceComponent: Component {
+                    CallAudioTestCard { width: parent ? parent.width : 0 }
+                }
+            }
             Row {
                 anchors.right: parent.right
                 Button { variant: "text"; text: qsTr("Close"); onClicked: callAudioTestSheet.close() }
