@@ -38,7 +38,7 @@ pub struct Ownership<D> {
 
 impl<D> Default for Ownership<D> {
     fn default() -> Self {
-        Self::new()
+        Self { open: false, started: None }
     }
 }
 
