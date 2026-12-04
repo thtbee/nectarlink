@@ -66,6 +66,8 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         // The call volume, if it stopped while a call's sound was on a PC (#133).
         app.nectarlink.android.calls.CallEarpiece.end(this)
         Elevated.init(this)
+        // Hide the phone's on-screen keyboard while a PC types on it (#921).
+        app.nectarlink.android.mirror.SoftKeyboardHider.init(this)
         // Assist only while a PC uses the phone, if the user chose that (#400).
         app.nectarlink.android.banking.AssistOnDemand.init(this)
         // What the phone offers PCs follows Elevated starting and stopping.
@@ -119,6 +121,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
 
     fun quitApp(): Job {
         Preferences.setAppQuit(this, true)
+        app.nectarlink.android.mirror.SoftKeyboardHider.onReset()
         pendingStopJob?.cancel()
         pendingStopJob = null
         NotificationListener.setPcActive(false)
