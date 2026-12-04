@@ -4,7 +4,8 @@ import app.nectarlink
 
 // Settings › General: the media tray icon (#911), a second tray icon for
 // what's playing, off by default, and whether it stays when nothing plays.
-// Windows and Linux; the menu bar on a Mac has none.
+// Windows and Linux; the menu bar on a Mac has none. On Windows it opens Now
+// playing on hover (#1067).
 Column {
     id: mediaTrayRows
     spacing: 0
@@ -20,7 +21,7 @@ Column {
         newKey: "media-tray"
         title: qsTr("Media tray icon")
         description: mediaTrayRows.windows
-            ? qsTr("A second tray icon for what's playing. Click to play or pause, middle-click for the next track, right-click for more. Windows may put it with the hidden icons at first.")
+            ? qsTr("A second tray icon for what's playing. Rest the pointer on it for Now playing, click to play or pause, middle-click for the next track, right-click for more. Windows may put it with the hidden icons at first.")
             : qsTr("A second tray icon for what's playing. Click to play or pause, middle-click for the next track, right-click for more.")
         property string searchKeywords: qsTr("Media controls")
         Toggle {

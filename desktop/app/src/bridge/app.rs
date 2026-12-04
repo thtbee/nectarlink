@@ -1341,8 +1341,9 @@ pub fn media_tray_settings_changed() {
     }
 }
 
-/// A click or menu pick on the media tray icon (#911). It acts on the player
-/// the tray acts on now, which the icon shows.
+/// A click, menu pick or hover on the media tray icon (#911). Clicks and
+/// menu picks act on the player the tray acts on now, which the icon shows;
+/// resting the pointer on it opens Now playing beside it (#1067).
 #[cfg(any(windows, target_os = "linux"))]
 fn on_media_tray_event(qt: &CxxQtThread<qobject::AppController>, event: crate::media_tray::Event) {
     use crate::media_tray::{Event, NowPlaying, click_action, menu_action};
@@ -1357,6 +1358,39 @@ fn on_media_tray_event(qt: &CxxQtThread<qobject::AppController>, event: crate::m
             });
             return;
         }
+        Event::HoverOpen => {
+            let _ = qt.queue(|mut object| {
+                // Beside the media icon, unless it's already open by the
+                // main one: it stays where it is rather than jump.
+                #[cfg(windows)]
+                {
+                    if !object.media_flyout_open {
+                        object.as_mut().rust_mut().media_flyout_from_media_tray = true;
+                    }
+                }
+                object.as_mut().open_media_flyout(true);
+            });
+            return;
+        }
+        Event::HoverClose => {
+            let _ = qt.queue(|object| {
+                if object.media_flyout_open && object.media_flyout_hover {
+                    object.media_flyout_hover_left();
+                }
+            });
+            return;
+        }
+        click @ Event::Click(_) => {
+            // Playing or pausing from the icon while Now playing is open on
+            // hover keeps it open to show the change: leaving the icon no
+            // longer closes it, a click elsewhere does.
+            let _ = qt.queue(|mut object| {
+                if object.media_flyout_open && object.media_flyout_hover {
+                    object.as_mut().set_media_flyout_hover(false);
+                }
+            });
+            click
+        }
         other => other,
     };
     let Some(player) = crate::media::current_player() else { return };
@@ -1364,7 +1398,7 @@ fn on_media_tray_event(qt: &CxxQtThread<qobject::AppController>, event: crate::m
     let action = match item {
         Event::Click(click) => click_action(Some(&now), click),
         Event::Menu(command) => menu_action(Some(&now), command),
-        Event::OpenNowPlaying => None,
+        Event::OpenNowPlaying | Event::HoverOpen | Event::HoverClose => None,
     };
     if let Some(action) = action {
         crate::media::command(now.device, now.player_id, action, None);

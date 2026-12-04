@@ -3,8 +3,8 @@ import QtQuick
 import QtTest
 import app.nectarlink
 
-// Devices pinned to the sidebar (#873): what fits, what they say, picking,
-// reordering by keyboard, menu and drag.
+// Devices pinned to the sidebar (#873): what fits, what they say, long names
+// on two lines (#1066), picking, reordering by keyboard, menu and drag.
 Item {
     id: root
     width: 320
@@ -69,19 +69,119 @@ Item {
             compare(stack.need(3, 38), 118)
             compare(stack.need(0, 52), 0)
             // The default 740 px window leaves 121 px: one pin and More with names...
-            compare(stack.fit(121, 1, true), { pins: 1, more: true, compact: false })
+            compare(stack.fit(121, 1, true), { pins: 1, more: true, compact: false, tall: false })
             // ...two pins and More without them (#873, Q3).
-            compare(stack.fit(121, 2, true), { pins: 2, more: true, compact: true })
-            compare(stack.fit(121, 2, false), { pins: 2, more: false, compact: false })
+            compare(stack.fit(121, 2, true), { pins: 2, more: true, compact: true, tall: false })
+            compare(stack.fit(121, 2, false), { pins: 2, more: false, compact: false, tall: false })
             // Only then do pins fold into More, in order.
-            compare(stack.fit(121, 3, true), { pins: 2, more: true, compact: true })
-            compare(stack.fit(100, 3, false), { pins: 1, more: true, compact: true })
+            compare(stack.fit(121, 3, true), { pins: 2, more: true, compact: true, tall: false })
+            compare(stack.fit(100, 3, false), { pins: 1, more: true, compact: true, tall: false })
             // Maximized on a 1080p screen.
-            compare(stack.fit(380, 6, true), { pins: 6, more: true, compact: false })
+            compare(stack.fit(380, 6, true), { pins: 6, more: true, compact: false, tall: false })
             // Room for one item: More, standing for the device shown.
-            compare(stack.fit(38, 2, true), { pins: 0, more: true, compact: true })
-            compare(stack.fit(37, 2, true), { pins: 0, more: false, compact: true })
-            compare(stack.fit(-20, 2, true), { pins: 0, more: false, compact: true })
+            compare(stack.fit(38, 2, true), { pins: 0, more: true, compact: true, tall: false })
+            compare(stack.fit(37, 2, true), { pins: 0, more: false, compact: true, tall: false })
+            compare(stack.fit(-20, 2, true), { pins: 0, more: false, compact: true, tall: false })
+        }
+
+        function test_fit_gives_long_names_two_lines_while_they_fit() {
+            compare(stack.tallHeight, 66, "one more 14 px caption line")
+            // A name needing two lines: tall items while they fit...
+            compare(stack.fit(202, 2, true, true), { pins: 2, more: true, compact: false, tall: true })
+            // ...then one line, cut short, before going without names.
+            compare(stack.fit(201, 2, true, true), { pins: 2, more: true, compact: false, tall: false })
+            compare(stack.fit(121, 2, true, true), { pins: 2, more: true, compact: true, tall: false })
+            compare(stack.fit(100, 3, false, true), { pins: 1, more: true, compact: true, tall: false })
+            // Short names never take the room.
+            compare(stack.fit(400, 2, true, false), { pins: 2, more: true, compact: false, tall: false })
+            compare(stack.fit(400, 0, false, true), { pins: 0, more: false, compact: false, tall: false })
+        }
+
+        function test_short_names_keep_one_line() {
+            stack.height = 400
+            waitForRendering(stack)
+            verify(!stack.namesWrap)
+            verify(!stack.twoLines)
+            compare(stack.tallNeed, stack.fullNeed)
+            const pin0 = root.find(stack, "railPin_0")
+            const label = root.find(pin0, "railDeviceLabel")
+            compare(pin0.height, 52)
+            compare(label.maximumLineCount, 1)
+            compare(label.lineCount, 1)
+            compare(stack.pitch, 54)
+        }
+
+        function test_long_name_wraps_to_two_lines_then_elides() {
+            root.setDevices([
+                { deviceId: "a", name: "Pixel", kind: "phone", online: true },
+                { deviceId: "b", name: "Living room laptop", kind: "laptop", online: false },
+                { deviceId: "c", name: "Laptop", kind: "laptop", online: true }
+            ])
+            stack.height = 400
+            waitForRendering(stack)
+            verify(stack.namesWrap)
+            verify(stack.twoLines)
+            compare(stack.itemHeight, stack.tallHeight)
+            const pin0 = root.find(stack, "railPin_0")
+            const pin1 = root.find(stack, "railPin_1")
+            const more = root.find(stack, "railMore")
+            // Every item grows alike, so the circles keep one rhythm.
+            compare(pin0.height, stack.tallHeight)
+            compare(pin1.height, stack.tallHeight)
+            compare(more.height, stack.tallHeight)
+            compare(pin1.y - pin0.y, stack.tallHeight + stack.gap)
+            const shortLabel = root.find(pin0, "railDeviceLabel")
+            const longLabel = root.find(pin1, "railDeviceLabel")
+            compare(shortLabel.lineCount, 1, "a short name stays on one line")
+            compare(longLabel.maximumLineCount, 2)
+            compare(longLabel.lineCount, 2)
+            verify(!longLabel.truncated)
+            verify(longLabel.y + longLabel.height <= pin1.height)
+            // The whole name is still in the tooltip and spoken.
+            compare(pin1.tip, "Living room laptop · Not connected")
+            compare(pin1.Accessible.name, "Living room laptop, not connected")
+
+            // Too long for two lines: cut short on the second.
+            root.setDevices([
+                { deviceId: "a", name: "Pixel", kind: "phone", online: true },
+                { deviceId: "b", name: "The big laptop in the living room upstairs by the window", kind: "laptop", online: false },
+                { deviceId: "c", name: "Laptop", kind: "laptop", online: true }
+            ])
+            waitForRendering(stack)
+            const elided = root.find(root.find(stack, "railPin_1"), "railDeviceLabel")
+            compare(elided.lineCount, 2)
+            verify(elided.truncated)
+            compare(root.find(stack, "railPin_1").Accessible.name,
+                "The big laptop in the living room upstairs by the window, not connected")
+
+            // No room for tall items: one line, cut short, as before.
+            stack.height = 200
+            waitForRendering(stack)
+            verify(stack.namesWrap)
+            verify(!stack.twoLines)
+            verify(!stack.compact)
+            const squeezed = root.find(root.find(stack, "railPin_1"), "railDeviceLabel")
+            compare(root.find(stack, "railPin_1").height, 52)
+            compare(squeezed.maximumLineCount, 1)
+            compare(squeezed.lineCount, 1)
+            verify(squeezed.truncated)
+        }
+
+        function test_unpinned_device_more_stands_for_counts() {
+            // c isn't pinned; showing it, More carries its name.
+            root.setDevices([
+                { deviceId: "a", name: "Pixel", kind: "phone", online: true },
+                { deviceId: "b", name: "Tab", kind: "tablet", online: false },
+                { deviceId: "c", name: "Living room laptop", kind: "laptop", online: true }
+            ])
+            stack.height = 400
+            verify(!stack.namesWrap, "a device More doesn't show doesn't count")
+            root.current = 2
+            verify(stack.namesWrap)
+            waitForRendering(stack)
+            const more = root.find(stack, "railMore")
+            verify(more.showsDevice)
+            compare(root.find(more, "railDeviceLabel").lineCount, 2)
         }
 
         function test_drag_arithmetic() {

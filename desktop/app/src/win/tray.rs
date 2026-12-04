@@ -534,11 +534,19 @@ pub fn activate_flyout_window(title: &str) {
 /// Tells the hook thread what to watch. It hooks the mouse only while
 /// something is.
 fn sync_mouse_hook() {
+    let outside = WATCH_FLYOUT_OUTSIDE.with(Cell::get);
     tray_hook::set(tray_hook::Watch {
         wheel: WATCH_WHEEL.with(Cell::get),
-        outside: WATCH_FLYOUT_OUTSIDE.with(Cell::get),
+        outside,
         icon: ICON_RECT.with(Cell::get),
         flyout: FLYOUT_RECT.with(Cell::get),
+        // Asked only while it matters: a click on the media icon (#911)
+        // plays or pauses what the flyout shows, so it leaves it open (#1067).
+        media_icon: if outside {
+            super::media_tray::icon_rect().unwrap_or(tray_hook::NO_RECT)
+        } else {
+            tray_hook::NO_RECT
+        },
     });
 }
 
@@ -1081,13 +1089,20 @@ fn run_click(hwnd: HWND, action: TrayClickAction) {
     }
 }
 
-/// The icon's menu at `at`, closing an unactivated flyout first.
-fn open_menu(hwnd: HWND, at: POINT) {
+/// Closes the media flyout if it's open without focus (opened on hover or
+/// over a full-screen app), as a tray menu opens in its place. Also for the
+/// media icon's menu (#1067).
+pub(super) fn dismiss_unfocused_flyout() {
     if WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
         WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
-        maybe_unhook_mouse(hwnd);
+        maybe_unhook_mouse(HWND(TRAY_HWND.load(Ordering::Acquire) as *mut _));
         emit(TrayEvent::FlyoutDismiss);
     }
+}
+
+/// The icon's menu at `at`, closing an unactivated flyout first.
+fn open_menu(hwnd: HWND, at: POINT) {
+    dismiss_unfocused_flyout();
     let _ = refresh_icon_rect(hwnd, Some(at));
     show_menu(hwnd, at.x, at.y);
 }

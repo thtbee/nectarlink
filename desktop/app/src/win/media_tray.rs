@@ -6,6 +6,11 @@
 //! builder, dark menus, anchor maths and double-click time, and tells one
 //! click from two with a `tray_clicks::Dispatcher` of its own (#914).
 //!
+//! While there's a player (`View::hover`), the icon leaves out the standard
+//! tooltip and Windows tells it when the pointer has rested on it and when
+//! it leaves (`NIN_POPUPOPEN`, `NIN_POPUPCLOSE`), which open and close Now
+//! playing beside it (#1067), as the main icon's hover setting does.
+//!
 //! Everything runs on the Qt GUI thread, which creates the window, so Qt's
 //! event loop dispatches its messages.
 
@@ -17,13 +22,13 @@ use std::{
 
 use windows::{
     Win32::{
-        Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+        Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
         System::LibraryLoader::GetModuleHandleW,
         UI::{
             Shell::{
                 NIF_ICON, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NIM_SETVERSION,
-                NIN_SELECT, NOTIFYICON_VERSION_4, NOTIFYICONDATAW, NOTIFYICONIDENTIFIER,
-                Shell_NotifyIconGetRect, Shell_NotifyIconW,
+                NIN_POPUPCLOSE, NIN_POPUPOPEN, NIN_SELECT, NOTIFYICON_VERSION_4, NOTIFYICONDATAW,
+                NOTIFYICONIDENTIFIER, Shell_NotifyIconGetRect, Shell_NotifyIconW,
             },
             WindowsAndMessaging::{
                 AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyMenu,
@@ -175,6 +180,13 @@ impl Drop for MediaTray {
 /// The media icon's screen rectangle, monitor, work area and scale factor,
 /// while it's in the notification area.
 pub fn anchor() -> Option<TrayAnchor> {
+    tray::anchor_for_rect(icon_rect()?)
+}
+
+/// The media icon's screen rectangle in physical pixels, while it's in the
+/// notification area. A click there doesn't close an unfocused Now playing
+/// (`tray`'s mouse hook): it plays or pauses what the flyout shows.
+pub(super) fn icon_rect() -> Option<RECT> {
     let raw = MEDIA_HWND.load(Ordering::Acquire);
     if raw == 0 || !ADDED.with(Cell::get) {
         return None;
@@ -187,10 +199,12 @@ pub fn anchor() -> Option<TrayAnchor> {
     };
     // SAFETY: `id` is initialized for our media icon.
     let rect = unsafe { Shell_NotifyIconGetRect(&id) }.ok()?;
-    if rect.right <= rect.left || rect.bottom <= rect.top {
-        return None;
-    }
-    tray::anchor_for_rect(rect)
+    (rect.right > rect.left && rect.bottom > rect.top).then_some(rect)
+}
+
+/// Whether the icon opens Now playing on hover now (`View::hover`).
+fn hover_opens() -> bool {
+    VIEW.with(|v| v.borrow().as_ref().is_some_and(|view| view.hover))
 }
 
 /// Draws `glyph` in the taskbar's ink and makes it the icon; returns the old
@@ -214,11 +228,17 @@ fn tooltip_wide(text: &str, room: usize) -> Vec<u16> {
 }
 
 fn icon_data(hwnd: HWND) -> NOTIFYICONDATAW {
+    // The tooltip text is always set (Narrator reads it); Windows shows it
+    // only when Now playing doesn't open on hover in its place.
+    let mut flags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+    if !hover_opens() {
+        flags |= NIF_SHOWTIP;
+    }
     let mut data = NOTIFYICONDATAW {
         cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
         hWnd: hwnd,
         uID: ICON_ID,
-        uFlags: NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP,
+        uFlags: flags,
         uCallbackMessage: CALLBACK_MESSAGE,
         hIcon: ICON.with(Cell::get),
         ..Default::default()
@@ -347,7 +367,16 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 WM_LBUTTONDBLCLK => on_click(Click::Double),
                 WM_MBUTTONUP => on_click(Click::Middle),
                 WM_MBUTTONDBLCLK => on_click(Click::MiddleDouble),
-                WM_CONTEXTMENU => show_menu(hwnd, x, y),
+                // After Windows' hover time, so a pointer passing by opens nothing.
+                NIN_POPUPOPEN if hover_opens() => emit(Event::HoverOpen),
+                // Always passed on: Now playing may have opened on hover
+                // before the player went away.
+                NIN_POPUPCLOSE => emit(Event::HoverClose),
+                WM_CONTEXTMENU => {
+                    // The menu takes the place of a Now playing opened on hover.
+                    tray::dismiss_unfocused_flyout();
+                    show_menu(hwnd, x, y);
+                }
                 _ => {}
             }
             LRESULT(0)

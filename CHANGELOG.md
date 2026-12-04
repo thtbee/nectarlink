@@ -114,6 +114,12 @@ change things that need a step from you, and its notes say so.
   **Pause**, **Next** and **Open Now playing**. It goes away when nothing plays, unless you turn
   on **Keep it when nothing plays**. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#911](https://github.com/thtbee/nectarlink/issues/911)).
+- **Now playing from the media tray icon.** On Windows, rest the pointer on the media tray icon
+  and **Now playing** opens beside it, with the artwork and controls, in place of its tooltip.
+  It closes shortly after the pointer leaves, and playing or pausing from the icon keeps it open
+  until you click elsewhere. The main tray icon still opens it as before. Thanks to
+  [@jed84](https://github.com/jed84) for asking
+  ([#1067](https://github.com/thtbee/nectarlink/issues/1067)).
 - **What's playing as your Discord status.** Turn on **Show what's playing in Discord** in
   **Settings › Sound and media** and Discord shows "Listening to" with the title, the artist and
   the time of what's playing on your phone or this PC. It goes through the Discord app on the PC,
@@ -181,6 +187,11 @@ change things that need a step from you, and its notes say so.
   and `Ctrl+Shift+Down`. In a shorter window they drop their names to fit, and the rest are under
   **More**. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#873](https://github.com/thtbee/nectarlink/issues/873)).
+- **Long device names on two lines in the sidebar.** A pinned device's name that doesn't fit on
+  one line wraps onto a second when there's room, then ends with an ellipsis. Short names look
+  as they did, and the whole name is in the tooltip. Thanks to
+  [@jed84](https://github.com/jed84) for asking
+  ([#1066](https://github.com/thtbee/nectarlink/issues/1066)).
 - **Pick Fluent's backdrop.** The Fluent theme can show Mica, Mica Alt (more of your wallpaper's
   color), Acrylic or no backdrop, under Settings, Appearance, as Windows 11 draws them for its own
   apps. Mica stays the default.

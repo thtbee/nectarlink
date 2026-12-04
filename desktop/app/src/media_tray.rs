@@ -3,8 +3,10 @@
 //! NectarLink's own, for what's playing on a phone or this PC. Its tooltip
 //! says what plays and where, a left-click plays or pauses, a middle-click
 //! skips to the next track, and its right-click menu has Previous, Play or
-//! Pause, Next and Open Now playing. It goes away when nothing plays, unless
-//! the user keeps it.
+//! Pause, Next and Open Now playing. On Windows, resting the pointer on it
+//! opens Now playing beside it in place of the tooltip (#1067), as the main
+//! icon's hover can. It goes away when nothing plays, unless the user keeps
+//! it.
 //!
 //! This file works out what the icon shows from the player the tray acts on
 //! (`media::current_player`, the same one the main tray icon's middle-click
@@ -115,6 +117,11 @@ pub struct View {
     /// Whether the icon is in the tray at all.
     pub visible: bool,
     pub tooltip: String,
+    /// Resting the pointer on the icon opens Now playing instead of showing
+    /// the tooltip (Windows, #1067): only while there's a player, so with
+    /// nothing playing the tooltip says so.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub hover: bool,
     pub glyph: Glyph,
     pub menu: Menu,
 }
@@ -126,6 +133,7 @@ pub fn view(now: Option<&NowPlaying>, keep: bool) -> View {
         return View {
             visible: keep,
             tooltip: tr!("MediaTray", "Nothing playing"),
+            hover: false,
             glyph: Glyph::Idle,
             menu: Menu {
                 previous: Item { label: tr!("MediaTray", "Previous"), enabled: false },
@@ -138,6 +146,7 @@ pub fn view(now: Option<&NowPlaying>, keep: bool) -> View {
     View {
         visible: true,
         tooltip: tooltip(now),
+        hover: true,
         glyph: if now.playing { Glyph::Playing } else { Glyph::Paused },
         menu: Menu {
             previous: Item { label: tr!("MediaTray", "Previous"), enabled: now.can_previous },
@@ -258,6 +267,14 @@ pub enum Event {
     Menu(MenuCommand),
     /// Open Now playing, from the menu.
     OpenNowPlaying,
+    /// The pointer rested on the icon while it opens Now playing on hover
+    /// ([`View::hover`]); Windows waits its hover time first, so a pointer
+    /// passing by opens nothing.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    HoverOpen,
+    /// The pointer left the icon after a [`Event::HoverOpen`].
+    #[cfg_attr(not(windows), allow(dead_code))]
+    HoverClose,
 }
 
 /// The icon's picture, drawn in code like the app's mark (`mark.rs`), so it's
@@ -515,6 +532,19 @@ mod tests {
 
         let now = NowPlaying::from_view(&player(phone(), false, ALL), None);
         assert!(view(Some(&now), false).visible, "a paused player still shows");
+    }
+
+    #[test]
+    fn hovering_opens_now_playing_only_with_a_player() {
+        // Something to show: the pointer on the icon opens Now playing.
+        let playing = NowPlaying::from_view(&player(phone(), true, ALL), Some("Pixel 9".into()));
+        assert!(view(Some(&playing), false).hover);
+        let paused = NowPlaying { playing: false, ..playing };
+        assert!(view(Some(&paused), true).hover, "a paused player opens it too");
+        // Nothing playing, the icon kept: the tooltip says so instead.
+        let idle = view(None, true);
+        assert!(!idle.hover);
+        assert_eq!(idle.tooltip, "Nothing playing");
     }
 
     #[test]

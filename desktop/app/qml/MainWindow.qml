@@ -781,12 +781,15 @@ NativeWindow {
             spacing: {
                 if (deviceStack.active) {
                     // Pinned devices (#873) come first: room for them with
-                    // their names if the gaps keep 2 px, else without; the
-                    // gaps get what's left.
+                    // their names if the gaps keep 2 px (a long one on two
+                    // lines if it can, #1066), else without; the gaps get
+                    // what's left.
                     const room = roomForGaps + 10 - deviceStack.anchors.topMargin - deviceStack.anchors.bottomMargin
-                    const withNames = Math.floor((room - deviceStack.fullNeed) / gaps)
-                    if (withNames >= 2)
-                        return Math.min(8, withNames)
+                    for (const named of [deviceStack.tallNeed, deviceStack.fullNeed]) {
+                        const withNames = Math.floor((room - named) / gaps)
+                        if (withNames >= 2)
+                            return Math.min(8, withNames)
+                    }
                     return Math.max(2, Math.min(8, Math.floor((room - deviceStack.compactNeed) / gaps)))
                 }
                 const withChip = Math.floor((roomForGaps - chipRoom) / gaps)
