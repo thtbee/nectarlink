@@ -690,7 +690,7 @@ Item {
                 visible: !threadSel.active
                 iconPath: Icons.check
                 label: Messages.appFilter.length === 0 ? qsTr("Mark all as read")
-                    : page.activeAppLabel.length > 0 ? qsTr("Mark all %1 as read").arg(page.activeAppLabel)
+                    : page.activeAppLabel.length > 0 ? qsTr("Mark all %1 conversations as read").arg(page.activeAppLabel)
                     : qsTr("Mark all as read")
                 enabled: page.hasUnreadThreads
                 onClicked: Messages.markAllRead(page.deviceId, Messages.appFilter)

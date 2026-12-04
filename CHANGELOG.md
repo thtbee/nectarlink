@@ -8,9 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
-- **Mark all conversations as read in Messages.** A **Mark all as read** button beside Refresh in
-  Messages clears unread counts on this computer (scoped to the selected app filter when viewing
-  All, SMS, or a specific messaging app) and updates unread badges
+- **Mark all as read in Messages.** The check mark next to **Refresh** marks every conversation
+  read on the PC, or only the ones the filter shows (SMS or one app), and clears the badges. With
+  **Mark texts read on the phone** on, the phone marks those texts read too. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for building it and to
+  [@Del235](https://github.com/Del235) for asking
   ([#986](https://github.com/thtbee/nectarlink/issues/986)).
 - **Set the PC's volume from the phone's sound banner.** While the phone's sound plays on the PC,
   the banner on Home has a **Volume** slider next to **Stop**, so an app that takes the volume

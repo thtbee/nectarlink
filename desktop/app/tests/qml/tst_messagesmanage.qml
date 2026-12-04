@@ -444,7 +444,7 @@ Item {
             compare(Messages.askedDevice, "phone")
 
             Messages.appFilter = "sms"
-            compare(btn.label, "Mark all SMS as read")
+            compare(btn.label, "Mark all SMS conversations as read")
             click(btn)
             compare(Messages.lastAsk("markAllRead"), "sms")
 
@@ -454,7 +454,7 @@ Item {
                 { key: "com.whatsapp", label: "WhatsApp" }
             ])
             Messages.appFilter = "com.whatsapp"
-            compare(btn.label, "Mark all WhatsApp as read")
+            compare(btn.label, "Mark all WhatsApp conversations as read")
             click(btn)
             compare(Messages.lastAsk("markAllRead"), "com.whatsapp")
         }

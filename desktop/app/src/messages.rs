@@ -7,7 +7,7 @@
 
 use crate::i18n::tr;
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeSet, HashMap, HashSet},
     path::{Path, PathBuf},
     sync::{
         Mutex,
@@ -305,47 +305,60 @@ fn mark_open_read() {
     }) else {
         return;
     };
-    let asked = MARKED.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default().insert((
-        device,
-        thread.clone(),
-        date,
-    ));
-    let Some(node) = core_host::node().filter(|_| asked) else {
-        MARKED
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .get_or_insert_default()
-            .remove(&(device, thread, date));
+    ask_phone_mark_read(device, vec![(thread, date)]);
+}
+
+/// Asks the phone to mark `threads` read, each as of its latest message and
+/// once until something newer arrives, one at a time. A phone that doesn't
+/// offer it won't later, so it isn't asked about the rest; any other failure
+/// (the link was down, a timeout) leaves the rest to ask again at the next chance.
+fn ask_phone_mark_read(device: DeviceId, threads: Vec<(String, i64)>) {
+    let to_ask: Vec<(String, i64)> = {
+        let mut guard = MARKED.lock().unwrap_or_else(|e| e.into_inner());
+        let set = guard.get_or_insert_default();
+        threads.into_iter().filter(|(thread, date)| set.insert((device, thread.clone(), *date))).collect()
+    };
+    if to_ask.is_empty() {
+        return;
+    }
+    let Some(node) = core_host::node() else {
+        forget_marked(device, &to_ask);
         return;
     };
-    tracing::info!(device = %device.short(), "asking the phone to mark a conversation read");
+    tracing::info!(device = %device.short(), count = to_ask.len(), "asking the phone to mark conversations read");
     core_host::spawn(async move {
-        match node.sms_mark_read(device, thread.clone()).await {
-            Ok(()) => {
-                // Shown read here at once; the phone's own list follows.
-                state(|s| {
-                    if s.device == Some(device)
-                        && let Some(t) = s.threads.iter_mut().find(|t| t.id == thread)
-                    {
-                        t.unread = 0;
-                    }
-                });
-                changed();
-            }
-            Err(e) => {
+        let mut marked = false;
+        for (i, (thread, _)) in to_ask.iter().enumerate() {
+            if let Err(e) = node.sms_mark_read(device, thread.clone()).await {
                 tracing::info!(device = %device.short(), error = %e, "the phone didn't mark a conversation read");
-                // A phone that doesn't offer it won't later; any other failure (the link
-                // was down, a timeout) is worth asking again at the next chance.
                 if !matches!(e, nectarlink_core::Error::Unsupported) {
-                    MARKED
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .get_or_insert_default()
-                        .remove(&(device, thread, date));
+                    forget_marked(device, &to_ask[i..]);
                 }
+                break;
             }
+            // Shown read here at once; the phone's own list follows.
+            state(|s| {
+                if s.device == Some(device)
+                    && let Some(t) = s.threads.iter_mut().find(|t| t.id == *thread)
+                {
+                    t.unread = 0;
+                }
+            });
+            marked = true;
+        }
+        if marked {
+            changed();
         }
     });
+}
+
+/// Lets `threads` be asked about again.
+fn forget_marked(device: DeviceId, threads: &[(String, i64)]) {
+    let mut guard = MARKED.lock().unwrap_or_else(|e| e.into_inner());
+    let set = guard.get_or_insert_default();
+    for (thread, date) in threads {
+        set.remove(&(device, thread.clone(), *date));
+    }
 }
 
 /// How many conversations [`State::recent`] keeps.
@@ -527,6 +540,18 @@ pub struct View {
     pub can_group: bool,
 }
 
+/// The app filter the list follows: one on an app that has since been hidden (or
+/// when third-party chat apps are turned off for Messages) shows everything remaining.
+fn shown_filter<'a>(app_filter: &'a str, hidden: &BTreeSet<String>) -> &'a str {
+    if hidden.contains(app_filter)
+        || (!app_filter.is_empty() && app_filter != "sms" && !chat_app_visible(app_filter))
+    {
+        ""
+    } else {
+        app_filter
+    }
+}
+
 pub fn view() -> View {
     // Read before taking the Messages lock so the two locks never nest.
     let hidden = core_host::try_host().map(|host| host.hub.read(AppState::hidden_apps)).unwrap_or_default();
@@ -534,15 +559,7 @@ pub fn view() -> View {
         .zip(core_host::node())
         .is_some_and(|(device, node)| node.peer_sends_group_sms(device));
     state(|s| {
-        // A filter on an app that has since been hidden (or when third-party chat
-        // apps are turned off for Messages) shows everything remaining.
-        let app_filter = if hidden.contains(&s.app_filter)
-            || (!s.app_filter.is_empty() && s.app_filter != "sms" && !chat_app_visible(&s.app_filter))
-        {
-            ""
-        } else {
-            s.app_filter.as_str()
-        };
+        let app_filter = shown_filter(&s.app_filter, &hidden);
         // What was deleted or marked unread here (not on the phone).
         let local = s.device.map(messages_local::read).unwrap_or_default();
         let mut combined: Vec<(i64, String, Value)> = Vec::new();
@@ -913,13 +930,14 @@ fn filter_matches_chat(app_filter: &str, app: &str) -> bool {
 /// threads, and returns `(seen_changed, clear_local_ids, sms_to_mark_phone, chat_to_mark_read)`.
 fn mark_all_read_in_state(
     s: &mut State,
-    hidden: &[String],
+    hidden: &BTreeSet<String>,
     app_filter: &str,
 ) -> (bool, Vec<String>, Vec<(String, i64)>, Vec<String>) {
     let mut seen_changed = false;
     let mut clear_local_ids = Vec::new();
     let mut sms_to_mark_phone = Vec::new();
     let mut chat_to_mark_read = Vec::new();
+    let app_filter = shown_filter(app_filter.trim(), hidden);
 
     if filter_matches_sms(app_filter) {
         for t in &s.threads {
@@ -961,7 +979,7 @@ pub fn mark_all_read(device: DeviceId, app_filter: &str) {
         (seen_changed.then(|| s.seen.clone()), clear_ids, sms_phone, chat_ids)
     });
     if let Some(seen) = seen_to_save {
-        save_seen(device, &seen);
+        std::thread::spawn(move || save_seen(device, &seen));
     }
     if !clear_local_ids.is_empty() {
         messages_local::update(device, |l| {
@@ -974,44 +992,9 @@ pub fn mark_all_read(device: DeviceId, app_filter: &str) {
         for thread_id in &chat_to_mark_read {
             node.mark_chat_thread_read(device, thread_id);
         }
-        if MARK_READ_ON_PHONE.load(Ordering::Relaxed) && !sms_to_mark_phone.is_empty() {
-            let to_ask: Vec<(String, i64)> = {
-                let mut guard = MARKED.lock().unwrap_or_else(|e| e.into_inner());
-                let set = guard.get_or_insert_default();
-                sms_to_mark_phone
-                    .into_iter()
-                    .filter(|(thread, date)| set.insert((device, thread.clone(), *date)))
-                    .collect()
-            };
-            if !to_ask.is_empty() {
-                core_host::spawn(async move {
-                    for (thread, date) in to_ask {
-                        match node.sms_mark_read(device, thread.clone()).await {
-                            Ok(()) => {
-                                state(|s| {
-                                    if s.device == Some(device)
-                                        && let Some(t) = s.threads.iter_mut().find(|t| t.id == thread)
-                                    {
-                                        t.unread = 0;
-                                    }
-                                });
-                                changed();
-                            }
-                            Err(e) => {
-                                tracing::info!(device = %device.short(), error = %e, "the phone didn't mark a conversation read");
-                                if !matches!(e, nectarlink_core::Error::Unsupported) {
-                                    MARKED
-                                        .lock()
-                                        .unwrap_or_else(|e| e.into_inner())
-                                        .get_or_insert_default()
-                                        .remove(&(device, thread, date));
-                                }
-                            }
-                        }
-                    }
-                });
-            }
-        }
+    }
+    if MARK_READ_ON_PHONE.load(Ordering::Relaxed) {
+        ask_phone_mark_read(device, sms_to_mark_phone);
     }
     managed(device);
 }
@@ -3080,7 +3063,7 @@ mod tests {
         assert!(!filter_matches_chat("com.whatsapp", "org.telegram.messenger"));
 
         // Filter to WhatsApp: only WhatsApp chat is cleared; SMS and Telegram remain untouched.
-        let hidden = vec!["org.telegram.messenger".to_owned()];
+        let hidden = std::collections::BTreeSet::from(["org.telegram.messenger".to_owned()]);
         let (seen_changed, clear_ids, sms_phone, chat_ids) =
             mark_all_read_in_state(&mut s, &hidden, "com.whatsapp");
         assert!(!seen_changed);
@@ -3098,6 +3081,12 @@ mod tests {
         assert_eq!(sms_phone, [("t1".to_owned(), 150)]);
         assert!(chat_ids.is_empty());
         assert_eq!(s.seen.get("t1").copied(), Some(150));
+
+        // A filter on an app since hidden marks what the list shows: everything still shown.
+        let (_, clear_ids, _, chat_ids) = mark_all_read_in_state(&mut s, &hidden, "org.telegram.messenger");
+        assert_eq!(clear_ids, ["t1", "chat:com.whatsapp:1"]);
+        assert!(chat_ids.is_empty());
+        assert_eq!(s.chat_threads[1].unread, 4);
 
         state(|s| *s = State::default());
     }
