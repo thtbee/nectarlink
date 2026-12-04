@@ -63,7 +63,7 @@ abstract class BloomWidget : AppWidgetProvider() {
 
 /** What the widgets share: redrawing them, the PC they act on, and their taps. */
 object Widgets {
-    private fun all(): List<BloomWidget> = listOf(
+    private val providers: List<BloomWidget> = listOf(
         PcWidgetProvider(),
         NowPlayingWidgetProvider(),
         ActionsWidgetProvider(),
@@ -74,7 +74,7 @@ object Widgets {
     fun refreshAll(context: Context, state: CoreState? = null) {
         val manager = runCatching { AppWidgetManager.getInstance(context) }.getOrNull() ?: return
         val current = state ?: (context.applicationContext as? NectarlinkApplication)?.core?.state?.value
-        for (widget in all()) {
+        for (widget in providers) {
             val ids = runCatching { manager.getAppWidgetIds(ComponentName(context, widget.javaClass)) }.getOrNull()
             if (ids == null || ids.isEmpty()) continue
             widget.draw(context, manager, ids, current)

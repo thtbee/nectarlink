@@ -89,6 +89,8 @@ When your phone is sitting on a stand next to your monitor and you just want to 
 2. While the **Type on phone** card is active on your PC, every keystroke you type (including letters, numbers, Unicode text, **Arrow keys**, **Backspace**, **Enter**, and `Ctrl+V` clipboard paste) goes straight into the focused text field on your phone.
 3. Your phone displays a top banner (**Typing from `<PC>`**) with a one-tap **Stop typing** button, and pressing **Escape** on your PC ends keyboard capture immediately.
 
+With `Assist` running on the phone (including with **Assist only while a PC uses the phone**), NectarLink hides the phone's on-screen keyboard while you type from the PC (through **Type on phone**, screen mirroring, or the mouse over the screen edge) so more of the screen stays visible. The keyboard comes back as soon as you stop typing, close mirroring, leave the phone's screen, disconnect, or after 30 seconds without keys from the PC. Turn off **Hide the phone's keyboard while typing from your PC** in Android **Settings › Permissions › Control from your PC** if you prefer to keep it showing.
+
 #### Your PC's mouse on the phone, over the screen edge (Windows)
 
 With the phone on a stand beside your monitor, the PC's mouse can go over the edge of the screen onto it, like a second screen, with a pointer of the phone's own.
@@ -205,6 +207,7 @@ How it's kept: the PC stores your password encrypted, and the key to it lives on
 - **Lock, sleep & wake PC** (`Settings › Lock, unlock and wake` on PC, default: **On**): Allows the selected phone to lock or sleep the PC and learn its MAC address for Wake-on-LAN.
 - **Beside this PC** (`Settings › Control` on PC, Windows, default: **Off**): Which side of the PC the phone sits on, for the mouse to go over that edge of the screen onto it. One phone at a time.
 - **Touchpad speed** (`Settings › Features & Data › Control your PC` on Android, default: `1.0x`): Adjusts pointer sensitivity from `0.5x` to `2.5x`.
+- **Hide the phone's keyboard while typing from your PC** (`Settings › Permissions › Control from your PC` on Android, default: **On**): Uses `Assist` to keep Android's on-screen keyboard hidden while a PC is typing on the phone's screen, restoring it as soon as typing stops, mirroring ends, the connection drops, or after 30 seconds idle.
 
 ## Data and Privacy
 

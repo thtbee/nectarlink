@@ -95,6 +95,8 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.contacts.PhoneContacts
@@ -493,9 +495,9 @@ fun HomeScreen(
                             modifier = Modifier.size(40.dp),
                         ) {
                             Icon(
-                                imageVector = EditPencilIcon,
+                                painter = painterResource(NectarIcons.Edit),
                                 contentDescription = stringResource(R.string.home_edit),
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(NectarIconSize.Md),
                             )
                         }
                     }
@@ -517,16 +519,20 @@ fun HomeScreen(
                         modifier = Modifier.size(40.dp),
                     ) {
                         Icon(
-                            painterResource(R.drawable.ic_refresh),
+                            painterResource(NectarIcons.Refresh),
                             contentDescription = stringResource(R.string.action_refresh),
-                            modifier = Modifier.graphicsLayer { rotationZ = spin.value },
+                            modifier = Modifier.size(NectarIconSize.Lg).graphicsLayer { rotationZ = spin.value },
                         )
                     }
                     FilledTonalIconButton(
                         onClick = onPairNew,
                         modifier = Modifier.size(40.dp),
                     ) {
-                        Icon(painterResource(R.drawable.ic_qr), contentDescription = stringResource(R.string.action_pair_new))
+                        Icon(
+                            painterResource(NectarIcons.QrScanner),
+                            contentDescription = stringResource(R.string.action_pair_new),
+                            modifier = Modifier.size(NectarIconSize.Lg),
+                        )
                     }
                 }
             }
@@ -711,9 +717,9 @@ fun HomeScreen(
                             )
                             IconButton(onClick = onRefreshLocalSend, modifier = Modifier.size(32.dp)) {
                                 Icon(
-                                    painterResource(R.drawable.ic_refresh),
+                                    painterResource(NectarIcons.Refresh),
                                     contentDescription = stringResource(R.string.action_refresh),
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(NectarIconSize.Md),
                                 )
                             }
                         }
@@ -896,9 +902,10 @@ internal fun CommunityInviteCard(onJoin: () -> Unit, onDismiss: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painterResource(R.drawable.ic_chat),
+                painterResource(NectarIcons.Chat),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(NectarIconSize.Lg),
             )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1145,9 +1152,9 @@ internal fun LiveStreamingBanner(
                         },
                     ) {
                         Icon(
-                            imageVector = ChevronDownIcon,
+                            painter = painterResource(NectarIcons.ExpandMore),
                             contentDescription = stringResource(R.string.pc_audio_volume),
-                            modifier = Modifier.size(16.dp).graphicsLayer {
+                            modifier = Modifier.size(NectarIconSize.Xs).graphicsLayer {
                                 rotationZ = if (volumeExpanded) 180f else 0f
                             },
                         )
@@ -1258,11 +1265,11 @@ internal fun PermissionsSetupCard(
                 )
             }
             Icon(
-                imageVector = ChevronDownIcon,
+                painter = painterResource(NectarIcons.ExpandMore),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
-                    .size(20.dp)
+                    .size(NectarIconSize.Md)
                     .graphicsLayer { rotationZ = chevronRotation },
             )
         }
@@ -1328,14 +1335,14 @@ internal fun PermissionsSetupCard(
                         }
                     }
                 }
-                if (!state.inputAccess &&
+                if (!state.inputAccess && !state.assistBlocked &&
                     !state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_INPUT_INJECTION)
                 ) {
                     SetupCard(
                         stringResource(R.string.control_title),
                         stringResource(R.string.control_off),
                     ) {
-                        runCatching { context.startActivity(InputService.settingsIntent()) }
+                        InputService.openSettings(context)
                     }
                 }
                 if (!state.smsAccess) {
@@ -1491,10 +1498,10 @@ internal fun PcAudioCardSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_speaker),
+                painter = painterResource(NectarIcons.forSpeakerActive(streamingToPhone)),
                 contentDescription = null,
                 tint = ink.copy(alpha = 0.9f),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(NectarIconSize.Md),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -1537,10 +1544,10 @@ internal fun PcAudioCardSection(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(
-                    imageVector = MicIcon,
+                    painter = painterResource(NectarIcons.forMic(active = micOn)),
                     contentDescription = null,
                     tint = ink.copy(alpha = 0.9f),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(NectarIconSize.Md),
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -1576,12 +1583,12 @@ internal fun PcAudioCardSection(
                 modifier = Modifier.size(32.dp),
             ) {
                 Icon(
-                    painter = painterResource(if (deckState.muted) R.drawable.ic_sound_off else R.drawable.ic_speaker),
+                    painter = painterResource(NectarIcons.forMute(deckState.muted)),
                     contentDescription = stringResource(
                         if (deckState.muted) R.string.pc_audio_unmute else R.string.pc_audio_mute,
                     ),
                     tint = ink.copy(alpha = if (deckState.muted) 0.85f else 0.9f),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(NectarIconSize.Md),
                 )
             }
             Slider(
@@ -2062,14 +2069,14 @@ private fun SendQueueRow(
         item.kind == FfiQueueKind.HANDOFF_DOCUMENT ||
         item.kind == FfiQueueKind.RECORDING
     val kindIcon = when (item.kind) {
-        FfiQueueKind.CLIPBOARD, FfiQueueKind.CLIPBOARD_IMAGE -> ClipboardIcon
-        FfiQueueKind.LINK -> LinkChainIcon
+        FfiQueueKind.CLIPBOARD, FfiQueueKind.CLIPBOARD_IMAGE -> NectarIcons.Clipboard
+        FfiQueueKind.LINK -> NectarIcons.Link
         FfiQueueKind.FILES,
         FfiQueueKind.FOLDER,
         FfiQueueKind.HANDOFF_DOCUMENT,
         FfiQueueKind.RECORDING,
         FfiQueueKind.TASK_NOTIFY,
-        FfiQueueKind.CAMERA_REQUEST -> SendArrowIcon
+        FfiQueueKind.CAMERA_REQUEST -> NectarIcons.Send
     }
     val status = item.status
     val targetId = item.activeTransferId ?: item.id
@@ -2122,10 +2129,10 @@ private fun SendQueueRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
-                imageVector = kindIcon,
+                painter = painterResource(kindIcon),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(NectarIconSize.Md),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Row(
@@ -2171,10 +2178,10 @@ private fun SendQueueRow(
                         modifier = Modifier.size(32.dp),
                     ) {
                         Icon(
-                            imageVector = CloseQueueIcon,
+                            painter = painterResource(NectarIcons.Close),
                             contentDescription = stringResource(R.string.action_cancel),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(NectarIconSize.Sm),
                         )
                     }
                 }
@@ -2892,8 +2899,9 @@ private fun PcFilesSheet(
                 }
                 IconButton(onClick = { refreshTick++ }) {
                     Icon(
-                        painterResource(R.drawable.ic_refresh),
+                        painterResource(NectarIcons.Refresh),
                         contentDescription = stringResource(R.string.action_refresh),
+                        modifier = Modifier.size(NectarIconSize.Lg),
                     )
                 }
             }
@@ -2967,10 +2975,11 @@ private fun PcFilesSheet(
                                         style = MaterialTheme.typography.titleSmall,
                                         modifier = Modifier.weight(1f),
                                     )
-                                    Text(
-                                        "›",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    Icon(
+                                        painter = painterResource(NectarIcons.ChevronRight),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(NectarIconSize.Sm),
                                     )
                                 }
                             }
@@ -3070,10 +3079,11 @@ private fun PcFilesSheet(
                                         }
                                     }
                                     if (isDir) {
-                                        Text(
-                                            "›",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        Icon(
+                                            painter = painterResource(NectarIcons.ChevronRight),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(NectarIconSize.Sm),
                                         )
                                     }
                                 }

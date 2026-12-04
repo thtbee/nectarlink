@@ -49,7 +49,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -62,6 +61,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import app.nectarlink.android.ui.AppLanguage
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import androidx.compose.material3.RadioButton
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.res.pluralStringResource
@@ -288,7 +289,7 @@ fun SettingsScreen(
                             var expanded by remember { mutableStateOf(false) }
                             Box {
                                 IconButton(onClick = { expanded = true }) {
-                                    Icon(painterResource(R.drawable.ic_more_vertical), contentDescription = stringResource(R.string.app_menu))
+                                    Icon(painterResource(NectarIcons.MoreVertical), contentDescription = stringResource(R.string.app_menu))
                                 }
                                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                                     DropdownMenuItem(
@@ -596,10 +597,11 @@ fun SettingsScreen(
                                             },
                                     ) {
                                         if (isSelected) {
-                                            Text(
-                                                text = "✓",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = if (isBlackSeed) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.Black,
+                                            Icon(
+                                                painter = painterResource(NectarIcons.CheckLight),
+                                                contentDescription = null,
+                                                tint = if (isBlackSeed) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.Black,
+                                                modifier = Modifier.size(NectarIconSize.Sm),
                                             )
                                         }
                                     }
@@ -807,7 +809,7 @@ fun SettingsScreen(
                                         modifier = Modifier.semantics { contentDescription = autoStartTitle },
                                     )
                                 }
-                                val mirrorAsk by app.nectarlink.android.mirror.MirrorAsk.pcs(context).collectAsState()
+                                val mirrorAsk by app.nectarlink.android.mirror.MirrorAsk.pcs(context).collectAsStateWithLifecycle()
                                 val mirrorAskTitle = stringResource(R.string.mirror_ask_toggle)
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -826,7 +828,7 @@ fun SettingsScreen(
                                     )
                                 }
                                 // Clearing and turning apps off from this PC (#762): off until the user says.
-                                val manageApps by app.nectarlink.android.mirror.AppManage.pcs(context).collectAsState()
+                                val manageApps by app.nectarlink.android.mirror.AppManage.pcs(context).collectAsStateWithLifecycle()
                                 val manageAppsTitle = stringResource(R.string.manage_apps_toggle)
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -870,8 +872,8 @@ fun SettingsScreen(
                                     modifier = Modifier.semantics { contentDescription = linksTitle },
                                 )
                             }
-                            val notShared by app.nectarlink.android.clipboard.ClipboardPeers.notShared(context).collectAsState()
-                            val notAccepted by app.nectarlink.android.clipboard.ClipboardPeers.notAccepted(context).collectAsState()
+                            val notShared by app.nectarlink.android.clipboard.ClipboardPeers.notShared(context).collectAsStateWithLifecycle()
+                            val notAccepted by app.nectarlink.android.clipboard.ClipboardPeers.notAccepted(context).collectAsStateWithLifecycle()
                             val clipShareTitle = stringResource(R.string.clip_share_toggle)
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -1021,17 +1023,19 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_control),
                     highlighted = pulsingSectionKey == "control",
                 ) {
-                    ControlAccess(state.inputAccess)
+                    ControlAccess(state.inputAccess, state.assistBlocked)
+                    SettingRowDivider()
+                    HidePhoneKeyboardSetting()
                     if (!state.hideElevated) {
                         SettingRowDivider()
-                        ElevatedAccess()
+                        ElevatedAccess(state.harmonyNext)
                     }
                     AssistOnDemandAccess(
                         state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
                         state.hideElevated,
                     )
                     SettingRowDivider()
-                    BankingPauseAccess()
+                    BankingPauseAccess(hideElevated = state.hideElevated)
                     SettingRowDivider()
                     DndAccess(state.dndAccess)
                     SettingRowDivider()
@@ -1838,27 +1842,38 @@ private fun WriteSettingsAccess(granted: Boolean) {
     }
 }
 
-/** Control from the PC: NectarLink's accessibility service, turned on in Android's settings. */
+/**
+ * Control from the PC: NectarLink's accessibility service, turned on in
+ * Android's settings. Where the system won't run it ([blocked], HarmonyOS 5
+ * and later, #541), it says so and offers nothing to tap.
+ */
 @Composable
-private fun ControlAccess(on: Boolean) {
+private fun ControlAccess(on: Boolean, blocked: Boolean) {
     val context = LocalContext.current
+    val unavailable = blocked && !on
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(stringResource(R.string.control_title), style = MaterialTheme.typography.titleSmall)
             Text(
-                stringResource(if (on) R.string.control_on else R.string.control_off),
+                stringResource(
+                    when {
+                        unavailable -> R.string.control_harmony_blocked
+                        on -> R.string.control_on
+                        else -> R.string.control_off
+                    },
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        val open = { runCatching { context.startActivity(InputService.settingsIntent()) }.let {} }
-        if (on) {
-            OutlinedButton(onClick = open) { Text(stringResource(R.string.action_manage)) }
-        } else {
-            Button(onClick = open) { Text(stringResource(R.string.action_allow)) }
+        val open = { InputService.openSettings(context) }
+        when {
+            unavailable -> Unit
+            on -> OutlinedButton(onClick = open) { Text(stringResource(R.string.action_manage)) }
+            else -> Button(onClick = open) { Text(stringResource(R.string.action_allow)) }
         }
     }
-    if (!on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    if (!on && !unavailable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
                 stringResource(R.string.notifications_restricted),
@@ -1868,6 +1883,30 @@ private fun ControlAccess(on: Boolean) {
             )
             OutlinedButton(onClick = { openAppInfoSettings(context) }) { Text(stringResource(R.string.action_app_info)) }
         }
+    }
+}
+
+/** Hides the phone's on-screen keyboard while a PC types on this phone (#921). */
+@Composable
+private fun HidePhoneKeyboardSetting() {
+    val context = LocalContext.current
+    val on by app.nectarlink.android.mirror.SoftKeyboardHider.enabled.collectAsStateWithLifecycle()
+    val title = stringResource(R.string.settings_hide_phone_keyboard)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.settings_hide_phone_keyboard_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = on,
+            onCheckedChange = { app.nectarlink.android.mirror.SoftKeyboardHider.setEnabled(context, it) },
+            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+            modifier = Modifier.semantics { contentDescription = title },
+        )
     }
 }
 
@@ -1900,12 +1939,32 @@ private fun AssistOnDemandAccess(elevatedRunning: Boolean, hideElevated: Boolean
     }
 }
 
-/** Elevated through the phone's own wireless debugging: real touch and keys. */
+/**
+ * Elevated through the phone's own wireless debugging: real touch and keys.
+ * On HarmonyOS 5 and later ([harmonyNext], #541) none of its ways exist, so
+ * unless it already runs, it says why and offers nothing to tap.
+ */
 @Composable
-private fun ElevatedAccess() {
+private fun ElevatedAccess(harmonyNext: Boolean) {
+    val state by Elevated.state.collectAsStateWithLifecycle()
+    if (harmonyNext && state != Elevated.State.Running && state != Elevated.State.Starting) {
+        Column(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.elevated_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.elevated_harmony_unavailable),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+    ElevatedSetup(state)
+}
+
+@Composable
+private fun ElevatedSetup(state: Elevated.State) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val state by Elevated.state.collectAsStateWithLifecycle()
     var steps by remember { mutableStateOf(false) }
     val shizukuInstalled = remember { ShizukuElevated.installed(context) }
     val failure = (state as? Elevated.State.Failed)?.reason
@@ -1945,7 +2004,7 @@ private fun ElevatedAccess() {
                                 Elevated.shizukuActive -> R.string.elevated_running_shizuku
                                 else -> R.string.elevated_running
                             }
-                            is Elevated.State.Failed -> when ((state as Elevated.State.Failed).reason) {
+                            is Elevated.State.Failed -> when (state.reason) {
                                 Elevated.Reason.NotPaired -> R.string.elevated_not_paired
                                 Elevated.Reason.RootDenied -> R.string.elevated_root_failed
                                 Elevated.Reason.ShizukuNotRunning -> R.string.elevated_shizuku_not_running

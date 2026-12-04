@@ -30,6 +30,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("media-solid-colour", "sound"),
     ("media-player-order", "sound"),
     ("own-name", "devices"),
+    ("pin-to-sidebar", "devices"),
     ("beside-this-pc", "control"),
     ("unlock-pc", "lock_wake"),
     ("frame-rate", "screen"),

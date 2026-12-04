@@ -62,11 +62,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -88,6 +83,8 @@ import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.home.openTimelineFile
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.home.shareTimelineFile
 import app.nectarlink.android.ui.home.timelineDayLabel
 import app.nectarlink.android.ui.theme.glassModalContainerColor
@@ -361,7 +358,7 @@ private fun ChatHeader(device: Device, onBack: () -> Unit) {
     ) {
         IconButton(onClick = onBack) {
             Icon(
-                painter = painterResource(R.drawable.ic_back),
+                painter = painterResource(NectarIcons.Back),
                 contentDescription = stringResource(R.string.action_back),
             )
         }
@@ -599,7 +596,12 @@ private fun AttachmentBubble(
                                         .background(Color.Black.copy(alpha = 0.6f)),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Icon(PlayIcon, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
+                                    Icon(
+                                        painter = painterResource(NectarIcons.Play),
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(NectarIconSize.Lg),
+                                    )
                                 }
                             }
                         }
@@ -627,7 +629,12 @@ private fun AttachmentBubble(
                                         .background(Color.Black.copy(alpha = 0.55f)),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Icon(PlayIcon, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                                    Icon(
+                                        painter = painterResource(NectarIcons.Play),
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(NectarIconSize.Xs),
+                                    )
                                 }
                             }
                         }
@@ -637,9 +644,9 @@ private fun AttachmentBubble(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = if (look == AttachmentLook.Audio) AudioIcon else FileIcon,
+                                painter = painterResource(if (look == AttachmentLook.Audio) NectarIcons.Music else NectarIcons.File),
                                 contentDescription = null,
-                                modifier = Modifier.size(26.dp),
+                                modifier = Modifier.size(NectarIconSize.Lg),
                             )
                         }
                     }
@@ -685,9 +692,9 @@ private fun AttachButton(enabled: Boolean, onAttach: (List<Uri>) -> Unit) {
     Box {
         IconButton(onClick = { menuOpen = true }, enabled = enabled) {
             Icon(
-                imageVector = AttachIcon,
+                painter = painterResource(NectarIcons.Add),
                 contentDescription = stringResource(R.string.chat_attach),
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(NectarIconSize.Lg),
             )
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -840,72 +847,12 @@ private fun Composer(
                     modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
-                        imageVector = SendIcon,
+                        painter = painterResource(NectarIcons.Send),
                         contentDescription = stringResource(if (editing) R.string.chat_save else R.string.chat_send),
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(NectarIconSize.Md),
                     )
                 }
             }
         }
     }
-}
-
-private val SendIcon: ImageVector by lazy {
-    ImageVector.Builder(
-        name = "ChatSend",
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f,
-    ).addPath(
-        pathData = PathParser().parsePathString("M12,19V5 M6,11L12,5L18,11").toNodes(),
-        fill = null,
-        stroke = SolidColor(Color.White),
-        strokeLineWidth = 2.2f,
-        strokeLineCap = StrokeCap.Round,
-        strokeLineJoin = StrokeJoin.Round,
-    ).build()
-}
-
-/** A stroked 24 by 24 icon from [path]. */
-internal fun strokeIcon(name: String, path: String): ImageVector =
-    ImageVector.Builder(
-        name = name,
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f,
-    ).addPath(
-        pathData = PathParser().parsePathString(path).toNodes(),
-        fill = null,
-        stroke = SolidColor(Color.White),
-        strokeLineWidth = 1.8f,
-        strokeLineCap = StrokeCap.Round,
-        strokeLineJoin = StrokeJoin.Round,
-    ).build()
-
-private val AttachIcon: ImageVector by lazy { strokeIcon("ChatAttach", "M12,5V19 M5,12H19") }
-
-private val FileIcon: ImageVector by lazy {
-    strokeIcon("ChatFile", "M6,3H14L19,8V20A1,1 0 0,1 18,21H6A1,1 0 0,1 5,20V4A1,1 0 0,1 6,3Z M14,3V8H19")
-}
-
-private val AudioIcon: ImageVector by lazy {
-    strokeIcon(
-        "ChatAudio",
-        "M9,18V6L19,4V16 M9,18A2.5,2.5 0 1,1 4,18A2.5,2.5 0 1,1 9,18Z M19,16A2.5,2.5 0 1,1 14,16A2.5,2.5 0 1,1 19,16Z",
-    )
-}
-
-private val PlayIcon: ImageVector by lazy {
-    ImageVector.Builder(
-        name = "ChatPlay",
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f,
-    ).addPath(
-        pathData = PathParser().parsePathString("M8,5L19,12L8,19Z").toNodes(),
-        fill = SolidColor(Color.White),
-    ).build()
 }

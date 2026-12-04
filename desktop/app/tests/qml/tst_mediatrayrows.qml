@@ -59,6 +59,8 @@ Item {
 
         function test_keep_it_when_nothing_plays() {
             Preferences.mediaTray = true
+            // The column places the switch it just showed on its next polish.
+            waitForPolish(rows)
             const keep = toggleNamed("Keep it when nothing plays")
             verify(keep !== null)
             verify(!keep.checked)

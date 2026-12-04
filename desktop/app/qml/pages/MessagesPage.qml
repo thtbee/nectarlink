@@ -98,6 +98,15 @@ Item {
     readonly property var messages: { try { return JSON.parse(Messages.messages) } catch (e) { return [] } }
     readonly property var contacts: { try { return JSON.parse(PhoneCall.contacts) } catch (e) { return [] } }
     readonly property var availableApps: { try { return JSON.parse(Messages.availableApps) } catch (e) { return [] } }
+    readonly property bool hasUnreadThreads: threads.some(t => t.unread > 0)
+    readonly property string activeAppLabel: {
+        if (Messages.appFilter === "sms") return qsTr("SMS")
+        for (let i = 0; i < availableApps.length; i++) {
+            if (availableApps[i].key === Messages.appFilter)
+                return availableApps[i].label
+        }
+        return ""
+    }
     readonly property var openThread: threads.find(t => t.id === Messages.thread) || null
     readonly property bool ready: Messages.status === "ready"
     // The lists follow the phone's by changing only what differs, so a list
@@ -643,8 +652,11 @@ Item {
             Txt {
                 anchors.left: parent.left
                 anchors.leftMargin: 20
+                anchors.right: selectThreadsButton.left
+                anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !threadSel.active
+                elide: Text.ElideRight
                 text: qsTr("Conversations")
                 role: "title"
             }
@@ -671,7 +683,21 @@ Item {
                 onClicked: Messages.refresh()
             }
             IconButton {
+                id: markAllReadButton
+                objectName: "markAllReadButton"
                 anchors.right: refreshButton.left
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !threadSel.active
+                iconPath: Icons.check
+                label: Messages.appFilter.length === 0 ? qsTr("Mark all as read")
+                    : page.activeAppLabel.length > 0 ? qsTr("Mark all %1 conversations as read").arg(page.activeAppLabel)
+                    : qsTr("Mark all as read")
+                enabled: page.hasUnreadThreads
+                onClicked: Messages.markAllRead(page.deviceId, Messages.appFilter)
+            }
+            IconButton {
+                id: selectThreadsButton
+                anchors.right: markAllReadButton.left
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !threadSel.active
                 objectName: "selectThreads"
@@ -840,6 +866,7 @@ Item {
             anchors.bottom: parent.bottom
             width: parent.width
             clip: true
+            cacheBuffer: 480
             boundsBehavior: Flickable.StopAtBounds
             model: threadModel
             delegate: ThreadRow {
@@ -2243,7 +2270,9 @@ Item {
                     id: msgPreviewImg
                     anchors.fill: parent
                     anchors.margins: 8
-                    source: msgImagePreviewSheet.imageUrl
+                    source: msgImagePreviewSheet.visible ? msgImagePreviewSheet.imageUrl : ""
+                    sourceSize: Qt.size(1360, 960)
+                    asynchronous: true
                     fillMode: Image.PreserveAspectFit
                     smooth: true
                     mipmap: true

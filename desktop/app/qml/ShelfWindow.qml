@@ -611,6 +611,7 @@ Window {
                                                 radius: Theme.radiusSm
                                                 visible: mediaCard.hasItem && mediaCard.thumbSource !== ""
                                                 source: mediaCard.thumbSource
+                                                sourceSize: Qt.size(320, 200)
                                             }
 
                                             MouseArea {
@@ -895,6 +896,7 @@ Window {
                                         visible: clipCard.hasClip && clipCard.clipData.kind === "image"
                                         source: clipCard.hasClip && clipCard.clipData.imageDataUrl
                                             ? clipCard.clipData.imageDataUrl : ""
+                                        sourceSize: Qt.size(640, 160)
                                     }
 
                                     Txt {

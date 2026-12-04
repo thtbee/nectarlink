@@ -22,6 +22,9 @@ Window {
     readonly property string deviceName: info.name || ""
     readonly property string phase: info.phase || ""
     readonly property bool canControl: info.canControl === true
+    // The phone's system won't take this PC's taps and keys (HarmonyOS 5 and
+    // later, #541): view-only, said plainly, and nothing asks the phone.
+    readonly property bool inputBlocked: info.inputBlocked === true && !canControl
 
     visible: true
     // Recording and a dark phone screen show in the title, where they cover
@@ -570,7 +573,8 @@ Window {
                 if (!win.canControl) {
                     hintClose.closed = false
                     hintPulse.restart()
-                    Mirror.requestControl(win.mirrorKey)
+                    if (!win.inputBlocked)
+                        Mirror.requestControl(win.mirrorKey)
                     return
                 }
                 if (mouse.button === Qt.RightButton && !Preferences.rightClickLongPress) {
@@ -621,7 +625,8 @@ Window {
                 }
                 if (!win.canControl) {
                     hintClose.closed = false
-                    Mirror.requestControl(win.mirrorKey)
+                    if (!win.inputBlocked)
+                        Mirror.requestControl(win.mirrorKey)
                     return
                 }
                 const p = video.at(wheel.x, wheel.y)
@@ -723,7 +728,11 @@ Window {
     Timer {
         interval: 1000
         repeat: true
+        triggeredOnStart: true
         running: win.info.recording === true
+            && win.visible
+            && win.visibility !== Window.Hidden
+            && win.visibility !== Window.Minimized
         onTriggered: win.updateRecordingElapsed()
     }
 
@@ -770,7 +779,7 @@ Window {
             frosted: true
             frozen: frost.visible
             watchChanges: win.zooming
-            layer.enabled: win.dark
+            layer.enabled: win.dark && frost.visible
             layer.effect: ShaderEffect {
                 fragmentShader: "qrc:/shaders/darken.frag.qsb"
             }
@@ -781,7 +790,8 @@ Window {
             width: 80
             height: 80
             radius: 20
-            source: win.info.icon || ""
+            source: frost.visible ? (win.info.icon || "") : ""
+            sourceSize: Qt.size(160, 160)
         }
         Spinner {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -1627,20 +1637,28 @@ Window {
 
         Txt {
             id: hint
+            objectName: "mirrorHintText"
             anchors.left: parent.left
-            anchors.right: notifyPhoneBtn.left
+            anchors.right: notifyPhoneBtn.visible ? notifyPhoneBtn.left : hintClose.left
             anchors.margins: 10
             anchors.verticalCenter: parent.verticalCenter
             wrapMode: Text.WordWrap
             role: "bodySmall"
             color: "white"
-            text: qsTr("To control the phone, turn on Control from your PC in NectarLink's settings on the phone.")
+            text: win.inputBlocked
+                ? (win.deviceName.length > 0
+                    ? qsTr("%1 runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it.").arg(win.deviceName)
+                    : qsTr("This phone runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it."))
+                : qsTr("To control the phone, turn on Control from your PC in NectarLink's settings on the phone.")
         }
         Button {
             id: notifyPhoneBtn
+            objectName: "mirrorNotifyPhone"
             anchors.right: hintClose.left
             anchors.rightMargin: 4
             anchors.verticalCenter: parent.verticalCenter
+            // Nothing to ask a phone that can't turn control on (#541).
+            visible: !win.inputBlocked
             variant: "tonal"
             size: "sm"
             text: qsTr("Notify phone")
@@ -1678,7 +1696,8 @@ Window {
                 visible: win.phase === "ended" && win.info.app === true && (win.info.icon || "").length > 0
                 width: 40; height: 40
                 radius: 10
-                source: win.info.icon || ""
+                source: win.phase === "ended" ? (win.info.icon || "") : ""
+                sourceSize: Qt.size(80, 80)
             }
             Icon {
                 anchors.horizontalCenter: parent.horizontalCenter

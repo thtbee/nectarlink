@@ -54,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -74,6 +73,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.CoreStatus
+import app.nectarlink.android.core.HarmonyOs
 import app.nectarlink.android.core.LocalNetwork
 import app.nectarlink.android.core.PairingState
 import app.nectarlink.android.mirror.MirrorService
@@ -83,6 +83,9 @@ import app.nectarlink.android.ui.deck.DeckScreen
 import app.nectarlink.android.ui.guide.FeaturesGuideScreen
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import app.nectarlink.android.ui.home.HomeScreen
+import app.nectarlink.android.ui.icons.NavTabIcon
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.pairing.PairingActions
 import app.nectarlink.android.ui.pairing.PairingScreen
 import app.nectarlink.android.ui.recorder.RecorderScreen
@@ -134,20 +137,26 @@ class MainActivity : ComponentActivity() {
         }
 
     /** The star ask was posted as the app opened: the Discord card waits for another time. */
-    private var starAskedNow = false
+    private var starAskedNow by mutableStateOf(true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val core = (application as NectarlinkApplication).core
         val preferences = Preferences(this)
-        // One ask at a time: the Discord card waits while the star ask is new.
-        starAskedNow = StarNotification.onAppOpened(this)
-        runCatching {
-            val info = packageManager.getPackageInfo(packageName, 0)
-            preferences.armCommunityInvite(updated = info.lastUpdateTime > info.firstInstallTime)
+        // Defer startup PackageManager/SharedPreferences/AlarmManager checks off the main thread.
+        lifecycleScope.launch(Dispatchers.IO) {
+            // One ask at a time: the Discord card waits while the star ask is new.
+            val asked = StarNotification.onAppOpened(this@MainActivity)
+            runCatching {
+                val info = packageManager.getPackageInfo(packageName, 0)
+                preferences.armCommunityInvite(updated = info.lastUpdateTime > info.firstInstallTime)
+            }
+            withContext(Dispatchers.Main.immediate) {
+                starAskedNow = asked
+            }
+            WhatsNew.onAppOpened(this@MainActivity)
         }
-        lifecycleScope.launch { WhatsNew.onAppOpened(this@MainActivity) }
 
         // Notifications (transfers, calls, requests from PCs) and, on Android
         // 17, the local network, without which no PC can be reached.
@@ -268,7 +277,9 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         Preferences.applyHideFromRecents(this, Preferences.isHideFromRecents(this))
-        // Back from Settings, maybe with notification access changed.
+        // Back from Settings, maybe with notification access changed, or
+        // (HarmonyOS, #541) from the accessibility settings with Assist still off.
+        HarmonyOs.noteResumed(this)
         val app = application as NectarlinkApplication
         if (app.core.state.value.status is CoreStatus.Ready) {
             app.core.refreshNotificationAccess()
@@ -1416,7 +1427,7 @@ private fun FloatingBottomPillDock(
             FloatingDockTabPill(
                 selected = selectedTab == Tab.Home,
                 onClick = { onSelectTab(Tab.Home) },
-                iconRes = R.drawable.ic_home,
+                iconRes = NectarIcons.forTab(NavTabIcon.Home, selected = selectedTab == Tab.Home),
                 label = stringResource(R.string.home_title),
                 statusDotColor = when {
                     onlineCount > 0 -> scheme.primary
@@ -1428,7 +1439,7 @@ private fun FloatingBottomPillDock(
             FloatingDockTabPill(
                 selected = selectedTab == Tab.Settings,
                 onClick = { onSelectTab(Tab.Settings) },
-                iconRes = R.drawable.ic_settings,
+                iconRes = NectarIcons.forTab(NavTabIcon.Settings, selected = selectedTab == Tab.Settings),
                 label = stringResource(R.string.settings_title),
                 statusDotColor = null,
                 reducedMotion = reducedMotion,
@@ -1447,20 +1458,6 @@ private fun FloatingDockTabPill(
     reducedMotion: Boolean,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val scaleState = androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (selected) 1f else 0.95f,
-        animationSpec = if (reducedMotion) {
-            androidx.compose.animation.core.snap()
-        } else {
-            androidx.compose.animation.core.spring(
-                dampingRatio = 0.72f,
-                stiffness = androidx.compose.animation.core.Spring.StiffnessMedium,
-                visibilityThreshold = 0.005f,
-            )
-        },
-        visibilityThreshold = 0.005f,
-        label = "pill_scale",
-    )
     val bgColorState = androidx.compose.animation.animateColorAsState(
         targetValue = if (selected) scheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
         animationSpec = if (reducedMotion) {
@@ -1476,11 +1473,6 @@ private fun FloatingDockTabPill(
             .semantics {
                 role = Role.Tab
                 this.selected = selected
-            }
-            .graphicsLayer {
-                val s = scaleState.value
-                scaleX = s
-                scaleY = s
             }
             .drawWithCache {
                 val r = 24.dp.toPx()
@@ -1505,7 +1497,7 @@ private fun FloatingDockTabPill(
             painter = painterResource(iconRes),
             contentDescription = null,
             tint = contentColor,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(NectarIconSize.Md),
         )
         Text(
             text = label,
