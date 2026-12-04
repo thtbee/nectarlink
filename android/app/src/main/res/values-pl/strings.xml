@@ -1955,7 +1955,7 @@
     <string name="pc_mirror_entire_screen">Cały ekran</string>
     <string name="pc_mirror_primary_screen">Ekran główny</string>
     <string name="pc_mirror_displays_error">Nie udało się wczytać ekranów.</string>
-    <string name="pc_mirror_windows_error">Nie udało się wczytać okien. Spróbuj ponownie.</string>
+    <string name="pc_mirror_windows_error">Nie udało się wczytać okien.</string>
     <string name="pc_mirror_no_windows">Brak otwartych okien do udostępnienia.</string>
     <string name="pc_mirror_applications">Aplikacje</string>
     <string name="pc_mirror_quality_480p">480p</string>

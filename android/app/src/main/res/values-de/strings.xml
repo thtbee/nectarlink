@@ -1941,7 +1941,7 @@
     <string name="pc_mirror_entire_screen">Gesamter Bildschirm</string>
     <string name="pc_mirror_primary_screen">Hauptbildschirm</string>
     <string name="pc_mirror_displays_error">Bildschirme konnten nicht geladen werden.</string>
-    <string name="pc_mirror_windows_error">Fenster konnten nicht geladen werden. Versuche es erneut.</string>
+    <string name="pc_mirror_windows_error">Fenster konnten nicht geladen werden.</string>
     <string name="pc_mirror_no_windows">Keine geöffneten Fenster zum Freigeben.</string>
     <string name="pc_mirror_applications">Anwendungen</string>
     <string name="pc_mirror_quality_480p">480p</string>

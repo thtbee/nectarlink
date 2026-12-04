@@ -180,7 +180,9 @@ fun RemoteScreen(
     var showWindowPicker by rememberSaveable(device.id) { mutableStateOf(false) }
     var sourceSelectionTick by rememberSaveable(device.id) { mutableIntStateOf(0) }
     val canShareWindows = device.has("mirror.windows")
-    val canChooseSource = !device.isAndroid
+    // Only a PC that can list its screens or windows gets the picker: elsewhere it would offer a
+    // single "Entire screen" card, and picking it restarts the share for nothing.
+    val canChooseSource = !device.isAndroid && (device.has("mirror.displays") || canShareWindows)
     var showStreamQuality by rememberSaveable(device.id) { mutableStateOf(false) }
     var streamResolution by rememberSaveable(device.id, defaultResolution) { mutableIntStateOf(defaultResolution) }
     var streamFrameRate by rememberSaveable(device.id, defaultFrameRate) { mutableIntStateOf(defaultFrameRate) }
@@ -511,15 +513,11 @@ private fun PcWindowPicker(
     }
     var windows by remember(pcId) { mutableStateOf<List<app.nectarlink.core.PcWindow>?>(null) }
     var failed by remember(pcId) { mutableStateOf(false) }
-    LaunchedEffect(pcId, screens, canShareWindows) {
+    var windowRetry by remember(pcId) { mutableIntStateOf(0) }
+    LaunchedEffect(pcId, screens, canShareWindows, windowRetry) {
         if (screens || !canShareWindows || windows != null || failed) return@LaunchedEffect
-        try {
-            windows = core.pcWindows(pcId)
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            failed = true
-        }
+        windows = core.pcWindows(pcId)
+        failed = windows == null
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -564,7 +562,13 @@ private fun PcWindowPicker(
                 } else {
                     val available = windows
                     when {
-                        failed -> Text(stringResource(R.string.pc_mirror_windows_error))
+                        failed -> {
+                            Text(stringResource(R.string.pc_mirror_windows_error))
+                            TextButton(onClick = {
+                                failed = false
+                                windowRetry++
+                            }) { Text(stringResource(R.string.action_try_again)) }
+                        }
                         available == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
                         available.isEmpty() -> Text(stringResource(R.string.pc_mirror_no_windows))
                         else -> PcSourceGrid(available.size, key = { available[it].id }) { index ->
@@ -619,14 +623,19 @@ private fun PcSourceCard(
     }
 }
 
+// The PC's preview limits: `mirror::MAX_PREVIEW_BYTES`, and thumbnails fit 192 x 120 (`win/browser.rs`).
+private const val PC_SOURCE_PREVIEW_MAX_BYTES = 48 * 1024
+private const val PC_SOURCE_PREVIEW_MAX_WIDTH = 192
+private const val PC_SOURCE_PREVIEW_MAX_HEIGHT = 120
+
 @Composable
 private fun PcSourcePreview(bytes: ByteArray?) {
     val image = remember(bytes) {
-        if (bytes == null || bytes.size !in 1..(48 * 1024)) null
+        if (bytes == null || bytes.size !in 1..PC_SOURCE_PREVIEW_MAX_BYTES) null
         else {
             val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
             android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-            if (bounds.outWidth in 1..192 && bounds.outHeight in 1..120) {
+            if (bounds.outWidth in 1..PC_SOURCE_PREVIEW_MAX_WIDTH && bounds.outHeight in 1..PC_SOURCE_PREVIEW_MAX_HEIGHT) {
                 android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
             } else null
         }

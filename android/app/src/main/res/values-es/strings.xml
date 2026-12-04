@@ -1951,7 +1951,7 @@
     <string name="pc_mirror_entire_screen">Pantalla completa</string>
     <string name="pc_mirror_primary_screen">Pantalla principal</string>
     <string name="pc_mirror_displays_error">No se pudieron cargar las pantallas.</string>
-    <string name="pc_mirror_windows_error">No se pudieron cargar las ventanas. Inténtalo de nuevo.</string>
+    <string name="pc_mirror_windows_error">No se pudieron cargar las ventanas.</string>
     <string name="pc_mirror_no_windows">No hay ventanas abiertas para compartir.</string>
     <string name="pc_mirror_applications">Aplicaciones</string>
     <string name="pc_mirror_quality_480p">480p</string>

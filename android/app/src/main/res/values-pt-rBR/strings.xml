@@ -1941,7 +1941,7 @@
     <string name="pc_mirror_entire_screen">Tela inteira</string>
     <string name="pc_mirror_primary_screen">Tela principal</string>
     <string name="pc_mirror_displays_error">Não foi possível carregar as telas.</string>
-    <string name="pc_mirror_windows_error">Não foi possível carregar as janelas. Tente novamente.</string>
+    <string name="pc_mirror_windows_error">Não foi possível carregar as janelas.</string>
     <string name="pc_mirror_no_windows">Nenhuma janela aberta para compartilhar.</string>
     <string name="pc_mirror_applications">Aplicativos</string>
     <string name="pc_mirror_quality_480p">480p</string>

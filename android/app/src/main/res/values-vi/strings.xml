@@ -1866,7 +1866,7 @@
     <string name="pc_mirror_entire_screen">Toàn bộ màn hình</string>
     <string name="pc_mirror_primary_screen">Màn hình chính</string>
     <string name="pc_mirror_displays_error">Không tải được danh sách màn hình.</string>
-    <string name="pc_mirror_windows_error">Không tải được danh sách cửa sổ. Hãy thử lại.</string>
+    <string name="pc_mirror_windows_error">Không tải được danh sách cửa sổ.</string>
     <string name="pc_mirror_no_windows">Không có cửa sổ đang mở để chia sẻ.</string>
     <string name="pc_mirror_applications">Ứng dụng</string>
     <string name="pc_mirror_quality_480p">480p</string>

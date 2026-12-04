@@ -1799,7 +1799,7 @@
     <string name="pc_mirror_entire_screen">整个屏幕</string>
     <string name="pc_mirror_primary_screen">主屏幕</string>
     <string name="pc_mirror_displays_error">无法加载屏幕列表。</string>
-    <string name="pc_mirror_windows_error">无法加载窗口，请重试。</string>
+    <string name="pc_mirror_windows_error">无法加载窗口列表。</string>
     <string name="pc_mirror_no_windows">没有可共享的已打开窗口。</string>
     <string name="pc_mirror_applications">应用</string>
     <string name="pc_mirror_quality_480p">480p</string>

@@ -1931,7 +1931,7 @@
     <string name="pc_mirror_entire_screen">画面全体</string>
     <string name="pc_mirror_primary_screen">メイン画面</string>
     <string name="pc_mirror_displays_error">画面を読み込めませんでした。</string>
-    <string name="pc_mirror_windows_error">ウィンドウを読み込めませんでした。もう一度お試しください。</string>
+    <string name="pc_mirror_windows_error">ウィンドウを読み込めませんでした。</string>
     <string name="pc_mirror_no_windows">共有できるウィンドウがありません。</string>
     <string name="pc_mirror_applications">アプリ</string>
     <string name="pc_mirror_quality_480p">480p</string>

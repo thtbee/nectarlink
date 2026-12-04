@@ -1813,7 +1813,7 @@
     <string name="pc_mirror_entire_screen">Весь экран</string>
     <string name="pc_mirror_primary_screen">Основной экран</string>
     <string name="pc_mirror_displays_error">Не удалось загрузить экраны.</string>
-    <string name="pc_mirror_windows_error">Не удалось загрузить окна. Попробуйте ещё раз.</string>
+    <string name="pc_mirror_windows_error">Не удалось загрузить окна.</string>
     <string name="pc_mirror_no_windows">Нет открытых окон для показа.</string>
     <string name="pc_mirror_applications">Приложения</string>
     <string name="pc_mirror_quality_480p">480p</string>

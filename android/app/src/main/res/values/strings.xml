@@ -1942,8 +1942,8 @@
     <string name="pc_mirror_choose_source">Choose what to share</string>
     <string name="pc_mirror_entire_screen">Entire screen</string>
     <string name="pc_mirror_primary_screen">Primary screen</string>
-    <string name="pc_mirror_displays_error">Could not load screens.</string>
-    <string name="pc_mirror_windows_error">Could not load windows. Try again.</string>
+    <string name="pc_mirror_displays_error">Couldn\'t load screens.</string>
+    <string name="pc_mirror_windows_error">Couldn\'t load windows.</string>
     <string name="pc_mirror_no_windows">No open windows to share.</string>
     <string name="pc_mirror_applications">Applications</string>
     <string name="pc_mirror_quality_480p">480p</string>

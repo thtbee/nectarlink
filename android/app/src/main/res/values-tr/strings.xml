@@ -1940,7 +1940,7 @@
     <string name="pc_mirror_entire_screen">Tüm ekran</string>
     <string name="pc_mirror_primary_screen">Ana ekran</string>
     <string name="pc_mirror_displays_error">Ekranlar yüklenemedi.</string>
-    <string name="pc_mirror_windows_error">Pencereler yüklenemedi. Tekrar dene.</string>
+    <string name="pc_mirror_windows_error">Pencereler yüklenemedi.</string>
     <string name="pc_mirror_no_windows">Paylaşılabilecek açık pencere yok.</string>
     <string name="pc_mirror_applications">Uygulamalar</string>
     <string name="pc_mirror_quality_480p">480p</string>

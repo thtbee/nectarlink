@@ -1956,7 +1956,7 @@
     <string name="pc_mirror_entire_screen">Увесь екран</string>
     <string name="pc_mirror_primary_screen">Основний екран</string>
     <string name="pc_mirror_displays_error">Не вдалося завантажити екрани.</string>
-    <string name="pc_mirror_windows_error">Не вдалося завантажити вікна. Спробуйте ще раз.</string>
+    <string name="pc_mirror_windows_error">Не вдалося завантажити вікна.</string>
     <string name="pc_mirror_no_windows">Немає відкритих вікон для показу.</string>
     <string name="pc_mirror_applications">Програми</string>
     <string name="pc_mirror_quality_480p">480p</string>

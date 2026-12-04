@@ -1451,9 +1451,15 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
-    suspend fun pcWindows(pcId: String): List<app.nectarlink.core.PcWindow> {
+    suspend fun pcWindows(pcId: String): List<app.nectarlink.core.PcWindow>? {
         startJob?.join()
-        return checkNotNull(node).pcWindows(pcId)
+        return try {
+            node?.pcWindows(pcId)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /** Accepted screen codecs from the connected PC; unknown receivers use H.264. */
